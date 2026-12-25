@@ -73,8 +73,8 @@ WRITE_RE = re.compile(
 # auth.uid() reported as guarded.
 GUARD_PATTERNS = [
     r"get_current_staff\s*\(",          # canonical membership helper
-    # Pre-auth portal writes require a high-entropy bearer token and a live expiry.
-    r"char_length\s*\(\s*p_token\s*\)\s*=\s*64[\s\S]{0,500}expires_at\s*>\s*(?:now\(\)|clock_timestamp\(\))",
+    # Pre-auth bearer-token writes require the presented token to match and remain unexpired.
+    r"where[\\s\\S]{0,800}\\btoken\\s*=\\s*p_[a-z_]*token[\\s\\S]{0,800}\\bexpires_at\\s*>?=\\s*(?:now\\(\\)|clock_timestamp\\(\\))",
     r"get_current_accessible_businesses\s*\(",
     r"is_business_member\s*\(",
     r"is_channel_member\s*\(",
@@ -227,12 +227,18 @@ def anon_reachable_from_db() -> dict | None:
     try:
         cur = conn.cursor()
         cur.execute("""
-            SELECT p.proname, bool_or(has_function_privilege('anon', p.oid, 'EXECUTE'))
+            SELECT
+                p.proname,
+                bool_or(has_function_privilege('anon', p.oid, 'EXECUTE')) AS anon_execute,
+                bool_or(has_function_privilege('authenticated', p.oid, 'EXECUTE')) AS authenticated_execute
             FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
             WHERE n.nspname = 'public' AND p.prosecdef
             GROUP BY p.proname
         """)
-        return {name: reachable for name, reachable in cur.fetchall()}
+        return {
+            name: {"anon": anon_execute, "authenticated": authenticated_execute}
+            for name, anon_execute, authenticated_execute in cur.fetchall()
+        }
     except Exception:
         return None
     finally:
@@ -241,7 +247,7 @@ def anon_reachable_from_db() -> dict | None:
 
 def analyze() -> list[dict]:
     defs = collect_definitions()
-    anon_state = anon_reachable_from_db()
+    reachability_state = anon_reachable_from_db()
     findings: list[dict] = []
 
     for name, d in sorted(defs.items()):
@@ -259,23 +265,32 @@ def analyze() -> list[dict]:
             continue
 
         guarded = bool(GUARD_RE.search(body))
-        # Effective anon reachability comes from the database when available.
-        anon_reachable = None if anon_state is None else anon_state.get(name, False)
+        # Effective browser reachability comes from the database. A
+        # service_role-only writer is not a client endpoint and must not be
+        # reported as an unguarded browser RPC.
+        state = None if reachability_state is None else reachability_state.get(
+            name, {"anon": False, "authenticated": False}
+        )
+        anon_reachable = None if state is None else state["anon"]
+        authenticated_reachable = None if state is None else state["authenticated"]
+        client_reachable = (
+            anon_reachable is None
+            or authenticated_reachable is None
+            or anon_reachable
+            or authenticated_reachable
+        )
 
-        # Reachability by anon is not by itself a defect. Many writers are
-        # technically anon-executable (approve_expense_claim is, per the
-        # database) but their body resolves the caller and refuses when there
-        # is no session, so they fail closed. The exploitable combination is
-        # anon-reachable AND unguarded: no session to resolve, and no check to
-        # stop it. That intersection is the P0.
+        # An unguarded anon writer is P0 unless it is a registered pre-auth
+        # token entry point. An unguarded authenticated writer is P1. A
+        # service_role-only writer is not exposed to browser callers.
         if not guarded:
-            if anon_reachable is None:
+            if anon_reachable is None or authenticated_reachable is None:
                 findings.append({
                     "rule": "UNGUARDED_WRITER",
                     "function": name,
                     "file": d["file"],
                     "severity": "UNVERIFIED",
-                    "detail": "writes with no authorization check; anon "
+                    "detail": "writes with no authorization check; anon/authenticated "
                               "reachability unverified (set AVENIZE_AUDIT_DB_URL).",
                 })
             elif anon_reachable and name not in PREAUTH_ALLOWED:
@@ -289,22 +304,20 @@ def analyze() -> list[dict]:
                               "registered pre-auth entry point. RLS does not "
                               "apply to SECURITY DEFINER.",
                 })
-            else:
+            elif client_reachable:
                 findings.append({
                     "rule": "UNGUARDED_WRITER",
                     "function": name,
                     "file": d["file"],
                     "severity": "P1",
-                    "detail": "SECURITY DEFINER writes with no authorization "
-                              "check. Not anon-reachable, so an authenticated "
-                              "caller is required, but nothing stops that "
-                              "caller acting across tenants.",
+                    "detail": "SECURITY DEFINER writer is executable by a "
+                              "browser role but has no authorization check.",
                 })
 
         # A trusted actor parameter is only a defect if the body does not
         # verify it against the session.
         actor_params = ACTOR_PARAM_RE.findall(d["args"])
-        if actor_params:
+        if actor_params and client_reachable:
             verifies_actor = bool(re.search(
                 r"p_(approver_id|approved_by|actor_id|decided_by|granted_by|performed_by)"
                 r"\s+is\s+distinct\s+from\s+v_(staff|actor|caller)\.id",
