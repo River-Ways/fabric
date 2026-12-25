@@ -24,6 +24,15 @@ test.describe('Avenize visual-system foundation', () => {
     expect(result.primary).toBe('#12372A')
     expect(result.surface).toBe('#F5F1E6')
     expect(result.bodyFamily).toContain('Plus Jakarta Sans Variable')
+    const loadedFonts = await page.evaluate(async () => {
+      const faces = await Promise.all([
+        document.fonts.load('700 24px "Fraunces Variable"'),
+        document.fonts.load('500 14px "Plus Jakarta Sans Variable"'),
+        document.fonts.load('500 14px "JetBrains Mono Variable"'),
+      ])
+      return faces.map((familyFaces) => familyFaces.length > 0)
+    })
+    expect(loadedFonts).toEqual([true, true, true])
   })
 
   test('does not introduce horizontal overflow on a narrow viewport', async ({ page }) => {
