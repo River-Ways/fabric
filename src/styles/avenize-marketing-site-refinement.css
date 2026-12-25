@@ -108,3 +108,15 @@
   }
   .av-pricing-page main > section:nth-child(2) article { animation: none !important; }
 }
+
+
+/* Text-only lowercase Avenize wordmark replaces the retired geometric lockup. */
+.av-home-nav__brand { gap: 0; }
+.av-home-nav__brand-name {
+  font-family: var(--av-font-display);
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  text-transform: lowercase;
+}
