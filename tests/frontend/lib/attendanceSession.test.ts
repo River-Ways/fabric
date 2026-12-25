@@ -279,6 +279,12 @@ describe('attendance dashboard quick action query contract', () => {
     expect(quickAction).toContain('Enable browser timer reminders')
   })
 
+  it('reports timer preference persistence failures instead of silently swallowing them', () => {
+    expect(quickAction).toContain('attendance.timer.settings.persist')
+    expect(quickAction).toContain('Timer preferences could not be saved in this browser.')
+    expect(quickAction).toContain("showToast('Timer preferences could not be saved in this browser.")
+  })
+
   it('automatically invokes the bounded stale-session recovery once per session', () => {
     expect(quickAction).toContain('recoveredSessionRef.current === active.id')
     expect(quickAction).toContain('void recoverStale()')
