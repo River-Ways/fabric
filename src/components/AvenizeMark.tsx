@@ -2,11 +2,11 @@ import type { SVGProps } from 'react'
 
 interface AvenizeMarkProps extends SVGProps<SVGSVGElement> {
   size?: number
-  variant?: 'brand' | 'mono'
+  variant?: 'dark' | 'light'
 }
 
 /** Canonical Avenize mark. The uploaded brand artwork is the single source of truth. */
-export function AvenizeMark({ size = 24, variant = 'brand', className = '', ...props }: AvenizeMarkProps) {
+export function AvenizeMark({ size = 24, variant = 'dark', className = '', ...props }: AvenizeMarkProps) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -20,7 +20,7 @@ export function AvenizeMark({ size = 24, variant = 'brand', className = '', ...p
       {...props}
     >
       {props['aria-label'] ? <title>{props['aria-label']}</title> : null}
-      <image href="/brand/avenize-mark-dark.jpg" width="1024" height="1024" preserveAspectRatio="xMidYMid meet" />
+      <image href={variant === 'light' ? '/brand/avenize-mark-light.jpg' : '/brand/avenize-mark-dark.jpg'} width="1024" height="1024" preserveAspectRatio="xMidYMid meet" />
     </svg>
   )
 }
