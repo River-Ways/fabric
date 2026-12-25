@@ -35,6 +35,8 @@ const loginSurface = read('src/pages/Login.tsx')
 const components = read('components.json')
 const states = read('src/components/AvenizeState.tsx')
 const constitution = read('AVENIZE-DESIGN-CONSTITUTION.md')
+const marketingHtml = read('public/marketing/index.html')
+const landingCanonical = read('src/pages/LandingCanonical.tsx')
 
 for (const lens of ['Impeccable','UI/UX Pro Max','Emil Kowalski','shadcn/ui','interaction-design','interface-design','web-design-guidelines']) {
   const ok = stack.includes(lens) && matrix.includes(lens) && intelligence.includes(lens)
@@ -104,8 +106,6 @@ if (!loginSemantics) failures.push('login-semantics')
 
 
 const indexHtml = read('index.html')
-const marketingHtml = read('public/marketing/index.html')
-const landingCanonical = read('src/pages/LandingCanonical.tsx')
 const manifestJson = read('public/manifest.json')
 const metadataChecks = [
   ['Apple touch icon uses canonical text-only wordmark', indexHtml.includes('<link rel="apple-touch-icon" href="/logo.svg" />')],
