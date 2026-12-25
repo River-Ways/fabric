@@ -94,7 +94,7 @@
       "reason": "Dated duplicate of the historical CI queue artifact; it contains only fake project and fake database endpoints with placeholder credentials."
     },
     {
-      "fingerprint": "e8ba8025579e",
+      "fingerprint": "e8ba8025579ef23c7635d215888d18114121c284713bf0dae5856a03bc741acb",
       "file": "tests/database/32_account_deletion_operator_review.sql",
       "detector": "Privacy",
       "reason": "Historical database security test uses a deterministic synthetic UUID for a test requester; the SQL transaction ends with ROLLBACK and the file is absent from the current branch."
