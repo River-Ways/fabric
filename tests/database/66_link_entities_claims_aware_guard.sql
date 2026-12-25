@@ -180,8 +180,8 @@ begin
   -- -------------------------------------------------------------------------
   -- 6. Unverifiable authorization context must never be treated as internal.
   -- -------------------------------------------------------------------------
-  -- 6a. Malformed claims.
-  perform set_config('request.jwt.claims', '{not-json', false);
+  -- 6a. Wrong-shaped JSON claims.
+  perform set_config('request.jwt.claims', '"not-an-object"', false);
   perform public.link_entities(v_biz, 'customer', v_src, 'relates_to', 'deal', v_tgt);
   select count(*) into v_n from public.entity_relationships
    where business_id = v_biz and source_id = v_src;
