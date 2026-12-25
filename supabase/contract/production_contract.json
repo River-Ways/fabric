@@ -8236,7 +8236,7 @@
     {
       "kind": "function",
       "name": "link_entities",
-      "defined_in": "zzzzzzzzzz_link_entities_internal_callers.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
