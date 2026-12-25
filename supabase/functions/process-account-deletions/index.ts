@@ -27,7 +27,7 @@ async function finalize(requestId: string, success: boolean, note: string) {
 async function authUserExists(userId: string): Promise<boolean | null> {
   const { data, error } = await admin.auth.admin.getUserById(userId);
   if (!error) return Boolean(data.user);
-  if (error.status === 404) return false;
+  if (error.status === 404 && error.code === 'user_not_found') return false;
   console.error("privacy auth lookup failed", userId, error);
   return null;
 }
