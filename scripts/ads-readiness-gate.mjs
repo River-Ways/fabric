@@ -50,9 +50,11 @@ async function runCode(command, args, env) {
 
 const pkg = await read('package.json')
 const vercelConfig = await read('vercel.json')
-const vercelGate = await read('scripts/verify-vercel-production.mjs')
 const vercelContract = await read('scripts/verify-vercel-config.mjs')
 const cloudflareGate = await read('scripts/verify-cloudflare-production.mjs')
+const cloudflareWorkflow = await read('.github/workflows/cloudflare-production.yml')
+const deployGuard = await read('scripts/deploy-cloudflare-guard.mjs')
+const wranglerConfig = await read('wrangler.jsonc')
 const passwordSecurity = await read('src/lib/passwordSecurity.ts')
 const passwordSecurityTest = await read('tests/frontend/lib/passwordSecurity.test.ts')
 const productionEvidenceWorkflow = await read('.github/workflows/production-evidence.yml')
@@ -60,21 +62,18 @@ const paymentProof = await read('scripts/payment-production-proof.mjs')
 const authFunnel = await read('scripts/run-production-auth-funnel.mjs')
 const runnerSmoke = await read('.github/workflows/runner-smoke.yml')
 
-if (pkg?.includes('"deploy": "vercel deploy --prod"')) pass('Authoritative deploy path is Vercel')
-else fail('Authoritative deploy path is Vercel')
+if (pkg?.includes('"deploy": "node scripts/deploy-guard.mjs"') && pkg?.includes('"deploy:cloudflare": "node scripts/deploy-cloudflare-guard.mjs"') && deployGuard?.includes('PROMOTE') && deployGuard?.includes('GITHUB_REF')) pass('Authoritative production deploy path is guarded Cloudflare Worker promotion')
+else fail('Authoritative Cloudflare production deploy path and guard')
 
-if (vercelConfig?.includes('"main": true') && vercelContract?.includes('main is enabled for production Git deployment')) pass('Vercel main-branch production deployment contract is installed')
-else fail('Vercel main-branch production deployment contract')
+if (vercelConfig?.includes('"main": false') && vercelContract?.includes('Vercel main production deployment is disabled')) pass('Vercel is restricted to non-authoritative preview builds')
+else fail('Vercel preview-only deployment contract')
 
-if (vercelGate?.includes('VERIFY_VERCEL_LIVE') && vercelGate.includes('/metrics') && vercelContract?.includes("new URL(targetPath, 'https://fps.goog')") && vercelContract.includes('DIRECT_IDENTITY_PARAM')) pass('Vercel live gate verifies the production host and first-party measurement gateway')
-else fail('Vercel live gate and measurement gateway verification')
-
-if (cloudflareGate?.includes('VERIFY_CLOUDFLARE_LIVE') && pkg?.includes('"deploy:cloudflare"')) note('Cloudflare remains an explicit, separately verified fallback; it is not the authoritative deploy target')
-else fail('Cloudflare fallback deployment verification')
+if (wranglerConfig?.includes('"name": "avenize"') && wranglerConfig.includes('"main": "./cloudflare/worker.ts"') && wranglerConfig.includes('"pattern": "avenize.com"') && wranglerConfig.includes('"pattern": "app.avenize.com"') && cloudflareWorkflow?.includes("inputs.confirm == 'PROMOTE'")) pass('Cloudflare Worker routes and manual main + PROMOTE release workflow are configured')
+else fail('Cloudflare production routes and manual promotion workflow')
 
 note('Native Android/iOS store readiness and signed mobile releases are deferred and are not web paid-acquisition blockers')
 
-if (cloudflareGate?.includes('VERIFY_CLOUDFLARE_LIVE') && cloudflareGate.includes('cf-mitigated=challenge')) note('Cloudflare fallback verifier remains fail-closed and recognizes external challenge blockers')
+if (cloudflareGate?.includes('VERIFY_CLOUDFLARE_LIVE') && cloudflareGate.includes('cf-mitigated=challenge')) pass('Cloudflare production verifier remains fail-closed and recognizes external challenge blockers')
 else fail('Cloudflare fallback verifier fail-closed behavior')
 
 if (await exists('scripts/localization-catalog-gate.mjs')) pass('Localization catalog gate exists')
@@ -89,21 +88,19 @@ if (process.env.CI) {
   note('CI runner evidence is external; this gate does not substitute for CI')
 }
 
-// Live Vercel-primary reachability is VERIFIABLE rather than assumed. The
-// production domains may still be shielded by the existing Cloudflare edge while
-// DNS remains unchanged. Exit 0 = live and correct (PASS), exit 2 = an external
-// edge/DNS blocker (BLOCKED), any other failure = a source/configuration defect
-// (FAIL). Skip only explicitly, and report the resulting blocker.
+// Cloudflare Worker is the authoritative production route. Exit 0 = live and
+// correct (PASS), exit 2 = an external edge challenge (BLOCKED), any other
+// failure = a source/configuration defect (FAIL). Skip only explicitly.
 if (process.env.ADS_SKIP_LIVE === '1') {
-  block('Live Vercel HTTP/authentication verification was skipped (ADS_SKIP_LIVE=1)')
+  block('Live Cloudflare HTTP/crawl-surface verification was skipped (ADS_SKIP_LIVE=1)')
 } else {
-  const liveCode = await runCode('node', ['scripts/verify-vercel-production.mjs'], { VERIFY_VERCEL_LIVE: '1' })
+  const liveCode = await runCode('node', ['scripts/verify-cloudflare-production.mjs'], { VERIFY_CLOUDFLARE_LIVE: '1' })
   if (liveCode === 0) {
-    pass('Live Vercel HTTP, security headers, routes and measurement gateway pass against production')
+    pass('Live Cloudflare Worker HTTP, security headers, routes and crawl surface pass against production')
   } else if (liveCode === 2) {
-    block('Live Vercel production verification is externally blocked by the current edge/DNS path')
+    block('Live Cloudflare production verification is externally blocked by the current edge challenge')
   } else {
-    fail('Live Vercel production verification failed against the configured production hosts')
+    fail('Live Cloudflare production verification failed against the configured production hosts')
   }
 }
 block('A real production payment transaction lifecycle and revenue attribution must be verified end-to-end')
