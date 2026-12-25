@@ -98,6 +98,13 @@ jobs:
             echo "::error::Production contract is stale. Run: python3 scripts/generate_contract_manifest.py and commit the result."
             exit 1
           fi
+      - name: Upload generated production contract for review
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: production-contract-${{ github.sha }}
+          path: supabase/contract/production_contract.json
+          if-no-files-found: error
 
   pricing-constitution:
     runs-on: ubuntu-latest
@@ -167,6 +174,20 @@ jobs:
         run: |
           python3 scripts/governance/avenize_governance.py meta
           python3 scripts/governance/avenize_governance.py security
+      - name: Upload generated governance manifests for review
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: governance-manifests-${{ github.sha }}
+          path: |
+            governance/enforcement-registry.json
+            supabase/constitution/schema-manifest.json
+            supabase/constitution/rpc-manifest.json
+            supabase/constitution/policy-manifest.json
+            supabase/constitution/trigger-manifest.json
+            supabase/constitution/index-manifest.json
+            supabase/constitution/edge-function-manifest.json
+          if-no-files-found: error
 
   migration-test:
     runs-on: ubuntu-latest
