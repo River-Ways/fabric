@@ -32,7 +32,7 @@ export function AvenizeMark({
         x="2"
         y="35"
         fill={color}
-        fontFamily='"Plus Jakarta Sans", Inter, ui-sans-serif, system-ui, sans-serif'
+        fontFamily='"Plus Jakarta Sans Variable", "Plus Jakarta Sans", Inter, ui-sans-serif, system-ui, sans-serif'
         fontSize="36"
         fontWeight="700"
         letterSpacing="-1.8"
