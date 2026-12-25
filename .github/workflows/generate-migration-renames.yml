@@ -2,12 +2,6 @@ name: Generate migration filenames for reconciliation
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - feat/avenize-growth-referral-implementation-20261225
-    paths:
-      - docs/operations/migration-rename-request.txt
-      - .github/workflows/generate-migration-renames.yml
 
 permissions:
   contents: read
@@ -32,25 +26,15 @@ jobs:
           supabase migration new sarah_action_service_role_lifecycle
           sleep 2
           supabase migration new account_deletion_multibusiness_guard
-          sleep 2
-          supabase migration new rpc_tenant_guards_closure
-          sleep 2
-          supabase migration new link_entities_internal_callers
-          sleep 2
-          supabase migration new tenant_rpc_authorization_closure
-
           declare -A source_files=(
             [sarah_action_service_role_lifecycle]="supabase/migrations/20261225190000_sarah_action_service_role_lifecycle.sql"
             [account_deletion_multibusiness_guard]="supabase/migrations/20261225200000_account_deletion_multibusiness_guard.sql"
-            [rpc_tenant_guards_closure]="supabase/migrations/zz_rpc_tenant_guards_closure.sql"
-            [link_entities_internal_callers]="supabase/migrations/zzzzzzzzzz_link_entities_internal_callers.sql"
-            [tenant_rpc_authorization_closure]="supabase/migrations/zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql"
           )
 
           mkdir -p migration-reconciliation-artifact
           : > migration-reconciliation-artifact/manifest.txt
 
-          for name in sarah_action_service_role_lifecycle account_deletion_multibusiness_guard rpc_tenant_guards_closure link_entities_internal_callers tenant_rpc_authorization_closure; do
+          for name in sarah_action_service_role_lifecycle account_deletion_multibusiness_guard; do
             matches=(supabase/migrations/[0-9]*_"$name".sql)
             generated="${matches[-1]}"
             timestamp="$(basename "$generated" | cut -d_ -f1)"
