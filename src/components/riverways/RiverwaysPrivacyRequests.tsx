@@ -129,7 +129,7 @@ export default function RiverwaysPrivacyRequests() {
         <div className="space-y-4">
           {requests.map(request => {
             const isOpen = request.status === 'requested' || request.status === 'in_review'
-            const note = notes[request.id] ?? (request.status === 'requested' ? 'Your request is being reviewed by the Avenize privacy team.' : request.resolution_note ?? '')
+            const note = notes[request.id] ?? (request.resolution_note ?? '')
             return (
               <article key={request.id} className="rounded-2xl border border-[#D9A21B]/20 bg-[#F5F1E6] p-5 text-[#101614]">
                 <div className="flex flex-wrap items-start justify-between gap-3">
