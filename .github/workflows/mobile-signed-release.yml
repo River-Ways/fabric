@@ -253,8 +253,8 @@ jobs:
         with:
           name: avenize-ios-release
           path: |
-            $RUNNER_TEMP/export/*.ipa
-            $RUNNER_TEMP/Avenize.xcarchive
+            ${{ runner.temp }}/export/*.ipa
+            ${{ runner.temp }}/Avenize.xcarchive
           if-no-files-found: error
           retention-days: 30
       - if: always()
