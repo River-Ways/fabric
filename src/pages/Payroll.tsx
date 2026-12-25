@@ -224,6 +224,16 @@ export default function PayrollPage() {
   }
 
   async function updateRunStatus(run: PayrollRun, newStatus: string) {
+    if (!staff?.business_id || run.business_id !== staff.business_id) return
+    const allowedTransitions: Record<PayrollRun['status'], string[]> = {
+      draft: ['calculated'],
+      calculated: ['approved'],
+      approved: ['paid'],
+      paid: [],
+    }
+    if (!allowedTransitions[run.status].includes(newStatus)) return
+    if (newStatus === 'approved' ? !canApprove : !canManage) return
+
     try {
       const updateData: any = { status: newStatus }
 
@@ -239,6 +249,8 @@ export default function PayrollPage() {
         .from('payroll_runs')
         .update(updateData)
         .eq('id', run.id)
+        .eq('business_id', staff.business_id)
+        .eq('status', run.status)
 
       if (error) throw error
       showToast(`Payroll ${newStatus}`, 'success')
@@ -250,6 +262,7 @@ export default function PayrollPage() {
   }
 
   async function deleteRun(id: string) {
+    if (!staff?.business_id || !canManage) return
     if (!confirm('Are you sure you want to delete this payroll run?')) return
 
     try {
@@ -257,6 +270,8 @@ export default function PayrollPage() {
         .from('payroll_runs')
         .delete()
         .eq('id', id)
+        .eq('business_id', staff.business_id)
+        .eq('status', 'draft')
 
       if (error) throw error
       showToast('Payroll run deleted', 'success')
