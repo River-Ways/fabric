@@ -39,9 +39,9 @@ export async function registerPasskey(deviceName?: string): Promise<boolean> {
   return result?.verified === true
 }
 
-export async function loginWithPasskey(email?: string): Promise<boolean> {
+export async function loginWithPasskey(email?: string, turnstileToken?: string): Promise<boolean> {
   const { startAuthentication } = await import('@simplewebauthn/browser')
-  const options = await callWebauthn('generate-authentication-options', { email })
+  const options = await callWebauthn('generate-authentication-options', { email, turnstileToken })
   const response = await startAuthentication({ optionsJSON: options })
   const result = await callWebauthn('verify-authentication', { response })
   if (result?.verified !== true || !result.token_hash) return false

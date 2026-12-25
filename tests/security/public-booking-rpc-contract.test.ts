@@ -37,8 +37,8 @@ describe('public booking least-privilege contract', () => {
   })
 
   it('keeps public booking operations behind explicitly granted SECURITY DEFINER RPCs', () => {
-    expect(migration).toMatch(/FUNCTION public\\.get_public_booking_page[\\s\\S]*?SECURITY DEFINER/i)
-    expect(migration).toMatch(/FUNCTION public\\.get_public_booking_availability[\\s\\S]*?SECURITY DEFINER/i)
+    expect(migration).toMatch(/FUNCTION public\.get_public_booking_page[\s\S]*?SECURITY DEFINER/i)
+    expect(migration).toMatch(/FUNCTION public\.get_public_booking_availability[\s\S]*?SECURITY DEFINER/i)
     expect(migration).toContain('GRANT EXECUTE ON FUNCTION public.get_public_booking_page(text) TO anon, authenticated')
     expect(migration).toContain('GRANT EXECUTE ON FUNCTION public.get_public_booking_availability(text, uuid, timestamptz, timestamptz, uuid) TO anon, authenticated')
   })

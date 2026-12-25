@@ -1,4 +1,5 @@
 import { AvenizeMark } from '../components/AvenizeMark'
+import TurnstileWidget from '../components/security/TurnstileWidget'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -8,15 +9,25 @@ export default function ForgotPassword() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
+  const [turnstileToken, setTurnstileToken] = useState('')
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0)
+  const turnstileRequired = import.meta.env.VITE_REQUIRE_TURNSTILE === 'true'
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    if (turnstileRequired && !turnstileToken) {
+      setError('Complete the security check before requesting a reset link.')
+      return
+    }
     setLoading(true)
     setError(null)
 
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
+      captchaToken: turnstileToken || undefined,
     })
+    setTurnstileToken('')
+    setTurnstileResetKey(key => key + 1)
 
     if (error) {
       setError(error.message)
@@ -29,7 +40,7 @@ export default function ForgotPassword() {
 
   if (success) {
     return (
-      <div data-avenize-perspective="see-understand-decide-act-learn-improve" className="av-auth-page min-h-screen flex items-center justify-center bg-[#F8F9FA]">
+      <div data-avenize-perspective="see-understand-decide-act-learn-improve" className="av-auth-page min-h-screen flex items-center justify-center bg-[#F5F1E6]">
         <div className="w-full max-w-sm bg-white rounded-2xl border border-black/[0.06] p-8 text-center space-y-5">
           <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto">
             <svg className="w-8 h-8 text-[var(--av-success)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -37,10 +48,10 @@ export default function ForgotPassword() {
             </svg>
           </div>
           <h2 className="text-xl font-semibold">Check your email</h2>
-          <p className="text-sm text-black/60">
+          <p className="text-sm text-[#101614]/60">
             We sent a password reset link to <span className="font-medium">{email}</span>
           </p>
-          <p className="text-xs text-black">
+          <p className="text-xs text-[#101614]">
             Didn't receive it? Check your spam folder or{' '}
             <button onClick={() => setSuccess(false)} className="text-[var(--av-primary)] hover:underline">
               try again
@@ -58,12 +69,12 @@ export default function ForgotPassword() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA]">
+    <div className="min-h-screen flex items-center justify-center bg-[#F5F1E6]">
       <div className="w-full max-w-sm bg-white rounded-2xl border border-black/[0.06] p-8 space-y-5">
         <div className="text-center">
           <AvenizeMark size={48} aria-label="Avenize" className="text-[var(--av-primary)] mx-auto mb-4" />
           <h2 className="text-xl font-semibold">Reset password</h2>
-          <p className="text-sm text-black mt-1">
+          <p className="text-sm text-[#101614] mt-1">
             Enter your email and we'll send you a reset link
           </p>
         </div>
@@ -84,9 +95,10 @@ export default function ForgotPassword() {
             className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
           />
 
+          <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileResetKey} required={turnstileRequired} />
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || (turnstileRequired && !turnstileToken)}
             className="w-full rounded-lg avenize-gradient text-white py-3 text-sm font-medium hover:opacity-90 transition disabled:opacity-50"
           >
             {loading ? 'Sending...' : 'Send reset link'}

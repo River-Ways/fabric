@@ -210,7 +210,7 @@ jobs:
     runs-on: ubuntu-22.04
     services:
       postgres:
-        image: postgres:15
+        image: postgres:17
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -315,6 +315,24 @@ jobs:
       # the field at execution time), then aborts for every caller. Reading the
       # source cannot detect it; only driving the real journey can. This suite
       # found invites.used_at and staff.deactivated_at missing on the full chain.
+      - name: Export authorization role matrix (multi-business regression)
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/30_export_authorization.sql
+
+      - name: Internal graph writer authorization contract
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/49_internal_graph_writer_guard.sql
+      - name: Legacy writer RPC privilege contract
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/50_legacy_rpc_grants.sql
+      - name: Portal invitation expiry contract
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/51_portal_invitation_expiry.sql
+
       - name: Export runtime context (edge path)
         env:
           PGPASSWORD: postgres
@@ -335,6 +353,22 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
+      - name: RPC authorization guard detector unit tests
+        run: python3 -m unittest discover -s tests/security -p 'test_rpc_authorization_guard_detector.py'
+      - name: RPC authorization audit (P1 findings are reported, P0 blocks)
+        env:
+          AVENIZE_AUDIT_DB_URL: postgresql://postgres:postgres@localhost:5432/test_avenize
+        run: |
+          python3 -m pip install --quiet psycopg2-binary
+          python3 scripts/check_rpc_authorization.py
+      - name: PostgreSQL 17 logical backup and restore rehearsal
+        env:
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: test_avenize
+          RESTORE_DB: avenize_restore_verify
+          BACKUP_DIR: ${{ runner.temp }}
+        run: bash scripts/backup/verify-ci-restore.sh
 
   edge-functions:
     name: Edge Functions Type Check

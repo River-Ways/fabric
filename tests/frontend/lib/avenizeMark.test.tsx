@@ -2,22 +2,23 @@ import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { AvenizeMark } from '../../../src/components/AvenizeMark'
 
-describe('AvenizeMark', () => {
-  it('renders the canonical layered structural geometry', () => {
-    const { container } = render(<AvenizeMark size={48} aria-label="Avenize" />)
-    const svg = container.querySelector('svg')
+describe('Avenize wordmark', () => {
+  it('renders the lowercase text-only wordmark at the requested scale', () => {
+    const { container, getByText } = render(<AvenizeMark size={48} aria-label="avenize" />)
+    const wordmark = getByText('avenize')
 
-    expect(svg).toHaveAttribute('viewBox', '0 0 64 64')
-    expect(svg).toHaveAttribute('width', '48')
-    expect(svg?.querySelectorAll('path')).toHaveLength(3)
-    expect(svg?.querySelector('linearGradient')).toBeTruthy()
-    expect(svg?.querySelector('title')).toHaveTextContent('Avenize')
+    expect(wordmark.tagName).toBe('SPAN')
+    expect(wordmark).toHaveAttribute('aria-label', 'avenize')
+    expect(wordmark).toHaveAttribute('data-avenize-wordmark', 'true')
+    expect(wordmark).toHaveAttribute('data-variant', 'brand')
+    expect(wordmark).toHaveStyle({ fontSize: '26.4px' })
+    expect(container.querySelector('svg')).toBeNull()
+    expect(container.querySelector('path')).toBeNull()
   })
 
-  it('supports a monochrome product mark', () => {
-    const { container } = render(<AvenizeMark variant="mono" />)
-    expect(container.querySelectorAll('svg path')).toHaveLength(3)
-    expect(container.querySelectorAll('svg path')[0]).toHaveAttribute('fill', 'currentColor')
-    expect(container.querySelector('linearGradient')).toBeNull()
+  it('keeps the monochrome variant text-only', () => {
+    const { container, getByText } = render(<AvenizeMark variant="mono" />)
+    expect(getByText('avenize')).toHaveAttribute('data-variant', 'mono')
+    expect(container.querySelector('svg')).toBeNull()
   })
 })

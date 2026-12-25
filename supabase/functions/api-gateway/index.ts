@@ -45,26 +45,76 @@ interface VerifiedKey {
   permissions: string[]
 }
 
-async function verifyKey(rawKey: string, ip: string | null): Promise<VerifiedKey | null> {
+type VerificationResult =
+  | { ok: true; key: VerifiedKey }
+  | { ok: false; message: string; status: number }
+
+async function hashIdentifier(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
+}
+
+async function verifyKey(rawKey: string, ip: string | null): Promise<VerificationResult> {
   const supabaseUrl = Deno.env.get('SUPABASE_URL')!
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
   const supabase = createClient(supabaseUrl, serviceKey)
+
+  // Protect the public key-validation surface before doing any key lookup.
+  if (ip) {
+    const ipHash = await hashIdentifier(ip)
+    const { data: ipAllowed, error: ipRateError } = await supabase.rpc('check_edge_rate_limit', {
+      p_identifier: `api-gateway-ip:${ipHash}`,
+      p_action: 'api_key_validation',
+      p_max_attempts: 60,
+      p_window_seconds: 60,
+    })
+    if (ipRateError) {
+      console.error('API gateway IP rate-limit check failed:', ipRateError.message)
+      return { ok: false, message: 'Rate limiting is temporarily unavailable', status: 503 }
+    }
+    if (ipAllowed !== true) {
+      return { ok: false, message: 'Too many API key attempts. Try again shortly.', status: 429 }
+    }
+  }
 
   const { data, error } = await supabase.rpc('verify_api_key', {
     p_raw_key: rawKey,
     p_ip: ip,
   })
 
-  if (error || !data) return null
-  // verify_api_key returns a single row (or null). Normalize.
+  if (error) {
+    console.error('API key verification failed:', error.message)
+    return { ok: false, message: 'API key verification is temporarily unavailable', status: 503 }
+  }
+
   const row = Array.isArray(data) ? data[0] : data
-  if (!row || !row.business_id) return null
+  if (!row || !row.business_id) {
+    return { ok: false, message: 'Invalid, expired, or inactive API key.', status: 401 }
+  }
+
+  // Apply a separate per-key quota after successful authentication.
+  const { data: keyAllowed, error: keyRateError } = await supabase.rpc('check_edge_rate_limit', {
+    p_identifier: `api-gateway-key:${row.api_key_id}`,
+    p_action: 'api_gateway_requests',
+    p_max_attempts: 120,
+    p_window_seconds: 60,
+  })
+  if (keyRateError) {
+    console.error('API gateway key rate-limit check failed:', keyRateError.message)
+    return { ok: false, message: 'Rate limiting is temporarily unavailable', status: 503 }
+  }
+  if (keyAllowed !== true) {
+    return { ok: false, message: 'API key rate limit exceeded', status: 429 }
+  }
 
   return {
-    api_key_id: row.api_key_id,
-    business_id: row.business_id,
-    scopes: row.scopes || [],
-    permissions: row.permissions || [],
+    ok: true,
+    key: {
+      api_key_id: row.api_key_id,
+      business_id: row.business_id,
+      scopes: row.scopes || [],
+      permissions: row.permissions || [],
+    },
   }
 }
 
@@ -89,15 +139,23 @@ Deno.serve(async (req) => {
     return json({ error: 'Invalid API key format.' }, 401)
   }
 
-  // Client IP (best-effort, for IP-allowlist enforcement).
-  const ip = req.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() || null
+  // Client IP (best-effort, for IP-allowlist and per-IP throttling).
+  const ip =
+    req.headers.get('cf-connecting-ip') ??
+    req.headers.get('x-real-ip') ??
+    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
+    null
 
-  // Verify the key (server-side hash + active/expiry/IP checks).
-  const verified = await verifyKey(rawKey, ip)
-  if (!verified) {
-    // Deliberately generic — no oracle about which check failed.
-    return json({ error: 'Invalid, expired, or inactive API key.' }, 401)
+  // Verify the key and apply per-IP + per-key rate limits.
+  const verification = await verifyKey(rawKey, ip)
+  if (!verification.ok) {
+    return json(
+      { error: verification.message },
+      verification.status,
+      verification.status === 429 ? { 'Retry-After': '60' } : {},
+    )
   }
+  const verified = verification.key
 
   // Scope check: data:read required.
   if (!verified.scopes.includes('data:read')) {
@@ -125,7 +183,10 @@ Deno.serve(async (req) => {
   const supabase = createClient(supabaseUrl, anonKey)
 
   const cfg = RESOURCES[resource]
-  const limit = Math.min(parseInt(url.searchParams.get('limit') || '50', 10), 200)
+  const requestedLimit = Number(url.searchParams.get('limit') ?? 50)
+  const limit = Number.isFinite(requestedLimit)
+    ? Math.max(1, Math.min(Math.trunc(requestedLimit), 200))
+    : 50
 
   const { data, error } = await supabase
     .from(cfg.table)
@@ -145,9 +206,9 @@ Deno.serve(async (req) => {
   }, 200)
 })
 
-function json(body: unknown, status: number): Response {
+function json(body: unknown, status: number, extraHeaders: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
+    headers: { 'Content-Type': 'application/json', ...CORS_HEADERS, ...extraHeaders },
   })
 }

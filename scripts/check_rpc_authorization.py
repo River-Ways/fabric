@@ -22,25 +22,31 @@ WHY THIS EXISTS
     checked. This script checks the shape.
 
 WHAT IT FLAGS
-    1. UNGUARDED_WRITER   A SECURITY DEFINER function that writes to a table
-                          and has no authorization expression in its body.
-    2. ANON_WRITER        A SECURITY DEFINER function that writes and is
-                          executable by `anon`, outside an allowlist of
-                          genuinely pre-auth entry points.
-    3. TRUSTED_ACTOR_PARAM A SECURITY DEFINER function that writes and takes a
-                          caller-supplied actor/approver id it does not verify
+    1. UNGUARDED_WRITER   A SECURITY DEFINER writer that is executable by a
+                          browser role (anon or authenticated) but has no
+                          authorization expression in its body. Authenticated-
+                          only reachability is P1; anon reachability is P0
+                          unless the function is a registered pre-auth token
+                          entry point with a real token/expiry check.
+    2. TRUSTED_ACTOR_PARAM A browser-callable SECURITY DEFINER writer that takes
+                          a caller-supplied actor/approver id it does not verify
                           against the session. This is how an approval can be
                           attributed to someone who never approved.
 
-    An "authorization expression" means a real membership or role test, not
-    merely resolving who the caller is. `auth.uid()` on its own is an actor
-    lookup; it authorizes nothing. That distinction is exactly the bug in
-    deny_requisition, which a naive scan for `auth.uid()` reported as guarded.
+    Service-role-only writers are not browser endpoints and are not reported
+    as unguarded client RPCs. Effective anon and authenticated grants are read
+    from the database when AVENIZE_AUDIT_DB_URL is set.
 
-    Intentional exceptions live in scripts/rpc_authorization_allowlist.json,
-    each with a written reason. The allowlist is a ratchet: entries may be
-    removed, and adding one requires a justification in review.
+    An "authorization expression" means a real membership, role, caller
+    identity rejection, or validated bearer-token+expiry test, not merely
+    resolving who the caller is. Bare auth.uid() is an actor lookup; it
+    authorizes nothing. That distinction is exactly the bug in deny_requisition,
+    which a naive scan for auth.uid() reported as guarded.
 
+    Intentional pre-auth exceptions live in PREAUTH_ALLOWED; the list is only
+    for token-based entry points and does not replace the required token check.
+    The allowlist is a ratchet: adding an entry requires a written reason.
+    
 USAGE
     python3 scripts/check_rpc_authorization.py            # report, exit 1 on FAIL
     python3 scripts/check_rpc_authorization.py --json     # machine-readable
@@ -73,6 +79,16 @@ WRITE_RE = re.compile(
 # auth.uid() reported as guarded.
 GUARD_PATTERNS = [
     r"get_current_staff\s*\(",          # canonical membership helper
+    # Pre-auth bearer-token writes require a token match and a live expiry.
+    r"where[\s\S]{0,1400}\b[a-z_]*token\s*=\s*p_[a-z_]*token[\s\S]{0,1400}(?:\bexpires_at\s+is\s+null\s+or\s+\bexpires_at\s*(?:>=|>)\s*(?:now\(\)|clock_timestamp\(\))|\b[a-z_]*expires_at\s*(?:>=|>)\s*(?:now\(\)|clock_timestamp\(\)))",
+    # Public API-key verification hashes the presented raw key and checks state/expiry.
+    r"v_hash\s*:=\s*encode\s*\(\s*digest\s*\(\s*p_raw_key[\s\S]{0,600}key_hash\s*=\s*v_hash[\s\S]{0,800}needs_rotation\s*=\s*true",
+    # Own-account mutations bind the target row to the authenticated user.
+    r"auth\.uid\(\)[\s\S]{0,900}\buser_id\s*=\s*v_user_id",
+    r"\buser_id\s*=\s*\(?\s*(?:select\s+)?auth\.uid\(\)",
+    # Internal service/cron guards are authorization boundaries for non-browser RPCs.
+    r"auth\.role\(\)\s+is\s+distinct\s+from\s+'service_role'",
+    r"session_user\s*(?:<>|!=)\s*'postgres'",
     r"get_current_accessible_businesses\s*\(",
     r"is_business_member\s*\(",
     r"is_channel_member\s*\(",
@@ -87,9 +103,16 @@ GUARD_PATTERNS = [
     r"role\s+in\s*\(\s*'owner'",
     r"raise\s+exception\s+'[^']*(not\s+authoriz|unauthoriz|denied|forbidden)",
     r"return\s+jsonb_build_object\(\s*'ok'\s*,\s*false\s*,\s*'error'\s*,\s*'[A-Z_]*NOT_AUTHORIZED",
-    r"auth\.uid\(\)\s*is\s+distinct",   # actor identity comparison
-    r"is\s+distinct\s+from\s+v_staff",
-    r"=\s*auth\.uid\(\)",               # compared, not merely called
+    # A user-id comparison is a guard only when it is an explicit
+    # conditional that rejects the caller. A lookup used solely to populate
+    # approved_by / acknowledged_by is audit attribution, not authorization.
+    r"if\s+auth\.uid\(\)\s+is\s+distinct\s+from\s+[a-z_][\w.]*[\s\S]{0,300}raise\s+exception",
+    r"if\s+[a-z_][\w.]*\s+is\s+distinct\s+from\s+auth\.uid\(\)[\s\S]{0,300}raise\s+exception",
+    r"if\s+auth\.uid\(\)\s+is\s+null[\s\S]{0,300}raise\s+exception",
+    r"if\s+[a-z_][\w.]*\s*(?:<>|!=)\s*auth\.uid\(\)[\s\S]{0,300}raise\s+exception",
+    r"if\s+auth\.uid\(\)\s*(?:<>|!=)\s*[a-z_][\w.]*[\s\S]{0,300}raise\s+exception",
+    r"if\s+v_(?:actor|caller|staff)(?:_id)?\s+is\s+null[\s\S]{0,300}raise\s+exception",
+    r"if\s+(?:not\s+)?exists\s*\([\s\S]{0,1000}(?:staff|business_memberships)[\s\S]{0,700}(?:user_id\s*=\s*auth\.uid\(\)|auth\.uid\(\)\s*=\s*user_id)[\s\S]{0,700}\)[\s\S]{0,300}raise\s+exception",
     r"business_id\s+is\s+distinct\s+from",
     r"v_staff\.business_id",
     r"v_(actor|caller|staff)\.business_id",
@@ -139,6 +162,7 @@ PREAUTH_ALLOWED = {
     "provision_sso_user",
     "verify_portal_session",
     "get_portal_invitation_by_token",
+    "accept_portal_invitation",
 }
 
 # The header (everything between RETURNS and the body's opening dollar quote)
@@ -217,12 +241,18 @@ def anon_reachable_from_db() -> dict | None:
     try:
         cur = conn.cursor()
         cur.execute("""
-            SELECT p.proname, bool_or(has_function_privilege('anon', p.oid, 'EXECUTE'))
+            SELECT
+                p.proname,
+                bool_or(has_function_privilege('anon', p.oid, 'EXECUTE')) AS anon_execute,
+                bool_or(has_function_privilege('authenticated', p.oid, 'EXECUTE')) AS authenticated_execute
             FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
             WHERE n.nspname = 'public' AND p.prosecdef
             GROUP BY p.proname
         """)
-        return {name: reachable for name, reachable in cur.fetchall()}
+        return {
+            name: {"anon": anon_execute, "authenticated": authenticated_execute}
+            for name, anon_execute, authenticated_execute in cur.fetchall()
+        }
     except Exception:
         return None
     finally:
@@ -231,7 +261,7 @@ def anon_reachable_from_db() -> dict | None:
 
 def analyze() -> list[dict]:
     defs = collect_definitions()
-    anon_state = anon_reachable_from_db()
+    reachability_state = anon_reachable_from_db()
     findings: list[dict] = []
 
     for name, d in sorted(defs.items()):
@@ -249,23 +279,32 @@ def analyze() -> list[dict]:
             continue
 
         guarded = bool(GUARD_RE.search(body))
-        # Effective anon reachability comes from the database when available.
-        anon_reachable = None if anon_state is None else anon_state.get(name, False)
+        # Effective browser reachability comes from the database. A
+        # service_role-only writer is not a client endpoint and must not be
+        # reported as an unguarded browser RPC.
+        state = None if reachability_state is None else reachability_state.get(
+            name, {"anon": False, "authenticated": False}
+        )
+        anon_reachable = None if state is None else state["anon"]
+        authenticated_reachable = None if state is None else state["authenticated"]
+        client_reachable = (
+            anon_reachable is None
+            or authenticated_reachable is None
+            or anon_reachable
+            or authenticated_reachable
+        )
 
-        # Reachability by anon is not by itself a defect. Many writers are
-        # technically anon-executable (approve_expense_claim is, per the
-        # database) but their body resolves the caller and refuses when there
-        # is no session, so they fail closed. The exploitable combination is
-        # anon-reachable AND unguarded: no session to resolve, and no check to
-        # stop it. That intersection is the P0.
+        # An unguarded anon writer is P0 unless it is a registered pre-auth
+        # token entry point. An unguarded authenticated writer is P1. A
+        # service_role-only writer is not exposed to browser callers.
         if not guarded:
-            if anon_reachable is None:
+            if anon_reachable is None or authenticated_reachable is None:
                 findings.append({
                     "rule": "UNGUARDED_WRITER",
                     "function": name,
                     "file": d["file"],
                     "severity": "UNVERIFIED",
-                    "detail": "writes with no authorization check; anon "
+                    "detail": "writes with no authorization check; anon/authenticated "
                               "reachability unverified (set AVENIZE_AUDIT_DB_URL).",
                 })
             elif anon_reachable and name not in PREAUTH_ALLOWED:
@@ -279,22 +318,20 @@ def analyze() -> list[dict]:
                               "registered pre-auth entry point. RLS does not "
                               "apply to SECURITY DEFINER.",
                 })
-            else:
+            elif client_reachable:
                 findings.append({
                     "rule": "UNGUARDED_WRITER",
                     "function": name,
                     "file": d["file"],
                     "severity": "P1",
-                    "detail": "SECURITY DEFINER writes with no authorization "
-                              "check. Not anon-reachable, so an authenticated "
-                              "caller is required, but nothing stops that "
-                              "caller acting across tenants.",
+                    "detail": "SECURITY DEFINER writer is executable by a "
+                              "browser role but has no authorization check.",
                 })
 
         # A trusted actor parameter is only a defect if the body does not
         # verify it against the session.
         actor_params = ACTOR_PARAM_RE.findall(d["args"])
-        if actor_params:
+        if actor_params and client_reachable:
             verifies_actor = bool(re.search(
                 r"p_(approver_id|approved_by|actor_id|decided_by|granted_by|performed_by)"
                 r"\s+is\s+distinct\s+from\s+v_(staff|actor|caller)\.id",
