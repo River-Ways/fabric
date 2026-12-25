@@ -271,6 +271,11 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/72_purchase_order_receipt_integrity.sql
+      - name: Live chat message tenant boundary
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/73_live_chat_message_tenant_boundary.sql
       - name: Money-table write lockdown (998 blanket-grant regression)
         env:
           PGPASSWORD: postgres
