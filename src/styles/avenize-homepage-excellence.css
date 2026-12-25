@@ -10,7 +10,7 @@
   --av-home-paper:#fbfbf8;
   --av-home-dark:#111214;
   --av-home-gold:#d4af37;
-  --av-home-blue:#12372A;
+  --av-home-primary:#12372A;
   --av-home-crm:#3659e8;
   --av-home-finance:#16834f;
   --av-home-people:#b56b00;
@@ -82,8 +82,8 @@
 .av-perspective-tabs{display:flex;flex-direction:column;gap:5px}
 .av-perspective-tab{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:12px;border:1px solid transparent;color:#777c83;text-align:left;font-size:13px;font-weight:700;transition:all .2s ease}
 .av-perspective-tab:hover{color:var(--av-home-ink);background:#fff}
-.av-perspective-tab:focus-visible{outline:3px solid var(--av-home-blue);outline-offset:3px}
-.av-perspective-display:focus-visible{outline:3px solid var(--av-home-blue);outline-offset:4px}
+.av-perspective-tab:focus-visible{outline:3px solid var(--av-home-primary);outline-offset:3px}
+.av-perspective-display:focus-visible{outline:3px solid var(--av-home-primary);outline-offset:4px}
 .av-perspective-tab[data-active=true]{background:#111214;color:#fff;box-shadow:0 10px 26px rgba(16,22,20,.12)}
 .av-perspective-tab__num{font-variant-numeric:tabular-nums;opacity:.55}
 .av-perspective-display{min-height:390px;border:1px solid var(--av-home-line);border-radius:28px;background:#fff;overflow:hidden;box-shadow:0 30px 80px rgba(16,22,20,.08)}
