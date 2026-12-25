@@ -23,7 +23,11 @@ export function validateSarahActionPayload(action: SarahExecutionAction): string
     if (typeof action.title !== 'string' || !action.title.trim() || action.title.trim().length > 500) return 'Task title must be between 1 and 500 characters.'
     if (action.description !== undefined && (typeof action.description !== 'string' || action.description.length > 5000)) return 'Task description must be 5,000 characters or fewer.'
     if (action.assigned_to !== undefined && !UUID_RE.test(action.assigned_to)) return 'Task assignee must be a valid staff identifier.'
-    if (action.due_date !== undefined && (!/^\d{4}-\d{2}-\d{2}$/.test(action.due_date) || Number.isNaN(Date.parse(action.due_date)))) return 'Task due date must be a valid YYYY-MM-DD date.'
+    if (action.due_date !== undefined) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(action.due_date)
+      const date = match ? new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))) : null
+      if (!date || date.toISOString().slice(0, 10) !== action.due_date) return 'Task due date must be a valid YYYY-MM-DD date.'
+    }
     if (action.priority !== undefined && !TASK_PRIORITIES.has(action.priority)) return 'Task priority is invalid.'
     return null
   }
