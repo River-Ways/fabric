@@ -1,0 +1,4 @@
+/* Self-hosted Avenize typefaces for static public surfaces. */
+@font-face { font-family: "Fraunces Variable"; src: url("/fonts/avenize-fraunces-latin.woff2") format("woff2"); font-style: normal; font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Plus Jakarta Sans Variable"; src: url("/fonts/avenize-plus-jakarta-sans-latin.woff2") format("woff2"); font-style: normal; font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "JetBrains Mono Variable"; src: url("/fonts/avenize-jetbrains-mono-latin.woff2") format("woff2"); font-style: normal; font-weight: 100 800; font-display: swap; }
