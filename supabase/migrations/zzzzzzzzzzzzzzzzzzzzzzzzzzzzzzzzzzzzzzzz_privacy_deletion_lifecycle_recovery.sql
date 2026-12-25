@@ -62,34 +62,73 @@ BEGIN
   END IF;
 
   -- Explain why a request is not eligible rather than silently losing it from
-  -- the automated queue. These remain status=requested for the privacy operator.
+  -- the automated queue. A stale in_review lease that is no longer eligible is
+  -- released back to requested so the operator can resolve the blocker.
   UPDATE public.account_deletion_requests r
-  SET resolution_note = CASE
-    WHEN NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id = r.user_id AND COALESCE(s.active, true) IS TRUE)
-      THEN 'Manual review required: this account has no active business membership.'
-    WHEN NOT EXISTS (
-      SELECT 1 FROM public.staff s
-      JOIN public.businesses b ON b.id = s.business_id
-      JOIN public.organization_data_retention_policies p ON p.organization_id = b.organization_id
-      WHERE s.user_id = r.user_id
-        AND COALESCE(s.active, true) IS TRUE
-        AND (r.business_id IS NULL OR s.business_id = r.business_id)
-        AND p.processing_enabled
-    ) THEN 'Manual review required: business context or an enabled organization retention policy is missing.'
-    WHEN NOT EXISTS (
-      SELECT 1
-      FROM public.staff subject
-      JOIN public.staff successor
-        ON successor.business_id = subject.business_id
-       AND successor.user_id <> r.user_id
-       AND successor.role IN ('owner','admin')
-       AND COALESCE(successor.active, true) IS TRUE
-      WHERE subject.user_id = r.user_id
-        AND (r.business_id IS NULL OR subject.business_id = r.business_id)
-    ) THEN 'Manual review required: transfer business ownership to another active owner/admin before account deletion.'
-    ELSE r.resolution_note
-  END
-  WHERE r.status = 'requested';
+  SET status = CASE
+        WHEN r.status = 'in_review'
+         AND r.processing_started_at < now() - interval '15 minutes'
+        THEN 'requested'
+        ELSE r.status
+      END,
+      processing_started_at = CASE
+        WHEN r.status = 'in_review'
+         AND r.processing_started_at < now() - interval '15 minutes'
+        THEN NULL
+        ELSE r.processing_started_at
+      END,
+      resolution_note = CASE
+        WHEN NOT EXISTS (
+          SELECT 1 FROM public.staff s
+          WHERE s.user_id = r.user_id AND COALESCE(s.active, true) IS TRUE
+            AND (r.business_id IS NULL OR s.business_id = r.business_id)
+        ) THEN 'Manual review required: this account has no active business membership.'
+        WHEN NOT EXISTS (
+          SELECT 1
+          FROM public.staff s
+          JOIN public.businesses b ON b.id = s.business_id
+          JOIN public.organization_data_retention_policies p ON p.organization_id = b.organization_id
+          WHERE s.user_id = r.user_id
+            AND COALESCE(s.active, true) IS TRUE
+            AND (r.business_id IS NULL OR s.business_id = r.business_id)
+            AND p.processing_enabled
+            AND r.requested_at + make_interval(days => p.deletion_grace_days) <= now()
+        ) THEN 'Manual review required: business context, an enabled retention policy or the configured grace period is missing.'
+        WHEN NOT EXISTS (
+          SELECT 1
+          FROM public.staff subject
+          JOIN public.staff successor
+            ON successor.business_id = subject.business_id
+           AND successor.user_id <> r.user_id
+           AND successor.role IN ('owner','admin')
+           AND COALESCE(successor.active, true) IS TRUE
+          WHERE subject.user_id = r.user_id
+            AND COALESCE(subject.active, true) IS TRUE
+            AND (r.business_id IS NULL OR subject.business_id = r.business_id)
+        ) THEN 'Manual review required: transfer business ownership to another active owner/admin before account deletion.'
+        WHEN EXISTS (
+          SELECT 1
+          FROM public.staff subject
+          JOIN public.businesses b ON b.id = subject.business_id
+          JOIN public.organization_legal_holds h ON h.organization_id = b.organization_id
+          WHERE subject.user_id = r.user_id
+            AND COALESCE(subject.active, true) IS TRUE
+            AND (r.business_id IS NULL OR subject.business_id = r.business_id)
+            AND h.status = 'active'
+            AND (
+              h.scope_type = 'organization'
+              OR (h.scope_type = 'user' AND h.scope_id = r.user_id)
+              OR (h.scope_type = 'business' AND h.scope_id = subject.business_id)
+              OR (h.scope_type = 'data_domain' AND h.data_domain IN ('account','identity'))
+            )
+        ) THEN 'Manual review required: an active legal hold blocks account deletion processing.'
+        ELSE r.resolution_note
+      END
+  WHERE r.status = 'requested'
+     OR (
+       r.status = 'in_review'
+       AND r.processing_started_at < now() - interval '15 minutes'
+     );
 
   RETURN QUERY
   WITH eligible AS (
