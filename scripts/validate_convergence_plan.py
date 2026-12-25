@@ -116,31 +116,36 @@ def _live_converged() -> tuple[bool, str]:
     Returns (converged, detail). Never raises — a probe that cannot run is NOT
     convergence.
     """
-    import subprocess
+    import importlib.util
 
-    # Pass only the credentials and runtime settings required by the
-    # read-only probe. Do not forward arbitrary CI/user environment variables
-    # into a child process.
+    # The read-only probe launches its own verifier subprocesses. Run it in
+    # process with a temporarily allowlisted environment so those children
+    # inherit only the database/runtime settings they require.
     allowed_env = (
         "PATH", "HOME", "TMPDIR", "TEMP", "SSL_CERT_FILE",
         "REQUESTS_CA_BUNDLE", "SUPABASE_URL", "VITE_SUPABASE_URL",
         "SUPABASE_KEY", "SUPABASE_SERVICE_ROLE_KEY",
     )
     env = {key: os.environ[key] for key in allowed_env if key in os.environ}
+    original_env = dict(os.environ)
     try:
-        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args -- fixed interpreter and script arguments, shell=False, and a strict environment allowlist above.
-        proc = subprocess.run(
-            [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],
-            capture_output=True,
-            text=True,
-            timeout=300,
-            env=env,
+        spec = importlib.util.spec_from_file_location(
+            "_avenize_probe_convergence_state",
+            ROOT / "scripts" / "probe_convergence_state.py",
         )
+        if spec is None or spec.loader is None:
+            return False, "live probe module could not be loaded"
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        os.environ.clear()
+        os.environ.update(env)
+        code, detail = module.check()
+        return code == 0, detail
     except Exception as e:  # noqa: BLE001
         return False, f"live probe could not run: {e}"
-    out = (proc.stdout or "").strip().splitlines()
-    detail = out[-1] if out else (proc.stderr or "").strip()[:200]
-    return proc.returncode == 0, detail
+    finally:
+        os.environ.clear()
+        os.environ.update(original_env)
 
 
 def main() -> int:
