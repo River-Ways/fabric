@@ -74,7 +74,7 @@ WRITE_RE = re.compile(
 GUARD_PATTERNS = [
     r"get_current_staff\s*\(",          # canonical membership helper
     # Pre-auth bearer-token writes require the presented token to match and remain unexpired.
-    r"where[\\s\\S]{0,800}\\btoken\\s*=\\s*p_[a-z_]*token[\\s\\S]{0,800}\\bexpires_at\\s*>?=\\s*(?:now\\(\\)|clock_timestamp\\(\\))",
+    r"where[\\s\\S]{0,800}\\btoken\\s*=\\s*p_[a-z_]*token[\\s\\S]{0,800}\\bexpires_at\\s*(?:>=|>)\\s*(?:now\\(\\)|clock_timestamp\\(\\))",
     r"get_current_accessible_businesses\s*\(",
     r"is_business_member\s*\(",
     r"is_channel_member\s*\(",
