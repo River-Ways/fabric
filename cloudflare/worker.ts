@@ -39,6 +39,7 @@ const STATIC_MARKETING_PAGES = new Set([
   '/answers/avenize-security', '/answers/avenize-vs-crm',
   '/answers/multi-subsidiary', '/answers/replace-multiple-business-apps',
   '/answers/small-business-management-software',
+  '/answers/manage-business-whatsapp-spreadsheets',
   '/compare/avenize-vs-zoho', '/compare/avenize-vs-hubspot',
   '/compare/avenize-vs-odoo', '/compare/avenize-vs-monday',
   '/compare/avenize-vs-clickup', '/compare/avenize-vs-asana',
