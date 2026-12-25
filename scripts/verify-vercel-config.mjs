@@ -45,6 +45,19 @@ else fail('legacy hostname canonicalizes to apex')
 if (hasHostRule(config.rewrites ?? [], 'app.avenize.com', '/index.html')) pass('app host has SPA fallback')
 else fail('app host has SPA fallback')
 
+const previewHostPattern = 'fabric-[a-z0-9-]+\\.vercel\\.app'
+if (hasHostRule(config.redirects ?? [], previewHostPattern, '/app')) pass('generated Vercel app previews open at /app')
+else fail('generated Vercel app previews must open at /app')
+if ((config.rewrites ?? []).some((item) =>
+  item.source === '/(app|login|signup|forgot-password|update-password|onboarding|auth/callback)(.*)' &&
+  item.has?.some((condition) => condition.type === 'host' && condition.value === previewHostPattern) &&
+  item.destination === '/index.html')) pass('generated Vercel app previews have auth-route SPA fallback')
+else fail('generated Vercel app previews must have auth-route SPA fallback')
+
+const publicBoot = await readFile('public/boot.js', 'utf8')
+if (publicBoot.includes('isVercelAppHost') && publicBoot.includes('fabric-[a-z0-9-]+\\\\.vercel\\\\.app')) pass('preview app shell bootstraps as an app host without registering marketing behavior')
+else fail('preview app host must bootstrap the app shell')
+
 if ((config.redirects ?? []).some((item) => item.source === '/metrics' && item.destination === '/metrics/' && item.permanent === true)) pass('first-party metrics path canonicalizes to a trailing slash')
 else fail('first-party metrics path canonicalizes to a trailing slash')
 
