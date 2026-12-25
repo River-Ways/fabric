@@ -11,7 +11,7 @@
     "lint": "oxlint",
     "typecheck": "tsc -b --force",
     "deploy": "node scripts/deploy-guard.mjs",
-    "deploy:cloudflare": "npm run build && npm run verify:cloudflare-build && npm run verify:cloudflare-config && npx --yes wrangler@4.133.0 deploy --config wrangler.jsonc",
+    "deploy:cloudflare": "node scripts/deploy-cloudflare-guard.mjs",
     "deploy:preview": "npm run build && npx --yes wrangler@4.133.0 versions upload",
     "test": "playwright test",
     "test:unit": "vitest run",
