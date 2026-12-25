@@ -84,9 +84,9 @@ def main() -> int:
             failures.append(f"retired Hanken Grotesk reference remains in active stylesheet {path}")
         if re.search(r"#0b1f44|#155bb4|#104b95|#d4af37|#3659e8|#8a43c7", source, re.IGNORECASE):
             failures.append(f"retired navy/blue/gold/violet palette remains in active stylesheet {path}")
-    if re.search(r"--av-(?:primary|font-sans|home-bg)\\s*:", app_css):
+    if re.search(r"--av-(?:primary|font-sans|home-bg)\s*:", app_css):
         failures.append("app-brand-overrides.css must not redefine canonical brand tokens")
-    if re.search(r"--av-(?:primary|font-sans|home-bg)\\s*:", brand_entry):
+    if re.search(r"--av-(?:primary|font-sans|home-bg)\s*:", brand_entry):
         failures.append("avenize-brand.css must not redefine canonical brand tokens")
     if "AvenizeMark" in login_tsx or "AvenizeMark" in shell_tsx:
         failures.append("auth and application shell must use the text-only lowercase Avenize wordmark")
