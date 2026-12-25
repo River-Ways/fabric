@@ -88,8 +88,8 @@ def main() -> int:
         failures.append("AvenizeMark must use the approved uploaded canonical mark")
     if "import './styles/avenize.css'" not in main_ts:
         failures.append("src/main.tsx must use the single canonical stylesheet entrypoint")
-    if ('import "../index.css"' not in css_entry and 'import "../index.css";' not in css_entry) or '"./avenize-brand-final.css"' not in css_entry:
-        failures.append("canonical stylesheet entrypoint must load foundational CSS and the final brand layer")
+    if ('import "../index.css"' not in css_entry and 'import "../index.css";' not in css_entry) or not css_entry.rstrip().endswith('@import "./avenize-brand-final.css";'):
+        failures.append("canonical stylesheet entrypoint must load foundational CSS and apply the brand layer last")
 
     for path, source in {
         "src/main.tsx": main_ts,
