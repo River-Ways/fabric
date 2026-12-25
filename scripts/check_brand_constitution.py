@@ -80,7 +80,7 @@ def check_runtime_identity() -> list[str]:
                     failures.append(f"retired runtime identity token {token} found in {path.relative_to(ROOT)}")
             if re.search(r"Hanken Grotesk|Google Sans|Geist(?: Sans| Mono)?", text, re.IGNORECASE):
                 failures.append(f"retired typeface reference found in {path.relative_to(ROOT)}")
-            if re.search(r'<AvenizeMark[^>]*\\/>\\s*<span[^>]*>\\s*Avenize\\s*</span>', text):
+            if re.search(r'<AvenizeMark[^>]*/>\s*<span[^>]*>\s*Avenize\s*</span>', text):
                 failures.append(f"duplicate Avenize wordmark lockup found in {path.relative_to(ROOT)}")
     return sorted(set(failures))
 
