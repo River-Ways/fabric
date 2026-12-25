@@ -38,14 +38,14 @@ test.describe('Avenize direct Android distribution page', () => {
     await page.route(releaseApi, (route) => route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({
+      body: JSON.stringify([{
         tag_name: 'v1.0.1',
         body: 'APK SHA-256: ' + 'c'.repeat(64),
         assets: [
           { name: 'avenize-android.apk', size: 1024, browser_download_url: 'https://example.invalid/app.apk' },
           { name: 'avenize-android.apk.sha256', size: 128, browser_download_url: 'https://example.invalid/app.apk.sha256' },
         ],
-      }),
+      }]),
     }))
     await page.goto('/download/')
     await expect(page.locator('#android-unavailable')).toBeVisible()
