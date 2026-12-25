@@ -135,10 +135,20 @@ export default function Login() {
 
   const handleSubmit = async (e: FormEvent | KeyboardEvent<HTMLInputElement>) => {
     e.preventDefault()
+    if (turnstileRequired && !turnstileToken) {
+      setError('Complete the security check before signing in.')
+      return
+    }
     setLoading(true)
     setError(null)
     const identifier = email.trim().toLowerCase()
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: identifier,
+      password,
+      options: { captchaToken: turnstileToken || undefined },
+    })
+    setTurnstileToken('')
+    setTurnstileResetKey(key => key + 1)
     if (error) {
       logSecurityEvent('login_failed', identifier, false, { reason: error.message })
       setError(error.message)
@@ -223,10 +233,10 @@ export default function Login() {
             <form onSubmit={handleSubmit} className="space-y-3 mb-4">
               <input type="email" required aria-label="Email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-lg px-3 py-3 text-sm focus:outline-none" style={{ border: `1px solid ${BRAND.border}`, backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px' }} />
               <input type="password" required aria-label="Password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={handlePasswordKeyDown} className="w-full rounded-lg px-3 py-3 text-sm focus:outline-none" style={{ border: `1px solid ${BRAND.border}`, backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px' }} />
-              <button type="submit" aria-busy={loading} disabled={loading} className="w-full rounded-lg text-[#F5F1E6] py-2 text-sm font-medium transition" style={{ backgroundColor: BRAND.primary, border: 'none', minHeight: MOBILE_TAP_TARGET }}>{loading ? 'Signing in…' : 'Sign in'}</button>
+              <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileResetKey} required={turnstileRequired} />
+              <button type="submit" aria-busy={loading} disabled={loading || (turnstileRequired && !turnstileToken)} className="w-full rounded-lg text-[#F5F1E6] py-2 text-sm font-medium transition disabled:opacity-50" style={{ backgroundColor: BRAND.primary, border: 'none', minHeight: MOBILE_TAP_TARGET }}>{loading ? 'Signing in…' : 'Sign in'}</button>
             </form>
             <div className="flex items-center justify-between mb-4"><Link to="/forgot-password" className="text-xs transition inline-flex items-center justify-center" style={{ color: BRAND.primary, minHeight: MOBILE_TAP_TARGET }}>Forgot password?</Link></div>
-            {passkeysSupported && !mfaChallenge && <div className="mt-4"><TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileResetKey} required={turnstileRequired} /></div>}
             {passkeysSupported && !mfaChallenge && <button type="button" onClick={handlePasskeyLogin} disabled={loading || (turnstileRequired && !turnstileToken)} className="w-full rounded-lg py-2 text-sm font-medium transition mt-2 flex items-center justify-center gap-2 disabled:opacity-50" style={{ backgroundColor: 'transparent', border: `1px solid ${BRAND.border}`, color: BRAND.textSecondary, minHeight: MOBILE_TAP_TARGET }}>Sign in with a passkey</button>}
             <p className="text-xs text-center mt-4" style={{ color: BRAND.textSecondary }}>New to Avenize?{' '}<Link to={searchParams.get('redirect') ? `/signup?redirect=${encodeURIComponent(searchParams.get('redirect')!)}` : '/signup'} className="transition inline-flex items-center justify-center align-middle" style={{ color: BRAND.primary, minHeight: MOBILE_TAP_TARGET }}>Choose your starting point</Link></p>
             <div className="mt-4 rounded-lg px-3 py-3 text-xs leading-5" style={{ color: BRAND.textSecondary, backgroundColor: BRAND.surface2 }}>
