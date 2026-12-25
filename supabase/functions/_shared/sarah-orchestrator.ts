@@ -6,12 +6,14 @@ export type SarahNodeStatus='pending'|'running'|'verified'|'partially_verified'|
 export type SarahContext={businessId:string;userId:string;question:string;permissions?:string[];hasLiveData:boolean;dataSignals?:string[];memoryContext?:string[];skill?:SarahSkill}
 export type SarahPlanNode={id:string;objective:string;inputs:string[];output:string;risk:SarahRisk;requiresApproval:boolean;dependsOn:string[];verification:string;specialist?:SarahSpecialist}
 export type SarahPlan={runId:string;mode:SarahRunMode;objective:string;specialist:SarahSpecialist;delegation:ReturnType<typeof createSarahDelegationPacket>;nodes:SarahPlanNode[];approvalRequired:boolean;policy:string;memoryContext:string[];skill?:SarahSkill}
-const id=()=>`sarah_${crypto.randomUUID()}`;const hasAny=(v:string,t:string[])=>t.some(x=>v.includes(x))
+const id=()=>`sarah_${crypto.randomUUID()}`;const hasAny=(v:string,t:string[])=>t.some(x=>v.includes(x));const riskRank:Record<SarahRisk,number>={low:0,medium:1,high:2,critical:3}
 export function createSarahPlan(ctx:SarahContext):SarahPlan{
  const q=ctx.question.toLowerCase(),specialist=routeSarahSpecialist(ctx.question),delegation=createSarahDelegationPacket(specialist,ctx.question)
  const isSupport=specialist==='customer-service'||hasAny(q,['customer','support','ticket']),isInvestigation=hasAny(q,['why','risk','problem','fall','dropped','declined','investigate','what is happening']),isAction=hasAny(q,['create','send','update','assign','approve','close','refund','schedule','change','fix'])
  const mode:SarahRunMode=isAction?'execute':isSupport?'support':isInvestigation?'investigate':'answer'
- const risk=(hasAny(q,['refund','payment','approve','delete','permission','close'])?'high':isAction?'medium':'low') as SarahRisk
+ const requestedRisk=(hasAny(q,['refund','payment','approve','delete','permission','close'])?'high':isAction?'medium':'low') as SarahRisk
+ const skillRisk=ctx.skill?.risk??'low'
+ const risk=riskRank[skillRisk]>riskRank[requestedRisk]?skillRisk:requestedRisk
  const nodes:SarahPlanNode[]=[
   {id:'understand',objective:'Classify the request and identify the business outcome.',inputs:['user request','user permissions','relevant memory'],output:'intent and success criteria',risk:'low',requiresApproval:false,dependsOn:[],verification:'intent is explicit and actionable'},
   {id:'check-data',objective:'Retrieve only live Avenize data required for the objective.',inputs:['intent','business context','relevant memory'],output:'facts and source references',risk:'low',requiresApproval:false,dependsOn:['understand'],verification:'facts come from an accessible Avenize system of record'},
