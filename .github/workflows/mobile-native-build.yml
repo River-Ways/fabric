@@ -72,7 +72,7 @@ jobs:
       - name: Generate text-only avenize launcher and splash assets
         run: node scripts/generate-mobile-assets.mjs
       - name: Install Chromium for mobile wordmark assets
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
       - name: Generate text-only avenize mobile assets
         run: node scripts/generate-mobile-assets.mjs
       - name: Sync Capacitor
