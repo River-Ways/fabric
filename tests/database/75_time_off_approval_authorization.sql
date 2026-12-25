@@ -21,7 +21,7 @@ ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO public.staff (id, business_id, user_id, email, name, full_name, role, member_kind, is_active, active)
 VALUES
-  ('b3400000-0000-0000-0000-000000000001', 'b3300000-0000-0000-0000-000000000001', 'b3100000-0000-0000-0000-000000000001', 'leave-manager-a@example.test', 'Leave Manager A', 'Leave Manager A', 'manager', 'manager', true, true),
+  ('b3400000-0000-0000-0000-000000000001', 'b3300000-0000-0000-0000-000000000001', 'b3100000-0000-0000-0000-000000000001', 'leave-manager-a@example.test', 'Leave Manager A', 'Leave Manager A', 'manager', 'staff', true, true),
   ('b3400000-0000-0000-0000-000000000002', 'b3300000-0000-0000-0000-000000000001', 'b3100000-0000-0000-0000-000000000002', 'leave-staff-a@example.test', 'Leave Staff A', 'Leave Staff A', 'staff', 'staff', true, true),
   ('b3400000-0000-0000-0000-000000000003', 'b3300000-0000-0000-0000-000000000002', 'b3100000-0000-0000-0000-000000000003', 'leave-staff-b@example.test', 'Leave Staff B', 'Leave Staff B', 'staff', 'staff', true, true)
 ON CONFLICT (id) DO NOTHING;
