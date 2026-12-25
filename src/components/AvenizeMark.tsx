@@ -14,7 +14,7 @@ export function AvenizeMark({
   ...props
 }: AvenizeMarkProps) {
   const titleId = useId()
-  const color = variant === 'mono' ? 'currentColor' : 'var(--av-primary, #12372A)'
+  const color = variant === 'mono' ? 'currentColor' : 'var(--av-primary)'
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
