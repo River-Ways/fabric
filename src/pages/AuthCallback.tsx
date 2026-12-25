@@ -14,6 +14,8 @@ import { createBusinessAndOwner } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
 import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
+import { acceptInviteFromCallback } from '../lib/inviteCallback'
+import { clearLegacyOnboardingState } from '../lib/attribution'
 
 type PreSignupContext = {
   industry?: string | null
@@ -69,6 +71,8 @@ export default function AuthCallback() {
     exchangeStartedRef.current = true
 
     const completeCallback = async () => {
+      // Purge obsolete localStorage copies; the active invite token comes only from this callback URL.
+      clearLegacyOnboardingState()
       const errorParam = searchParams.get('error')
       const errorDescription = searchParams.get('error_description')
       const code = searchParams.get('code')
@@ -136,7 +140,7 @@ export default function AuthCallback() {
       return
     }
 
-    if (membership === 'anonymous') {
+    if (membership === 'anonymous' && !activeSession) {
       if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
       else navigate('/login', { replace: true })
       return
@@ -153,6 +157,30 @@ export default function AuthCallback() {
         navigate('/login?mfa=1', { replace: true })
         return
       }
+    }
+
+    // Email-invitation confirmation carries its one-time invite token in the
+    // callback URL. Process it directly after the authenticated session and MFA
+    // gate; never persist invitation tokens in browser storage.
+    const inviteToken = searchParams.get('token')
+    if (inviteToken) {
+      if (!activeSession) {
+        setError('Your confirmation link did not restore a valid session. Please sign in and ask the business owner to resend the invitation.')
+        return
+      }
+      const inviteName = String(activeSession.user.user_metadata?.full_name || activeSession.user.user_metadata?.name || '')
+      const inviteResult = await acceptInviteFromCallback(
+        inviteToken,
+        inviteName,
+        (args) => supabase.rpc('accept_invite', args),
+      )
+      if (!inviteResult.ok) {
+        setError('Your account was confirmed, but the invitation could not be accepted. It may have expired or already been used. Ask the business owner to resend it.')
+        return
+      }
+      await refreshStaff()
+      navigate('/app', { replace: true })
+      return
     }
 
     // Consume only after the MFA gate so the selected destination survives a
