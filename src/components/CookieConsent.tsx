@@ -274,7 +274,7 @@ export default function CookieConsent() {
                 </button>
                 <button
                   onClick={handleAcceptAll}
-                  className="flex-1 px-6 py-3 bg-[#155BB4] text-white rounded-xl font-medium hover:bg-[#1247A0] transition"
+                  className="flex-1 px-6 py-3 bg-[var(--av-primary)] text-white rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition"
                 >
                   Accept All
                 </button>
@@ -318,7 +318,7 @@ export default function CookieConsent() {
                     </button>
                     <button
                       onClick={handleAcceptAll}
-                      className="flex-1 px-2 sm:px-4 min-h-11 bg-[#155BB4] text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-[#1247A0] transition"
+                      className="flex-1 px-2 sm:px-4 min-h-11 bg-[var(--av-primary)] text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-[var(--av-primary-hover)] transition"
                     >
                       Accept All
                     </button>
