@@ -22,11 +22,22 @@ def main():
  if "The Avenue for Business" not in index: failures.append("index.html must expose The Avenue for Business")
  if "The Business Operating System" not in index: failures.append("index.html must retain the product category")
  shipped=[ROOT/"src/main.tsx",ROOT/"src/index.css"]+list((ROOT/"src/styles").rglob("*.css"))+list((ROOT/"public").rglob("*.html"))+list((ROOT/"public").rglob("*.css"))
+ public_pages=list((ROOT/"public").rglob("*.html"))
+ for page in public_pages:
+  content=page.read_text(encoding="utf-8",errors="ignore")
+  if "discovery.css" not in content: failures.append(f"public page does not load the shared brand stylesheet: {page.relative_to(ROOT)}")
+  if re.search(r"https?://fonts\\.(?:googleapis|gstatic)\\.com",content,re.I): failures.append(f"public page references an external font CDN: {page.relative_to(ROOT)}")
  retired=re.compile(r"(?i)(?:font-family\s*:[^;]*(?:Hanken|Inter|Geist|Google Sans)|@fontsource-variable/(?:hanken-grotesk|inter|geist))")
  for path in shipped:
   if retired.search(path.read_text(encoding="utf-8",errors="ignore")): failures.append(f"retired font reference in {path.relative_to(ROOT)}")
  for name in ("plus-jakarta-sans-latin-wght-normal.woff2","fraunces-latin-wght-normal.woff2","jetbrains-mono-latin-wght-normal.woff2","PLUS-JAKARTA-SANS-OFL.txt","FRAUNCES-OFL.txt","JETBRAINS-MONO-OFL.txt"):
-  if not (ROOT/"public/fonts"/name).exists(): failures.append(f"missing self-hosted font/license asset: public/fonts/{name}")
+  asset=ROOT/"public/fonts"/name
+  if not asset.exists(): failures.append(f"missing self-hosted font/license asset: public/fonts/{name}")
+  elif asset.stat().st_size < 1024: failures.append(f"font/license asset is unexpectedly small: public/fonts/{name}")
+ for name in ("PLUS-JAKARTA-SANS-OFL.txt","FRAUNCES-OFL.txt","JETBRAINS-MONO-OFL.txt"):
+  asset=ROOT/"public/fonts"/name
+  if asset.exists() and "SIL OPEN FONT LICENSE" not in asset.read_text(encoding="utf-8",errors="ignore").upper():
+   failures.append(f"font licence is not verified as SIL OFL: public/fonts/{name}")
  if vercel.get("git",{}).get("deploymentEnabled") is not False: failures.append("Vercel Git deployments must remain disabled")
  if vercel.get("github",{}).get("autoAlias") is not False: failures.append("Vercel autoAlias must remain disabled")
  if package.get("scripts",{}).get("deploy")!="npm run deploy:cloudflare": failures.append("deploy script must target Cloudflare")
