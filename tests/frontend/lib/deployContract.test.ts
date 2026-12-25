@@ -54,10 +54,10 @@ describe('deployment contract', () => {
     })
   })
 
-  describe('Vercel is the non-authoritative preview path', () => {
+  describe('Vercel is disabled and non-authoritative', () => {
     const vercel = JSON.parse(read('vercel.json'))
 
-    it('disables production deployment from main/release/hotfix while retaining feature previews', () => {
+    it('disables all deployments until an isolated preview backend exists', () => {
       expect(vercel.git.deploymentEnabled.main).toBe(false)
       expect(vercel.git.deploymentEnabled['release/*']).toBe(false)
       expect(vercel.git.deploymentEnabled['hotfix/*']).toBe(false)
@@ -80,18 +80,16 @@ describe('deployment contract', () => {
       }))
     })
 
-    it('keeps the first-party Google Tag Gateway safe for Vercel preview builds', () => {
-      expect(vercel.redirects).toContainEqual(expect.objectContaining({
-        source: '/metrics', destination: '/metrics/', permanent: true,
-      }))
-      expect(vercel.rewrites).toContainEqual(expect.objectContaining({
-        source: '/metrics/(.*)', destination: '/api/metrics?path=/metrics/$1',
-      }))
-      const handler = read('api/metrics.js')
+    it('does not route production measurement through Vercel', () => {
+      expect(vercel.rewrites.some((item: { source: string }) => item.source === '/metrics/(.*)')).toBe(false)
+      const worker = read('cloudflare/worker.ts')
+      const gateway = read('cloudflare/metricsGateway.ts')
       const privacy = read('api/lib/measurementPrivacy.js')
-      expect(handler).toContain('sanitizeMeasurementBody')
-      expect(handler).toContain('buildGatewayTarget')
-      expect(handler).toContain("['accept', 'content-type', 'user-agent']")
+      expect(worker).toContain('handleMetricsGateway')
+      expect(worker).toContain("url.pathname.startsWith('/metrics/')")
+      expect(gateway).toContain('buildGatewayTarget')
+      expect(gateway).toContain('sanitizeMeasurementBody')
+      expect(gateway).toContain('X-Gtg-Implementation')
       expect(privacy).toContain("new URL(targetPath, 'https://fps.goog')")
       expect(privacy).toContain('DIRECT_IDENTITY_PARAM')
     })
