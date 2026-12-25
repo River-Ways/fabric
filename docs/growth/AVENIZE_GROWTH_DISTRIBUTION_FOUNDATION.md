@@ -27,6 +27,8 @@ The existing Growth Command Center is tenant/business scoped. Avenize's own corp
 
 The staging Supabase project visible to this workspace currently exposes only a small subset of the expected application tables. It is not adequate evidence for a schema change or an end-to-end referral test. No schema changes have been applied.
 
+Payment authority verified in source review: `payment_transactions` is the canonical payment-state ledger; the Paystack webhook is signature-verified, idempotent and re-verifies provider status; `business_subscriptions` is updated by the provider path and entitlement sync follows its subscription trigger. Browser return events are not payment proof. The repository also has an evidence-based E2E/test classifier and closeout process; referral qualification must explicitly exclude rows marked as test/E2E and must use the canonical verified payment record. The live production row contents were not independently inspected in this task, and the staging project returned only a partial set of tables, so neither is used as proof of live referral readiness.
+
 ## 2. Product objective
 
 Operate one measurable growth system:
