@@ -174,6 +174,7 @@ export default function PurchaseOrders() {
           .from('purchase_orders')
           .update({ vendor_id: form.vendor_id, expected_date: form.expected_date || null, notes: form.notes || null })
           .eq('id', editing.id)
+          .eq('business_id', staff.business_id)
         if (poErr) throw poErr
         if (editing.lines) {
           const { error: delErr } = await supabase.from('purchase_order_items').delete().eq('po_id', editing.id)
@@ -225,7 +226,11 @@ export default function PurchaseOrders() {
   }
 
   async function advanceStatus(po: PurchaseOrder, newStatus: string) {
-    const { error } = await supabase.from('purchase_orders').update({ status: newStatus }).eq('id', po.id)
+    if (!staff?.business_id) return
+    const { error } = await supabase.from('purchase_orders')
+      .update({ status: newStatus })
+      .eq('id', po.id)
+      .eq('business_id', staff.business_id)
     if (error) { alert('Could not update status.'); return }
     fetchAll()
   }
@@ -277,7 +282,11 @@ export default function PurchaseOrders() {
   async function remove(po: PurchaseOrder) {
     if (po.status !== 'draft') { alert('Only draft POs can be deleted.'); return }
     if (!confirm(`Delete PO ${po.po_number}?`)) return
-    const { error } = await supabase.from('purchase_orders').delete().eq('id', po.id)
+    if (!staff?.business_id) return
+    const { error } = await supabase.from('purchase_orders')
+      .delete()
+      .eq('id', po.id)
+      .eq('business_id', staff.business_id)
     if (error) { alert('Could not delete the PO.'); return }
     fetchAll()
   }
