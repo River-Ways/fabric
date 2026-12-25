@@ -23,6 +23,10 @@ try {
   await signupLink.waitFor()
   await signupLink.click()
   await page.waitForURL(/\/signup(?:\?.*)?$/)
+
+  await page.goto(new URL('/delete-account', baseUrl).toString())
+  await page.getByRole('heading', { name: /account deletion/i }).waitFor()
+  await page.getByLabel(/account email/i).waitFor()
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
   const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
   if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\n${blockingErrors.join('\n')}`)
