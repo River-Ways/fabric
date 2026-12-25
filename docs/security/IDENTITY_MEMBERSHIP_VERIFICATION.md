@@ -118,17 +118,20 @@ Server-authority principle confirmed: no row-level scoping trusts a client-sent
 
 ## P0-3 residuals — tenant isolation beyond direct `business_id`
 
-- **Export authorization does not enforce a role-wise export permission.**
-  `supabase/functions/export-business-data/index.ts` authorizes on membership only
-  (`staff.business_id` present, ignoring the `role` it selects), while the
-  `data_exports` SELECT policy treats `owner`/`admin` as privileged and
-  `src/pages/DataExport.tsx` gates on `staff.business_id` alone. Any member —
-  including a deactivated-then-reactivated, or a plain `staff` role — can create a
-  full-business JSONL export. The only server-side permission RPC is
-  `can_access_module(business_id, module)`, which is plan/tier based and carries no
-  per-role export gate. **Confirmed missing**; deferred because adding one means
-  defining the authoritative server-side role→permission model first (see below),
-  not inventing a parallel check.
+- **Export authorization — fixed and tested.** The export authority closure
+  `zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql` adds a private
+  `export_authority_for_user` resolver plus caller-scoped
+  `can_export_business_data` and `can_export_scoped_data` wrappers. Full business
+  exports are owner/admin only; scoped exports are owner/admin/manager. The
+  service-role Edge Function resolves the caller JWT first, checks membership in
+  the explicitly requested business, then calls `can_export_business_data`
+  before any service-role reads. Table enumeration and `data_exports` insert /
+  update policies also enforce the role gate. `tests/database/30_export_authorization.sql`
+  covers owner, admin, staff, team_lead, manager, inactive owner, cross-business
+  owner, multi-business roles and the private resolver. A follow-up migration removes an arbitrary `LIMIT 1` from the
+  resolver so multi-business users are evaluated against the requested business,
+  not whichever membership happens to be returned first. **Fixed — CI replay
+  pending for the follow-up migration.**
 - **Client-only permission model.** `src/lib/permissions.ts` holds a role→module→permission
   matrix (`canExport`, `canApprove`, …) used nowhere on the server. Its values
   differ from what the server enforces (e.g. it grants `export` on reports to
@@ -141,35 +144,45 @@ Server-authority principle confirmed: no row-level scoping trusts a client-sent
 - `recognition` (read by `CompanyWall.tsx`) and `business_health_scores` were the
   two tables missing RLS; closed in the P0-3 migration with the invariant guard.
 
-## P0-5 — Production release truth
+## P0-5 — Production release truth (updated 2026-12-25)
+
+The current primary web project is Vercel project `fabric`, with custom domains
+`avenize.com` and `app.avenize.com`. Its latest inspected deployment is a
+**READY preview**, not a production deployment: branch
+`fix/brand-v4-vercel-primary`, commit `be6cfc7eb1f8f957b58b848217c883c03a6636e3`,
+target `null`. The Vercel project has `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_ANON_KEY` configured separately for Preview (staging) and
+Production; values were not decrypted or copied into this report. Preview SSO
+protection remains enabled for all non-custom domains. The production bundle,
+authenticated customer journeys and Cloudflare edge challenge are not yet
+independently verified. No production deployment, DNS change or database
+migration was performed in this review.
+
+
 
 | Item | Evidence | Status |
 | --- | --- | --- |
-| Default branch | `main` @ `59305f8e` | verified (read-only) |
-| PR #479 | open, head `feat/all-user-experience-coverage`, base `main` | verified (read-only) |
-| PR #481 | open draft, head `openhands/reports-scope-verify` → `ded137b1`, base `feat/all-user-experience-coverage` | verified (read-only) |
-| Repo migration chain | applies 445/445 cleanly locally | verified (local) |
-| Cloudflare Worker name/route (from `wrangler.json`): `avenize`, routes `avenize.com` + `app.avenize.com`, assets `./dist`, `compatibility_date 2026-09-17` | repo config only | partial |
-| `avenize.com` reachable | HTTP/2 200, Cloudflare, `cf-cache-status: HIT`, HSTS + CSP + COOP/CORP present | verified (read-only, 2026-10-14) |
-| `app.avenize.com` reachable | HTTP/2 307 → `/app`, `server: cloudflare` | verified (read-only, 2026-10-14) |
-| Served production asset identity | live `/app` HTML references `assets/index-CNSjG6rw.js`; a local build of the review branch produces `assets/index-Bl0Xc-Ge.js` — **different bundle**, so production is not serving the review branch | verified (read-only) |
-| Active Worker deployment version and the commit/build it was produced from | `CLOUDFLARE_API_TOKEN` absent; `wrangler versions list` needs auth | blocked |
-| Cloudflare Git-integration build for Worker `fabric`, commit `2b3d1d0b` | ❌ **Deployment failed** (PR #481 bot comment, 2026-10-14 12:25 UTC) | verified (read-only) |
-| Supabase project/environment identity and applied migration head | `SUPABASE_ACCESS_TOKEN` / service key absent | blocked |
-| Deployed Edge Function versions; scheduled/background jobs | needs project access | blocked |
-| Authenticated production smoke (sign-in, business switch, reports scope, permitted/denied) | needs credentials + a non-destructive lane | blocked |
+| Primary web project | Vercel project `fabric`; custom domains `avenize.com` and `app.avenize.com` are attached to it | verified (read-only, 2026-12-25) |
+| Latest inspected Vercel deployment | Preview READY; branch `fix/brand-v4-vercel-primary`, commit `be6cfc7eb1f8f957b58b848217c883c03a6636e3`; deployment target is `null`, not Production | verified (read-only, 2026-12-25) |
+| Supabase client build variables | `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` exist separately for Preview and Production; values were not decrypted or copied | configured; value correctness pending |
+| Preview protection | Vercel SSO protection is `all_except_custom_domains`; preview deployments remain protected | verified (read-only, 2026-12-25) |
+| Production bundle and authenticated smoke | Served bundle, login, signup, recovery, business creation and role journeys have not been independently verified; Cloudflare edge challenge remains an external access blocker | blocked |
+| Secondary Vercel project | `fabric-live` has a failed deployment and no production custom domains; it is not the project currently holding the Avenize custom domains | verified (read-only, 2026-12-25) |
+| Cloudflare fallback | Retained as a controlled fallback; current worker build/version and preview route have not been independently certified | partial |
+| Supabase production identity and applied migration head | Not inspected in this review; production DB access was not used | blocked |
+| Deployed Edge Function versions and scheduled jobs | Not inspected against the production project | blocked |
+| Ads Gate payment proof | No authorized sandbox payment lifecycle with matching persisted payment, entitlement and revenue-attribution records has been independently confirmed | blocked |
+| Production release authorization | No production promotion, database migration, DNS change, secret change or security-policy relaxation was performed | not authorized / not performed |
 
-Per the instructions the production lane is GitHub → Cloudflare Worker serving
-`dist/` → Supabase; Vercel is not treated as the production path. No destructive
-RLS suites were run against any live target.
 
-## Verification commands run (local)
+## Historical verification evidence (not current release certification)
 
-`bash scripts/verify-local-ci.sh --with-db` — full gate suite, evidence at
-`.artifacts/local-ci-p04-final3`: **PASS — every executed gate passed, no blocked
-entries.** This includes the edge-function gate (21/21 deno tests), governance
-contracts, migrations apply, and every database suite including the new
-`db:25_staff_active_flag_consistency`.
+The local run `bash scripts/verify-local-ci.sh --with-db` at
+`.artifacts/local-ci-p04-final3` was recorded before the December 2026 migration
+and deployment work. It reported the P0-4 staff-active-flag and export suites
+passing at that point. It does **not** certify the current branch or production.
+Current migration replay and cross-module journey regressions are being
+revalidated in separate review branches; production release remains blocked.
 
 Negative control for the P0-4 fix, run against the pre-fix schema:
 
@@ -179,15 +192,16 @@ ERROR:  TEST FAIL: INSERT left active=f is_active=t (must both be false)   (exit
 ```
 
 After applying `zzzzzzzzzzzzzzzz_staff_active_flag_consistency_closure.sql`, all
-five groups pass.
+five staff-active-flag groups passed in that historical run.
 
 ## Owner actions to unblock P0-5
 
-1. Cloudflare: provide read access (or the dashboard export) for the Worker name,
-   active deployment ID/version, and the commit/build it was produced from.
-2. Supabase: provide the production project reference and applied-migration head,
-   or read access, so the deployed migration head can be diffed against the repo
-   chain.
-3. A reachable production/staging host URL for read-only smoke checks, plus a
-   least-privilege test account per role for the permitted/denied journeys.
-   Do not paste service-role keys, passwords, or recovery codes into the conversation.
+1. Provide a read-only way to inspect the Vercel production deployment's served
+   bundle and commit identity. Keep preview SSO protection enabled.
+2. Provide the production Supabase project reference and applied-migration head
+   through read-only project access; do not share service-role keys.
+3. Authorize a non-production test business and least-privilege owner/admin/
+   manager/staff accounts for end-to-end authentication, entitlement and role
+   checks. Use Paystack sandbox only; do not initiate a real payment.
+4. If Cloudflare remains the fallback, provide read-only worker/version and edge
+   challenge evidence. No WAF, DNS or access-policy changes without approval.

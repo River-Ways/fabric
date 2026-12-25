@@ -315,6 +315,12 @@ jobs:
       # the field at execution time), then aborts for every caller. Reading the
       # source cannot detect it; only driving the real journey can. This suite
       # found invites.used_at and staff.deactivated_at missing on the full chain.
+      - name: Export authorization role matrix
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/30_export_authorization.sql
+
       - name: Export runtime context (edge path)
         env:
           PGPASSWORD: postgres
