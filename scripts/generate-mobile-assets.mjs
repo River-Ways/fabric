@@ -5,10 +5,10 @@ const PARCHMENT = '#F5F1E6'
 const SIZES = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 }
 const FG_SIZES = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 }
 
-function iconSvg(size, background, rounded, foreground) {
+function iconSvg(size, background, rounded, foreground, fontSize = 210) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1254 1254">
     ${background ? `<rect width="1254" height="1254" ${rounded ? 'rx="230"' : ''} fill="${background}"/>` : ''}
-    <text x="627" y="700" fill="${foreground}" text-anchor="middle" font-family="Plus Jakarta Sans Variable, Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="210" font-weight="700" letter-spacing="-10">avenize</text>
+    <text x="627" y="700" fill="${foreground}" text-anchor="middle" font-family="Plus Jakarta Sans Variable, Plus Jakarta Sans, Inter, system-ui, sans-serif" font-size="${fontSize}" font-weight="700" letter-spacing="-10">avenize</text>
   </svg>`
 }
 
@@ -23,6 +23,13 @@ async function render(svg, output, width, height, transparent = false) {
 }
 
 console.log('Generating lowercase text-only Avenize launcher assets')
+console.log('Generating web-installable PWA icons')
+for (const size of [72, 96, 128, 144, 152, 192, 384, 512]) {
+  await render(iconSvg(size, FOREST, false, PARCHMENT), `public/icons/icon-${size}x${size}.png`, size, size)
+}
+await render(iconSvg(512, FOREST, false, PARCHMENT, 155), 'public/icons/icon-512x512-maskable.png', 512, 512)
+await render(iconSvg(1024, FOREST, false, PARCHMENT), 'public/icon-1024.png', 1024, 1024)
+
 for (const [dpi, size] of Object.entries(SIZES)) {
   const dir = `android/app/src/main/res/mipmap-${dpi}`
   await render(iconSvg(size, FOREST, false, PARCHMENT), `${dir}/ic_launcher.png`, size, size)
