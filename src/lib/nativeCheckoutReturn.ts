@@ -26,6 +26,11 @@ export const NATIVE_RETURN_FLAG = 'nativeReturn'
 
 const PENDING_KEY = 'avenize-pending-checkout'
 const PENDING_TTL_MS = 30 * 60 * 1000
+const PROVIDER_REFERENCE_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
+
+export function isSafeProviderReference(reference: string | null | undefined): reference is string {
+  return typeof reference === 'string' && PROVIDER_REFERENCE_PATTERN.test(reference)
+}
 
 export interface PendingCheckout {
   reference: string
@@ -34,6 +39,7 @@ export interface PendingCheckout {
 
 /** The deep link the browser is bounced to after the provider redirect. */
 export function nativeCheckoutReturnUrl(reference: string): string {
+  if (!isSafeProviderReference(reference)) throw new TypeError('Invalid payment reference')
   return `${NATIVE_CHECKOUT_SCHEME}://${NATIVE_CHECKOUT_HOST}${NATIVE_CHECKOUT_PATH}?reference=${encodeURIComponent(reference)}`
 }
 
@@ -51,7 +57,7 @@ export function parseCheckoutReturn(url: string): string | null {
       parsed.pathname === NATIVE_CHECKOUT_PATH
     if (!isCustomScheme) return null
     const reference = parsed.searchParams.get('reference')
-    return reference ? reference.trim() || null : null
+    return isSafeProviderReference(reference) ? reference : null
   } catch {
     return null
   }
@@ -60,7 +66,7 @@ export function parseCheckoutReturn(url: string): string | null {
 /** True when a page load is a payment return that should be handed to the app. */
 export function isNativeHandoffReturn(search: string): boolean {
   const params = new URLSearchParams(search)
-  return params.get(NATIVE_RETURN_FLAG) === '1' && Boolean(params.get('reference'))
+  return params.get(NATIVE_RETURN_FLAG) === '1' && isSafeProviderReference(params.get('reference'))
 }
 
 export function rememberPendingCheckout(reference: string): void {
