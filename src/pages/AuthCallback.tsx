@@ -11,6 +11,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
+import { acceptInviteAfterEmailConfirmation } from '../lib/inviteAcceptance'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
 import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
@@ -172,6 +173,20 @@ export default function AuthCallback() {
     }
 
     const user = activeSession?.user
+    const inviteToken = searchParams.get('token')
+    if (inviteToken && user) {
+      const inviteName = String(user.user_metadata?.full_name || user.user_metadata?.name || '')
+      try {
+        await acceptInviteAfterEmailConfirmation(inviteToken, inviteName)
+      } catch (inviteError) {
+        console.error('Invite acceptance after email confirmation failed:', inviteError)
+        setError('Your email was confirmed, but we could not finish joining this business. Please ask the inviter to send a fresh invitation.')
+        return
+      }
+      await refreshStaff()
+      navigate(resolvePostLoginDestination(pendingRedirect, 'member'), { replace: true })
+      return
+    }
     if (!user) {
       const loginDestination = pendingRedirect
         ? `/login?redirect=${encodeURIComponent(pendingRedirect)}`
