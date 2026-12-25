@@ -56,7 +56,19 @@ if (Capacitor.isNativePlatform()) {
 } else if (isNativeHandoffReturn(window.location.search)) {
   const params = new URLSearchParams(window.location.search)
   const reference = params.get('reference')
-  if (reference) window.location.replace(nativeCheckoutReturnUrl(reference))
+  if (reference) {
+    // Construct the destination from the fixed Avenize scheme, then verify
+    // every navigation component before handing control to the OS. The query
+    // value is opaque payment data only; it can never choose a redirect host.
+    const handoff = new URL(nativeCheckoutReturnUrl(reference))
+    if (
+      handoff.protocol === 'com.avenize.app:' &&
+      handoff.hostname === 'checkout' &&
+      handoff.pathname === '/return'
+    ) {
+      window.location.replace(handoff.href)
+    }
+  }
 }
 
 createRoot(document.getElementById('root')!).render(
