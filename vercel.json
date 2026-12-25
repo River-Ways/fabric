@@ -30,6 +30,17 @@
       "permanent": true
     },
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "fabric-[a-z0-9-]+\\.vercel\\.app"
+        }
+      ],
+      "destination": "/app",
+      "permanent": false
+    },
+    {
       "source": "/(.*)",
       "has": [
         {
@@ -77,6 +88,16 @@
         }
       ],
       "destination": "/marketing/index.html"
+    },
+    {
+      "source": "/(app|login|signup|forgot-password|update-password|onboarding|auth/callback)(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "fabric-[a-z0-9-]+\\.vercel\\.app"
+        }
+      ],
+      "destination": "/index.html"
     },
     {
       "source": "/(.*)",
