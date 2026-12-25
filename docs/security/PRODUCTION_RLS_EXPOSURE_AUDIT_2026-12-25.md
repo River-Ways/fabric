@@ -107,13 +107,13 @@ These are SECURITY INVOKER functions, so their table access remains subject to t
 
 ## 4. Security findings and follow-up
 
-<badge color="success">Verified snapshot</badge> All 540 public tables have RLS enabled; all 8 public views are security-invoker and not anon-readable; all SECURITY DEFINER functions have a configured search path; public token workflows have minimum-length, expiry and state checks.
+**Verified snapshot.** All 540 public tables have RLS enabled; all 8 public views are security-invoker and not anon-readable; all SECURITY DEFINER functions have a configured search path; public token workflows have minimum-length, expiry and state checks.
 
-<badge color="warning">Hardening opportunity</badge> Remove unnecessary anon table grants from `appointments`, `businesses`, `services` and `user_xp` after confirming public signup/onboarding does not depend on them. The inspected RLS policies currently deny anonymous row access.
+**Hardening opportunity.** Remove unnecessary anon table grants from `appointments`, `businesses`, `services` and `user_xp` after confirming public signup/onboarding does not depend on them. The inspected RLS policies currently deny anonymous row access.
 
-<badge color="warning">Further verification required</badge> Verify signature-token creation entropy, complete the authenticated/non-member authorization test matrix for business-scoped invoker RPCs, and repeat this inventory after the tenant-RPC closure migrations are applied to production.
+**Further verification required.** Verify signature-token creation entropy, complete the authenticated/non-member authorization test matrix for business-scoped invoker RPCs, and repeat this inventory after the tenant-RPC closure migrations are applied to production.
 
-The production `link_entities` function was separately observed as a service-role-only function in the live catalog. The repository's late-order `zz*` tenant-RPC closure and internal-caller override have not been applied to production by this audit. They remain a separate release/migration gate.
+The production `link_entities` function was separately checked: EXECUTE is false for `anon` and `authenticated`, and true for `service_role`. Its live definition is SECURITY DEFINER with a pinned search path. The repository's late-order `zz*` tenant-RPC closure and internal-caller override have not been applied to production by this audit. They remain a separate release/migration gate.
 
 ## 5. Evidence boundaries
 
