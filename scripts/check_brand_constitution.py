@@ -235,8 +235,8 @@ def main() -> int:
         fail("Cloudflare deploy guard must require main + PROMOTE before invoking Wrangler", failures)
     if '"name": "avenize"' not in wrangler or '"main": "./cloudflare/worker.ts"' not in wrangler:
         fail("wrangler.jsonc must keep the canonical Avenize Worker entrypoint", failures)
-    if '"workers_dev": false' not in wrangler or 'avenize.com/*' not in wrangler or 'app.avenize.com/*' not in wrangler:
-        fail("wrangler.jsonc must keep the production Worker routes attached to apex and app hosts", failures)
+    if '"workers_dev": false' not in wrangler or '"pattern": "avenize.com"' not in wrangler or '"pattern": "app.avenize.com"' not in wrangler or wrangler.count('"custom_domain": true') < 2:
+        fail("wrangler.jsonc must keep the custom-domain Worker routes attached to apex and app hosts", failures)
     if '"binding": "ASSETS"' not in wrangler or '"directory": "./dist"' not in wrangler:
         fail("wrangler.jsonc must bind the built dist directory as Worker assets", failures)
     if not cloudflare_workflow:
