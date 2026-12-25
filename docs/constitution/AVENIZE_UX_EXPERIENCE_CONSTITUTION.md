@@ -1,6 +1,6 @@
 # Avenize UX & Experience Constitution
 
-> Visual identity authority: [`AVENIZE_DESIGN_CONSTITUTION.md`](docs/constitution/AVENIZE_DESIGN_CONSTITUTION.md). This document governs product experience and interaction behaviour; it does not define a separate colour, typography or logo system.
+> Visual identity authority: [`AVENIZE_DESIGN_CONSTITUTION.md`](AVENIZE_DESIGN_CONSTITUTION.md). This document governs product experience and interaction behaviour; it does not define a separate colour, typography or logo system.
 
 **Version:** 4.0  
 **Effective:** 2026-09-19  
