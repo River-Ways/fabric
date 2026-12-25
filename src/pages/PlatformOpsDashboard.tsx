@@ -125,7 +125,7 @@ export default function PlatformOpsDashboardPage() {
 
   useEffect(() => {
     mountedRef.current = true
-    load()
+    void Promise.resolve().then(load)
 
     // Realtime: per-mount random channel name (NotificationBell pattern).
     const suffix = Math.random().toString(36).slice(2)
@@ -151,7 +151,7 @@ export default function PlatformOpsDashboardPage() {
   }, [load])
 
   useEffect(() => {
-    if (view === 'config' && data?.authorized) loadConfig()
+    if (view === 'config' && data?.authorized) void Promise.resolve().then(loadConfig)
   }, [view, data?.authorized, loadConfig])
 
   const handleResolveError = async (errorId: string) => {
