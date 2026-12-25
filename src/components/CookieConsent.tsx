@@ -14,9 +14,9 @@ export default function CookieConsent() {
   const [showSettings, setShowSettings] = useState(false)
   const [storedPreferences] = useState<CookiePreferences | null>(() => {
     if (typeof window === 'undefined') return null
-    const stored = window.localStorage.getItem('cookie_consent')
-    if (!stored) return null
     try {
+      const stored = window.localStorage.getItem('cookie_consent')
+      if (!stored) return null
       const parsed = JSON.parse(stored) as Partial<CookiePreferences>
       return {
         essential: true,
