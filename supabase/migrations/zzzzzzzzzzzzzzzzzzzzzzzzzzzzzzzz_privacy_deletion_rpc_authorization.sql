@@ -18,6 +18,116 @@ ALTER TABLE public.account_deletion_requests
   ADD CONSTRAINT account_deletion_requests_status_check
   CHECK (status IN ('requested','in_review','manual_review','completed','rejected','cancelled'));
 
+-- Treat manual_review as an open request for idempotency: the requester must
+-- not be able to create duplicate deletion tickets while an operator is
+-- resolving ownership or retention requirements.
+DROP INDEX IF EXISTS public.account_deletion_requests_one_open_per_user;
+CREATE UNIQUE INDEX account_deletion_requests_one_open_per_user
+  ON public.account_deletion_requests (user_id)
+  WHERE status IN ('requested','in_review','manual_review');
+
+CREATE OR REPLACE FUNCTION public.request_account_deletion(p_reason TEXT DEFAULT NULL)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $request$
+DECLARE
+  v_user_id UUID := auth.uid();
+  v_email TEXT;
+  v_business_id UUID;
+  v_owner_of INT := 0;
+  v_open public.account_deletion_requests;
+  v_row public.account_deletion_requests;
+  v_scope JSONB;
+BEGIN
+  IF v_user_id IS NULL THEN
+    RAISE EXCEPTION 'Not authenticated' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT u.email INTO v_email FROM auth.users u WHERE u.id = v_user_id;
+
+  SELECT s.business_id INTO v_business_id
+  FROM public.staff s
+  WHERE s.user_id = v_user_id
+  ORDER BY s.active DESC, s.created_at DESC
+  LIMIT 1;
+
+  IF v_business_id IS NOT NULL THEN
+    SELECT COUNT(*) INTO v_owner_of
+    FROM public.businesses b
+    WHERE b.id = v_business_id
+      AND NOT EXISTS (
+        SELECT 1 FROM public.staff s2
+        WHERE s2.business_id = b.id
+          AND s2.role IN ('owner','admin')
+          AND s2.user_id <> v_user_id
+          AND COALESCE(s2.active, TRUE) IS TRUE
+      );
+  END IF;
+
+  SELECT * INTO v_open
+  FROM public.account_deletion_requests r
+  WHERE r.user_id = v_user_id
+    AND r.status IN ('requested','in_review','manual_review')
+  ORDER BY r.requested_at DESC
+  LIMIT 1;
+
+  IF FOUND THEN
+    RETURN jsonb_build_object(
+      'ok', TRUE,
+      'status', v_open.status,
+      'request_id', v_open.id,
+      'requested_at', v_open.requested_at,
+      'already_pending', TRUE,
+      'scope', v_open.scope,
+      'message', 'A deletion request is already pending or awaiting manual review.'
+    );
+  END IF;
+
+  v_scope := jsonb_build_object(
+    'personal_account_data', 'deletion_request_pending_eligibility_checks',
+    'organization_owned_records', 'retained_under_retention_policy',
+    'sole_owner_of_business', v_owner_of > 0,
+    'requires_ownership_transfer', v_owner_of > 0,
+    'note', CASE
+      WHEN v_owner_of > 0 THEN
+        'Manual review is required because this account is the last active owner/admin. Transfer ownership or assign another active owner/admin before account deletion.'
+      ELSE
+        'The deletion request is recorded. Personal account processing remains subject to organization retention policy, grace period, ownership checks and legal holds.'
+    END
+  );
+
+  INSERT INTO public.account_deletion_requests (
+    user_id, email, business_id, status, reason, scope
+  ) VALUES (
+    v_user_id, v_email, v_business_id, 'requested',
+    NULLIF(btrim(COALESCE(p_reason, '')), ''), v_scope
+  )
+  RETURNING * INTO v_row;
+
+  BEGIN
+    PERFORM public.emit_business_event(
+      v_business_id, 'account_deletion_requested',
+      'account_deletion_request', v_row.id,
+      jsonb_build_object('request_id', v_row.id, 'sole_owner_of_business', v_owner_of > 0),
+      '[]'::jsonb, 'user', v_user_id
+    );
+  EXCEPTION WHEN OTHERS THEN NULL;
+  END;
+
+  RETURN jsonb_build_object(
+    'ok', TRUE,
+    'status', v_row.status,
+    'request_id', v_row.id,
+    'requested_at', v_row.requested_at,
+    'already_pending', FALSE,
+    'scope', v_scope,
+    'message', 'Deletion request received and recorded for eligibility review.'
+  );
+END;
+$request$;
+
 CREATE OR REPLACE FUNCTION public.claim_account_deletion_requests(p_limit INTEGER DEFAULT 25)
 RETURNS TABLE (request_id UUID, user_id UUID, email TEXT)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $claim$
