@@ -20,7 +20,7 @@ ALTER TABLE public.account_deletion_requests
 
 CREATE OR REPLACE FUNCTION public.claim_account_deletion_requests(p_limit INTEGER DEFAULT 25)
 RETURNS TABLE (request_id UUID, user_id UUID, email TEXT)
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $claim$
 BEGIN
   IF COALESCE(auth.jwt() ->> 'role', '') <> 'service_role' THEN
     RAISE EXCEPTION 'service_role required' USING ERRCODE = '42501';
@@ -116,7 +116,7 @@ BEGIN
     FROM eligible e WHERE r.id=e.id
     RETURNING r.id,r.user_id,r.email
   ) SELECT c.id,c.user_id,c.email FROM claimed c;
-END; $;
+END; $claim$;
 
 CREATE OR REPLACE FUNCTION public.finalize_account_deletion(p_request_id UUID,p_success BOOLEAN,p_note TEXT DEFAULT NULL)
 RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $$
