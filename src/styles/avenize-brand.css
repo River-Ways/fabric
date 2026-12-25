@@ -1,8 +1,8 @@
 /* ============================================
-   AVENIZE DESIGN SYSTEM v7 — constitution-backed tokens
+   Avenize compatibility layer — legacy utility selectors
    ============================================
-   Runtime visual rules live in avenize-design-constitution.css.
-   This file owns the global token contract only.
+   Shared primitives live in avenize-design-constitution.css; brand tokens
+   are defined only in avenize-brand-final.css.
 */
 @import './avenize-design-constitution.css';
 
