@@ -82,6 +82,23 @@ const STATIC_MARKETING_PAGES = [
 ]
 for (const page of STATIC_MARKETING_PAGES) await requireFile(page)
 
+// --- 2b. Self-hosted brand typography -----------------------------------
+const BRAND_FONT_ASSETS = [
+  'dist/brand-fonts.css',
+  'dist/fonts/avenize-fraunces-latin.woff2',
+  'dist/fonts/avenize-fraunces-latin-ext.woff2',
+  'dist/fonts/avenize-plus-jakarta-sans-latin.woff2',
+  'dist/fonts/avenize-plus-jakarta-sans-latin-ext.woff2',
+  'dist/fonts/avenize-jetbrains-mono-latin.woff2',
+  'dist/fonts/avenize-jetbrains-mono-latin-ext.woff2',
+]
+for (const asset of BRAND_FONT_ASSETS) await requireFile(asset)
+const brandFontCss = await readFile('dist/brand-fonts.css', 'utf8')
+for (const fontFile of BRAND_FONT_ASSETS.slice(1).map(asset => asset.replace('dist/fonts/', ''))) {
+  if (!brandFontCss.includes(fontFile)) fail(`dist/brand-fonts.css does not reference ${fontFile}`)
+}
+passes.push('self-hosted Fraunces, Plus Jakarta Sans and JetBrains Mono Latin/Latin Extended font assets are present')
+
 // --- 3. The OCR runtime ---------------------------------------------------
 // Receipt OCR (src/pages/Receipts.tsx) loads tesseract from the app origin
 // (`/tesseract/...`), deliberately vendored so there is no CDN fetch at
