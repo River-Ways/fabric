@@ -34,6 +34,7 @@ const UpdatePassword = lazy(() => import('./pages/UpdatePassword'))
 const Onboarding = lazy(() => import('./pages/Onboarding'))
 const Join = lazy(() => import('./pages/Join'))
 const AuthCallback = lazy(() => import('./pages/AuthCallback'))
+const PublicDeleteAccount = lazy(() => import('./pages/PublicDeleteAccount'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const CRM = lazy(() => import('./pages/CRM'))
 const HumanResources = lazy(() => import('./pages/HumanResources'))
@@ -418,6 +419,7 @@ function AppRoutes() {
         <Route path="/signup" element={guarded(<Signup />)} />
         <Route path="/forgot-password" element={guarded(<ForgotPassword />)} />
         <Route path="/update-password" element={guarded(<UpdatePassword />)} />
+        <Route path="/delete-account" element={guarded(<PublicDeleteAccount />)} />
         <Route path="/onboarding" element={guarded(<OnboardingGate><Onboarding /></OnboardingGate>)} />
         <Route path="/join/:inviteId" element={guarded(<Join />)} />
         <Route path="/pricing" element={guarded(<Pricing />)} />

@@ -264,6 +264,29 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/16_cross_module_journeys.sql
+      - name: Export authorization role matrix
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/30_export_authorization.sql
+
+      - name: Account deletion scope and withdrawal
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/31_account_deletion_scope.sql
+
+      - name: Account deletion operator review
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/32_account_deletion_operator_review.sql
+
+      - name: Account deletion operator review
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/32_account_deletion_operator_review.sql
       - name: RPC authorization audit
         env:
           AVENIZE_AUDIT_DB_URL: postgresql://postgres:postgres@localhost:5432/test_avenize

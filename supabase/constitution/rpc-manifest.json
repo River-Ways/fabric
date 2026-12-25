@@ -3398,8 +3398,8 @@
     {
       "name": "riverways_account_deletion_queue",
       "signature": "",
-      "defined_in": "20260917090000_account_deletion_requests.sql",
-      "frontend_referenced": false,
+      "defined_in": "20261225180000_account_deletion_operator_review.sql",
+      "frontend_referenced": true,
       "security_sensitive": true
     },
     {
@@ -3476,6 +3476,13 @@
       "name": "riverways_platform_analytics",
       "signature": "",
       "defined_in": "20260821150000_riverways_activity_ops.sql",
+      "frontend_referenced": true,
+      "security_sensitive": true
+    },
+    {
+      "name": "riverways_review_account_deletion_request",
+      "signature": "",
+      "defined_in": "20261225180000_account_deletion_operator_review.sql",
       "frontend_referenced": true,
       "security_sensitive": true
     },
@@ -4524,6 +4531,6 @@
     }
   ],
   "counts": {
-    "functions": 646
+    "functions": 647
   }
 }

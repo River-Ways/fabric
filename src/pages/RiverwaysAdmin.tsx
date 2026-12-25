@@ -14,8 +14,9 @@ import {
 import RiverwaysAdminAccounts from './RiverwaysAdminAccounts'
 import PaymentInvestigationPanel from '../components/riverways/PaymentInvestigationPanel'
 import SystemGovernanceSection from '../components/riverways/SystemGovernanceSection'
+import RiverwaysPrivacyRequests from '../components/riverways/RiverwaysPrivacyRequests'
 
-type TabKey = 'activity' | 'accounts' | 'users' | 'orgs' | 'ai' | 'billing' | 'payments' | 'security' | 'errors' | 'healing' | 'analytics' | 'governance'
+type TabKey = 'activity' | 'accounts' | 'users' | 'orgs' | 'ai' | 'billing' | 'payments' | 'security' | 'errors' | 'healing' | 'analytics' | 'privacy' | 'governance'
 type Section = 'operations' | 'governance'
 
 const TABS: Array<{ key: TabKey; label: string; icon: typeof Activity }> = [
@@ -30,6 +31,7 @@ const TABS: Array<{ key: TabKey; label: string; icon: typeof Activity }> = [
   { key: 'errors', label: 'Errors', icon: AlertTriangle },
   { key: 'healing', label: 'Self-Healing', icon: Wrench },
   { key: 'analytics', label: 'Analytics', icon: BarChart3 },
+  { key: 'privacy', label: 'Privacy Requests', icon: ShieldCheck },
   { key: 'governance', label: 'System Governance', icon: Sliders },
 ]
 
@@ -173,6 +175,7 @@ export default function RiverwaysAdmin() {
             {tab === 'errors' && <ErrorsPanel />}
             {tab === 'healing' && <HealingPanel />}
             {tab === 'analytics' && <AnalyticsPanel />}
+            {tab === 'privacy' && <RiverwaysPrivacyRequests />}
 
             <section className="mt-10 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
               <h2 className="text-lg font-medium">Privacy boundary</h2>

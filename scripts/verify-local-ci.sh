@@ -198,6 +198,10 @@ if [ "$WITH_DB" = "1" ]; then
         26_staff_active_flag_migration_reconcile
         27_handoff_authorization
         28_channel_messaging_authorization
+        30_export_authorization
+        31_account_deletion_scope
+        32_account_deletion_operator_review
+        32_account_deletion_operator_review
         29_live_chat_read
         30_export_authorization
         31_staff_directory_privacy

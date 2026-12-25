@@ -3,7 +3,7 @@ import { ArrowLeft, AlertTriangle, Scale } from 'lucide-react'
 
 export default function Terms() {
   return (
-    <div className="min-h-screen bg-[#F8F9FA]">
+    <div className="min-h-screen bg-[#F5F1E6]">
       {/* Header */}
       <header className="bg-white border-b border-black/5 sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
@@ -25,7 +25,7 @@ export default function Terms() {
               <Scale className="w-8 h-8 text-[var(--av-primary)]" />
             </div>
             <h1 className="text-3xl font-bold text-black mb-2">Terms of Service</h1>
-            <p className="text-black">Last updated: August 3, 2026</p>
+            <p className="text-black">Last updated: December 25, 2026</p>
           </div>
 
           {/* Important Notice */}
