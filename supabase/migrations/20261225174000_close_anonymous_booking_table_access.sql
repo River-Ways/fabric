@@ -10,9 +10,11 @@ DROP POLICY IF EXISTS clients_public_update ON public.clients;
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
-    REVOKE SELECT, INSERT ON TABLE public.appointments FROM anon;
+    REVOKE SELECT ON TABLE public.appointments FROM anon;
+    REVOKE INSERT ON TABLE public.appointments FROM anon;
     REVOKE SELECT ON TABLE public.businesses FROM anon;
-    REVOKE INSERT, UPDATE ON TABLE public.clients FROM anon;
+    REVOKE INSERT ON TABLE public.clients FROM anon;
+    REVOKE UPDATE ON TABLE public.clients FROM anon;
     REVOKE SELECT ON TABLE public.services FROM anon;
     REVOKE SELECT ON TABLE public.staff FROM anon;
   END IF;
