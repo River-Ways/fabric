@@ -39,6 +39,10 @@ declare
   v_other_biz  uuid;
   v_owner      uuid;
   v_user       uuid;
+  v_other_owner uuid;
+  v_other_user uuid;
+  v_other_contact uuid;
+  v_other_deal uuid;
 
   -- journey 1 (CRM -> relationship graph -> Finance)
   v_contact    uuid;
