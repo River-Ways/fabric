@@ -81,7 +81,7 @@ export default function ActivityTimeline({ entityType, entityId, title }: Activi
     if (entityType && entityId) {
       loadData()
     }
-  }, [entityType, entityId])
+  }, [entityType, entityId, staff?.business_id])
 
   // Fetch mention suggestions
   useEffect(() => {
