@@ -15,6 +15,7 @@ describe('authenticated invitation callback', () => {
     })
     expect(readFileSync('src/pages/Join.tsx', 'utf8')).not.toContain('avenize_pending_invite')
     expect(readFileSync('src/pages/Onboarding.tsx', 'utf8')).not.toContain('avenize_oauth_pending')
+    expect(readFileSync('src/lib/attribution.ts', 'utf8')).toContain("'avenize_pending_invite'")
   })
 
   it('does not call the RPC with a blank invitation token', async () => {
