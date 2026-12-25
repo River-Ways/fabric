@@ -45,6 +45,7 @@ const Equipment = lazy(() => import('./pages/Equipment'))
 const LabQC = lazy(() => import('./pages/LabQC'))
 const Payments = lazy(() => import('./pages/Payments'))
 const Pricing = lazy(() => import('./pages/Pricing'))
+const InstallApp = lazy(() => import('./pages/InstallApp'))
 const Reports = lazy(() => import('./pages/Reports'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Profile = lazy(() => import('./pages/Profile'))
@@ -421,6 +422,7 @@ function AppRoutes() {
         <Route path="/onboarding" element={guarded(<OnboardingGate><Onboarding /></OnboardingGate>)} />
         <Route path="/join/:inviteId" element={guarded(<Join />)} />
         <Route path="/pricing" element={guarded(<Pricing />)} />
+        <Route path="/install" element={guarded(<InstallApp />)} />
         <Route path="/auth/callback" element={guarded(<AuthCallback />)} />
         <Route path="/upgrade" element={guarded(<Premium />)} />
         <Route path="/owner-insights" element={guarded(<OwnerInsights />)} />
