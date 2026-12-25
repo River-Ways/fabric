@@ -92,7 +92,10 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-router-dom": "^7.18.8",
-    "tesseract.js": "^7.0.0"
+    "tesseract.js": "^7.0.0",
+    "@fontsource-variable/fraunces": "6.0.0",
+    "@fontsource-variable/plus-jakarta-sans": "6.0.0",
+    "@fontsource-variable/jetbrains-mono": "6.0.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
