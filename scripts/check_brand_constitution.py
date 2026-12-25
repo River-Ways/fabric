@@ -101,7 +101,7 @@ def main() -> int:
         failures.append("served static marketing homepage must visibly use The Home of Human Progress")
     if "MAKE MORE POSSIBLE" not in static_homepage:
         failures.append("served static marketing homepage must visibly use the Make More Possible tagline")
-    if '<span class="brand-symbol">A</span>' in static_homepage or "AVENIZE<small>" in static_homepage:
+    if '<span class="brand-symbol">A</span>' in static_homepage or "AVENIZE<small>" in static_homepage or "brand-symbol" in static_homepage or ">AVENIZE<" in static_homepage:
         failures.append("served static marketing homepage must use the lowercase text-only Avenize wordmark")
     if '<a class="brand home-brand" href="/" aria-label="avenize home">avenize</a>' not in static_homepage:
         failures.append("served static marketing header must use the lowercase text-only Avenize wordmark")
