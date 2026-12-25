@@ -164,6 +164,16 @@ export default function CRMRelationshipHistory({
     }
   }
 
+  const whyItMatters = briefing.has_risk
+    ? 'The current CRM summary flags this relationship as at risk, so it deserves earlier review.'
+    : briefing.has_cold_deal
+      ? 'An open deal has no recent record update; the opportunity may be losing momentum.'
+      : briefing.next_due_date
+        ? 'A linked invoice has a due date; timely follow-up supports collection.'
+        : briefing.open_deal_count
+          ? 'There are open opportunities in this relationship; clear next steps help keep the pipeline moving.'
+          : 'No open opportunity or due invoice is flagged in the current CRM summary.'
+
   const nextStep = briefing.has_risk
     ? 'Review an open deal with an overdue expected close date.'
     : briefing.has_cold_deal
@@ -193,8 +203,13 @@ export default function CRMRelationshipHistory({
                 <div className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3"><p className="text-xs text-[var(--av-text-muted)]">Open pipeline</p><p className="num mt-1 text-lg font-semibold text-[var(--av-text)]">{money(briefing.open_pipeline_value)}</p></div>
                 <div className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3"><p className="text-xs text-[var(--av-text-muted)]">Invoiced</p><p className="num mt-1 text-lg font-semibold text-[var(--av-text)]">{money(briefing.invoiced_value)}</p></div>
               </div>
-              <div className="mt-5 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-2)] p-4">
-                <p className="text-xs font-semibold text-[var(--av-text)]">What matters next</p>
+              <div className="mt-5 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] p-4">
+                <p className="text-xs font-semibold text-[var(--av-text)]">Why it matters</p>
+                <p className="mt-1 text-sm text-[var(--av-text-secondary)]">{whyItMatters}</p>
+                <p className="mt-2 text-[10px] text-[var(--av-text-muted)]">Based on the current CRM summary; not a predictive score.</p>
+              </div>
+              <div className="mt-3 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-2)] p-4">
+                <p className="text-xs font-semibold text-[var(--av-text)]">What to do next</p>
                 <p className="mt-1 text-sm text-[var(--av-text-secondary)]">{nextStep}</p>
               </div>
               <div className="mt-6 flex items-center justify-between gap-3">
