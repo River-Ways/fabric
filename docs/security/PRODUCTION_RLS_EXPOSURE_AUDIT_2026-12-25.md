@@ -105,7 +105,7 @@ The SSO discovery function was inspected: it returns only enabled provider ident
 
 These are SECURITY INVOKER functions, so their table access remains subject to the caller's grants and RLS. The business-scoped operations still require dedicated authenticated/non-member tests; invoker status alone is not a substitute for functional authorization tests.
 
-## 4. Security findings and follow-up
+## 5. Security findings and follow-up
 
 **Verified snapshot.** All 540 public tables have RLS enabled; all 8 public views are security-invoker and not anon-readable; all SECURITY DEFINER functions have a configured search path; public token workflows have minimum-length, expiry and state checks.
 
@@ -129,7 +129,7 @@ The 323 authenticated-executable SECURITY DEFINER functions are not automaticall
 
 Leaked-password protection is a separate, confirmed configuration gap. Follow `docs/operations/PRODUCTION_AUTH_SECURITY_SETUP.md` to enable it. The application already contains the Turnstile widget and passes `captchaToken` to signup, password login and password recovery, but the production sitekey, required flag and Supabase Auth secret/provider configuration are not yet verified.
 
-## 5. Evidence boundaries
+## 6. Evidence boundaries
 
 - The counts above are from PostgreSQL catalogs and privilege checks, not source-code assumptions.
 - The report does not prove that every business operation is correctly authorized; it inventories exposure and records the functions inspected.
