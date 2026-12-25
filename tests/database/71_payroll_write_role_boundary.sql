@@ -29,6 +29,11 @@ INSERT INTO public.payroll_items (id, payroll_run_id, staff_id, basic_salary)
 VALUES ('ae600000-0000-0000-0000-000000000001', 'ae500000-0000-0000-0000-000000000001', 'ae400000-0000-0000-0000-000000000002', 100000)
 ON CONFLICT (id) DO NOTHING;
 
+-- The duplicate-numbered infrastructure migration also created payroll_entries.
+INSERT INTO public.payroll_entries (id, payroll_run_id, staff_id, basic_salary)
+VALUES ('ae600000-0000-0000-0000-000000000002', 'ae500000-0000-0000-0000-000000000001', 'ae400000-0000-0000-0000-000000000002', 100000)
+ON CONFLICT (id) DO NOTHING;
+
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims',
   '{"sub":"ae100000-0000-0000-0000-000000000002","role":"authenticated"}', false);
@@ -56,9 +61,25 @@ BEGIN
     VALUES ('ae500000-0000-0000-0000-000000000001', 'ae400000-0000-0000-0000-000000000002', 200000);
   EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'PASS: ordinary staff payroll-item insert denied';
+  END;
+
+  UPDATE public.payroll_entries SET basic_salary=300000
+  WHERE id='ae600000-0000-0000-0000-000000000002';
+  GET DIAGNOSTICS affected = ROW_COUNT;
+  IF affected <> 0 THEN RAISE EXCEPTION 'FAIL: ordinary staff updated payroll entry'; END IF;
+
+  DELETE FROM public.payroll_entries WHERE id='ae600000-0000-0000-0000-000000000002';
+  GET DIAGNOSTICS affected = ROW_COUNT;
+  IF affected <> 0 THEN RAISE EXCEPTION 'FAIL: ordinary staff deleted payroll entry'; END IF;
+
+  BEGIN
+    INSERT INTO public.payroll_entries (payroll_run_id, staff_id, basic_salary)
+    VALUES ('ae500000-0000-0000-0000-000000000001', 'ae400000-0000-0000-0000-000000000002', 200000);
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: ordinary staff payroll-entry insert denied';
     RETURN;
   END;
-  RAISE EXCEPTION 'FAIL: ordinary staff inserted payroll item';
+  RAISE EXCEPTION 'FAIL: ordinary staff inserted payroll entry';
 END
 $staff_denial$;
 
@@ -84,6 +105,9 @@ BEGIN
   END IF;
   IF (SELECT count(*) FROM public.payroll_items WHERE id='ae600000-0000-0000-0000-000000000001') <> 1 THEN
     RAISE EXCEPTION 'FAIL: payroll item fixture changed unexpectedly';
+  END IF;
+  IF (SELECT count(*) FROM public.payroll_entries WHERE id='ae600000-0000-0000-0000-000000000002') <> 1 THEN
+    RAISE EXCEPTION 'FAIL: payroll entry fixture changed unexpectedly';
   END IF;
   RAISE NOTICE 'PASS: payroll role boundary and persisted state';
 END
