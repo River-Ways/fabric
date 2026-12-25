@@ -287,7 +287,7 @@ All product UI uses the Avenize design system.
 
 Canonical foundations:
 - Avenize tokens;
-- Hanken Grotesk Variable typography;
+- editorial display, product sans-serif and data monospace typography;
 - semantic color;
 - 4px spacing grid;
 - controlled radius scale;
@@ -310,10 +310,10 @@ Design corrections must be centrally enforceable.
 
 ## 16 — SURFACE AND VISUAL LANGUAGE
 
-Avenize is neutral-first and human.
+Avenize is forest-led, warm and human. The core identity uses forest, parchment and obsidian, with emerald for progress and solar gold for emphasis.
 
 Prefer:
-- restrained neutral surfaces;
+- parchment and warm neutral surfaces grounded by forest brand surfaces;
 - clear hierarchy;
 - purposeful borders;
 - subtle elevation;
@@ -333,7 +333,7 @@ Avoid:
 
 ## 17 — TYPOGRAPHY
 
-Hanken Grotesk Variable is the canonical Avenize product typeface.
+The typography system uses Fraunces or Newsreader for editorial display, Plus Jakarta Sans or Inter for product UI, and JetBrains Mono for data/code. Font files must be self-hosted with the application; do not depend on third-party runtime font requests.
 
 Typography must establish hierarchy through:
 - size;
