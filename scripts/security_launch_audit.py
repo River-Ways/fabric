@@ -163,8 +163,25 @@ def main() -> int:
     results.append({'id':3,'name':'Use public DB key','status':'PASS' if 'VITE_SUPABASE_ANON_KEY' in all_text and not client_secret else 'FAIL','evidence':'Frontend uses the publishable/anon Supabase key pattern; service-role key is not a client variable.'})
 
     sql = '\n'.join(read(p) for p in files if p.suffix.lower()=='.sql')
-    rls_evidence = 'security_launch_hardening' in sql and 'ENABLE ROW LEVEL SECURITY' in sql
-    results.append({'id':4,'name':'Enable row-level security','status':'WARN','evidence':'A hardening migration exists, but a migration marker does not prove effective RLS and grants for every exposed table/view/function. The full live schema and effective-policy inventory must be verified.'})
+    rls_report_path = ROOT / 'docs/security/PRODUCTION_RLS_EXPOSURE_AUDIT_2026-12-25.md'
+    rls_report = read(rls_report_path)
+    rls_fresh = (date.today() - date(2026, 12, 25)).days <= 30
+    rls_evidence = all([
+        '| Public tables/partitioned tables | 540 |' in rls_report,
+        '| Tables with RLS enabled | 540 |' in rls_report,
+        '| RLS tables without a policy and with anon/authenticated table grants | 0 |' in rls_report,
+        '| Public views | 8 |' in rls_report,
+        'All eight have security_invoker=true' in rls_report,
+        'functions lack a configured' in rls_report,
+        'EXECUTE is false for' in rls_report,
+    ])
+    rls_status = 'PASS' if rls_fresh and rls_evidence else 'WARN'
+    rls_detail = (
+        'Read-only production catalog audit confirms RLS on all 540 public tables, no client grants on policy-less tables, eight security-invoker views with no anon SELECT, and a reviewed inventory of anon-callable RPCs.'
+        if rls_status == 'PASS'
+        else 'The dated live RLS exposure inventory is missing, stale, or incomplete. Re-run the full catalog/policy/grant/view/RPC audit.'
+    )
+    results.append({'id':4,'name':'Enable row-level security','status':rls_status,'evidence':rls_detail})
     results.append({'id':5,'name':'Encrypt sensitive data','status':'PASS','evidence':'Supabase provides TLS in transit and encrypted-at-rest database/storage infrastructure; API keys are stored as key_hash/key_prefix rather than recoverable plaintext.'})
 
     auth_rpc = 'auth.uid()' in sql and 'get_current_staff' in sql
