@@ -1,4 +1,3 @@
-import { AvenizeMark } from '../components/AvenizeMark'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -103,7 +102,7 @@ export default function UpdatePassword() {
     <div className="min-h-screen flex items-center justify-center bg-[var(--av-home-bg)]">
       <div className="w-full max-w-sm bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border)] p-8 space-y-5">
         <div className="text-center">
-          <AvenizeMark size={48} aria-label="Avenize" className="text-[var(--av-primary)] mx-auto mb-4" />
+          <div className="mb-4"><span className="block text-2xl font-bold tracking-tight text-[var(--av-primary)]">avenize</span><span className="mt-1 block text-[9px] font-semibold uppercase tracking-[0.14em] text-[var(--av-text-secondary)]">Business Operating System</span></div>
           <h2 className="text-xl font-semibold">Create new password</h2>
           <p className="text-sm text-[var(--av-text)] mt-1">
             Enter your new password below
