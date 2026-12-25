@@ -57,7 +57,7 @@ BEGIN
     RETURN jsonb_build_object('ok', FALSE, 'authorized', FALSE);
   END IF;
 
-  IF p_decision NOT IN ('in_review', 'rejected') THEN
+  IF p_decision IS NULL OR p_decision NOT IN ('in_review', 'rejected') THEN
     RETURN jsonb_build_object('ok', FALSE, 'code', 'invalid_decision');
   END IF;
 
