@@ -1,7 +1,7 @@
 import { resolveSarahSkill, routeSarahSkill } from './sarah-skill-routing.ts'
 
 Deno.test('built-in Sarah skills use least-privilege tool allowlists', () => {
-  const briefing = routeSarahSkill('business-briefing', 'Summarize the business')
+  const briefing = routeSarahSkill('business-intelligence', 'Summarize the business')
   const operations = routeSarahSkill('operations', 'Create a task for the team')
   const pipeline = routeSarahSkill('sales', 'Update a deal stage')
   const support = routeSarahSkill('customer-service', 'Send an internal support follow-up')
