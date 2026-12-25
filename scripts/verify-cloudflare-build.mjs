@@ -67,6 +67,7 @@ const STATIC_MARKETING_PAGES = [
   'dist/answers/business-operating-system/index.html',
   'dist/answers/multi-subsidiary/index.html',
   'dist/answers/replace-multiple-business-apps/index.html',
+  'dist/answers/small-business-management-software/index.html',
   'dist/answers/what-is-avenize/index.html',
   'dist/compare/index.html',
   'dist/features/crm/index.html',
