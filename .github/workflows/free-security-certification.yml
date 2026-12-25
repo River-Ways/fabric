@@ -53,12 +53,37 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Run Gitleaks
+      - name: Run Gitleaks with redacted finding summary
         run: |
+          mkdir -p security-artifacts
+          set +e
           docker run --rm \
-            -v "$PWD:/repo:ro" \
+            -v "$PWD:/repo" \
             zricethezav/gitleaks:latest \
-            detect --source=/repo --no-banner --redact --exit-code 1
+            detect --source=/repo --no-banner --redact --report-format json --report-path /repo/security-artifacts/gitleaks.json --exit-code 1
+          scan_status=$?
+          python3 - <<'PY'
+          import collections, json, pathlib
+          path = pathlib.Path("security-artifacts/gitleaks.json")
+          findings = json.loads(path.read_text()) if path.exists() and path.stat().st_size else []
+          print(f"Gitleaks findings: {len(findings)}")
+          grouped = collections.defaultdict(list)
+          for item in findings:
+              grouped[(item.get("RuleID", "unknown"), item.get("File", "unknown"))].append(item)
+          for (rule, file), items in sorted(grouped.items()):
+              lines = sorted({str(x.get("StartLine", "?")) for x in items})
+              commits = sorted({str(x.get("Commit", "?"))[:12] for x in items})
+              print(f"{rule} | {file} | count={len(items)} | lines={','.join(lines[:12])} | commits={','.join(commits[:6])}")
+          PY
+          exit "$scan_status"
+      - name: Upload Gitleaks evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gitleaks-results-${{ github.run_id }}
+          path: security-artifacts/gitleaks.json
+          if-no-files-found: warn
+          retention-days: 7
 
   trufflehog:
     name: TruffleHog verified/unknown secret scan
@@ -68,12 +93,40 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Scan Git history
+      - name: Scan Git history with redacted finding summary
         run: |
+          mkdir -p security-artifacts
+          set +e
           docker run --rm \
             -v "$PWD:/repo:ro" \
             trufflesecurity/trufflehog:latest \
-            git file:///repo --results=verified,unknown --fail
+            git file:///repo --results=verified,unknown --json > security-artifacts/trufflehog.jsonl
+          scan_status=$?
+          python3 - <<'PY'
+          import collections, json, pathlib
+          path = pathlib.Path("security-artifacts/trufflehog.jsonl")
+          rows = []
+          if path.exists():
+              for line in path.read_text().splitlines():
+                  try: rows.append(json.loads(line))
+                  except json.JSONDecodeError: pass
+          print(f"TruffleHog findings: {len(rows)}")
+          grouped = collections.defaultdict(list)
+          for item in rows:
+              meta = item.get("SourceMetadata", {}).get("Data", {}).get("Git", {})
+              grouped[(item.get("DetectorName", "unknown"), meta.get("file", "unknown"))].append((meta.get("line", "?"), meta.get("commit", "?")[:12], item.get("Verified", False)))
+          for (detector, file), items in sorted(grouped.items()):
+              print(f"{detector} | {file} | count={len(items)} | locations={','.join(f'{line}@{commit}' for line,commit,_ in items[:8])} | verified={sum(bool(v) for _,_,v in items)}")
+          PY
+          exit "$scan_status"
+      - name: Upload TruffleHog evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: trufflehog-results-${{ github.run_id }}
+          path: security-artifacts/trufflehog.jsonl
+          if-no-files-found: warn
+          retention-days: 7
 
   dependency-review:
     name: Dependency Review
