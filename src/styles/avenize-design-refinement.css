@@ -30,7 +30,7 @@ html[data-avenize-surface="public"] .av-home-excellence :is(.av-module-tile, .av
 }
 
 html[data-avenize-surface="public"] .av-home-excellence .av-module-tile:focus-within {
-  outline: 2px solid var(--av-home-blue, #0b1f44);
+  outline: 2px solid var(--av-home-blue, var(--av-primary));
   outline-offset: 3px;
 }
 
@@ -64,7 +64,7 @@ html[data-avenize-surface="app"] :is(
   .card-interactive,
   .tile-launcher
 ):focus-within {
-  outline: 2px solid var(--av-primary, #2458d3);
+  outline: 2px solid var(--av-primary, var(--av-primary));
   outline-offset: 2px;
 }
 
