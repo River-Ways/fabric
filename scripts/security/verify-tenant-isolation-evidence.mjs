@@ -1,5 +1,5 @@
 const repo = process.env.GITHUB_REPOSITORY
-const sha = process.env.GITHUB_SHA
+const sha = process.env.GITHUB_PR_HEAD_SHA || process.env.GITHUB_SHA
 const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN
 const event = process.env.GITHUB_EVENT_NAME
 
@@ -7,8 +7,8 @@ if (event !== 'pull_request') {
   console.log('SKIP exact-SHA PR evidence lookup outside pull_request events')
   process.exit(0)
 }
-if (!repo || !sha || !token) {
-  console.error('Missing GITHUB_REPOSITORY, GITHUB_SHA, or GH_TOKEN')
+if (!repo || !sha || !token || !/^[0-9a-f]{40}$/i.test(sha)) {
+  console.error('Missing repository, a valid pull-request head SHA, or GH_TOKEN')
   process.exit(1)
 }
 
