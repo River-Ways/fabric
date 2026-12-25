@@ -23,7 +23,7 @@ export function AvenizeMark({
       className={`avenize-wordmark ${className}`.trim()}
       style={{
         display: 'inline-block',
-        color: variant === 'mono' ? 'currentColor' : 'var(--av-primary, #12372A)',
+        color: variant === 'mono' ? 'currentColor' : 'var(--av-primary)',
         fontFamily: 'var(--av-font-display, "Fraunces Variable", Georgia, serif)',
         fontSize: `${Math.max(14, size * 0.58)}px`,
         fontWeight: 700,
