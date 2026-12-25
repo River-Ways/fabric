@@ -18,7 +18,6 @@
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
-            <!-- nosemgrep: java.android.security.exported_activity.exported_activity -->
             android:exported="true">
 
             <intent-filter>
@@ -65,3 +64,4 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 </manifest>
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity -->
