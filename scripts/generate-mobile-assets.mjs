@@ -4,9 +4,9 @@ import { execFileSync } from 'node:child_process'
 
 // Generate the Android launcher + splash art from the canonical Avenize mark so
 // the installed app uses the same temporary layered structural identity as the web app.
-const BRAND_DARK = '#0B1F44'
-const BRAND_MAIN = '#086CFF'
-const BRAND_ACCENT = '#0ED7FF'
+const BRAND_DARK = '#12372A'
+const BRAND_MAIN = '#0F7A55'
+const BRAND_ACCENT = '#D9A21B'
 const GROUND = '#FFFFFF'
 
 const source = readFileSync('public/logo.svg', 'utf8')
