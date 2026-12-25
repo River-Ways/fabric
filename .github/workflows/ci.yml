@@ -242,6 +242,13 @@ jobs:
           PGPASSWORD: postgres
           PGDATABASE: test_avenize
         run: python3 scripts/check_migration_apply.py
+      - name: Replay onboarding and critical RLS repair migrations
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f supabase/migrations/041_business_insert_policy.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f supabase/migrations/074_critical_rls_fix.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/44_core_rls_replay_contract.sql
       - name: Assert schema is queryable
         env:
           PGPASSWORD: postgres
