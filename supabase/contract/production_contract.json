@@ -4921,7 +4921,7 @@
     {
       "kind": "function",
       "name": "blocked_work",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -4977,7 +4977,7 @@
     {
       "kind": "function",
       "name": "broadcast_notification",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -5021,7 +5021,7 @@
     {
       "kind": "function",
       "name": "business_relationships",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5120,7 +5120,7 @@
     {
       "kind": "function",
       "name": "can_approve",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -5208,7 +5208,7 @@
     {
       "kind": "function",
       "name": "cancel_subscription",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5219,7 +5219,7 @@
     {
       "kind": "function",
       "name": "capacity_intelligence",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5241,7 +5241,7 @@
     {
       "kind": "function",
       "name": "cashflow_forecast_intelligence",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -5274,7 +5274,7 @@
     {
       "kind": "function",
       "name": "check_ai_action_authority",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -5351,7 +5351,7 @@
     {
       "kind": "function",
       "name": "check_separation_of_duties",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -5494,7 +5494,7 @@
     {
       "kind": "function",
       "name": "company_tree",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -5505,7 +5505,7 @@
     {
       "kind": "function",
       "name": "compensation_review_recommendation",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -5637,7 +5637,7 @@
     {
       "kind": "function",
       "name": "continuity_status",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5681,7 +5681,7 @@
     {
       "kind": "function",
       "name": "convenience_index",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5982,7 +5982,7 @@
     {
       "kind": "function",
       "name": "create_notification",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -6104,7 +6104,7 @@
     {
       "kind": "function",
       "name": "current_business_health",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6115,7 +6115,7 @@
     {
       "kind": "function",
       "name": "current_metrics",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6148,7 +6148,7 @@
     {
       "kind": "function",
       "name": "data_integrity_scores",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -6159,7 +6159,7 @@
     {
       "kind": "function",
       "name": "data_quality_findings",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6468,7 +6468,7 @@
     {
       "kind": "function",
       "name": "early_warnings",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6644,7 +6644,7 @@
     {
       "kind": "function",
       "name": "enforce_approval",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6986,7 +6986,7 @@
     {
       "kind": "function",
       "name": "financial_health_index",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7174,7 +7174,7 @@
     {
       "kind": "function",
       "name": "get_business_branding",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7185,7 +7185,7 @@
     {
       "kind": "function",
       "name": "get_business_subscription",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7284,7 +7284,7 @@
     {
       "kind": "function",
       "name": "get_email_template",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7306,7 +7306,7 @@
     {
       "kind": "function",
       "name": "get_events_in_range",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7519,7 +7519,7 @@
     {
       "kind": "function",
       "name": "get_public_profile",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7596,7 +7596,7 @@
     {
       "kind": "function",
       "name": "get_subscription_invoices",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7607,7 +7607,7 @@
     {
       "kind": "function",
       "name": "get_subscription_payments",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7851,7 +7851,7 @@
     {
       "kind": "function",
       "name": "has_open_recommendation",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7873,7 +7873,7 @@
     {
       "kind": "function",
       "name": "impact_analysis_for",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8005,7 +8005,7 @@
     {
       "kind": "function",
       "name": "intelligence_indexes",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -8104,7 +8104,7 @@
     {
       "kind": "function",
       "name": "is_feature_enabled",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8148,7 +8148,7 @@
     {
       "kind": "function",
       "name": "issue_recommendation",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8181,7 +8181,7 @@
     {
       "kind": "function",
       "name": "knowledge_concentration",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8236,7 +8236,7 @@
     {
       "kind": "function",
       "name": "link_entities",
-      "defined_in": "zzzzzzzzzz_link_entities_internal_callers.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8524,7 +8524,7 @@
     {
       "kind": "function",
       "name": "monthly_review",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -8656,7 +8656,7 @@
     {
       "kind": "function",
       "name": "observer_snapshot",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -8711,7 +8711,7 @@
     {
       "kind": "function",
       "name": "open_recommendations",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -8722,7 +8722,7 @@
     {
       "kind": "function",
       "name": "operational_index",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8733,7 +8733,7 @@
     {
       "kind": "function",
       "name": "opportunity_intelligence",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8821,7 +8821,7 @@
     {
       "kind": "function",
       "name": "people_index",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8832,7 +8832,7 @@
     {
       "kind": "function",
       "name": "persona_conflict_detection",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8843,7 +8843,7 @@
     {
       "kind": "function",
       "name": "persona_success_metrics_summary",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8898,7 +8898,7 @@
     {
       "kind": "function",
       "name": "process_bottleneck_intelligence",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -9096,7 +9096,7 @@
     {
       "kind": "function",
       "name": "recommendation_effectiveness",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -9151,7 +9151,7 @@
     {
       "kind": "function",
       "name": "record_analytics_event",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -9175,7 +9175,7 @@
     {
       "kind": "function",
       "name": "record_audit",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -9385,7 +9385,7 @@
     {
       "kind": "function",
       "name": "record_reconciliation",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9407,7 +9407,7 @@
     {
       "kind": "function",
       "name": "recursive_neighbors",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9540,7 +9540,7 @@
     {
       "kind": "function",
       "name": "resolve_canonical",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9584,7 +9584,7 @@
     {
       "kind": "function",
       "name": "resolve_payment_provider",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9673,7 +9673,7 @@
     {
       "kind": "function",
       "name": "revenue_forecast",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -9717,7 +9717,7 @@
     {
       "kind": "function",
       "name": "risk_anomaly_intelligence",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -9728,7 +9728,7 @@
     {
       "kind": "function",
       "name": "risk_summary",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9904,7 +9904,7 @@
     {
       "kind": "function",
       "name": "route_work",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9926,7 +9926,7 @@
     {
       "kind": "function",
       "name": "run_agent_guardrail",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9959,7 +9959,7 @@
     {
       "kind": "function",
       "name": "run_business_health_audit",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10036,7 +10036,7 @@
     {
       "kind": "function",
       "name": "run_reconciliation",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10080,7 +10080,7 @@
     {
       "kind": "function",
       "name": "run_simulation",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10091,7 +10091,7 @@
     {
       "kind": "function",
       "name": "run_system_health_audit",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10124,7 +10124,7 @@
     {
       "kind": "function",
       "name": "salary_affordability",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10135,7 +10135,7 @@
     {
       "kind": "function",
       "name": "sales_index",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10146,7 +10146,7 @@
     {
       "kind": "function",
       "name": "sales_performance_intelligence",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10597,7 +10597,7 @@
     {
       "kind": "function",
       "name": "similar_decisions",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10608,7 +10608,7 @@
     {
       "kind": "function",
       "name": "sla_breaches",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10619,7 +10619,7 @@
     {
       "kind": "function",
       "name": "snapshot_config",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10652,7 +10652,7 @@
     {
       "kind": "function",
       "name": "start_approval_protocol",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10729,7 +10729,7 @@
     {
       "kind": "function",
       "name": "strategic_alignment",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10960,7 +10960,7 @@
     {
       "kind": "function",
       "name": "track_analytics_event",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -11071,7 +11071,7 @@
     {
       "kind": "function",
       "name": "trip_circuit_breaker",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -11082,7 +11082,7 @@
     {
       "kind": "function",
       "name": "trust_health",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -11093,7 +11093,7 @@
     {
       "kind": "function",
       "name": "trust_index",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -11148,7 +11148,7 @@
     {
       "kind": "function",
       "name": "update_email_template",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -11247,7 +11247,7 @@
     {
       "kind": "function",
       "name": "update_subscription_from_webhook",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_trusted_internal_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
