@@ -116,15 +116,44 @@ BEGIN
     RAISE EXCEPTION 'eligible request was not claimed with a processing lease: %', row_to_json(v_eligible);
   END IF;
 
-  -- Simulate a worker crash after claiming. The 15-minute lease must reclaim it.
+  -- Simulate a worker crash after claiming, then remove the successor owner.
+  -- A stale lease that is no longer eligible must return to requested with an
+  -- explicit ownership note instead of remaining stuck in_review.
+  DELETE FROM public.staff
+  WHERE id = 'dd000000-0000-4000-8000-000000000103';
+
   UPDATE public.account_deletion_requests
   SET processing_started_at = now() - interval '16 minutes'
   WHERE id = v_eligible.id;
 
   SELECT count(*) INTO v_reclaimed
   FROM public.claim_account_deletion_requests(25);
+  IF v_reclaimed <> 0 THEN
+    RAISE EXCEPTION 'stale request without a successor must not be reclaimed; got %', v_reclaimed;
+  END IF;
+
+  SELECT * INTO v_eligible
+  FROM public.account_deletion_requests
+  WHERE id = v_eligible.id;
+  IF v_eligible.status <> 'requested'
+     OR v_eligible.processing_started_at IS NOT NULL
+     OR v_eligible.resolution_note NOT ILIKE '%transfer business ownership%' THEN
+    RAISE EXCEPTION 'stale in_review request without successor was not released for manual review: %', row_to_json(v_eligible);
+  END IF;
+
+  -- Restore the successor; the same request should become eligible again.
+  INSERT INTO public.staff (id, business_id, user_id, name, email, role, active)
+  VALUES (
+    'dd000000-0000-4000-8000-000000000103',
+    'bb000000-0000-4000-8000-000000000102',
+    'cc000000-0000-4000-8000-000000000104',
+    'Successor Admin', 'successor@deletion.test', 'admin', TRUE
+  );
+
+  SELECT count(*) INTO v_reclaimed
+  FROM public.claim_account_deletion_requests(25);
   IF v_reclaimed <> 1 THEN
-    RAISE EXCEPTION 'stale in_review request was not reclaimed; got %', v_reclaimed;
+    RAISE EXCEPTION 'request was not reclaimed after successor ownership was restored; got %', v_reclaimed;
   END IF;
 
   PERFORM public.finalize_account_deletion(
