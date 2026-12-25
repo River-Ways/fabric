@@ -359,37 +359,37 @@ export default function Dashboard() {
   // ── Adaptive KPI cards ──────────────────────────────────────────────
   // Build the card set from the user's active tools. Always includes
   // "Needs attention" (overdue tasks) — that's universal.
-  type KpiCard = { label: string; value: string; sub: string; subColor: string; icon: typeof Wallet }
+  type KpiCard = { label: string; value: string; sub: string; subColor: string; icon: typeof Wallet; to: string }
   const kpiCards: KpiCard[] = []
   if (hasFinance) {
     kpiCards.push({
-      label: 'Revenue', value: money(stats.revenue), icon: Wallet,
+      label: 'Revenue', value: money(stats.revenue), icon: Wallet, to: '/app/finance',
       sub: `${stats.revenueChange >= 0 ? '+' : ''}${stats.revenueChange}% vs last month`,
-      subColor: 'text-emerald-600',
+      subColor: 'text-[var(--av-success)]',
     })
   }
   if (hasCRM) {
     kpiCards.push({
-      label: 'Pipeline', value: money(stats.pipeline), icon: TrendingUp,
+      label: 'Pipeline', value: money(stats.pipeline), icon: TrendingUp, to: '/app/crm',
       sub: `${stats.dealCount} open opportunities`, subColor: 'text-[var(--av-text-muted)]',
     })
   }
   if (hasProjects) {
     kpiCards.push({
-      label: 'Active Projects', value: String(stats.activeProjects), icon: FolderKanban,
+      label: 'Active Projects', value: String(stats.activeProjects), icon: FolderKanban, to: '/app/projects',
       sub: 'In progress', subColor: 'text-[var(--av-text-muted)]',
     })
   }
   if (hasInventory) {
     kpiCards.push({
-      label: 'Low Stock', value: String(stats.lowStock), icon: Package,
+      label: 'Low Stock', value: String(stats.lowStock), icon: Package, to: '/app/inventory',
       sub: stats.lowStock > 0 ? 'Needs reorder' : 'All healthy',
-      subColor: stats.lowStock > 0 ? 'text-[var(--av-warning)]' : 'text-emerald-600',
+      subColor: stats.lowStock > 0 ? 'text-[var(--av-warning)]' : 'text-[var(--av-success)]',
     })
   }
   if (hasPeople && !isSolo) {
     kpiCards.push({
-      label: 'People', value: String(stats.people), icon: Users2,
+      label: 'People', value: String(stats.people), icon: Users2, to: '/app/hr',
       sub: 'In your company', subColor: 'text-[var(--av-text-muted)]',
     })
   }
@@ -398,7 +398,7 @@ export default function Dashboard() {
   // invoices reflected here too.
   const totalAttention = stats.overdue + (hasFinance ? stats.overdueInvoices : 0) + (hasInventory ? stats.lowStock : 0) + (hasCRM ? stats.staleDeals : 0)
   kpiCards.push({
-    label: 'Needs attention', value: String(totalAttention), icon: AlertTriangle,
+    label: 'Needs attention', value: String(totalAttention), icon: AlertTriangle, to: attentionItems[0]?.to ?? '/app/tasks',
     sub: totalAttention > 0 ? 'Across your tools' : 'All caught up',
     subColor: totalAttention > 0 ? 'text-[var(--av-warning)]' : 'text-emerald-600',
   })
@@ -453,7 +453,7 @@ export default function Dashboard() {
       <header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <p className="text-sm text-[var(--av-text-secondary)]">{homePersona.label}</p>
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--av-text)]">Good morning, {firstName}</h1>
+          <h1 className="font-[var(--av-font-display)] text-2xl font-semibold tracking-tight text-[var(--av-text)]">Good morning, {firstName}</h1>
           <p className="mt-1 text-sm text-[var(--av-text-secondary)]">{homePersona.summary}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -572,14 +572,22 @@ export default function Dashboard() {
         {kpiCards.map((c, i) => {
           const Icon = c.icon
           return (
-            <Card key={i} kind="signal" className="p-4">
-              <div className="flex items-center justify-between">
-                <p className="text-xs text-[var(--av-text-secondary)]">{c.label}</p>
-                <Icon size={15} className="text-[var(--av-text-muted)]" />
-              </div>
-              <p className="num mt-2 text-2xl font-semibold">{c.value}</p>
-              <p className={`mt-1 text-xs ${c.subColor}`}>{c.sub}</p>
-            </Card>
+            <Link
+              key={i}
+              to={c.to}
+              aria-label={`${c.label}: ${c.value}. ${c.sub}. Open ${c.label.toLowerCase()}.`}
+              className="block rounded-2xl outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-[var(--av-success)] focus-visible:ring-offset-2"
+            >
+              <Card kind="signal" className="h-full p-4 transition-shadow hover:shadow-[var(--av-shadow-sm)]">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs text-[var(--av-text-secondary)]">{c.label}</p>
+                  <Icon size={15} className="text-[var(--av-text-muted)]" />
+                </div>
+                <p className="num mt-2 text-2xl font-semibold">{c.value}</p>
+                <p className={`mt-1 text-xs ${c.subColor}`}>{c.sub}</p>
+                <span className="sr-only">Open {c.label.toLowerCase()}</span>
+              </Card>
+            </Link>
           )
         })}
       </div>
