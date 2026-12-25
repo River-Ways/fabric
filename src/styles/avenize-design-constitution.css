@@ -274,7 +274,7 @@ button:focus-visible, a[role="button"]:focus-visible, [role="button"]:focus-visi
 }
 
 /* ---------------- Logo contract ---------------- */
-.avenize-wordmark { display:inline-block; flex:0 0 auto; color:var(--av-wordmark-color); font-family:var(--av-font-display, Fraunces, Georgia, serif); font-weight:700; letter-spacing:-.055em; line-height:1; white-space:nowrap; text-transform:lowercase; transition:color var(--av-motion-fast) var(--av-ease-standard),opacity var(--av-motion-fast) var(--av-ease-standard); }
+.avenize-wordmark { display:inline-block; flex:0 0 auto; color:inherit; font-family:var(--av-font-display, Fraunces, Georgia, serif); font-weight:700; letter-spacing:-.055em; line-height:1; white-space:nowrap; text-transform:lowercase; transition:color var(--av-motion-fast) var(--av-ease-standard),opacity var(--av-motion-fast) var(--av-ease-standard); }
 .avenize-wordmark:hover { opacity:.88; }
 .av-backdrop > aside img[alt="Logo"], .av-backdrop > header img[alt="Logo"] { display: block; max-width: 132px; max-height: 32px; width: auto; object-fit: contain; object-position: left center; }
 
