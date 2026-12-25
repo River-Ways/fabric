@@ -424,25 +424,33 @@ BEGIN
   FROM public.quotes
   WHERE access_token = p_token
     AND (expires_at IS NULL OR expires_at > now())
-    AND status NOT IN ('accepted', 'rejected', 'cancelled', 'expired', 'converted');
+  FOR UPDATE;
 
   IF v_quote.id IS NULL THEN
-    RAISE EXCEPTION 'quote not found, expired, or already responded to';
+    RAISE EXCEPTION 'quote not found or expired';
+  END IF;
+
+  -- Idempotent retry of the same decision is safe; reversal is not.
+  IF v_quote.status IN ('accepted', 'rejected') THEN
+    IF v_quote.status = p_action THEN
+      RETURN v_quote;
+    END IF;
+    RAISE EXCEPTION 'quote is already finalized';
   END IF;
 
   UPDATE public.quotes
   SET status = p_action, updated_at = now()
   WHERE id = v_quote.id
-    AND status NOT IN ('accepted', 'rejected', 'cancelled', 'expired', 'converted')
+    AND status NOT IN ('accepted', 'rejected', 'expired', 'converted')
   RETURNING * INTO v_quote;
 
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'quote has already been responded to';
+    RAISE EXCEPTION 'quote is already finalized';
   END IF;
 
   RETURN v_quote;
 END;
-$$;
+$$
 
 -- Public API-key verification remains an intentional bearer-key entry point.
 -- It validates a hashed high-entropy key, status, expiry and optional IP
