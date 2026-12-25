@@ -41,6 +41,8 @@ jobs:
         run: node scripts/security/audit-storage-security.mjs
       - name: Mass assignment audit
         run: node scripts/security/audit-mass-assignment.mjs
+      - name: Repository-wide mutation surface inventory
+        run: node scripts/security/audit-mutation-surface.mjs
       - name: Payment entrypoint audit
         run: node scripts/security/audit-payment-entrypoints.mjs
       - name: Webhook egress audit
