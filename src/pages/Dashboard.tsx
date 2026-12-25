@@ -400,7 +400,7 @@ export default function Dashboard() {
   kpiCards.push({
     label: 'Needs attention', value: String(totalAttention), icon: AlertTriangle, to: attentionItems[0]?.to ?? '/app/tasks',
     sub: totalAttention > 0 ? 'Across your tools' : 'All caught up',
-    subColor: totalAttention > 0 ? 'text-[var(--av-warning)]' : 'text-emerald-600',
+    subColor: totalAttention > 0 ? 'text-[var(--av-warning)]' : 'text-[var(--av-success)]',
   })
 
   // ── Adaptive primary metric (the pulse card) ────────────────────────
