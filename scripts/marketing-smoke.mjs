@@ -38,9 +38,9 @@ try {
   // Backend-free marketing preview is allowed only by explicit workflow opt-in.
   // Production/Cloudflare deploy checks still require real Supabase build config.
   const allowBackendlessPreview = process.env.ALLOW_BACKENDLESS_MARKETING_PREVIEW === '1'
-  const missingSupabaseConfig = /^\\[Avenize\\] Missing VITE_SUPABASE_URL \\/ VITE_SUPABASE_ANON_KEY\\. The app will not connect\\. Copy \\.env\\.example to \\.env and fill it in\\.$/
+  const missingSupabaseConfig = message => message.startsWith('[Avenize] Missing VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY.')
   const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) =>
-    !/favicon/i.test(message) && !(allowBackendlessPreview && missingSupabaseConfig.test(message))
+    !/favicon/i.test(message) && !(allowBackendlessPreview && missingSupabaseConfig(message))
   )
   if (placeholderBackendRequests.length) {
     throw new Error(`Marketing route attempted to contact the placeholder Supabase project:\\n${placeholderBackendRequests.join('\\n')}`)
