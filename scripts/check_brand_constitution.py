@@ -106,6 +106,12 @@ def main() -> int:
         failures.append("canonical stylesheet entrypoint must load the authoritative brand layer")
     if "The Business Operating System" not in index_html:
         failures.append("public metadata must retain the Business Operating System category")
+    if '#15382c' not in index_html:
+        failures.append("browser theme colour must use the Avenize forest primary")
+    logo_asset = read("public/logo.svg")
+    favicon_asset = read("public/favicon.svg")
+    if any("<text" not in asset or "avenize" not in asset or "<path" in asset for asset in (logo_asset, favicon_asset)):
+        failures.append("public logo and favicon must be lowercase text-only wordmarks")
     if "var(--av-font-display)" not in visual_css or "var(--av-font-numeric)" not in visual_css:
         failures.append("visual system must consume the canonical display and numeric font tokens")
 
