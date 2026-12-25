@@ -32,6 +32,9 @@ const wrangler = await read('wrangler.jsonc')
 const worker = await read('cloudflare/worker.ts')
 const pkg = await read('package.json')
 const vercel = await read('vercel.json')
+const deployGuard = await read('scripts/deploy-guard.mjs')
+const cloudflareDeployGuard = await read('scripts/deploy-cloudflare-guard.mjs')
+const cloudflareWorkflow = await read('.github/workflows/cloudflare-production.yml')
 const robots = await read('public/robots.txt')
 const sitemap = await read('public/sitemap.xml')
 
@@ -54,7 +57,7 @@ requireText('App host canonicalization', worker, /APP_HOST = 'app\.avenize\.com'
 requireText('Marketing auth routing', worker, /isAppPath\(url\.pathname\)/)
 requireText('Legacy host redirect', worker, /LEGACY_HOST = 'avenize\.riverwayse\.com'/)
 requireText('App noindex policy', worker, /X-Robots-Tag/)
-requireText('Vercel main deployment is enabled', vercel, /"main":\s*true/)
+requireText('Vercel main production deployment is disabled', vercel, /"main":\s*false/)
 requireText('Vercel production output is dist', vercel, /"outputDirectory":\s*"dist"/)
 let vercelCsp = ''
 try {
@@ -66,17 +69,17 @@ try {
 } catch {
   // The later configuration checks report malformed/missing Vercel config.
 }
-if (cspAllowsOrigin(vercelCsp, 'script-src', 'https://connect.facebook.net')) pass('Vercel CSP permits Meta Pixel')
-else fail('Vercel CSP permits Meta Pixel')
+if (cspAllowsOrigin(vercelCsp, 'script-src', 'https://connect.facebook.net')) pass('Vercel preview CSP permits Meta Pixel')
+else fail('Vercel preview CSP permits Meta Pixel')
 requireText('Deploy script targets Vercel primary', pkg, /"deploy":\s*"vercel deploy --prod"/)
 requireText('Cloudflare remains an explicit Wrangler fallback', pkg, /"deploy:cloudflare":\s*"[^\"]*wrangler/)
 
 // Cloudflare remains a controlled fallback. Vercel is now the intended
 // serving platform, so its config must independently carry critical delivery
 // and browser-security contracts.
-requireText('Vercel immutable asset caching', vercel, /max-age=31536000, immutable/)
-requireText('Vercel noindex policy for app routes', vercel, /noindex, nofollow/)
-requireText('Vercel HSTS policy', vercel, /Strict-Transport-Security/)
+requireText('Vercel preview immutable asset caching', vercel, /max-age=31536000, immutable/)
+requireText('Vercel preview noindex policy for app routes', vercel, /noindex, nofollow/)
+requireText('Vercel preview HSTS policy', vercel, /Strict-Transport-Security/)
 
 // Vite inlines the Supabase configuration at build time. A deploy workflow that
 // does not supply it publishes an app pointed at placeholder.supabase.co while
