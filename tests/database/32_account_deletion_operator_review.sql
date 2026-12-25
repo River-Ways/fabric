@@ -66,7 +66,7 @@ DECLARE
   v_request_id UUID;
   v_review JSONB;
   v_invalid JSONB;
-  v_row public.account_deletion_requests;
+  v_request_row JSONB;
 BEGIN
   v_queue := public.riverways_account_deletion_queue(NULL, 100);
   IF v_queue->>'authorized' <> 'true' THEN
@@ -86,13 +86,12 @@ BEGIN
     RAISE EXCEPTION 'operator should be able to start review: %', v_review;
   END IF;
 
-  SELECT * INTO v_row
-  FROM public.account_deletion_requests
-  WHERE id = v_request_id;
-  IF v_row.status <> 'in_review'
-     OR v_row.reviewed_by <> 'abababab-abab-abab-abab-abababababab'::UUID
-     OR v_row.reviewed_at IS NULL THEN
-    RAISE EXCEPTION 'review transition must persist operator identity and timestamp: %', row_to_json(v_row);
+  v_queue := public.riverways_account_deletion_queue('in_review', 100);
+  v_request_row := v_queue->'requests'->0;
+  IF v_request_row->>'status' <> 'in_review'
+     OR v_request_row->>'reviewed_by' <> 'abababab-abab-abab-abab-abababababab'
+     OR v_request_row->>'reviewed_at' IS NULL THEN
+    RAISE EXCEPTION 'review transition must persist operator identity and timestamp: %', v_request_row;
   END IF;
 
   v_invalid := public.riverways_review_account_deletion_request(
