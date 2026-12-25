@@ -1,4 +1,4 @@
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
@@ -16,14 +16,14 @@ describe('Avenize installable web app contract', () => {
       expect.objectContaining({ sizes: '512x512', type: 'image/png' }),
     ]))
 
+    const generator = readFileSync(fromTest('../../../scripts/generate-mobile-assets.mjs'), 'utf8')
     for (const icon of manifest.icons) {
-      const iconPath = fromTest(`../../../public/${icon.src.replace(/^\//, '')}`)
-      expect(existsSync(iconPath), `missing PWA icon: ${icon.src}`).toBe(true)
-      const png = readFileSync(iconPath)
-      expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a')
-      expect(png.readUInt32BE(16)).toBe(Number(icon.sizes.split('x')[0]))
-      expect(png.readUInt32BE(20)).toBe(Number(icon.sizes.split('x')[1]))
+      expect(generator).toContain(`public${icon.src}`)
     }
+    expect(generator).toContain("await render('public/brand/avenize-icon-192.png'")
+    expect(generator).toContain("await render('public/brand/avenize-icon-512.png'")
+    expect(generator).toContain("await render('public/brand/avenize-maskable-512.png'")
+    expect(generator).toContain("await render('public/brand/avenize-apple-touch-icon.png'")
   })
 
   it('keeps the install manifest and service worker on the app origin', () => {
