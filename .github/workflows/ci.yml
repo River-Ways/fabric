@@ -97,6 +97,10 @@ jobs:
           python-version: '3.12'
       - run: python3 scripts/check_schema_drift.py
         name: Check frontend references have backing migrations
+      - run: python3 scripts/check_migration_locations.py
+        name: Fail on migrations outside supabase/migrations/ (dead controls)
+      - run: python3 -m unittest tests.test_migration_locations
+        name: Migration-location guard regression tests
 
   session-lifecycle:
     name: Session Lifecycle Contract
