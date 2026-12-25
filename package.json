@@ -15,7 +15,7 @@
     "deploy:preview": "npm run build && npx --yes wrangler@4.133.0 versions upload",
     "test": "playwright test",
     "test:unit": "vitest run",
-    "test:consent": "vitest run tests/frontend/lib/metaPixel.test.ts tests/frontend/lib/ga4.test.ts",
+    "test:consent": "vitest run tests/frontend/lib/metaPixel.test.ts tests/frontend/lib/ga4.test.ts tests/frontend/lib/payments.test.ts",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "npm run avenize:localization:format-gate && playwright test tests/e2e",
