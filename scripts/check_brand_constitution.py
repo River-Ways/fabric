@@ -59,6 +59,11 @@ def main() -> int:
     css_entry = read("src/styles/avenize.css")
     brand_css = read("src/styles/avenize-brand-final.css")
     index_html = read("index.html")
+    wordmark_component = read("src/components/AvenizeMark.tsx")
+    logo_asset = read("public/logo.svg")
+    favicon_asset = read("public/favicon.svg")
+    manifest = json.loads(read("public/manifest.json"))
+    android_colors = read("android/app/src/main/res/values/colors.xml")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
     wrangler = read("wrangler.jsonc")
 
@@ -88,6 +93,15 @@ def main() -> int:
         fail("retired Avenue for Business brand line remains in index.html", failures)
     if 'content="#12372A"' not in index_html:
         fail("index.html theme color must use the forest brand", failures)
+    if "Text-only lowercase" not in wordmark_component or ">avenize</text>" not in wordmark_component:
+        fail("AvenizeMark must render the lowercase text-only wordmark", failures)
+    for label, asset in (("public/logo.svg", logo_asset), ("public/favicon.svg", favicon_asset)):
+        if ">avenize</text>" not in asset or "<path" in asset or "<linearGradient" in asset:
+            fail(f"{label} must be a text-only avenize wordmark without a symbol or gradient", failures)
+    if manifest.get("short_name") != "avenize" or manifest.get("theme_color") != "#12372A":
+        fail("PWA manifest must use lowercase avenize and the forest theme", failures)
+    if "#12372A" not in android_colors or "#D9A21B" not in android_colors:
+        fail("Android theme colors must use the forest and solar-gold identity", failures)
 
     if "import './styles/avenize.css'" not in main_ts:
         fail("src/main.tsx must use the single canonical stylesheet entrypoint", failures)
