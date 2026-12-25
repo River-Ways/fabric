@@ -47,7 +47,7 @@ for (const [dir, [width, height]] of Object.entries(androidSplash)) {
 }
 
 // Xcode's universal app icon and launch-screen image set.
-await render('ios/App/App/Assets.xcassets/AppIcon.appiconset/avenize-app-icon.jpg', 1024, 1024, iconSvg(1024))
+await render('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', 1024, 1024, iconSvg(1024))
 await render('ios/App/App/Assets.xcassets/Splash.imageset/avenize-splash.jpg', 2732, 2732, pageSvg(2732, 2732))
 await browser.close()
 console.log('Native Avenize branding assets generated successfully.')
