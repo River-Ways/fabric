@@ -4,6 +4,7 @@ import { AlertTriangle, Brain, CalendarClock, CheckCircle2, ChevronRight, Clock3
 import { supabase } from '../lib/supabase'
 import { useBusiness } from '../lib/BusinessContext'
 import { useAuth } from '../lib/AuthContext'
+import CRMRelationshipHistory from './CRMRelationshipHistory'
 
 type CallItem = {
   deal_id: string
@@ -75,7 +76,7 @@ export default function CRMIntelligenceSurface({ compact = false }: { compact?: 
     try {
       const [callResult, briefingResult, forecastResult] = await Promise.all([
         supabase.from('smart_call_list').select('*').eq('business_id', businessId).order('call_score', { ascending: false }).limit(compact ? 3 : 6),
-        supabase.from('pre_call_briefing').select('*').eq('business_id', activeBusinessId).order('last_activity_at', { ascending: false, nullsFirst: true }).limit(compact ? 3 : 6),
+        supabase.from('pre_call_briefing').select('*').eq('business_id', businessId).order('last_activity_at', { ascending: false, nullsFirst: true }).limit(compact ? 3 : 6),
         supabase.from('forecast_integrity').select('*').eq('business_id', activeBusinessId).not('discrepancy_type', 'is', null).limit(compact ? 3 : 6),
       ])
       const failed = [callResult.error, briefingResult.error, forecastResult.error].filter(Boolean)
@@ -116,7 +117,7 @@ export default function CRMIntelligenceSurface({ compact = false }: { compact?: 
           <div className="grid gap-3 p-5 md:grid-cols-3">
             <SignalCard icon={<Flame size={18} />} title="Call now" value={calls.length} detail={calls[0] ? `${calls[0].contact_name || 'Priority account'} · ${money(calls[0].value)}` : 'No priority calls detected'} tone="danger" />
             <SignalCard icon={<ShieldAlert size={18} />} title="Deal attention" value={forecastIssues.length} detail={forecastIssues[0]?.discrepancy_reason || 'No forecast discrepancies detected'} tone="warning" />
-            <SignalCard icon={<CalendarClock size={18} />} title="Relationship memory" value={briefings.length} detail={briefings[0] ? `${briefings[0].contact_name} · ${daysAgo(briefings[0].last_activity_at)}` : 'No briefing data yet'} tone="info" />
+            <SignalCard icon={<CalendarClock size={18} />} title="Relationship context" value={briefings.length} detail={briefings[0] ? `${briefings[0].contact_name} · ${daysAgo(briefings[0].last_activity_at)}` : 'No briefing data yet'} tone="info" />
           </div>
 
           <div className="grid gap-4 border-t border-[var(--av-border)] p-5 lg:grid-cols-2">
@@ -126,7 +127,7 @@ export default function CRMIntelligenceSurface({ compact = false }: { compact?: 
             </div>
             <div>
               <div className="mb-3 flex items-center justify-between"><h3 className="text-sm font-semibold text-[var(--av-text)]">Pre-call context</h3><span className="text-xs text-[var(--av-text-secondary)]">Evidence first</span></div>
-              <div className="space-y-2">{briefings.length === 0 ? <EmptyState text="No relationship history is available yet." /> : briefings.map(b => <BriefingRow key={b.contact_id} briefing={b} />)}</div>
+              <div className="space-y-2">{briefings.length === 0 ? <EmptyState text="No relationship history is available yet." /> : briefings.map(b => <CRMRelationshipHistory key={b.contact_id} briefing={b} businessId={businessId}><BriefingRow briefing={b} /></CRMRelationshipHistory>)}</div>
             </div>
           </div>
 
@@ -148,7 +149,7 @@ function CallRow({ item }: { item: CallItem }) {
 
 function BriefingRow({ briefing }: { briefing: Briefing }) {
   const attention = briefing.has_risk || briefing.has_cold_deal
-  return <div className="rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3"><div className="flex items-start justify-between gap-3"><div><div className="text-sm font-medium text-[var(--av-text)]">{briefing.contact_name}</div><div className="text-xs text-[var(--av-text-secondary)]">{briefing.company || 'No company'} · {briefing.open_deal_count || 0} open deal(s)</div></div>{attention ? <span className="inline-flex items-center gap-1 rounded-full bg-[var(--av-warning-soft)] px-2 py-1 text-[10px] font-medium text-[var(--av-warning)]"><ShieldAlert size={11} /> Attention</span> : <span className="inline-flex items-center gap-1 rounded-full bg-[var(--av-success-soft)] px-2 py-1 text-[10px] font-medium text-[var(--av-success)]"><CheckCircle2 size={11} /> Clear</span>}</div>{briefing.last_activity_summary && <p className="mt-2 line-clamp-2 text-xs leading-5 text-[var(--av-text-secondary)]">{briefing.last_activity_summary}</p>}<div className="mt-2 flex flex-wrap gap-2 text-[10px] text-[var(--av-text-secondary)]"><span className="rounded-full bg-[var(--av-surface-2)] px-2 py-1">Pipeline {money(briefing.open_pipeline_value)}</span><span className="rounded-full bg-[var(--av-surface-2)] px-2 py-1">Invoiced {money(briefing.invoiced_value)}</span>{briefing.next_due_date && <span className="rounded-full bg-[var(--av-warning-soft)] px-2 py-1">Due {formatDate(new Date(briefing.next_due_date))}</span>}</div></div>
+  return <div className="rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface)] p-3"><div className="flex items-start justify-between gap-3"><div><div className="text-sm font-medium text-[var(--av-text)]">{briefing.contact_name}</div><div className="text-xs text-[var(--av-text-secondary)]">{briefing.company || 'No company'} · {briefing.open_deal_count || 0} open deal(s)</div></div>{attention ? <span className="inline-flex items-center gap-1 rounded-full bg-[var(--av-warning-soft)] px-2 py-1 text-[10px] font-medium text-[var(--av-warning)]"><ShieldAlert size={11} /> Attention</span> : <span className="inline-flex items-center gap-1 rounded-full bg-[var(--av-success-soft)] px-2 py-1 text-[10px] font-medium text-[var(--av-success)]"><CheckCircle2 size={11} /> Clear</span>}</div>{briefing.last_activity_summary && <p className="mt-2 line-clamp-2 text-xs leading-5 text-[var(--av-text-secondary)]">Relationship snapshot: {briefing.last_activity_summary}</p>}<div className="mt-2 flex flex-wrap gap-2 text-[10px] text-[var(--av-text-secondary)]"><span className="rounded-full bg-[var(--av-surface-2)] px-2 py-1">Pipeline {money(briefing.open_pipeline_value)}</span><span className="rounded-full bg-[var(--av-surface-2)] px-2 py-1">Invoiced {money(briefing.invoiced_value)}</span>{briefing.next_due_date && <span className="rounded-full bg-[var(--av-warning-soft)] px-2 py-1">Due {formatDate(new Date(briefing.next_due_date))}</span>}</div>{briefing.last_activity_at && <p className="mt-2 text-[10px] text-[var(--av-text-muted)]">Latest record update · {formatDate(new Date(briefing.last_activity_at))} · Contacts, deals and invoices</p>}</div>
 }
 
 function EmptyState({ text }: { text: string }) { return <div className="rounded-2xl border border-dashed border-[var(--av-border)] p-5 text-center text-xs text-[var(--av-text-secondary)]"><Clock3 size={18} className="mx-auto mb-2 opacity-50" />{text}</div> }
