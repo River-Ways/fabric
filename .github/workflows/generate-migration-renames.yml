@@ -51,7 +51,7 @@ jobs:
           : > migration-reconciliation-artifact/manifest.txt
 
           for name in sarah_action_service_role_lifecycle account_deletion_multibusiness_guard rpc_tenant_guards_closure link_entities_internal_callers tenant_rpc_authorization_closure; do
-            matches=(supabase/migrations/*_"$name".sql)
+            matches=(supabase/migrations/[0-9]*_"$name".sql)
             generated="${matches[-1]}"
             timestamp="$(basename "$generated" | cut -d_ -f1)"
             if [[ ! "$timestamp" =~ ^[0-9]{14}$ ]] || [[ "$timestamp" -le 20261225210000 ]]; then
