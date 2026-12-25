@@ -47,7 +47,7 @@ test.describe('Avenize direct Android distribution page', () => {
           tag_name: 'v1.0.0',
           draft: false,
           prerelease: false,
-          body: `APK SHA-256: ${oldHash}\\nSigner certificate SHA-256: ${oldSigner}`,
+          body: `APK SHA-256: ${oldHash}\nSigner certificate SHA-256: ${oldSigner}`,
           assets: [
             { name: 'avenize-android.apk', size: 1024, browser_download_url: 'https://github.com/River-Ways/fabric/releases/download/v1.0.0/avenize-android.apk' },
             { name: 'avenize-android.apk.sha256', size: 128, browser_download_url: 'https://github.com/River-Ways/fabric/releases/download/v1.0.0/avenize-android.apk.sha256' },
@@ -71,7 +71,7 @@ test.describe('Avenize direct Android distribution page', () => {
           tag_name: 'v1.1.0-rc1',
           draft: false,
           prerelease: true,
-          body: `APK SHA-256: ${'2'.repeat(64)}\\nSigner certificate SHA-256: ${'3'.repeat(64)}`,
+          body: `APK SHA-256: ${'2'.repeat(64)}\nSigner certificate SHA-256: ${'3'.repeat(64)}`,
           assets: [
             { name: 'avenize-android.apk', size: 1024, browser_download_url: 'https://example.invalid/prerelease.apk' },
             { name: 'avenize-android.apk.sha256', size: 128, browser_download_url: 'https://example.invalid/prerelease.sha256' },
@@ -81,7 +81,7 @@ test.describe('Avenize direct Android distribution page', () => {
           tag_name: 'v1.0.0',
           draft: false,
           prerelease: false,
-          body: `APK SHA-256: ${stableHash}\\nSigner certificate SHA-256: ${stableSigner}`,
+          body: `APK SHA-256: ${stableHash}\nSigner certificate SHA-256: ${stableSigner}`,
           assets: [
             { name: 'avenize-android.apk', size: 1024, browser_download_url: 'https://github.com/River-Ways/fabric/releases/download/v1.0.0/avenize-android.apk' },
             { name: 'avenize-android.apk.sha256', size: 128, browser_download_url: 'https://github.com/River-Ways/fabric/releases/download/v1.0.0/avenize-android.apk.sha256' },
