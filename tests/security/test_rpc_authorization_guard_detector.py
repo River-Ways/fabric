@@ -69,5 +69,57 @@ class RpcAuthorizationGuardDetectorTests(TestCase):
         self.assertIsNone(GUARD_RE.search(body))
 
 
+    def test_signing_token_requires_live_expiry(self):
+        body = """
+        WHERE s.signing_token = p_token
+          AND (v_request.expires_at IS NULL OR v_request.expires_at > now())
+        """
+        self.assertIsNotNone(GUARD_RE.search(body))
+
+    def test_guest_token_requires_guest_expiry(self):
+        body = """
+        WHERE p.guest_token = p_guest_token
+          AND p.guest_token_expires_at > now()
+        """
+        self.assertIsNotNone(GUARD_RE.search(body))
+
+    def test_api_key_verification_hashes_and_checks_key_state(self):
+        body = """
+        v_hash := encode(digest(p_raw_key, 'sha256'), 'hex');
+        SELECT id INTO v_row FROM api_keys WHERE key_hash = v_hash;
+        IF NOT FOUND OR v_row.is_active = false
+           OR v_row.needs_rotation = true
+           OR (v_row.expires_at IS NOT NULL AND v_row.expires_at < NOW()) THEN
+          RETURN;
+        END IF;
+        """
+        self.assertIsNotNone(GUARD_RE.search(body))
+
+    def test_own_account_mutation_binds_user_id_to_auth_uid(self):
+        body = """
+        v_user_id := auth.uid();
+        IF v_user_id IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
+        UPDATE account_deletion_requests SET status = 'cancelled'
+        WHERE user_id = v_user_id;
+        """
+        self.assertIsNotNone(GUARD_RE.search(body))
+
+    def test_service_role_guard_is_recognized(self):
+        body = """
+        IF auth.role() IS DISTINCT FROM 'service_role' THEN
+          RAISE EXCEPTION 'service_role required';
+        END IF;
+        """
+        self.assertIsNotNone(GUARD_RE.search(body))
+
+    def test_postgres_cron_session_guard_is_recognized(self):
+        body = """
+        IF session_user <> 'postgres' THEN
+          RAISE EXCEPTION 'postgres only';
+        END IF;
+        """
+        self.assertIsNotNone(GUARD_RE.search(body))
+
+
 if __name__ == "__main__":
     main()
