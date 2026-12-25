@@ -51,7 +51,11 @@ def main():
     if 'href="/answers/who-is-avenize-for"' not in answers_hub: fail('Answers hub does not link to the audience answer page')
     if 'href="/answers/small-business-management-software"' not in answers_hub: fail('Answers hub does not link to the small-business software buying guide')
     if 'href="/answers/manage-business-whatsapp-spreadsheets"' not in answers_hub: fail('Answers hub does not link to the WhatsApp/spreadsheet operations guide')
-    if 'data-filter="buying"' not in answers_hub or 'data-filter="operations"' not in answers_hub or 'data-filter="product"' not in answers_hub: fail('Answers library is missing intent/category filters')
+    if 'data-filter="buying"' not in answers_hub or 'data-filter="operations"' not in answers_hub or 'data-filter="product"' not in answers_hub: fail('Answers library is missing resource-type filters')
+    if 'data-intent-filter="ready-to-buy"' not in answers_hub or 'data-intent-filter="compare"' not in answers_hub: fail('Answers library is missing buyer-intent filters')
+    if 'data-audience-filter="business-owners"' not in answers_hub or 'data-audience-filter="technical-evaluators"' not in answers_hub: fail('Answers library is missing audience filters')
+    if 'data-query="best business management software"' not in answers_hub: fail('Answers library is missing buyer-search shortcuts')
+    if answers_hub.count('data-intent=') < 7 or answers_hub.count('data-audience=') < 7: fail('Every indexed resource must be classified by intent and audience')
     if '/answers/library.js' not in answers_hub or '/answers/library.css' not in answers_hub: fail('Answers library is missing its search/filter assets')
     for path, title in (
         ('small-business-management-software', 'Small Business Management Software: What to Look For'),
