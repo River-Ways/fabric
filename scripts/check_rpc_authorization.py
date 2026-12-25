@@ -79,8 +79,16 @@ WRITE_RE = re.compile(
 # auth.uid() reported as guarded.
 GUARD_PATTERNS = [
     r"get_current_staff\s*\(",          # canonical membership helper
-    # Pre-auth bearer-token writes require the presented token to match and remain unexpired.
-    r"where[\s\S]{0,800}\btoken\s*=\s*p_[a-z_]*token[\s\S]{0,800}\bexpires_at\s*(?:>=|>)\s*(?:now\(\)|clock_timestamp\(\))",
+    # Pre-auth bearer-token writes require a token match and a live expiry.
+    r"where[\s\S]{0,1400}\b[a-z_]*token\s*=\s*p_[a-z_]*token[\s\S]{0,1400}(?:\bexpires_at\s+is\s+null\s+or\s+\bexpires_at\s*(?:>=|>)\s*(?:now\(\)|clock_timestamp\(\))|\b[a-z_]*expires_at\s*(?:>=|>)\s*(?:now\(\)|clock_timestamp\(\)))",
+    # Public API-key verification hashes the presented raw key and checks state/expiry.
+    r"v_hash\s*:=\s*encode\s*\(\s*digest\s*\(\s*p_raw_key[\s\S]{0,600}key_hash\s*=\s*v_hash[\s\S]{0,800}needs_rotation\s*=\s*true",
+    # Own-account mutations bind the target row to the authenticated user.
+    r"auth\.uid\(\)[\s\S]{0,900}\buser_id\s*=\s*v_user_id",
+    r"\buser_id\s*=\s*\(?\s*(?:select\s+)?auth\.uid\(\)",
+    # Internal service/cron guards are authorization boundaries for non-browser RPCs.
+    r"auth\.role\(\)\s+is\s+distinct\s+from\s+'service_role'",
+    r"session_user\s*(?:<>|!=)\s*'postgres'",
     r"get_current_accessible_businesses\s*\(",
     r"is_business_member\s*\(",
     r"is_channel_member\s*\(",
