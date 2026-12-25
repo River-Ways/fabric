@@ -33,6 +33,8 @@ def main() -> int:
         vercel = json.loads(read("vercel.json"))
     except (OSError, json.JSONDecodeError) as exc:
         print(f"ERROR: cannot read required configuration: {exc}")
+    if "@fontsource-variable/hanken-grotesk" in json.dumps(package).lower():
+        failures.append("retired Hanken Grotesk dependency remains in package.json")
         return 1
 
     main_ts = read("src/main.tsx")
