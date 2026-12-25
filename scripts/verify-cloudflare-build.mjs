@@ -93,12 +93,12 @@ for (const asset of [
 ]) await requireFile(asset)
 
 const workerSource = await readFile('cloudflare/worker.ts', 'utf8')
-const staticRoutes = /const STATIC_MARKETING_PAGES = new Set\\(\\[([\\s\\S]*?)\\]\\)/.exec(workerSource)?.[1] ?? ''
-const spaRoutes = /const SPA_PUBLIC_PAGES = new Set\\(\\[([\\s\\S]*?)\\]\\)/.exec(workerSource)?.[1] ?? ''
-if (!/['"]\\/download['"]/.test(staticRoutes)) {
+const staticRoutes = /const STATIC_MARKETING_PAGES = new Set\(\[([\s\S]*?)\]\)/.exec(workerSource)?.[1] ?? ''
+const spaRoutes = /const SPA_PUBLIC_PAGES = new Set\(\[([\s\S]*?)\]\)/.exec(workerSource)?.[1] ?? ''
+if (!/['"]\/download['"]/.test(staticRoutes)) {
   fail('cloudflare/worker.ts does not classify /download as a static marketing page')
 }
-if (/['"]\\/download['"]/.test(spaRoutes)) {
+if (/['"]\/download['"]/.test(spaRoutes)) {
   fail('cloudflare/worker.ts must not route /download to the React SPA shell')
 }
 passes.push('direct APK download page is present and served through the static marketing route')
