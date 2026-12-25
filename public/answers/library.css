@@ -44,3 +44,10 @@
 
 .answer-library + .site-footer{border-top:1px solid rgba(16,22,20,.1);padding:28px 0;color:#55615C;font-size:12px}
 .answer-library + .site-footer a{color:#12372A;text-decoration:none}
+
+.answer-library .library-filter-label{margin:16px 0 8px;color:#101614;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.answer-library .library-query-block{margin-top:12px}
+.answer-library .library-queries{display:flex;flex-wrap:wrap;gap:8px}
+.answer-library .library-queries button{min-height:32px;padding:7px 10px;border:1px solid rgba(15,122,85,.22);border-radius:999px;background:#F5F1E6;color:#12372A;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.answer-library .library-queries button:hover{border-color:#0F7A55;background:#EEE9DC}
+.answer-library .library-filter-group+.library-filter-group{margin-top:4px}
