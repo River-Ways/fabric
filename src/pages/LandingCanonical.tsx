@@ -96,6 +96,7 @@ export default function LandingCanonical() {
           </nav>
           <div className="av-home-nav__actions">
             <span className="av-home-nav__status"><i /> Live operating system</span>
+            <a href="https://avenize.com/download/index.html" className="av-home-nav__login">Install app</a>
             <Link to="/login" className="av-home-nav__login">Sign in</Link>
             <Link to="/signup" className="av-home-nav__cta">Enter Avenize <ArrowRight size={16} /></Link>
             <button type="button" className="av-home-nav__menu" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} onClick={() => setOpen(v => !v)}>
@@ -112,7 +113,7 @@ export default function LandingCanonical() {
               ['#experience', '03', 'Perspectives'],
             ].map(([href, number, label]) => <a key={href} href={href} onClick={() => setOpen(false)}><b>{number}</b><span>{label}</span><ArrowRight size={16} /></a>)}
             <Link to="/pricing"><b>04</b><span>Pricing</span><ArrowRight size={16} /></Link>
-            <div className="av-home-nav__mobile-actions"><Link to="/login">Sign in</Link><Link to="/signup">Enter Avenize <ArrowRight size={15} /></Link></div>
+            <div className="av-home-nav__mobile-actions"><a href="https://avenize.com/download/index.html">Install app</a><Link to="/login">Sign in</Link><Link to="/signup">Enter Avenize <ArrowRight size={15} /></Link></div>
           </div>
         )}
       </header>
