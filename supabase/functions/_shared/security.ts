@@ -65,16 +65,24 @@ export function checkRateLimit(identifier: string, maxRequests: number = 100, wi
   return { allowed: true, remaining: maxRequests - record.count, resetIn: record.resetTime - now }
 }
 
-const ALLOWED_ORIGINS = new Set([
+const DEFAULT_ALLOWED_ORIGINS = [
   'https://avenize.com',
   'https://www.avenize.com',
   'https://app.avenize.com',
   'https://avenize.riverwayse.com',
   'https://www.avenize.riverwayse.com',
-])
+]
+
+export function getAllowedOrigins(): Set<string> {
+  const configured = (Deno.env.get('AVENIZE_ALLOWED_ORIGINS') || '')
+    .split(',')
+    .map(origin => origin.trim())
+    .filter(origin => /^https?:\\/\\//i.test(origin))
+  return new Set([...DEFAULT_ALLOWED_ORIGINS, ...configured])
+}
 
 export function getCorsHeaders(requestOrigin?: string | null): Record<string, string> {
-  const origin = requestOrigin && ALLOWED_ORIGINS.has(requestOrigin) ? requestOrigin : 'https://app.avenize.com'
+  const origin = requestOrigin && getAllowedOrigins().has(requestOrigin) ? requestOrigin : 'https://app.avenize.com'
   return {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
