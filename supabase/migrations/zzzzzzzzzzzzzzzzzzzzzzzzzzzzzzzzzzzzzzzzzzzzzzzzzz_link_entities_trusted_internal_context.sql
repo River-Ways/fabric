@@ -40,7 +40,7 @@ BEGIN
     FROM public.get_current_staff() cs
     WHERE cs.business_id = p_business_id
   ) THEN
-    RAISE EXCEPTION 'NOT_AUTHORIZED' USING ERRCODE = '42501';
+    RETURN;
   END IF;
 
   INSERT INTO public.entity_relationships (
