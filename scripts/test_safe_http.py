@@ -3,7 +3,7 @@
 import unittest
 from urllib.request import Request
 
-from safe_http import validate_https_target
+from safe_http import _NoRedirectHandler, validate_https_target
 
 
 class SafeHttpTargetTests(unittest.TestCase):
@@ -51,6 +51,12 @@ class SafeHttpTargetTests(unittest.TestCase):
         ):
             with self.subTest(url=url), self.assertRaises(ValueError):
                 validate_https_target(url, allowed_hosts=("app.avenize.com",))
+
+    def test_redirects_are_blocked(self):
+        handler = _NoRedirectHandler()
+        request = Request("https://app.avenize.com/")
+        with self.assertRaises(ValueError):
+            handler.redirect_request(request, None, 302, "Found", {}, "https://evil.example/")
 
 
 if __name__ == "__main__":
