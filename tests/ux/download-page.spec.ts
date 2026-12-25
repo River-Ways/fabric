@@ -52,3 +52,17 @@ test.describe('Avenize direct Android distribution page', () => {
     await expect(page.locator('#apk-download')).toBeHidden()
   })
 })
+
+test('web app exposes its own install manifest for no-store Android installation', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.json')
+  const response = await page.request.get('/manifest.json')
+  expect(response.ok()).toBeTruthy()
+  const manifest = await response.json()
+  expect(manifest.start_url).toBe('https://app.avenize.com/app')
+  expect(manifest.scope).toBe('https://app.avenize.com/')
+  expect(manifest.display).toBe('standalone')
+  expect(manifest.icons).toEqual(expect.arrayContaining([
+    expect.objectContaining({ src: '/logo.svg', type: 'image/svg+xml', sizes: 'any' }),
+  ]))
+})
