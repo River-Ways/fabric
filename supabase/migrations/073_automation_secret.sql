@@ -44,6 +44,12 @@ BEGIN
   v_webhook_url := current_setting('app.settings.automation_webhook_url', true);
   v_secret := COALESCE(current_setting('app.settings.automation_secret', true), '');
 
+  -- pg_net is optional in local/CI PostgreSQL; production dispatch remains
+  -- unchanged when the canonical net.http_post function is installed.
+  IF to_regprocedure('net.http_post(text,jsonb,jsonb,jsonb,integer)') IS NULL THEN
+    RETURN NEW;
+  END IF;
+
   PERFORM net.http_post(
     url := v_webhook_url || '/functions/v1/execute-automation',
     headers := jsonb_build_object(
@@ -98,6 +104,12 @@ BEGIN
   IF trigger_type IS NOT NULL THEN
     v_webhook_url := current_setting('app.settings.automation_webhook_url', true);
     v_secret := COALESCE(current_setting('app.settings.automation_secret', true), '');
+
+    -- pg_net is optional in local/CI PostgreSQL; production dispatch remains
+    -- unchanged when the canonical net.http_post function is installed.
+    IF to_regprocedure('net.http_post(text,jsonb,jsonb,jsonb,integer)') IS NULL THEN
+      RETURN NEW;
+    END IF;
 
     PERFORM net.http_post(
       url := v_webhook_url || '/functions/v1/execute-automation',
