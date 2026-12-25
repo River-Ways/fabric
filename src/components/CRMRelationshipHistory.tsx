@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { X, Clock3 } from 'lucide-react'
 import { formatDate, formatCompactCurrency } from '../lib/format'
 import { supabase } from '../lib/supabase'
@@ -76,6 +76,45 @@ export default function CRMRelationshipHistory({
   const [error, setError] = useState<string | null>(null)
   const [entries, setEntries] = useState<RelationshipHistoryEntry[]>([])
   const requestId = useRef(0)
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
+  const dialogRef = useRef<HTMLElement | null>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const closeButton = dialogRef.current?.querySelector<HTMLElement>('[data-dialog-close]')
+    closeButton?.focus()
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        close()
+        return
+      }
+      if (event.key !== 'Tab' || !dialogRef.current) return
+      const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      )).filter(element => element.offsetParent !== null)
+      if (!focusable.length) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = previousOverflow
+      triggerRef.current?.focus()
+    }
+  }, [open])
 
   const close = () => {
     requestId.current += 1
@@ -134,19 +173,19 @@ export default function CRMRelationshipHistory({
 
   return (
     <>
-      <button type="button" onClick={() => void openHistory()} className="block w-full rounded-2xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--av-success)]">
+      <button ref={triggerRef} type="button" onClick={() => void openHistory()} className="block w-full rounded-2xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--av-success)]">
         {children}
       </button>
       {open && (
         <div className="fixed inset-0 z-[80] flex justify-end bg-[rgba(17,22,21,.42)]" onClick={close}>
-          <aside role="dialog" aria-modal="true" aria-labelledby="relationship-history-title" className="flex h-full w-full max-w-xl flex-col overflow-hidden bg-[var(--av-surface-elevated)] shadow-[var(--av-shadow-lg)]" onClick={event => event.stopPropagation()}>
+          <aside ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="relationship-history-title" className="flex h-full w-full max-w-xl flex-col overflow-hidden bg-[var(--av-surface-elevated)] shadow-[var(--av-shadow-lg)]" onClick={event => event.stopPropagation()}>
             <header className="flex items-start justify-between gap-4 border-b border-[var(--av-border)] p-5">
               <div className="min-w-0">
                 <p className="text-xs font-medium uppercase tracking-wide text-[var(--av-text-muted)]">Customer intelligence</p>
                 <h2 id="relationship-history-title" className="mt-1 truncate text-xl font-semibold text-[var(--av-text)]">{briefing.contact_name}</h2>
                 <p className="mt-1 text-sm text-[var(--av-text-secondary)]">{briefing.company || 'No company linked'}</p>
               </div>
-              <button type="button" onClick={close} aria-label="Close relationship history" className="rounded-lg p-2 text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-2)]"><X size={18} /></button>
+              <button type="button" data-dialog-close onClick={close} aria-label="Close relationship history" className="rounded-lg p-2 text-[var(--av-text-secondary)] hover:bg-[var(--av-surface-2)]"><X size={18} /></button>
             </header>
             <div className="flex-1 overflow-y-auto p-5">
               <div className="grid grid-cols-2 gap-3">
