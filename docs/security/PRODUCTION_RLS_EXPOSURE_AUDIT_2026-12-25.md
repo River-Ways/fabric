@@ -115,6 +115,20 @@ These are SECURITY INVOKER functions, so their table access remains subject to t
 
 The production `link_entities` function was separately checked: EXECUTE is false for `anon` and `authenticated`, and true for `service_role`. Its live definition is SECURITY DEFINER with a pinned search path. The repository's late-order `zz*` tenant-RPC closure and internal-caller override have not been applied to production by this audit. They remain a separate release/migration gate.
 
+
+## 4. Supabase security advisor snapshot
+
+The connected Supabase security advisor also returned these warnings for the same project:
+- `auth_leaked_password_protection`: disabled.
+- `anon_security_definer_function_executable`: 14 functions.
+- `authenticated_security_definer_function_executable`: 323 functions.
+
+The 14 anon-executable SECURITY DEFINER functions are included in the 31-function inventory above. They are the documented token-bound portal/quote/signature workflows and public configuration/reference-data functions; their public exposure is intentional but remains dependent on token entropy, expiry, state checks and minimal response payloads.
+
+The 323 authenticated-executable SECURITY DEFINER functions are not automatically vulnerabilities: the advisor does not inspect function-body authorization. However, they require a business-scoped authorization review and negative tests. The repository's late-order tenant-RPC guard closure is intended to enforce/check membership on business-scoped functions; it has not yet been applied to production. Do not mark tenant authorization fully certified until the closure is rehearsed, applied and the cross-tenant negative suite passes against the deployed schema.
+
+Leaked-password protection is a separate, confirmed configuration gap. Follow `docs/operations/PRODUCTION_AUTH_SECURITY_SETUP.md` to enable it. The application already contains the Turnstile widget and passes `captchaToken` to signup, password login and password recovery, but the production sitekey, required flag and Supabase Auth secret/provider configuration are not yet verified.
+
 ## 5. Evidence boundaries
 
 - The counts above are from PostgreSQL catalogs and privilege checks, not source-code assumptions.
