@@ -1,6 +1,6 @@
 ---
 name: avenize-brand-constitution
- description: Avenize visual implementation rules. Use the single approved brand and typography system; do not introduce alternate palettes or fonts.
+description: Avenize visual implementation rules. Use the single approved brand and typography system; do not introduce alternate palettes or fonts.
 ---
 
 # Avenize Brand Constitution v4
