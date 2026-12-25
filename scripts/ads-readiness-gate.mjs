@@ -174,6 +174,18 @@ for (const [path, label] of [
   if (await exists(path)) pass(label + ' is installed')
   else fail(label + ' is missing')
 }
+const consentTestCommand = pkg?.scripts?.['test:consent'] ?? ''
+const consentPixelTest = await read('tests/frontend/lib/metaPixel.test.ts')
+const consentAnalyticsTest = await read('tests/frontend/lib/ga4.test.ts')
+if (consentTestCommand.includes('metaPixel.test.ts') && consentTestCommand.includes('ga4.test.ts') &&
+    consentPixelTest?.includes('does not bootstrap before marketing consent') &&
+    consentPixelTest.includes('Purchase consent boundary') &&
+    consentAnalyticsTest?.includes('does not queue events before analytics consent')) {
+  pass('Consent-specific Meta Pixel and GA4 tests are installed and included in every deployment build')
+} else {
+  fail('Consent-specific Meta Pixel and GA4 tests must be included in the deployment build')
+}
+
 const hardFails = checks.filter((item) => item.status === 'FAIL')
 const blockers = checks.filter((item) => item.status === 'BLOCKED')
 console.log(JSON.stringify({
