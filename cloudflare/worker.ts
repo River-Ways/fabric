@@ -152,6 +152,9 @@ export default {
 
     if (host === LEGACY_HOST) return redirect(url, `https://avenize.com${url.pathname}`)
     if (host === 'www.avenize.com') return redirect(url, `https://avenize.com${url.pathname}`)
+    if ((MARKETING_HOSTS.has(host) || host === APP_HOST) && url.pathname === '/metrics') {
+      return redirect(url, `https://${host}/metrics/`)
+    }
 
     // The first-party Google Tag Gateway is served by this production Worker,
     // not by the dormant Vercel API rewrite. It is available on both public
