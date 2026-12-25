@@ -76,6 +76,7 @@ await render('public/og-image.png', 1200, 630, socialSvg(1200, 630))
 await render('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', 1024, 1024, iconSvg(1024))
 await render('ios/App/App/Assets.xcassets/Splash.imageset/avenize-splash-1x.jpg', 1366, 1366, pageSvg(1366, 1366))
 await render('ios/App/App/Assets.xcassets/Splash.imageset/avenize-splash.jpg', 2732, 2732, pageSvg(2732, 2732))
-await render('ios/App/App/Assets.xcassets/Splash.imageset/avenize-splash-3x.jpg', 4098, 4098, pageSvg(4098, 4098))
+// Stay below Chromium's maximum screenshot pixel area (4096 × 4096).
+await render('ios/App/App/Assets.xcassets/Splash.imageset/avenize-splash-3x.jpg', 4096, 4096, pageSvg(4096, 4096))
 await browser.close()
 console.log('Native Avenize branding assets generated successfully.')
