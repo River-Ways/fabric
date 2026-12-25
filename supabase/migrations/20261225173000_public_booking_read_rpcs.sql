@@ -48,7 +48,8 @@ BEGIN
   ) ORDER BY st.full_name), '[]'::jsonb)
   INTO v_staff
   FROM public.staff st
-  WHERE st.business_id = v_business.id;
+  WHERE st.business_id = v_business.id
+    AND COALESCE(st.is_active, st.active, TRUE) = TRUE;
 
   RETURN jsonb_build_object(
     'business', jsonb_build_object(
