@@ -128,6 +128,37 @@ BEGIN
 END;
 $request$;
 
+-- A requester may withdraw a ticket while it is awaiting manual review too.
+CREATE OR REPLACE FUNCTION public.cancel_account_deletion()
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $cancel$
+DECLARE
+  v_user_id UUID := auth.uid();
+  v_row public.account_deletion_requests;
+BEGIN
+  IF v_user_id IS NULL THEN
+    RAISE EXCEPTION 'Not authenticated' USING ERRCODE = '42501';
+  END IF;
+
+  UPDATE public.account_deletion_requests
+  SET status = 'cancelled', resolution_note = 'Withdrawn by the account holder.'
+  WHERE user_id = v_user_id
+    AND status IN ('requested','in_review','manual_review')
+  RETURNING * INTO v_row;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('ok', FALSE, 'status', NULL,
+      'message', 'No pending deletion request to cancel.');
+  END IF;
+
+  RETURN jsonb_build_object('ok', TRUE, 'status', v_row.status,
+    'request_id', v_row.id, 'message', 'Deletion request withdrawn.');
+END;
+$cancel$;
+
 CREATE OR REPLACE FUNCTION public.claim_account_deletion_requests(p_limit INTEGER DEFAULT 25)
 RETURNS TABLE (request_id UUID, user_id UUID, email TEXT)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $claim$
