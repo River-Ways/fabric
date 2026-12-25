@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Avenize Brand Constitution — runtime identity and release-route gate.
 
-This gate protects the v3 Avenize identity:
-- Avenize business operating system identity
-- Hanken Grotesk Variable typography
-- neutral-first brand treatment
-- no purple/violet AI identity treatment in the canonical layer
+This gate protects the approved Avenize identity:
+- The Home of Human Progress
+- Forest / parchment / obsidian / slate / emerald / solar-gold palette
+- Fraunces / Plus Jakarta Sans / JetBrains Mono typography
+- lowercase text-only avenize wordmark; no standalone icon
 - Vercel as the primary web deployment path
 - Cloudflare retained as a controlled fallback
 
@@ -78,7 +78,7 @@ def check_runtime_identity() -> list[str]:
             for token in prohibited:
                 if token.lower() in text.lower():
                     failures.append(f"retired runtime identity token {token} found in {path.relative_to(ROOT)}")
-            if re.search(r"Google Sans|Geist(?: Sans| Mono)?", text, re.IGNORECASE):
+            if re.search(r"Hanken Grotesk|Google Sans|Geist(?: Sans| Mono)?", text, re.IGNORECASE):
                 failures.append(f"retired Google Sans/Geist runtime reference found in {path.relative_to(ROOT)}")
     return sorted(set(failures))
 
@@ -107,12 +107,29 @@ def main() -> int:
     wrangler = read("wrangler.jsonc")
 
     deps = package.get("dependencies", {})
-    if deps.get("@fontsource-variable/hanken-grotesk") != "5.3.0":
-        fail("package.json must pin @fontsource-variable/hanken-grotesk to 5.3.0", failures)
-    if "@fontsource-variable/hanken-grotesk/wght.css" not in main_ts:
-        fail("src/main.tsx must load the self-hosted Hanken Grotesk Variable font", failures)
-    if "--av-font-sans:" not in brand_css or "Hanken Grotesk Variable" not in brand_css:
-        fail("the canonical brand CSS must define Hanken Grotesk Variable as --av-font-sans", failures)
+    required_fonts = {
+        "@fontsource-variable/fraunces": "5.3.2",
+        "@fontsource-variable/plus-jakarta-sans": "5.3.1",
+        "@fontsource-variable/jetbrains-mono": "5.3.1",
+    }
+    for font_package, version in required_fonts.items():
+        if deps.get(font_package) != version:
+            fail(f"package.json must pin {font_package} to {version}", failures)
+    required_font_imports = (
+        "@fontsource-variable/fraunces/wght.css",
+        "@fontsource-variable/plus-jakarta-sans/wght.css",
+        "@fontsource-variable/jetbrains-mono/wght.css",
+    )
+    for font_import in required_font_imports:
+        if font_import not in main_ts:
+            fail(f"src/main.tsx must load the self-hosted font: {font_import}", failures)
+    for token in (
+        "Plus Jakarta Sans Variable",
+        "Fraunces Variable",
+        "JetBrains Mono Variable",
+    ):
+        if token not in brand_css:
+            fail(f"the canonical brand CSS must define the approved typeface token: {token}", failures)
     for path, text in {
         "src/main.tsx": main_ts,
         "src/styles/avenize-brand-final.css": brand_css,
@@ -122,13 +139,23 @@ def main() -> int:
         if re.search(r"Google Sans", text, re.IGNORECASE):
             fail(f"retired Google Sans runtime reference found in {path}", failures)
 
+    if "The Home of Human Progress" not in index_html:
+        fail("index.html must expose the canonical brand line: The Home of Human Progress", failures)
     if "The Business Operating System" not in index_html:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
+    if "the avenue for business" in index_html.lower():
+        fail("index.html must not use the rejected Avenue for Business positioning", failures)
 
     required_css_fragments = [
-        "--av-primary: #111111",
-        "--av-surface: #FFFFFF",
-        "--av-surface-2: #F5F5F5",
+        "--av-primary: #12372A",
+        "--av-surface: #F5F1E6",
+        "--av-text: #101614",
+        "--av-text-secondary: #55615C",
+        "--av-success: #0F7A55",
+        "--av-accent: #D9A21B",
+        "--av-font-sans:",
+        "--av-font-display:",
+        "--av-font-mono:",
         "--av-gradient: none",
         "--av-atmosphere: none",
         "--av-glass-blur: 0px",
@@ -172,9 +199,9 @@ def main() -> int:
             fail("Cloudflare production promotion must remain restricted to main + PROMOTE", failures)
 
     print("=== Avenize Brand Constitution gate ===")
-    print("brand: Avenize")
-    print("typeface: Hanken Grotesk Variable (self-hosted)")
-    print("visual identity: neutral-first, human, non-AI")
+    print("brand: The Home of Human Progress")
+    print("typeface: Fraunces + Plus Jakarta Sans + JetBrains Mono (self-hosted)")
+    print("visual identity: forest-led, human, connected progress")
     print("production route: Vercel primary; Cloudflare controlled fallback")
 
     failures.extend(check_runtime_identity())
