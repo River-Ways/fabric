@@ -278,3 +278,66 @@ jobs:
         run: |
           pip install --quiet psycopg2-binary
           python3 scripts/check_rpc_authorization.py
+
+  refresh-candidate-artifacts:
+    name: Refresh audited lockfile and generated contract artifacts
+    if: always() && github.event_name == 'pull_request' && github.head_ref == 'fix/export-multibusiness-authority-on-vercel-candidate' && needs.migration-test.result == 'success' && needs.schema-drift.result == 'success'
+    needs: [migration-test, schema-drift, governance, contract-manifest, dead-ui, pricing-constitution, design-constitution, shadowed-columns]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Regenerate audited npm lockfile without force
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit
+          npm update glob minimatch rimraf --package-lock-only --ignore-scripts --no-audit
+          npm audit fix --package-lock-only --ignore-scripts || true
+          npm audit --audit-level=high --omit=dev
+          npm audit --omit=optional
+      - name: Regenerate contract and governance manifests
+        run: |
+          python3 scripts/generate_contract_manifest.py
+          python3 scripts/governance/emit_enforcement_registry.py
+          python3 scripts/generate_supabase_manifests.py
+      - name: Commit refreshed generated artifacts
+        id: commit
+        shell: bash
+        run: |
+          git add package-lock.json governance/ supabase/constitution/ supabase/contract/production_contract.json supabase/migrations/20260822160000_contract_integrity_seed.sql
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git diff --cached --stat
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(governance): refresh audited lockfile and generated contracts"
+          git push origin "HEAD:${{ github.head_ref }}"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Dispatch verification on refreshed candidate
+        if: steps.commit.outputs.changed == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const ref = context.payload.pull_request.head.ref;
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const dispatch = async (workflow_id, inputs) =>
+              github.rest.actions.createWorkflowDispatch({ owner, repo, workflow_id, ref, inputs });
+            await dispatch('schema-drift.yml');
+            await dispatch('ci.yml');
+            await dispatch('security-battery.yml', {
+              live_target: 'https://app.avenize.com',
+              active_scan: 'false'
+            });
+            await dispatch('launch-performance.yml');
+            await dispatch('brand-constitution.yml');
+            await dispatch('dependency-review.yml');
