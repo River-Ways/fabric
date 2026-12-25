@@ -6,7 +6,7 @@ CREATE OR REPLACE FUNCTION public.request_account_deletion(
 RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
+SET search_path = ''
 AS $function$
 DECLARE
   v_user_id     UUID := auth.uid();
@@ -155,7 +155,7 @@ $function$;
 
 CREATE OR REPLACE FUNCTION public.claim_account_deletion_requests(p_limit INTEGER DEFAULT 25)
 RETURNS TABLE (request_id UUID, user_id UUID, email TEXT)
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp AS $function$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $function$
 BEGIN
   IF COALESCE(auth.jwt()->>'role', '') <> 'service_role' THEN RAISE EXCEPTION 'service_role required' USING ERRCODE = '42501'; END IF;
   RETURN QUERY
@@ -207,7 +207,7 @@ GRANT EXECUTE ON FUNCTION public.claim_account_deletion_requests(INTEGER) TO ser
 
 CREATE OR REPLACE FUNCTION public.account_deletion_retention_check(p_request_id uuid)
 RETURNS TABLE(eligible boolean,blocked_by_legal_hold boolean,grace_period_elapsed boolean,retention_policy_enabled boolean,explanation text)
-LANGUAGE sql SECURITY INVOKER SET search_path TO public,pg_temp AS $function$
+LANGUAGE sql SECURITY INVOKER SET search_path TO '' AS $function$
 WITH req AS (
  SELECT r.*, COALESCE(s.business_id, r.business_id) AS effective_business_id, b.organization_id
  FROM public.account_deletion_requests r
