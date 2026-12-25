@@ -1,26 +1,22 @@
-# Avenize Typography v1
+# avenize typography v2
 
-## Product type
-Hanken Grotesk Variable is the Avenize Latin product font.
+The typography system has three roles and resilient fallbacks.
 
-Runtime package: @fontsource-variable/hanken-grotesk 5.3.0.
-
-The font is self-hosted through the application bundle. It is licensed under SIL OFL 1.1. Its published subsets include Latin, Latin Extended, Vietnamese and Cyrillic Extended; other scripts require explicit companion-font selection and visual QA.
+## Families
+- Display/editorial: Fraunces, then Newsreader, then system serif.
+- Interface/body: Plus Jakarta Sans, then Inter, then system sans-serif.
+- Numeric/technical: JetBrains Mono, then system monospace.
 
 ## Roles
-- Display: 700–800, restrained tracking.
+- Display: 600–700, restrained tracking and generous line-height.
 - Heading: 600–700.
 - Body: 400–500.
-- UI labels: 500–600.
-- Numeric/financial data: use tabular figures where alignment matters.
-- Technical: mono only where code/IDs/technical values benefit from it.
+- UI labels and controls: 500–600.
+- Numeric/financial data: tabular figures where alignment matters.
+- Technical: monospace only where code, identifiers or technical values benefit.
 
-## Rules
-- Hanken is the default product font, not a mandate for every script.
-- Do not introduce another Latin UI font without documenting its role.
-- Never use a font that has not been bundled and verified.
-- Test NGN, USD, EUR, GBP, percentages, dates and large numbers.
-- Test long translated labels and mobile wrapping before declaring a typography change complete.
+## Implementation and licensing
+The CSS stacks are resilient fallbacks, not proof that each named family is bundled. Before adding a font package, verify its license, package provenance, lockfile integrity, supported scripts and build output. Prefer self-hosted font files where they can be bundled and tested. Never load an external font service without an explicit privacy and performance review.
 
-## Editorial accent
-California remains pending exact family/foundry identification and licensing. Until then, no California dependency is introduced and no generic serif is presented as California.
+## Quality checks
+Test NGN, USD, EUR and GBP; percentages; dates; long numbers; translated labels; mixed scripts; and narrow mobile layouts. Confirm that fallback fonts preserve hierarchy and prevent clipping.
