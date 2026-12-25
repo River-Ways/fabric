@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Static deployment-contract checks for the Vercel production target.
+ * Static deployment-contract checks for the non-authoritative Vercel preview target.
  * This validates repository configuration only; it does not inspect or alter
  * the Vercel project, environment variables, domains, or deployments.
  */
@@ -26,8 +26,12 @@ else fail('Vite framework and dist output are configured')
 if (config.buildCommand === 'npm run build' && config.installCommand === 'npm ci') pass('Reproducible npm install/build commands are configured')
 else fail('npm ci and npm run build are configured')
 
-if (config.git?.deploymentEnabled?.main === true) pass('main is enabled for production Git deployment')
-else fail('main is enabled for production Git deployment')
+if (config.git?.deploymentEnabled?.main === false) pass('Vercel main production deployment is disabled; Cloudflare owns production')
+else fail('Vercel main production deployment is disabled')
+if (config.git?.deploymentEnabled?.['release/*'] === false && config.git?.deploymentEnabled?.['hotfix/*'] === false) pass('Vercel release and hotfix production paths are disabled')
+else fail('Vercel release and hotfix production paths are disabled')
+if (config.git?.deploymentEnabled?.['*'] === true) pass('ordinary feature branches may use Vercel previews')
+else fail('ordinary feature branches may use Vercel previews')
 
 if (hasHostRule(config.redirects ?? [], 'www.avenize.com', 'https://avenize.com/$1')) pass('www hostname canonicalizes to apex')
 else fail('www hostname canonicalizes to apex')
@@ -77,5 +81,5 @@ else fail('authenticated app routes are excluded from indexing')
 
 for (const item of checks) console.log(`${item.ok ? 'PASS' : 'FAIL'}: ${item.name}`)
 const failed = checks.filter((item) => !item.ok)
-console.log(`\nVercel deployment contract: ${checks.length - failed.length}/${checks.length} checks passing.`)
+console.log(`\nVercel preview contract: ${checks.length - failed.length}/${checks.length} checks passing.`)
 if (failed.length) process.exit(1)
