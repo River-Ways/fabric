@@ -47,6 +47,13 @@ jobs:
         run: node scripts/security/audit-route-authorization-inventory.mjs
       - name: Route-to-component mutation matrix (discovery only)
         run: node scripts/security/audit-route-mutation-matrix.mjs
+      - name: Upload route-to-component mutation matrix
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: route-mutation-matrix-${{ github.sha }}
+          path: route-mutation-matrix.json
+          if-no-files-found: error
       - name: Payment entrypoint audit
         run: node scripts/security/audit-payment-entrypoints.mjs
       - name: Webhook egress audit
