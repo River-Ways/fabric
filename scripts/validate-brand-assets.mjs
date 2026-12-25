@@ -92,6 +92,13 @@ for (const icon of manifest.icons) {
 
 const appIcon = readJson('ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json')
 for (const entry of appIcon.images) assert.ok(existsSync(`ios/App/App/Assets.xcassets/AppIcon.appiconset/${entry.filename}`), `iOS AppIcon references missing file: ${entry.filename}`)
+const iosLaunch = readFileSync('ios/App/App/Base.lproj/LaunchScreen.storyboard', 'utf8')
+assert.ok(iosLaunch.includes('image="Splash"'), 'iOS launch storyboard must use the Splash image set')
+assert.ok(iosLaunch.includes('<image name="Splash"'), 'iOS launch storyboard must declare the Splash image resource')
+const androidColors = readFileSync('android/app/src/main/res/values/colors.xml', 'utf8')
+assert.ok(androidColors.includes('#12372A'), 'Android primary color must use forest')
+assert.ok(androidColors.includes('#0F7A55'), 'Android accent color must use emerald')
+
 const splash = readJson('ios/App/App/Assets.xcassets/Splash.imageset/Contents.json')
 for (const entry of splash.images) {
   const path = `ios/App/App/Assets.xcassets/Splash.imageset/${entry.filename}`
