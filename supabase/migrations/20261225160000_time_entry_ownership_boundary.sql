@@ -4,16 +4,14 @@
 DROP POLICY IF EXISTS "Staff can access time entries" ON public.time_entries;
 DROP POLICY IF EXISTS "Time entries manage" ON public.time_entries;
 
--- Staff may create only their own entries in their own active business.
+-- The canonical helper returns only the caller's active staff memberships.
 CREATE POLICY time_entries_insert_own
   ON public.time_entries FOR INSERT TO authenticated
   WITH CHECK (EXISTS (
     SELECT 1
-    FROM public.staff s
-    WHERE s.id = time_entries.staff_id
-      AND s.user_id = (SELECT auth.uid())
-      AND s.business_id = time_entries.business_id
-      AND s.is_active = true
+    FROM public.get_current_staff() actor
+    WHERE actor.id = time_entries.staff_id
+      AND actor.business_id = time_entries.business_id
   ));
 
 -- Own entries remain editable; owner/admin/manager can manage entries in
@@ -24,10 +22,10 @@ CREATE POLICY time_entries_update_own_or_manager
   USING (EXISTS (
     SELECT 1
     FROM public.get_current_staff() actor
-      AND (
-        (actor.id = time_entries.staff_id AND actor.business_id = time_entries.business_id)
-        OR (actor.business_id = time_entries.business_id AND actor.role IN ('owner','admin','manager'))
-      )
+    WHERE (
+      (actor.id = time_entries.staff_id AND actor.business_id = time_entries.business_id)
+      OR (actor.business_id = time_entries.business_id AND actor.role IN ('owner','admin','manager'))
+    )
   ))
   WITH CHECK (
     EXISTS (
@@ -40,13 +38,11 @@ CREATE POLICY time_entries_update_own_or_manager
     )
     AND EXISTS (
       SELECT 1
-      FROM public.staff actor
-      WHERE actor.user_id = (SELECT auth.uid())
-        AND actor.is_active = true
-        AND (
-          (actor.id = time_entries.staff_id AND actor.business_id = time_entries.business_id)
-          OR (actor.business_id = time_entries.business_id AND actor.role IN ('owner','admin','manager'))
-        )
+      FROM public.get_current_staff() actor
+      WHERE (
+        (actor.id = time_entries.staff_id AND actor.business_id = time_entries.business_id)
+        OR (actor.business_id = time_entries.business_id AND actor.role IN ('owner','admin','manager'))
+      )
     )
   );
 
@@ -54,13 +50,11 @@ CREATE POLICY time_entries_delete_own_or_manager
   ON public.time_entries FOR DELETE TO authenticated
   USING (EXISTS (
     SELECT 1
-    FROM public.staff actor
-    WHERE actor.user_id = (SELECT auth.uid())
-      AND actor.is_active = true
-      AND (
-        (actor.id = time_entries.staff_id AND actor.business_id = time_entries.business_id)
-        OR (actor.business_id = time_entries.business_id AND actor.role IN ('owner','admin','manager'))
-      )
+    FROM public.get_current_staff() actor
+    WHERE (
+      (actor.id = time_entries.staff_id AND actor.business_id = time_entries.business_id)
+      OR (actor.business_id = time_entries.business_id AND actor.role IN ('owner','admin','manager'))
+    )
   ));
 
 DO $verify$
