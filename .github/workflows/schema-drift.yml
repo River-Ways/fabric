@@ -275,6 +275,11 @@ jobs:
             echo "::error::Cross-module business journey SQL failed with exit code $status"
             exit "$status"
           fi
+      - name: link_entities claims-aware authorization contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/66_link_entities_claims_aware_guard.sql
       - name: RPC authorization audit
         env:
           AVENIZE_AUDIT_DB_URL: postgresql://postgres:postgres@localhost:5432/test_avenize
