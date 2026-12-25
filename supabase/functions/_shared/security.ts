@@ -77,7 +77,7 @@ export function getAllowedOrigins(): Set<string> {
   const configured = (Deno.env.get('AVENIZE_ALLOWED_ORIGINS') || '')
     .split(',')
     .map(origin => origin.trim())
-    .filter(origin => /^https?:\\/\\//i.test(origin))
+    .filter(origin => /^https?:\/\//i.test(origin))
   return new Set([...DEFAULT_ALLOWED_ORIGINS, ...configured])
 }
 
