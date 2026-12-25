@@ -7,18 +7,22 @@ type InstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>
 }
 
+function getInitialInstallPrompt(): InstallPromptEvent | null {
+  return typeof window === 'undefined' ? null : window.__avenizeInstallPrompt ?? null
+}
+
+function getInitialInstalled(): boolean {
+  return typeof window !== 'undefined' && (window.matchMedia('(display-mode: standalone)').matches
+    || (navigator as Navigator & { standalone?: boolean }).standalone === true)
+}
+
 export default function PWAInstallPrompt() {
-  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
-  const [installed, setInstalled] = useState(false)
+  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(getInitialInstallPrompt)
+  const [installed, setInstalled] = useState<boolean>(getInitialInstalled)
   const [helpOpen, setHelpOpen] = useState(false)
 
   useEffect(() => {
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches
-      || (navigator as Navigator & { standalone?: boolean }).standalone === true
-    if (isStandalone) {
-      setInstalled(true)
-      return
-    }
+    if (getInitialInstalled()) return
 
     const onBeforeInstall = (event: Event) => {
       event.preventDefault()
