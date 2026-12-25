@@ -84,6 +84,12 @@ BEGIN
   IF (SELECT count(*) FROM public.payroll_items WHERE id='ae600000-0000-0000-0000-000000000001') <> 1 THEN
     RAISE EXCEPTION 'FAIL: payroll item fixture changed unexpectedly';
   END IF;
+  IF (SELECT count(*) FROM public.payroll_runs WHERE business_id='ae300000-0000-0000-0000-000000000001' AND period_start=DATE '2027-01-01') <> 0 THEN
+    RAISE EXCEPTION 'FAIL: ordinary staff payroll-run insert persisted';
+  END IF;
+  IF (SELECT count(*) FROM public.payroll_items WHERE payroll_run_id='ae500000-0000-0000-0000-000000000001' AND basic_salary=200000) <> 0 THEN
+    RAISE EXCEPTION 'FAIL: ordinary staff payroll-item insert persisted';
+  END IF;
   RAISE NOTICE 'PASS: payroll role boundary and persisted state';
 END
 $persisted$;
