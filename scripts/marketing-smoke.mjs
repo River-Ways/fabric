@@ -31,8 +31,9 @@ try {
   })
 
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
-  await signupLink.click()
-  await page.waitForURL(/\/signup(?:\?.*)?$/)
+  // Do not navigate into the auth application here: this public-page smoke test
+  // intentionally runs without production Supabase credentials. Auth readiness
+  // is checked by its dedicated deployment/security gates.
 
   const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
   if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\n${blockingErrors.join('\n')}`)
