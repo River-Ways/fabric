@@ -59,6 +59,11 @@ def main() -> int:
     index_html = read("index.html")
     marketing_html = read("public/marketing/index.html")
     landing_html = read("src/pages/LandingCanonical.tsx")
+    login_html = read("src/pages/Login.tsx")
+    signup_html = read("src/pages/Signup.tsx")
+    forgot_html = read("src/pages/ForgotPassword.tsx")
+    update_password_html = read("src/pages/UpdatePassword.tsx")
+    signup_entry_html = read("src/components/SignupEntryChoice.tsx")
     brand_constitution = read("AVENIZE-BRAND-CONSTITUTION.md")
     typography_constitution = read("docs/constitution/AVENIZE_TYPOGRAPHY.md")
     public_css = read("public/discovery.css")
@@ -95,6 +100,12 @@ def main() -> int:
     homepage_header = re.search(r'<header className="av-home-nav".*?</header>', landing_html, re.DOTALL)
     if not homepage_header or '<span className="av-home-nav__brand-name">avenize</span>' not in homepage_header.group(0) or "<AvenizeMark" in homepage_header.group(0) or ">AVENIZE<" in homepage_header.group(0):
         failures.append("live React homepage header must use the lowercase text-only avenize wordmark")
+    signup_entry_header = re.search(r'<header className="mb-10.*?</header>', signup_entry_html, re.DOTALL)
+    auth_lockups = (login_html, signup_html, forgot_html, update_password_html)
+    if any("<AvenizeMark" in source or ">Avenize<" in source for source in auth_lockups):
+        failures.append("login, signup and recovery lockups must use the lowercase text-only avenize wordmark")
+    if not signup_entry_header or "<AvenizeMark" in signup_entry_header.group(0) or ">avenize<" not in signup_entry_header.group(0):
+        failures.append("signup entry header must use the lowercase text-only avenize wordmark")
     if "/brand/avenize-mark-dark.jpg" not in mark_component or "/brand/avenize-mark-light.jpg" not in mark_component:
         failures.append("AvenizeMark must support both approved uploaded artwork treatments")
     if "import './styles/avenize.css'" not in main_ts:
