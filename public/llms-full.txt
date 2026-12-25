@@ -40,3 +40,13 @@ The public guide at https://avenize.com/answers/small-business-management-softwa
 
 ## Managing business workflows beyond messaging and spreadsheets
 The public guide at https://avenize.com/answers/manage-business-whatsapp-spreadsheets explains a gradual transition: keep useful conversations in the channels customers prefer, but capture resulting customer requests, owners, tasks, deadlines, approval decisions and financial follow-through in a reliable business workflow. It explicitly states that Avenize is not a WhatsApp replacement and does not claim WhatsApp integration or automatic chat-history import. Verify any required integration before relying on it.
+
+
+## Business management software pricing and total cost
+The guide at https://avenize.com/answers/business-management-software-pricing-guide helps buyers compare per-seat, per-workspace, module and usage-based pricing. It covers subscription fees, additional seats, onboarding, migration, integrations, training, support, taxes, renewal and cancellation terms. It does not publish or infer Avenize prices; buyers should use the current pricing page and verify checkout terms.
+
+## Business management software for consultants and agencies
+The guide at https://avenize.com/answers/business-management-software-for-consultants maps the client lifecycle from enquiry through delivery and financial follow-through. It explains how to evaluate CRM, project and task ownership, team permissions, client-data protection, integrations and specialist tools. It does not claim that every agency-specific capability (such as time tracking or client portals) is included in Avenize.
+
+## All-in-one business management software evaluation
+The guide at https://avenize.com/answers/all-in-one-business-software explains what should be connected across customers, work, people, finance and management reporting, while recognising that specialist systems may remain necessary. It recommends testing real workflows, permissions, integrations, data portability and total cost before migration.
