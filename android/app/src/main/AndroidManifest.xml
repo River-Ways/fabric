@@ -12,7 +12,7 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
-        <!-- MainActivity is exported for launcher and explicit Avenize app-link callbacks. FileProvider remains non-exported. -->
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity: MainActivity must be exported for launcher and explicit Avenize app-link callbacks; FileProvider remains non-exported. -->
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
