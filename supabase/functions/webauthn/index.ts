@@ -22,6 +22,7 @@ import {
   verifyAuthenticationResponse,
 } from "npm:@simplewebauthn/server@13"
 import { consumePasskeyRateLimit } from '../_shared/passkey-rate-limit.ts'
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -98,9 +99,39 @@ Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS })
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
-  let body: Record<string, any>
-  try { body = await req.json() } catch { return json({ error: 'Invalid JSON' }, 400) }
+  // Attestation/assertion payloads can be larger than ordinary API JSON, so
+  // enforce a bounded body while rejecting malformed JSON and non-object roots.
+  const parsedBody = await parseStrictJsonObject(req, 128 * 1024)
+  if (!parsedBody.ok) return json({ error: parsedBody.error }, parsedBody.status)
+  const body = parsedBody.value
   const action = body.action
+  if (typeof action !== 'string') return json({ error: 'Action is required' }, 400)
+
+  const allowedFieldsByAction: Record<string, readonly string[]> = {
+    'generate-registration-options': ['action'],
+    'verify-registration': ['action', 'response', 'deviceName'],
+    'generate-authentication-options': ['action', 'email'],
+    'verify-authentication': ['action', 'response'],
+  }
+  const allowedFields = allowedFieldsByAction[action]
+  if (!allowedFields) return json({ error: 'Unknown action' }, 400)
+  if (rejectUnknownFields(body, allowedFields).length) {
+    return json({ error: 'Unknown request fields' }, 400)
+  }
+  if ((action === 'verify-registration' || action === 'verify-authentication') &&
+      (!body.response || typeof body.response !== 'object' || Array.isArray(body.response))) {
+    return json({ error: 'A valid credential response is required' }, 400)
+  }
+  if (action === 'verify-registration' && body.deviceName !== undefined &&
+      (typeof body.deviceName !== 'string' || body.deviceName.length > 100)) {
+    return json({ error: 'deviceName is invalid' }, 400)
+  }
+  if (action === 'generate-authentication-options' && body.email !== undefined &&
+      (typeof body.email !== 'string' || body.email.length > 254 ||
+       (body.email !== '' && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(body.email)))) {
+    return json({ error: 'email is invalid' }, 400)
+  }
+
   const sb = adminClient()
 
   try {
