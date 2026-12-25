@@ -6,12 +6,8 @@
 
 /* ===== src/styles/avenize-surfaces.css ===== */
 :root {
-  --av-brand-navy: #0B1F44;
-  --av-brand-gold: #D4AF37;
-  /* Temporary canonical Avenize mark palette; intentionally isolated from module accents. */
-  --av-mark-navy: #0B1F44;
-  --av-mark-blue: #086CFF;
-  --av-mark-cyan: #0ED7FF;
+  --av-brand-forest: #12372A;
+  --av-brand-gold: #D9A21B;
   --av-space-1: 4px; --av-space-2: 8px; --av-space-3: 12px; --av-space-4: 16px; --av-space-5: 20px; --av-space-6: 24px; --av-space-8: 32px; --av-space-12: 48px;
   --av-surface-radius-control: var(--av-radius-sm); --av-surface-radius-card: var(--av-radius-md); --av-surface-radius-panel: var(--av-radius-lg); --av-surface-radius-sheet: var(--av-radius-xl);
   --av-layer-base: 0; --av-layer-sticky: 10; --av-layer-taskbar: 20; --av-layer-popover: 30; --av-layer-menu: 35; --av-layer-panel: 40; --av-layer-sheet: 50; --av-layer-modal: 60; --av-layer-critical: 70;
@@ -271,10 +267,9 @@ button:focus-visible, a[role="button"]:focus-visible, [role="button"]:focus-visi
   }
 }
 
-/* ---------------- Logo contract ---------------- */
-.avenize-brand-mark { display: block; flex: 0 0 auto; color: var(--av-primary); transition: color var(--av-motion-fast) var(--av-ease-standard), opacity var(--av-motion-fast) var(--av-ease-standard), transform var(--av-motion-fast) var(--av-ease-standard); }
-.avenize-brand-mark:hover { opacity: .88; }
-.av-backdrop > aside img[alt="Logo"], .av-backdrop > header img[alt="Logo"] { display: block; max-width: 132px; max-height: 32px; width: auto; object-fit: contain; object-position: left center; }
+/* ---------------- Text-only wordmark contract ---------------- */
+.avenize-wordmark { display: inline-block; flex: 0 0 auto; color: var(--av-primary); font-family: Fraunces, Newsreader, Georgia, serif; font-weight: 700; letter-spacing: -.055em; transition: color var(--av-motion-fast) var(--av-ease-standard), opacity var(--av-motion-fast) var(--av-ease-standard); }
+.avenize-wordmark:hover { opacity: .88; }
 
 /* ---------------- Functional motion ---------------- */
 .av-overlay-scrim { animation: av-scrim-in var(--av-motion-fast) var(--av-ease-enter) both; }
@@ -291,7 +286,7 @@ button:focus-visible, a[role="button"]:focus-visible, [role="button"]:focus-visi
 @keyframes av-pop-in { from { opacity: 0; transform: scale(.98); } to { opacity: 1; transform: scale(1); } }
 .animate-ping { animation: none !important; }
 
-@media (prefers-reduced-motion: reduce) { .av-card-base, [data-slot="card"], button, a, .avenize-brand-mark, .av-backdrop > aside { transition-duration: 1ms !important; } .av-overlay-scrim, .av-overlay-panel, .av-motion-enter, .av-motion-emphasis, .av-motion-pop { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .av-card-base, [data-slot="card"], button, a, .avenize-wordmark, .av-backdrop > aside { transition-duration: 1ms !important; } .av-overlay-scrim, .av-overlay-panel, .av-motion-enter, .av-motion-emphasis, .av-motion-pop { animation: none !important; } }
 
 /* ===== src/styles/raylight-interface-standard.css ===== */
 /*
@@ -621,7 +616,7 @@ button:focus-visible,a[role="button"]:focus-visible,[role="button"]:focus-visibl
   border: 1px solid #d4d4d8;
   border-radius: 8px;
   background: rgba(255,255,255,.72);
-  color: #71717a;
+  color: #55615C;
   font-size: 8px;
   font-weight: 900;
   letter-spacing: .14em;
@@ -809,7 +804,7 @@ button:focus-visible,a[role="button"]:focus-visible,[role="button"]:focus-visibl
 }
 
 #product .feature-visual > div > div:last-child::before {
-  content: 'AVENIZE  /  BUSINESS CONTROL';
+  content: 'avenize  /  business control';
   position: absolute;
   left: 22px;
   top: 20px;
@@ -962,7 +957,7 @@ button:focus-visible,a[role="button"]:focus-visible,[role="button"]:focus-visibl
 #product .feature-copy{padding:clamp(30px,5vw,68px)!important;display:flex;flex-direction:column;justify-content:center}
 #product .feature-copy>div:first-child{align-self:flex-start;background:#111!important;color:#fff!important;border-color:#111!important;border-radius:999px!important;padding:9px 13px!important;font:900 9px/1.2 system-ui!important;letter-spacing:.15em!important}
 #product .feature-copy>div:nth-child(2){margin:0 0 22px!important;padding:0!important;border:0!important;background:transparent!important}
-#product .feature-copy>div:nth-child(2):before{content:"THE BUSINESS SIGNAL";display:block;margin:27px 0 12px;font:900 9px/1 system-ui;color:#71717a;letter-spacing:.18em}
+#product .feature-copy>div:nth-child(2):before{content:"THE BUSINESS SIGNAL";display:block;margin:27px 0 12px;font:900 9px/1 system-ui;color:#55615C;letter-spacing:.18em}
 #product .feature-copy>div:nth-child(2) p{font:800 clamp(1.55rem,2.8vw,2.45rem)/1.02 system-ui!important;letter-spacing:-.045em;color:#111!important}
 #product .feature-copy h3{font:800 clamp(2.5rem,5vw,5.2rem)/.88 system-ui!important;letter-spacing:-.065em!important;color:#111!important;margin:0 0 20px!important}
 #product .feature-copy>p{font:500 16px/1.7 system-ui!important;color:#52525b!important;max-width:520px;margin:0 0 26px!important}
@@ -1071,7 +1066,7 @@ nav.fixed.top-0 {
 }
 
 
-/* CRO REDESIGN OVERRIDES — canonical neutral-first marketing surface. */
+/* CRO REDESIGN OVERRIDES — canonical forest-green-led marketing surface. */
 .av-marketing-nav { padding-top: max(8px, env(safe-area-inset-top)); pointer-events:none; }
 .av-marketing-nav__inner {
   min-height:64px; padding:0 12px; margin-top:8px; border:1px solid rgba(17,17,17,.09);
@@ -3127,7 +3122,7 @@ button, a, input, select, textarea {
 
 
 /* ===== AGGRESSIVE CANONICAL MARKETING SURFACES =====
-   Root homepage primitives. Neutral-first, token-only, no competing visual language.
+   Root homepage primitives. Forest-green-led, token-only, no competing visual language.
 */
 .av-surface-card,
 .av-perspective-panel {

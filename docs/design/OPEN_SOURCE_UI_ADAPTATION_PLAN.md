@@ -10,7 +10,7 @@ Improve the consistency and visual quality of Avenize by adapting selected open-
 
 ## Governing product rules
 
-Follow `AVENIZE-DESIGN-CONSTITUTION.md`, `AVENIZE-DESIGN-SPECIFICATION.md`, and `AVENIZE-BRAND-CONSTITUTION.md`.
+Follow `AVENIZE-DESIGN-CONSTITUTION.md`, `AVENIZE-DESIGN-SPECIFICATION.md`, and `docs/constitution/AVENIZE_BRAND_CONSTITUTION.md`.
 
 - Make complexity invisible: human, calm, clear, capable, thoughtful, premium.
 - The user should understand where they are, what matters now, and what they can do next.

@@ -1,5 +1,5 @@
 import { formatDate } from '../lib/format'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { BookOpen, CheckCircle2, Clock3, ArrowRight, X } from 'lucide-react'
 
@@ -14,14 +14,17 @@ export function DecisionReviewCard({ businessId }:{businessId?:string|null}) {
   const [saving,setSaving]=useState(false)
   const [error,setError]=useState('')
 
-  async function load(){
-    if(!businessId)return
-    const {data}=await supabase.from('decisions').select('id,title,hypothesis,review_date,status')
-      .eq('business_id',businessId).eq('status','made').not('review_date','is',null)
-      .lte('review_date',new Date().toISOString().slice(0,10)).order('review_date',{ascending:true}).limit(3)
-    setRows((data||[]) as Decision[])
-  }
-  useEffect(()=>{load()},[businessId])
+  const load = useCallback(async () => {
+    if (!businessId) {
+      setRows([])
+      return
+    }
+    const { data } = await supabase.from('decisions').select('id,title,hypothesis,review_date,status')
+      .eq('business_id', businessId).eq('status', 'made').not('review_date', 'is', null)
+      .lte('review_date', new Date().toISOString().slice(0, 10)).order('review_date', { ascending: true }).limit(3)
+    setRows((data || []) as Decision[])
+  }, [businessId])
+  useEffect(() => { void load() }, [load])
 
   async function save(){
     if(!selected||!outcome.trim()||!learned.trim())return

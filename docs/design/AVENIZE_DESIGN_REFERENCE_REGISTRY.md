@@ -23,8 +23,8 @@ Hierarchy, clarity, next action, information density, business-object relationsh
 
 ## Avenize anchors
 - AVENIZE-DESIGN-CONSTITUTION.md
-- AVENIZE-BRAND-CONSTITUTION.md
-- Avenize-Brand-Guidelines.md
+- docs/constitution/AVENIZE_BRAND_CONSTITUTION.md (sole active brand authority)
+- Historical root-level brand documents are retired path markers, not authorities.
 - DESIGN.md
 - src/styles/avenize-design-constitution.css
 - .agents/skills/redesign-skill/SKILL.md

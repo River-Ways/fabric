@@ -3,11 +3,11 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 
 // Generate the Android launcher + splash art from the canonical Avenize mark so
-// the installed app uses the same temporary layered structural identity as the web app.
-const BRAND_DARK = '#0B1F44'
-const BRAND_MAIN = '#086CFF'
-const BRAND_ACCENT = '#0ED7FF'
-const GROUND = '#FFFFFF'
+// the installed app uses the same lowercase text-only wordmark identity as the web app.
+const BRAND_DARK = '#12372A'
+const BRAND_MAIN = '#0F7A55'
+const BRAND_ACCENT = '#D9A21B'
+const GROUND = '#F5F1E6'
 
 const source = readFileSync('public/logo.svg', 'utf8')
 const inner = source.replace(/<svg[^>]*>/, '').replace(/<title>[\s\S]*?<\/title>/, '').replace(/<\/svg>\s*$/, '').trim()
@@ -23,16 +23,16 @@ function svgPage(innerContent, size, markScale, ground, rounded) {
     </linearGradient>
   </defs>
   ${ground ? `<rect width="1254" height="1254" ${rounded ? 'rx="230"' : ''} fill="${ground}"/>` : ''}
-  <g transform="translate(627,627) scale(${markScale}) translate(-627,-608.9)">${inner}</g>
+  <g transform="translate(627,627) scale(${markScale}) translate(-160,-36)">${inner}</g>
 </svg>`
 }
 
-const b = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] })
+const b = await chromium.launch({ args: ['--no-sandbox'] })
 
 async function render(html, out, w, h, transparent) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 })
   const p = await ctx.newPage()
-  await p.setContent(html)
+  await p.setContent(`<style>html,body{margin:0;padding:0}</style>${html}`)
   await p.waitForTimeout(300)
   await p.screenshot({ path: out, omitBackground: !!transparent })
   await ctx.close()
@@ -42,15 +42,18 @@ async function render(html, out, w, h, transparent) {
 console.log('Legacy square launcher icons')
 for (const [dpi, size] of Object.entries(SIZES)) {
   const dir = `android/app/src/main/res/mipmap-${dpi}`
-  const svg = svgPage(inner, size, 1.045, GROUND, false)
+  const svg = svgPage(inner, size, 2.8, GROUND, false)
   // rounded variant for ic_launcher_round
-  const svgRound = svgPage(inner, size, 1.045, GROUND, true)
+  const svgRound = svgPage(inner, size, 2.8, GROUND, true)
   await render(svg, `${dir}/ic_launcher.png`, size, size, false)
   await render(svgRound, `${dir}/ic_launcher_round.png`, size, size, false)
   // adaptive foreground: transparent, mark inside the 66% safe zone
-  const fg = svgPage(inner, FG_SIZES[dpi], 0.70, null, false)
+  const fg = svgPage(inner, FG_SIZES[dpi], 2.6, null, false)
   await render(fg, `${dir}/ic_launcher_foreground.png`, FG_SIZES[dpi], FG_SIZES[dpi], true)
 }
+
+console.log('iOS wordmark app icon')
+await render(svgPage(inner, 1024, 2.8, GROUND, false), 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', 1024, 1024, false)
 
 console.log('Splash screens')
 const SPLASH = {
@@ -68,12 +71,11 @@ const SPLASH = {
 }
 for (const [dir, [w, h]] of Object.entries(SPLASH)) {
   const markPx = Math.round(Math.min(w, h) * 0.30)
-  const scale = (0.62 * 1254) / 744
   const html = `<body style="margin:0;width:${w}px;height:${h}px;background:${GROUND};display:flex;align-items:center;justify-content:center">
-    <svg xmlns="http://www.w3.org/2000/svg" width="${markPx}" height="${markPx}" viewBox="105 90 1044 1044">
+    <svg xmlns="http://www.w3.org/2000/svg" width="${markPx}" height="${markPx}" viewBox="0 0 1254 1254">
       <defs><linearGradient id="g" x1="0" y1="0" x2="1254" y2="1254" gradientUnits="userSpaceOnUse">
         <stop offset="0%" stop-color="${BRAND_DARK}"/><stop offset="100%" stop-color="${BRAND_MAIN}"/></linearGradient></defs>
-      <g transform="translate(627,608.9) scale(0.62) translate(-627,-608.9)">${inner}</g>
+      <g transform="translate(627,627) scale(2.8) translate(-160,-36)">${inner}</g>
     </svg></body>`
   await render(html, `android/app/src/main/res/${dir}/splash.png`, w, h, false)
 }

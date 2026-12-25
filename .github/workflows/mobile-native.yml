@@ -14,6 +14,8 @@ on:
       - 'capacitor.config.ts'
       - 'package.json'
       - 'package-lock.json'
+      - 'scripts/generate-mobile-assets.mjs'
+      - 'public/logo.svg'
       - '.github/workflows/mobile-native.yml'
   workflow_dispatch:
 
@@ -55,6 +57,12 @@ jobs:
 
       - name: Install dependencies and reconcile lockfile
         run: npm install --ignore-scripts
+
+      - name: Install Chromium for wordmark asset generation
+        run: npx playwright install chromium --with-deps
+
+      - name: Generate canonical native wordmark assets
+        run: node scripts/generate-mobile-assets.mjs
 
       - name: Build web production artifact
         run: npm run build

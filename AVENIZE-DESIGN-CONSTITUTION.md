@@ -287,7 +287,7 @@ All product UI uses the Avenize design system.
 
 Canonical foundations:
 - Avenize tokens;
-- Hanken Grotesk Variable typography;
+- Brand Constitution v4 typography roles;
 - semantic color;
 - 4px spacing grid;
 - controlled radius scale;
@@ -310,7 +310,7 @@ Design corrections must be centrally enforceable.
 
 ## 16 — SURFACE AND VISUAL LANGUAGE
 
-Avenize is neutral-first and human.
+Avenize uses the forest-green-led identity in Brand Constitution v4 and remains human-first.
 
 Prefer:
 - restrained neutral surfaces;
@@ -333,7 +333,7 @@ Avoid:
 
 ## 17 — TYPOGRAPHY
 
-Hanken Grotesk Variable is the canonical Avenize product typeface.
+Product/UI typography uses the self-hosted Inter font. Fraunces or Newsreader is the intended editorial display direction, with a system serif fallback until a licensed font is bundled and verified. Technical/data typography uses system monospace until JetBrains Mono is bundled and verified.
 
 Typography must establish hierarchy through:
 - size;
@@ -688,7 +688,7 @@ Metal treatment is reserved for high-signal objects, controls or moments where p
 Glass is selective hierarchy: overlays, transient navigation, focused panels or surfaces that genuinely benefit from depth. It must have an opaque/fallback treatment when backdrop filtering is unavailable and must never obscure business information.
 
 ### Obsidian
-Obsidian is reserved for high-focus contexts such as security, AI/developer tooling or deliberate dark inspection surfaces. It is not a second brand.
+Obsidian is a core supporting neutral in Brand Constitution v4 for primary text and deep surfaces. Forest green remains the primary brand colour; obsidian is not a competing primary.
 
 ### Loading
 Loading communicates structure. Skeletons mirror the content they replace; progress is shown when work is measurable; spinners are limited to immediate controls. Loading must never make the product feel frozen.

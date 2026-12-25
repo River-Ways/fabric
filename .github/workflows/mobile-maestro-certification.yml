@@ -34,6 +34,8 @@ jobs:
           profile: pixel_6
           script: |
             npm ci --no-audit --no-fund
+            npx playwright install chromium --with-deps
+            node scripts/generate-mobile-assets.mjs
             npm run build
             npx cap sync android
             cd android

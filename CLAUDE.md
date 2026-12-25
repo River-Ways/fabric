@@ -188,7 +188,7 @@ Avoid AI-slop aesthetics, noisy dashboards, gratuitous glass, decorative motion 
 
 Use progressive complexity. Expose more capability as team size, role, active modules and business needs justify it.
 
-Read AVENIZE-DESIGN-CONSTITUTION.md and AVENIZE-BRAND-CONSTITUTION.md.
+Read AVENIZE-DESIGN-CONSTITUTION.md for product UX and docs/constitution/AVENIZE_BRAND_CONSTITUTION.md for the sole active brand identity.
 
 ## 11. Development workflow
 
@@ -315,7 +315,7 @@ Start with:
 - docs/domains/PAYMENTS.md
 - docs/commercial/AVENIZE_COMMERCIAL_CONSTITUTION.md
 - AVENIZE-DESIGN-CONSTITUTION.md
-- AVENIZE-BRAND-CONSTITUTION.md
+- docs/constitution/AVENIZE_BRAND_CONSTITUTION.md
 - governance/AVENIZE-SARAH-CONSTITUTION.md
 - LAUNCH_GATE.md
 - DEPLOY.md

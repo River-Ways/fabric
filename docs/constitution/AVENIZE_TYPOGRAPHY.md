@@ -1,26 +1,13 @@
-# Avenize Typography v1
+# Avenize Typography v2 — governed by Brand Constitution v4
 
-## Product type
-Hanken Grotesk Variable is the Avenize Latin product font.
-
-Runtime package: @fontsource-variable/hanken-grotesk 5.3.0.
-
-The font is self-hosted through the application bundle. It is licensed under SIL OFL 1.1. Its published subsets include Latin, Latin Extended, Vietnamese and Cyrillic Extended; other scripts require explicit companion-font selection and visual QA.
+The active type direction is defined by [AVENIZE_BRAND_CONSTITUTION.md](AVENIZE_BRAND_CONSTITUTION.md).
 
 ## Roles
-- Display: 700–800, restrained tracking.
-- Heading: 600–700.
-- Body: 400–500.
-- UI labels: 500–600.
-- Numeric/financial data: use tabular figures where alignment matters.
-- Technical: mono only where code/IDs/technical values benefit from it.
+- Product/UI: Inter, self-hosted from the existing bundled font asset.
+- Editorial display: Fraunces or Newsreader is the intended direction; system serif is the temporary fallback pending a bundled, licensed font.
+- Technical/data: system monospace pending a bundled JetBrains Mono font.
 
-## Rules
-- Hanken is the default product font, not a mandate for every script.
-- Do not introduce another Latin UI font without documenting its role.
-- Never use a font that has not been bundled and verified.
-- Test NGN, USD, EUR, GBP, percentages, dates and large numbers.
-- Test long translated labels and mobile wrapping before declaring a typography change complete.
+Use one selected, bundled and verified family per role in the shipped runtime. System fallbacks are resilience only, not evidence that a font has been bundled. Do not load Hanken Grotesk, Geist or Google Sans as Avenize's canonical product typography.
 
-## Editorial accent
-California remains pending exact family/foundry identification and licensing. Until then, no California dependency is introduced and no generic serif is presented as California.
+## Verification
+Test Latin Extended and supported scripts, NGN/USD/EUR/GBP, percentages, dates, large numbers, long translated labels, mobile wrapping, accessibility and font-loading failure. Do not declare typography migration complete until the selected font files are self-hosted and browser-tested.

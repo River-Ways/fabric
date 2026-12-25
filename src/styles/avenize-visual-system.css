@@ -1,10 +1,9 @@
-/* Avenize Visual System v1
- * Foundation layer. Keep semantic values centralized here.
- * This layer intentionally does not replace the existing brand runtime yet.
+/* Avenize Visual System v2 — typography and interaction foundations.
+ * Brand tokens are governed exclusively by Brand Constitution v4.
  */
 
 :root {
-  --av-font-product: 'Hanken Grotesk Variable', var(--av-font-sans);
+  --av-font-product: 'Inter', var(--av-font-sans);
   --av-font-editorial: Georgia, "Times New Roman", serif;
   --av-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
