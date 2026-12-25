@@ -54,7 +54,7 @@ keep statuses meaningful.
 | Payment entry-point security audit | `node scripts/security/audit-payment-entrypoints.mjs` | PASS |
 | Ads readiness gate (source only) | `ADS_SKIP_LIVE=1 node scripts/ads-readiness-gate.mjs` | `NO-GO: SOURCE GATE FAILURE` — 11 pass, **1 fail**, 3 blocked |
 | Runtime conversion probe (temporary, deleted after run) | `npx vitest run tests/frontend/lib/_adgate_probe.test.ts` | Pre-fix: **Purchase fired with zero entitlement evidence** — see F-01 |
-| Conversion decision contract | `npx vitest run tests/frontend/lib/conversionEligibility.test.ts` | **23 passed** (rules + persisted-record mapping) |
+| Conversion decision contract | `npx vitest run tests/frontend/lib/conversionEligibility.test.ts` | **22 passed** (rules + persisted-record mapping) |
 | Client obedience | `npx vitest run tests/frontend/lib/conversionGate.test.ts` | **6 passed** — silent unless the server says eligible |
 | Edge syntax | `esbuild supabase/functions/{paystack-verify,_shared/paymentsCore}.ts` | exit 0, both |
 | Edge type check | `deno check` | **BLOCKED** — deno is not installed in this environment; CI runs it |
@@ -125,7 +125,7 @@ SHA: two of the three truths are checked, the third is not.
 
 | ID | Requirement | Status | Evidence | Gap |
 | --- | --- | --- | --- | --- |
-| CONV-01 | Six-condition eligibility | IMPLEMENTED | Conditions 1-4 are now resolved server-side and enforced: `paystack-verify` returns a `conversion` verdict built from the settled ledger + `business_entitlements` + `business_subscriptions` (`_shared/paymentsCore.ts:245,350`), and the client emits only when `conversion.eligible === true` (`payments.ts:129-143`). 29 tests cover the rules, the record mapping and client obedience. | Conditions 5 and 6 remain: duplicate identity is still session-scoped (F-02) and GA4 has no per-event consent check (see CONS). Requirement is therefore not ACCEPTED |
+| CONV-01 | Six-condition eligibility | IMPLEMENTED | Conditions 1-4 are now resolved server-side and enforced: `paystack-verify` returns a `conversion` verdict built from the settled ledger + `business_entitlements` + `business_subscriptions` (`_shared/paymentsCore.ts:245,350`), and the client emits only when `conversion.eligible === true` (`payments.ts:129-143`). 28 tests cover the rules, the record mapping and client obedience. | Conditions 5 and 6 remain: duplicate identity is still session-scoped (F-02) and GA4 has no per-event consent check (see CONS). Requirement is therefore not ACCEPTED |
 | CONV-02 | Separate event meanings | PARTIAL | Distinct names exist: `purchase` (`ga4.ts:97`), `payment_verified` (`:119`), `entitlement_granted` (`:137`) | `entitlement_granted` is derived from a `localStorage` plan cache (`useEntitlement.ts:138-152`), not from server evidence, so it can fire without a grant and be lost when storage is cleared (F-08) |
 | CONV-03 | `source` semantics | PARTIAL | Attribution is allowlisted, string-only, 200-char capped (`paymentsCore.ts:44-66`) and persisted to the ledger; `audit-payment-entrypoints.mjs` requires it to survive settlement | No documented enum, origin or trust level for a conversion `source` field |
 | CONV-04 | Deduplication | NOT_STARTED | `metaPixel.ts:103` uses `sessionStorage` per tab; `payments.ts:33` uses an in-memory `Set` that resets on reload | **FAIL:** a second tab, a cleared store or a re-visit re-emits Purchase; no database uniqueness for conversions (F-02) |
@@ -363,8 +363,8 @@ the evidence defensible.
 | Revision | Scope | Exact SHA | Evidence |
 | --- | --- | --- | --- |
 | 1 | Initial matrix over the whole specification | `ee853666ec98fde08273db0f83dad35f6829b227` | type check 0, unit 1372/1372, payment audit PASS, ads gate NO-GO, conversion probe |
-| 2 | F-01: server-authoritative conversion verdict (+ CONV-01, CONV-07 status). F-12 recorded | `__F01_SHA__` (applied on top of `abe74d4`) | type check 0, unit **1400/1400** (149 files), payment audit PASS, edge files parse via esbuild; **`deno check` BLOCKED locally** |
-| 3 | This revision record | see commit that adds it | documentation only |
+| 2 | F-01: server-authoritative conversion verdict (+ CONV-01, CONV-07 status). F-12 recorded | `8f409786ba3db2165ebddd77ef27d0aa7a2b37c4` (applied on top of `abe74d4`) | type check 0, unit **1400/1400** (149 files), payment audit PASS, edge files parse via esbuild; **`deno check` BLOCKED locally** |
+| 3 | This revision record — stamps revision 2 with its exact SHA | the commit that adds it | documentation only; code unchanged from revision 2 |
 
 ### What revision 2 changed
 
@@ -383,7 +383,7 @@ the evidence defensible.
   payment success alone, and retries when the entitlement is not yet confirmed.
 - `scripts/payment-production-proof.mjs` — the live proof now fails unless the
   server verdict is eligible, so certification uses the same gate as runtime.
-- Tests: `tests/frontend/lib/conversionEligibility.test.ts` (23) and
+- Tests: `tests/frontend/lib/conversionEligibility.test.ts` (22) and
   `tests/frontend/lib/conversionGate.test.ts` (6).
 
 ### Negative control
