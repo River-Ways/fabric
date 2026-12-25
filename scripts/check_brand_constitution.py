@@ -42,9 +42,9 @@ def main() -> int:
         "obsidian text": "--av-text: #101614",
         "emerald status": "--av-success: #0F7A55",
         "solar gold accent": "--av-accent: #D9A21B",
-        "display typography": '--av-font-display: "Fraunces", "Newsreader"',
-        "product typography": '--av-font-sans: "Plus Jakarta Sans", Inter',
-        "technical typography": '--av-font-numeric: "JetBrains Mono"',
+        "display typography": '--av-font-display: "Fraunces Variable", "Newsreader"',
+        "product typography": '--av-font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", Inter',
+        "technical typography": '--av-font-numeric: "JetBrains Mono Variable", "JetBrains Mono"',
     }
     for label, fragment in required.items():
         if fragment not in brand_css:
@@ -64,6 +64,15 @@ def main() -> int:
         failures.append("package-lock.json still contains retired Hanken Grotesk")
     if "hanken-grotesk" in main_ts.lower() or "geist" in main_ts.lower():
         failures.append("src/main.tsx still imports a retired runtime font")
+    for font_package in (
+        "@fontsource-variable/fraunces",
+        "@fontsource-variable/plus-jakarta-sans",
+        "@fontsource-variable/jetbrains-mono",
+    ):
+        if package.get("dependencies", {}).get(font_package) != "6.0.0":
+            failures.append(f"approved self-hosted font package missing or wrong version: {font_package}")
+        if font_package not in main_ts:
+            failures.append(f"approved self-hosted font stylesheet is not imported: {font_package}")
     if re.search(r"fonts\.(?:googleapis|gstatic)\.com", brand_css + app_css + index_html, re.I):
         failures.append("third-party font network loading is prohibited")
 
