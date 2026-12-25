@@ -114,7 +114,7 @@ jobs:
           console.log(`Remediated lockfile preview: ${entries.length} affected packages; ${JSON.stringify(counts)}`)
           NODE
       - name: Upload dependency remediation lockfile
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dependency-remediation-${{ github.run_id }}
           path: ${{ runner.temp }}/dependency-remediation/
