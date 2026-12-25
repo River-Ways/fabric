@@ -9,7 +9,7 @@ on:
   # job here is read-only verification — none deploys or writes — so running
   # them pre-merge is safe.
   pull_request:
-    branches: [main]
+    branches: [main, feat/vercel-production-compliance]
     paths:
       - 'src/**'
       - 'supabase/migrations/**'
@@ -40,7 +40,7 @@ on:
       - 'scripts/verify-production.sh'
       - 'supabase/functions/**'
   push:
-    branches: [main, 'fix/continuous-operationalization-*']
+    branches: [main, feat/vercel-production-compliance, 'fix/continuous-operationalization-*']
     paths:
       - 'src/**'
       - 'supabase/migrations/**'
@@ -169,7 +169,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: postgres:15
+        image: postgres:17
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
