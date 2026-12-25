@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { X, Clock3 } from 'lucide-react'
 import { formatDate, formatCompactCurrency } from '../lib/format'
 import { supabase } from '../lib/supabase'
@@ -79,6 +79,13 @@ export default function CRMRelationshipHistory({
   const triggerRef = useRef<HTMLButtonElement | null>(null)
   const dialogRef = useRef<HTMLElement | null>(null)
 
+  const close = useCallback(() => {
+    requestId.current += 1
+    setOpen(false)
+    setEntries([])
+    setError(null)
+  }, [])
+
   useEffect(() => {
     if (!open) return
     const previousOverflow = document.body.style.overflow
@@ -114,14 +121,7 @@ export default function CRMRelationshipHistory({
       document.body.style.overflow = previousOverflow
       triggerRef.current?.focus()
     }
-  }, [open])
-
-  const close = () => {
-    requestId.current += 1
-    setOpen(false)
-    setEntries([])
-    setError(null)
-  }
+  }, [open, close])
 
   const openHistory = async () => {
     setOpen(true)
