@@ -19,7 +19,7 @@
 
 
 :root {
-  --av-primary:var(--av-brand-navy); --av-primary-hover:#0D2B20; --av-primary-active:#0A241B; --av-primary-soft:rgba(18,55,42,.08); --av-primary-subtle:rgba(18,55,42,.04);
+  --av-primary:var(--av-brand-forest); --av-primary-hover:#0D2B20; --av-primary-active:#0A241B; --av-primary-soft:rgba(18,55,42,.08); --av-primary-subtle:rgba(18,55,42,.04);
   --av-surface:#F5F1E6; --av-surface-2:#EDE8DC; --av-surface-3:#E3DDCF; --av-surface-muted:#FAF8F2; --av-surface-elevated:#FFFEFA;
   --av-text:#101614; --av-text-secondary:#34413B; --av-text-muted:#55615C; --av-text-disabled:#87918B;
   --av-border:#D9D8CE; --av-border-strong:#BFC5BC;
