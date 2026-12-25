@@ -118,17 +118,20 @@ Server-authority principle confirmed: no row-level scoping trusts a client-sent
 
 ## P0-3 residuals — tenant isolation beyond direct `business_id`
 
-- **Export authorization does not enforce a role-wise export permission.**
-  `supabase/functions/export-business-data/index.ts` authorizes on membership only
-  (`staff.business_id` present, ignoring the `role` it selects), while the
-  `data_exports` SELECT policy treats `owner`/`admin` as privileged and
-  `src/pages/DataExport.tsx` gates on `staff.business_id` alone. Any member —
-  including a deactivated-then-reactivated, or a plain `staff` role — can create a
-  full-business JSONL export. The only server-side permission RPC is
-  `can_access_module(business_id, module)`, which is plan/tier based and carries no
-  per-role export gate. **Confirmed missing**; deferred because adding one means
-  defining the authoritative server-side role→permission model first (see below),
-  not inventing a parallel check.
+- **Export authorization — fixed and tested.** The export authority closure
+  `zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql` adds a private
+  `export_authority_for_user` resolver plus caller-scoped
+  `can_export_business_data` and `can_export_scoped_data` wrappers. Full business
+  exports are owner/admin only; scoped exports are owner/admin/manager. The
+  service-role Edge Function resolves the caller JWT first, checks membership in
+  the explicitly requested business, then calls `can_export_business_data`
+  before any service-role reads. Table enumeration and `data_exports` insert /
+  update policies also enforce the role gate. `tests/database/30_export_authorization.sql`
+  covers staff, team_lead, manager, inactive owner, cross-business owner and the
+  private resolver. A follow-up migration removes an arbitrary `LIMIT 1` from the
+  resolver so multi-business users are evaluated against the requested business,
+  not whichever membership happens to be returned first. **Fixed — CI replay
+  pending for the follow-up migration.**
 - **Client-only permission model.** `src/lib/permissions.ts` holds a role→module→permission
   matrix (`canExport`, `canApprove`, …) used nowhere on the server. Its values
   differ from what the server enforces (e.g. it grants `export` on reports to
@@ -141,7 +144,21 @@ Server-authority principle confirmed: no row-level scoping trusts a client-sent
 - `recognition` (read by `CompanyWall.tsx`) and `business_health_scores` were the
   two tables missing RLS; closed in the P0-3 migration with the invariant guard.
 
-## P0-5 — Production release truth
+## P0-5 — Production release truth (updated 2026-12-25)
+
+The current primary web project is Vercel project `fabric`, with custom domains
+`avenize.com` and `app.avenize.com`. Its latest inspected deployment is a
+**READY preview**, not a production deployment: branch
+`fix/brand-v4-vercel-primary`, commit `be6cfc7eb1f8f957b58b848217c883c03a6636e3`,
+target `null`. The Vercel project has `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_ANON_KEY` configured separately for Preview (staging) and
+Production; values were not decrypted or copied into this report. Preview SSO
+protection remains enabled for all non-custom domains. The production bundle,
+authenticated customer journeys and Cloudflare edge challenge are not yet
+independently verified. No production deployment, DNS change or database
+migration was performed in this review.
+
+
 
 | Item | Evidence | Status |
 | --- | --- | --- |
@@ -149,13 +166,13 @@ Server-authority principle confirmed: no row-level scoping trusts a client-sent
 | PR #479 | open, head `feat/all-user-experience-coverage`, base `main` | verified (read-only) |
 | PR #481 | open draft, head `openhands/reports-scope-verify` → `ded137b1`, base `feat/all-user-experience-coverage` | verified (read-only) |
 | Repo migration chain | applies 445/445 cleanly locally | verified (local) |
-| Cloudflare Worker name/route (from `wrangler.json`): `avenize`, routes `avenize.com` + `app.avenize.com`, assets `./dist`, `compatibility_date 2026-09-17` | repo config only | partial |
-| `avenize.com` reachable | HTTP/2 200, Cloudflare, `cf-cache-status: HIT`, HSTS + CSP + COOP/CORP present | verified (read-only, 2026-10-14) |
-| `app.avenize.com` reachable | HTTP/2 307 → `/app`, `server: cloudflare` | verified (read-only, 2026-10-14) |
-| Served production asset identity | live `/app` HTML references `assets/index-CNSjG6rw.js`; a local build of the review branch produces `assets/index-Bl0Xc-Ge.js` — **different bundle**, so production is not serving the review branch | verified (read-only) |
-| Active Worker deployment version and the commit/build it was produced from | `CLOUDFLARE_API_TOKEN` absent; `wrangler versions list` needs auth | blocked |
-| Cloudflare Git-integration build for Worker `fabric`, commit `2b3d1d0b` | ❌ **Deployment failed** (PR #481 bot comment, 2026-10-14 12:25 UTC) | verified (read-only) |
-| Supabase project/environment identity and applied migration head | `SUPABASE_ACCESS_TOKEN` / service key absent | blocked |
+| Vercel project / custom domains | `fabric` → `avenize.com`, `app.avenize.com`; latest preview READY at `be6cfc7` | verified (read-only, 2026-12-25) |
+| Supabase client environment | `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` present for preview and production; values not decrypted | configured — value verification pending |
+| Preview protection | Vercel SSO `all_except_custom_domains`; previews remain protected | verified (read-only, 2026-12-25) |
+| Production asset identity / authenticated smoke | Preview bundle and live custom-domain behaviour not independently inspected; Cloudflare edge challenge and preview SSO remain blockers | blocked |
+| Cloudflare fallback | Separate `fabric-live` Vercel project has an ERROR deployment and no production domains; Worker fallback remains separately unverified | partial / not release-blocking while Vercel is primary |
+| Production release authorization | No production promotion, database migration, DNS change or secret change performed | not authorized / not performed |
+| Supabase project/environment identity and applied migration head | Production project identity and applied migration head not inspected in this review | blocked |
 | Deployed Edge Function versions; scheduled/background jobs | needs project access | blocked |
 | Authenticated production smoke (sign-in, business switch, reports scope, permitted/denied) | needs credentials + a non-destructive lane | blocked |
 
