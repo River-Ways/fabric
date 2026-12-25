@@ -43,6 +43,8 @@ jobs:
         run: node scripts/security/audit-mass-assignment.mjs
       - name: Repository-wide mutation surface inventory
         run: node scripts/security/audit-mutation-surface.mjs
+      - name: Route authorization inventory (discovery; no automatic pass)
+        run: node scripts/security/audit-route-authorization-inventory.mjs
       - name: Payment entrypoint audit
         run: node scripts/security/audit-payment-entrypoints.mjs
       - name: Webhook egress audit
