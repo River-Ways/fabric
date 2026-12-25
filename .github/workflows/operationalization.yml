@@ -42,6 +42,17 @@ jobs:
           python3 scripts/generate_supabase_manifests.py
       - name: Apply safe source lint fixes in verification workspace
         run: npx oxlint --fix src supabase mobile scripts tests
+      - name: Capture generated changes for review
+        if: always()
+        run: git diff --binary > "$RUNNER_TEMP/operationalization-generated.patch"
+      - name: Upload generated-change review patch
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: operationalization-generated-changes-${{ github.run_id }}
+          path: ${{ runner.temp }}/operationalization-generated.patch
+          if-no-files-found: warn
+          retention-days: 7
       - name: Reject uncommitted automated changes
         run: |
           if [[ -n "$(git status --porcelain)" ]]; then
