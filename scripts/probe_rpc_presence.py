@@ -23,6 +23,7 @@ import urllib.error
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+from safe_http import safe_urlopen
 CONTRACT = ROOT / "supabase" / "contract" / "production_contract.json"
 
 # A function whose parameter list is known but whose name never appears here is
