@@ -6,6 +6,8 @@ type InstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>
 }
 
+declare global { interface Window { __avenizeInstallPrompt?: InstallPromptEvent } }
+
 function isStandalone(): boolean {
   return window.matchMedia('(display-mode: standalone)').matches
     || (window.navigator as Navigator & { standalone?: boolean }).standalone === true
@@ -31,20 +33,18 @@ export default function InstallPage() {
   useEffect(() => {
     if (isStandalone()) setInstalled(true)
 
-    const handleBeforeInstall = (event: Event) => {
-      event.preventDefault()
-      setPromptEvent(event as InstallPromptEvent)
-    }
+    setPromptEvent(window.__avenizeInstallPrompt ?? null)
+    const handleInstallAvailable = () => setPromptEvent(window.__avenizeInstallPrompt ?? null)
     const handleInstalled = () => {
       setInstalled(true)
       setPromptEvent(null)
       setMessage('Avenize is installed. You can open it from your home screen.')
     }
 
-    window.addEventListener('beforeinstallprompt', handleBeforeInstall)
+    window.addEventListener('avenize:pwa-install-available', handleInstallAvailable)
     window.addEventListener('appinstalled', handleInstalled)
     return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstall)
+      window.removeEventListener('avenize:pwa-install-available', handleInstallAvailable)
       window.removeEventListener('appinstalled', handleInstalled)
     }
   }, [])
@@ -64,6 +64,7 @@ export default function InstallPage() {
     try {
       await promptEvent.prompt()
       const choice = await promptEvent.userChoice
+      delete window.__avenizeInstallPrompt
       if (choice.outcome === 'accepted') {
         setMessage('Avenize is being added to your device.')
       } else {
