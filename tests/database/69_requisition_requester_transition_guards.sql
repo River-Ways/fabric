@@ -52,12 +52,6 @@ BEGIN
 END
 $cross_submit$;
 
--- The requester can resubmit their own denied requisition with allowlisted edits.
-SELECT public.resubmit_requisition(
-  'ac500000-0000-0000-0000-000000000003',
-  '{"title":"A corrected request","amount":175,"reason":"Updated justification"}'::jsonb
-);
-
 -- A caller cannot use resubmit to assign workflow state or tenant identity.
 DO $mass_assignment$
 BEGIN
@@ -73,6 +67,12 @@ BEGIN
   RAISE EXCEPTION 'FAIL: resubmit accepted mass-assignment fields';
 END
 $mass_assignment$;
+
+-- The requester can resubmit their own denied requisition with allowlisted edits.
+SELECT public.resubmit_requisition(
+  'ac500000-0000-0000-0000-000000000003',
+  '{"title":"A corrected request","amount":175,"reason":"Updated justification"}'::jsonb
+);
 
 -- The same requester cannot resubmit another tenant's denied requisition.
 DO $cross_resubmit$
