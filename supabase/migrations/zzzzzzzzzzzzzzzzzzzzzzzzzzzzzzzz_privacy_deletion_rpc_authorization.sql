@@ -42,6 +42,37 @@ BEGIN
       )
     );
 
+  UPDATE public.account_deletion_requests r
+  SET status = 'manual_review',
+      resolution_note = 'Manual privacy review required: this account is the last active owner/admin for its business. Transfer ownership or assign another active owner/admin before account deletion; no automatic deletion was attempted.'
+  WHERE (r.status = 'requested' OR (r.status = 'in_review' AND r.updated_at <= now() - interval '15 minutes'))
+    AND r.requested_at <= now() - interval '30 days'
+    AND EXISTS (
+      SELECT 1
+      FROM public.businesses b
+      JOIN public.organization_data_retention_policies p ON p.organization_id = b.organization_id
+      WHERE b.id = COALESCE(
+        (SELECT st.business_id FROM public.staff st
+         WHERE st.user_id = r.user_id
+         ORDER BY st.active DESC, st.created_at DESC LIMIT 1),
+        r.business_id
+      )
+        AND p.processing_enabled
+    )
+    AND NOT EXISTS (
+      SELECT 1
+      FROM public.staff owner_check
+      WHERE owner_check.business_id = COALESCE(
+        (SELECT st.business_id FROM public.staff st
+         WHERE st.user_id = r.user_id
+         ORDER BY st.active DESC, st.created_at DESC LIMIT 1),
+        r.business_id
+      )
+        AND owner_check.user_id <> r.user_id
+        AND owner_check.role IN ('owner','admin')
+        AND COALESCE(owner_check.active, true) IS TRUE
+    );
+
   RETURN QUERY
   WITH eligible AS (
     SELECT r.id, s.business_id, b.organization_id
@@ -69,7 +100,7 @@ BEGIN
             OR (h.scope_type = 'business' AND h.scope_id = COALESCE(s.business_id, r.business_id))
             OR (h.scope_type = 'data_domain' AND h.data_domain IN ('account','identity')))
       )
-      AND NOT EXISTS (
+      AND EXISTS (
         SELECT 1 FROM public.staff s2
         WHERE s2.business_id = COALESCE(s.business_id, r.business_id)
           AND s2.role IN ('owner','admin')
