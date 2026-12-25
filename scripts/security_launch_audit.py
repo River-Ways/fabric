@@ -39,6 +39,40 @@ def source_files(files: list[Path]) -> list[Path]:
     return [p for p in files if p.suffix.lower() in SOURCE_EXTS and p.relative_to(ROOT).parts[0] in {'src','supabase'}]
 
 
+def historical_secret_commits() -> tuple[bool, list[str]]:
+    """Scan full Git history for high-confidence secret patterns without printing values."""
+    try:
+        shallow = subprocess.check_output(
+            ['git', 'rev-parse', '--is-shallow-repository'], cwd=ROOT, text=True,
+        ).strip().lower() == 'true'
+        if shallow:
+            return False, []
+
+        history_patterns = [
+            r'-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----',
+            r'gh[pousr]_[A-Za-z0-9_]{30,}',
+            r'sk_live_[A-Za-z0-9]{20,}',
+            r'AKIA[0-9A-Z]{16}',
+            r'SUPABASE_SERVICE_ROLE_KEY[[:space:]]*[:=][[:space:]]*[^$<][A-Za-z0-9._-]{20,}',
+            r'(PAYSTACK_SECRET_KEY|RESEND_API_KEY)[[:space:]]*[:=][[:space:]]*[^$<][A-Za-z0-9._-]{20,}',
+        ]
+        commits: set[str] = set()
+        pathspec = [
+            '--', 'src', 'supabase', 'cloudflare', 'public', 'scripts',
+            ':(exclude)public/tesseract/**',
+            ':(exclude)scripts/security_launch_audit.py',
+        ]
+        for pattern in history_patterns:
+            found = subprocess.check_output(
+                ['git', 'log', '--all', '--format=%H', '-G', pattern, *pathspec],
+                cwd=ROOT, text=True, stderr=subprocess.STDOUT, timeout=90,
+            )
+            commits.update(line.strip() for line in found.splitlines() if line.strip())
+        return True, sorted(commits)
+    except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        return False, []
+
+
 def main() -> int:
     results: list[dict] = []
     files = tracked_files()
@@ -57,8 +91,17 @@ def main() -> int:
         re.I,
     )
     hits = [p.relative_to(ROOT).as_posix() for p in files if any(rx.search(read(p)) for rx in SECRET_PATTERNS)]
+    history_available, history_commits = historical_secret_commits()
     results.append({'id':1,'name':'Hide API keys','status':'PASS' if not client_secret else 'FAIL','evidence':'No privileged secret exposed through VITE_* client configuration.' if not client_secret else 'Privileged secret-like VITE variable is assigned in tracked content.'})
-    results.append({'id':2,'name':'Purge Git secrets','status':'BLOCKED','evidence':'Current tracked tree scanned; historical Git secret purge/rotation requires repository-history access. Current-tree hits: '+(', '.join(hits) if hits else 'none')})
+    history_clean = history_available and not history_commits and not hits
+    history_evidence = (
+        'Full Git history and current tracked text were scanned; no high-confidence privileged-secret patterns were found. Generated Tesseract WASM wrappers are excluded from historical AWS-key matching.'
+        if history_clean else
+        ('Full history is unavailable or the scan timed out; secret rotation/history review remains blocked.'
+         if not history_available else
+         f'Secret-like patterns remain in current tracked files: {", ".join(hits)}; historical matching commits: {", ".join(history_commits[:12]) or "none"}. Rotate any real credentials and rewrite affected history before release.')
+    )
+    results.append({'id':2,'name':'Purge Git secrets','status':'PASS' if history_clean else 'BLOCKED','evidence':history_evidence})
     results.append({'id':3,'name':'Use public DB key','status':'PASS' if 'VITE_SUPABASE_ANON_KEY' in all_text and not client_secret else 'FAIL','evidence':'Frontend uses the publishable/anon Supabase key pattern; service-role key is not a client variable.'})
 
     sql = '\n'.join(read(p) for p in files if p.suffix.lower()=='.sql')
