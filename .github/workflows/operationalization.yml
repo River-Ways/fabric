@@ -42,19 +42,33 @@ jobs:
           python3 scripts/generate_supabase_manifests.py
       - name: Apply safe source lint fixes in verification workspace
         run: npx oxlint --fix src supabase mobile scripts tests
+      - name: Emit generated files for reviewed source-branch repair
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t changed_files < <({ git diff HEAD --name-only; git ls-files --others --exclude-standard; } | sort -u)
+          for file in "${changed_files[@]}"; do
+            [[ -f "$file" ]] || continue
+            [[ "$file" == artifacts/operationalization/* ]] && continue
+            echo "BEGIN_GENERATED_FILE:$file"
+            cat "$file"
+            echo
+            echo "END_GENERATED_FILE:$file"
+          done
       - name: Reject uncommitted automated changes
         run: |
           if [[ -n "$(git status --porcelain)" ]]; then
             echo 'Operationalization produced repository changes. Regenerate/commit them in the source branch; CI never writes to contributor branches.'
             git status --short
-            git diff --stat
+            git diff HEAD --stat
             exit 1
           fi
       - name: Preserve generated operationalization diff for source-branch repair
         if: always()
         run: |
           mkdir -p artifacts/operationalization
-          git diff --binary > artifacts/operationalization/operationalization.patch
+          git diff HEAD --binary > artifacts/operationalization/operationalization.patch
           git status --short > artifacts/operationalization/operationalization-status.txt
       - name: Upload operationalization diff
         if: always()
@@ -64,19 +78,6 @@ jobs:
           path: artifacts/operationalization/
           if-no-files-found: error
           retention-days: 7
-      - name: Emit generated files for reviewed source-branch repair
-        if: always()
-        shell: bash
-        run: |
-          set -euo pipefail
-          mapfile -t changed_files < <({ git diff --name-only; git ls-files --others --exclude-standard; } | sort -u)
-          for file in "${changed_files[@]}"; do
-            [[ -f "$file" ]] || continue
-            echo "BEGIN_GENERATED_FILE:$file"
-            cat "$file"
-            echo
-            echo "END_GENERATED_FILE:$file"
-          done
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
