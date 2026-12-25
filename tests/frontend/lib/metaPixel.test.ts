@@ -59,6 +59,33 @@ describe('metaPixel gating', () => {
     expect(document.head.querySelector('script[src*="fbevents"]')).not.toBeNull()
   })
 
+
+  it('honours marketing consent when analytics consent is denied', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: false, marketing: true, functional: false }))
+    const fbq = vi.fn()
+    // @ts-expect-error test stub
+    window.fbq = fbq
+    const mod = await loadModule()
+
+    mod.trackPageView()
+
+    expect(fbq).toHaveBeenCalledWith('init', 'px_123')
+    expect(fbq).toHaveBeenCalledWith('track', 'PageView', undefined)
+    expect(document.head.querySelector('script[src*="fbevents"]')).not.toBeNull()
+  })
+
+  it('does not bootstrap Meta Pixel when only analytics consent is granted', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: false, functional: false }))
+    const mod = await loadModule()
+
+    mod.trackPageView()
+
+    expect(window.fbq).toBeUndefined()
+    expect(document.head.querySelector('script[src*="fbevents"]')).toBeNull()
+  })
+
   it('ViewContent and InitiateCheckout carry the funnel payload', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
     window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
