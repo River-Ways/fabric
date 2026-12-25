@@ -1,7 +1,10 @@
 import { chromium } from 'playwright-core'
+import { readFileSync } from 'node:fs'
 
 const FOREST = '#12372A'
 const PARCHMENT = '#F5F1E6'
+const WORDMARK_FONT = readFileSync('node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2').toString('base64')
+const WORDMARK_FONT_STYLE = `<style>@font-face{font-family:'Plus Jakarta Sans Variable';font-style:normal;font-weight:200 800;font-display:block;src:url(data:font/woff2;base64,${WORDMARK_FONT}) format('woff2-variations')}</style>`
 const SIZES = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 }
 const FG_SIZES = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 }
 
@@ -16,7 +19,8 @@ const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] }
 async function render(svg, output, width, height, transparent = false) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 })
   const page = await context.newPage()
-  await page.setContent(svg)
+  await page.setContent(`${WORDMARK_FONT_STYLE}${svg}`)
+  await page.evaluate(() => document.fonts.load('700 64px "Plus Jakarta Sans Variable"'))
   await page.screenshot({ path: output, omitBackground: transparent })
   await context.close()
   console.log('wrote', output)
