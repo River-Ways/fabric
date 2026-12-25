@@ -50,6 +50,20 @@ def main():
     answers_hub=read(PUBLIC/'answers'/'index.html')
     if 'href="/answers/who-is-avenize-for"' not in answers_hub: fail('Answers hub does not link to the audience answer page')
     if 'https://avenize.com/answers/who-is-avenize-for' not in full: fail('llms-full missing canonical audience answer URL')
+    guide=read(PUBLIC/'answers'/'small-business-management-software'/'index.html')
+    for token in ('What should small business management software actually do?','Check whether the parts connect','Check access, not just convenience','Test a real workflow before migrating','Compare the full cost','FAQPage','og:image','twitter:card'):
+        if token not in guide: fail(f'small-business management guide missing required content/metadata: {token}')
+    if 'https://avenize.com/answers/small-business-management-software' not in sitemap: fail('sitemap missing small-business management guide')
+    if 'https://avenize.com/answers/small-business-management-software' not in llms: fail('llms missing small-business management guide')
+    if 'https://avenize.com/answers/small-business-management-software' not in full: fail('llms-full missing small-business management guide')
+    workflow_guide=read(PUBLIC/'answers'/'manage-business-whatsapp-spreadsheets'/'index.html')
+    for token in ('How do you manage a business when everything is in WhatsApp and spreadsheets?','Keep conversations. Give the work a home.','A five-step transition that does not disrupt the business','Avenize is not a WhatsApp replacement','FAQPage','og:image','twitter:card'):
+        if token not in workflow_guide: fail(f'WhatsApp/spreadsheet workflow guide missing required content/metadata: {token}')
+    if 'https://avenize.com/answers/manage-business-whatsapp-spreadsheets' not in sitemap: fail('sitemap missing WhatsApp/spreadsheet workflow guide')
+    if 'https://avenize.com/answers/manage-business-whatsapp-spreadsheets' not in llms: fail('llms missing WhatsApp/spreadsheet workflow guide')
+    if 'https://avenize.com/answers/manage-business-whatsapp-spreadsheets' not in full: fail('llms-full missing WhatsApp/spreadsheet workflow guide')
+    if "'/answers/manage-business-whatsapp-spreadsheets'" not in static_manifest: fail('Cloudflare Worker manifest missing WhatsApp/spreadsheet workflow guide')
+    if "'/answers/small-business-management-software'" not in static_manifest: fail('Cloudflare Worker manifest missing small-business management guide')
     if "'/answers/who-is-avenize-for'" not in static_manifest: fail('Cloudflare Worker manifest missing audience answer page')
     if 'https://avenize.com/answers/who-is-avenize-for' not in sitemap: fail('sitemap missing audience answer page')
     if '/answers/who-is-avenize-for' not in llms: fail('llms missing audience answer URL')
@@ -75,6 +89,12 @@ def main():
     if 'Platforms: Web, Android, iOS' in llms: fail('llms platform claim includes unverified mobile apps')
     if 'Disallow: /sign\n' in robots: fail('robots broad /sign rule also blocks the public /signup route; use /sign/')
     if 'User-agent: OAI-SearchBot' not in robots: fail('robots missing explicit OAI-SearchBot policy')
+    oai_group=robots.split('User-agent: OAI-SearchBot',1)[1].split('User-agent:',1)[0]
+    if 'Allow: /' not in oai_group.splitlines(): fail('OAI-SearchBot must be allowed to discover public pages')
+    if 'User-agent: GPTBot' not in robots: fail('robots missing explicit GPTBot policy')
+    gpt_group=robots.split('User-agent: GPTBot',1)[1].split('User-agent:',1)[0]
+    if 'Disallow: /' not in gpt_group.splitlines(): fail('GPTBot must be disallowed from all paths')
+    if 'Allow: /' in gpt_group.splitlines(): fail('GPTBot must not be globally allowed')
     oai_group=robots.split('User-agent: OAI-SearchBot',1)[1].split('User-agent:',1)[0]
     for private_path in ('Disallow: /app','Disallow: /onboarding','Disallow: /join','Disallow: /sign','Disallow: /platform-ops','Disallow: /builder','Disallow: /riverways-admin','Disallow: /api/'):
         if private_path not in oai_group: fail(f'OAI-SearchBot group missing private boundary: {private_path}')
