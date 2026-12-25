@@ -49,5 +49,25 @@ class RpcAuthorizationGuardDetectorTests(TestCase):
         self.assertIsNotNone(GUARD_RE.search(body))
 
 
+    def test_pre_auth_bearer_token_and_expiry_is_authorization(self):
+        body = """
+        UPDATE portal_invitations
+        SET status = 'accepted'
+        WHERE token = p_token
+          AND status = 'pending'
+          AND expires_at > now();
+        """
+        self.assertIsNotNone(GUARD_RE.search(body))
+
+    def test_pre_auth_token_without_expiry_is_not_authorization(self):
+        body = """
+        UPDATE portal_invitations
+        SET status = 'accepted'
+        WHERE token = p_token
+          AND status = 'pending';
+        """
+        self.assertIsNone(GUARD_RE.search(body))
+
+
 if __name__ == "__main__":
     main()
