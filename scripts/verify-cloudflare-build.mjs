@@ -82,6 +82,27 @@ const STATIC_MARKETING_PAGES = [
 ]
 for (const page of STATIC_MARKETING_PAGES) await requireFile(page)
 
+// The direct-download page is a standalone static document, not the React SPA.
+// Verify both its files and the Worker's explicit static-route classification.
+for (const asset of [
+  'dist/download/index.html',
+  'dist/download/download.js',
+  'dist/download/download.css',
+  'dist/avenize-app-icon.svg',
+  'dist/manifest.json',
+]) await requireFile(asset)
+
+const workerSource = await readFile('cloudflare/worker.ts', 'utf8')
+const staticRoutes = /const STATIC_MARKETING_PAGES = new Set\\(\\[([\\s\\S]*?)\\]\\)/.exec(workerSource)?.[1] ?? ''
+const spaRoutes = /const SPA_PUBLIC_PAGES = new Set\\(\\[([\\s\\S]*?)\\]\\)/.exec(workerSource)?.[1] ?? ''
+if (!/['"]\\/download['"]/.test(staticRoutes)) {
+  fail('cloudflare/worker.ts does not classify /download as a static marketing page')
+}
+if (/['"]\\/download['"]/.test(spaRoutes)) {
+  fail('cloudflare/worker.ts must not route /download to the React SPA shell')
+}
+passes.push('direct APK download page is present and served through the static marketing route')
+
 // --- 3. The OCR runtime ---------------------------------------------------
 // Receipt OCR (src/pages/Receipts.tsx) loads tesseract from the app origin
 // (`/tesseract/...`), deliberately vendored so there is no CDN fetch at
