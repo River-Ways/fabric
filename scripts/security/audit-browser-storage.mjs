@@ -18,6 +18,7 @@ const legacyKeys = new Set([
 const explicitlySafeKeys = new Set([
   'avenize_cookie_consent',
   'avenize_consent_preferences',
+  'cookie_consent',
 ])
 
 function stripFullLineComment(line) {
