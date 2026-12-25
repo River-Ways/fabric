@@ -27,6 +27,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'capacitor.config.ts'
+      - 'scripts/generate-mobile-assets.mjs'
       - '.github/workflows/mobile-native-build.yml'
   workflow_dispatch:
 
