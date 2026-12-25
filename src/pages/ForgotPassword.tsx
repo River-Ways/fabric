@@ -1,4 +1,5 @@
 import { AvenizeMark } from '../components/AvenizeMark'
+import TurnstileWidget from '../components/security/TurnstileWidget'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -8,15 +9,25 @@ export default function ForgotPassword() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
+  const [turnstileToken, setTurnstileToken] = useState('')
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0)
+  const turnstileRequired = import.meta.env.VITE_REQUIRE_TURNSTILE === 'true'
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    if (turnstileRequired && !turnstileToken) {
+      setError('Complete the security check before requesting a reset link.')
+      return
+    }
     setLoading(true)
     setError(null)
 
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
+      captchaToken: turnstileToken || undefined,
     })
+    setTurnstileToken('')
+    setTurnstileResetKey(key => key + 1)
 
     if (error) {
       setError(error.message)
@@ -84,9 +95,10 @@ export default function ForgotPassword() {
             className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
           />
 
+          <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileResetKey} required={turnstileRequired} />
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || (turnstileRequired && !turnstileToken)}
             className="w-full rounded-lg avenize-gradient text-white py-3 text-sm font-medium hover:opacity-90 transition disabled:opacity-50"
           >
             {loading ? 'Sending...' : 'Send reset link'}
