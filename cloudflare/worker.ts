@@ -1,3 +1,5 @@
+import { handleMetricsGateway } from './metricsGateway'
+
 export interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> }
 }
@@ -150,6 +152,15 @@ export default {
 
     if (host === LEGACY_HOST) return redirect(url, `https://avenize.com${url.pathname}`)
     if (host === 'www.avenize.com') return redirect(url, `https://avenize.com${url.pathname}`)
+
+    // The first-party Google Tag Gateway is served by this production Worker,
+    // not by the dormant Vercel API rewrite. It is available on both public
+    // hosts and forwards only sanitized measurement requests to fps.goog.
+    if ((MARKETING_HOSTS.has(host) || host === APP_HOST) && url.pathname.startsWith('/metrics/')) {
+      const response = await handleMetricsGateway(request)
+      return withSecurityHeaders(response, host, url.pathname)
+    }
+
     // Paystack may return to the merchant's public callback/home URL when a
     // payment was initiated outside the canonical Avenize checkout. Never
     // strand the customer on marketing: hand the opaque provider reference to
