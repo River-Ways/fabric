@@ -102,7 +102,7 @@ jobs:
         shell: bash
         run: |
           npm install --package-lock-only --ignore-scripts --no-audit
-          npm update glob minimatch --package-lock-only --ignore-scripts --no-audit
+          npm update glob minimatch rimraf --package-lock-only --ignore-scripts --no-audit
           npm audit fix --package-lock-only --ignore-scripts || true
           mkdir -p "$RUNNER_TEMP/dependency-remediation"
           cp package-lock.json "$RUNNER_TEMP/dependency-remediation/package-lock.json"
