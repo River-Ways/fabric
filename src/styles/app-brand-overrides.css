@@ -1,34 +1,32 @@
-/* Avenize application visual correction layer. Scoped to the authenticated app. */
+/* Avenize app visual correction layer — v4 identity. */
 [data-avenize-surface="app"] {
-  /* Canonical product palette: neutral-first, semantic colour only. */
-  --av-primary: #111111;
-  --av-primary-hover: #000000;
-  --av-primary-active: #000000;
-  --av-primary-soft: rgba(17,17,17,.08);
-  --av-primary-subtle: rgba(17,17,17,.04);
-  --av-text: #111111;
-  --av-text-secondary: #3F3F46;
-  --av-text-muted: #71717A;
-  --av-text-disabled: #A1A1AA;
-  --av-border: #E7E7E7;
-  --av-border-strong: #D4D4D8;
-  --av-surface: #FFFFFF;
-  --av-surface-2: #F5F5F5;
-  --av-surface-3: #E7E7E7;
-  --av-home-bg: #F5F5F5;
+  --av-primary: #12372A;
+  --av-primary-hover: #0D2B20;
+  --av-primary-active: #0A241B;
+  --av-primary-soft: rgba(18,55,42,.10);
+  --av-primary-subtle: rgba(18,55,42,.05);
+  --av-text: #101614;
+  --av-text-secondary: #34413B;
+  --av-text-muted: #55615C;
+  --av-text-disabled: #87918B;
+  --av-border: #D9D8CE;
+  --av-border-strong: #BFC5BC;
+  --av-surface: #F5F1E6;
+  --av-surface-2: #EDE8DC;
+  --av-surface-3: #E3DDCF;
+  --av-home-bg: #F5F1E6;
   --av-gradient: none;
-  --av-glass-bg: #FFFFFF;
-  --av-glass-bg-strong: #FFFFFF;
+  --av-glass-bg: #FFFEFA;
+  --av-glass-bg-strong: #FFFEFA;
   --av-glass-blur: 0px;
   --av-atmosphere: none;
-  --av-font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --av-font-numeric: var(--av-font-sans);
+  --av-font-display: "Fraunces", "Newsreader", Georgia, serif;
+  --av-font-sans: "Plus Jakarta Sans", Inter, ui-sans-serif, system-ui, sans-serif;
+  --av-font-product: var(--av-font-sans);
+  --av-font-numeric: "JetBrains Mono", ui-monospace, monospace;
 }
-
 [data-avenize-surface="app"] body,
 [data-avenize-surface="app"] #root { color: var(--av-text); background: var(--av-home-bg); }
-
-/* Normalize legacy utility colours into the canonical neutral hierarchy. */
 [data-avenize-surface="app"] .text-gray-300,
 [data-avenize-surface="app"] .text-gray-400,
 [data-avenize-surface="app"] .text-slate-300,
@@ -44,43 +42,32 @@
 [data-avenize-surface="app"] .text-gray-700,
 [data-avenize-surface="app"] .text-slate-700,
 [data-avenize-surface="app"] .text-zinc-700 { color: var(--av-text) !important; }
-
 [data-avenize-surface="app"] .border-gray-100,
 [data-avenize-surface="app"] .border-gray-200,
 [data-avenize-surface="app"] .border-slate-100,
 [data-avenize-surface="app"] .border-slate-200,
 [data-avenize-surface="app"] .border-zinc-100,
 [data-avenize-surface="app"] .border-zinc-200 { border-color: var(--av-border) !important; }
-
 [data-avenize-surface="app"] h1,
 [data-avenize-surface="app"] h2,
 [data-avenize-surface="app"] h3,
-[data-avenize-surface="app"] h4 { color: var(--av-text); letter-spacing: -0.018em; }
-
-/* Canonical button language: compact, deliberate, neutral. */
+[data-avenize-surface="app"] h4 { color: var(--av-text); letter-spacing: -0.018em; font-family: var(--av-font-display); }
 [data-avenize-surface="app"] button,
 [data-avenize-surface="app"] [role="button"] { -webkit-tap-highlight-color: transparent; }
 [data-avenize-surface="app"] .btn-filled,
 [data-avenize-surface="app"] .btn-primary,
 [data-avenize-surface="app"] button.bg-blue-600,
 [data-avenize-surface="app"] a.bg-blue-600 {
-  background-color: var(--av-primary);
-  color: #fff;
-  border-color: transparent;
+  background-color: var(--av-primary); color: #fff; border-color: transparent;
 }
 [data-avenize-surface="app"] .btn-filled:hover,
 [data-avenize-surface="app"] .btn-primary:hover,
 [data-avenize-surface="app"] button.bg-blue-600:hover,
 [data-avenize-surface="app"] a.bg-blue-600:hover { background-color: var(--av-primary-hover); }
-
 [data-avenize-surface="app"] :is(button, a, input, select, textarea):focus-visible {
-  outline: 2px solid var(--av-primary);
-  outline-offset: 2px;
+  outline: 2px solid var(--av-primary); outline-offset: 2px;
 }
-
 [data-avenize-surface="app"] ::selection { background: var(--av-primary-soft); color: var(--av-text); }
-
-/* Customer branding may provide an accent without changing the core product surface language. */
 [data-avenize-surface="app"] .text-primary,
 [data-avenize-surface="app"] .text-brand,
 [data-avenize-surface="app"] .text-avenize-primary { color: var(--av-primary) !important; }
