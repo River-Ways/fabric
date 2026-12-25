@@ -51,6 +51,9 @@ def main():
     if 'href="/answers/who-is-avenize-for"' not in answers_hub: fail('Answers hub does not link to the audience answer page')
     if 'href="/answers/small-business-management-software"' not in answers_hub: fail('Answers hub does not link to the small-business software buying guide')
     if 'href="/answers/manage-business-whatsapp-spreadsheets"' not in answers_hub: fail('Answers hub does not link to the WhatsApp/spreadsheet operations guide')
+    if 'href="/answers/business-management-software-pricing-guide"' not in answers_hub: fail('Answers hub does not link to the pricing guide')
+    if 'href="/answers/business-management-software-for-consultants"' not in answers_hub: fail('Answers hub does not link to the consultant/agency guide')
+    if 'href="/answers/all-in-one-business-software"' not in answers_hub: fail('Answers hub does not link to the all-in-one evaluation guide')
     if 'data-filter="buying"' not in answers_hub or 'data-filter="operations"' not in answers_hub or 'data-filter="product"' not in answers_hub: fail('Answers library is missing resource-type filters')
     if 'data-intent-filter="ready-to-buy"' not in answers_hub or 'data-intent-filter="compare"' not in answers_hub: fail('Answers library is missing buyer-intent filters')
     if 'data-audience-filter="business-owners"' not in answers_hub or 'data-audience-filter="technical-evaluators"' not in answers_hub: fail('Answers library is missing audience filters')
@@ -60,6 +63,9 @@ def main():
     for path, title in (
         ('small-business-management-software', 'Small Business Management Software: What to Look For'),
         ('manage-business-whatsapp-spreadsheets', 'How to Manage a Business Beyond WhatsApp and Spreadsheets'),
+        ('business-management-software-pricing-guide', 'Business Management Software Pricing: How to Compare Total Cost'),
+        ('business-management-software-for-consultants', 'Business Management Software for Consultants and Agencies'),
+        ('all-in-one-business-software', 'All-in-One Business Management Software: What Should Be Connected?'),
     ):
         article = read(PUBLIC/'answers'/path/'index.html')
         if title not in article: fail(f'new buyer-intent guide missing expected title: {path}')
