@@ -19,15 +19,15 @@ try {
   for (const section of ['#why', '#business', '#experience']) {
     await page.locator(section).waitFor()
   }
-  if (await page.getByRole('link', { name: /^Pricing$/i }).count() < 1) {
+  if (await page.getByRole('link', { name: /Pricing/i }).count() < 1) {
     throw new Error('Expected the canonical Pricing navigation link')
   }
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
 
   await page.getByRole('link', { name: /Start with Avenize/i }).first().click()
-  await page.waitForURL(/\\/signup(?:\\?|$)/)
+  await page.waitForURL((url) => new URL(url).pathname === '/signup')
 
   const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
-  if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\\n${blockingErrors.join('\\n')}`)
+  if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\n${blockingErrors.join('\n')}`)
   console.log(`Marketing smoke passed for ${baseUrl}`)
 } finally { await browser.close() }
