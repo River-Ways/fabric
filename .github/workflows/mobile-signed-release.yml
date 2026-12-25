@@ -154,6 +154,10 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - name: Install Chromium for branded mobile asset generation
+        run: npx playwright install chromium
+      - name: Generate current Avenize launcher and splash assets
+        run: npm run mobile:assets
       - run: npm run build
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
