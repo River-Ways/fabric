@@ -19,7 +19,7 @@
 //   Authorization: Bearer avenize_<key>
 //   → returns the business's contacts (read-only)
 
-import { createClient } from npm:@supabase/supabase-js@^2.111.0
+import { createClient } from "npm:@supabase/supabase-js@^2.111.0"
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
