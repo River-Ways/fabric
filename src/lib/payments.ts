@@ -109,12 +109,18 @@ export async function startPlanCheckout(planCode: string, billingCycle: 'monthly
 export async function verifyPaymentReturn(reference: string, provider: 'paystack' | 'paddle' = 'paystack'): Promise<PaymentVerdict | null> {
   try {
     const verdict = await callPaymentFunction<PaymentVerdict>(provider === 'paddle' ? 'paddle-verify' : 'paystack-verify', { reference })
-    if (verdict.status === 'success' && verdict.amountCents != null && verdict.currency && !trackedSuccessfulPayments.has(verdict.reference)) {
-      trackedSuccessfulPayments.add(verdict.reference)
+    if (verdict.status === 'success' && verdict.amountCents != null && verdict.currency) {
+      // Meta Pixel owns its own consent-aware, session-persistent dedupe. Call
+      // it on every verified return so a visitor who grants marketing consent
+      // after payment verification can still receive the first permitted
+      // Purchase event. The GA4 settlement chain remains once-per-page.
       trackMetaPurchase(verdict.amountCents / 100, verdict.currency, verdict.reference)
-      trackGaPurchase({ transactionId: verdict.reference, value: verdict.amountCents / 100, currency: verdict.currency, plan: verdict.planCode, billingCycle: verdict.billingCycle })
-      trackPaymentVerified({ transactionId: verdict.reference, provider, value: verdict.amountCents / 100, currency: verdict.currency })
-      if (verdict.planCode) trackSubscriptionStarted({ transactionId: verdict.reference, plan: verdict.planCode, billingCycle: verdict.billingCycle, value: verdict.amountCents / 100, currency: verdict.currency })
+      if (!trackedSuccessfulPayments.has(verdict.reference)) {
+        trackedSuccessfulPayments.add(verdict.reference)
+        trackGaPurchase({ transactionId: verdict.reference, value: verdict.amountCents / 100, currency: verdict.currency, plan: verdict.planCode, billingCycle: verdict.billingCycle })
+        trackPaymentVerified({ transactionId: verdict.reference, provider, value: verdict.amountCents / 100, currency: verdict.currency })
+        if (verdict.planCode) trackSubscriptionStarted({ transactionId: verdict.reference, plan: verdict.planCode, billingCycle: verdict.billingCycle, value: verdict.amountCents / 100, currency: verdict.currency })
+      }
     }
     return verdict
   } catch {
