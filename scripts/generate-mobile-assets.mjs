@@ -1,11 +1,23 @@
 import { chromium } from '@playwright/test'
-import { readFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs'
 
 // Build all native launcher and splash artwork from the approved uploaded Avenize mark.
 const BRAND = '#12372A'
 const PAPER = '#F5F1E6'
 const mark = readFileSync('public/brand/avenize-mark-dark.jpg').toString('base64')
 const markData = `data:image/jpeg;base64,${mark}`
+
+ // Self-host the variable fonts used by the static marketing surface.
+const fontAssets = [
+  ['node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2', 'public/fonts/fraunces-latin-wght-normal.woff2'],
+  ['node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2', 'public/fonts/inter-latin-wght-normal.woff2'],
+  ['node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2', 'public/fonts/jetbrains-mono-latin-wght-normal.woff2'],
+]
+mkdirSync('public/fonts/licenses', { recursive: true })
+for (const [source, destination] of fontAssets) copyFileSync(source, destination)
+copyFileSync('node_modules/@fontsource-variable/fraunces/LICENSE', 'public/fonts/licenses/Fraunces-OFL.txt')
+copyFileSync('node_modules/@fontsource-variable/inter/LICENSE', 'public/fonts/licenses/Inter-OFL.txt')
+copyFileSync('node_modules/@fontsource-variable/jetbrains-mono/LICENSE', 'public/fonts/licenses/JetBrains-Mono-OFL.txt')
 const SIZES = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 }
 const FG_SIZES = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 }
 // Uses the browser installed by `npx playwright install chromium`.

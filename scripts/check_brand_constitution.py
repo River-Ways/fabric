@@ -92,6 +92,12 @@ def main() -> int:
         failures.append("AvenizeMark must support both approved uploaded artwork treatments")
     if "import './styles/avenize.css'" not in main_ts:
         failures.append("src/main.tsx must use the single canonical stylesheet entrypoint")
+    for font_import in ("@fontsource-variable/fraunces/wght.css", "@fontsource-variable/inter/wght.css", "@fontsource-variable/jetbrains-mono/wght.css"):
+        if font_import not in main_ts:
+            failures.append(f"src/main.tsx is missing self-hosted font import: {font_import}")
+    for font_token in ('--av-font-display: "Fraunces Variable"', '--av-font-sans: "Inter Variable"', '--av-font-mono: "JetBrains Mono Variable"'):
+        if font_token not in brand_css:
+            failures.append(f"canonical brand CSS is missing typography token: {font_token}")
     if ('import "../index.css"' not in css_entry and 'import "../index.css";' not in css_entry) or not css_entry.rstrip().endswith('@import "./avenize-brand-final.css";'):
         failures.append("canonical stylesheet entrypoint must load foundational CSS and apply the brand layer last")
 

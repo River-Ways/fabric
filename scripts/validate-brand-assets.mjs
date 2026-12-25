@@ -112,3 +112,15 @@ for (const path of ['/brand/avenize-icon-192.png', '/brand/avenize-apple-touch-i
 }
 
 console.log('Brand asset validation passed: web, PWA, Android, iOS, and social image assets are present and correctly sized.')
+
+for (const path of [
+  'public/fonts/fraunces-latin-wght-normal.woff2',
+  'public/fonts/inter-latin-wght-normal.woff2',
+  'public/fonts/jetbrains-mono-latin-wght-normal.woff2',
+  'public/fonts/licenses/Fraunces-OFL.txt',
+  'public/fonts/licenses/Inter-OFL.txt',
+  'public/fonts/licenses/JetBrains-Mono-OFL.txt',
+]) {
+  assert.ok(existsSync(path), `Missing self-hosted typography asset: ${path}`)
+  assert.ok(statSync(path).size > 1024, `${path} looks empty or truncated`)
+}
