@@ -242,7 +242,7 @@ BEGIN
        WHERE oid = to_regprocedure('public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb)')
          AND (
            prosrc ~* 'assert_business_access'
-           OR prosrc !~* 'request\\.jwt\\.claims'
+           OR prosrc !~* 'request\.jwt\.claims'
            OR prosrc !~* 'get_current_staff'
          )
      ) THEN
