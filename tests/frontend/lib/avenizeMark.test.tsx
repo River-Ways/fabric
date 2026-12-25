@@ -3,21 +3,18 @@ import { describe, expect, it } from 'vitest'
 import { AvenizeMark } from '../../../src/components/AvenizeMark'
 
 describe('AvenizeMark', () => {
-  it('renders the canonical layered structural geometry', () => {
-    const { container } = render(<AvenizeMark size={48} aria-label="Avenize" />)
+  it('renders the lowercase text-only brand wordmark', () => {
+    const { container } = render(<AvenizeMark size={48} aria-label="avenize" />)
     const svg = container.querySelector('svg')
-
-    expect(svg).toHaveAttribute('viewBox', '0 0 64 64')
-    expect(svg).toHaveAttribute('width', '48')
-    expect(svg?.querySelectorAll('path')).toHaveLength(3)
-    expect(svg?.querySelector('linearGradient')).toBeTruthy()
-    expect(svg?.querySelector('title')).toHaveTextContent('Avenize')
+    expect(svg).toHaveAttribute('viewBox', '0 0 184 44')
+    expect(svg).toHaveAttribute('height', '48')
+    expect(svg?.querySelectorAll('path')).toHaveLength(0)
+    expect(svg?.querySelector('text')).toHaveTextContent('avenize')
+    expect(svg?.querySelector('title')).toHaveTextContent('avenize')
   })
 
-  it('supports a monochrome product mark', () => {
+  it('supports a monochrome wordmark', () => {
     const { container } = render(<AvenizeMark variant="mono" />)
-    expect(container.querySelectorAll('svg path')).toHaveLength(3)
-    expect(container.querySelectorAll('svg path')[0]).toHaveAttribute('fill', 'currentColor')
-    expect(container.querySelector('linearGradient')).toBeNull()
+    expect(container.querySelector('svg text')).toHaveAttribute('fill', 'currentColor')
   })
 })
