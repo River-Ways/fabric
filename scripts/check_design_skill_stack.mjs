@@ -86,7 +86,7 @@ console.log((motionCleanup ? 'PASS' : 'FAIL') + ' motion listener cleanup')
 if (!motionCleanup) failures.push('motion-listener-cleanup')
 
 // The retired Expo login used a text/letter mark. The canonical login surface must
-// render AvenizeMark and must not reintroduce a lettered or styled-text logo.
+// render AvenizeMark and must not reintroduce a standalone icon or duplicate wordmark label.
 const legacyMark = /\blogoText\b|>A<\/Text>|styles\.logo\b/.test(loginSurface)
 const usesCanonicalMark = loginSurface.includes('AvenizeMark')
 const legacyMarkOk = !legacyMark && usesCanonicalMark
