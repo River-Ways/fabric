@@ -71,6 +71,10 @@ def main() -> int:
 
     if "@fontsource-variable/hanken-grotesk/wght.css" in main_ts:
         fail("src/main.tsx still loads the retired Hanken font", failures)
+    if "@fontsource-variable/hanken-grotesk" in json.dumps(package):
+        fail("package.json still depends on the retired Hanken font", failures)
+    if "hanken-grotesk" in read("package-lock.json") or "hanken-grotesk" in read("deno.lock"):
+        fail("a package lockfile still retains the retired Hanken font", failures)
     for fragment in (
         "--av-brand-forest: #12372A",
         "--av-brand-gold: #D9A21B",
