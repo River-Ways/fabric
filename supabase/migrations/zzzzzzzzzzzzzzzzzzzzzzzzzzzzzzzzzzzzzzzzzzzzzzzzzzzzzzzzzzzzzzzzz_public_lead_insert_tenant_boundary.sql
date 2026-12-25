@@ -30,6 +30,7 @@ CREATE POLICY leads_authenticated_business_insert
 REVOKE ALL ON TABLE public.leads FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.leads TO authenticated;
 GRANT INSERT ON TABLE public.leads TO anon;
+GRANT ALL ON TABLE public.leads TO service_role;
 
 DO $assert$
 BEGIN
