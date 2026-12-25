@@ -18,7 +18,7 @@ Deno.serve(async req => {
   const url = Deno.env.get('SUPABASE_URL')
   const anon = Deno.env.get('SUPABASE_ANON_KEY')
   if (!url || !anon) return reply({ error: 'Supabase runtime is not configured.' }, 500, cors)
-  const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\\s+/i, '')
+  const jwt = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '')
   if (!jwt) return reply({ error: 'Unauthorized' }, 401, cors)
   const client = createClient(url, anon, { global: { headers: { Authorization: `Bearer ${jwt}` } } })
 
