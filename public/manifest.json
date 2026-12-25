@@ -1,49 +1,23 @@
 {
-  "name": "Avenize - The Business Operating System",
-  "short_name": "Avenize",
+  "name": "avenize — The Business Operating System",
+  "short_name": "avenize",
   "id": "https://app.avenize.com/app",
-  "description": "Everything. Together. The Business Operating System for modern teams.",
+  "description": "A clearer home for the people, customers, money and work that move a business forward.",
   "start_url": "https://app.avenize.com/app",
   "scope": "https://app.avenize.com/",
   "display": "standalone",
-  "background_color": "#FFFFFF",
-  "theme_color": "#0B1F44",
+  "background_color": "#F5F1E6",
+  "theme_color": "#12372A",
   "orientation": "portrait-primary",
   "icons": [
-    {
-      "src": "/logo.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    },
-    {
-      "src": "/logo.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "maskable any"
-    }
+    {"src": "/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
+    {"src": "/logo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable any"}
   ],
-  "categories": [
-    "business",
-    "productivity",
-    "utilities"
-  ],
+  "categories": ["business", "productivity", "utilities"],
   "shortcuts": [
-    {
-      "name": "Dashboard",
-      "short_name": "Home",
-      "url": "https://app.avenize.com/app"
-    },
-    {
-      "name": "Tasks",
-      "short_name": "Tasks",
-      "url": "https://app.avenize.com/app/tasks"
-    },
-    {
-      "name": "Chat",
-      "short_name": "Chat",
-      "url": "https://app.avenize.com/app/chat"
-    }
+    {"name": "Dashboard", "short_name": "Home", "url": "https://app.avenize.com/app"},
+    {"name": "Tasks", "short_name": "Tasks", "url": "https://app.avenize.com/app/tasks"},
+    {"name": "Chat", "short_name": "Chat", "url": "https://app.avenize.com/app/chat"}
   ],
   "related_applications": [],
   "prefer_related_applications": false
