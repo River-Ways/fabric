@@ -128,6 +128,14 @@ test.describe('Error Messages', () => {
       }
     }
   })
+  test('[404] Unknown route shows the branded recovery page', async ({ page }) => {
+    await page.goto('/this-route-should-not-exist')
+    await expect(page.getByRole('heading', { name: /page not found/i })).toBeVisible()
+    await expect(page.getByRole('link', { name: /go to your business/i })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: /helpful links/i })).toBeVisible()
+    await expect(page.locator('body')).not.toContainText(/#155BB4|#E0E7FF/i)
+  })
+
 })
 
 test.describe('Form Validation Messages', () => {
