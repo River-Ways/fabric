@@ -4,6 +4,8 @@
 **Effective:** 2026-09-19  
 **Status:** Governing product experience law
 
+Brand identity is governed only by `docs/constitution/AVENIZE_BRAND_CONSTITUTION.md`. This UX/UI constitution governs product experience and may not override the active brand identity, palette, wordmark or typography rules.
+
 This constitution extends and supersedes the product UX portions of the prior design constitution. It governs Avenize web, mobile web, Capacitor mobile, onboarding, CRM, Projects, Finance, HR, Knowledge, meetings, quotes/orders, dashboards, Sarah, settings and shared components.
 
 ## 0 — THE NORTH STAR
@@ -288,7 +290,7 @@ All product UI uses the Avenize design system.
 Canonical foundations:
 - Avenize tokens;
 - Fraunces Variable / Newsreader display typography;
-- Plus Jakarta Sans Variable / Inter interface typography;
+- Plus Jakarta Sans Variable interface typography;
 - JetBrains Mono for technical and tabular data;
 - semantic color;
 - 4px spacing grid;
@@ -341,7 +343,7 @@ Avoid:
 
 ## 17 — TYPOGRAPHY
 
-Fraunces Variable (or Newsreader) is the display face; Plus Jakarta Sans Variable (or Inter) is the interface face; JetBrains Mono is reserved for technical and tabular data. All fonts must be self-hosted and loaded through the canonical entrypoint.
+Fraunces Variable (or Newsreader) is the display face; Plus Jakarta Sans Variable is the interface face; JetBrains Mono is reserved for technical and tabular data. All fonts must be self-hosted and loaded through the canonical entrypoint.
 
 Typography must establish hierarchy through:
 - size;
