@@ -76,38 +76,11 @@ def main():
     if 'Disallow: /sign\n' in robots: fail('robots broad /sign rule also blocks the public /signup route; use /sign/')
     if 'User-agent: GPTBot' not in robots: fail('robots missing explicit GPTBot policy')
     gpt_group=robots.split('User-agent: GPTBot',1)[1].split('User-agent:',1)[0]
-    if not re.search(r'(?m)^Disallow:\\s*/\\s*
-    oai_group=robots.split('User-agent: OAI-SearchBot',1)[1].split('User-agent:',1)[0]
-    for private_path in ('Disallow: /app','Disallow: /onboarding','Disallow: /join','Disallow: /sign','Disallow: /platform-ops','Disallow: /builder','Disallow: /riverways-admin','Disallow: /api/'):
-        if private_path not in oai_group: fail(f'OAI-SearchBot group missing private boundary: {private_path}')
-    answer=read(PUBLIC/'answers'/'what-is-avenize'/'index.html')
-    for token in ('Is Avenize only for business owners?','Can an employee use Avenize without owning the business?','FAQPage','og:image','twitter:card','employees'):
-        if token not in answer: fail(f'Avenize answer page missing AEO/social audience contract: {token}')
-    print(f'DISCOVERY CONTRACT PASS: {len(locs)} sitemap URLs; inclusive audience and crawler boundary verified')
-if __name__=='__main__': main()
-, gpt_group): fail('GPTBot must be disallowed from all paths per the training-crawler policy')
-    if re.search(r'(?m)^Allow:\\s*/\\s*
-    oai_group=robots.split('User-agent: OAI-SearchBot',1)[1].split('User-agent:',1)[0]
-    for private_path in ('Disallow: /app','Disallow: /onboarding','Disallow: /join','Disallow: /sign','Disallow: /platform-ops','Disallow: /builder','Disallow: /riverways-admin','Disallow: /api/'):
-        if private_path not in oai_group: fail(f'OAI-SearchBot group missing private boundary: {private_path}')
-    answer=read(PUBLIC/'answers'/'what-is-avenize'/'index.html')
-    for token in ('Is Avenize only for business owners?','Can an employee use Avenize without owning the business?','FAQPage','og:image','twitter:card','employees'):
-        if token not in answer: fail(f'Avenize answer page missing AEO/social audience contract: {token}')
-    print(f'DISCOVERY CONTRACT PASS: {len(locs)} sitemap URLs; inclusive audience and crawler boundary verified')
-if __name__=='__main__': main()
-, gpt_group): fail('GPTBot must not be globally allowed')
+    if 'Disallow: /' not in gpt_group.splitlines(): fail('GPTBot must be disallowed from all paths per the training-crawler policy')
+    if 'Allow: /' in gpt_group.splitlines(): fail('GPTBot must not be globally allowed')
     if 'User-agent: OAI-SearchBot' not in robots: fail('robots missing explicit OAI-SearchBot policy')
     oai_group=robots.split('User-agent: OAI-SearchBot',1)[1].split('User-agent:',1)[0]
-    if not re.search(r'(?m)^Allow:\\s*/\\s*
-    oai_group=robots.split('User-agent: OAI-SearchBot',1)[1].split('User-agent:',1)[0]
-    for private_path in ('Disallow: /app','Disallow: /onboarding','Disallow: /join','Disallow: /sign','Disallow: /platform-ops','Disallow: /builder','Disallow: /riverways-admin','Disallow: /api/'):
-        if private_path not in oai_group: fail(f'OAI-SearchBot group missing private boundary: {private_path}')
-    answer=read(PUBLIC/'answers'/'what-is-avenize'/'index.html')
-    for token in ('Is Avenize only for business owners?','Can an employee use Avenize without owning the business?','FAQPage','og:image','twitter:card','employees'):
-        if token not in answer: fail(f'Avenize answer page missing AEO/social audience contract: {token}')
-    print(f'DISCOVERY CONTRACT PASS: {len(locs)} sitemap URLs; inclusive audience and crawler boundary verified')
-if __name__=='__main__': main()
-, oai_group): fail('OAI-SearchBot must be allowed to discover public pages')
+    if 'Allow: /' not in oai_group.splitlines(): fail('OAI-SearchBot must be allowed to discover public pages')
     oai_group=robots.split('User-agent: OAI-SearchBot',1)[1].split('User-agent:',1)[0]
     for private_path in ('Disallow: /app','Disallow: /onboarding','Disallow: /join','Disallow: /sign','Disallow: /platform-ops','Disallow: /builder','Disallow: /riverways-admin','Disallow: /api/'):
         if private_path not in oai_group: fail(f'OAI-SearchBot group missing private boundary: {private_path}')
