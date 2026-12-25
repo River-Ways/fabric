@@ -229,6 +229,7 @@ function AnnouncementsTab({ businessId, staffId }: { businessId?: string; staffI
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!businessId || !staffId) { showToast('Your business session is unavailable.', 'error'); return }
     const { error } = await supabase.from('announcements').insert({
       ...form,
       business_id: businessId,
@@ -363,6 +364,7 @@ function IssuesTab({ businessId, staffId }: { businessId?: string; staffId?: str
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!businessId || !staffId) { showToast('Your business session is unavailable.', 'error'); return }
     const { error } = await supabase.from('issues').insert({ ...form, business_id: businessId, reported_by: staffId })
     if (error) { showToast('Could not report the issue. Please try again.', 'error'); return }
     showToast('Issue reported!', 'success')
@@ -442,7 +444,8 @@ function IssuesTab({ businessId, staffId }: { businessId?: string; staffId?: str
                   <p className="text-sm text-black/60 mt-1">{issue.description}</p>
                 </div>
                 <button onClick={async () => {
-                  const { error } = await supabase.from('issues').update({ status: 'resolved' }).eq('id', issue.id)
+                  if (!businessId) return
+                  const { error } = await supabase.from('issues').update({ status: 'resolved' }).eq('id', issue.id).eq('business_id', businessId)
                   if (error) { showToast('Could not resolve the issue. Please try again.', 'error'); return }
                   showToast('Issue resolved!', 'success')
                   loadIssues()
@@ -484,6 +487,7 @@ function SOPsTab({ businessId }: { businessId?: string }) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!businessId) { showToast('Your business session is unavailable.', 'error'); return }
     const { error } = await supabase.from('standard_procedures').insert({
       ...form,
       business_id: businessId,
@@ -626,6 +630,7 @@ function WorkflowsTab({ businessId }: { businessId?: string }) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!businessId) { showToast('Your business session is unavailable.', 'error'); return }
     const { error } = await supabase.from('process_workflows').insert({
       ...form,
       business_id: businessId,
@@ -756,6 +761,7 @@ function ComplianceTab({ businessId }: { businessId?: string }) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!businessId) { showToast('Your business session is unavailable.', 'error'); return }
     const { error } = await supabase.from('compliance_items').insert({
       ...form,
       business_id: businessId,
@@ -863,7 +869,8 @@ function ComplianceTab({ businessId }: { businessId?: string }) {
                   {item.due_date && <p className="text-sm text-black mt-1">Due: {formatDate(new Date(item.due_date))}</p>}
                 </div>
                 <button onClick={async () => {
-                  const { error } = await supabase.from('compliance_items').update({ status: 'compliant', reviewed_at: new Date().toISOString() }).eq('id', item.id)
+                  if (!businessId) return
+                  const { error } = await supabase.from('compliance_items').update({ status: 'compliant', reviewed_at: new Date().toISOString() }).eq('id', item.id).eq('business_id', businessId)
                   if (error) { showToast('Could not update this item. Please try again.', 'error'); return }
                   showToast('Marked as compliant!', 'success')
                   loadItems()
@@ -906,6 +913,7 @@ function DocumentsTab({ businessId }: { businessId?: string }) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!businessId) { showToast('Your business session is unavailable.', 'error'); return }
     if (!file) { showToast('Choose a file to upload.', 'error'); return }
     setUploading(true)
     const ext = file.name.split('.').pop()
@@ -1059,6 +1067,7 @@ function DepartmentsTab({ businessId }: { businessId?: string }) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
+    if (!businessId) { showToast('Your business session is unavailable.', 'error'); return }
     const { error } = await supabase.from('departments').insert({
       ...form,
       business_id: businessId,
