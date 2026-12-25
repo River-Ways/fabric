@@ -98,6 +98,8 @@ def historical_secret_audit() -> tuple[str, str]:
             # Report only credential class, commit and path. Never print matched content.
             unique_hits = list(dict.fromkeys(redacted_hits))
             return 'FAIL', 'Redacted historical credential candidate(s): ' + '; '.join(unique_hits[:10]) + '. Rotate affected credential(s) and perform an approved history purge.'
+        if any(pattern.search(proc.stdout) for pattern in SECRET_PATTERNS):
+            return 'FAIL', 'A high-confidence historical credential candidate was found, but its commit/path could not be safely resolved. Rotate affected credential(s) and perform an approved history purge.'
         return 'PASS', 'Full reachable Git history scanned; no high-confidence secret-like values were found.'
     except subprocess.TimeoutExpired:
         return 'BLOCKED', 'Full-history secret scan exceeded its 180-second safety limit.'
