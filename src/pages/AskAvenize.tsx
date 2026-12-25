@@ -378,7 +378,7 @@ export default function AskAvenize() {
 
       let adjudication: SarahAdjudicationResult | undefined
       try {
-        adjudication = await adjudicateSarahQuestion(q)
+        adjudication = await adjudicateSarahQuestion(q, staff.business_id)
       } catch (e) {
         console.warn('[sarah-adjudicate]', e)
       }
