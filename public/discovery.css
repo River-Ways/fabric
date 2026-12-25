@@ -477,3 +477,40 @@ a{color:var(--av-forest)}
 .avenize-home .num,.avenize-home .metric-card strong,.avenize-home .product-period{font-family:"JetBrains Mono",ui-monospace,monospace}
 .site-footer{background:var(--av-forest);color:var(--av-parchment);border-color:var(--av-slate)}
 .site-footer a,.site-footer small,.site-footer p{color:var(--av-parchment)!important}
+
+
+/* Canonical Avenize wordmark on the static public homepage. */
+.avenize-home .home-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  color: var(--av-parchment) !important;
+  font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -.055em;
+  line-height: 1;
+  text-transform: lowercase;
+}
+.avenize-home .home-brand .brand-symbol,
+.avenize-home .home-brand small { display: none !important; }
+.avenize-home .center-mark {
+  width: auto;
+  height: auto;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--av-forest) !important;
+  color: var(--av-parchment) !important;
+  box-shadow: none;
+  font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: -.04em;
+  text-transform: lowercase;
+}
+.avenize-home .home-hero h1 {
+  color: var(--av-obsidian);
+  font-family: "Newsreader", Georgia, serif;
+  text-wrap: balance;
+}
