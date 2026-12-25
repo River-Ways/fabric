@@ -392,7 +392,7 @@ begin
     'request.jwt.claims', json_build_object('sub', v_user)::text, false);
 
   perform public.link_entities(
-    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+    v_other_biz, 'customer', v_other_contact, 'relates_to', 'deal', v_other_deal);
 
   select count(*) into v_edges_after
   from public.entity_relationships where business_id = v_other_biz;
