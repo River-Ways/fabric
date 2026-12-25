@@ -123,7 +123,7 @@ export async function executeSarahNode(
       return { status: 'completed', action: action.type, recordId: data.id, summary: 'Deal updated successfully.' }
     }
 
-    return { status: 'failed', action: action.type, summary: 'Action type is not supported.', error: 'unsupported_action' }
+    return { status: 'failed', action: 'unsupported', summary: 'Action type is not supported.', error: 'unsupported_action' }
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unknown execution error'
     return { status: 'failed', action: action.type, summary: 'Action execution failed.', error: message }
