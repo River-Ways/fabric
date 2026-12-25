@@ -9,11 +9,14 @@ def main():
  failures=[]
  try: package=json.loads(read("package.json")); vercel=json.loads(read("vercel.json"))
  except Exception as exc: print(f"ERROR: required config unreadable: {exc}"); return 1
- main_ts=read("src/main.tsx"); brand=read("src/styles/avenize-brand-final.css"); index=read("index.html"); public_css=read("public/discovery.css")
+ main_ts=read("src/main.tsx"); brand=read("src/styles/avenize-brand-final.css"); base_brand=read("src/styles/avenize-brand.css"); visual=read("src/styles/avenize-visual-system.css"); app_brand=read("src/styles/app-brand-overrides.css"); index=read("index.html"); public_css=read("public/discovery.css")
  expected={"@fontsource-variable/fraunces":"5.3.0","@fontsource-variable/plus-jakarta-sans":"5.3.0","@fontsource-variable/jetbrains-mono":"5.3.0"}
  for dep,version in expected.items():
   if package.get("dependencies",{}).get(dep)!=version: failures.append(f"{dep} must be pinned to {version}")
   if dep not in main_ts: failures.append(f"src/main.tsx must import {dep}")
+ if "--av-primary:var(--av-brand-forest)" not in base_brand: failures.append("active base brand tokens must use forest as primary")
+ if "--av-primary: #12372A;" not in app_brand: failures.append("authenticated app overrides must use forest primary")
+ if "'Fraunces Variable'" not in visual or "'JetBrains Mono Variable'" not in visual: failures.append("active visual-system tokens must use approved display and mono fonts")
  for token in ("#12372A","#F5F1E6","#101614","#55615C","#0F7A55","#D9A21B"):
   if token.lower() not in brand.lower(): failures.append(f"canonical brand CSS missing {token}")
  for family in ("Fraunces Variable","Plus Jakarta Sans Variable","JetBrains Mono Variable"):
