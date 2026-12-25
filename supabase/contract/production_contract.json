@@ -1,8 +1,8 @@
 {
   "counts": {
-    "tables": 543,
+    "tables": 544,
     "views": 6,
-    "functions": 646,
+    "functions": 647,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -213,7 +213,7 @@
       "defined_in": "043_signatures_appointments_schema.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": true
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -3481,6 +3481,14 @@
     },
     {
       "kind": "table",
+      "name": "sarah_daily_usage",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
       "name": "sarah_specialist_runs",
       "defined_in": "20260914145841_sarah_specialist_runs_audit.sql",
       "repairable": true,
@@ -4437,7 +4445,7 @@
     {
       "kind": "function",
       "name": "accept_portal_invitation",
-      "defined_in": "016_customer_portal.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_harden_legacy_writer_rpc_grants.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -4448,7 +4456,7 @@
     {
       "kind": "function",
       "name": "account_deletion_retention_check",
-      "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
+      "defined_in": "20261225200000_account_deletion_multibusiness_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -4943,7 +4951,7 @@
     {
       "kind": "function",
       "name": "book_appointment_by_slug",
-      "defined_in": "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_read_isolation.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_read_isolation.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5384,7 +5392,7 @@
     {
       "kind": "function",
       "name": "claim_account_deletion_requests",
-      "defined_in": "20260929093000_account_deletion_processing_queue.sql",
+      "defined_in": "20261225200000_account_deletion_multibusiness_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -5395,12 +5403,13 @@
     {
       "kind": "function",
       "name": "claim_sarah_action",
-      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "defined_in": "20261225190000_sarah_action_service_role_lifecycle.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
       "signatures": [
-        "p_run_id uuid, p_action_payload jsonb"
+        "p_run_id uuid, p_action_payload jsonb",
+        "p_run_id uuid, p_actor_user_id uuid, p_action_payload jsonb"
       ]
     },
     {
@@ -5527,12 +5536,13 @@
     {
       "kind": "function",
       "name": "complete_sarah_action",
-      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "defined_in": "20261225190000_sarah_action_service_role_lifecycle.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
       "signatures": [
-        "p_run_id uuid, p_status text, p_evidence jsonb, p_error text"
+        "p_run_id uuid, p_status text, p_evidence jsonb, p_error text",
+        "p_run_id uuid, p_actor_user_id uuid, p_status text, p_evidence jsonb, p_error text"
       ]
     },
     {
@@ -5632,6 +5642,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "consume_sarah_daily_quota",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_limit int4"
       ]
     },
     {
@@ -6081,12 +6102,13 @@
     {
       "kind": "function",
       "name": "create_sarah_action_run",
-      "defined_in": "20260913030000_sarah_action_approval_layer.sql",
+      "defined_in": "20261225190000_sarah_action_service_role_lifecycle.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
       "signatures": [
-        "p_business_id uuid, p_question text, p_node_id text, p_action_type text, p_action_payload jsonb, p_risk text, p_approval_required boolean"
+        "p_business_id uuid, p_question text, p_node_id text, p_action_type text, p_action_payload jsonb, p_risk text, p_approval_required boolean",
+        "p_business_id uuid, p_requester_user_id uuid, p_question text, p_node_id text, p_action_type text, p_action_payload jsonb, p_risk text, p_approval_required boolean"
       ]
     },
     {
@@ -6898,7 +6920,7 @@
     {
       "kind": "function",
       "name": "export_authority_for_user",
-      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzz_export_authority_multi_business_fix.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -6942,7 +6964,7 @@
     {
       "kind": "function",
       "name": "finalize_account_deletion",
-      "defined_in": "20260929093000_account_deletion_processing_queue.sql",
+      "defined_in": "20261225200000_account_deletion_multibusiness_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7519,7 +7541,7 @@
     {
       "kind": "function",
       "name": "get_public_booking_availability",
-      "defined_in": "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_read_isolation.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_read_isolation.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7530,7 +7552,7 @@
     {
       "kind": "function",
       "name": "get_public_booking_page",
-      "defined_in": "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_read_isolation.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_read_isolation.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -9518,7 +9540,7 @@
     {
       "kind": "function",
       "name": "request_account_deletion",
-      "defined_in": "20260917090000_account_deletion_requests.sql",
+      "defined_in": "20261225200000_account_deletion_multibusiness_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10377,7 +10399,7 @@
     {
       "kind": "function",
       "name": "seed_ai_roles",
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_seed_ai_roles_admin_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -11888,7 +11910,8 @@
       "p_limit int4"
     ],
     "claim_sarah_action": [
-      "p_run_id uuid, p_action_payload jsonb"
+      "p_run_id uuid, p_action_payload jsonb",
+      "p_run_id uuid, p_actor_user_id uuid, p_action_payload jsonb"
     ],
     "classify_business_state": [
       "p_business_id uuid"
@@ -11924,7 +11947,8 @@
       "p_visit_id uuid, p_outcome text, p_notes text, p_lat numeric, p_lng numeric, p_accuracy_meters numeric, p_device text, p_network_state text, p_client_event_id uuid"
     ],
     "complete_sarah_action": [
-      "p_run_id uuid, p_status text, p_evidence jsonb, p_error text"
+      "p_run_id uuid, p_status text, p_evidence jsonb, p_error text",
+      "p_run_id uuid, p_actor_user_id uuid, p_status text, p_evidence jsonb, p_error text"
     ],
     "compose_board_report": [
       "p_business_id uuid, p_period_start date, p_period_end date"
@@ -11952,6 +11976,9 @@
     ],
     "consume_auth_rate_limit": [
       "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
+    ],
+    "consume_sarah_daily_quota": [
+      "p_business_id uuid, p_limit int4"
     ],
     "continuity_status": [
       "p_business_id uuid"
@@ -12078,7 +12105,8 @@
       "p_lead_id uuid, p_request_id uuid, p_quote_id uuid, p_contact_id uuid, p_items jsonb, p_total numeric, p_title text, p_assigned_to uuid"
     ],
     "create_sarah_action_run": [
-      "p_business_id uuid, p_question text, p_node_id text, p_action_type text, p_action_payload jsonb, p_risk text, p_approval_required boolean"
+      "p_business_id uuid, p_question text, p_node_id text, p_action_type text, p_action_payload jsonb, p_risk text, p_approval_required boolean",
+      "p_business_id uuid, p_requester_user_id uuid, p_question text, p_node_id text, p_action_type text, p_action_payload jsonb, p_risk text, p_approval_required boolean"
     ],
     "create_subsidiary": [
       "p_name text, p_entity_type text, p_parent_business_id uuid, p_industry text",
@@ -13631,7 +13659,6 @@
       "announcements",
       "anomaly_events",
       "api_keys",
-      "appointments",
       "approval_actions",
       "approval_decisions",
       "approval_requests",
