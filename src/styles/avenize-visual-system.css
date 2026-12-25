@@ -1,12 +1,11 @@
-/* Avenize Visual System v1
- * Foundation layer. Keep semantic values centralized here.
- * This layer intentionally does not replace the existing brand runtime yet.
+/* Avenize Visual System — shared craft primitives.
+ * Tokens are owned by avenize-brand-final.css; this layer consumes them.
  */
-
 :root {
-  --av-font-product: 'Hanken Grotesk Variable', var(--av-font-sans);
-  --av-font-editorial: Georgia, "Times New Roman", serif;
-  --av-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --av-font-product: var(--av-font-sans);
+  --av-font-editorial: var(--av-font-display);
+  --av-font-mono: var(--av-font-numeric);
+}
 
   --av-type-display-size: clamp(2.25rem, 5vw, 4.75rem);
   --av-type-display-leading: 0.98;
