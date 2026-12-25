@@ -10,6 +10,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 EXCLUDE = {'.git', 'node_modules', 'dist', 'coverage', '.next', '.local-audit'}
 SELF_EXCLUDE = {'scripts/security_launch_audit.py', '.github/workflows/security-launch.yml'}
+# Generated third-party WASM payloads are represented as JavaScript text. The
+# AWS-key regex can match random base64 payload bytes; these exact vendored
+# artifacts are excluded from credential scanning, not application source.
+VENDORED_BINARY_ASSETS = {
+    'public/tesseract/tesseract-core-lstm.wasm.js',
+    'public/tesseract/tesseract-core-relaxedsimd-lstm.wasm.js',
+}
 TEXT_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs','.json','.sql','.md','.yml','.yaml','.env','.toml','.txt'}
 SOURCE_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs'}
 SECRET_PATTERNS = [
@@ -24,7 +31,7 @@ SECRET_PATTERNS = [
 
 def tracked_files() -> list[Path]:
     out = subprocess.check_output(['git','ls-files','-co','--exclude-standard'], cwd=ROOT, text=True)
-    return [ROOT / p for p in out.splitlines() if p and Path(p).suffix.lower() in TEXT_EXTS and p not in SELF_EXCLUDE and not any(x in Path(p).parts for x in EXCLUDE)]
+    return [ROOT / p for p in out.splitlines() if p and Path(p).suffix.lower() in TEXT_EXTS and p not in SELF_EXCLUDE and p not in VENDORED_BINARY_ASSETS and not any(x in Path(p).parts for x in EXCLUDE)]
 
 
 def read(path: Path) -> str:
@@ -60,6 +67,7 @@ def historical_secret_audit() -> tuple[str, str]:
         pathspecs = [
             '*.ts', '*.tsx', '*.js', '*.jsx', '*.mjs', '*.cjs', '*.json',
             '*.sql', '*.md', '*.yml', '*.yaml', '*.env', '*.toml', '*.txt',
+            ':(exclude)public/tesseract/*.wasm.js',
         ]
         proc = subprocess.run(
             ['git', 'log', '--all', '-p', '--no-ext-diff', '--no-color', '-G', candidate, '--', *pathspecs],
