@@ -27,14 +27,14 @@ export default function NotFound() {
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <Link
             to="/"
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[var(--av-text)] text-white rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition"
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[var(--av-text)] text-[var(--av-primary-contrast)] rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition"
           >
             <Home size={18} />
             Go Home
           </Link>
           <Link
             to="/app"
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-white border border-black/10 text-[var(--av-text)] rounded-xl font-medium hover:bg-black/5 transition"
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[var(--av-surface)] border border-[var(--av-border)] text-[var(--av-text)] rounded-xl font-medium hover:bg-[var(--av-surface-2)] transition"
           >
             <ArrowLeft size={18} />
             Back to App
@@ -42,7 +42,7 @@ export default function NotFound() {
         </div>
 
         {/* Search suggestion */}
-        <div className="mt-8 p-4 bg-white rounded-2xl border border-black/5">
+        <div className="mt-8 p-4 bg-[var(--av-surface)] rounded-2xl border border-[var(--av-border)]">
           <p className="text-sm text-[var(--av-text)] mb-2">Need help finding something?</p>
           <a
             href="/app"
