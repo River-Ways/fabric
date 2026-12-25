@@ -61,7 +61,7 @@ describe('deployment contract', () => {
       expect(vercel.git.deploymentEnabled.main).toBe(false)
       expect(vercel.git.deploymentEnabled['release/*']).toBe(false)
       expect(vercel.git.deploymentEnabled['hotfix/*']).toBe(false)
-      expect(vercel.git.deploymentEnabled['*']).toBe(true)
+      expect(vercel.git.deploymentEnabled['*']).toBe(false)
       expect(vercel.framework).toBe('vite')
       expect(vercel.installCommand).toBe('npm ci')
       expect(vercel.buildCommand).toBe('npm run build')
