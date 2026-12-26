@@ -73,7 +73,7 @@ def scan_file(path: Path):
     rel = path.relative_to(ROOT).as_posix()
     # Ignore block comments so documentation examples such as .rpc() are not
     # misreported as executable call sites.
-    source = re.sub(r"/\\*.*?\\*/", lambda m: "\\n" * m.group(0).count("\\n"), source, flags=re.S)
+    source = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), source, flags=re.S)
     variables = {
         name: candidate_names(value)
         for name, value in VARIABLE_DECL.findall(source)
@@ -82,14 +82,14 @@ def scan_file(path: Path):
         arg = first_argument(source, match.end())
         names = candidate_names(arg)
         kind = "literal" if re.fullmatch(r"""['"][A-Za-z_][A-Za-z0-9_]*['"]""", arg) else "expression"
-        if not names and re.fullmatch(r"[A-Za-z_$][\\w$]*", arg):
+        if not names and re.fullmatch(r"[A-Za-z_$][\w$]*", arg):
             names = list(dict.fromkeys(variables.get(arg, [])))
             if names:
                 kind = "variable-derived"
-        if not names and re.fullmatch(r"[A-Za-z_$][\\w$]*\\.rpc", arg):
-            collection = re.match(r"\\s*const\\s+" + re.escape(arg.split(".")[0]) + r"\\s*=\\s*\\[(.*?)\\]\\s*(?:as\\s+const)?", source, re.S)
+        if not names and re.fullmatch(r"[A-Za-z_$][\w$]*\.rpc", arg):
+            collection = re.match(r"\s*const\s+" + re.escape(arg.split(".")[0]) + r"\s*=\s*\[(.*?)\]\s*(?:as\s+const)?", source, re.S)
             if collection:
-                names = list(dict.fromkeys(re.findall(r"\\brpc\\s*:\\s*['\\"]([A-Za-z_][A-Za-z0-9_]*)['\\"]", collection.group(1))))
+                names = list(dict.fromkeys(re.findall(r"""\brpc\s*:\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]""", collection.group(1))))
                 if names:
                     kind = "object-array-derived"
         # A generic exported wrapper with no in-repository callers is not a
@@ -106,7 +106,6 @@ def scan_file(path: Path):
             "names": names,
             "kind": kind if names else "unresolved-dynamic",
         }
-
 
 def parser_self_test() -> None:
     literal = candidate_names("'record_payment'")
