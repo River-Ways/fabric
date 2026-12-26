@@ -121,7 +121,9 @@ BEGIN
 
   INSERT INTO auth.users (id, email) VALUES
     ('11111111-1111-1111-1111-111111111111', 'owner-a@biz-a.test'),
-    ('22222222-2222-2222-2222-222222222222', 'owner-b@biz-b.test')
+    ('22222222-2222-2222-2222-222222222222', 'owner-b@biz-b.test'),
+    ('33333333-3333-3333-3333-333333333333', 'staff-a@biz-a.test'),
+    ('44444444-4444-4444-4444-444444444444', 'admin-a@biz-a.test')
   ON CONFLICT (id) DO NOTHING;
 
   -- Organizations first (businesses.organization_id is NOT NULL after the
@@ -140,7 +142,8 @@ BEGIN
   VALUES
     ('aa000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '11111111-1111-1111-1111-111111111111', 'Owner A', 'owner-a@biz-a.test', 'owner', 'owner'),
     ('bb000000-0000-0000-0000-000000000001', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '22222222-2222-2222-2222-222222222222', 'Owner B', 'owner-b@biz-b.test', 'owner', 'owner'),
-    ('aa000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '33333333-3333-3333-3333-333333333333', 'Staff A', 'staff-a@biz-a.test', 'staff', 'staff')
+    ('aa000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '33333333-3333-3333-3333-333333333333', 'Staff A', 'staff-a@biz-a.test', 'staff', 'staff'),
+    ('aa000000-0000-0000-0000-000000000004', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '44444444-4444-4444-4444-444444444444', 'Admin A', 'admin-a@biz-a.test', 'admin', 'staff')
   ON CONFLICT (id) DO NOTHING;
 
   -- Seed rows in both scopes (superuser: bypasses RLS).
@@ -440,6 +443,92 @@ BEGIN IF EXISTS (SELECT 1 FROM public.staff
     RAISE NOTICE 'TEST GROUP 5 PASS: role authorization guards hold';
   END;
 END IF; END $$;
+
+-- TEST GROUP 6: role/member-kind changes are authorized against the actor,
+-- not merely the existence of an owner/admin elsewhere in the tenant.
+DO $
+DECLARE
+  v_denied boolean;
+  v_role text;
+  v_member_kind text;
+BEGIN
+  -- A regular member cannot self-promote even though Business A has an owner.
+  PERFORM tests.set_user('33333333-3333-3333-3333-333333333333');
+  v_denied := false;
+  BEGIN
+    UPDATE public.staff SET role = 'owner'
+    WHERE id = 'aa000000-0000-0000-0000-000000000003';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    v_denied := true;
+  END;
+  SELECT role INTO v_role FROM public.staff
+  WHERE id = 'aa000000-0000-0000-0000-000000000003';
+  IF NOT v_denied OR v_role <> 'staff' THEN
+    RAISE EXCEPTION 'TEST FAIL: regular member self-promoted to role %', v_role;
+  END IF;
+
+  v_denied := false;
+  BEGIN
+    UPDATE public.staff SET member_kind = 'owner'
+    WHERE id = 'aa000000-0000-0000-0000-000000000003';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    v_denied := true;
+  END;
+  SELECT member_kind INTO v_member_kind FROM public.staff
+  WHERE id = 'aa000000-0000-0000-0000-000000000003';
+  IF NOT v_denied OR v_member_kind <> 'staff' THEN
+    RAISE EXCEPTION 'TEST FAIL: regular member self-promoted to member_kind %', v_member_kind;
+  END IF;
+
+  -- An admin may manage ordinary roles, but cannot grant owner authority.
+  PERFORM tests.set_user('44444444-4444-4444-4444-444444444444');
+  v_denied := false;
+  BEGIN
+    UPDATE public.staff SET role = 'owner'
+    WHERE id = 'aa000000-0000-0000-0000-000000000003';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    v_denied := true;
+  END;
+  SELECT role INTO v_role FROM public.staff
+  WHERE id = 'aa000000-0000-0000-0000-000000000003';
+  IF NOT v_denied OR v_role <> 'staff' THEN
+    RAISE EXCEPTION 'TEST FAIL: admin granted owner role (actual role %)', v_role;
+  END IF;
+
+  v_denied := false;
+  BEGIN
+    UPDATE public.staff SET member_kind = 'owner'
+    WHERE id = 'aa000000-0000-0000-0000-000000000003';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    v_denied := true;
+  END;
+  SELECT member_kind INTO v_member_kind FROM public.staff
+  WHERE id = 'aa000000-0000-0000-0000-000000000003';
+  IF NOT v_denied OR v_member_kind <> 'staff' THEN
+    RAISE EXCEPTION 'TEST FAIL: admin granted owner member kind (actual member_kind %)', v_member_kind;
+  END IF;
+
+  -- Positive control: an authenticated admin can change an ordinary staff role.
+  UPDATE public.staff SET role = 'manager'
+  WHERE id = 'aa000000-0000-0000-0000-000000000003';
+  SELECT role INTO v_role FROM public.staff
+  WHERE id = 'aa000000-0000-0000-0000-000000000003';
+  IF v_role <> 'manager' THEN
+    RAISE EXCEPTION 'TEST FAIL: admin could not change ordinary staff role (actual role %)', v_role;
+  END IF;
+
+  -- Positive control: the actual owner can change the member kind.
+  PERFORM tests.set_user('11111111-1111-1111-1111-111111111111');
+  UPDATE public.staff SET member_kind = 'consultant'
+  WHERE id = 'aa000000-0000-0000-0000-000000000003';
+  SELECT member_kind INTO v_member_kind FROM public.staff
+  WHERE id = 'aa000000-0000-0000-0000-000000000003';
+  IF v_member_kind <> 'consultant' THEN
+    RAISE EXCEPTION 'TEST FAIL: owner could not change ordinary staff member kind';
+  END IF;
+
+  RAISE NOTICE 'TEST GROUP 6 PASS: actual actor and owner-only escalation are enforced';
+END $;
 
 -- ------------------------------------------------------------------
 -- CLEANUP: back to the owner role, remove test rows, roll the whole
