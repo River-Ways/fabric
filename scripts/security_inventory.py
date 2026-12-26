@@ -81,9 +81,15 @@ def split_functions(sql):
                       'migration': ''})
     return funcs
 
-def classify(f):
+def classify(f, verified_helpers=None):
+    verified_helpers = verified_helpers or set()
     secdef = bool(re.search(r'SECURITY\s+DEFINER', f['tail'], re.IGNORECASE))
     guarded = any(re.search(p, f['body'], re.IGNORECASE) for p in GUARD_PATTERNS)
+    guarded = guarded or any(
+        helper in verified_helpers
+        and re.search(r'(?:public\.)?' + re.escape(helper) + r'\s*\(', f['body'], re.IGNORECASE)
+        for helper in TENANT_GUARD_HELPERS
+    )
     has_bizid = 'business_id' in f['params'].lower()
     sp_safe = bool(re.search(r'search_path', f['tail'], re.IGNORECASE))
     public_ok = f['name'] in PUBLIC_BY_DESIGN
