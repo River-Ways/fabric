@@ -1,6 +1,6 @@
 {
   "counts": {
-    "triggers": 249
+    "triggers": 256
   },
   "triggers": [
     {
@@ -292,6 +292,16 @@
       "defined_in": "022_business_branding.sql",
       "table": "custom_domains",
       "trigger": "custom_domains_updated_at"
+    },
+    {
+      "defined_in": "20261226130000_customer_success_health_assessment_provenance.sql",
+      "table": "customer_success_accounts",
+      "trigger": "enforce_customer_success_health_provenance_trg"
+    },
+    {
+      "defined_in": "20261226140000_customer_success_action_closure.sql",
+      "table": "customer_success_actions",
+      "trigger": "enforce_customer_success_action_completion_trg"
     },
     {
       "defined_in": "018_time_tracking.sql",
@@ -1134,6 +1144,26 @@
       "trigger": "testimonials_updated_at"
     },
     {
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
+      "table": "ticket_replies",
+      "trigger": "capture_ticket_first_response_trg"
+    },
+    {
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
+      "table": "ticket_replies",
+      "trigger": "enforce_ticket_reply_actor_trg"
+    },
+    {
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
+      "table": "tickets",
+      "trigger": "apply_ticket_sla_policy_trg"
+    },
+    {
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
+      "table": "tickets",
+      "trigger": "log_ticket_sla_escalation_trg"
+    },
+    {
       "defined_in": "008_support_tickets.sql",
       "table": "tickets",
       "trigger": "on_ticket_update_first_response"
@@ -1142,6 +1172,11 @@
       "defined_in": "008_support_tickets.sql",
       "table": "tickets",
       "trigger": "tickets_updated_at"
+    },
+    {
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
+      "table": "tickets",
+      "trigger": "validate_ticket_sla_escalation_trg"
     },
     {
       "defined_in": "018_time_tracking.sql",
