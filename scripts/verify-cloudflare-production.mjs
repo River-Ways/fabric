@@ -53,8 +53,12 @@ requireText('App host canonicalization', worker, /APP_HOST = 'app\.avenize\.com'
 requireText('Marketing auth routing', worker, /isAppPath\(url\.pathname\)/)
 requireText('Legacy host redirect', worker, /LEGACY_HOST = 'avenize\.riverwayse\.com'/)
 requireText('App noindex policy', worker, /X-Robots-Tag/)
-requireText('Vercel Git deployments disabled', vercel, /"deploymentEnabled":\s*false/)
-requireText('Vercel ignore hook is fail-closed', vercel, /"ignoreCommand":\s*"node scripts\/vercel-ignore-command\.mjs"/)
+requireText(
+  'Vercel Preview deployments enabled while main Production remains disabled',
+  vercel,
+  /"deploymentEnabled":\\s*\\{\\s*"main":\\s*false\\s*\\}/
+)
+requireAbsent('Vercel ignoreCommand does not suppress Preview builds', vercel, /"ignoreCommand"/)
 requireText('Deploy script targets Cloudflare', pkg, /"deploy":\s*"npm run deploy:cloudflare"/)
 
 // The Worker owns security headers and caching. Vercel is disabled and must not
