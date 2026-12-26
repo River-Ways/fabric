@@ -257,5 +257,7 @@ description = "Reviewed AWS-token-shaped Tesseract WASM matcher in this config f
 targetRules = ["aws-access-token"]
 condition = "AND"
 commits = ["d4a87d43470ebb4265cea5f73a139b576562e6a7"]
-paths = ['''^\\.gitleaks\\.toml$''']
+paths = ['''^\.gitleaks\.toml
+regexes = ['''AKIA[A-Z0-9]{16}''']
+'']
 regexes = ['''AKIA[A-Z0-9]{16}''']
