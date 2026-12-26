@@ -22,6 +22,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -83,7 +84,14 @@ serve(async (req) => {
       }
     }
     
-    const { trigger, payload, automation_id }: AutomationPayload = await req.json()
+    const parsed = await parseStrictJsonObject(req)
+    if (!parsed.ok) return new Response(JSON.stringify({ error: parsed.error }), { status: parsed.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    const body = parsed.value
+    if (rejectUnknownFields(body, ['trigger', 'payload', 'automation_id']).length) return new Response(JSON.stringify({ error: 'Unknown request fields' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    if (typeof body.trigger !== 'string' || body.trigger.length < 1 || body.trigger.length > 100) return new Response(JSON.stringify({ error: 'Invalid trigger' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    if (!body.payload || typeof body.payload !== 'object' || Array.isArray(body.payload)) return new Response(JSON.stringify({ error: 'payload must be a JSON object' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    if (body.automation_id !== undefined && (typeof body.automation_id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.automation_id))) return new Response(JSON.stringify({ error: 'Invalid automation_id' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    const { trigger, payload, automation_id } = body as unknown as AutomationPayload
     
     if (!trigger) {
       return new Response(
