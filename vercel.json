@@ -1,14 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "//": [
-    "Vercel is enabled for Preview validation only. The main branch remains excluded",
-    "from automatic Production deployments; production promotion stays separately",
-    "gated until Vercel Preview, security, payment, and external acceptance evidence",
-    "is complete. Cloudflare remains the current production path during this transition.",
-    "",
-    "Do not add a global ignoreCommand: exit 0 suppresses every Git-triggered build.",
-    "Vercel Preview deployments are required for exact-commit validation."
-  ],
   "git": {
     "deploymentEnabled": {
       "main": false
