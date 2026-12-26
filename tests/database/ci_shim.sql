@@ -139,6 +139,7 @@ CREATE TABLE IF NOT EXISTS storage.objects (
   metadata JSONB DEFAULT '{}'::jsonb,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
+ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 
 -- ------------------------------------------------------------------
 -- supabase_migrations stub (108's db_schema_version reads it)
