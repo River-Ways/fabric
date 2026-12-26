@@ -70,27 +70,77 @@ alter table public.platform_growth_assets enable row level security;
 
 drop policy if exists platform_growth_campaigns_platform_admin_all
   on public.platform_growth_campaigns;
-create policy platform_growth_campaigns_platform_admin_all
-  on public.platform_growth_campaigns
-  for all to authenticated
+drop policy if exists platform_growth_campaigns_select
+  on public.platform_growth_campaigns;
+drop policy if exists platform_growth_campaigns_insert
+  on public.platform_growth_campaigns;
+drop policy if exists platform_growth_campaigns_update
+  on public.platform_growth_campaigns;
+drop policy if exists platform_growth_campaigns_delete
+  on public.platform_growth_campaigns;
+create policy platform_growth_campaigns_select
+  on public.platform_growth_campaigns for select to authenticated
+  using (public.is_platform_admin());
+create policy platform_growth_campaigns_insert
+  on public.platform_growth_campaigns for insert to authenticated
+  with check (public.is_platform_admin() and created_by = auth.uid());
+create policy platform_growth_campaigns_update
+  on public.platform_growth_campaigns for update to authenticated
   using (public.is_platform_admin())
-  with check (
-    public.is_platform_admin()
-    and (created_by = auth.uid() or created_by is not null)
-    and (updated_by is null or updated_by = auth.uid())
-  );
+  with check (public.is_platform_admin());
+create policy platform_growth_campaigns_delete
+  on public.platform_growth_campaigns for delete to authenticated
+  using (public.is_platform_admin());
 
 drop policy if exists platform_growth_assets_platform_admin_all
   on public.platform_growth_assets;
-create policy platform_growth_assets_platform_admin_all
-  on public.platform_growth_assets
-  for all to authenticated
+drop policy if exists platform_growth_assets_select
+  on public.platform_growth_assets;
+drop policy if exists platform_growth_assets_insert
+  on public.platform_growth_assets;
+drop policy if exists platform_growth_assets_update
+  on public.platform_growth_assets;
+drop policy if exists platform_growth_assets_delete
+  on public.platform_growth_assets;
+create policy platform_growth_assets_select
+  on public.platform_growth_assets for select to authenticated
+  using (public.is_platform_admin());
+create policy platform_growth_assets_insert
+  on public.platform_growth_assets for insert to authenticated
+  with check (public.is_platform_admin() and created_by = auth.uid());
+create policy platform_growth_assets_update
+  on public.platform_growth_assets for update to authenticated
   using (public.is_platform_admin())
-  with check (
-    public.is_platform_admin()
-    and (created_by = auth.uid() or created_by is not null)
-    and (updated_by is null or updated_by = auth.uid())
-  );
+  with check (public.is_platform_admin());
+create policy platform_growth_assets_delete
+  on public.platform_growth_assets for delete to authenticated
+  using (public.is_platform_admin());
+
+create or replace function public.prevent_platform_growth_creator_change()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+begin
+  if new.created_by is distinct from old.created_by then
+    raise exception 'created_by is immutable' using errcode = '42501';
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists platform_growth_campaigns_creator_immutable
+  on public.platform_growth_campaigns;
+create trigger platform_growth_campaigns_creator_immutable
+  before update on public.platform_growth_campaigns
+  for each row execute function public.prevent_platform_growth_creator_change();
+
+drop trigger if exists platform_growth_assets_creator_immutable
+  on public.platform_growth_assets;
+create trigger platform_growth_assets_creator_immutable
+  before update on public.platform_growth_assets
+  for each row execute function public.prevent_platform_growth_creator_change();
 
 revoke all on table public.platform_growth_campaigns from public, anon;
 revoke all on table public.platform_growth_assets from public, anon;
