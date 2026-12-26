@@ -15,7 +15,26 @@ const generatedAssetPattern=/^(?:public\/tesseract\/|.*\.(?:wasm\.js|min\.js))$/
 // development, and the Lighthouse workflow serves a loopback preview. Each is
 // an intentional, reviewed allowance — not a blanket exclusion of the scan.
 const developmentReferenceAllowed=/^(?:AGENTS\.md|.*(?:^|\/)(?:tests?|docs?|scripts)\/|.*(?:^|\/)(?:playwright|lighthouserc|vite(?:\.[^.]+)?\.config)\.[^/]*|.*(?:^|\/)(?:package\.json|vitest\.config\.[^/]+|playwright\.config\.[^/]+)|src\/lib\/productionDomain\.ts$|supabase\/functions\/webauthn\/index\.ts$|\.github\/workflows\/launch-performance\.yml$)/i
-for(const path of tracked){const ext=extname(path).toLowerCase();if(['.png','.jpg','.jpeg','.gif','.webp','.ico','.woff','.woff2','.ttf','.pdf'].includes(ext))continue;let text;try{text=await readFile(path,'utf8')}catch{continue}if(privateIpv4.test(text)&&!developmentReferenceAllowed.test(path))failures.push(`${path}: private IP literal found`);privateIpv4.lastIndex=0;if(!generatedAssetPattern.test(path))for(const pattern of credentialPatterns)if(pattern.test(text)){failures.push(`${path}: possible credential material found`);break}if(debugHostPattern.test(text)&&!developmentReferenceAllowed.test(path))failures.push(`${path}: development/runtime host reference found`);if(/\.env(?:\.|$)/i.test(path)&&!/\.example(?:\.|$)/i.test(path))failures.push(`${path}: environment file is tracked`);if(/\.map$/i.test(path))failures.push(`${path}: source map is tracked`)}
+for(const path of tracked){const ext=extname(path).toLowerCase();if(['.png','.jpg','.jpeg','.gif','.webp','.ico','.woff','.woff2','.ttf','.pdf'].includes(ext))continue;let text;try{text=await readFile(path,'utf8')}catch{continue}if(privateIpv4.test(text)&&!developmentReferenceAllowed.test(path))failures.push(`${path}: private IP literal found`);privateIpv4.lastIndex=0;if(!generatedAssetPattern.test(path))for(const pattern of credentialPatterns)if(pattern.test(text)){failures.push(`${path}: possible credential material found`);break}if(debugHostPattern.test(text)&&!developmentReferenceAllowed.test(path))failures.push(`${path}: development/runtime host reference found`);if(/\.env(?:\.|$)/i.test(path)&&!/\.example(?:\.|$)/i.test(path)){
+  if(path!=='.env.production'){
+    failures.push(`${path}: environment file is tracked`)
+  }else{
+    // This one file is deliberately versioned because its contents are
+    // public Vite client configuration, not deployment credentials. Keep the
+    // allowlist exact: any additional key or private-looking value fails.
+    const entries=text.split(/\\r?\\n/).map(line=>line.trim()).filter(line=>line&&!line.startsWith('#'))
+    const parsed=entries.map(line=>{const i=line.indexOf('=');return i>0?[line.slice(0,i).trim(),line.slice(i+1).trim()]:['','']})
+    const allowed=new Set(['VITE_SUPABASE_URL','VITE_SUPABASE_ANON_KEY','VITE_SITE_URL'])
+    const names=parsed.map(([name])=>name)
+    if(parsed.some(([name,value])=>!allowed.has(name)||!value)||new Set(names).size!==3||names.length!==3){
+      failures.push('.env.production: only the three approved public client variables may be tracked')
+    }
+    const values=Object.fromEntries(parsed)
+    if(!/^https:\\/\\/[a-z0-9]{15,}\\.supabase\\.co$/.test(values.VITE_SUPABASE_URL||''))failures.push('.env.production: VITE_SUPABASE_URL is not a valid Supabase project URL')
+    if(!/^sb_(?:publishable|anon)_[A-Za-z0-9_-]{10,}$/.test(values.VITE_SUPABASE_ANON_KEY||''))failures.push('.env.production: VITE_SUPABASE_ANON_KEY is not a recognized public key format')
+    if(values.VITE_SITE_URL!=='https://avenize.com')failures.push('.env.production: VITE_SITE_URL must be the canonical public site')
+  }
+};if(/\.map$/i.test(path))failures.push(`${path}: source map is tracked`)}
 const hosts=(process.env.AVENIZE_PUBLIC_HOSTS||'avenize.com,app.avenize.com,avenize.riverwayse.com').split(',').map(v=>v.trim().toLowerCase()).filter(Boolean),allowedHosts=new Set(['avenize.com','app.avenize.com','avenize.riverwayse.com'])
 for(const host of hosts){if(!allowedHosts.has(host)){failures.push(`${host}: public hostname is not in the reviewed Avenize DNS inventory`);continue}let resolved=false;try{const addresses=await dns.resolve4(host);resolved=addresses.length>0;for(const address of addresses)if(/^(10\.|127\.|169\.254\.|192\.168\.|172\.(?:1[6-9]|2\d|3[0-1])\.)/.test(address))failures.push(`${host}: resolves to private/link-local address ${address}`)}catch(error){warnings.push(`${host}: A record lookup failed (${error.code||error.message})`)}try{const addresses6=await dns.resolve6(host);resolved ||= addresses6.length>0;for(const address of addresses6)if(/^(fc|fd|fe80:)/i.test(address))failures.push(`${host}: resolves to private/link-local IPv6 address ${address}`)}catch(error){if(!['ENODATA','ENOTFOUND'].includes(error.code))warnings.push(`${host}: AAAA lookup unavailable (${error.code||error.message})`)}try{const cname=await dns.resolveCname(host);for(const target of cname){const normalized=target.replace(/\.$/,'').toLowerCase();try{const targetAddresses=await dns.resolve4(normalized);if(targetAddresses.length)resolved=true}catch(error){failures.push(`${host}: CNAME target ${target} does not resolve (${error.code||error.message})`)}}}catch(error){if(!['ENODATA','ENOTFOUND'].includes(error.code))warnings.push(`${host}: CNAME lookup unavailable (${error.code||error.message})`)}if(!resolved)warnings.push(`${host}: no public A/AAAA resolution observed`)}
 const worker=await readFile('cloudflare/worker.ts','utf8').catch(()=>'')
