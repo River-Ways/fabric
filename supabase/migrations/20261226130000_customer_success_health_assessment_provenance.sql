@@ -57,8 +57,11 @@ SET search_path = public, pg_temp
 AS $function$
 BEGIN
   IF NEW.health_assessment_source = 'legacy_unverified' THEN
-    IF TG_OP <> 'UPDATE'
-       OR OLD.health_assessment_source IS DISTINCT FROM 'legacy_unverified'
+    IF TG_OP <> 'UPDATE' THEN
+      RAISE EXCEPTION 'Legacy health values cannot be created by new records'
+        USING ERRCODE = '23514';
+    END IF;
+    IF OLD.health_assessment_source IS DISTINCT FROM 'legacy_unverified'
        OR NEW.health_score IS DISTINCT FROM OLD.health_score
        OR NEW.health_status IS DISTINCT FROM OLD.health_status
        OR NEW.health_assessed_at IS DISTINCT FROM OLD.health_assessed_at
