@@ -12984,6 +12984,9 @@
     "platform_ops": [
       ""
     ],
+    "prevent_activation_from_refunded_payment": [
+      ""
+    ],
     "pricing_opportunities": [
       "p_business_id uuid"
     ],
@@ -13711,9 +13714,6 @@
     ],
     "workflow_funnel": [
       "p_business_id uuid"
-    ],
-    "prevent_activation_from_refunded_payment": [
-      ""
     ]
   },
   "edge_functions": [
