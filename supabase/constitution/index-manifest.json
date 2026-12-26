@@ -1,6 +1,6 @@
 {
   "counts": {
-    "indexes": 634
+    "indexes": 638
   },
   "indexes": [
     {
@@ -2157,6 +2157,26 @@
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
       "index": "platform_error_events_source_severity_idx",
       "table": "platform_error_events"
+    },
+    {
+      "defined_in": "20261226190000_platform_growth_workspace.sql",
+      "index": "platform_growth_assets_campaign_status_idx",
+      "table": "platform_growth_assets"
+    },
+    {
+      "defined_in": "20261226190000_platform_growth_workspace.sql",
+      "index": "platform_growth_assets_channel_idx",
+      "table": "platform_growth_assets"
+    },
+    {
+      "defined_in": "20261226190000_platform_growth_workspace.sql",
+      "index": "platform_growth_campaigns_created_idx",
+      "table": "platform_growth_campaigns"
+    },
+    {
+      "defined_in": "20261226190000_platform_growth_workspace.sql",
+      "index": "platform_growth_campaigns_status_updated_idx",
+      "table": "platform_growth_campaigns"
     },
     {
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
