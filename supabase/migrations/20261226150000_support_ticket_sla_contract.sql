@@ -211,7 +211,7 @@ $function$;
 
 DROP TRIGGER IF EXISTS log_ticket_sla_escalation_trg ON public.tickets;
 CREATE TRIGGER log_ticket_sla_escalation_trg
-  AFTER UPDATE OF escalated_at ON public.tickets
+  AFTER UPDATE ON public.tickets
   FOR EACH ROW
   EXECUTE FUNCTION public.log_ticket_sla_escalation();
 
