@@ -29,12 +29,16 @@ let clientsPublicInsert = false
 let appointmentsPublicSelect = false
 let appointmentsPublicInsert = false
 let bookingMigrationText = ''
+let staffPrivacyMigrationText = ''
 
 for (const file of migrations) {
   const sql = readFileSync(file, 'utf8')
 
   if (file.endsWith('20261226170000_secure_internal_appointment_booking.sql')) {
     bookingMigrationText = sql
+  }
+  if (file.endsWith('zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql')) {
+    staffPrivacyMigrationText = sql
   }
 
   if (/DROP POLICY IF EXISTS\s+["']clients_public_update["']/i.test(sql)) clientsPublicUpdate = false
@@ -151,6 +155,21 @@ if (!bookingMigrationText) {
   }
   if (/GRANT\s+SELECT\s+ON\s+TABLE\s+public\.staff\s+TO\s+authenticated/i.test(bookingMigrationText)) {
     failures.push('Appointment security migration restores table-wide staff SELECT and would expose HR-sensitive columns')
+  }
+  if (!/REVOKE\s+SELECT\s+ON\s+TABLE\s+public\.staff\s+FROM\s+authenticated/i.test(bookingMigrationText)
+      || !/GRANT\s+SELECT\s*\([\s\S]*?\)\s+ON\s+TABLE\s+public\.staff\s+TO\s+authenticated/i.test(bookingMigrationText)) {
+    failures.push('Staff directory column-level SELECT grants are not established by the forward migration')
+  }
+  for (const functionName of ['staff_visible_birthdays', 'staff_hr_sensitive']) {
+    const functionPattern = new RegExp('CREATE\\s+OR\\s+REPLACE\\s+FUNCTION\\s+public\\.' + functionName + '\\([\\s\\S]*?SECURITY\\s+DEFINER', 'i')
+    if (!functionPattern.test(bookingMigrationText)) failures.push('Staff privacy projection is missing or not SECURITY DEFINER: ' + functionName)
+  }
+  if (!staffPrivacyMigrationText || /functional_role_id/.test(staffPrivacyMigrationText)) {
+    failures.push('Staff directory privacy migration does not match the canonical staff schema')
+  }
+  const staffColumnsSource = readFileSync('src/lib/staffColumns.ts', 'utf8')
+  if (/functional_role_id/.test(staffColumnsSource)) {
+    failures.push('Staff directory projection references non-existent staff.functional_role_id')
   }
 }
 
