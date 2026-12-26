@@ -22,9 +22,9 @@ interface Service {
 
 interface Staff {
   id: string
-  full_name: string
-  avatar_url?: string
-  bio?: string
+  full_name: string | null
+  avatar_url?: string | null
+  bio?: string | null
 }
 
 interface TimeSlot {
