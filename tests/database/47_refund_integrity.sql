@@ -223,6 +223,18 @@ BEGIN
   PERFORM tests.assert_eq(
     (SELECT plan FROM public.business_entitlements WHERE business_id = current_setting('test.pre')::uuid),
     'free', 'the entitlement remains free after refund-before-settlement reconciliation');
+
+  -- A provider retry after reconciliation must remain a no-op; the original
+  -- refund event must not be promoted or applied a second time.
+  r := public.apply_payment_refund('paystack', v_ref, 'refund_pre_1', 1612500, 'refund.processed', '{}'::jsonb);
+  PERFORM tests.assert_eq((r ->> 'already_applied')::boolean, true,
+    'a post-settlement duplicate of the pre-settlement refund is idempotent');
+  PERFORM tests.assert_eq(
+    (SELECT count(*)::int FROM public.payment_refund_events WHERE refund_id = 'refund_pre_1'),
+    1, 'the pre-settlement refund remains one event after duplicate delivery');
+  PERFORM tests.assert_eq(
+    (SELECT status FROM public.payment_transactions WHERE provider_reference = v_ref),
+    'refunded', 'a duplicate cannot change the refunded ledger state');
 END $g5$;
 
 -- ---------------------------------------------------------------------------
