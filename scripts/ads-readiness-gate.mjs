@@ -68,8 +68,15 @@ const runnerSmoke = await read('.github/workflows/runner-smoke.yml')
 if (pkg?.includes('"deploy": "node scripts/deploy-guard.mjs"') && pkg?.includes('"deploy:cloudflare": "node scripts/deploy-cloudflare-guard.mjs"') && deployGuard?.includes('PROMOTE') && deployGuard?.includes('GITHUB_REF')) pass('Authoritative production deploy path is guarded Cloudflare Worker promotion')
 else fail('Authoritative Cloudflare production deploy path and guard')
 
-if (vercelConfig?.includes('"main": false') && vercelConfig.includes('"*": false') && vercelContract?.includes('Vercel deployments are disabled until an isolated preview backend exists')) pass('Vercel deployments are disabled until an isolated preview backend exists')
-else fail('Vercel deployments must remain disabled until an isolated preview backend exists')
+if (
+  vercelConfig?.includes('"main": false') &&
+  vercelConfig.includes('"release/*": false') &&
+  vercelConfig.includes('"hotfix/*": false') &&
+  vercelConfig.includes('"*": false') &&
+  vercelConfig.includes('"feat/avenize-growth-referral-implementation-20261225": true') &&
+  vercelContract?.includes('only the canonical integration branch is enabled for Preview; main, release and other branches remain disabled')
+) pass('Vercel Preview is restricted to the canonical integration branch; production and all other branch deployments remain disabled')
+else fail('Vercel Preview must be restricted to the canonical integration branch; production and all other branch deployments must remain disabled')
 
 if (cloudflareWorker?.includes('handleMetricsGateway') && cloudflareMetricsGateway?.includes('buildGatewayTarget') && cloudflareMetricsGateway.includes('sanitizeMeasurementBody') && measurementPrivacy?.includes("https://fps.goog")) pass('First-party measurement gateway is served and sanitized by Cloudflare')
 else fail('First-party measurement gateway is served and sanitized by Cloudflare')
