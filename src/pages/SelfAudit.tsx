@@ -119,7 +119,7 @@ export default function SelfAudit() {
     // Create a remediation ticket in the existing tickets table (if present)
     const { error } = await supabase.from('tickets').insert({
       business_id: bid, subject: `[Self-audit] ${f.title}`, description: f.detail || f.category,
-      priority: f.severity === 'critical' || f.severity === 'high' ? 'high' : 'normal',
+      priority: f.severity === 'critical' || f.severity === 'high' ? 'high' : 'medium',
       status: 'open', category: 'system', created_by: staff?.id,
     })
     if (error) {
