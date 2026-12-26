@@ -56,17 +56,24 @@ RETURNS TRIGGER
 LANGUAGE plpgsql
 SET search_path = public, pg_temp
 AS $function$
+DECLARE
+  v_validate_completion BOOLEAN := false;
 BEGIN
-  IF NEW.status = 'done' AND (
-    TG_OP = 'INSERT'
-    OR OLD.status IS DISTINCT FROM 'done'
-    OR NEW.completed_at IS DISTINCT FROM OLD.completed_at
-    OR NEW.completed_by IS DISTINCT FROM OLD.completed_by
-    OR NEW.completion_note IS DISTINCT FROM OLD.completion_note
-    OR NEW.customer_update_status IS DISTINCT FROM OLD.customer_update_status
-    OR NEW.customer_updated_at IS DISTINCT FROM OLD.customer_updated_at
-    OR NEW.customer_update_channel IS DISTINCT FROM OLD.customer_update_channel
-  ) THEN
+  IF NEW.status = 'done' THEN
+    IF TG_OP = 'INSERT' THEN
+      v_validate_completion := true;
+    ELSE
+      v_validate_completion := OLD.status IS DISTINCT FROM 'done'
+        OR NEW.completed_at IS DISTINCT FROM OLD.completed_at
+        OR NEW.completed_by IS DISTINCT FROM OLD.completed_by
+        OR NEW.completion_note IS DISTINCT FROM OLD.completion_note
+        OR NEW.customer_update_status IS DISTINCT FROM OLD.customer_update_status
+        OR NEW.customer_updated_at IS DISTINCT FROM OLD.customer_updated_at
+        OR NEW.customer_update_channel IS DISTINCT FROM OLD.customer_update_channel;
+    END IF;
+  END IF;
+
+  IF v_validate_completion THEN
     IF NEW.completed_at IS NULL
        OR NEW.completed_by IS NULL
        OR NULLIF(BTRIM(NEW.completion_note), '') IS NULL
