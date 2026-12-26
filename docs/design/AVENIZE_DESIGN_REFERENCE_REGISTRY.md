@@ -12,6 +12,7 @@ Active implementation reference. Subordinate to the Avenize constitutions and DE
 | Dribbble | Visual inspiration and competitive exploration | Usability/accessibility proof |
 | GetLayers | Selective composition, depth, restrained motion and layered visual concepts | Avenize's layout or identity copied wholesale |
 | Textura Agency | Art direction, spatial storytelling and interaction craftsmanship | Decorative complexity that weakens usability |
+| Avenize Layout Grid Architecture | Container-first 4/8/12-column dashboard composition and responsive acceptance criteria | Fixed device-specific layouts or a second design system |
 
 ## Normalization
 **Reference → principle → Avenize pattern → shared component/token → browser verification**
