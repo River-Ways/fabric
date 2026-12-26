@@ -98,12 +98,12 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
           persist-credentials: true
-      - name: Generate patched dependency lock candidate
-        continue-on-error: true
+      - name: Regenerate and validate npm lockfile
         run: |
           mkdir -p security-artifacts
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund --no-progress
-          npm audit fix --package-lock-only --ignore-scripts --no-fund --no-progress || true
+          npm audit fix --package-lock-only --ignore-scripts --no-fund --no-progress
+          npm ci --ignore-scripts --no-audit --no-fund --no-progress
           cp package-lock.json security-artifacts/package-lock.patched.json
       - name: Node dependency audit
         run: npm audit --audit-level=high --omit=dev
