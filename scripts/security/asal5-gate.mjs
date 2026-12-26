@@ -27,8 +27,16 @@ for (const key of ['security:asal5','security:secrets','security:production']) {
 // headers are checked separately before promotion. The former global
 // `Cache-Control: no-store` rule conflicted with immutable hashed assets.
 const vercelConfig = JSON.parse(fs.readFileSync('vercel.json', 'utf8'))
-const vercelRewrite = vercelConfig.rewrites?.some((rule) => rule.source === '/(.*)' && rule.destination === '/index.html')
-if (!vercelRewrite) failures.push('vercel.json: SPA fallback rewrite missing')
+const vercelAppRewrite = vercelConfig.rewrites?.some((rule) =>
+  rule.source === '/(.*)' && rule.destination === '/index.html' &&
+  rule.has?.some((condition) => condition.type === 'host' && condition.value === 'app.avenize.com')
+)
+const vercelSignupRewrite = vercelConfig.rewrites?.some((rule) => rule.source === '/signup' && rule.destination === '/index.html')
+const vercelSignupRedirect = vercelConfig.redirects?.some((rule) =>
+  rule.source === '/signup' && rule.destination === 'https://app.avenize.com/signup' &&
+  rule.has?.some((condition) => condition.type === 'host' && condition.value === 'avenize.com')
+)
+if (!vercelAppRewrite || !vercelSignupRewrite || !vercelSignupRedirect) failures.push('vercel.json: host-aware app routing and signup fallback missing')
 const vercelHeaderRule = vercelConfig.headers?.find((rule) => rule.source === '/(.*)')
 const vercelHeaders = Object.fromEntries((vercelHeaderRule?.headers ?? []).map((header) => [header.key.toLowerCase(), header.value]))
 if (vercelHeaders['x-frame-options'] !== 'DENY') failures.push('vercel.json: candidate frame protection missing')

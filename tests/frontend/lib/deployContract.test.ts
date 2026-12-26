@@ -67,8 +67,29 @@ describe('deployment contract', () => {
       expect(run({})).toBe(0)
     })
 
-    it('rewrites client-side routes to the SPA shell and defines candidate security headers', () => {
-      expect(vercel.rewrites).toContainEqual({ source: '/(.*)', destination: '/index.html' })
+    it('preserves host routing, SPA routes and candidate security headers', () => {
+      expect(vercel.redirects).toContainEqual({
+        source: '/',
+        has: [{ type: 'host', value: 'app.avenize.com' }],
+        destination: '/app',
+        permanent: false,
+      })
+      expect(vercel.redirects).toContainEqual({
+        source: '/signup',
+        has: [{ type: 'host', value: 'avenize.com' }],
+        destination: 'https://app.avenize.com/signup',
+        permanent: true,
+      })
+      expect(vercel.rewrites).toContainEqual({
+        source: '/(.*)',
+        has: [{ type: 'host', value: 'app.avenize.com' }],
+        destination: '/index.html',
+      })
+      for (const route of ['/signup', '/login', '/forgot-password', '/auth/callback', '/app/:path*']) {
+        expect(vercel.rewrites.some((rule: { source: string; destination: string }) =>
+          rule.source === route && rule.destination === '/index.html'
+        ), route).toBe(true)
+      }
       const headerRule = vercel.headers.find((rule: { source: string }) => rule.source === '/(.*)')
       expect(headerRule).toBeDefined()
       const headers = Object.fromEntries(headerRule.headers.map((header: { key: string; value: string }) => [header.key, header.value]))
