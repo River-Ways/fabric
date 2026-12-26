@@ -100,7 +100,7 @@
     "tesseract.js": "^7.0.0",
     "@fontsource-variable/fraunces": "5.3.2",
     "@fontsource-variable/plus-jakarta-sans": "5.3.1",
-    "@fontsource-variable/jetbrains-mono": "6.0.0",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
     "@aparajita/capacitor-secure-storage": "8.0.1"
   },
   "devDependencies": {
