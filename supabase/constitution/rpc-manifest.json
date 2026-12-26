@@ -1404,7 +1404,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260821150000_riverways_activity_ops.sql",
+      "defined_in": "20261226154700_emit_platform_activity_tenant_guard.sql",
       "frontend_referenced": true,
       "name": "emit_platform_activity",
       "security_sensitive": true,
