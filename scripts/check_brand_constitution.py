@@ -142,8 +142,9 @@ def main() -> int:
         if re.search(r"Google Sans", source, re.IGNORECASE):
             failures.append(f"retired Google Sans runtime reference found in {path}")
 
-    if vercel.get("git", {}).get("deploymentEnabled") is not False:
-        failures.append("vercel.json must set git.deploymentEnabled=false")
+    deployment_policy = vercel.get("git", {}).get("deploymentEnabled")
+    if not isinstance(deployment_policy, dict) or deployment_policy.get("main") is not False:
+        failures.append("vercel.json must disable Vercel Git deployments for main while allowing controlled Preview branches")
     if vercel.get("github", {}).get("autoAlias") is not False:
         failures.append("vercel.json must set github.autoAlias=false")
     if package.get("scripts", {}).get("deploy") != "npm run deploy:cloudflare":
@@ -160,7 +161,7 @@ def main() -> int:
     print("=== Avenize Brand Constitution gate ===")
     print("brand: lowercase avenize wordmark + approved mark")
     print("palette: forest / parchment / obsidian; emerald + solar gold semantics")
-    print("production route: Cloudflare; Vercel Git deployments disabled")
+    print("production route: Cloudflare; Vercel Preview allowed; main deployment disabled")
     if failures:
         print("BRAND CONSTITUTION VIOLATIONS:")
         for failure in sorted(set(failures)):
