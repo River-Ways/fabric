@@ -3,14 +3,78 @@
   "purpose": "Definition-of-Done registry: every production feature with its verifiable constitution requirements. A feature is not complete until its record here is fully evidenced.",
   "features": [
     {
+      "feature": "business-search",
+      "domain": "search",
+      "route": "command-palette",
+      "backend": "business_search",
+      "database": [
+        "nine-type allowlist — tenant-scoped"
+      ],
+      "permissions": "membership-guarded SECURITY DEFINER",
+      "status": "verified-once-live-db-applied",
+      "tests": [
+        "unifiedSearch.test.ts 9 contract tests",
+        "cross-tenant smoke"
+      ],
+      "health": "blocked-by-unapplied-migrations"
+    },
+    {
+      "feature": "email-subsystem-resend",
+      "domain": "notifications",
+      "route": "—",
+      "backend": "email-service + resend-webhook",
+      "database": [
+        "email_events",
+        "transactional_email_templates",
+        "business_email_domains"
+      ],
+      "permissions": "service-key/cron-secret auth; svix webhook",
+      "status": "deployed-pending-live-delivery-certification",
+      "tests": [
+        "emailSubsystem vitest suite",
+        "live edge function inventory verified"
+      ],
+      "health": "operational-pending-live-delivery-certification"
+    },
+    {
+      "feature": "governance-control-center",
+      "domain": "governance",
+      "route": "/avenize/governance",
+      "backend": "governance_overview + incident/autonomy/audit RPCs",
+      "database": [
+        "governance_events",
+        "governance_incidents",
+        "autonomy_actions",
+        "governance_audit_log",
+        "human_decisions"
+      ],
+      "permissions": "is_riverways_admin / is_platform_admin gated",
+      "status": "implemented-this-change",
+      "tests": [
+        "migration apply+idempotent on postgres:15",
+        "guard matrix smoke",
+        "vitest helpers"
+      ],
+      "health": "blocked-by-unapplied-migrations"
+    },
+    {
       "feature": "onboarding-business-creation",
       "domain": "identity",
       "route": "/onboarding",
       "backend": "create_business_and_owner",
-      "database": ["organizations", "businesses", "staff", "organization_memberships"],
+      "database": [
+        "organizations",
+        "businesses",
+        "staff",
+        "organization_memberships"
+      ],
       "permissions": "session + anon-create allowed pre-membership (guard in RPC)",
       "status": "verified-once-live-db-applied",
-      "tests": ["migration apply clean", "anon guard 42501", "already-member recovery"],
+      "tests": [
+        "migration apply clean",
+        "anon guard 42501",
+        "already-member recovery"
+      ],
       "health": "blocked-by-unapplied-migrations"
     },
     {
@@ -18,43 +82,35 @@
       "domain": "payments",
       "route": "/app/premium",
       "backend": "subscription-management + paystack-webhook + paystack-verify",
-      "database": ["payment_transactions", "payment_webhook_events", "subscriptions"],
+      "database": [
+        "payment_transactions",
+        "payment_webhook_events",
+        "subscriptions"
+      ],
       "permissions": "owner/admin checkout; HMAC webhook; membership verify",
       "status": "deployed-pending-live-transaction-certification",
-      "tests": ["paymentsCore vitest suite", "HMAC signature deny 401", "live edge function inventory verified"],
+      "tests": [
+        "paymentsCore vitest suite",
+        "HMAC signature deny 401",
+        "live edge function inventory verified"
+      ],
       "health": "operational-pending-real-payment-certification"
     },
     {
-      "feature": "email-subsystem-resend",
-      "domain": "notifications",
-      "route": "—",
-      "backend": "email-service + resend-webhook",
-      "database": ["email_events", "transactional_email_templates", "business_email_domains"],
-      "permissions": "service-key/cron-secret auth; svix webhook",
-      "status": "deployed-pending-live-delivery-certification",
-      "tests": ["emailSubsystem vitest suite", "live edge function inventory verified"],
-      "health": "operational-pending-live-delivery-certification"
-    },
-    {
-      "feature": "business-search",
-      "domain": "search",
-      "route": "command-palette",
-      "backend": "business_search",
-      "database": ["nine-type allowlist — tenant-scoped"],
-      "permissions": "membership-guarded SECURITY DEFINER",
-      "status": "verified-once-live-db-applied",
-      "tests": ["unifiedSearch.test.ts 9 contract tests", "cross-tenant smoke"],
-      "health": "blocked-by-unapplied-migrations"
-    },
-    {
-      "feature": "governance-control-center",
-      "domain": "governance",
-      "route": "/avenize/governance",
-      "backend": "governance_overview + incident/autonomy/audit RPCs",
-      "database": ["governance_events", "governance_incidents", "autonomy_actions", "governance_audit_log", "human_decisions"],
-      "permissions": "is_riverways_admin / is_platform_admin gated",
+      "feature": "platform-growth-os",
+      "domain": "growth",
+      "route": "/platform-growth",
+      "backend": "platform_growth_workspace_access",
+      "database": [
+        "platform_growth_campaigns",
+        "platform_growth_assets"
+      ],
+      "permissions": "is_platform_admin gated; platform-only RLS",
       "status": "implemented-this-change",
-      "tests": ["migration apply+idempotent on postgres:15", "guard matrix smoke", "vitest helpers"],
+      "tests": [
+        "platform-growth-contract.test.mjs",
+        "43_platform_growth_workspace_rls.sql"
+      ],
       "health": "blocked-by-unapplied-migrations"
     },
     {
@@ -62,10 +118,16 @@
       "domain": "observability",
       "route": "/platform-ops",
       "backend": "platform_ops + evaluate_platform_alerts",
-      "database": ["platform_error_events", "platform_incidents", "platform_integration_status"],
+      "database": [
+        "platform_error_events",
+        "platform_incidents",
+        "platform_integration_status"
+      ],
       "permissions": "is_platform_admin gated; aggregate-only",
       "status": "verified-once-live-db-applied",
-      "tests": ["platformOps.test.ts"],
+      "tests": [
+        "platformOps.test.ts"
+      ],
       "health": "blocked-by-unapplied-migrations"
     },
     {
@@ -73,10 +135,15 @@
       "domain": "governance",
       "route": "—",
       "backend": "run_integrity_scan + verify_production_contract.py",
-      "database": ["integrity_rules"],
+      "database": [
+        "integrity_rules"
+      ],
       "permissions": "platform admin; service role scan",
       "status": "verified",
-      "tests": ["942 healthy / 0 drift on full chain", "contract-manifest CI job"],
+      "tests": [
+        "942 healthy / 0 drift on full chain",
+        "contract-manifest CI job"
+      ],
       "health": "operational"
     }
   ]
