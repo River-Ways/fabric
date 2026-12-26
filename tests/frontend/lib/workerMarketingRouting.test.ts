@@ -9,6 +9,7 @@ import worker from '../../../cloudflare/worker.ts'
 // Minimal asset binding: serves a "shell" for anything, so if the worker fails
 // to 404 an unknown path the test observes a 200 — exactly the production bug.
 const env = {
+  HEALTHCHECK_TOKEN: 'test-healthcheck-token-0123456789abcdef',
   ASSETS: {
     async fetch(_req: Request) {
       return new Response('<html><title>shell</title></html>', {
@@ -25,6 +26,35 @@ async function status(path: string, host = 'avenize.com') {
 }
 
 describe('cloudflare worker marketing-host routing (executed)', () => {
+describe('cloudflare worker authenticated healthcheck (executed)', () => {
+  it('fails closed when the healthcheck secret is absent or invalid', async () => {
+    const request = new Request('https://app.avenize.com/_internal/health')
+    const missingSecret = await (worker as any).fetch(request, { ASSETS: env.ASSETS })
+    expect(missingSecret.status).toBe(404)
+    const invalid = await (worker as any).fetch(new Request(request.url, {
+      headers: { Authorization: 'Bearer wrong-token-value-that-is-long-enough-12345' },
+    }), env)
+    expect(invalid.status).toBe(404)
+  })
+
+  it('returns minimal no-store health evidence only with the configured bearer token', async () => {
+    const response = await (worker as any).fetch(new Request('https://app.avenize.com/_internal/health', {
+      headers: { Authorization: 'Bearer test-healthcheck-token-0123456789abcdef' },
+    }), env)
+    expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control')).toBe('no-store')
+    expect(await response.json()).toEqual({ status: 'ok', worker: 'avenize' })
+  })
+
+  it('does not expose the healthcheck on the marketing host or non-GET methods', async () => {
+    const headers = { Authorization: 'Bearer test-healthcheck-token-0123456789abcdef' }
+    const marketing = await (worker as any).fetch(new Request('https://avenize.com/_internal/health', { headers }), env)
+    const post = await (worker as any).fetch(new Request('https://app.avenize.com/_internal/health', { method: 'POST', headers }), env)
+    expect(marketing.status).toBe(404)
+    expect(post.status).toBe(200) // app SPA fallback, not the health endpoint
+  })
+})
+
   it('404s an unknown marketing path instead of serving the SPA shell', async () => {
     expect(await status('/this-does-not-exist-xyz')).toBe(404)
     expect(await status('/features/nonexistent')).toBe(404)
