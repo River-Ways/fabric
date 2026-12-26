@@ -127,11 +127,11 @@ def main() -> int:
         fail("the canonical stylesheet entrypoint must load index.css before runtime overrides", failures)
 
     if vercel.get("git", {}).get("deploymentEnabled") is not False:
-        fail("vercel.json must set git.deploymentEnabled=false", failures)
+        fail("automatic Vercel Git deployments must remain disabled until candidate Preview validation and explicit cutover approval", failures)
     if vercel.get("github", {}).get("autoAlias") is not False:
         fail("vercel.json must set github.autoAlias=false", failures)
     if package.get("scripts", {}).get("deploy") != "npm run deploy:cloudflare":
-        fail("package.json deploy script must target Cloudflare", failures)
+        fail("package.json deploy script must preserve the current Cloudflare production path until the approved Vercel cutover", failures)
     if '"name": "avenize"' not in wrangler or '"main": "./cloudflare/worker.ts"' not in wrangler:
         fail("wrangler.jsonc must keep the canonical Avenize Worker entrypoint", failures)
     if cloudflare_workflow:

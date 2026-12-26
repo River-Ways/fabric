@@ -20,14 +20,12 @@ for (const key of ['security:asal5','security:secrets','security:production']) {
   if (!pkg.scripts?.[key]) failures.push('missing npm script ' + key)
 }
 
-// Security headers are enforced where production is actually served. Avenize
-// production is GitHub -> Cloudflare Worker -> avenize.com / app.avenize.com;
-// Vercel is disabled (git.deploymentEnabled=false) and serves nothing, so a
-// header block there is not an enforcement point and must not be treated as one.
-// Asserting it there previously created a false requirement that both masked the
-// real surface and blocked removing vercel.json's contradictory
-// `Cache-Control: no-store`, which conflicted with the Worker's immutable
-// caching for content-hashed assets.
+// Cloudflare Worker is still the live production enforcement point. Vercel is
+// the intended target platform, but automatic Git deployments remain disabled
+// until a controlled Preview candidate passes independent validation and the
+// user approves cutover. This gate checks the current live surface; candidate
+// headers are checked separately before promotion. The former global
+// `Cache-Control: no-store` rule conflicted with immutable hashed assets.
 const workerText = fs.readFileSync('cloudflare/worker.ts', 'utf8')
 if (!/Strict-Transport-Security/.test(workerText)) failures.push('cloudflare/worker.ts: HSTS missing')
 if (!/Content-Security-Policy/.test(workerText)) failures.push('cloudflare/worker.ts: CSP missing')

@@ -1,22 +1,21 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "//": [
-    "LEGACY / DISABLED. Vercel is not Avenize's production host.",
-    "Production is GitHub -> Cloudflare Worker -> avenize.com / app.avenize.com",
-    "-> Supabase (see wrangler.jsonc, cloudflare/worker.ts,",
-    "docs/operations/CLOUDFLARE_PRODUCTION.md).",
+    "Vercel is the intended long-term deployment platform for Avenize.",
+    "Automated Git deployments remain disabled while the candidate is validated.",
+    "Cloudflare Worker is the existing production serving path for avenize.com and app.avenize.com.",
     "",
-    "This file exists only to keep the connection fail-closed. deploymentEnabled is",
-    "false and ignoreCommand always exits 0 (skip), so a stale Vercel project can",
-    "never publish a competing production surface.",
+    "Controlled/manual Vercel Preview deployments are allowed for candidate validation.",
+    "Do not promote a Vercel deployment, assign production aliases, change DNS, or",
+    "disable the Cloudflare Worker until the Vercel candidate passes its release gates",
+    "and the user explicitly approves the production cutover.",
     "",
     "The previous header block was removed deliberately. It declared",
     "Cache-Control: no-store on every route, plus a second copy of the security",
-    "headers. Neither is served in production, and the no-store rule directly",
-    "contradicted the Worker, which deliberately serves content-hashed assets as",
-    "max-age=31536000, immutable. A second, contradictory policy here is how an",
-    "operator ends up debugging a cache problem that does not exist.",
-    "Security headers and caching are owned by cloudflare/worker.ts."
+    "headers. Neither is the current production enforcement point, and the no-store",
+    "rule contradicted the Worker, which serves content-hashed assets as",
+    "max-age=31536000, immutable. Cloudflare headers remain authoritative until",
+    "cutover; the Vercel candidate must pass its own independent header checks."
   ],
   "git": {
     "deploymentEnabled": false

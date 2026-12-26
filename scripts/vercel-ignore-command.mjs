@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
-// Vercel is a legacy, disabled connection for Avenize. Cloudflare is the
-// production serving path and controlled promotion boundary. Keep this
-// ignoreCommand fail-closed even if a stale Vercel project setting still
-// points at this script.
+// Keep automatic Git deployments disabled while Cloudflare remains the live
+// production origin. Controlled/manual Vercel Preview deployments are permitted
+// for candidate validation; no Preview action may promote production aliases.
+// Production cutover requires a verified Vercel candidate and explicit approval.
 //
-// Vercel ignoreCommand contract: exit 0 = skip deployment.
+// Vercel ignoreCommand contract: exit 0 = skip automatic Git deployment.
 process.exit(0)

@@ -48,12 +48,12 @@ describe('deployment contract', () => {
   describe('Vercel is disabled and cannot contradict the Worker', () => {
     const vercel = JSON.parse(read('vercel.json'))
 
-    it('git deployments stay disabled and the ignore hook skips', () => {
+    it('automatic Vercel Git deployments stay gated pending candidate validation and explicit cutover', () => {
       expect(vercel.git.deploymentEnabled).toBe(false)
       expect(vercel.ignoreCommand).toContain('vercel-ignore-command.mjs')
     })
 
-    it('the ignore hook always exits 0 (fail-closed to skip)', () => {
+    it('the ignore hook skips automatic Git deployments but permits controlled Preview validation', () => {
       expect(read('scripts/vercel-ignore-command.mjs')).toMatch(/process\.exit\(0\)/)
     })
 
