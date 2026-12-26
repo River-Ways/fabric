@@ -323,10 +323,6 @@
     "hex": 13,
     "slop": 0
   },
-  "src/pages/OwnerInsights.tsx": {
-    "hex": 11,
-    "slop": 2
-  },
   "src/pages/OwnerIntelligence.tsx": {
     "hex": 0,
     "slop": 1
