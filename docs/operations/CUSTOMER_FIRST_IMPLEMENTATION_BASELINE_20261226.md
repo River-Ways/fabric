@@ -113,3 +113,36 @@ This branch is based on the inspected `main` baseline. It is an isolated documen
 ## 7. Definition of completion
 
 The customer-first system is not complete until a realistic business can be onboarded, reach first value, receive owned follow-up, raise and resolve support issues, understand its progress, and remain supported through the first 90 days — with durable records, correct tenant boundaries, privacy-respecting measurement, accessible UI and independent verification.
+
+
+## 8. CS-01 implementation update — health assessment provenance
+
+**Branch implementation:** `src/lib/customerHealth.ts`, `src/pages/CustomerSuccess.tsx`, `tests/unit/customerHealth.test.ts`, and `supabase/migrations/20261226130000_customer_success_health_assessment_provenance.sql`.
+
+Implemented in source:
+
+- `health_score` is nullable and no longer defaults to 50.
+- `health_status` defaults to `not_assessed`; the allowed state is added without deleting existing status values.
+- New provenance fields distinguish `not_assessed`, `legacy_unverified`, `manual` and `evidence_derived`.
+- Existing rows are preserved and labelled `legacy_unverified`; historic scores are not silently reinterpreted.
+- A manual assessment requires a 0–100 score, an assessed status, a non-empty rationale and the current staff identity. Assessor and timestamp are stored.
+- Editing unrelated account fields preserves the existing assessment provenance; explicitly clearing a manual assessment returns it to unknown.
+- The UI shows unverified legacy values as unverified and excludes them from the verified at-risk count.
+- Shared pure helpers define verified and at-risk semantics; unit tests cover legacy, unknown, manual-at-risk and incomplete assessment states.
+
+**Not yet verified:** migration execution against the complete fresh migration chain, TypeScript/build/unit-test execution on the latest head, live RLS/tenant negative controls, rendered browser workflow, and production migration state. This is source implementation, not a release certification.
+
+## 9. CI findings on the initial documentation PR head
+
+The first PR-head run completed 14 workflows. Successful checks included Type Check, migration apply-clean, schema drift, unit tests, lint, UI/UX tests, CodeQL, capability foundation and standalone feature completeness.
+
+Failures observed on that first head included:
+- Edge Functions Type Check (the main app Type Check passed).
+- Existing dependency advisories (DOMPurify and React Router high-severity findings in the locked dependency graph).
+- Secret scanning found 62 historical repository findings; this requires triage by fingerprint and verified exposure, not blind suppression.
+- Browser-storage audit reported existing findings in CookieConsent, metaPixel, Join and Onboarding.
+- Security and certification gates failed; dynamic security scans were skipped.
+- Operationalization reported generated repository changes that were not committed by CI.
+- Brand and security gates also failed.
+
+Those results predate the CS-01 implementation commits and must not be represented as validation of the latest head. Re-run the required checks on the latest head and separate pre-existing repository debt from regressions introduced by this branch.
