@@ -1,27 +1,36 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { useSupabaseCaptcha } from '../components/auth/SupabaseCaptcha'
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
+  const captcha = useSupabaseCaptcha()
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    if (!captcha.ready) {
+      setError('Complete the security check before requesting a reset link.')
+      return
+    }
     setLoading(true)
     setError(null)
 
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
-    })
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
+        captchaToken: captcha.captchaToken,
+      })
 
-    if (error) {
-      setError(error.message)
-      setLoading(false)
-    } else {
-      setSuccess(true)
+      if (error) setError(error.message)
+      else setSuccess(true)
+    } catch (err) {
+      setError((err as Error)?.message || 'Could not request a reset link. Please try again.')
+    } finally {
+      captcha.reset()
       setLoading(false)
     }
   }
@@ -83,9 +92,10 @@ export default function ForgotPassword() {
             className="w-full rounded-lg border border-[var(--av-border)] px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
           />
 
+          {captcha.widget}
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !captcha.ready}
             className="w-full rounded-lg avenize-gradient text-[var(--av-surface)] py-3 text-sm font-medium hover:opacity-90 transition disabled:opacity-50"
           >
             {loading ? 'Sending...' : 'Send reset link'}
