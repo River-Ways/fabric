@@ -1,19 +1,6 @@
 # Avenize public/private crawler boundary
 User-agent: *
 Allow: /
-Allow: /pricing
-Allow: /security
-Allow: /features/
-Allow: /answers
-Allow: /answers/
-Allow: /alternatives
-Allow: /alternatives/
-Allow: /compare
-Allow: /compare/
-Allow: /knowledge
-Allow: /resources
-Allow: /growth
-Allow: /industry/
 Disallow: /app
 Disallow: /onboarding
 Disallow: /join
@@ -26,6 +13,9 @@ Disallow: /platform-ops
 Disallow: /riverways-admin
 Disallow: /forgot-password
 Disallow: /update-password
+Disallow: /login
+Disallow: /logout
+Disallow: /callback
 Disallow: /auth/
 Disallow: /api/
 
@@ -43,10 +33,13 @@ Disallow: /platform-ops
 Disallow: /riverways-admin
 Disallow: /forgot-password
 Disallow: /update-password
+Disallow: /login
+Disallow: /logout
+Disallow: /callback
 Disallow: /auth/
 Disallow: /api/
 
-User-agent: GPTBot
+User-agent: ChatGPT-User
 Allow: /
 Disallow: /app
 Disallow: /onboarding
@@ -60,23 +53,9 @@ Disallow: /platform-ops
 Disallow: /riverways-admin
 Disallow: /forgot-password
 Disallow: /update-password
-Disallow: /auth/
-Disallow: /api/
-
-User-agent: ClaudeBot
-Allow: /
-Disallow: /app
-Disallow: /onboarding
-Disallow: /join
-Disallow: /sign/
-Disallow: /upgrade
-Disallow: /owner-insights
-Disallow: /field-location
-Disallow: /builder
-Disallow: /platform-ops
-Disallow: /riverways-admin
-Disallow: /forgot-password
-Disallow: /update-password
+Disallow: /login
+Disallow: /logout
+Disallow: /callback
 Disallow: /auth/
 Disallow: /api/
 
@@ -94,10 +73,13 @@ Disallow: /platform-ops
 Disallow: /riverways-admin
 Disallow: /forgot-password
 Disallow: /update-password
+Disallow: /login
+Disallow: /logout
+Disallow: /callback
 Disallow: /auth/
 Disallow: /api/
 
-User-agent: Google-Extended
+User-agent: Perplexity-User
 Allow: /
 Disallow: /app
 Disallow: /onboarding
@@ -111,7 +93,39 @@ Disallow: /platform-ops
 Disallow: /riverways-admin
 Disallow: /forgot-password
 Disallow: /update-password
+Disallow: /login
+Disallow: /logout
+Disallow: /callback
 Disallow: /auth/
 Disallow: /api/
+
+User-agent: Claude-User
+Allow: /
+Disallow: /app
+Disallow: /onboarding
+Disallow: /join
+Disallow: /sign/
+Disallow: /upgrade
+Disallow: /owner-insights
+Disallow: /field-location
+Disallow: /builder
+Disallow: /platform-ops
+Disallow: /riverways-admin
+Disallow: /forgot-password
+Disallow: /update-password
+Disallow: /login
+Disallow: /logout
+Disallow: /callback
+Disallow: /auth/
+Disallow: /api/
+
+User-agent: GPTBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: Google-Extended
+Disallow: /
 
 Sitemap: https://avenize.com/sitemap.xml
