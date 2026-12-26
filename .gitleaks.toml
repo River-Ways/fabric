@@ -243,3 +243,10 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 commits = ["120ec9643488cb7f90b84d9e47de93b421a78838"]
 paths = ['''^\.env\.preview$''']
+
+[[allowlists]]
+description = "Reviewed synthetic AWS access-key fixture used only to verify the launch audit detects AWS key-shaped assignments; the literal was never a credential and is confined to this historical test commit."
+targetRules = ["aws-access-token"]
+condition = "AND"
+commits = ["df3b08ab8ee6185eede509f67ba92c057a1e2e6a"]
+paths = ['''^scripts/security_launch_audit\.py$''']
