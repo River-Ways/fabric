@@ -174,7 +174,7 @@ RETURNS TABLE (booking_reference text, appointment_id uuid)
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, extensions, pg_temp
-AS $
+AS $$
 DECLARE
   v_business_id uuid;
   v_duration integer;
@@ -254,10 +254,10 @@ BEGIN
   appointment_id := v_appointment_id;
   RETURN NEXT;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.book_appointment_by_slug(text, uuid, text, text, timestamptz, text, text, uuid) FROM PUBLIC;
-DO $
+DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
     EXECUTE 'GRANT EXECUTE ON FUNCTION public.book_appointment_by_slug(text, uuid, text, text, timestamptz, text, text, uuid) TO anon';
@@ -265,6 +265,6 @@ BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
     EXECUTE 'GRANT EXECUTE ON FUNCTION public.book_appointment_by_slug(text, uuid, text, text, timestamptz, text, text, uuid) TO authenticated';
   END IF;
-END $;
+END $$;
 
 NOTIFY pgrst, 'reload schema';
