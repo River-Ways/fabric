@@ -271,19 +271,22 @@ begin
   end if;
 
   -- ---- the single transaction's writes -----------------------------------
-  if v_settling then
-    update public.payment_transactions
-       set status      = 'success',
-           verified_at = now(),
-           paid_at     = v_paid_at,
-           metadata    = coalesce(v_ledger.metadata, '{}'::jsonb)
-                         || coalesce(p_provider_metadata, '{}'::jsonb)
-                         || jsonb_build_object('paystack_status', 'success'),
-           updated_at  = now()
-     where id = v_ledger.id;
-  end if;
-
+  -- Non-subscription payments have no subscription to reconcile. Their
+  -- ledger transition can happen immediately. Subscription settlement is
+  -- deferred until AFTER the subscription upsert so the status trigger can
+  -- reconcile any provider refund received before settlement.
   if not v_is_subscription then
+    if v_settling then
+      update public.payment_transactions
+         set status      = 'success',
+             verified_at = now(),
+             paid_at     = v_paid_at,
+             metadata    = coalesce(v_ledger.metadata, '{}'::jsonb)
+                           || coalesce(p_provider_metadata, '{}'::jsonb)
+                           || jsonb_build_object('paystack_status', 'success'),
+             updated_at  = now()
+       where id = v_ledger.id;
+    end if;
     -- Ledger settled; invoice/accounting writes remain the caller's job (F-04b).
     return jsonb_build_object(
       'settled', v_settling,
@@ -345,9 +348,28 @@ begin
     updated_at              = now()
   returning * into v_sub;
 
-  -- The AFTER trigger sync_entitlement_from_subscription fires inside this
-  -- same transaction, so the entitlement commits with the ledger and the
-  -- subscription. That is the whole point of the function.
+  -- Transition the ledger only after its subscription exists. The AFTER
+  -- status trigger replays pre-settlement refunds inside this transaction.
+  -- A full refund may change the ledger to refunded and cancel the subscription
+  -- just created above, so re-read the subscription for an accurate response.
+  if v_settling then
+    update public.payment_transactions
+       set status      = 'success',
+           verified_at = now(),
+           paid_at     = v_paid_at,
+           metadata    = coalesce(v_ledger.metadata, '{}'::jsonb)
+                         || coalesce(p_provider_metadata, '{}'::jsonb)
+                         || jsonb_build_object('paystack_status', 'success'),
+           updated_at  = now()
+     where id = v_ledger.id;
+
+    select * into v_sub
+      from public.business_subscriptions
+     where business_id = v_ledger.business_id;
+  end if;
+
+  -- The entitlement sync trigger and refund reconciliation both run inside
+  -- this transaction; the response below reflects their final committed state.
   insert into public.subscription_payments (
     business_id, subscription_id, provider, provider_payment_id,
     amount_cents, currency, status, description, paid_at
