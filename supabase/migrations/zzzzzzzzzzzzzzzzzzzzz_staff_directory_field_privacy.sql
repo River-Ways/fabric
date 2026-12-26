@@ -33,7 +33,7 @@ RETURNS TABLE(
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+SET search_path = pg_catalog, public
 AS $function$
   SELECT s.id,
          COALESCE(NULLIF(s.full_name, ''), s.name),
@@ -44,7 +44,7 @@ AS $function$
   FROM public.staff s
   WHERE s.date_of_birth IS NOT NULL
     AND s.business_id IN (
-      SELECT cs.business_id FROM public.get_current_staff() cs
+      SELECT accessible.business_id FROM public.get_current_accessible_businesses() accessible
     );
 $function$;
 
@@ -54,7 +54,7 @@ RETURNS TABLE(date_of_birth date, emergency_contact text)
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+SET search_path = pg_catalog, public
 AS $function$
   SELECT s.date_of_birth, s.emergency_contact
   FROM public.staff s
@@ -62,9 +62,10 @@ AS $function$
     AND (
       s.user_id = auth.uid()
       OR EXISTS (
-        SELECT 1 FROM public.get_current_staff() cs
-        WHERE cs.business_id = s.business_id
-          AND cs.role = ANY (ARRAY['owner', 'admin'])
+        SELECT 1
+        FROM public.get_current_accessible_businesses() accessible
+        WHERE accessible.business_id = s.business_id
+          AND accessible.access_role IN ('owner', 'admin', 'group_owner', 'group_admin')
       )
     );
 $function$;
@@ -79,7 +80,7 @@ REVOKE SELECT ON public.staff FROM anon;
 GRANT SELECT (
   id, business_id, user_id, name, email, role, created_at, updated_at,
   full_name, job_title, active, is_active, phone, department, avatar_url,
-  functional_role_id, is_beta_tester, onboarding_completed, bio, hobbies,
+  is_beta_tester, onboarding_completed, bio, hobbies,
   location, pronouns, active_role, member_kind
 ) ON public.staff TO authenticated;
 
