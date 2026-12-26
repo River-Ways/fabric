@@ -51,6 +51,7 @@ describe('deployment contract', () => {
     it('Git Preview deployments are enabled while main Production deployments stay disabled', () => {
       expect(vercel.git.deploymentEnabled).toEqual({ main: false })
       expect(vercel.ignoreCommand).toBeUndefined()
+      expect(vercel).not.toHaveProperty('//')
     })
 
     it('does not configure a global ignore hook that suppresses every Preview build', () => {
