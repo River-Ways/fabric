@@ -103,6 +103,15 @@ BEGIN
      SET status = 'planned'
    WHERE id = v_campaign_id;
 
+  -- Explicit HTTPS default port is equivalent to the implicit standard port.
+  INSERT INTO public.platform_growth_assets (
+    campaign_id, channel, asset_type, title, body, destination_url, status, created_by
+  )
+  VALUES (
+    v_campaign_id, 'website', 'landing_page', 'Explicit HTTPS default-port positive control',
+    'This standard-port destination is valid.', 'https://app.avenize.com:443/growth', 'draft', auth.uid()
+  );
+
   SELECT created_by, updated_by
     INTO v_creator, v_updated_by
     FROM public.platform_growth_campaigns
