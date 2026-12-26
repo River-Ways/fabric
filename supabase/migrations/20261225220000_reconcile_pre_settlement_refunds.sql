@@ -204,3 +204,6 @@ execute function public.reconcile_pre_settlement_refunds();
 revoke all on function public.reconcile_pre_settlement_refunds() from public, anon, authenticated;
 revoke all on function public.apply_payment_refund(text, text, text, bigint, text, jsonb) from public, anon, authenticated;
 grant execute on function public.apply_payment_refund(text, text, text, bigint, text, jsonb) to service_role;
+
+comment on function public.apply_payment_refund(text, text, text, bigint, text, jsonb) is
+  'Ads Gate F-03: apply provider refunds/reversals idempotently. Full refunds and reversals revoke access; partial refunds retain access. A refund received before settlement is recorded and automatically reconciled by the payment status trigger when settlement later succeeds.';
