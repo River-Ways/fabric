@@ -23,6 +23,21 @@ DECLARE
   v_policy public.sla_policies%ROWTYPE;
   v_created_at TIMESTAMPTZ;
 BEGIN
+  IF TG_OP = 'UPDATE'
+     AND NEW.business_id IS NOT DISTINCT FROM OLD.business_id
+     AND NEW.category IS NOT DISTINCT FROM OLD.category
+     AND NEW.priority IS NOT DISTINCT FROM OLD.priority
+     AND NEW.sla_policy_id IS NOT DISTINCT FROM OLD.sla_policy_id THEN
+    -- Due dates are policy-derived snapshots, not client-editable fields.
+    -- Preserve them on ordinary ticket updates even if the policy is later
+    -- deactivated; only a policy/priority/business reclassification recalculates.
+    NEW.first_response_due_at := OLD.first_response_due_at;
+    NEW.resolution_due_at := OLD.resolution_due_at;
+    NEW.escalation_due_at := OLD.escalation_due_at;
+    NEW.escalation_to := OLD.escalation_to;
+    RETURN NEW;
+  END IF;
+
   IF NEW.sla_policy_id IS NULL THEN
     NEW.first_response_due_at := NULL;
     NEW.resolution_due_at := NULL;
@@ -148,7 +163,13 @@ BEGIN
     IF NEW.status IN ('resolved','closed')
        OR NEW.escalation_due_at IS NULL OR now() < NEW.escalation_due_at
        OR NEW.escalation_to IS NULL
-       OR NEW.assignee_id IS DISTINCT FROM NEW.escalation_to THEN
+       OR NEW.assignee_id IS DISTINCT FROM NEW.escalation_to
+       OR NOT EXISTS (
+         SELECT 1 FROM public.staff target
+         WHERE target.id = NEW.escalation_to
+           AND target.business_id = NEW.business_id
+           AND COALESCE(target.is_active, target.active, true) = true
+       ) THEN
       RAISE EXCEPTION 'Ticket is not eligible for this SLA escalation'
         USING ERRCODE = '23514';
     END IF;
