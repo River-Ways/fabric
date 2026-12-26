@@ -3,11 +3,9 @@ import fs from 'node:fs'
 
 const read = (p: string) => fs.readFileSync(p, 'utf8')
 
-// The Cloudflare Worker is the production header source. vercel.json is a
-// fail-closed legacy stub with no header block. A launch-audit that read only
-// vercel.json therefore reported a false FAIL for "Add security headers" and
-// "Force HTTPS". These assertions pin the real source of truth so the audit
-// cannot silently drift back to the retired host.
+// The Cloudflare Worker remains the production header source. Vercel is
+// enabled only for fail-closed PR Preview builds; automatic aliases and
+// competing response-header policies remain disabled.
 describe('production security headers are owned by the Cloudflare Worker', () => {
   const worker = read('cloudflare/worker.ts')
 
@@ -24,10 +22,16 @@ describe('production security headers are owned by the Cloudflare Worker', () =>
     for (const header of REQUIRED) expect(worker).toContain(header)
   })
 
-  it('keeps vercel.json fail-closed with no competing header policy', () => {
-    const vercel = read('vercel.json')
-    expect(vercel).toContain('"deploymentEnabled": false')
-    // A second, contradictory header block is what this guard exists to prevent.
-    expect(vercel).not.toContain('Strict-Transport-Security')
+  it('keeps Vercel PR previews isolated from production headers and domains', () => {
+    const vercel = JSON.parse(read('vercel.json'))
+    expect(vercel.git.deploymentEnabled).toBe(true)
+    expect(vercel.github.autoAlias).toBe(false)
+    expect(vercel.ignoreCommand).toBe('node scripts/vercel-ignore-command.mjs')
+    expect(vercel.buildCommand).toBe('node scripts/vercel-build.mjs')
+    expect(vercel.headers).toBeUndefined()
+    const policy = read('scripts/vercel-preview-policy.mjs')
+    expect(policy).toContain("environment === 'preview'")
+    expect(policy).toContain("branch !== 'main'")
+    expect(policy).toContain('VERCEL_GIT_PULL_REQUEST_ID')
   })
 })
