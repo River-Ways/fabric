@@ -10,7 +10,9 @@
 #   - empty set with live proof     -> 0 (converged)
 #   - duplicate migration entries   -> nonzero
 #   - unexpected/unapproved entry   -> nonzero (differs from approved snapshot)
-#   - missing migration file        -> nonzero
+#   - one entry dropped             -> nonzero (a shrinking set is drift too)
+#   - entries reordered             -> nonzero (approved order is part of the pin)
+#   - missing migration file        -> nonzero (exit 7)
 #   - sha256 changed after review   -> nonzero
 #   - missing SUPABASE_DB_URL       -> nonzero, before any connection
 #   - missing backup acknowledgement-> nonzero, before any connection
@@ -97,6 +99,24 @@ json.dump(p,open(sys.argv[1],'w'))
 PY
 run_validator; expect_code "unapproved entry" 5 $?
 
+# 8b. one reviewed entry dropped -> nonzero (a shrinking set is still drift)
+cp supabase/contract/convergence_plan.json "$TMP/plan.json"
+python3 - "$TMP/plan.json" <<'PY'
+import json,sys
+p=json.load(open(sys.argv[1])); p['reviewed_apply_set']=p['reviewed_apply_set'][1:]
+json.dump(p,open(sys.argv[1],'w'))
+PY
+run_validator; expect_code "dropped reviewed entry" 5 $?
+
+# 8c. same entries reordered -> nonzero (the approved ORDER is part of the pin)
+cp supabase/contract/convergence_plan.json "$TMP/plan.json"
+python3 - "$TMP/plan.json" <<'PY'
+import json,sys
+p=json.load(open(sys.argv[1])); s=p['reviewed_apply_set']; s[0],s[1]=s[1],s[0]
+json.dump(p,open(sys.argv[1],'w'))
+PY
+run_validator; expect_code "reordered reviewed set" 5 $?
+
 # 9. approved snapshot missing
 cp supabase/contract/convergence_plan.json "$TMP/plan.json"
 rm -f "$TMP/approved.json"
@@ -113,6 +133,13 @@ p['migration_sha256'][k]='deadbeef'*8
 json.dump(p,open(sys.argv[1],'w'))
 PY
 run_validator; expect_code "migration hash changed after review" 8 $?
+
+# 10b. reviewed set names a migration that is absent from the tree -> nonzero
+mkdir -p "$TMP/tree/supabase/migrations"
+REPO_ROOT="$TMP/tree" PLAN_FILE="supabase/contract/convergence_plan.json" \
+  APPROVED_FILE="supabase/contract/convergence_plan.approved.json" \
+  python3 "$TMP/validate.py" >/dev/null 2>&1
+expect_code "migration named in set absent from tree" 7 $?
 
 # 11. happy path
 cp supabase/contract/convergence_plan.approved.json "$TMP/approved.json"
