@@ -46,6 +46,11 @@ HISTORICAL_KNOWN_BENIGN = {
     ("df3b08ab8ee6", "scripts/security_launch_audit.py"): "synthetic AWS key regression fixtures",
     ("f0c6a19c27fa", "scripts/security_launch_audit.py"): "known-benign Tesseract byte-sequence allowlist",
     ("f3a1cc1a9ae3", "tests/python/test_security_launch_audit.py"): "runtime-built test token and environment-variable placeholders",
+    ("164d73cda364", ".gitleaks.toml"): "exact Tesseract WASM false-positive matcher; no credential literal",
+    ("206214cfd0b8", "scripts/security_launch_audit.py"): "documented Tesseract byte-sequence fixture; no credential literal",
+    ("3bb2913a1695", ".gitleaks.toml"): "narrow Tesseract WASM false-positive allowlist; no credential literal",
+    ("60940f7173fa", ".gitleaks.toml"): "path-matcher normalization for the exact WASM allowlist",
+    ("95750e8e44b7", "tests/security/test_security_launch_audit.py"): "synthetic AWS detector and Tesseract fixture regression tests",
 }
 
 
