@@ -14,10 +14,10 @@ import {
 interface Service {
   id: string
   name: string
-  description?: string
+  description?: string | null
   duration_minutes: number
-  price?: number
-  color?: string
+  price?: number | null
+  color?: string | null
 }
 
 interface Staff {
@@ -416,7 +416,7 @@ export default function PublicAppointmentsPage() {
                       )}
                     </div>
                     <div className="text-right">
-                      {service.price !== undefined && (
+                      {service.price != null && (
                         <p className="font-semibold text-[var(--av-text)]">
                           {formatCurrency(service.price, business?.base_currency)}
                         </p>
