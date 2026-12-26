@@ -51,28 +51,34 @@ while (Date.now() < deadline) {
   try {
     const chainRun = await latestRunNamed('Avenize Chain Verification')
     const schemaRun = await latestRunNamed('Schema Drift Check')
+    const ciRun = await latestRunNamed('CI')
     const chainJobs = await jobConclusions(chainRun)
     const schemaJobs = await jobConclusions(schemaRun)
+    const ciJobs = await jobConclusions(ciRun)
 
     const chainOk = chainJobs
       && chainJobs.get('Fresh database migration chain') === 'success'
       && chainJobs.get('Security invariants') === 'success'
     const schemaOk = schemaJobs && schemaJobs.get('migration-test') === 'success'
+    const ciOk = ciJobs && ciJobs.get('Migrations Apply Clean') === 'success'
 
-    if (chainOk && schemaOk) {
+    if (chainOk && schemaOk && ciOk) {
       evidence = {
         sha,
         chainRunId: chainRun.id,
         chainConclusion: chainRun.conclusion,
         schemaRunId: schemaRun.id,
         schemaConclusion: schemaRun.conclusion,
+        ciRunId: ciRun.id,
+        ciConclusion: ciRun.conclusion,
       }
       break
     }
 
     console.log(
       `Waiting for exact-SHA database evidence: chain=${chainRun?.status ?? 'not found'}, `
-      + `schema=${schemaRun?.status ?? 'not found'}`,
+      + `schema=${schemaRun?.status ?? 'not found'}, `
+      + `CI=${ciRun?.status ?? 'not found'}`,
     )
   } catch (error) {
     console.log(`Evidence lookup will retry: ${error.message}`)
@@ -90,6 +96,7 @@ const summary = [
   `SHA: ${sha}`,
   `Avenize Chain Verification: run ${evidence.chainRunId} — database migration chain and security invariants passed.`,
   `Schema Drift Check: run ${evidence.schemaRunId} — migration-test (including cross-module journeys) passed.`,
+  `CI: run ${evidence.ciRunId} — Migrations Apply Clean passed, including conversion identity, settlement atomicity, and refund integrity tests.`,
   'The schema-drift migration-test job includes the RLS attack suite, cross-module two-tenant journeys, and RPC authorization audit.',
   'This evidence does not certify every application route or mass-assignment allowlist; those controls remain separate audit requirements.',
   'Evidence applies to this exact pull-request head; generated-artifact jobs are evaluated separately.',
