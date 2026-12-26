@@ -55,18 +55,29 @@ RETURNS TRIGGER
 LANGUAGE plpgsql
 SET search_path = public, pg_temp
 AS $function$
+DECLARE
+  v_actor public.staff%ROWTYPE;
+  v_assessment_changed BOOLEAN := false;
 BEGIN
+  IF TG_OP = 'INSERT' THEN
+    v_assessment_changed := true;
+  ELSE
+    v_assessment_changed :=
+      NEW.health_score IS DISTINCT FROM OLD.health_score
+      OR NEW.health_status IS DISTINCT FROM OLD.health_status
+      OR NEW.health_assessment_source IS DISTINCT FROM OLD.health_assessment_source
+      OR NEW.health_assessed_at IS DISTINCT FROM OLD.health_assessed_at
+      OR NEW.health_assessed_by IS DISTINCT FROM OLD.health_assessed_by
+      OR NEW.health_assessment_note IS DISTINCT FROM OLD.health_assessment_note;
+  END IF;
+
   IF NEW.health_assessment_source = 'legacy_unverified' THEN
     IF TG_OP <> 'UPDATE' THEN
       RAISE EXCEPTION 'Legacy health values cannot be created by new records'
         USING ERRCODE = '23514';
     END IF;
     IF OLD.health_assessment_source IS DISTINCT FROM 'legacy_unverified'
-       OR NEW.health_score IS DISTINCT FROM OLD.health_score
-       OR NEW.health_status IS DISTINCT FROM OLD.health_status
-       OR NEW.health_assessed_at IS DISTINCT FROM OLD.health_assessed_at
-       OR NEW.health_assessed_by IS DISTINCT FROM OLD.health_assessed_by
-       OR NEW.health_assessment_note IS DISTINCT FROM OLD.health_assessment_note THEN
+       OR v_assessment_changed THEN
       RAISE EXCEPTION 'Legacy health values are unverified and immutable until explicitly reassessed'
         USING ERRCODE = '23514';
     END IF;
@@ -86,25 +97,33 @@ BEGIN
   END IF;
 
   IF NEW.health_assessment_source = 'manual' THEN
+    IF NOT v_assessment_changed THEN
+      RETURN NEW;
+    END IF;
+
     IF NEW.health_score IS NULL OR NEW.health_score < 0 OR NEW.health_score > 100
        OR NEW.health_status = 'not_assessed'
-       OR NEW.health_assessed_at IS NULL
-       OR NEW.health_assessed_by IS NULL
        OR NULLIF(BTRIM(NEW.health_assessment_note), '') IS NULL
        OR length(NEW.health_assessment_note) > 1000 THEN
-      RAISE EXCEPTION 'Manual health assessment requires a 0-100 score, status, rationale, assessor and timestamp'
+      RAISE EXCEPTION 'Manual health assessment requires a 0-100 score, status and rationale'
         USING ERRCODE = '23514';
     END IF;
 
-    IF NOT EXISTS (
-      SELECT 1 FROM public.staff s
-      WHERE s.id = NEW.health_assessed_by
-        AND s.business_id = NEW.business_id
-        AND COALESCE(s.is_active, s.active, true) = true
-    ) THEN
-      RAISE EXCEPTION 'Health assessor must be an active staff member of this business'
+    SELECT * INTO v_actor
+    FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND s.business_id = NEW.business_id
+      AND COALESCE(s.is_active, s.active, true) = true
+    LIMIT 1;
+
+    IF v_actor.id IS NULL THEN
+      RAISE EXCEPTION 'Health assessment must be made by active staff of this business'
         USING ERRCODE = '42501';
     END IF;
+
+    -- The database, not the browser, owns assessor attribution and timestamp.
+    NEW.health_assessed_by := v_actor.id;
+    NEW.health_assessed_at := now();
   END IF;
 
   RETURN NEW;
