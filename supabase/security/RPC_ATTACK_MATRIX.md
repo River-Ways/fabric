@@ -125,9 +125,7 @@ Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant 
 | `recalc_po_total` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `recommendation_effectiveness` | yes | **NO** | authenticated | BIZID_UNGUARDED | P0 |
 | `recompute_timesheet_totals` |  | **NO** | default | NO_CALLER_GUARD | P1 |
-| `record_analytics_event` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
-| `record_analytics_event` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
-| `record_analytics_event` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
+| `record_analytics_event` | yes | yes | authenticated | guarded | P2 |
 | `record_audit` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
 | `record_check` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `record_decision_learning` |  | **NO** | default | NO_CALLER_GUARD | P1 |
