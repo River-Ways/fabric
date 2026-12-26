@@ -71,7 +71,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: avenize-gitleaks-redacted-\${{ github.run_id }}
+          name: avenize-gitleaks-redacted-${{ github.run_id }}
           path: security-artifacts/gitleaks-redacted.json
           if-no-files-found: error
           retention-days: 7
