@@ -62,3 +62,5 @@ be8195722d1f56bb40f62039d065168e8660e235:.env.example:stripe-access-token:9
 342b3df698f8ad5b91a42f084ca55f21422ac876:.env.example:generic-api-key:2
 # Historical false positive: scanner regex literal, not an AWS credential. Keep the AWS detector active.
 df3b08ab8ee6185eede509f67ba92c057a1e2e6a:scripts/security_launch_audit.py:aws-access-token:33
+# Historical generic-api-key false positive: ordinary compliance prose, not a credential.
+7871873efd6c85e26f59389cfc2bd786601a8a87:docs/compliance/TECHNICAL-CONTROL-GAP-BACKLOG.md:generic-api-key:26
