@@ -1,8 +1,8 @@
 # AVENIZE BRAND CONSTITUTION
 
 **Status:** Governing brand law
-**Version:** 3.0
-**Effective:** 2026-09-17
+**Version:** 4.0
+**Effective:** 2026-12-26
 
 This document is the single source of truth for the Avenize brand identity. It governs the public website, product application, onboarding, Sarah, native surfaces, documents, campaigns, social creative, and brand assets.
 
@@ -15,13 +15,13 @@ This document is the single source of truth for the Avenize brand identity. It g
 Avenize is derived from **avenue**: a clear route, a place where things connect, and a way forward.
 
 ### Brand line
-**The Avenue for Business.**
+**Your business, in clear view.**
 
 ### Brand essence
 **Clarity in motion.**
 
 ### Brand promise
-**A clearer way to run your business.**
+**See what is happening and know what to do next.**
 
 ### Product category
 **Business Operating System** is the descriptive category. It is not the primary brand idea.
@@ -103,13 +103,14 @@ In motion, the mark may express separation → connection → direction, but log
 
 ### Primary identity
 
-**Avenize Black** — `#111111`
-**Avenize White** — `#FFFFFF`
-**Avenize Mist** — `#F5F5F5`
-**Avenize Stone** — `#E7E7E7`
-**Avenize Slate** — `#71717A`
+**Avenize Forest** — `#12372A` (primary)
+**Avenize Parchment** — `#F5F1E6` (primary background and on-primary text)
+**Avenize Obsidian** — `#101614` (body text)
+**Avenize Slate** — `#55615C` (secondary text)
+**Avenize Emerald** — `#0F7A55` (positive/active accent)
+**Avenize Gold** — `#D9A21B` (highlight only; use sparingly)
 
-The visual identity is neutral-first.
+Forest and parchment define the product identity. Obsidian and slate support readable hierarchy. Emerald communicates positive progress. Gold is a restrained highlight, never a large surface or competing primary action.
 
 ### Semantic colour
 
@@ -254,9 +255,9 @@ Real people, real business situations, and real product interfaces are preferred
 
 ## 14. Non-negotiable rules
 
-1. **Avenize means The Avenue for Business.**
+1. **The public brand line is “Your business, in clear view.”**
 2. **Hanken Grotesk Variable is the single brand typeface.**
-3. **Neutral-first colour is the identity.**
+3. **Forest and parchment are the primary identity colours.**
 4. **AI is not the visual identity.**
 5. **Real people are preferred over synthetic people.**
 6. **Motion communicates direction or state.**
@@ -273,8 +274,9 @@ The repository must verify:
 
 - Hanken Grotesk Variable is the canonical typeface in runtime styles.
 - Google Sans is not used as an Avenize runtime typeface.
-- The canonical brand line is present in the public metadata.
-- The primary identity remains neutral-first.
+- The canonical public tagline is present in public metadata.
+- Forest `#12372A` and parchment `#F5F1E6` are the primary runtime tokens.
+- Gold `#D9A21B` is reserved for restrained highlights.
 - New AI-slop identity patterns do not enter the application.
 
 The brand constitution is normative. The implementation may evolve; the identity principles do not drift accidentally.
