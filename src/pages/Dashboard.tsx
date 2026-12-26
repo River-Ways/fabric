@@ -449,7 +449,7 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="av-business-home mx-auto max-w-7xl space-y-6 pb-20" data-avenize-surface="dashboard" data-avenize-perspective="see-understand-decide-act-learn-improve">
+    <div className="av-business-home mx-auto max-w-7xl space-y-6 pb-20" data-avenize-layout="dashboard" data-avenize-surface="dashboard" data-avenize-perspective="see-understand-decide-act-learn-improve">
       <header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <p className="text-sm text-[var(--av-text-secondary)]">{homePersona.label}</p>
@@ -568,7 +568,7 @@ export default function Dashboard() {
       )}
 
       {/* Adaptive KPI cards — only tools the user has selected/authorized */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4" data-avenize-grid="metrics">
         {kpiCards.map((c, i) => {
           const Icon = c.icon
           return (
@@ -635,7 +635,7 @@ export default function Dashboard() {
       )}
 
       {mode !== 'focus' && (
-        <div className="grid gap-5 lg:grid-cols-5">
+        <div className="grid gap-5 lg:grid-cols-5" data-avenize-grid="decision-pair">
           <Card kind="signal" className="p-5 lg:col-span-3">
             <div className="flex items-start justify-between gap-4">
               <div>
@@ -718,7 +718,7 @@ export default function Dashboard() {
         </div>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-5">
+      <div className="grid gap-5 lg:grid-cols-5" data-avenize-grid="decision-pair">
         <Card kind="workspace" className="p-5 lg:col-span-3">
           <div className="flex items-center justify-between">
             <div>
