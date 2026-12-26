@@ -254,6 +254,7 @@ if [ "$WITH_UX" = "1" ]; then
 fi
 
 # SSO provider lookup source contract is independent of database availability.
+run_gate "security inventory unit tests" "security-inventory-unit" python3 -m unittest discover -s tests/security -p test_security_inventory.py
 run_gate "security:sso-provider-lookup" "security-sso-provider-lookup" node scripts/security/audit-sso-provider-lookup.mjs
 
 # ---- summary ----------------------------------------------------------------
