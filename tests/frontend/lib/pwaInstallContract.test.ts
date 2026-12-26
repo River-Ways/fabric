@@ -36,7 +36,7 @@ describe('Avenize direct PWA installation contract', () => {
     expect(boot).toContain("manifest.href = '/manifest.json'")
     expect(boot).toContain("navigator.serviceWorker.register('/sw.js')")
     const routes = read('src/App.tsx')
-    expect(routes).toContain('<Route path="/install" element={guarded(<InstallPage />)} />')
+    expect(routes).toContain('<Route path="/install" element={<InstallPage />} />')
   })
 
   it('shares the one-shot browser install event with the dedicated install page', () => {
