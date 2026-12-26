@@ -2,7 +2,7 @@
   "counts": {
     "tables": 543,
     "views": 6,
-    "functions": 644,
+    "functions": 646,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -4943,7 +4943,7 @@
     {
       "kind": "function",
       "name": "book_appointment_by_slug",
-      "defined_in": "20260822000000_public_booking_rpc.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_availability_privacy.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7514,6 +7514,28 @@
       "frontend_referenced": true,
       "signatures": [
         ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "get_public_booking_catalog",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_availability_privacy.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_slug text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "get_public_booking_slot_availability",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_availability_privacy.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_slug text, p_service_id uuid, p_staff_id uuid, p_slot_starts timestamptz[]"
       ]
     },
     {
@@ -12453,6 +12475,12 @@
     "get_pricing_tiers": [
       ""
     ],
+    "get_public_booking_catalog": [
+      "p_business_slug text"
+    ],
+    "get_public_booking_slot_availability": [
+      "p_business_slug text, p_service_id uuid, p_staff_id uuid, p_slot_starts timestamptz[]"
+    ],
     "get_public_profile": [
       "p_business_id uuid"
     ],
@@ -13967,6 +13995,8 @@
       "get_organization_consolidation_scope",
       "get_organization_operating_structure",
       "get_pricing_tiers",
+      "get_public_booking_catalog",
+      "get_public_booking_slot_availability",
       "get_quote_by_token",
       "get_signature_request_by_token",
       "get_staff_roles",
