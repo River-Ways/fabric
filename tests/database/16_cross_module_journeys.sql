@@ -380,6 +380,22 @@ begin
   end if;
 
   delete from public.entity_relationships where business_id = v_other_biz;
+
+  -- A present but empty claims object is NOT an internal no-JWT context.
+  -- It must fail closed just like a browser token without a usable subject.
+  perform set_config('request.jwt.claims', '{}', false);
+
+  perform public.link_entities(
+    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+
+  select count(*) into v_edges_after
+  from public.entity_relationships where business_id = v_other_biz;
+
+  if coalesce(v_edges_after, 0) <> 0 then
+    v_fail := v_fail || E'\\nJOURNEY 8: empty JWT claims object was treated as an internal writer';
+  end if;
+
+  delete from public.entity_relationships where business_id = v_other_biz;
   perform set_config('request.jwt.claims', '', false);
 
   ---------------------------------------------------------------------------
