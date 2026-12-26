@@ -75,9 +75,30 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_policies
     WHERE schemaname='public' AND tablename='analytics_events'
-      AND policyname='analytics_events_insert_own'
+      AND policyname IN ('analytics_events_insert_own', 'Analytics events append')
   ) THEN
-    v_failures := array_append(v_failures, 'analytics_events legacy user_id-only INSERT policy remains');
+    v_failures := array_append(v_failures, 'analytics_events legacy INSERT policy bypass remains');
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='analytics_events'
+      AND policyname='Analytics events admin only'
+  ) THEN
+    v_failures := array_append(v_failures, 'analytics_events broad business_id-null SELECT policy remains');
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='beta_feedback'
+      AND policyname='Beta feedback admin only'
+  ) THEN
+    v_failures := array_append(v_failures, 'beta_feedback broad business_id-null SELECT policy remains');
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='beta_feedback'
+      AND policyname='beta_feedback_select_same_business_admin'
+  ) THEN
+    v_failures := array_append(v_failures, 'beta_feedback lacks same-business admin SELECT policy');
   END IF;
   IF NOT EXISTS (
     SELECT 1 FROM pg_policies
