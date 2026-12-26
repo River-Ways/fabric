@@ -382,7 +382,9 @@ begin
   delete from public.entity_relationships where business_id = v_other_biz;
 
   -- A present but empty claims object is NOT an internal no-JWT context.
-  -- It must fail closed just like a browser token without a usable subject.
+  -- Keep the legacy subject GUC populated to prove a stale auth.uid() cannot
+  -- supply identity when the current claims object has no subject.
+  perform set_config('request.jwt.claim.sub', v_user::text, false);
   perform set_config('request.jwt.claims', '{}', false);
 
   perform public.link_entities(
@@ -396,7 +398,24 @@ begin
   end if;
 
   delete from public.entity_relationships where business_id = v_other_biz;
+
+  -- A malformed subject must also fail closed, even while the legacy subject
+  -- remains a valid member of the source business.
+  perform set_config('request.jwt.claims', '{"sub":"not-a-uuid"}', false);
+
+  perform public.link_entities(
+    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+
+  select count(*) into v_edges_after
+  from public.entity_relationships where business_id = v_other_biz;
+
+  if coalesce(v_edges_after, 0) <> 0 then
+    v_fail := v_fail || E'\nJOURNEY 8: malformed JWT subject was treated as an internal writer';
+  end if;
+
+  delete from public.entity_relationships where business_id = v_other_biz;
   perform set_config('request.jwt.claims', '', false);
+  perform set_config('request.jwt.claim.sub', '', false);
 
   ---------------------------------------------------------------------------
   -- JOURNEY 7: REPORTING SURFACE reads the consequences
