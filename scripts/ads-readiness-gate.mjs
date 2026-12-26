@@ -95,6 +95,7 @@ async function runCode(command, args, env) {
 
 const pkg = await read('package.json')
 const wrangler = await read('wrangler.jsonc')
+const vercelConfig = await read('vercel.json')
 const cloudflareGate = await read('scripts/verify-cloudflare-production.mjs')
 const passwordSecurity = await read('src/lib/passwordSecurity.ts')
 const passwordSecurityTest = await read('tests/frontend/lib/passwordSecurity.test.ts')
@@ -173,7 +174,7 @@ else fail('Full free self-hosted certification workflow wiring')
 note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
 const successfulCiRun = await successfulCiRunEvidence()
 if (successfulCiRun) {
-  pass(`Successful CI run ${successfulCiRun.id} observed for current SHA ${process.env.GITHUB_SHA?.slice(0, 12)}`)
+  pass(`Successful CI run ${successfulCiRun.id} observed for exact candidate SHA ${successfulCiRun.head_sha?.slice(0, 12)}`)
 } else {
   block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
 }
