@@ -10,7 +10,7 @@
       "release/*": false,
       "hotfix/*": false,
       "*": false,
-      "feat/avenize-growth-referral-implementation-20261225": false
+      "feat/avenize-growth-referral-implementation-20261225": true
     }
   },
   "redirects": [
