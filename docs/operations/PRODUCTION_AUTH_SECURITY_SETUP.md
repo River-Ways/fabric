@@ -2,6 +2,8 @@
 
 Status: **application integration exists; production provider configuration is not yet verified.** Do not enable the required flag until the Cloudflare widget and Supabase secret have been configured.
 
+**Observed configuration evidence (2026-12-26):** a read-only Cloudflare account query returned zero Turnstile widgets. The Supabase connector denied read access to project metadata/security issues for both candidate project references. Therefore no production CAPTCHA provider or leaked-password setting is verified, and no secret/configuration changes were made.
+
 **Project-identity hold:** this runbook currently names `kgsgqvatyleetyquffya`, matching the checked-in build config, but the canonical production project has not been reconciled with the separately identified `bpxxqrrulhvvzjvndhxm` reference. Read `docs/security/PRODUCTION_SUPABASE_PROJECT_IDENTITY.md` first. Do not add the Turnstile secret, enable leaked-password protection, change Auth rate limits, or alter CAPTCHA settings in either project until the authorized owner confirms which project is the live production authority.
 
 ## Existing application integration
