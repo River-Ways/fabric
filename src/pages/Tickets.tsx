@@ -572,3 +572,74 @@ export default function Tickets() {
     </EntitlementGate>
   )
 }
+
+
+function SlaPolicyModal({ businessId, policies, staffMembers, onClose, onSaved }: { businessId: string; policies: SlaPolicy[]; staffMembers: StaffMember[]; onClose: () => void; onSaved: () => void }) {
+  const { showToast } = useToast()
+  const [priority, setPriority] = useState('medium')
+  const [responseHours, setResponseHours] = useState('')
+  const [resolutionHours, setResolutionHours] = useState('')
+  const [escalationHours, setEscalationHours] = useState('')
+  const [escalationTo, setEscalationTo] = useState('')
+  const [saving, setSaving] = useState(false)
+  const existing = policies.find(p => p.issue_type === 'ticket' && p.priority === priority)
+
+  useEffect(() => {
+    setResponseHours(existing?.response_time_hours == null ? '' : String(existing.response_time_hours))
+    setResolutionHours(existing?.resolution_time_hours == null ? '' : String(existing.resolution_time_hours))
+    setEscalationHours(existing?.escalation_hours == null ? '' : String(existing.escalation_hours))
+    setEscalationTo(existing?.escalation_to || '')
+  }, [priority, existing?.id, existing?.response_time_hours, existing?.resolution_time_hours, existing?.escalation_hours, existing?.escalation_to])
+
+  const save = async () => {
+    const response = Number(responseHours)
+    const resolution = Number(resolutionHours)
+    const escalation = escalationHours.trim() === '' ? null : Number(escalationHours)
+    if (!Number.isInteger(response) || response < 1 || !Number.isInteger(resolution) || resolution < response) {
+      showToast('Enter a positive response target and a resolution target no shorter than response.', 'error')
+      return
+    }
+    if (escalation !== null && (!Number.isInteger(escalation) || escalation < 1 || !escalationTo)) {
+      showToast('Choose an escalation owner and a positive escalation threshold.', 'error')
+      return
+    }
+    setSaving(true)
+    const payload = {
+      business_id: businessId,
+      name: 'Ticket ' + priority + ' SLA',
+      issue_type: 'ticket',
+      priority,
+      response_time_hours: response,
+      resolution_time_hours: resolution,
+      escalation_hours: escalation,
+      escalation_to: escalation === null ? null : escalationTo,
+      is_active: true,
+    }
+    const query = existing
+      ? supabase.from('sla_policies').update(payload).eq('id', existing.id).eq('business_id', businessId)
+      : supabase.from('sla_policies').insert(payload)
+    const { error } = await query
+    setSaving(false)
+    if (error) { showToast('Could not save SLA policy. Confirm owner/admin access.', 'error'); return }
+    showToast('Ticket SLA policy saved.', 'success')
+    onSaved()
+  }
+
+  return <div className="fixed inset-0 z-50 bg-black/40 flex items-end md:items-center justify-center p-0 md:p-6"><div className="bg-[var(--av-surface-elevated)] w-full md:max-w-lg md:rounded-2xl rounded-t-2xl max-h-[90vh] overflow-auto shadow-xl">
+    <div className="p-5 border-b border-[var(--av-border)] flex items-center justify-between"><h2 className="font-semibold">Ticket SLA policies</h2><button onClick={onClose} className="p-2 rounded-lg hover:bg-black/[0.05]"><X size={18} /></button></div>
+    <div className="p-5 space-y-4">
+      <p className="text-xs text-[var(--av-text-muted)]">Set internal targets for each priority. Times use calendar hours, not business hours. No target is applied until your business configures it.</p>
+      <label className="block text-sm">Priority<select className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--av-border)] bg-white" value={priority} onChange={e => setPriority(e.target.value)}>{['low','medium','high','urgent'].map(x => <option key={x} value={x}>{x}</option>)}</select></label>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="block text-sm">First response (hours)<input className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--av-border)]" type="number" min="1" step="1" value={responseHours} onChange={e => setResponseHours(e.target.value)} placeholder="e.g. 8" /></label>
+        <label className="block text-sm">Resolution (hours)<input className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--av-border)]" type="number" min="1" step="1" value={resolutionHours} onChange={e => setResolutionHours(e.target.value)} placeholder="e.g. 48" /></label>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="block text-sm">Escalate after (hours)<input className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--av-border)]" type="number" min="1" step="1" value={escalationHours} onChange={e => setEscalationHours(e.target.value)} placeholder="Optional" /></label>
+        <label className="block text-sm">Escalation owner<select className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--av-border)] bg-white" value={escalationTo} onChange={e => setEscalationTo(e.target.value)}><option value="">Select owner</option>{staffMembers.map(s => <option key={s.id} value={s.id}>{s.full_name ?? s.name}</option>)}</select></label>
+      </div>
+      {existing && <p className="text-xs text-[var(--av-text-muted)]">An active policy exists for this priority. Saving updates it for future tickets; existing ticket due dates remain unchanged.</p>}
+    </div>
+    <div className="p-5 border-t border-[var(--av-border)] flex justify-end gap-2"><button onClick={onClose} className="px-4 py-2 rounded-lg border border-[var(--av-border)] text-sm">Cancel</button><button onClick={() => void save()} disabled={saving} className="px-4 py-2 rounded-lg avenize-gradient text-white text-sm disabled:opacity-50">{saving ? 'Saving…' : 'Save policy'}</button></div>
+  </div></div>
+}
