@@ -216,14 +216,20 @@ function MfaGate({ children }: { children: React.ReactNode }) {
         if (!cancelled) { setChecking(false); setBlocked(false) }
         return
       }
-      const mfa = await getUserMfa(session)
-      if (cancelled) return
-      if (mfaRequired(mfa)) {
-        // Session exists but second factor not supplied — bounce to login,
-        // which will present the challenge UI.
-        setBlocked(true)
+      try {
+        const mfa = await getUserMfa(session)
+        if (cancelled) return
+        if (mfaRequired(mfa)) {
+          // Session exists but second factor not supplied — bounce to login,
+          // which will present the challenge UI.
+          setBlocked(true)
+        }
+      } catch (error) {
+        // If MFA state cannot be verified, never render the protected app.
+        console.error('MFA gate could not verify the session security state:', error)
+        if (!cancelled) setBlocked(true)
       }
-      setChecking(false)
+      if (!cancelled) setChecking(false)
     }
     check()
     return () => { cancelled = true }
