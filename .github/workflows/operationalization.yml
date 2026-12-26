@@ -28,6 +28,7 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: npm
+      - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
       - name: Restore generated assets before source-only hardening
         run: |
@@ -44,7 +45,7 @@ jobs:
         run: npx oxlint --fix src supabase mobile scripts tests
       - name: Export generated operationalization diff
         if: always()
-        run: git diff --binary -- governance scripts src supabase tests > /tmp/operationalization.patch
+        run: git diff --binary -- package.json package-lock.json governance scripts src supabase tests > /tmp/operationalization.patch
       - name: Upload generated operationalization diff
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
