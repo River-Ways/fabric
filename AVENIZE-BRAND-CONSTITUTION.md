@@ -1,7 +1,7 @@
 # AVENIZE BRAND CONSTITUTION
 
 **Status:** Governing brand law
-**Version:** 3.0
+**Version:** 3.1
 **Effective:** 2026-09-17
 
 This document is the single source of truth for the Avenize brand identity. It governs the public website, product application, onboarding, Sarah, native surfaces, documents, campaigns, social creative, and brand assets.
@@ -14,14 +14,17 @@ This document is the single source of truth for the Avenize brand identity. It g
 ### Brand meaning
 Avenize is derived from **avenue**: a clear route, a place where things connect, and a way forward.
 
-### Brand line
-**The Home of Human Progress.**
+### Public brand line
+**Your business, in clear view.**
+
+### Internal ambition
+**The Home of Human Progress** is an internal company ambition only. It is not a public tagline, product slogan, website headline, metadata value, onboarding line, campaign message, or customer-facing promise.
 
 ### Brand essence
 **Connected progress.**
 
 ### Brand promise
-**A clearer way to run your business.**
+**See what is happening and know what to do next.**
 
 ### Product category
 **Business Operating System** is the descriptive category. It is not the primary brand idea.
@@ -255,16 +258,17 @@ Real people, real business situations, and real product interfaces are preferred
 
 ## 14. Non-negotiable rules
 
-1. **Avenize is The Home of Human Progress.**
-2. **Fraunces, Plus Jakarta Sans and JetBrains Mono form the approved type system.**
-3. **Forest, Parchment, Obsidian, Slate, Emerald and Solar Gold define the identity.**
-4. **AI is not the visual identity.**
-5. **Real people are preferred over synthetic people.**
-6. **Motion communicates direction or state.**
-7. **Plain language beats technical language.**
-8. **The app and marketing site share one identity.**
-9. **New design work extends existing Avenize tokens and components.**
-10. **Any deliberate exception must be documented and reviewed.**
+1. **The public brand line is “Your business, in clear view.”**
+2. **“The Home of Human Progress” is internal ambition only and must not appear in public-facing brand surfaces.**
+3. **Fraunces, Plus Jakarta Sans and JetBrains Mono form the approved type system.**
+4. **Forest, Parchment, Obsidian, Slate, Emerald and Solar Gold define the identity.**
+5. **AI is not the visual identity.**
+6. **Real people are preferred over synthetic people.**
+7. **Motion communicates direction or state.**
+8. **Plain language beats technical language.**
+9. **The app and marketing site share one identity.**
+10. **New design work extends existing Avenize tokens and components.**
+11. **Any deliberate exception must be documented and reviewed.**
 
 ## 15. Enforcement
 
@@ -274,7 +278,7 @@ The repository must verify:
 
 - Hanken Grotesk Variable is the canonical typeface in runtime styles.
 - Google Sans is not used as an Avenize runtime typeface.
-- The canonical brand line is present in the public metadata.
+- The public brand line “Your business, in clear view.” is present in the public metadata, and the internal ambition is absent from public metadata.
 - The primary identity remains neutral-first.
 - New AI-slop identity patterns do not enter the application.
 

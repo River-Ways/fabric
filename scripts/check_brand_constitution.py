@@ -2,7 +2,7 @@
 """Avenize Brand Constitution — runtime identity and release-route gate.
 
 This gate protects the v3 Avenize identity:
-- The Home of Human Progress
+- the public brand line: Your business, in clear view.
 - Fraunces / Plus Jakarta Sans / JetBrains Mono typography
 - neutral-first brand treatment
 - no purple/violet AI identity treatment in the canonical layer
@@ -100,8 +100,12 @@ def main() -> int:
         if re.search(r"Google Sans", text, re.IGNORECASE):
             fail(f"retired Hanken/Google Sans/Geist runtime reference found in {path}", failures)
 
-    if "The Home of Human Progress" not in index_html:
-        fail("index.html must expose the canonical brand line: The Home of Human Progress", failures)
+    if "Your business, in clear view." not in index_html:
+        fail("index.html must expose the public brand line: Your business, in clear view.", failures)
+    if "The Home of Human Progress" in index_html:
+        fail("The Home of Human Progress is internal ambition only and must not appear in public metadata", failures)
+    if "the avenue for business" in index_html.lower():
+        fail("The Avenue for Business is retired wording and must not appear in public metadata", failures)
     if "The Business Operating System" not in index_html:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
 
@@ -143,7 +147,8 @@ def main() -> int:
             fail("Cloudflare production promotion must remain restricted to main + PROMOTE", failures)
 
     print("=== Avenize Brand Constitution gate ===")
-    print("brand: The Home of Human Progress")
+    print("public brand line: Your business, in clear view.")
+    print("internal ambition: excluded from public metadata")
     print("typeface: Fraunces + Plus Jakarta Sans + JetBrains Mono (self-hosted)")
     print("visual identity: forest green-led, human, connected progress")
     print("production route: Cloudflare; Vercel Preview enabled; main Production disabled")

@@ -1,6 +1,6 @@
 # AVENIZE DESIGN CONSTITUTION
 
-**Status:** Governing design law. **Version:** 3.0 (2026-09-17)
+**Status:** Governing design law. **Version:** 3.1 (2026-12-26)
 
 The brand identity is governed by `AVENIZE-BRAND-CONSTITUTION.md`. This document governs its product implementation. If an implementation conflicts with the brand constitution, the brand constitution wins.
 
@@ -8,7 +8,7 @@ The brand identity is governed by `AVENIZE-BRAND-CONSTITUTION.md`. This document
 
 ## D1 — Human-first brand expression
 
-1. Avenize is **The Home of Human Progress**.
+1. Avenize's public brand line is **Your business, in clear view.** The Home of Human Progress is internal ambition only and must not appear in public-facing surfaces.
 2. The product should feel human, clear, calm, capable, thoughtful, confident, warm and precise.
 3. AI is capability, not visual identity. Avoid AI-themed visual language, terminology and effects.
 4. The desired user feeling is: **I understand my business.**
@@ -130,7 +130,7 @@ The gate verifies:
 
 - the approved self-hosted type system is Fraunces Variable, Plus Jakarta Sans Variable and JetBrains Mono Variable;
 - Google Sans is not used in runtime brand styles;
-- the canonical line **The Home of Human Progress** is present in public metadata;
+- the public brand line **Your business, in clear view.** is present in public metadata, and the internal ambition is absent from public metadata;
 - core identity styles use the approved Forest/Parchment/Obsidian/Slate/Emerald/Solar Gold palette;
 - prohibited purple/violet AI treatments are not reintroduced into the core brand layer;
 - the Cloudflare-controlled release path keeps Vercel Git deployments disabled.
@@ -139,7 +139,7 @@ The gate verifies:
 
 A new screen must answer yes to all of the following:
 
-1. Does it feel like **The Home of Human Progress**?
+1. Does it express the public promise **Your business, in clear view.**?
 2. Does it feel human rather than AI-styled?
 3. Is its purpose immediately clear?
 4. Are business objects and relationships understandable?
