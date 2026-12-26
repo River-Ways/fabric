@@ -343,9 +343,10 @@ begin
   select count(*) into v_edges_before
   from public.entity_relationships where business_id = v_other_biz;
 
-  -- Internal caller: clear any claims so auth.uid() is NULL, exactly as a
-  -- trigger or a service-role edge function would present.
+  -- Internal caller: clear both modern and legacy identity settings.
   perform set_config('request.jwt.claims', '', false);
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform set_config('request.jwt.claim.role', '', false);
 
   perform public.link_entities(
     v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
@@ -361,6 +362,22 @@ begin
   -- probe edge left behind here would make the next run of this matrix fail
   -- for the wrong reason - the self-isolation defect this file already hit
   -- once. Restore claims too, since set_config with is_local=false persists.
+  delete from public.entity_relationships where business_id = v_other_biz;
+
+  -- Supabase service-role requests carry a signed JWT. The trusted role must
+  -- remain able to run the event-bus graph writer even when no user sub exists.
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', false);
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform public.link_entities(
+    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+
+  select count(*) into v_edges_after
+  from public.entity_relationships where business_id = v_other_biz;
+
+  if coalesce(v_edges_after, 0) <= v_edges_before then
+    v_fail := v_fail || E'\nJOURNEY 8: signed service_role caller could not write to the graph';
+  end if;
+
   delete from public.entity_relationships where business_id = v_other_biz;
 
   -- Legacy-only JWT context is also a client, never an internal caller.
