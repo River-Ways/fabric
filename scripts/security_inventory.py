@@ -19,8 +19,100 @@ import re
 import glob
 
 def strip_comments(sql):
-    """Remove SQL line comments before inventory parsing."""
-    return '\n'.join(line.split('--', 1)[0] for line in sql.splitlines())
+    """Remove SQL comments without altering quoted strings or dollar-quoted bodies."""
+    out = []
+    i = 0
+    n = len(sql)
+    in_single = False
+    in_double = False
+    dollar_tag = None
+    block_depth = 0
+    line_comment = False
+
+    while i < n:
+        ch = sql[i]
+        nxt = sql[i + 1] if i + 1 < n else ""
+
+        if line_comment:
+            if ch == "\n":
+                out.append(ch)
+                line_comment = False
+            i += 1
+            continue
+
+        if block_depth:
+            if ch == "/" and nxt == "*":
+                block_depth += 1
+                i += 2
+            elif ch == "*" and nxt == "/":
+                block_depth -= 1
+                i += 2
+            else:
+                if ch == "\n":
+                    out.append(ch)
+                i += 1
+            continue
+
+        if dollar_tag:
+            if sql.startswith(dollar_tag, i):
+                out.append(dollar_tag)
+                i += len(dollar_tag)
+                dollar_tag = None
+            else:
+                out.append(ch)
+                i += 1
+            continue
+
+        if in_single:
+            out.append(ch)
+            if ch == "'":
+                if nxt == "'":
+                    out.append(nxt)
+                    i += 2
+                    continue
+                in_single = False
+            i += 1
+            continue
+
+        if in_double:
+            out.append(ch)
+            if ch == '"':
+                if nxt == '"':
+                    out.append(nxt)
+                    i += 2
+                    continue
+                in_double = False
+            i += 1
+            continue
+
+        if ch == "-" and nxt == "-":
+            line_comment = True
+            i += 2
+        elif ch == "/" and nxt == "*":
+            block_depth = 1
+            i += 2
+        elif ch == "'":
+            in_single = True
+            out.append(ch)
+            i += 1
+        elif ch == '"':
+            in_double = True
+            out.append(ch)
+            i += 1
+        elif ch == "$":
+            match = re.match(r"\$[A-Za-z_][A-Za-z0-9_]*\$|\$\$", sql[i:])
+            if match:
+                dollar_tag = match.group(0)
+                out.append(dollar_tag)
+                i += len(dollar_tag)
+            else:
+                out.append(ch)
+                i += 1
+        else:
+            out.append(ch)
+            i += 1
+
+    return "".join(out)
 
 
 OPTION_TAIL_LIMIT = 600
