@@ -1,7 +1,7 @@
 // Staff appointment booking page.
 // Customer self-service booking stays disabled until a scoped, abuse-protected public endpoint exists.
 
-import { formatDate, formatNumber, formatCurrency } from '../lib/format'
+import { formatDate, formatCurrency } from '../lib/format'
 import { addDaysToDateString, businessDateTimeToUtc, dateStringInTimeZone, localDateString } from '../lib/appointmentTime'
 import { useState, useEffect } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
