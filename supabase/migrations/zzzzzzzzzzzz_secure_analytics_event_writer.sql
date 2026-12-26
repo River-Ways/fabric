@@ -25,9 +25,6 @@ CREATE OR REPLACE FUNCTION public.record_analytics_event(
   p_session_id TEXT DEFAULT NULL
 )
 RETURNS UUID
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public, pg_temp
 AS $function$
 DECLARE
   v_event_id UUID;
@@ -116,7 +113,10 @@ BEGIN
 
   RETURN v_event_id;
 END;
-$function$;
+$function$
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp;
 
 REVOKE ALL ON FUNCTION public.record_analytics_event(uuid, uuid, text, text, text, text, text, jsonb, integer, text) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.record_analytics_event(uuid, uuid, text, text, text, text, text, jsonb, integer, text) TO authenticated;
