@@ -145,7 +145,8 @@ DECLARE
   v_actor public.staff%ROWTYPE;
 BEGIN
   IF NEW.escalated_at IS NOT NULL AND OLD.escalated_at IS NULL THEN
-    IF NEW.escalation_due_at IS NULL OR now() < NEW.escalation_due_at
+    IF NEW.status IN ('resolved','closed')
+       OR NEW.escalation_due_at IS NULL OR now() < NEW.escalation_due_at
        OR NEW.escalation_to IS NULL
        OR NEW.assignee_id IS DISTINCT FROM NEW.escalation_to THEN
       RAISE EXCEPTION 'Ticket is not eligible for this SLA escalation'
