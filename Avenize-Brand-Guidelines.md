@@ -15,7 +15,7 @@
 
 **Internal ambition:** “The Home of Human Progress” is internal company ambition only. Never use it as public-facing copy, a product slogan, website headline, metadata, onboarding message, campaign line, or customer promise.
 
-Avenize is derived from the idea of an avenue: a clear route, a place where things connect, and a way forward. Do not use “The Avenue for Business” as a tagline or public brand line.
+Avenize is derived from the idea of an avenue: a clear route, a place where things connect, and a way forward. Do not use the retired avenue-based slogan as a tagline or public brand line.
 
 ## 02. Brand personality
 
@@ -73,7 +73,7 @@ Prefer:
 - Let work move forward.
 - Your business, in clear view.
 
-Avoid generic AI-SaaS claims, inflated transformation language, “The Avenue for Business,” and the internal ambition as public copy.
+Avoid generic AI-SaaS claims, inflated transformation language, “the retired avenue-based slogan,” and the internal ambition as public copy.
 
 ## 09. One identity everywhere
 
