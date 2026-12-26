@@ -47,8 +47,8 @@ create table if not exists public.platform_growth_assets (
   status text not null default 'draft'
     check (status in ('draft','in_review','approved','archived')),
   scheduled_for timestamptz,
-  created_by uuid not null references auth.users(id) on delete restrict,
-  updated_by uuid references auth.users(id) on delete set null,
+  created_by uuid not null,
+  updated_by uuid,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (
