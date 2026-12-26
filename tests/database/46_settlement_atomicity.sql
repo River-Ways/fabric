@@ -1,14 +1,10 @@
 -- ============================================
 -- Ads Gate F-04 — atomic settlement (database half)
 -- ============================================
--- STATUS: NOT RUN. The migration it tests is deliberately unapplied
--- (supabase/migrations_pending/), so this suite has never executed.
---
--- WIRING IS PART OF PROMOTION. When the migration is promoted, add
--- `46_settlement_atomicity` to the `db_specs` array in
--- scripts/verify-local-ci.sh. Left unwired on purpose: a self-skipping suite
--- that prints PASS without the function would be indistinguishable from a real
--- pass (F-05, dormant gate).
+-- STATUS: WIRED AND EXECUTED by the clean migration CI job.
+-- The migration is part of supabase/migrations/ and this suite runs only after
+-- the complete chain has applied. Production ledger application is verified
+-- separately; this test is not evidence of a production database change.
 --
 -- Negative controls (each is a real revert of the fix):
 --   * Replace the body with the pre-F-04 two-step shape (update the ledger in
