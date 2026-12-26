@@ -137,3 +137,39 @@ Known inherited caution: historical repository evidence described GitHub Actions
 ## 8. Release and authority boundary
 
 This branch is a non-production compliance foundation. It must not be merged or deployed automatically. No production database changes, migrations, secret changes, DNS changes, payment actions, customer notifications, legal-term publication or external audit engagement are authorized by this document. Each requires its own explicit approval and evidence-backed plan.
+
+
+## 9. Ads Gate integration — evidence observed 2026-12-26
+
+The compliance programme is a dependency of Ads Gate issue #437, but certification milestones are not themselves the same as permission to begin advertising. Paid acquisition must not begin until the specific web acquisition path is safe, truthful, measurable and operationally supportable. SOC 2 Type II and ISO certification remain longer-running independent assurance outcomes; they must not be claimed before issuance.
+
+### Current exact-SHA CI observations
+
+The initial documentation PR #1115 triggered CI/security workflows against merge SHA `563da821e38d502fa337625d613d2d4d0c414c04`. At the time of review:
+
+- The Avenize Brand Constitution workflow failed because `index.html` did not contain the legacy required brand line “The Avenue for Business”. This is a brand-governance mismatch requiring reconciliation with the currently approved brand constitution; do not restore rejected legacy copy merely to turn the gate green.
+- Semgrep completed and reported 79 blocking findings across 1,538 tracked files. Findings have not yet been triaged from the uploaded JSON artifact; do not treat all 79 as confirmed exploitable vulnerabilities or ignore them.
+- Production dependency audit failed with three high-severity findings: DOMPurify locked at 3.4.16 and React Router / React Router DOM locked at 7.18.4. The audit output says fixes are available. Patch versions must be selected, lockfile regenerated, and the full unit/typecheck/build suite run before closing.
+- The 20-point launch security audit exited with code 2 and included WARN items for complete tenant-isolation proof, field-tampering/mass-assignment coverage, trusted server-side auth abuse throttling, bot protection on auth edges, and strict per-route input validation. These are not PASS results.
+- The Operationalization workflow failed because its checks generated 11 tracked-file changes which were not committed back to the branch. Preserve and review the generated diffs; CI correctly refused to write them to contributor branches.
+- The Brand Constitution, Semgrep, dependency audit, 20-point security audit and operationalization results are evidence from this run only. Re-run after remediation on the exact candidate SHA.
+- Other CI, UX, ASAL-5, CodeQL and chain-verification jobs were still queued or in progress at the time of this snapshot. No overall CI pass is asserted.
+
+### Ads launch hard gates
+
+Before enabling paid acquisition, attach current exact-SHA evidence for all of the following:
+
+1. Production app and marketing origins serve the intended current build; no placeholder auth configuration or broken signup/recovery journey.
+2. No unresolved critical/high dependency or confirmed exploitable source-security finding; Semgrep findings triaged with dispositions and fixes.
+3. Tenant isolation and authorization pass adversarial two-tenant tests across database, RPC, storage, search, exports and admin routes.
+4. Authentication abuse protection, bot mitigation, session lifecycle and account recovery are verified.
+5. Consent reject-all, granular choices, withdrawal, reload and tag-manager behavior pass real browser/network tests on every production origin and relevant region. No non-essential advertising/analytics request before the required consent; withdrawal stops future processing to the extent technically possible and vendor configuration honors consent state.
+6. Privacy notice, cookie notice, terms, DPA and vendor/subprocessor disclosures match observed processing; official support/privacy/security contacts are confirmed monitored; legal review closes launch-market obligations.
+7. Lead capture, attribution, signup, activation and payment conversion paths have verified end-to-end evidence. Never use fabricated payments or real customer data in tests.
+8. Security monitoring, incident escalation, vulnerability reporting, backups and recovery have named owners and tested operational procedures.
+9. Ads readiness gate, brand gate, CI, typecheck, unit, build, UX/accessibility and production smoke checks pass on the exact release candidate; blocked or skipped evidence is not PASS.
+10. Founder approves the launch markets, ad platforms, campaign claims, tracking categories and any required regional exclusions.
+
+### Separate from Ads Gate
+
+SOC 2 Type I/II and ISO 27001 external audits require their own scopes, independent assessors, evidence periods and formal outcomes. Advertising can only be considered after the Ads Gate hard gates above are satisfied; it must not be represented as SOC 2/ISO certified or globally GDPR-compliant before the relevant independent outcome/legal analysis exists.
