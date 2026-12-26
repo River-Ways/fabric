@@ -188,3 +188,24 @@ Still not implemented or not independently verified:
 - The new pages and brand changes are repository candidate content, not live until the controlled Cloudflare production workflow completes.
 
 The static knowledge library is intentionally published through version-controlled source and the Cloudflare Worker asset bundle for now. It is not represented as a dynamic CMS.
+
+## 10. First implemented distribution utility — 2026-12-26
+
+Implemented on branch `feat/avenize-distribution-ops-20261226`:
+- `scripts/growth-link.mjs` builds consistent campaign URLs for Avenize-owned marketing and app destinations.
+- Accepts only HTTPS on `avenize.com`, `www.avenize.com` and `app.avenize.com`, using the standard HTTPS port.
+- Normalizes UTM values into stable lowercase labels and requires source, medium and campaign.
+- Preserves unrelated destination query parameters while replacing stale UTM fields.
+- Rejects email/phone-like campaign values and sensitive destination query parameters (including authentication codes/tokens).
+- Adds `npm run growth:link` and `npm run test:growth-link`.
+- Adds seven Node built-in test cases covering normalization, attribution fields, app-host links, external/insecure host rejection, sensitive query parameters, PII rejection and required fields.
+
+Verification:
+- The exact utility and test logic were executed with Node's built-in test runner in an isolated local check: **7 passed, 0 failed**.
+- A sample command generated a correctly normalized pricing-guide URL.
+- GitHub Actions has not yet reported a run for the stacked draft PR; no CI result is claimed.
+- Draft PR: https://github.com/River-Ways/fabric/pull/1121 (base: `feat/avenize-growth-referral-implementation-20261225`).
+- No database, production, payment, reward, publishing, outreach or deployment action was performed.
+
+Next gate:
+- Integrate this utility into the approved campaign workflow and add a campaign/placement evidence ledger only after the platform-level Avenize operator authorization boundary and production-schema rehearsal are verified. Do not reuse tenant-scoped Growth Center data as Avenize corporate marketing data.
