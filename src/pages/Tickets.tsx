@@ -30,6 +30,7 @@ type TicketType = {
   escalated_at: string | null
   sla_policy_id: string | null
   resolved_at: string | null
+  resolved_by: string | null
   created_at: string
   updated_at: string
 }
