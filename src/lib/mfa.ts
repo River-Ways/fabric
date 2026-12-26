@@ -66,8 +66,8 @@ export async function getUserMfa(session: Session | null): Promise<UserMfaRow | 
     .maybeSingle()
 
   if (error) {
-    console.warn('Failed to load MFA row:', error.message)
-    return null
+    console.error('Failed to load MFA row; authentication must fail closed:', error.message)
+    throw error
   }
   return data as UserMfaRow | null
 }
