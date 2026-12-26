@@ -14,10 +14,14 @@ contain, derived from the canonical sources:
      FAILS (this is the generalized schema-drift gate).
 
 Outputs:
-  supabase/contract/production_contract.json   - the machine-readable contract
-  supabase/migrations/20260822160000_contract_integrity_seed.sql
-      - seeds integrity_rules rows (one per contract object) so the DB-side
-        scanner (run_integrity_scan) checks the SAME contract server-side.
+  supabase/contract/production_contract.json - the machine-readable contract
+  supabase/contract/integrity_rules_seed.sql - optional reviewable SQL snapshot,
+      emitted only when --emit-integrity-seed is explicitly supplied.
+
+The initial integrity seed migration is historical/applied migration history.
+Normal contract generation must never rewrite an existing migration. To create
+a production change, generate the optional SQL snapshot, review it, then use the
+Supabase CLI to create a new migration; do not edit the historical seed file.
 
 Classification (used by the verifier + the DB scanner):
   repairable=True            -> missing object may be restored by applying the
@@ -39,7 +43,7 @@ MIGRATIONS = ROOT / "supabase" / "migrations"
 FUNCTIONS_DIR = ROOT / "supabase" / "functions"
 SRC = ROOT / "src"
 CONTRACT_DIR = ROOT / "supabase" / "contract"
-SEED_MIGRATION = MIGRATIONS / "20260822160000_contract_integrity_seed.sql"
+SEED_OUTPUT = CONTRACT_DIR / "integrity_rules_seed.sql"
 
 RE_TABLE = re.compile(
     r"create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
@@ -131,8 +135,7 @@ SECURITY_NAME_PATTERNS = re.compile(
     r"auth|security|rate_limit|password|webauthn|mfa|totp|api_key|secret|"
     r"platform_admin|riverways|get_current_staff|get_current_accessible|"
     r"is_platform_admin|is_riverways_admin|rls|permission|tenant_guard|"
-    r"member_kind|role_immutability|structural_immutability|audit|"
-    r"customer_success|ticket_sla|ticket_reply_actor|analytics_event",
+    r"member_kind|role_immutability|structural_immutability|audit",
     re.IGNORECASE,
 )
 SECURITY_MIGRATION_HINTS = re.compile(
@@ -163,9 +166,6 @@ def normalize_args_text(args: str) -> str:
     s = re.sub(r"\s+", " ", (args or "").lower()).strip()
     for old, new in TYPE_ALIASES:
         s = re.sub(rf"\b{re.escape(old)}\b", new, s)
-    # CREATE declarations may use an unqualified type while DROP FUNCTION
-    # identities use public.type; these refer to the same PostgreSQL type.
-    s = s.replace("public.", "")
     return s
 
 
@@ -410,7 +410,11 @@ def main():
         + f" and rule_key <> all (array[{keys}]::text[]);"
     )
     lines.append("")
-    SEED_MIGRATION.write_text("\n".join(lines), encoding="utf-8")
+    if "--emit-integrity-seed" in sys.argv:
+        SEED_OUTPUT.write_text("\n".join(lines), encoding="utf-8")
+        print(f"wrote review-only integrity seed: {SEED_OUTPUT.relative_to(ROOT)}")
+    else:
+        print("integrity seed unchanged (use --emit-integrity-seed for a review-only SQL snapshot)")
 
     print(f"contract: {len(objects)} objects "
           f"({len(tables)} tables, {len(views)} views, {len(functions)} functions, "
