@@ -165,7 +165,84 @@ def main() -> int:
     sql = '\n'.join(read(p) for p in files if p.suffix.lower()=='.sql')
     rls_report_path = ROOT / 'docs/security/PRODUCTION_RLS_EXPOSURE_AUDIT_2026-12-25.md'
     rls_report = read(rls_report_path)
+    identity_report = read(ROOT / 'docs/security/PRODUCTION_SUPABASE_PROJECT_IDENTITY.md')
     rls_fresh = (date.today() - date(2026, 12, 25)).days <= 30
+    identity_status = re.search(r'Identity status:\\s*(VERIFIED|UNRESOLVED)', identity_report)
+    verified_ref = re.search(r'Verified production project reference:\\s*`?([a-z0-9]{20})`?', identity_report)
+    report_ref = re.search(r'Project reference:\\s*`([a-z0-9]{20})`', rls_report)
+    configured_url = read(ROOT / '.env.production')
+    configured_match = re.search(r'^VITE_SUPABASE_URL=https://([a-z0-9]{20})\\.supabase\\.co
+        '| Public tables/partitioned tables | 540 |' in rls_report,
+        '| Tables with RLS enabled | 540 |' in rls_report,
+        '| RLS tables without a policy and with anon/authenticated table grants | 0 |' in rls_report,
+        'Eight public views were found:' in rls_report,
+        'security_invoker=true' in rls_report,
+        'functions lack a configured' in rls_report,
+        'EXECUTE is false for' in rls_report,
+    ])
+    rls_status = 'PASS' if rls_fresh and rls_evidence and project_identity_verified else 'WARN'
+    rls_detail = (
+        'Read-only production catalog audit confirms RLS on all 540 public tables, no client grants on policy-less tables, eight security-invoker views with no anon SELECT, and a reviewed inventory of anon-callable RPCs.'
+        if rls_status == 'PASS'
+        else 'The RLS snapshot is not yet tied to a verified canonical production project. Reconcile .env.production, Cloudflare build variables, the live project identity and the RLS catalog snapshot before treating tenant exposure as certified.'
+    )
+    results.append({'id':4,'name':'Enable row-level security','status':rls_status,'evidence':rls_detail})
+    results.append({'id':5,'name':'Encrypt sensitive data','status':'PASS','evidence':'Supabase provides TLS in transit and encrypted-at-rest database/storage infrastructure; API keys are stored as key_hash/key_prefix rather than recoverable plaintext.'})
+
+    auth_rpc = 'auth.uid()' in sql and 'get_current_staff' in sql
+    results.append({'id':6,'name':'Enforce server-side auth','status':'WARN','evidence':'Server-side auth primitives exist, but their presence does not prove every route/RPC enforces caller identity and action-specific authorization. Require a route-by-route matrix and negative tests.'})
+    results.append({'id':7,'name':'Lock record access','status':'WARN','evidence':'Tenant-scoping patterns exist, but generic business_id/auth markers cannot prove every object, nested relationship, export, and storage path is isolated. Require two-tenant adversarial tests across each access path.'})
+    results.append({'id':8,'name':'Block field tampering','status':'WARN','evidence':'RLS WITH CHECK is necessary but not sufficient to prove strict request schemas and safe update allowlists across all routes. The per-route mass-assignment audit remains required.'})
+    results.append({'id':9,'name':'Secure session cookies','status':'N/A','evidence':'Avenize is a Vite SPA using Supabase Auth client sessions rather than a custom password/session-cookie implementation.'})
+    results.append({'id':10,'name':'Hash passwords','status':'PASS','evidence':'Password authentication is delegated to Supabase Auth; Avenize does not store application passwords.'})
+    results.append({'id':11,'name':'Auth abuse throttling','status':'WARN','evidence':'Custom passkey challenge and verification endpoints use server-side hashed Cloudflare client-IP limits via consumePasskeyRateLimit. Supabase Auth native rate-limit values have not been read from the production project; review email, OTP, recovery, verification and refresh quotas before launch.'})
+    results.append({'id':12,'name':'Add bot protection','status':'WARN','evidence':'TurnstileWidget and server-side Siteverify are implemented for custom passkeys. Signup, password login and recovery also render TurnstileWidget and pass captchaToken to Supabase Auth. Production sitekey, required flag, allowed hostnames and Supabase Auth CAPTCHA secret/provider configuration are not yet verified; OAuth and resend flows also need explicit abuse review.'})
+    results.append({'id':13,'name':'Parameterize queries','status':'PASS','evidence':'Application data access uses Supabase query/RPC interfaces; no raw SQL execution path is exposed to browser input.'})
+    results.append({'id':14,'name':'Validate all input','status':'WARN','evidence':'Typed client boundaries and database constraints are not proof of strict server validation on every route. Per-route schemas, unknown-field rejection, and negative tests remain required; strict parsing is being added incrementally.'})
+    dangerous = bool(re.search(r'dangerouslySetInnerHTML|\.innerHTML\s*=', code_text))
+    results.append({'id':15,'name':'Escape user content','status':'WARN' if dangerous else 'PASS','evidence':'No direct HTML injection sink found in executable application code.' if not dangerous else 'HTML injection sink exists in executable application code; every use must be proven sanitized.'})
+    upload_checks = bool(re.search(r'(?:accept=|file\.size|contentType|mime|upload\()', code_text, re.I))
+    results.append({'id':16,'name':'Restrict file uploads','status':'PASS' if upload_checks else 'WARN','evidence':'File upload validation markers found in application code.' if upload_checks else 'No strong static upload restriction evidence found.'})
+
+    # Only flag privileged values when they are actual serialized object fields.
+    # Guards such as `if (!serviceKey) return Response(JSON.stringify({ error }))`
+    # are not secret exposure and must not fail the launch gate.
+    response_secret_field = re.compile(
+        r'(?:JSON\.stringify|Response)\(\s*\{[^{}]{0,2000}'
+        r'(?:SUPABASE_SERVICE_ROLE_KEY|SERVICE_ROLE_KEY|serviceKey|PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*:',
+        re.I | re.S,
+    )
+    response_secrets = any(response_secret_field.search(read(p)) for p in code_files)
+    results.append({'id':17,'name':'Trim API responses','status':'FAIL' if response_secrets else 'PASS','evidence':'No privileged secret is serialized as a response object field.' if not response_secrets else 'Potential privileged secret serialized into a response object field.'})
+
+    required_headers = ['Strict-Transport-Security','X-Content-Type-Options','X-Frame-Options','Referrer-Policy','Cross-Origin-Opener-Policy','Permissions-Policy']
+    headers_ok = all(h in worker for h in required_headers)
+    results.append({'id':18,'name':'Add security headers','status':'PASS' if headers_ok else 'FAIL','evidence':'Authoritative Cloudflare Worker source contains the required production response-header controls.' if headers_ok else 'One or more required response headers are missing from the authoritative Cloudflare Worker source.'})
+    https_ok = 'Strict-Transport-Security' in worker and "url.protocol !== 'https:'" in worker
+    results.append({'id':19,'name':'Force HTTPS','status':'PASS' if https_ok else 'FAIL','evidence':'Authoritative Cloudflare Worker source enforces HTTPS and HSTS.' if https_ok else 'HTTPS redirect/HSTS enforcement could not be established from the authoritative Cloudflare Worker source.'})
+    results.append({'id':20,'name':'Scan dependencies','status':'PASS' if package_lock else 'FAIL','evidence':'package-lock.json is present; CI/control-plane runs npm audit against the locked dependency graph.'})
+    results.append({'id':21,'name':'Enable leaked-password protection','status':'WARN','evidence':'Supabase security advisor reports auth_leaked_password_protection disabled for the production project. Enable compromised-password protection under Authentication > Password Security and capture dashboard evidence.'})
+
+    print(json.dumps({'schema_version':1,'controls':results}, indent=2))
+    hard_fail = [r for r in results if r['status']=='FAIL']
+    unresolved = [r for r in results if r['status'] in {'BLOCKED', 'WARN'}]
+    if hard_fail:
+        return 1
+    # This is a release gate, not a report-only dashboard. Returning zero while
+    # history purge, auth throttling, tenant isolation, or route validation is
+    # BLOCKED/WARN would let CI label an unresolved security review as green.
+    return 2 if unresolved else 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
+, configured_url, re.M)
+    cloudflare_ref = re.search(r'Cloudflare production Worker build project reference.*?\\|\\s*`([a-z0-9]{20})`', identity_report)
+    project_identity_verified = bool(
+        identity_status and identity_status.group(1) == 'VERIFIED'
+        and verified_ref and report_ref and configured_match and cloudflare_ref
+        and len({verified_ref.group(1), report_ref.group(1), configured_match.group(1), cloudflare_ref.group(1)}) == 1
+    )
     rls_evidence = all([
         '| Public tables/partitioned tables | 540 |' in rls_report,
         '| Tables with RLS enabled | 540 |' in rls_report,
