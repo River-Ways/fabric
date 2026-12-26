@@ -43,8 +43,9 @@ jobs:
       - name: Run Semgrep Community Edition from immutable container release
         run: |
           set -euo pipefail
-          mkdir -p security-artifacts
+          mkdir -p security-artifacts/semgrep-home
           docker run --rm --user "$(id -u):$(id -g)" \
+            -e HOME=/reports/semgrep-home \
             -v "$PWD:/src:ro" -v "$PWD/security-artifacts:/reports" \
             semgrep/semgrep@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402 \
             semgrep scan --metrics off --config p/security-audit --config p/owasp-top-ten \
