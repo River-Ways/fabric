@@ -127,6 +127,50 @@ if (process.env.WORKERS_CI_COMMIT_SHA) {
   note('Workers Builds commit context is unavailable outside the Cloudflare build environment')
 }
 
+let browserSession = null
+
+async function browserProbe(url, includeBody = false) {
+  if (!browserSession) {
+    const { chromium } = await import('@playwright/test')
+    const browser = await chromium.launch({ headless: true })
+    const context = await browser.newContext()
+    const page = await context.newPage()
+    page.setDefaultNavigationTimeout(45_000)
+    browserSession = { browser, context, page }
+  }
+
+  const expected = new URL(url)
+  const responses = []
+  const onResponse = (response) => {
+    try {
+      const actual = new URL(response.url())
+      if (actual.origin === expected.origin && actual.pathname === expected.pathname) responses.push(response)
+    } catch {
+      // Ignore non-HTTP responses.
+    }
+  }
+
+  const { page } = browserSession
+  page.on('response', onResponse)
+  try {
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45_000 })
+  } catch {
+    // Cloudflare may return the challenge response before its JS completes.
+  }
+  // Allow the normal browser challenge script to run and, if successful,
+  // navigate back to the requested resource. No challenge bypass is used.
+  await page.waitForTimeout(8_000)
+  page.off('response', onResponse)
+
+  const response = responses.at(-1)
+  if (!response) return null
+  return {
+    status: response.status(),
+    headers: await response.allHeaders(),
+    body: includeBody ? await response.text().catch(() => '') : '',
+  }
+}
+
 if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
   const liveChecks = [
     {
@@ -186,22 +230,44 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
   for (const check of liveChecks) {
     try {
       const response = await fetch(check.url, { redirect: 'manual' })
-      if (response.status !== check.status) {
-        const mitigation = response.headers.get('cf-mitigated')
-        const ray = response.headers.get('cf-ray')
-        const suffix = [mitigation ? `cf-mitigated=${mitigation}` : '', ray ? `cf-ray=${ray}` : ''].filter(Boolean).join(', ')
-        failCheck(check, `${check.label} (got HTTP ${response.status}${suffix ? `; ${suffix}` : ''})`)
+      let status = response.status
+      let headers = Object.fromEntries(response.headers.entries())
+      let body = check.bodyIncludes ? await response.text() : ''
+
+      // A normal fetch cannot execute Cloudflare's Managed Challenge. Retry
+      // only challenged responses in a real JS-capable browser, preserving
+      // Bot Fight Mode rather than weakening or bypassing the protection.
+      if (status === 403 || headers['cf-mitigated'] === 'challenge') {
+        try {
+          const browserResult = await browserProbe(check.url, Boolean(check.bodyIncludes))
+          if (browserResult) {
+            status = browserResult.status
+            headers = browserResult.headers
+            body = browserResult.body
+          }
+        } catch (browserError) {
+          headers['x-avenize-browser-probe-error'] = browserError instanceof Error ? browserError.message : 'browser probe failed'
+        }
+      }
+
+      if (status !== check.status) {
+        const mitigation = headers['cf-mitigated']
+        const ray = headers['cf-ray']
+        const browserError = headers['x-avenize-browser-probe-error']
+        const suffix = [
+          mitigation ? `cf-mitigated=${mitigation}` : '',
+          ray ? `cf-ray=${ray}` : '',
+          browserError ? `browser-fallback=${browserError}` : '',
+        ].filter(Boolean).join(', ')
+        failCheck(check, `${check.label} (got HTTP ${status}${suffix ? `; ${suffix}` : ''})`)
         continue
       }
       let ok = true
       for (const [header, expected] of Object.entries(check.headers)) {
-        const actual = response.headers.get(header)
+        const actual = headers[header.toLowerCase()]
         if (!actual || !expected.test(actual)) ok = false
       }
-      if (ok && check.bodyIncludes) {
-        const body = await response.text()
-        if (!body.includes(check.bodyIncludes)) ok = false
-      }
+      if (ok && check.bodyIncludes && !body.includes(check.bodyIncludes)) ok = false
       if (ok) pass(check.label)
       else if (check.bodyIncludes) failCheck(check, `${check.label} (served content does not match the repository file)`)
       else failCheck(check, `${check.label} (required response headers missing or incorrect)`)
@@ -209,6 +275,7 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
       failCheck(check, `${check.label} (${error instanceof Error ? error.message : 'request failed'})`)
     }
   }
+  if (browserSession) await browserSession.browser.close().catch(() => {})
 }
 
 const failures = checks.filter((line) => line.startsWith('FAIL:'))

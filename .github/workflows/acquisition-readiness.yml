@@ -38,7 +38,7 @@ jobs:
   source-gate:
     name: Fail-closed acquisition source gate
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -48,6 +48,8 @@ jobs:
           node-version-file: '.nvmrc'
           cache: npm
       - run: npm ci --ignore-scripts
+      - name: Install Chromium for normal Cloudflare challenge verification
+        run: npx playwright install --with-deps --only-shell chromium
       - name: Run acquisition readiness gate
         shell: bash
         env:
