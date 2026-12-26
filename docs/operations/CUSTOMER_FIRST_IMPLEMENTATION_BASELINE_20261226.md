@@ -260,3 +260,8 @@ The first full PR run exposed two pre-existing workflow blockers unrelated to th
 - Dependency Review supplied deprecated/non-SPDX license identifiers `GPL-2.0` and `GPL-3.0`; the workflow now uses valid SPDX identifiers `GPL-2.0-only` and `GPL-3.0-only`.
 
 Latest-head reruns are required before either correction is considered verified.
+
+
+## 19. Dependency security findings
+
+The ASAL-5 dependency audit found high-severity advisories in the locked React Router 7.18.4 and DOMPurify 3.4.16 packages. The branch now requires React Router `^7.18.5` and locks `react-router`/`react-router-dom` to 7.18.5 plus DOMPurify 3.4.17. These versions are listed as patched for the identified advisories. The lockfile metadata was updated from published package metadata; the next CI run must validate `npm ci` and rerun the audit before this remediation is considered complete.
