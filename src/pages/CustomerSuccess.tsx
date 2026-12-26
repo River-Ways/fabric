@@ -68,7 +68,9 @@ export default function CustomerSuccess() {
   const filtered = accounts.filter(a => {
     const c = contactMap.get(a.contact_id)
     const matchesSearch = !search || `${c?.name || ''} ${c?.email || ''}`.toLowerCase().includes(search.toLowerCase())
-    return matchesSearch && (filter === 'all' || a.health_status === filter || a.lifecycle_stage === filter)
+    const assessed = ['manual', 'evidence_derived'].includes(a.health_assessment_source) && a.health_score !== null
+    const statusMatches = filter === 'all' || (lifecycleOptions.includes(filter) ? a.lifecycle_stage === filter : filter === 'not_assessed' ? !assessed : assessed && a.health_status === filter)
+    return matchesSearch && statusMatches
   })
   const atRisk = accounts.filter(a => ['manual', 'evidence_derived'].includes(a.health_assessment_source) && ['at_risk', 'critical'].includes(a.health_status)).length
   const upcomingRenewals = accounts.filter(a => a.renewal_date && (new Date(a.renewal_date).getTime() - Date.now()) / 86400000 <= 45 && new Date(a.renewal_date).getTime() >= Date.now()).length
@@ -128,16 +130,20 @@ function SuccessModal({ businessId, account, contacts, staffList, onClose, onSav
   const save = async () => {
     if (!contactId) { showToast('Select a customer.', 'error'); return }
     const hasAssessment = health.trim() !== ''
+    const clearAssessment = account?.health_assessment_source === 'manual' && !hasAssessment
     const parsedHealth = hasAssessment ? Number(health) : null
-    if (hasAssessment && (!Number.isFinite(parsedHealth) || parsedHealth! < 0 || parsedHealth! > 100)) { showToast('Health score must be between 0 and 100.', 'error'); return }
-    if (hasAssessment && (!healthNote.trim() || status === 'not_assessed')) { showToast('Add an assessment reason and choose an assessed status.', 'error'); return }
-    if (hasAssessment && !staff?.id) { showToast('Your staff identity is unavailable; health assessment cannot be attributed.', 'error'); return }
+    const assessmentChanged = hasAssessment && (!account || account.health_assessment_source !== 'manual' || Number(account.health_score) !== parsedHealth || account.health_status !== status || account.health_assessment_note !== healthNote.trim())
+    if (assessmentChanged && (!Number.isFinite(parsedHealth) || parsedHealth! < 0 || parsedHealth! > 100)) { showToast('Health score must be between 0 and 100.', 'error'); return }
+    if (assessmentChanged && (!healthNote.trim() || status === 'not_assessed')) { showToast('Add an assessment reason and choose an assessed status.', 'error'); return }
+    if (assessmentChanged && !staff?.id) { showToast('Your staff identity is unavailable; health assessment cannot be attributed.', 'error'); return }
     setSaving(true)
-    const healthFields = hasAssessment
+    const healthFields = assessmentChanged
       ? { health_score: parsedHealth, health_status: status, health_assessment_source: 'manual', health_assessed_at: new Date().toISOString(), health_assessed_by: staff!.id, health_assessment_note: healthNote.trim() }
-      : account
-        ? { health_score: account.health_score, health_status: account.health_status, health_assessment_source: account.health_assessment_source, health_assessed_at: account.health_assessed_at, health_assessed_by: account.health_assessed_by, health_assessment_note: account.health_assessment_note }
-        : { health_score: null, health_status: 'not_assessed', health_assessment_source: 'not_assessed', health_assessed_at: null, health_assessed_by: null, health_assessment_note: null }
+      : clearAssessment
+        ? { health_score: null, health_status: 'not_assessed', health_assessment_source: 'not_assessed', health_assessed_at: null, health_assessed_by: null, health_assessment_note: null }
+        : account
+          ? { health_score: account.health_score, health_status: account.health_status, health_assessment_source: account.health_assessment_source, health_assessed_at: account.health_assessed_at, health_assessed_by: account.health_assessed_by, health_assessment_note: account.health_assessment_note }
+          : { health_score: null, health_status: 'not_assessed', health_assessment_source: 'not_assessed', health_assessed_at: null, health_assessed_by: null, health_assessment_note: null }
     const payload = { business_id: businessId, contact_id: contactId, owner_id: ownerId || null, ...healthFields, lifecycle_stage: stage, renewal_date: renewal || null, nps_score: nps === '' ? null : Number(nps), success_plan: plan.trim() || null, next_touch_at: nextTouch ? new Date(nextTouch).toISOString() : null }
     const query = account ? supabase.from('customer_success_accounts').update(payload).eq('id', account.id).eq('business_id', businessId) : supabase.from('customer_success_accounts').insert(payload)
     const { error } = await query
