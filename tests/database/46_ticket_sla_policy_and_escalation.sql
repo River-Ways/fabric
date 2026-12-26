@@ -120,6 +120,18 @@ SELECT tests.assert_true(
    FROM public.tickets WHERE id = 'a9200000-0000-0000-0000-00000000000f'),
   'ticket due dates and escalation target derive from its business policy');
 
+SELECT tests.assert_raises($sql$
+  INSERT INTO public.ticket_replies (ticket_id, sender_type, sender_id, sender_name, content, is_internal)
+  VALUES ('a9200000-0000-0000-0000-00000000000f', 'staff',
+          'a9200000-0000-0000-0000-00000000000b', 'Spoofed teammate', 'forged', false)
+$sql$, '42501', 'staff cannot attribute a reply to another teammate');
+
+SELECT tests.assert_raises($sql$
+  INSERT INTO public.ticket_replies (ticket_id, sender_type, sender_id, sender_name, content, is_internal)
+  VALUES ('a9200000-0000-0000-0000-00000000000f', 'customer',
+          'a9200000-0000-0000-0000-00000000000a', 'Customer spoof', 'forged', false)
+$sql$, '42501', 'authenticated staff cannot forge a customer reply');
+
 -- GROUP 2: internal notes do not satisfy first response.
 INSERT INTO public.ticket_replies (
   ticket_id, sender_type, sender_id, sender_name, content, is_internal
