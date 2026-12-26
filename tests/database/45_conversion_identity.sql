@@ -1,17 +1,12 @@
 -- ============================================
 -- Ads Gate F-02 — durable conversion identity (database half)
 -- ============================================
--- STATUS: NOT RUN. The migration it tests is deliberately unapplied
--- (supabase/migrations_pending/), so this suite has never executed.
+-- STATUS: WIRED AND EXECUTED by the clean migration CI job.
+-- The migration is part of supabase/migrations/ and the suite runs only after
+-- the complete chain has applied. Production ledger application is verified
+-- separately; this test is not evidence of a production database change.
 --
--- WIRING IS PART OF PROMOTION, NOT DONE YET. When the migration is promoted,
--- add `45_conversion_identity` to the `db_specs` array in
--- scripts/verify-local-ci.sh (next to 44_offboard_actor_business_scope). It is
--- left unwired on purpose: a self-skipping suite that prints PASS when the
--- objects are absent would be indistinguishable from a real pass — the exact
--- dormant-gate defect recorded as F-05. Not-run is visible; false-pass is not.
---
--- What it proves once applied:
+-- What this suite proves:
 --   1. The durable identity is (provider, reference) and the database enforces
 --      it — not the browser. This is the mechanism that makes a second tab, a
 --      reload with cleared storage, a concurrent request and a duplicate
@@ -36,7 +31,7 @@ BEGIN;
 CREATE SCHEMA IF NOT EXISTS tests;
 
 CREATE OR REPLACE FUNCTION tests.set_user(p_user_uuid uuid)
-RETURNS void LANGUAGE plpgsql AS $
+RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
   -- Mirror the complete PostgREST/Supabase request context. auth.uid() and
   -- get_current_staff() may read the individual compatibility GUCs as well
@@ -46,7 +41,7 @@ BEGIN
     json_build_object('sub', p_user_uuid::text, 'role', 'authenticated')::text, false);
   PERFORM set_config('request.jwt.claim.sub', p_user_uuid::text, false);
   PERFORM set_config('request.jwt.claim.role', 'authenticated', false);
-END $;
+END $$;
 
 CREATE OR REPLACE FUNCTION tests.assert_true(p_cond boolean, p_description text)
 RETURNS void LANGUAGE plpgsql AS $$
