@@ -254,6 +254,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/11_requisition_portal_tenant_guard.sql
+      - name: Data export authorization regression suite
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/30_export_authorization.sql
       - name: Money-table write lockdown (998 blanket-grant regression)
         env:
           PGPASSWORD: postgres
