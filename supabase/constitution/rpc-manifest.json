@@ -1327,7 +1327,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_event_actor_identity_guard.sql",
       "frontend_referenced": false,
       "name": "emit_business_event",
       "security_sensitive": true,
@@ -2132,7 +2132,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_plan_grant_service_role_only.sql",
       "frontend_referenced": false,
       "name": "grant_business_plan",
       "security_sensitive": true,
