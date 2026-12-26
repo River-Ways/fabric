@@ -36,10 +36,17 @@ BEGIN;
 CREATE SCHEMA IF NOT EXISTS tests;
 
 CREATE OR REPLACE FUNCTION tests.set_user(p_user_uuid uuid)
-RETURNS void LANGUAGE sql AS $$
-  SELECT set_config('request.jwt.claims',
+RETURNS void LANGUAGE plpgsql AS $
+BEGIN
+  -- Mirror the complete PostgREST/Supabase request context. auth.uid() and
+  -- get_current_staff() may read the individual compatibility GUCs as well
+  -- as the consolidated claims JSON; setting only one representation makes
+  -- this test unlike a real authenticated request.
+  PERFORM set_config('request.jwt.claims',
     json_build_object('sub', p_user_uuid::text, 'role', 'authenticated')::text, false);
-$$;
+  PERFORM set_config('request.jwt.claim.sub', p_user_uuid::text, false);
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', false);
+END $;
 
 CREATE OR REPLACE FUNCTION tests.assert_true(p_cond boolean, p_description text)
 RETURNS void LANGUAGE plpgsql AS $$
