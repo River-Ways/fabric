@@ -65,24 +65,34 @@ as $fn$
 declare
   v_raw_claims text;
   v_legacy_sub text;
+  v_legacy_role text;
   v_claim_sub uuid;
+  v_claim_role text;
+  v_trusted_internal boolean := false;
 begin
   -- A genuinely absent identity is reserved for internal server-side callers.
-  -- PostgREST normally supplies request.jwt.claims, while older integrations
-  -- may supply request.jwt.claim.sub. Treat either populated setting as a
-  -- client identity context; never let a legacy subject turn an empty claims
-  -- object into internal-writer authority.
+  -- Supabase service-role requests carry a signed JWT too, so explicitly
+  -- recognize its trusted role. All other populated claims/legacy settings
+  -- must prove membership in the target business.
   v_raw_claims := current_setting('request.jwt.claims', true);
   v_legacy_sub := current_setting('request.jwt.claim.sub', true);
+  v_legacy_role := current_setting('request.jwt.claim.role', true);
 
   if v_raw_claims is not null and v_raw_claims <> '' then
     begin
-      v_claim_sub := nullif((v_raw_claims::jsonb)->>'sub', '')::uuid;
+      v_claim_role := nullif((v_raw_claims::jsonb)->>'role', '');
+      if v_claim_role = 'service_role' then
+        v_trusted_internal := true;
+      else
+        v_claim_sub := nullif((v_raw_claims::jsonb)->>'sub', '')::uuid;
+      end if;
     exception when others then
       -- Malformed JSON or a malformed subject is a client context, not an
       -- internal caller. Fail closed without attempting the insert.
       return;
     end;
+  elsif v_legacy_role = 'service_role' then
+    v_trusted_internal := true;
   elsif v_legacy_sub is not null and v_legacy_sub <> '' then
     begin
       v_claim_sub := v_legacy_sub::uuid;
@@ -91,7 +101,9 @@ begin
     end;
   end if;
 
-  if (coalesce(v_raw_claims, '') <> '' or coalesce(v_legacy_sub, '') <> '')
+  if not v_trusted_internal
+     and (coalesce(v_raw_claims, '') <> '' or coalesce(v_legacy_sub, '') <> ''
+          or coalesce(v_legacy_role, '') <> '')
      and (v_claim_sub is null or not exists (
        select 1
          from public.staff s
