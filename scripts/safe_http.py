@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import http.client
 import re
+import ssl
 from urllib.parse import urlsplit, urlunsplit
 
 
@@ -47,7 +48,7 @@ def request_https(
     ):
         raise ValueError("HTTP target is outside the HTTPS host allowlist")
     path = urlunsplit(("", "", parsed.path or "/", parsed.query, ""))
-    connection = http.client.HTTPSConnection(host, timeout=timeout)
+    connection = http.client.HTTPSConnection(host, timeout=timeout, context=ssl.create_default_context())
     try:
         connection.request(method, path, body=body, headers=headers or {})
         response = connection.getresponse()

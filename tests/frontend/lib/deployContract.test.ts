@@ -121,18 +121,19 @@ describe('deployment contract', () => {
   })
 
   describe('build-time environment contract', () => {
-    it('a deploy supplies the Supabase configuration to the build', () => {
-      for (const wf of [
-        '.github/workflows/cloudflare-production.yml',
-        '.github/workflows/cloudflare-preview.yml',
-      ]) {
-        const yml = read(wf)
-        expect(yml, wf).toContain('VITE_SUPABASE_URL:')
-        expect(yml, wf).toContain('VITE_SUPABASE_ANON_KEY:')
-        // Preflight fails before the build is paid for.
-        expect(yml, wf).toContain('verify:deploy-env')
-        expect(yml, wf).toContain("REQUIRE_DEPLOY_ENV: '1'")
-      }
+    it('production embeds Supabase config while public PR previews deliberately have no backend', () => {
+      const production = read('.github/workflows/cloudflare-production.yml')
+      expect(production).toContain('VITE_SUPABASE_URL:')
+      expect(production).toContain('VITE_SUPABASE_ANON_KEY:')
+      expect(production).toContain('verify:deploy-env')
+      expect(production).toContain("REQUIRE_DEPLOY_ENV: '1'")
+
+      const preview = read('.github/workflows/cloudflare-preview.yml')
+      expect(preview).toContain("AVENIZE_PREVIEW_NO_BACKEND: '1'")
+      expect(preview).not.toContain('VITE_SUPABASE_URL:')
+      expect(preview).not.toContain('VITE_SUPABASE_ANON_KEY:')
+      expect(preview).toContain('verify:cloudflare-build')
+      expect(preview).toContain('--ignore-base-config')
     })
 
     it('the env preflight fails on missing and on placeholder values', () => {

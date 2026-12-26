@@ -8,6 +8,7 @@ from __future__ import annotations
 import http.client
 import json
 import re
+import ssl
 import urllib.parse
 from pathlib import Path
 
@@ -29,7 +30,7 @@ def _https_request(raw_url: str, allowed_host: str, *, method: str = "GET", head
     ):
         raise ValueError("URL is outside the HTTPS host allowlist")
 
-    connection = http.client.HTTPSConnection(host, timeout=30)
+    connection = http.client.HTTPSConnection(host, timeout=30, context=ssl.create_default_context())
     try:
         path = urllib.parse.urlunsplit(("", "", parsed.path or "/", parsed.query, ""))
         connection.request(method, path, headers=headers or {})

@@ -147,8 +147,14 @@ if (!bookingMigrationText) {
     'is_active', 'deactivated_at', 'deactivated_by', 'deactivation_reason',
     'active', 'member_kind', 'is_beta_tester', 'active_role',
   ]) {
-    const pattern = new RegExp('NEW\\.' + field + '\\s+IS\\s+DISTINCT\\s+FROM\\s+OLD\\.' + field, 'i')
-    if (!pattern.test(bookingMigrationText)) failures.push('Staff self-update guard does not protect ' + field)
+    const directPattern = new RegExp('NEW\\.' + field + '\\s+IS\\s+DISTINCT\\s+FROM\\s+OLD\\.' + field, 'i')
+    const jsonbPattern = new RegExp(
+      "\\(\\s*to_jsonb\\(NEW\\)\\s*->\\s*['\"]" + field + "['\"]\\s*\\)\\s+IS\\s+DISTINCT\\s+FROM\\s+\\(\\s*to_jsonb\\(OLD\\)\\s*->\\s*['\"]" + field + "['\"]\\s*\\)",
+      'i',
+    )
+    if (!directPattern.test(bookingMigrationText) && !jsonbPattern.test(bookingMigrationText)) {
+      failures.push('Staff self-update guard does not protect ' + field)
+    }
   }
   if (!/REVOKE\s+ALL\s+ON\s+FUNCTION\s+public\.guard_staff_self_profile_update\(\)\s+FROM\s+PUBLIC,\s*anon,\s*authenticated/i.test(bookingMigrationText)) {
     failures.push('Staff self-update trigger function is executable by untrusted application roles')

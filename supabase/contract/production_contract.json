@@ -2,7 +2,7 @@
   "counts": {
     "tables": 544,
     "views": 6,
-    "functions": 654,
+    "functions": 655,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -6904,6 +6904,17 @@
     },
     {
       "kind": "function",
+      "name": "entity_relationship_endpoint_in_business",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_internal_caller_tenant_guard.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_entity_type text, p_entity_id uuid, p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "evaluate_platform_alerts",
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
       "repairable": false,
@@ -8332,7 +8343,7 @@
     {
       "kind": "function",
       "name": "link_entities",
-      "defined_in": "zzzzzzzzzz_link_entities_internal_callers.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_internal_caller_tenant_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -12396,6 +12407,9 @@
     ],
     "ensure_scheduled_automation_first_run": [
       ""
+    ],
+    "entity_relationship_endpoint_in_business": [
+      "p_entity_type text, p_entity_id uuid, p_business_id uuid"
     ],
     "evaluate_platform_alerts": [
       ""
