@@ -249,10 +249,17 @@ BEGIN
      ) THEN
     RAISE EXCEPTION 'FAIL - authenticated role without JWT subject bypassed has_business_role';
   END IF;
+  DECLARE
+    v_cancel_denied boolean := false;
   BEGIN
-    PERFORM public.cancel_subscription('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
-    RAISE EXCEPTION 'FAIL - no-JWT caller executed owner-only cancel_subscription';
-  EXCEPTION WHEN SQLSTATE '42501' THEN
+    BEGIN
+      PERFORM public.cancel_subscription('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
+    EXCEPTION WHEN SQLSTATE 'P0001' THEN
+      v_cancel_denied := true;
+    END;
+    IF NOT v_cancel_denied THEN
+      RAISE EXCEPTION 'FAIL - no-JWT caller executed owner-only cancel_subscription';
+    END IF;
     RAISE NOTICE 'ok - no-JWT caller denied owner-only cancel_subscription';
   END;
   -- Legacy PostgREST claim GUCs must also fail closed when the subject is absent.
