@@ -126,6 +126,9 @@ def main() -> int:
     if 'import "../index.css"' not in css_entry or 'import "./avenize-brand-final.css"' not in css_entry or css_entry.find('import "../index.css"') > css_entry.find('import "./avenize-brand-final.css"'):
         fail("the canonical stylesheet entrypoint must load index.css before runtime overrides", failures)
 
+    if "//" in vercel:
+        fail("vercel.json must contain only supported Vercel configuration keys; move comments to deployment documentation", failures)
+
     if vercel.get("git", {}).get("deploymentEnabled") is not False:
         fail("automatic Vercel Git deployments must remain disabled until candidate Preview validation and explicit cutover approval", failures)
     if vercel.get("github", {}).get("autoAlias") is not False:

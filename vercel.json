@@ -1,22 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "//": [
-    "Vercel is the intended long-term deployment platform for Avenize.",
-    "Automated Git deployments remain disabled while the candidate is validated.",
-    "Cloudflare Worker is the existing production serving path for avenize.com and app.avenize.com.",
-    "",
-    "Controlled/manual Vercel Preview deployments are allowed for candidate validation.",
-    "Do not promote a Vercel deployment, assign production aliases, change DNS, or",
-    "disable the Cloudflare Worker until the Vercel candidate passes its release gates",
-    "and the user explicitly approves the production cutover.",
-    "",
-    "The previous header block was removed deliberately. It declared",
-    "Cache-Control: no-store on every route, plus a second copy of the security",
-    "headers. Neither is the current production enforcement point, and the no-store",
-    "rule contradicted the Worker, which serves content-hashed assets as",
-    "max-age=31536000, immutable. Cloudflare headers remain authoritative until",
-    "cutover; the Vercel candidate must pass its own independent header checks."
-  ],
   "git": {
     "deploymentEnabled": false
   },

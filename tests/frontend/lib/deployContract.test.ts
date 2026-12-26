@@ -50,6 +50,7 @@ describe('deployment contract', () => {
 
     it('automatic Vercel Git deployments stay gated pending candidate validation and explicit cutover', () => {
       expect(vercel.git.deploymentEnabled).toBe(false)
+      expect(vercel).not.toHaveProperty('//')
       expect(vercel.ignoreCommand).toContain('vercel-ignore-command.mjs')
     })
 
