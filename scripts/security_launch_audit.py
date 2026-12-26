@@ -96,8 +96,29 @@ def scan_git_history() -> tuple[bool, list[str]]:
         current_path = 'unknown'
         for line in diff.splitlines():
             if line.startswith('diff --git '):
-                match = re.match(r'^diff --git a/(.*?) b/(.*)    out = subprocess.check_output(['git','ls-files','-co','--exclude-standard'], cwd=ROOT, text=True)
-    return [ROOT / p for p in out.splitlines() if p and Path(p).suffix.lower() in TEXT_EXTS and p not in SELF_EXCLUDE and not any(x in Path(p).parts for x in EXCLUDE)]
+                match = re.match(r'^diff --git a/(.*?) b/(.*)$', line)
+                if match:
+                    current_path = match.group(2)
+                continue
+            if not line.startswith('+') or line.startswith('+++'):
+                continue
+            candidate = line[1:]
+            if any(pattern.search(candidate) for pattern in SECRET_PATTERNS):
+                hits.append(f'{commit[:12]}:{current_path}')
+
+    return True, sorted(set(hits))
+
+
+def tracked_files() -> list[Path]:
+    out = subprocess.check_output(
+        ['git', 'ls-files', '-co', '--exclude-standard'], cwd=ROOT, text=True
+    )
+    return [
+        ROOT / p for p in out.splitlines()
+        if p and Path(p).suffix.lower() in TEXT_EXTS
+        and p not in SELF_EXCLUDE
+        and not any(x in Path(p).parts for x in EXCLUDE)
+    ]
 
 
 def read(path: Path) -> str:
