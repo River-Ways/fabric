@@ -28,7 +28,7 @@ jobs:
     name: Semgrep source security scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
           persist-credentials: false
       - name: Install Semgrep Community Edition
@@ -41,7 +41,7 @@ jobs:
         run: python3 scripts/security_launch_audit.py
       - name: Upload Semgrep evidence
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: semgrep-results-${{ github.run_id }}
           path: security-artifacts/semgrep.json
@@ -64,7 +64,7 @@ jobs:
           nuclei -u "$TARGET" -severity info,low,medium,high,critical -stats -jsonl -o security-artifacts/nuclei.jsonl
       - name: Upload Nuclei evidence
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: nuclei-results-${{ github.run_id }}
           path: security-artifacts/nuclei.jsonl
@@ -76,7 +76,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: OWASP ZAP baseline scan
-        uses: zaproxy/action-baseline@v0.15.0
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25 # v0.15.0
         with:
           target: ${{ inputs.live_target }}
           allow_issue_writing: false
@@ -85,7 +85,7 @@ jobs:
     name: Dependency and repository hygiene
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
           persist-credentials: false
       - name: Node dependency audit
