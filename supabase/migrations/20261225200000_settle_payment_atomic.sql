@@ -1,7 +1,11 @@
 -- ============================================================================
 -- Ads Gate F-04 — atomic settlement
 --
--- STATUS: PREPARED, NOT APPLIED. Never executed against any database.
+-- STATUS: INCLUDED IN THE CANONICAL MIGRATION CHAIN.
+-- The migration has passed a clean PostgreSQL chain replay in CI, including
+-- its settlement atomicity regression suite. This does not assert that the
+-- migration is present in the production Supabase ledger; production
+-- application must be verified separately before release certification.
 --
 -- THE DEFECT
 --   `paystack-verify` and `paystack-webhook` each moved the ledger to `success`
