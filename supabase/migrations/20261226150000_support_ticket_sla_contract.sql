@@ -23,19 +23,20 @@ DECLARE
   v_policy public.sla_policies%ROWTYPE;
   v_created_at TIMESTAMPTZ;
 BEGIN
-  IF TG_OP = 'UPDATE'
-     AND NEW.business_id IS NOT DISTINCT FROM OLD.business_id
-     AND NEW.category IS NOT DISTINCT FROM OLD.category
-     AND NEW.priority IS NOT DISTINCT FROM OLD.priority
-     AND NEW.sla_policy_id IS NOT DISTINCT FROM OLD.sla_policy_id THEN
-    -- Due dates are policy-derived snapshots, not client-editable fields.
-    -- Preserve them on ordinary ticket updates even if the policy is later
-    -- deactivated; only a policy/priority/business reclassification recalculates.
-    NEW.first_response_due_at := OLD.first_response_due_at;
-    NEW.resolution_due_at := OLD.resolution_due_at;
-    NEW.escalation_due_at := OLD.escalation_due_at;
-    NEW.escalation_to := OLD.escalation_to;
-    RETURN NEW;
+  IF TG_OP = 'UPDATE' THEN
+    IF NEW.business_id IS NOT DISTINCT FROM OLD.business_id
+       AND NEW.category IS NOT DISTINCT FROM OLD.category
+       AND NEW.priority IS NOT DISTINCT FROM OLD.priority
+       AND NEW.sla_policy_id IS NOT DISTINCT FROM OLD.sla_policy_id THEN
+      -- Due dates are policy-derived snapshots, not client-editable fields.
+      -- Preserve them on ordinary ticket updates even if the policy is later
+      -- deactivated; only a policy/priority/business reclassification recalculates.
+      NEW.first_response_due_at := OLD.first_response_due_at;
+      NEW.resolution_due_at := OLD.resolution_due_at;
+      NEW.escalation_due_at := OLD.escalation_due_at;
+      NEW.escalation_to := OLD.escalation_to;
+      RETURN NEW;
+    END IF;
   END IF;
 
   IF NEW.sla_policy_id IS NULL THEN
