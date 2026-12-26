@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { AlertCircle, CheckCircle2, FileText, Globe2, LockKeyhole, Megaphone, Plus, RefreshCw, ShieldCheck } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { formatDate, formatDateTime, formatNumber } from '../lib/format'
 import { useAuth } from '../lib/AuthContext'
 
 type CampaignStatus = 'draft' | 'planned' | 'active' | 'paused' | 'completed' | 'archived'
@@ -354,7 +355,7 @@ export default function PlatformGrowthOS() {
                 <button type="button" key={campaign.id} onClick={() => setSelectedId(campaign.id)} className={`w-full rounded-xl border p-3 text-left transition ${selectedId === campaign.id ? 'border-[var(--av-primary)] bg-[var(--av-primary-soft)]' : 'border-[var(--av-border)] hover:bg-[var(--av-surface)]'}`}>
                   <div className="flex items-start justify-between gap-2"><span className="font-medium text-sm text-[var(--av-text)]">{campaign.name}</span><StatusPill status={campaign.status} /></div>
                   <p className="mt-1 line-clamp-2 text-xs text-[var(--av-text-muted)]">{campaign.objective}</p>
-                  <span className="mt-2 block text-[11px] text-[var(--av-text-faint)]">{campaign.geography} · Updated {new Date(campaign.updated_at).toLocaleDateString()}</span>
+                  <span className="mt-2 block text-[11px] text-[var(--av-text-faint)]">{campaign.geography} · Updated {formatDate(campaign.updated_at)}</span>
                 </button>
               ))}
             </div>
@@ -372,7 +373,7 @@ export default function PlatformGrowthOS() {
                 <div className="mt-4 grid gap-3 sm:grid-cols-3">
                   <Detail label="Audience" value={selectedCampaign.audience || 'Not specified'} />
                   <Detail label="Market" value={selectedCampaign.geography} />
-                  <Detail label="Budget" value={selectedCampaign.budget_amount == null ? 'Not set' : `${selectedCampaign.budget_currency} ${Number(selectedCampaign.budget_amount).toLocaleString()}`} />
+                  <Detail label="Budget" value={selectedCampaign.budget_amount == null ? 'Not set' : `${selectedCampaign.budget_currency} ${formatNumber(Number(selectedCampaign.budget_amount))}`} />
                 </div>
                 <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
                   <div><h3 className="font-semibold text-[var(--av-text)]">Distribution assets</h3><p className="mt-1 text-xs text-[var(--av-text-muted)]">Drafts and approval state. No automated publishing.</p></div>
@@ -399,7 +400,7 @@ export default function PlatformGrowthOS() {
                       </div>
                       {asset.body && <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-[var(--av-text-muted)]">{asset.body}</p>}
                       {asset.destination_url && <a href={asset.destination_url} target="_blank" rel="noreferrer" className="mt-3 inline-block text-xs font-medium text-[var(--av-primary)]">{asset.destination_url}</a>}
-                      <p className="mt-3 text-[11px] text-[var(--av-text-faint)]">Updated {new Date(asset.updated_at).toLocaleString()}</p>
+                      <p className="mt-3 text-[11px] text-[var(--av-text-faint)]">Updated {formatDateTime(asset.updated_at)}</p>
                     </article>
                   ))}
                 </div>
