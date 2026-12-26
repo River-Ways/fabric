@@ -4,6 +4,16 @@
 
 -- Remove anonymous table access completely. Public booking is exposed only
 -- through the two narrowly scoped RPCs below.
+REVOKE ALL PRIVILEGES ON TABLE public.appointments FROM anon;
+REVOKE ALL PRIVILEGES ON TABLE public.appointments FROM PUBLIC;
+REVOKE ALL PRIVILEGES ON TABLE public.businesses FROM anon;
+REVOKE ALL PRIVILEGES ON TABLE public.businesses FROM PUBLIC;
+REVOKE ALL PRIVILEGES ON TABLE public.clients FROM anon;
+REVOKE ALL PRIVILEGES ON TABLE public.clients FROM PUBLIC;
+REVOKE ALL PRIVILEGES ON TABLE public.services FROM anon;
+REVOKE ALL PRIVILEGES ON TABLE public.services FROM PUBLIC;
+REVOKE ALL PRIVILEGES ON TABLE public.staff FROM anon;
+REVOKE ALL PRIVILEGES ON TABLE public.staff FROM PUBLIC;
 DROP POLICY IF EXISTS "appointments_public_insert" ON public.appointments;
 DROP POLICY IF EXISTS "clients_public_insert" ON public.clients;
 DROP POLICY IF EXISTS "clients_public_update" ON public.clients;
@@ -21,6 +31,8 @@ REVOKE INSERT ON TABLE public.clients FROM anon;
 REVOKE INSERT ON TABLE public.clients FROM PUBLIC;
 REVOKE UPDATE ON TABLE public.clients FROM anon;
 REVOKE UPDATE ON TABLE public.clients FROM PUBLIC;
+REVOKE SELECT ON TABLE public.clients FROM anon;
+REVOKE SELECT ON TABLE public.clients FROM PUBLIC;
 
 CREATE OR REPLACE FUNCTION public.get_public_booking_catalog(p_business_slug text)
 RETURNS jsonb
