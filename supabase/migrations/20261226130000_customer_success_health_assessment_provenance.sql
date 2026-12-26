@@ -49,9 +49,6 @@ COMMENT ON COLUMN public.customer_success_accounts.health_assessment_note IS
 
 -- Keep legacy values readable but immutable until a staff member explicitly
 -- converts them into a provenance-backed manual assessment.
-ALTER TABLE public.customer_success_accounts
-  ADD CONSTRAINT customer_success_accounts_health_score_range_check
-  CHECK (health_score IS NULL OR health_score BETWEEN 0 AND 100) NOT VALID;
 
 CREATE OR REPLACE FUNCTION public.enforce_customer_success_health_provenance()
 RETURNS TRIGGER
