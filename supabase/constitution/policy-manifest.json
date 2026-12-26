@@ -1,6 +1,6 @@
 {
   "counts": {
-    "policies": 341
+    "policies": 349
   },
   "policies": [
     {
@@ -1307,6 +1307,46 @@
       "defined_in": "20260821150000_riverways_activity_ops.sql",
       "policy": "platform_activity_events_no_client",
       "table": "platform_activity_events"
+    },
+    {
+      "defined_in": "20261226190000_platform_growth_workspace.sql",
+      "policy": "platform_growth_assets_delete",
+      "table": "platform_growth_assets"
+    },
+    {
+      "defined_in": "20261226190000_platform_growth_workspace.sql",
+      "policy": "platform_growth_assets_insert",
+      "table": "platform_growth_assets"
+    },
+    {
+      "defined_in": "20261226190000_platform_growth_workspace.sql",
+      "policy": "platform_growth_assets_select",
+      "table": "platform_growth_assets"
+    },
+    {
+      "defined_in": "20261226190000_platform_growth_workspace.sql",
+      "policy": "platform_growth_assets_update",
+      "table": "platform_growth_assets"
+    },
+    {
+      "defined_in": "20261226190000_platform_growth_workspace.sql",
+      "policy": "platform_growth_campaigns_delete",
+      "table": "platform_growth_campaigns"
+    },
+    {
+      "defined_in": "20261226190000_platform_growth_workspace.sql",
+      "policy": "platform_growth_campaigns_insert",
+      "table": "platform_growth_campaigns"
+    },
+    {
+      "defined_in": "20261226190000_platform_growth_workspace.sql",
+      "policy": "platform_growth_campaigns_select",
+      "table": "platform_growth_campaigns"
+    },
+    {
+      "defined_in": "20261226190000_platform_growth_workspace.sql",
+      "policy": "platform_growth_campaigns_update",
+      "table": "platform_growth_campaigns"
     },
     {
       "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
