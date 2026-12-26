@@ -19,10 +19,10 @@ function isPublicSupabaseBuildConfig(path,text){
   if(!allowedFiles.has(path))return false
   const allowedKeys=new Set(['VITE_SUPABASE_URL','VITE_SUPABASE_ANON_KEY'])
   const values=new Map()
-  for(const rawLine of text.split(/\\r?\\n/)){
+  for(const rawLine of text.split(/\r?\n/)){
     const line=rawLine.trim()
     if(!line||line.startsWith('#'))continue
-    const match=line.match(/^([A-Za-z_][A-Za-z0-9_]*)\\s*=\\s*(.*)$/)
+    const match=line.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/)
     if(!match||!allowedKeys.has(match[1])||values.has(match[1]))return false
     values.set(match[1],match[2].trim().replace(/^['"]|['"]$/g,''))
   }
@@ -30,7 +30,7 @@ function isPublicSupabaseBuildConfig(path,text){
   let endpoint
   try{endpoint=new URL(values.get('VITE_SUPABASE_URL'))}catch{return false}
   const publicKey=values.get('VITE_SUPABASE_ANON_KEY')||''
-  return endpoint.protocol==='https:'&&/^[a-z0-9-]+\\.supabase\\.co$/.test(endpoint.hostname)&&endpoint.pathname==='/'&&!endpoint.search&&!endpoint.hash&&publicKey.startsWith('sb_publishable_')&&!/\\s/.test(publicKey)
+  return endpoint.protocol==='https:'&&/^[a-z0-9-]+\.supabase\.co$/.test(endpoint.hostname)&&endpoint.pathname==='/'&&!endpoint.search&&!endpoint.hash&&publicKey.startsWith('sb_publishable_')&&!/\s/.test(publicKey)
 }
 for(const path of tracked){const ext=extname(path).toLowerCase();if(['.png','.jpg','.jpeg','.gif','.webp','.ico','.woff','.woff2','.ttf','.pdf'].includes(ext))continue;let text;try{text=await readFile(path,'utf8')}catch{continue}if(privateIpv4.test(text)&&!developmentReferenceAllowed.test(path))failures.push(`${path}: private IP literal found`);privateIpv4.lastIndex=0;if(!generatedAssetPattern.test(path))for(const pattern of credentialPatterns)if(pattern.test(text)){failures.push(`${path}: possible credential material found`);break}if(debugHostPattern.test(text)&&!developmentReferenceAllowed.test(path))failures.push(`${path}: development/runtime host reference found`);if(/\\.env(?:\\.|$)/i.test(path)&&!/\\.example(?:\\.|$)/i.test(path)&&!isPublicSupabaseBuildConfig(path,text))failures.push(`${path}: tracked environment file contains non-public or unexpected configuration`);if(/\\.map$/i.test(path))failures.push(`${path}: source map is tracked`)}
 const hosts=(process.env.AVENIZE_PUBLIC_HOSTS||'avenize.com,app.avenize.com,avenize.riverwayse.com').split(',').map(v=>v.trim().toLowerCase()).filter(Boolean),allowedHosts=new Set(['avenize.com','app.avenize.com','avenize.riverwayse.com'])
