@@ -63,19 +63,33 @@ security definer
 set search_path = public, pg_temp
 as $fn$
 declare
-  v_has_claims boolean;
+  v_raw_claims text;
+  v_claim_sub uuid;
 begin
-  -- Only a genuinely absent claims setting identifies an internal caller.
-  -- Do not use the presence of the JWT "sub" field as the discriminator:
-  -- a malformed/empty claims object is still a client context and must fail
-  -- the membership check rather than inherit internal-writer authority.
-  v_has_claims :=
-    nullif(current_setting('request.jwt.claims', true), '') is not null;
+  -- An absent/empty setting identifies an internal server-side caller.
+  -- For every present claims object, derive identity from that exact object
+  -- rather than auth.uid(): auth.uid() may read the legacy
+  -- request.jwt.claim.sub setting, which can remain populated when a test or
+  -- gateway replaces only request.jwt.claims. This prevents stale identity
+  -- state from turning an empty claims object into an authorized member.
+  v_raw_claims := current_setting('request.jwt.claims', true);
 
-  if v_has_claims then
-    if not exists (
-      select 1 from public.get_current_staff() cs
-      where cs.business_id = p_business_id
+  if v_raw_claims is not null and v_raw_claims <> '' then
+    begin
+      v_claim_sub := nullif((v_raw_claims::jsonb)->>'sub', '')::uuid;
+    exception when others then
+      -- Malformed JSON or a malformed subject is a client context, not an
+      -- internal caller. Fail closed without attempting the insert.
+      return;
+    end;
+
+    if v_claim_sub is null or not exists (
+      select 1
+        from public.staff s
+       where s.user_id = v_claim_sub
+         and s.business_id = p_business_id
+         and coalesce(s.is_active, true)
+         and coalesce(s.active, true)
     ) then
       return;
     end if;
