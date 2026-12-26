@@ -97,7 +97,7 @@ def historical_secret_audit() -> tuple[str, str]:
         if proc.returncode != 0 or aws_proc.returncode != 0:
             error = proc.stderr.strip() or aws_proc.stderr.strip()
             return 'BLOCKED', 'Git history scan could not complete: ' + (error[-500:] or 'unknown Git error')
-        historical_text = proc.stdout + '\\n' + aws_proc.stdout
+        historical_text = proc.stdout + '\n' + aws_proc.stdout
         historical_hits = [pattern for pattern in SECRET_PATTERNS if pattern.search(historical_text)]
         if historical_hits:
             return 'FAIL', 'A high-confidence secret-like value was found in reachable Git history; rotate the affected credential and perform an approved history purge.'
