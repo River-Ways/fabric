@@ -7,6 +7,8 @@ android {
         applicationId "com.avenize.app"
         minSdkVersion rootProject.ext.minSdkVersion
         // Keep the shipping target explicit so static mobile scanners can verify it.
+        // Together with MainActivity's empty taskAffinity in AndroidManifest.xml,
+        // targetSdk 36 mitigates the legacy singleTask task-hijacking heuristic.
         targetSdkVersion 36
         versionCode 1
         versionName "1.0.0"
