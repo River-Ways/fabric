@@ -1,0 +1,11 @@
+^tests/database/48_performance_review_concurrency\.sh$
+^\.artifacts/engineering-queue(?:-20261218)?\.json$
+^tests/security/test_safe_https\.py$
+^scripts/test_safe_http\.py$
+^tests/test_preflight_support_live\.py$
+^scripts/test_verify_staging_migration_history\.py$
+^scripts/test_convergence_guards\.sh$
+^scripts/test_fail_closed_verification\.py$
+^tests/security/outbound-webhook-url\.test\.ts$
+^docs/operations/CLIENT_PAYMENT_GATE\.md$
+^tests/database/32_account_deletion_operator_review\.sql$

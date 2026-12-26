@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { parseStrictJsonObject, rejectUnknownFields } from "../_shared/strictJsonObject.ts";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -31,7 +32,6 @@ function safeFilename(value: string) {
 // unreachable from the app regardless of whether the function is deployed.
 const ALLOWED_ORIGINS = new Set([
   "https://avenize.com", "https://www.avenize.com", "https://app.avenize.com",
-  "https://avenize.riverwayse.com", "https://www.avenize.riverwayse.com",
 ]);
 const getCorsHeaders = (origin: string | null = null): Record<string, string> => ({
   "Access-Control-Allow-Origin":
@@ -96,12 +96,11 @@ async function handle(req: Request): Promise<Response> {
   // one row per membership, so the business being exported must be named
   // explicitly and then checked against the caller's own memberships — never
   // inferred from an arbitrary row.
-  let body: { businessId?: unknown } = {};
-  try {
-    body = await req.clone().json();
-  } catch {
-    body = {};
-  }
+  const parsed = await parseStrictJsonObject(req);
+  if (!parsed.ok) return Response.json({ ok: false, error: parsed.error }, { status: parsed.status });
+  const body = parsed.value;
+  if (rejectUnknownFields(body, ["businessId"]).length) return Response.json({ ok: false, error: "unknown_request_fields" }, { status: 400 });
+  if (body.businessId !== undefined && (typeof body.businessId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.businessId))) return Response.json({ ok: false, error: "invalid_business_id" }, { status: 400 });
   const requestedBusinessId = typeof body.businessId === "string" ? body.businessId : null;
 
   const { data: membershipRows, error: membershipError } = await userClient

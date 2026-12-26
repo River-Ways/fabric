@@ -55,13 +55,13 @@ jobs:
             echo "Vercel deployment credentials are unavailable; relying on dedicated GitHub production credentials."
             exit 0
           fi
-          npm i -g vercel
+          test -x node_modules/.bin/vercel || { echo "::error::Vercel CLI is missing from the lockfile-installed project dependencies."; exit 1; }
           rm -rf .vercel
-          if ! vercel link --yes --project="${VERCEL_PROJECT_ID}" --scope="${VERCEL_ORG_ID}" --token="${VERCEL_TOKEN}"; then
+          if ! ./node_modules/.bin/vercel link --yes --project="${VERCEL_PROJECT_ID}" --scope="${VERCEL_ORG_ID}" --token="${VERCEL_TOKEN}"; then
             echo "::warning::Vercel credentials are configured but could not authenticate. Continuing with GitHub/Supabase production credentials."
             exit 0
           fi
-          if ! vercel env pull .env.production.local --environment=production --yes --token="${VERCEL_TOKEN}"; then
+          if ! ./node_modules/.bin/vercel env pull .env.production.local --environment=production --yes --token="${VERCEL_TOKEN}"; then
             echo "::warning::Vercel environment pull failed. Continuing with GitHub/Supabase production credentials."
             exit 0
           fi

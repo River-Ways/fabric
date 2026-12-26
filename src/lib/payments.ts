@@ -19,6 +19,21 @@ export interface CheckoutStart {
   provider?: 'paystack' | 'paddle'
 }
 
+export type ConversionClaimState = 'claimed' | 'already_claimed' | 'not_attempted' | 'unavailable'
+
+export interface ConversionVerdict {
+  eligible: boolean
+  reasons: string[]
+  valueCents: number | null
+  currency: string | null
+  /**
+   * Durable-identity outcome (F-02). Only 'claimed' may be reported: the server
+   * has created the single conversion row for this payment. 'already_claimed'
+   * means another tab, reload or concurrent request got there first.
+   */
+  claim?: ConversionClaimState
+}
+
 export interface PaymentVerdict {
   reference: string
   status: 'pending' | 'processing' | 'success' | 'failed' | 'refunded'
@@ -28,6 +43,11 @@ export interface PaymentVerdict {
   amountCents: number | null
   currency: string
   paidAt: string | null
+  /**
+   * Server-resolved Ads Gate verdict. Payment success alone never authorises a
+   * purchase conversion; absence of this block is treated as "not eligible".
+   */
+  conversion?: ConversionVerdict | null
 }
 
 const trackedSuccessfulPayments = new Set<string>()
@@ -109,13 +129,41 @@ export async function startPlanCheckout(planCode: string, billingCycle: 'monthly
 export async function verifyPaymentReturn(reference: string, provider: 'paystack' | 'paddle' = 'paystack'): Promise<PaymentVerdict | null> {
   try {
     const verdict = await callPaymentFunction<PaymentVerdict>(provider === 'paddle' ? 'paddle-verify' : 'paystack-verify', { reference })
-    if (verdict.status === 'success' && verdict.amountCents != null && verdict.currency && !trackedSuccessfulPayments.has(verdict.reference)) {
+
+    // Ads Gate: a purchase conversion is reported only when the SERVER resolved
+    // payment, ledger and entitlement as consistent for this reference. A
+    // missing verdict is not eligible — a provider success alone never converts.
+    const conversion = verdict.conversion
+    // Three independent conditions, all required: the payment verdict is
+    // success, the server's evidence check passed, and the server claimed the
+    // durable identity on this call. A missing claim is not optimistically
+    // treated as claimed — that is the duplicate-reporting defect F-02 removes.
+    const eligible =
+      verdict.status === 'success' &&
+      conversion?.eligible === true &&
+      conversion.claim === 'claimed' &&
+      conversion.valueCents != null &&
+      Boolean(conversion.currency)
+
+    if (eligible && !trackedSuccessfulPayments.has(verdict.reference)) {
       trackedSuccessfulPayments.add(verdict.reference)
-      trackMetaPurchase(verdict.amountCents / 100, verdict.currency, verdict.reference)
-      trackGaPurchase({ transactionId: verdict.reference, value: verdict.amountCents / 100, currency: verdict.currency, plan: verdict.planCode, billingCycle: verdict.billingCycle })
-      trackPaymentVerified({ transactionId: verdict.reference, provider, value: verdict.amountCents / 100, currency: verdict.currency })
-      if (verdict.planCode) trackSubscriptionStarted({ transactionId: verdict.reference, plan: verdict.planCode, billingCycle: verdict.billingCycle, value: verdict.amountCents / 100, currency: verdict.currency })
+      // Value and currency are the server's, never a local calculation.
+      const value = (conversion.valueCents as number) / 100
+      const currency = conversion.currency as string
+      trackMetaPurchase(value, currency, verdict.reference)
+      trackGaPurchase({ transactionId: verdict.reference, value, currency, plan: verdict.planCode, billingCycle: verdict.billingCycle })
+      trackPaymentVerified({ transactionId: verdict.reference, provider, value, currency })
+      if (verdict.planCode) trackSubscriptionStarted({ transactionId: verdict.reference, plan: verdict.planCode, billingCycle: verdict.billingCycle, value, currency })
+    } else if (verdict.status === 'success' && !eligible) {
+      // Observable, not silent: the payment is real but must not be reported as
+      // a purchase. The fact is retained server-side in the payment ledger.
+      console.warn('[ads-gate] purchase conversion suppressed', {
+        reference: verdict.reference,
+        claim: conversion?.claim ?? 'absent',
+        reasons: conversion?.reasons ?? ['server_conversion_verdict_absent'],
+      })
     }
+
     return verdict
   } catch {
     return null

@@ -183,6 +183,358 @@ export function nextBillingDate(fromIso: string, cycle: BillingCycle): string {
   return d.toISOString()
 }
 
+// --- Ads Gate: conversion eligibility -------------------------------------
+// Three separate facts decide whether a purchase conversion may be reported:
+// payment verified, entitlement active, measurement permitted. This module owns
+// the first two; consent is decided in the browser at the destination.
+//
+// A verified payment is NOT evidence of an entitlement. The browser used to
+// report a purchase on payment success alone, which is the defect this contract
+// removes: eligibility is resolved server-side from persisted evidence and the
+// client may only obey the returned verdict.
+
+/** Ledger kinds that represent a paid-plan purchase. An invoice payment is not. */
+export const CONVERSION_ELIGIBLE_KINDS = ['subscription', 'subscription_checkout'] as const
+
+export type ConversionBlockReason =
+  | 'missing_reference'
+  | 'not_a_subscription_payment'
+  | 'payment_not_settled'
+  | 'missing_amount_or_currency'
+  | 'entitlement_missing'
+  | 'entitlement_not_paid'
+  | 'business_mismatch'
+  | 'subscription_missing'
+  | 'subscription_inactive'
+  | 'plan_mismatch'
+  | 'payment_not_backed_by_this_reference'
+  | 'entitlement_expired'
+  | 'already_reported'
+  | 'already_reported_other_business'
+  | 'claim_unavailable'
+
+/**
+ * Everything the decision needs, already resolved from trusted server records.
+ * `null` means "the record or field is absent" and always blocks: absence of
+ * evidence is never treated as evidence.
+ */
+export interface ConversionEvidence {
+  reference: string | null
+  kind: string | null
+  providerStatus: string | null
+  ledgerStatus: string | null
+  ledgerBusinessId: string | null
+  ledgerPlanCode: string | null
+  ledgerCurrency: string | null
+  ledgerAmountCents: number | null
+  entitlementBusinessId: string | null
+  entitlementPlan: string | null
+  subscriptionStatus: string | null
+  subscriptionPlanCode: string | null
+  subscriptionLastPaymentReference: string | null
+  subscriptionCurrentPeriodEnd: string | null
+  nowIso: string
+}
+
+export interface ConversionVerdict {
+  eligible: boolean
+  /** Every condition that failed, so a blocked conversion is observable. */
+  reasons: ConversionBlockReason[]
+  /** Server-derived conversion value. Always null when not eligible. */
+  valueCents: number | null
+  currency: string | null
+  /** Durable-identity outcome. The client may emit only for 'claimed'. */
+  claim?: ConversionClaimState
+}
+
+export function evaluateConversionEligibility(evidence: ConversionEvidence): ConversionVerdict {
+  const reasons: ConversionBlockReason[] = []
+  const block = (reason: ConversionBlockReason) => {
+    if (!reasons.includes(reason)) reasons.push(reason)
+  }
+
+  if (!evidence.reference) block('missing_reference')
+
+  if (
+    !evidence.kind ||
+    !(CONVERSION_ELIGIBLE_KINDS as readonly string[]).includes(evidence.kind)
+  ) {
+    block('not_a_subscription_payment')
+  }
+
+  if (evidence.providerStatus !== 'success' || evidence.ledgerStatus !== 'success') {
+    block('payment_not_settled')
+  }
+
+  if (
+    evidence.ledgerAmountCents === null ||
+    !Number.isFinite(evidence.ledgerAmountCents) ||
+    evidence.ledgerAmountCents <= 0 ||
+    !evidence.ledgerCurrency
+  ) {
+    block('missing_amount_or_currency')
+  }
+
+  if (!evidence.entitlementPlan) block('entitlement_missing')
+  else if (evidence.entitlementPlan === 'free') block('entitlement_not_paid')
+
+  if (!evidence.ledgerBusinessId || evidence.entitlementBusinessId !== evidence.ledgerBusinessId) {
+    block('business_mismatch')
+  }
+
+  if (!evidence.subscriptionStatus) block('subscription_missing')
+  else if (evidence.subscriptionStatus !== 'active') block('subscription_inactive')
+
+  const purchasedPlan = evidence.ledgerPlanCode
+  if (
+    !purchasedPlan ||
+    evidence.subscriptionPlanCode !== purchasedPlan ||
+    evidence.entitlementPlan !== purchasedPlan
+  ) {
+    block('plan_mismatch')
+  }
+
+  // The entitlement must have been produced by THIS payment. A long-standing
+  // subscriber who starts a second checkout must not be counted twice.
+  if (!evidence.reference || evidence.subscriptionLastPaymentReference !== evidence.reference) {
+    block('payment_not_backed_by_this_reference')
+  }
+
+  const periodEnd = evidence.subscriptionCurrentPeriodEnd
+    ? Date.parse(evidence.subscriptionCurrentPeriodEnd)
+    : Number.NaN
+  const now = Date.parse(evidence.nowIso)
+  if (!Number.isFinite(periodEnd) || !Number.isFinite(now) || periodEnd <= now) {
+    block('entitlement_expired')
+  }
+
+  const eligible = reasons.length === 0
+  return {
+    eligible,
+    reasons,
+    valueCents: eligible ? evidence.ledgerAmountCents : null,
+    currency: eligible ? evidence.ledgerCurrency : null,
+  }
+}
+
+/**
+ * Refund outcome (F-03).
+ *
+ * `apply_payment_refund` returns what it actually did. The four cases are kept
+ * distinct on purpose: a partial refund and a full refund are not the same
+ * business event, and collapsing them would either cut off a customer who was
+ * given a goodwill credit or leave access open after the money was returned.
+ */
+export type RefundOutcome =
+  | 'revoked'
+  | 'partial_retained'
+  | 'already_applied'
+  | 'deferred_pre_settlement'
+  | 'unknown_reference'
+  | 'unavailable'
+
+export interface RefundResult {
+  applied?: boolean
+  already_applied?: boolean
+  reason?: string
+  refund_scope?: string
+  status?: string | null
+  business_id?: string | null
+  refunded_cents?: number | null
+  ledger_status?: string | null
+  entitlement_plan?: string | null
+}
+
+export function classifyRefundOutcome(result: RefundResult | null | undefined): RefundOutcome {
+  if (!result || typeof result !== 'object') return 'unavailable'
+  if (result.already_applied === true) return 'already_applied'
+  if (result.reason === 'unknown_reference') return 'unknown_reference'
+  if (result.reason === 'not_settled') return 'deferred_pre_settlement'
+
+  if (result.applied === true) {
+    if (result.refund_scope === 'partial') return 'partial_retained'
+    if (result.refund_scope === 'full' || result.refund_scope === 'reversal') return 'revoked'
+  }
+
+  return 'unavailable'
+}
+
+/**
+ * Settlement outcome (F-04).
+ *
+ * `settle_payment` returns the state it reached inside one transaction. The
+ * caller must map it, never guess: a response it does not recognise is
+ * 'unavailable', which fails closed rather than reporting a success it cannot
+ * substantiate.
+ */
+export type SettlementOutcome =
+  | 'settled'
+  | 'already_settled'
+  | 'unknown_reference'
+  | 'rejected'
+  | 'deferred_invoice'
+  | 'unavailable'
+
+export interface SettlementResult {
+  settled?: boolean
+  already_settled?: boolean
+  reason?: string
+  status?: string | null
+  business_id?: string | null
+  kind?: string | null
+  plan_code?: string | null
+  billing_cycle?: string | null
+  subscription_status?: string | null
+  entitlement_plan?: string | null
+}
+
+export function classifySettlementResult(result: SettlementResult | null | undefined): SettlementOutcome {
+  if (!result || typeof result !== 'object') return 'unavailable'
+  if (result.settled === true) return 'settled'
+  if (result.already_settled === true) return 'already_settled'
+
+  switch (result.reason) {
+    case 'unknown_reference':
+      return 'unknown_reference'
+    case 'not_subscription':
+      return 'deferred_invoice'
+    case 'not_settleable':
+      return 'rejected'
+    default:
+      return 'unavailable'
+  }
+}
+
+/**
+ * Durable identity outcome (F-02).
+ *
+ * 'claimed'          this call created the single conversion row — the only
+ *                    state in which the browser may emit a measurement event.
+ * 'already_claimed'  the identity is already spent. Another tab, a reload, a
+ *                    concurrent request or an earlier visit got there first.
+ * 'not_attempted'    eligibility failed, so no identity was consumed. A later
+ *                    legitimate retry with the same reference can still claim.
+ * 'unavailable'      the claim could not be performed (e.g. the F-02 migration
+ *                    is not applied). Fail closed: no identity, no conversion.
+ */
+export type ConversionClaimState = 'claimed' | 'already_claimed' | 'not_attempted' | 'unavailable'
+
+export interface ConversionClaimResult {
+  claimed: boolean
+  already_claimed: boolean
+  business_id?: string | null
+}
+
+/**
+ * Fold the durable-claim outcome into the eligibility verdict.
+ *
+ * Kept separate from the rules so the two decisions stay distinguishable in
+ * logs and tests: "the evidence qualifies" and "this is the first time we are
+ * reporting it" are different questions.
+ *
+ * `expectedBusinessId` lets a reference reuse across tenants be surfaced as its
+ * own reason instead of being mistaken for a benign retry.
+ */
+export function applyConversionClaim(
+  verdict: ConversionVerdict,
+  claim: ConversionClaimResult | null,
+  expectedBusinessId?: string | null,
+): ConversionVerdict {
+  if (!verdict.eligible) {
+    return { ...verdict, claim: 'not_attempted' }
+  }
+
+  const blocked = (reason: ConversionBlockReason, state: ConversionClaimState): ConversionVerdict => ({
+    eligible: false,
+    reasons: [...verdict.reasons, reason],
+    valueCents: null,
+    currency: null,
+    claim: state,
+  })
+
+  if (!claim) return blocked('claim_unavailable', 'unavailable')
+
+  if (claim.already_claimed) {
+    const otherBusiness =
+      Boolean(expectedBusinessId) &&
+      Boolean(claim.business_id) &&
+      claim.business_id !== expectedBusinessId
+    return blocked(
+      otherBusiness ? 'already_reported_other_business' : 'already_reported',
+      'already_claimed',
+    )
+  }
+
+  if (!claim.claimed) return blocked('claim_unavailable', 'unavailable')
+
+  return { ...verdict, claim: 'claimed' }
+}
+
+/** The three persisted records the decision is built from (snake_case DB shape). */
+export interface ConversionSettledRecord {
+  business_id?: string | null
+  status?: string | null
+  kind?: string | null
+  plan_code?: string | null
+  currency?: string | null
+  amount_cents?: number | null
+}
+
+export interface ConversionEntitlementRecord {
+  business_id?: string | null
+  plan?: string | null
+}
+
+export interface ConversionSubscriptionRecord {
+  status?: string | null
+  plan_code?: string | null
+  last_payment_reference?: string | null
+  next_billing_date?: string | null
+}
+
+export interface ConversionRecords {
+  settled: ConversionSettledRecord | null
+  entitlement: ConversionEntitlementRecord | null
+  subscription: ConversionSubscriptionRecord | null
+}
+
+/**
+ * Adapt the persisted records into evidence and decide.
+ *
+ * This exists so the column mapping is covered by tests: a wiring mistake
+ * (a renamed column, a missed record) would otherwise be invisible, because the
+ * rules would still be correct while being fed nothing.
+ */
+export function evaluateConversionFromRecords(
+  records: ConversionRecords,
+  context: { reference: string; providerStatus: string; nowIso: string },
+): ConversionVerdict {
+  const settled = records.settled
+  const entitlement = records.entitlement
+  const subscription = records.subscription
+
+  return evaluateConversionEligibility({
+    reference: context.reference,
+    kind: settled?.kind ?? null,
+    providerStatus: context.providerStatus,
+    ledgerStatus: settled?.status ?? null,
+    ledgerBusinessId: settled?.business_id ?? null,
+    ledgerPlanCode: settled?.plan_code ?? null,
+    ledgerCurrency: settled?.currency ?? null,
+    ledgerAmountCents:
+      typeof settled?.amount_cents === 'number' && Number.isFinite(settled.amount_cents)
+        ? settled.amount_cents
+        : null,
+    entitlementBusinessId: entitlement?.business_id ?? null,
+    entitlementPlan: entitlement?.plan ?? null,
+    subscriptionStatus: subscription?.status ?? null,
+    subscriptionPlanCode: subscription?.plan_code ?? null,
+    subscriptionLastPaymentReference: subscription?.last_payment_reference ?? null,
+    subscriptionCurrentPeriodEnd: subscription?.next_billing_date ?? null,
+    nowIso: context.nowIso,
+  })
+}
+
 export const PLAN_DISPLAY_NAMES: Record<string, string> = {
   starter: 'Starter',
   team: 'Team',

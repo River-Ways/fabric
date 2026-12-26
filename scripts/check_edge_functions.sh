@@ -48,9 +48,30 @@ fi
 # Run the edge-function unit tests. Without this they are never executed by any
 # workflow, so a stale fixture or a routing regression can sit in the repository
 # indefinitely while CI reports green.
-if "$DENO" test --node-modules-dir=none --allow-all supabase/functions/_shared/; then
+# A transient deno.land fetch is not a test failure. When the CDN serves
+# anything other than the locked content (rate limit, error page, edge cache
+# variance) Deno reports "Integrity check failed ... does not match the expected
+# hash in the lock file" — the same message a genuinely tampered dependency
+# would produce. Observed in CI while the committed lock matched the live file
+# byte for byte, so retrying once with --reload is the correct response: it
+# re-fetches rather than accepting content that failed the check.
+run_edge_tests() {
+  "$DENO" test --node-modules-dir=none --allow-all "$@" supabase/functions/_shared/
+}
+
+if run_edge_tests > /tmp/edge-test.log 2>&1; then
   echo "edge function tests: PASS"
+elif grep -q "Integrity check failed for remote specifier" /tmp/edge-test.log; then
+  echo "edge function tests: integrity mismatch on a remote specifier — refetching once"
+  if run_edge_tests --reload > /tmp/edge-test.log 2>&1; then
+    echo "edge function tests: PASS (after refetch)"
+  else
+    tail -12 /tmp/edge-test.log
+    echo "edge function tests: FAILED — fix before merging"
+    FAIL=1
+  fi
 else
+  tail -12 /tmp/edge-test.log
   echo "edge function tests: FAILED — fix before merging"
   FAIL=1
 fi

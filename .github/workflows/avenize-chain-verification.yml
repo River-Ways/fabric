@@ -2,7 +2,7 @@ name: Avenize Chain Verification
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, fix/semgrep-source-hardening]
   push:
     branches:
       - main

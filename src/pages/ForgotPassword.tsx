@@ -2,21 +2,28 @@ import { AvenizeMark } from '../components/AvenizeMark'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import TurnstileCaptcha from '../components/TurnstileCaptcha'
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const [captchaReset, setCaptchaReset] = useState(0)
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
+    if (!captchaToken) { setError('Complete the security verification before requesting a reset link.'); return }
     setLoading(true)
     setError(null)
 
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
+      captchaToken,
     })
+    setCaptchaToken(null)
+    setCaptchaReset(value => value + 1)
 
     if (error) {
       setError(error.message)
@@ -84,9 +91,10 @@ export default function ForgotPassword() {
             className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
           />
 
+          <TurnstileCaptcha key={captchaReset} onToken={setCaptchaToken} />
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !captchaToken}
             className="w-full rounded-lg avenize-gradient text-white py-3 text-sm font-medium hover:opacity-90 transition disabled:opacity-50"
           >
             {loading ? 'Sending...' : 'Send reset link'}

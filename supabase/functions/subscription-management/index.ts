@@ -2,7 +2,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
-const ALLOWED_ORIGINS=new Set(['https://avenize.com','https://www.avenize.com','https://app.avenize.com','https://avenize.riverwayse.com','https://www.avenize.riverwayse.com'])
+const ALLOWED_ORIGINS=new Set(['https://avenize.com','https://www.avenize.com','https://app.avenize.com'])
 const getCorsHeaders=(origin:string|null=null)=>({'Access-Control-Allow-Origin':origin&&ALLOWED_ORIGINS.has(origin)?origin:'https://app.avenize.com','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'POST, GET, OPTIONS','Vary':'Origin'})
 const buildCheckoutMetadata=(businessId:string,planCode:string,billingCycle:'monthly'|'yearly')=>({business_id:businessId,plan_code:planCode,billing_cycle:billingCycle,kind:'subscription_checkout'})
 const sanitizeAttribution=(input:unknown)=>{if(!input||typeof input!=='object'||Array.isArray(input))return null;const keys=['source','medium','campaign','term','content','gclid','fbclid','ttclid','msclkid','referrer','landingPath','firstSource','firstMedium','firstCampaign','firstTerm','firstContent','firstGclid','firstFbclid','firstTtclid','firstMsclkid','firstReferrer','firstLandingPath'];const out:Record<string,string>={};for(const key of keys){const raw=(input as Record<string,unknown>)[key];if(typeof raw==='string'&&raw.trim())out[key]=raw.trim().slice(0,200)}return Object.keys(out).length?out:null}

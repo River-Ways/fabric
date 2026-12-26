@@ -13,7 +13,7 @@
  * Use `staff_visible_birthdays()` for the birthday projection and
  * `staff_hr_sensitive()` for the member's own or an owner/admin HR read.
  */
-export const STAFF_DIRECTORY_COLUMNS: 'id, business_id, user_id, name, email, role, created_at, updated_at, full_name, job_title, active, is_active, phone, department, avatar_url, functional_role_id, is_beta_tester, onboarding_completed, bio, hobbies, location, pronouns, active_role, member_kind' = 'id, business_id, user_id, name, email, role, created_at, updated_at, full_name, job_title, active, is_active, phone, department, avatar_url, functional_role_id, is_beta_tester, onboarding_completed, bio, hobbies, location, pronouns, active_role, member_kind';
+export const STAFF_DIRECTORY_COLUMNS = 'id, business_id, user_id, name, email, role, created_at, updated_at, full_name, job_title, active, is_active, phone, department, avatar_url, functional_role_id, is_beta_tester, onboarding_completed, bio, hobbies, location, pronouns, active_role, member_kind' as const;
 
 export type StaffVisibleBirthday = {
   staff_id: string;

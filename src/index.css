@@ -18,7 +18,7 @@
 }
 
 body {
-  font-family: var(--av-font-product, 'Hanken Grotesk Variable', system-ui, sans-serif);
+  font-family: var(--av-font-product, 'Plus Jakarta Sans Variable', system-ui, sans-serif);
   background-color: var(--av-surface);
   color: var(--av-text);
   font-size: 14px;

@@ -80,6 +80,10 @@ async function main(){
       await sleep(5000)
     }
     if(!verified)throw Error(`${PROVIDER} verification did not reach success before timeout`)
+    // Ads Gate: the server must also confirm the conversion is eligible, which
+    // requires the persisted entitlement to agree with the payment. A provider
+    // success alone is not allowed to certify a purchase conversion.
+    if(verdict?.conversion?.eligible!==true)throw Error('Server conversion verdict is not eligible: '+JSON.stringify(verdict?.conversion??null))
     const status=await jf(cfg.url+'/functions/v1/subscription-management',{method:'POST',headers:auth,body:JSON.stringify({action:'status'})})
     if(!status.response.ok)throw Error('Could not read canonical subscription/payment status: '+JSON.stringify(status.body))
     const sub=status.body?.subscription

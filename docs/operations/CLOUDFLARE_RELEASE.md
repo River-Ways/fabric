@@ -1,6 +1,6 @@
 # Avenize Cloudflare Production Release
 
-Avenize production web traffic is served from Cloudflare. Vercel Git production deployments are disabled in `vercel.json`.
+Avenize production web traffic is served from Cloudflare. Vercel Git Preview deployments are enabled for validation; automatic `main` Production deployments remain disabled in `vercel.json`.
 
 ## Production hosts
 

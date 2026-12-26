@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { getCorsHeaders } from '../_shared/security.ts'
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 
 const json=(body:unknown,status=200,headers:Record<string,string>=getCorsHeaders())=>new Response(JSON.stringify(body),{status,headers:{...headers,'Content-Type':'application/json'}})
 
@@ -17,13 +18,27 @@ serve(async(req)=>{
   const {data:staff}=await admin.from('staff').select('role,business_id').eq('user_id',user.id).eq('active',true).maybeSingle()
   if(!staff?.business_id || !['owner','admin'].includes(staff.role)) return json({error:'Only a business owner or admin can reconcile payments'},403,corsHeaders)
 
-  const body=await req.json().catch(()=>({}))
-  const externalReference=String(body.reference||'').trim()
-  const requestedPlan=String(body.planCode||'').trim()
-  const requestedBilling=body.billingCycle==='yearly'?'yearly':'monthly'
-  const requestedCurrency=String(body.currency||'NGN').toUpperCase()==='USD'?'USD':'NGN'
-
-  const testReference=String(body.testReference||'').trim()
+  const parsed = await parseStrictJsonObject(req)
+  if (!parsed.ok) return json({ error: parsed.error }, parsed.status, corsHeaders)
+  const body = parsed.value
+  if (rejectUnknownFields(body, ['reference', 'planCode', 'billingCycle', 'currency', 'testReference']).length) {
+    return json({ error: 'Unknown request fields' }, 400, corsHeaders)
+  }
+  for (const key of ['reference', 'planCode', 'billingCycle', 'currency', 'testReference'] as const) {
+    if (body[key] !== undefined && typeof body[key] !== 'string') {
+      return json({ error: `Invalid ${key} value` }, 400, corsHeaders)
+    }
+  }
+  const externalReference = String(body.reference || '').trim()
+  const requestedPlan = String(body.planCode || '').trim()
+  const requestedBilling = String(body.billingCycle || 'monthly').trim()
+  const requestedCurrency = String(body.currency || 'NGN').trim().toUpperCase()
+  const testReference = String(body.testReference || '').trim()
+  if (externalReference.length > 128 || testReference.length > 128) return json({ error: 'Payment reference is too long' }, 400, corsHeaders)
+  if (requestedPlan && !['starter', 'team', 'business', 'pro', 'scale'].includes(requestedPlan)) return json({ error: 'Invalid plan code' }, 400, corsHeaders)
+  if (!['monthly', 'yearly'].includes(requestedBilling)) return json({ error: 'Invalid billing cycle' }, 400, corsHeaders)
+  if (!['NGN', 'USD'].includes(requestedCurrency)) return json({ error: 'Invalid currency' }, 400, corsHeaders)
+  if (externalReference && testReference) return json({ error: 'Use either reference or testReference, not both' }, 400, corsHeaders)
   if(testReference){
     const providerRes=await fetch('https://api.paystack.co/transaction/verify/'+encodeURIComponent(testReference),{headers:{Authorization:`Bearer ${secret}`}})
     const providerBody=await providerRes.json().catch(()=>null)

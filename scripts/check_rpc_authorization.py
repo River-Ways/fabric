@@ -138,6 +138,7 @@ PREAUTH_ALLOWED = {
     "validate_sso_domain",
     "provision_sso_user",
     "verify_portal_session",
+    "accept_portal_invitation",  # one-time invitation-token exchange; token is the pre-auth credential
     "get_portal_invitation_by_token",
 }
 

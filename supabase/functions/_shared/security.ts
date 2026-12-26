@@ -69,8 +69,6 @@ const ALLOWED_ORIGINS = new Set([
   'https://avenize.com',
   'https://www.avenize.com',
   'https://app.avenize.com',
-  'https://avenize.riverwayse.com',
-  'https://www.avenize.riverwayse.com',
 ])
 
 export function getCorsHeaders(requestOrigin?: string | null): Record<string, string> {

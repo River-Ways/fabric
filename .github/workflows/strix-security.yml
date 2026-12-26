@@ -33,14 +33,15 @@ jobs:
       TARGET_SCOPE: ${{ inputs.target_scope }}
     steps:
       - name: Checkout Avenize
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
 
       - name: Checkout upstream Strix open-source repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           repository: usestrix/strix
+          ref: 1435efc26a73d0fcf7f8f2e572c610980716d71d # pinned upstream source + uv.lock
           path: .strix-source
           persist-credentials: false
           fetch-depth: 1
@@ -52,15 +53,24 @@ jobs:
             exit 1
           }
 
-      - name: Install Strix directly from GitHub source
+      - name: Set up checksum-verified uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: 0.14.0
+          python-version: "3.13"
+          require-checksums: true
+          enable-cache: true
+          cache-dependency-glob: .strix-source/uv.lock
+      - name: Install Strix from its committed dependency lock
         run: |
-          python3 -m pip install --upgrade pip
-          python3 -m pip install -e .strix-source
+          set -euo pipefail
+          uv sync --frozen --no-dev --project .strix-source
+          echo "$GITHUB_WORKSPACE/.strix-source/.venv/bin" >> "$GITHUB_PATH"
 
       - name: Verify Strix source installation
         run: |
           strix --version
-          python3 -c "import strix; print('Strix source import OK')"
+          python -c "import strix; print('Strix source import OK')"
 
       - name: Run authorized Strix assessment
         shell: bash
@@ -80,7 +90,7 @@ jobs:
 
       - name: Upload Strix evidence
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: strix-open-source-results-${{ github.run_id }}
           path: strix_runs/**

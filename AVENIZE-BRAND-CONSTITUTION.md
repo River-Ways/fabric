@@ -1,7 +1,7 @@
 # AVENIZE BRAND CONSTITUTION
 
 **Status:** Governing brand law
-**Version:** 3.0
+**Version:** 3.1
 **Effective:** 2026-09-17
 
 This document is the single source of truth for the Avenize brand identity. It governs the public website, product application, onboarding, Sarah, native surfaces, documents, campaigns, social creative, and brand assets.
@@ -14,14 +14,17 @@ This document is the single source of truth for the Avenize brand identity. It g
 ### Brand meaning
 Avenize is derived from **avenue**: a clear route, a place where things connect, and a way forward.
 
-### Brand line
-**The Avenue for Business.**
+### Public brand line
+**Your business, in clear view.**
+
+### Internal ambition
+**The Home of Human Progress** is an internal company ambition only. It is not a public tagline, product slogan, website headline, metadata value, onboarding line, campaign message, or customer-facing promise.
 
 ### Brand essence
-**Clarity in motion.**
+**Connected progress.**
 
 ### Brand promise
-**A clearer way to run your business.**
+**See what is happening and know what to do next.**
 
 ### Product category
 **Business Operating System** is the descriptive category. It is not the primary brand idea.
@@ -30,7 +33,7 @@ Avenize is derived from **avenue**: a clear route, a place where things connect,
 
 Businesses contain many moving parts: people, customers, sales, quotes, orders, money, work, and decisions.
 
-Avenize brings those parts together and gives the business a clearer way through them.
+Avenize brings those parts together so people can understand what matters and move forward together.
 
 The brand idea is:
 
@@ -95,6 +98,8 @@ The symbol does not need to literally depict an avenue or the letter A. Its reco
 
 ### Logo behaviour
 
+The primary lockup is lowercase text-only `avenize`. The “a” symbol is a supporting mark for app icons and compact contexts; it is not permanently attached to the primary lockup.
+
 Static usage is simple and confident: primarily Avenize Black on light surfaces or white on dark surfaces.
 
 In motion, the mark may express separation → connection → direction, but logo animation must remain restrained and purposeful.
@@ -103,13 +108,14 @@ In motion, the mark may express separation → connection → direction, but log
 
 ### Primary identity
 
-**Avenize Black** — `#111111`
-**Avenize White** — `#FFFFFF`
-**Avenize Mist** — `#F5F5F5`
-**Avenize Stone** — `#E7E7E7`
-**Avenize Slate** — `#71717A`
+**Forest** — `#12372A` (brand, headers and primary actions)
+**Parchment** — `#F5F1E6` (page background and contrast text on Forest)
+**Obsidian** — `#101614` (primary text)
+**Slate** — `#55615C` (secondary text)
+**Emerald** — `#0F7A55` (success and progress)
+**Solar Gold** — `#D9A21B` (meaningful accent)
 
-The visual identity is neutral-first.
+The visual identity is dark green-led, grounded, warm and human.
 
 ### Semantic colour
 
@@ -132,9 +138,9 @@ Purple must not be used as an AI identity colour.
 
 ### Primary typeface
 
-**Hanken Grotesk Variable**
+**Fraunces Variable, Plus Jakarta Sans Variable and JetBrains Mono Variable**
 
-Hanken Grotesk Variable is the single Avenize brand typeface for marketing, product UI, onboarding, Sarah, documentation, and campaign creative.
+Fraunces Variable is used for editorial display; Plus Jakarta Sans Variable is used for product and marketing UI; JetBrains Mono Variable is reserved for technical and numeric contexts. All fonts are self-hosted.
 
 System fallbacks are allowed for resilience, but no secondary display family is part of the Avenize identity.
 
@@ -254,16 +260,17 @@ Real people, real business situations, and real product interfaces are preferred
 
 ## 14. Non-negotiable rules
 
-1. **Avenize means The Avenue for Business.**
-2. **Hanken Grotesk Variable is the single brand typeface.**
-3. **Neutral-first colour is the identity.**
-4. **AI is not the visual identity.**
-5. **Real people are preferred over synthetic people.**
-6. **Motion communicates direction or state.**
-7. **Plain language beats technical language.**
-8. **The app and marketing site share one identity.**
-9. **New design work extends existing Avenize tokens and components.**
-10. **Any deliberate exception must be documented and reviewed.**
+1. **The public brand line is “Your business, in clear view.”**
+2. **“The Home of Human Progress” is internal ambition only and must not appear in public-facing brand surfaces.**
+3. **Fraunces, Plus Jakarta Sans and JetBrains Mono form the approved type system.**
+4. **Forest, Parchment, Obsidian, Slate, Emerald and Solar Gold define the identity.**
+5. **AI is not the visual identity.**
+6. **Real people are preferred over synthetic people.**
+7. **Motion communicates direction or state.**
+8. **Plain language beats technical language.**
+9. **The app and marketing site share one identity.**
+10. **New design work extends existing Avenize tokens and components.**
+11. **Any deliberate exception must be documented and reviewed.**
 
 ## 15. Enforcement
 
@@ -273,7 +280,7 @@ The repository must verify:
 
 - Hanken Grotesk Variable is the canonical typeface in runtime styles.
 - Google Sans is not used as an Avenize runtime typeface.
-- The canonical brand line is present in the public metadata.
+- The public brand line “Your business, in clear view.” is present in the public metadata, and the internal ambition is absent from public metadata.
 - The primary identity remains neutral-first.
 - New AI-slop identity patterns do not enter the application.
 

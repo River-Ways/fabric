@@ -62,24 +62,12 @@ language plpgsql
 security definer
 set search_path = public, pg_temp
 as $fn$
-declare
-  v_has_claims boolean;
 begin
-  -- Server-side sessions (no JWT: triggers, cron, edge functions, webhooks)
-  -- are authorized by design. A browser session — which always presents
-  -- claims, even an empty set — must be a member of the target business.
-  v_has_claims :=
-    (coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb->>'sub')
-    is not null;
-
-  if v_has_claims then
-    if not exists (
-      select 1 from public.get_current_staff() cs
-      where cs.business_id = p_business_id
-    ) then
-      return;
-    end if;
-  end if;
+  -- One canonical authorization contract governs this privileged writer and
+  -- the payment/conversion RPCs. It permits genuine no-JWT internal execution,
+  -- accepts a JWT subject only when that subject belongs to this business,
+  -- and rejects malformed, anonymous, unknown-role and cross-tenant claims.
+  perform public.assert_internal_or_business_member(p_business_id);
 
   insert into public.entity_relationships (
     business_id, source_type, source_id,
@@ -99,13 +87,12 @@ end;
 $fn$;
 
 comment on function public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb) is
-  'Create or update a relationship edge in the context graph. Internal server-side callers (no JWT) are authorized by design; browser callers must be members of the target business.';
+  'Create or update a relationship edge in the context graph after the canonical internal-or-business-member authorization check.';
 
--- anon has no legitimate use for this writer and there is no client caller
--- anywhere in the repository. Removing the grant means an unauthenticated
--- caller cannot even reach the guard, so the graph cannot be written without
--- either a membership or an internal (no-JWT) context. This matches the
--- precedent set for save_meeting_decisions. authenticated keeps EXECUTE
--- because a future in-app graph edit would be membership-guarded above.
+-- This is an internal event-bus writer, not a browser RPC. Only the trusted
+-- service role may invoke it; the canonical helper still validates any JWT
+-- claims present in that trusted context before allowing a tenant write.
 revoke all on function public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb)
-  from public, anon;
+  from public, anon, authenticated;
+grant execute on function public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb)
+  to service_role;

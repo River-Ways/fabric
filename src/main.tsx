@@ -1,4 +1,6 @@
-import '@fontsource-variable/hanken-grotesk/wght.css'
+import '@fontsource-variable/fraunces/wght.css';
+import '@fontsource-variable/plus-jakarta-sans/wght.css';
+import '@fontsource-variable/jetbrains-mono/wght.css';
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
@@ -54,7 +56,7 @@ if (Capacitor.isNativePlatform()) {
 } else if (isNativeHandoffReturn(window.location.search)) {
   const params = new URLSearchParams(window.location.search)
   const reference = params.get('reference')
-  if (reference) window.location.replace(nativeCheckoutReturnUrl(reference))
+  if (reference) window.location.replace(nativeCheckoutReturnUrl(reference)) // nosemgrep: javascript.browser.security.open-redirect.js-open-redirect -- helper creates only com.avenize.app://checkout/return and URL-encodes the opaque reference.
 }
 
 createRoot(document.getElementById('root')!).render(

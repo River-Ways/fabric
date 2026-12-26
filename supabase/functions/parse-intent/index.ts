@@ -5,6 +5,7 @@
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -100,9 +101,15 @@ function parse(text: string): ParsedIntent {
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   try {
-    const body = await req.json()
-    const text = typeof body.text === 'string' ? body.text.trim() : ''
+    const parsed = await parseStrictJsonObject(req)
+    if (!parsed.ok) return new Response(JSON.stringify({ error: parsed.error }), { status: parsed.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    const body = parsed.value
+    if (rejectUnknownFields(body, ['text', 'agent_id']).length) return new Response(JSON.stringify({ error: 'Unknown request fields' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    if (typeof body.text !== 'string') return new Response(JSON.stringify({ error: 'text must be a string' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    const text = body.text.trim()
     if (!text) return new Response(JSON.stringify({ error: 'text required' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    if (text.length > 2000) return new Response(JSON.stringify({ error: 'text too long' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    if (body.agent_id !== undefined && (typeof body.agent_id !== 'string' || body.agent_id.length > 128)) return new Response(JSON.stringify({ error: 'invalid agent_id' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')

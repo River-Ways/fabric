@@ -9,7 +9,7 @@ on:
   # job here is read-only verification — none deploys or writes — so running
   # them pre-merge is safe.
   pull_request:
-    branches: [main]
+    branches: [main, fix/semgrep-source-hardening]
     paths:
       - 'src/**'
       - 'supabase/migrations/**'
@@ -91,8 +91,11 @@ jobs:
         run: python3 scripts/generate_contract_manifest.py
       - name: Verify generated contract artifacts are committed
         run: |
-          if ! git diff --exit-code -- supabase/contract/production_contract.json supabase/migrations/20260822160000_contract_integrity_seed.sql; then
-            echo "::error::Contract artifacts are stale. Run: python3 scripts/generate_contract_manifest.py and commit the result."
+          # The integrity seed migration is historical/applied state. Normal
+          # generation must never rewrite it; only the production contract is
+          # a generated artifact in this gate.
+          if ! git diff --exit-code -- supabase/contract/production_contract.json; then
+            echo "::error::Production contract is stale. Run: python3 scripts/generate_contract_manifest.py and commit the result."
             exit 1
           fi
 
@@ -114,7 +117,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
@@ -183,10 +186,10 @@ jobs:
           --health-retries 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - name: Install psql extras (pgcrypto, etc.)
+      - name: Install PostgreSQL client and system psycopg2
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-client
+          sudo apt-get install -y -qq postgresql-client python3-psycopg2
       - name: Apply CI shim
         env:
           PGPASSWORD: postgres
@@ -262,11 +265,17 @@ jobs:
       - name: Cross-module business journeys
         env:
           PGPASSWORD: postgres
+        shell: bash
         run: |
-          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/16_cross_module_journeys.sql
+          set +e
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/16_cross_module_journeys.sql > "$RUNNER_TEMP/cross-module-journeys.log" 2>&1
+          status=$?
+          cat "$RUNNER_TEMP/cross-module-journeys.log"
+          if [ "$status" -ne 0 ]; then
+            echo "::error::Cross-module business journey SQL failed with exit code $status"
+            exit "$status"
+          fi
       - name: RPC authorization audit
         env:
           AVENIZE_AUDIT_DB_URL: postgresql://postgres:postgres@localhost:5432/test_avenize
-        run: |
-          pip install --quiet psycopg2-binary
-          python3 scripts/check_rpc_authorization.py
+        run: python3 scripts/check_rpc_authorization.py
