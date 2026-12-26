@@ -26,7 +26,9 @@
     "supabase/functions/send-sms/README.md": "Documentation placeholder YOUR_ANON_KEY and example project URL; not a credential.",
     ".env.example": "Example-only Supabase anon/publishable key and nonfunctional Paystack placeholder; current branch removes the VITE-prefixed Paystack secret example.",
     ".github/workflows/mobile-signed-release.yml": "Historical workflow build-time VITE_SUPABASE_ANON_KEY fallback is a Supabase publishable client key, intentionally exposed to the browser/native client; it is not service_role or another privileged credential. RLS remains the authorization boundary.",
-    ".env.production": "Historical production client configuration contains only the Supabase URL and sb_publishable client key for VITE_* variables. The key is intentionally public in browser/native bundles, not service_role or a privileged secret; RLS and server-side authorization remain the boundary."
+    ".env.production": "Historical production client configuration contains only the Supabase URL and sb_publishable client key for VITE_* variables. The key is intentionally public in browser/native bundles, not service_role or a privileged secret; RLS and server-side authorization remain the boundary.",
+    ".env.preview": "Historical preview client configuration contains only the Supabase project URL and sb_publishable client key in VITE_* variables. Both are intentionally public client configuration; no service_role or privileged credential is present.",
+    ".env.development": "Historical development client configuration contains only the Supabase project URL and sb_publishable client key in VITE_* variables. Both are intentionally public client configuration; no service_role or privileged credential is present."
   },
   "entries": [
     {
@@ -324,6 +326,21 @@
     },
     {
       "fingerprint": "bfd02b2e88dd37e136105b11c345a5c00a33bdd4:.env.production:generic-api-key:6",
+      "file": ".env.production",
+      "rule_id": "generic-api-key"
+    },
+    {
+      "fingerprint": "120ec9643488cb7f90b84d9e47de93b421a78838:.env.preview:generic-api-key:3",
+      "file": ".env.preview",
+      "rule_id": "generic-api-key"
+    },
+    {
+      "fingerprint": "9457f354cb5dcf9d4e830dc6cdda6ebb134997b2:.env.development:generic-api-key:3",
+      "file": ".env.development",
+      "rule_id": "generic-api-key"
+    },
+    {
+      "fingerprint": "0005a68ead472dcbd6094d30b52e85acd2ba7994:.env.production:generic-api-key:3",
       "file": ".env.production",
       "rule_id": "generic-api-key"
     }
