@@ -362,7 +362,26 @@ begin
   -- for the wrong reason - the self-isolation defect this file already hit
   -- once. Restore claims too, since set_config with is_local=false persists.
   delete from public.entity_relationships where business_id = v_other_biz;
+
+  -- Legacy-only JWT context is also a client, never an internal caller.
+  -- A stale/older gateway may populate request.jwt.claim.sub without the
+  -- aggregate claims setting; it must still prove membership of the target.
   perform set_config('request.jwt.claims', '', false);
+  perform set_config('request.jwt.claim.sub', v_user::text, false);
+
+  perform public.link_entities(
+    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+
+  select count(*) into v_edges_after
+  from public.entity_relationships where business_id = v_other_biz;
+
+  if coalesce(v_edges_after, 0) <> 0 then
+    v_fail := v_fail || E'\nJOURNEY 8: legacy-only JWT subject was treated as an internal writer';
+  end if;
+
+  delete from public.entity_relationships where business_id = v_other_biz;
+  perform set_config('request.jwt.claims', '', false);
+  perform set_config('request.jwt.claim.sub', '', false);
 
   -- Browser caller with claims for a DIFFERENT business must still be refused.
   -- A member of v_biz is not a member of v_other_biz, so the write must not land.
