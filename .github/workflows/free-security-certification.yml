@@ -85,7 +85,7 @@ jobs:
           docker run --rm \
             -v "$PWD:/repo:ro" \
             -v "$PWD/security-artifacts:/out" \
-            trufflesecurity/trufflehog:v3.101.0 \
+            trufflesecurity/trufflehog:3.101.0 \
             git file:///repo --results=verified,unknown --json --redact --fail \
             > security-artifacts/trufflehog.jsonl
       - name: Upload TruffleHog evidence
