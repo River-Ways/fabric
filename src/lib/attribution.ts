@@ -6,15 +6,23 @@
 import { parseAttribution } from './discoveryIntel'
 
 const KEY = 'avenize_attribution'
-const LEGACY_ONBOARDING_KEYS = ['avenize_oauth_pending', 'avenize_pending_business'] as const
+const LEGACY_ONBOARDING_KEYS = [
+  'avenize_oauth_pending',
+  'avenize_pending_business',
+  'avenize_pending_invite',
+] as const
 
-if (typeof window !== 'undefined') {
+/** Remove obsolete persistent onboarding PII/tokens without reading them. */
+export function clearLegacyOnboardingState(): void {
+  if (typeof window === 'undefined') return
   try {
     for (const key of LEGACY_ONBOARDING_KEYS) window.localStorage.removeItem(key)
   } catch {
     /* storage unavailable — security cleanup is best-effort */
   }
 }
+
+clearLegacyOnboardingState()
 
 export interface StoredAttributionTouch {
   source: string | null
