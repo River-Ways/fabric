@@ -596,3 +596,37 @@ performs the old two-step settlement.
 
 After deploying, re-run `bash scripts/verify-production.sh` and the three
 database suites; only then can any requirement move from TESTED to ACCEPTED.
+
+---
+
+### Revision 8 — the production billing state, measured
+
+Read over a fully verified TLS connection (pinned Supabase root CA, hostname
+checked). Full detail in `ADS_GATE_PRODUCTION_BILLING_STATE_2026-12-25.md`.
+
+| Measure | Value |
+| --- | --- |
+| `payment_transactions` | 31, **all failed**, all `metadata.test = true`, 2026-09-01 → 09-12 |
+| Successful payments | **0** |
+| `business_subscriptions` | **0** |
+| Paid entitlements | **0** |
+| `subscription_payments` / `payments` / `payment_refunds` | **0** / **0** / **0** |
+| `payment_webhook_events` | **0** |
+
+**F-03b reclassified: HIGH severity, zero current exposure, pre-emptive.** A
+customer cannot hold paid access after a refund, because no customer has ever held
+paid access. The defect stands — the first successful payment makes it live again —
+but there is nothing to reconcile retrospectively.
+
+**And the fact that overrides every other row in this document:** the production
+payment workflow has never completed *one* successful transaction, and the webhook
+has never received a single event. No requirement may be ACCEPTED on existing
+evidence, because there is no successful payment anywhere to observe. The 29
+"transaction was not completed" responses are harness abandonment, not a checkout
+defect — but they are also not evidence that checkout works.
+
+**TLS disclosure closed.** The chain is Supabase's own end to end; verification
+failed only because their private root is not in the system store. A connection
+with hostname checking and that root pinned succeeded, which establishes the
+endpoint identity. No evidence of an untrusted intermediary. Standing rule: pin
+the CA, never disable verification.
