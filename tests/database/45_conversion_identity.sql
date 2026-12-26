@@ -241,6 +241,23 @@ SET LOCAL ROLE authenticated;
 
 SELECT tests.set_user(current_setting('test.conv.owner')::uuid);
 
+-- Diagnostic evidence for the reconciliation membership guard. This prints
+-- the exact replayed function definition and the caller's visible membership
+-- count so an unexpected authorization exception cannot be mistaken for a
+-- normal empty cross-tenant result.
+DO $diagnostic$
+DECLARE
+  v_definition text;
+  v_memberships integer;
+BEGIN
+  SELECT count(*)::integer INTO v_memberships FROM public.get_current_staff();
+  SELECT pg_get_functiondef('public.list_business_conversions(uuid, integer)'::regprocedure)
+    INTO v_definition;
+  RAISE NOTICE 'conversion reconciliation diagnostic: visible_memberships=%, function=%',
+    v_memberships, v_definition;
+END
+$diagnostic$;
+
 SELECT tests.assert_call_denied(
   $sql$SELECT public.claim_purchase_conversion(
         current_setting('test.conv.biz')::uuid, 'paystack', 'conv_from_browser',
