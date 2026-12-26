@@ -145,6 +145,7 @@ export default function MaintenanceRequests() {
   }
 
   const updateStatus = async (id: string, status: MaintenanceRequest['status']) => {
+    if (!staff?.business_id) return
     try {
       const updates: Partial<MaintenanceRequest> = { status }
       if (status === 'completed') {
