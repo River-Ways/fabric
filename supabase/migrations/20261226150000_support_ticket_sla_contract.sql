@@ -135,9 +135,6 @@ $function$;
 
 CREATE OR REPLACE FUNCTION public.capture_ticket_first_response()
 RETURNS TRIGGER
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public, pg_temp
 AS $function$
 DECLARE
   v_business_id UUID;
@@ -164,7 +161,10 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$function$;
+$function$
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp;
 
 DROP TRIGGER IF EXISTS capture_ticket_first_response_trg ON public.ticket_replies;
 CREATE TRIGGER capture_ticket_first_response_trg
