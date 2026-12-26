@@ -236,3 +236,8 @@ This remains source-authored test coverage; fresh-chain replay and database test
 ## 16. CS-03 support reply identity hardening
 
 The support migration also binds authenticated ticket replies to the current active staff member in the ticket's business. An authenticated staff caller cannot impersonate another teammate or forge a customer reply. The server-controlled service-role path remains available for customer-portal messages. Regression cases were added to the ticket SLA database test. First-response timing remains limited to non-internal staff replies.
+
+
+## 17. Analytics producer privacy update
+
+The client event producer no longer stores raw search queries or raw error messages / stack traces in analytics. Search events retain query length and result count only; error events retain a whitelisted generic error type. The database RPC also rejects metadata keys named `query` and other obvious sensitive fields recursively. This reduces, but does not eliminate, the need for event-by-event metadata review and consent/purpose validation.
