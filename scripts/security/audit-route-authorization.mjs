@@ -9,7 +9,8 @@
  */
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-const ts = createRequire(import.meta.url)('typescript')
+const loadedTypeScript = createRequire(import.meta.url)('typescript')
+const ts = loadedTypeScript.default ?? loadedTypeScript
 
 const appPath = 'src/App.tsx'
 const testPath = 'tests/ux/auth-matrix.spec.ts'
