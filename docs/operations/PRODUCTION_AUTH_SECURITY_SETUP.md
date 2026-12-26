@@ -2,6 +2,8 @@
 
 Status: **application integration exists; production provider configuration is not yet verified.** Do not enable the required flag until the Cloudflare widget and Supabase secret have been configured.
 
+**Project-identity hold:** this runbook currently names `kgsgqvatyleetyquffya`, matching the checked-in build config, but the canonical production project has not been reconciled with the separately identified `bpxxqrrulhvvzjvndhxm` reference. Read `docs/security/PRODUCTION_SUPABASE_PROJECT_IDENTITY.md` first. Do not add the Turnstile secret, enable leaked-password protection, change Auth rate limits, or alter CAPTCHA settings in either project until the authorized owner confirms which project is the live production authority.
+
 ## Existing application integration
 
 The repository already contains `src/components/security/TurnstileWidget.tsx`. The signup, login and password-reset screens render it and pass the returned token to Supabase Auth:
