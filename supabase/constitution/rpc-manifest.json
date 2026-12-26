@@ -2454,7 +2454,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_internal_callers_reclosure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_surface_and_graph_writer_final_guard.sql",
       "frontend_referenced": false,
       "name": "link_entities",
       "security_sensitive": true,
