@@ -91,3 +91,15 @@ export function resolveInviteCallbackDestination(
   if (state !== 'anonymous' || !isValidInviteToken(token)) return null
   return `/auth/callback?token=${encodeURIComponent(token)}`
 }
+
+/**
+ * Where to send a signed-out visitor who arrived on the callback with an
+ * invitation token. Without this the token is dropped on the way to /login and
+ * the invitation is silently lost.
+ *
+ * The token travels in the URL so `resolveInviteCallbackDestination` can return
+ * to the callback after authentication. It is never written to browser storage.
+ */
+export function resolveInviteLoginEntry(token: string | null | undefined): string {
+  return isValidInviteToken(token) ? `/login?inviteToken=${encodeURIComponent(token)}` : '/login'
+}
