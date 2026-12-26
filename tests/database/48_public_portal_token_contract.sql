@@ -12,6 +12,7 @@ DECLARE
   v_pending_id uuid := gen_random_uuid();
   v_expired_id uuid := gen_random_uuid();
   v_accepted_id uuid := gen_random_uuid();
+  v_unaccepted_id uuid := gen_random_uuid();
   v_pending_token text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
   v_expired_token text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
   v_accepted_token text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
@@ -70,7 +71,10 @@ BEGIN
     (v_expired_id, v_business, 'expired-portal@example.invalid', 'Expired portal',
      v_expired_token, 'pending', now() - interval '1 day', true, true, false, true),
     (v_accepted_id, v_business, 'accepted-portal@example.invalid', 'Accepted portal',
-     v_accepted_token, 'accepted', now() + interval '1 day', true, true, false, true);
+     v_accepted_token, 'accepted', now() + interval '1 day', true, true, false, true),
+    (v_unaccepted_id, v_business, 'unaccepted-portal@example.invalid', 'Unaccepted portal',
+     replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''), 'pending',
+     now() + interval '1 day', true, false, false, false);
 
   -- Invalid, unknown, and expired invitation tokens are inert.
   IF public.accept_portal_invitation('short') IS NOT NULL THEN
@@ -107,7 +111,7 @@ BEGIN
   VALUES
     (v_accepted_id, v_valid_session_token, now() + interval '1 day', now() - interval '1 day'),
     (v_accepted_id, v_expired_session_token, now() - interval '1 day', now() - interval '2 days'),
-    (v_pending_id, v_pending_session_token, now() + interval '1 day', now() - interval '1 day');
+    (v_unaccepted_id, v_pending_session_token, now() + interval '1 day', now() - interval '1 day');
 
   -- Short, unknown, expired, and not-yet-accepted sessions disclose no portal.
   SELECT count(*) INTO v_count FROM public.verify_portal_session('short');
