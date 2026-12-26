@@ -15,11 +15,17 @@ values ('7b000000-0000-4000-8000-000000000001', 'RPC Auth Test Business',
         '7a000000-0000-4000-8000-000000000001')
 on conflict (id) do nothing;
 
-insert into public.staff (id, business_id, user_id, name, email, role, active)
+insert into auth.users (id, email)
+values
+  ('7d000000-0000-4000-8000-000000000001', 'rpc-auth-member@example.invalid'),
+  ('7d000000-0000-4000-8000-000000000003', 'rpc-auth-inactive@example.invalid')
+on conflict (id) do nothing;
+
+insert into public.staff (id, business_id, user_id, name, email, role, active, is_active)
 values ('7c000000-0000-4000-8000-000000000001',
         '7b000000-0000-4000-8000-000000000001',
         '7d000000-0000-4000-8000-000000000001',
-        'RPC Auth Member', 'rpc-auth-member@example.invalid', 'owner', true)
+        'RPC Auth Member', 'rpc-auth-member@example.invalid', 'owner', true, true)
 on conflict (id) do nothing;
 
 insert into public.staff (id, business_id, user_id, name, email, role, active, is_active)
