@@ -14,7 +14,7 @@
 --            NO legitimate staff need to read portal_sessions rows -> zero policy..
 --   P1-5:  emails / email_clicks / whatsapp_optins / alert_history update
 --            policies that were USING (TRUE) on tenant-scoped rows are now
---            business-scoped via the existing get_current_staff()/user_in_business()
+--            business-scoped via the existing get_current_staff()
 --            helpers.. The email_clicks SELECT cuts to viewing clicks for the
 --            caller's own business (the pixel INSERT stays public; nothing in the
 --            repo ever SELECTs email_clicks client-side; the attribution path is
@@ -82,7 +82,7 @@ BEGIN
     ) THEN
         CREATE POLICY "System can update emails"
           ON emails FOR UPDATE
-          USING (user_in_business(business_id));
+          USING (business_id IN (SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner', 'manager')));
     END IF;
 END;
 $$;
@@ -102,7 +102,7 @@ BEGIN
             WHERE schemaname = 'public' AND tablename = 'email_clicks'
               AND policyname = 'Business staff can view email clicks'
         ) THEN
-            EXECUTE 'CREATE POLICY "Business staff can view email clicks" ON public.email_clicks FOR SELECT USING (email_id IN (SELECT id FROM public.emails WHERE public.user_in_business(business_id)))';
+            EXECUTE 'CREATE POLICY "Business staff can view email clicks" ON public.email_clicks FOR SELECT USING (email_id IN (SELECT id FROM public.emails WHERE business_id IN (SELECT business_id FROM public.get_current_staff())))';
         END IF;
     END IF;
 END;
@@ -124,7 +124,7 @@ BEGIN
             WHERE schemaname = 'public' AND tablename = 'whatsapp_optins'
               AND policyname = 'System can update opt-ins'
         ) THEN
-            EXECUTE 'CREATE POLICY "System can update opt-ins" ON public.whatsapp_optins FOR UPDATE USING (public.user_in_business(business_id))';
+            EXECUTE 'CREATE POLICY "System can update opt-ins" ON public.whatsapp_optins FOR UPDATE USING (business_id IN (SELECT business_id FROM public.get_current_staff()))';
         END IF;
     END IF;
 END;
