@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 653
+    "functions": 654
   },
   "functions": [
     {
@@ -2891,6 +2891,13 @@
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
       "frontend_referenced": true,
       "name": "platform_ops",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_prevent_refunded_payment_reactivation.sql",
+      "frontend_referenced": false,
+      "name": "prevent_activation_from_refunded_payment",
       "security_sensitive": true,
       "signature": ""
     },
