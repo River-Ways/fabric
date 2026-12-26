@@ -46,16 +46,16 @@ requireText(
   iosProject,
   /A11CE0000FAD202600000001\s*\/\* PrivacyInfo\.xcprivacy in Resources \*\//,
 )
-requireText('Cloudflare Worker config exists', wrangler, /"name"\s*:\s*\"avenize\"/)
-requireText('Cloudflare SPA asset routing', wrangler, /"not_found_handling"\s*:\s*\"single-page-application\"/)
+requireText('Cloudflare Worker config exists', wrangler, /"name"\s*:\s*"avenize"/)
+requireText('Cloudflare SPA asset routing', wrangler, /"not_found_handling"\s*:\s*"single-page-application"/)
 requireText('Cloudflare production domains', wrangler, /avenize\.com|app\.avenize\.com/)
-requireText('Public privacy route', appRoutes, /path=\"\/privacy\"/)
-requireText('Public terms route', appRoutes, /path=\"\/terms\"/)
+requireText('Public privacy route', appRoutes, /path="\/privacy"/)
+requireText('Public terms route', appRoutes, /path="\/terms"/)
 requireText('In-app deletion control', profile, /Delete Account|Request account deletion|requestDeletion/)
 if (profile && /supabase\.auth\.admin\.deleteUser/.test(profile)) checks.push('FAIL: Client-side Supabase admin deletion is present')
 else checks.push('PASS: Client-side Supabase admin deletion is absent')
-requireText('Native Capacitor iOS dependency', packageJson, /\"@capacitor\/ios\"/)
-requireText('Native Capacitor Android dependency', packageJson, /\"@capacitor\/android\"/)
+requireText('Native Capacitor iOS dependency', packageJson, /"@capacitor\/ios"/)
+requireText('Native Capacitor Android dependency', packageJson, /"@capacitor\/android"/)
 
 if (privacyManifest && /<key>NSPrivacyAccessedAPITypes<\/key>\s*<array\/>/.test(privacyManifest)) warnings.push('WARN: PrivacyInfo.xcprivacy has no app-level required-reason API entries; audit the final app and every bundled SDK before App Store submission.')
 warnings.push('WARN: iOS App Store submission must use the currently required Xcode/SDK level and final signing metadata.')
