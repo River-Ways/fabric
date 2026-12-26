@@ -81,11 +81,43 @@ def normalize_signature(params):
     normalized = []
     for part in params.split(','):
         value = part.strip().split('=')[0].strip()
+        value = re.sub(r'\s+DEFAULT\s+.*$', '', value, flags=re.IGNORECASE).strip()
         tokens = value.split()
         if not tokens:
             continue
         # CREATE declarations start with a parameter name; DROP signatures do not.
-        if len(tokens) > 1 and re.match(r'^[a-zA-Z_][\\w$]*
+        if len(tokens) > 1 and re.match(r'^[a-zA-Z_][\w$]*$', tokens[0]):
+            value = ' '.join(tokens[1:])
+        else:
+            value = ' '.join(tokens)
+        value = re.sub(r'\s+', ' ', value).lower().replace('public.', '')
+        normalized.append(value)
+    return ','.join(normalized)
+
+
+def main():
+    latest = {}
+    filelist = sorted(glob.glob('supabase/migrations/*.sql'))
+    drop_re = re.compile(
+        r'\bDROP\s+FUNCTION\s+(?:IF\s+EXISTS\s+)?(?:public\.)?'
+        r'([a-zA-Z_][\w]*)\s*\(([^)]*)\)', re.IGNORECASE)
+    for path in filelist:
+        raw_sql = open(path, encoding='utf-8', errors='replace').read()
+        sql = strip_comments(raw_sql)
+        operations = []
+        for match in drop_re.finditer(sql):
+            operations.append((match.start(), 'drop', match))
+        for f in split_functions(sql):
+            operations.append((f['_start'], 'create', f))
+        for _, operation, item in sorted(operations, key=lambda entry: entry[0]):
+            if operation == 'drop':
+                key = (item.group(1), normalize_signature(item.group(2)))
+                latest.pop(key, None)
+            else:
+                key = (item['name'], normalize_signature(item['params']))
+                item['migration'] = path.split('/')[-1]
+                latest[key] = item  # later migrations redefine -> keep the last def
+
     funcs = list(latest.values())
     for f in funcs:
         f.pop('_start', None)
