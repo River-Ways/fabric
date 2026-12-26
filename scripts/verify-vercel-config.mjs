@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Static deployment-contract checks for the dormant, non-authoritative Vercel project.
+ * Static deployment-contract checks for the Vercel target and its controlled Preview policy.
  * This validates repository configuration only; it does not inspect or alter
  * the Vercel project, environment variables, domains, or deployments.
  */
@@ -9,6 +9,7 @@ import { cspAllowsOrigin } from './lib/csp.mjs'
 
 const config = JSON.parse(await readFile('vercel.json', 'utf8'))
 const worker = await readFile('cloudflare/worker.ts', 'utf8')
+const gatewayHandler = await readFile('api/metrics.js', 'utf8')
 const metricsGateway = await readFile('cloudflare/metricsGateway.ts', 'utf8')
 const gatewayPrivacy = await readFile('api/lib/measurementPrivacy.js', 'utf8')
 const checks = []
@@ -27,7 +28,7 @@ else fail('Vite framework and dist output are configured')
 if (config.buildCommand === 'npm run build' && config.installCommand === 'npm ci') pass('Reproducible npm install/build commands are configured')
 else fail('npm ci and npm run build are configured')
 
-if (config.git?.deploymentEnabled?.main === false) pass('Vercel main production deployment is disabled; Cloudflare owns production')
+if (config.git?.deploymentEnabled?.main === false) pass('Vercel main production deployment remains disabled until certification and owner approval')
 else fail('Vercel main production deployment is disabled')
 if (config.git?.deploymentEnabled?.['release/*'] === false && config.git?.deploymentEnabled?.['hotfix/*'] === false) pass('Vercel release and hotfix production paths are disabled')
 else fail('Vercel release and hotfix production paths are disabled')
@@ -46,10 +47,13 @@ else fail('app host has SPA fallback')
 if ((config.redirects ?? []).some((item) => item.source === '/metrics' && item.destination === '/metrics/' && item.permanent === true)) pass('first-party metrics path canonicalizes to a trailing slash')
 else fail('first-party metrics path canonicalizes to a trailing slash')
 
-if (!(config.rewrites ?? []).some((item) => item.source === '/metrics/(.*)')) pass('Vercel does not own the production metrics route')
-else fail('Vercel must not rewrite the production metrics route')
+if ((config.rewrites ?? []).some((item) => item.source === '/metrics/(.*)' && item.destination === '/api/metrics?path=/metrics/$1')) pass('Vercel routes first-party measurement through the privacy-safe API gateway')
+else fail('Vercel routes first-party measurement through the privacy-safe API gateway')
 
-if (worker.includes('handleMetricsGateway') && worker.includes("url.pathname.startsWith('/metrics/')") && metricsGateway.includes('buildGatewayTarget') && metricsGateway.includes('sanitizeMeasurementBody')) pass('Cloudflare Worker serves the first-party metrics gateway with sanitization')
+if (gatewayHandler.includes('buildGatewayTarget') && gatewayHandler.includes('sanitizeMeasurementBody') && gatewayHandler.includes("['accept', 'content-type', 'user-agent']")) pass('Vercel measurement handler validates upstream and forwards only approved headers')
+else fail('Vercel measurement handler validates upstream and forwards only approved headers')
+
+if (worker.includes('handleMetricsGateway') && worker.includes("url.pathname.startsWith('/metrics/')") && metricsGateway.includes('buildGatewayTarget') && metricsGateway.includes('sanitizeMeasurementBody')) pass('Cloudflare fallback Worker retains the first-party metrics gateway with sanitization')
 else fail('Cloudflare Worker serves the first-party metrics gateway with sanitization')
 
 if (gatewayPrivacy.includes("new URL(targetPath, 'https://fps.goog')") && gatewayPrivacy.includes('DIRECT_IDENTITY_PARAM') && gatewayPrivacy.includes('sanitizePageLocation')) pass('measurement privacy helper pins the upstream and strips identity data')
@@ -82,5 +86,5 @@ else fail('authenticated app routes are excluded from indexing')
 
 for (const item of checks) console.log(`${item.ok ? 'PASS' : 'FAIL'}: ${item.name}`)
 const failed = checks.filter((item) => !item.ok)
-console.log(`\nVercel dormant configuration contract: ${checks.length - failed.length}/${checks.length} checks passing.`)
+console.log(`\nVercel deployment contract: ${checks.length - failed.length}/${checks.length} checks passing.`)
 if (failed.length) process.exit(1)
