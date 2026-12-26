@@ -212,8 +212,8 @@ export default function PlatformGrowthOS() {
       const destination = assetForm.destination_url.trim()
       if (destination) {
         const parsed = new URL(destination)
-        if (parsed.protocol !== 'https:' || !['avenize.com', 'www.avenize.com', 'app.avenize.com'].includes(parsed.hostname)) {
-          throw new Error('Use an HTTPS destination on avenize.com or app.avenize.com.')
+        if (parsed.protocol !== 'https:' || !['avenize.com', 'www.avenize.com', 'app.avenize.com'].includes(parsed.hostname) || (parsed.port && parsed.port !== '443') || parsed.username || parsed.password) {
+          throw new Error('Use a standard-port HTTPS destination on avenize.com or app.avenize.com without embedded credentials.')
         }
       }
       const { error: insertError } = await supabase.from('platform_growth_assets').insert({
