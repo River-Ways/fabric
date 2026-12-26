@@ -12,7 +12,7 @@ const read = (p: string) => readFileSync(resolve(p), 'utf8')
  * regression fails here rather than in production.
  */
 describe('deployment contract', () => {
-  describe('Cloudflare is the primary production path', () => {
+  describe('Cloudflare is the controlled fallback path', () => {
     it('wrangler routes both production custom domains', () => {
       const wrangler = read('wrangler.jsonc')
       expect(wrangler).toMatch(/"pattern":\s*"avenize\.com"\s*,\s*"custom_domain":\s*true/)
@@ -54,14 +54,15 @@ describe('deployment contract', () => {
     })
   })
 
-  describe('Vercel is disabled and non-authoritative', () => {
+  describe('Vercel is the intended production path (Preview-only until certification)', () => {
     const vercel = JSON.parse(read('vercel.json'))
 
-    it('disables all deployments until an isolated preview backend exists', () => {
+    it('keeps Production disabled and allowlists only the canonical integration Preview', () => {
       expect(vercel.git.deploymentEnabled.main).toBe(false)
       expect(vercel.git.deploymentEnabled['release/*']).toBe(false)
       expect(vercel.git.deploymentEnabled['hotfix/*']).toBe(false)
       expect(vercel.git.deploymentEnabled['*']).toBe(false)
+      expect(vercel.git.deploymentEnabled['feat/avenize-growth-referral-implementation-20261225']).toBe(true)
       expect(vercel.framework).toBe('vite')
       expect(vercel.installCommand).toBe('npm ci')
       expect(vercel.buildCommand).toBe('npm run build')
@@ -80,13 +81,16 @@ describe('deployment contract', () => {
       }))
     })
 
-    it('does not route production measurement through Vercel', () => {
-      expect(vercel.rewrites.some((item: { source: string }) => item.source === '/metrics/(.*)')).toBe(false)
+    it('routes first-party measurement through the privacy-safe Vercel API and retains the Cloudflare fallback', () => {
+      expect(vercel.rewrites).toContainEqual(expect.objectContaining({ source: '/metrics/(.*)', destination: '/api/metrics?path=/metrics/$1' }))
+      const handler = read('api/metrics.js')
       const worker = read('cloudflare/worker.ts')
       const gateway = read('cloudflare/metricsGateway.ts')
       const privacy = read('api/lib/measurementPrivacy.js')
+      expect(handler).toContain('buildGatewayTarget')
+      expect(handler).toContain('sanitizeMeasurementBody')
+      expect(handler).toContain("['accept', 'content-type', 'user-agent']")
       expect(worker).toContain('handleMetricsGateway')
-      expect(worker).toContain("url.pathname.startsWith('/metrics/')")
       expect(gateway).toContain('buildGatewayTarget')
       expect(gateway).toContain('sanitizeMeasurementBody')
       expect(gateway).toContain('X-Gtg-Implementation')
