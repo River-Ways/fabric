@@ -25,6 +25,7 @@ import re
 import sys
 import urllib.error
 import urllib.request
+from governance.safe_http import safe_urlopen, validate_https_url
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -90,7 +91,7 @@ def extract_frontend_columns() -> dict[str, set[str]]:
 def request(url: str, key: str, timeout: int = 20):
     req = urllib.request.Request(url, headers={"apikey": key, "Authorization": f"Bearer {key}"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with safe_urlopen(req, allowed_hosts=("supabase.co",), timeout=timeout) as r:
             return r.status, r.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode("utf-8", "replace")
@@ -168,6 +169,11 @@ def main() -> int:
     )
     if not base or not key:
         print("ERROR: set SUPABASE_URL and SUPABASE_KEY (or SUPABASE_SERVICE_ROLE_KEY)", file=sys.stderr)
+        return 2
+    try:
+        validate_https_url(base, ("supabase.co",))
+    except ValueError as exc:
+        print(f"ERROR: invalid Supabase URL: {exc}", file=sys.stderr)
         return 2
 
     refs = extract_frontend_columns()
