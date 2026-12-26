@@ -5,7 +5,7 @@
       "blocking": true,
       "escalation": "human_decision",
       "layer": "autonomy",
-      "requirement": "Autonomy policies complete (precondition→rollback→escalation)",
+      "requirement": "Autonomy policies complete (precondition\u2192rollback\u2192escalation)",
       "rule_id": "autonomy.registry",
       "severity": "P2",
       "validator": "scripts/governance/checks.py::check_autonomy_registry",
@@ -165,7 +165,7 @@
       "blocking": true,
       "escalation": "human_decision",
       "layer": "supabase",
-      "requirement": "Zero frontend↔schema drift",
+      "requirement": "Zero frontend\u2194schema drift",
       "rule_id": "supabase.drift",
       "severity": "P1",
       "validator": "scripts/governance/checks.py::check_schema_drift",
@@ -243,11 +243,11 @@
     }
   ],
   "severity_ladder": {
-    "P0": "catastrophic — immediate containment",
-    "P1": "critical — release/production blocked",
-    "P2": "major — incident created, prioritized remediation",
-    "P3": "minor — tracked defect",
-    "P4": "improvement — optimization"
+    "P0": "catastrophic \u2014 immediate containment",
+    "P1": "critical \u2014 release/production blocked",
+    "P2": "major \u2014 incident created, prioritized remediation",
+    "P3": "minor \u2014 tracked defect",
+    "P4": "improvement \u2014 optimization"
   },
   "version": 1
 }
