@@ -46,6 +46,16 @@ jobs:
       - name: Export generated operationalization diff
         if: always()
         run: git diff --binary -- package.json package-lock.json governance scripts src supabase tests > /tmp/operationalization.patch
+      - name: Export npm audit report
+        if: always()
+        run: npm audit --json > /tmp/npm-audit.json || true
+      - name: Upload npm audit report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: npm-audit-${{ github.sha }}
+          path: /tmp/npm-audit.json
+          retention-days: 1
       - name: Upload generated operationalization diff
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
