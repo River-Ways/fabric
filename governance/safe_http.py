@@ -1,18 +1,13 @@
-"""Small allow-listing HTTP helpers for security-sensitive verification scripts.
-
-Only HTTPS URLs on explicitly approved DNS suffixes are accepted. Redirects are
-validated before they are followed, preventing a trusted endpoint from turning
-a verifier into an SSRF primitive.
-"""
+"""Allow-listed HTTPS transport for security-sensitive verification scripts."""
 from __future__ import annotations
 
 import ipaddress
 import urllib.request
-from urllib.parse import urlsplit
+from urllib.parse import SplitResult, urlsplit
 
 
-def validate_https_url(url: str, allowed_hosts: tuple[str, ...] | list[str]) -> str:
-    """Validate an absolute HTTPS URL and return its normalized hostname."""
+def validate_https_url(url: str, allowed_hosts: tuple[str, ...] | list[str]) -> SplitResult:
+    """Validate an absolute HTTPS URL and return its parsed URL components."""
     if not isinstance(url, str) or not url:
         raise ValueError("URL must be a non-empty string")
     try:
@@ -40,22 +35,33 @@ def validate_https_url(url: str, allowed_hosts: tuple[str, ...] | list[str]) -> 
     permitted = tuple(str(item).strip().lower().lstrip(".").rstrip(".") for item in allowed_hosts)
     if not any(hostname == suffix or hostname.endswith("." + suffix) for suffix in permitted if suffix):
         raise ValueError(f"Host '{hostname}' is not in the allowed host list")
-    return hostname
+    return parsed
 
 
 class _AllowlistedRedirectHandler(urllib.request.HTTPRedirectHandler):
-    def __init__(self, allowed_hosts: tuple[str, ...] | list[str]):
+    def __init__(self, allowed_hosts: tuple[str, ...] | list[str], expected_host: str | None):
         super().__init__()
         self.allowed_hosts = tuple(allowed_hosts)
+        self.expected_host = expected_host.lower() if expected_host else None
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        validate_https_url(newurl, self.allowed_hosts)
+        parsed = validate_https_url(newurl, self.allowed_hosts)
+        if self.expected_host and parsed.hostname != self.expected_host:
+            raise ValueError("Redirect target does not match the expected host")
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def safe_urlopen(request, *, allowed_hosts: tuple[str, ...] | list[str], timeout: float = 20):
-    """Open a request only after validating its URL and every redirect target."""
+def safe_urlopen(
+    request,
+    *,
+    allowed_hosts: tuple[str, ...] | list[str],
+    timeout: float = 20,
+    expected_host: str | None = None,
+):
+    """Open an approved HTTPS URL; validate every redirect before following it."""
     url = request.full_url if hasattr(request, "full_url") else str(request)
-    validate_https_url(url, allowed_hosts)
-    opener = urllib.request.build_opener(_AllowlistedRedirectHandler(allowed_hosts))
+    parsed = validate_https_url(url, allowed_hosts)
+    if expected_host and parsed.hostname != expected_host.lower():
+        raise ValueError("Request host does not match the expected host")
+    opener = urllib.request.build_opener(_AllowlistedRedirectHandler(allowed_hosts, expected_host))
     return opener.open(request, timeout=timeout)
