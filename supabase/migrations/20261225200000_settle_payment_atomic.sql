@@ -128,20 +128,21 @@ begin
   end if;
 
   -- ---- the single transaction's writes -----------------------------------
-  if v_settling then
-    update public.payment_transactions
-       set status      = 'success',
-           verified_at = now(),
-           paid_at     = v_paid_at,
-           metadata    = coalesce(v_ledger.metadata, '{}'::jsonb)
-                         || coalesce(p_provider_metadata, '{}'::jsonb)
-                         || jsonb_build_object('paystack_status', 'success'),
-           updated_at  = now()
-     where id = v_ledger.id;
-  end if;
-
   if not v_is_subscription then
-    -- Ledger settled; invoice/accounting writes remain the caller's job (F-04b).
+    -- Non-subscription payments have no subscription row to reconcile. Their
+    -- ledger transition remains atomic here; invoice/accounting writes remain
+    -- the caller's job (F-04b).
+    if v_settling then
+      update public.payment_transactions
+         set status      = 'success',
+             verified_at = now(),
+             paid_at     = v_paid_at,
+             metadata    = coalesce(v_ledger.metadata, '{}'::jsonb)
+                           || coalesce(p_provider_metadata, '{}'::jsonb)
+                           || jsonb_build_object('paystack_status', 'success'),
+             updated_at  = now()
+       where id = v_ledger.id;
+    end if;
     return jsonb_build_object(
       'settled', v_settling,
       'already_settled', v_already,
@@ -201,6 +202,24 @@ begin
     last_payment_reference  = excluded.last_payment_reference,
     updated_at              = now()
   returning * into v_sub;
+
+  -- Create/activate the subscription before moving the ledger to success.
+  -- This ordering is required for a provider refund received before settlement:
+  -- the ledger's AFTER UPDATE reconciliation trigger replays that refund. If
+  -- the ledger were updated first, the refund trigger would find no active
+  -- subscription to cancel, and this subsequent upsert would incorrectly grant
+  -- paid access after the refund had already been applied.
+  if v_settling then
+    update public.payment_transactions
+       set status      = 'success',
+           verified_at = now(),
+           paid_at     = v_paid_at,
+           metadata    = coalesce(v_ledger.metadata, '{}'::jsonb)
+                         || coalesce(p_provider_metadata, '{}'::jsonb)
+                         || jsonb_build_object('paystack_status', 'success'),
+           updated_at  = now()
+     where id = v_ledger.id;
+  end if;
 
   -- The AFTER trigger sync_entitlement_from_subscription fires inside this
   -- same transaction, so the entitlement commits with the ledger and the
