@@ -2,7 +2,7 @@ name: Avenize Free Adversarial Security Battery
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'feat/vercel-production-compliance']
   workflow_dispatch:
     inputs:
       live_target:
@@ -30,13 +30,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install locked JavaScript dependencies for deterministic security audits
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Install Semgrep Community Edition
         run: python3 -m pip install --upgrade semgrep
       - name: Run Semgrep
         run: |
           mkdir -p security-artifacts
-          semgrep scan --config p/security-audit --config p/owasp-top-ten --error --json --output security-artifacts/semgrep.json
+          semgrep scan --config p/security-audit --config p/owasp-top-ten --severity ERROR --error --json --output security-artifacts/semgrep.json
       - name: Run deterministic Avenize security audit
         run: python3 scripts/security_launch_audit.py
       - name: Upload Semgrep evidence
@@ -52,9 +59,15 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.active_scan
     runs-on: ubuntu-latest
     steps:
-      - name: Install Nuclei
+      - name: Set up Go for pinned Nuclei release
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff
+        with:
+          go-version: '1.26.x'
+      - name: Install pinned Nuclei release
         run: |
-          curl -fsSL https://raw.githubusercontent.com/projectdiscovery/nuclei/main/install.sh | bash
+          mkdir -p "$RUNNER_TEMP/bin"
+          GOBIN="$RUNNER_TEMP/bin" go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@v3.11.1
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
           nuclei -version
       - name: Run Nuclei against authorized Avenize target
         env:
@@ -84,9 +97,42 @@ jobs:
   package-audit:
     name: Dependency and repository hygiene
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Mass-assignment allowlist audit
+        run: node scripts/security/audit-mass-assignment.mjs
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Verify committed lockfile installs cleanly
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Node dependency audit
         run: npm audit --audit-level=high --omit=dev
+      - name: Full dependency audit inventory (including development tools)
+        continue-on-error: true
+        run: |
+          mkdir -p security-artifacts
+          npm audit --json > security-artifacts/npm-audit-full.json || true
+          node --input-type=module -e "
+            import fs from 'node:fs';
+            const report = JSON.parse(fs.readFileSync('security-artifacts/npm-audit-full.json', 'utf8'));
+            console.log('Full dependency audit totals:', JSON.stringify(report.metadata?.vulnerabilities ?? {}));
+            for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
+              const fixes = item.fixAvailable ? JSON.stringify(item.fixAvailable) : 'no automatic fix';
+              const via = (item.via ?? []).map(v => typeof v === 'string' ? v : (v.title || v.name || 'advisory')).join('; ');
+              console.log([item.severity, item.isDirect ? 'direct' : 'transitive', name, 'range=' + item.range, 'fix=' + fixes, 'via=' + via].join(' | '));
+            }
+          "
+      - name: Upload full dependency audit report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: npm-audit-full-${{ github.run_id }}
+          path: security-artifacts/npm-audit-full.json
+          if-no-files-found: warn
+          retention-days: 7

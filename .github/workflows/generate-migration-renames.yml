@@ -1,0 +1,57 @@
+name: Generate migration filenames for reconciliation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Install pinned Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.8.0
+
+      - name: Generate unique migration names (local only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase --version
+          supabase migration new sarah_action_service_role_lifecycle
+          sleep 2
+          supabase migration new account_deletion_multibusiness_guard
+          declare -A source_files=(
+            [sarah_action_service_role_lifecycle]="supabase/migrations/20261225231933_sarah_action_service_role_lifecycle.sql"
+            [account_deletion_multibusiness_guard]="supabase/migrations/20261225231935_account_deletion_multibusiness_guard.sql"
+          )
+
+          mkdir -p migration-reconciliation-artifact
+          : > migration-reconciliation-artifact/manifest.txt
+
+          for name in sarah_action_service_role_lifecycle account_deletion_multibusiness_guard; do
+            matches=(supabase/migrations/[0-9]*_"$name".sql)
+            generated="${matches[-1]}"
+            timestamp="$(basename "$generated" | cut -d_ -f1)"
+            if [[ ! "$timestamp" =~ ^[0-9]{14}$ ]] || [[ "$timestamp" -le 20261225210000 ]]; then
+              echo "Generated migration timestamp is not unique and newer than production: $generated" >&2
+              exit 1
+            fi
+            cp "${source_files[$name]}" "$generated"
+            cp "$generated" migration-reconciliation-artifact/
+            printf '%s=%s\n' "$name" "$generated" | tee -a migration-reconciliation-artifact/manifest.txt
+          done
+
+          cat migration-reconciliation-artifact/manifest.txt
+
+      - name: Upload generated migration files for reviewed source-branch commit
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: avenize-migration-reconciliation
+          path: migration-reconciliation-artifact/

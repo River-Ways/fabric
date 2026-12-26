@@ -1,7 +1,7 @@
 // MaxKB knowledge adapter for Avenize.
 // This is an optional, isolated document-Q&A service. It does not replace
 // Ask Avenize, query live business records, or perform business mutations.
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2.112.3'
 
 const ALLOWED_ORIGINS = new Set([
   'https://avenize.com',

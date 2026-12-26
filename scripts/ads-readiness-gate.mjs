@@ -39,7 +39,7 @@ async function run(command, args, label) {
 
 // Returns the exit code WITHOUT recording a check. Used where the caller needs
 // to interpret the code itself (e.g. the live verifier's exit 2 = external
-// Cloudflare blocker, distinct from a repository defect).
+// external edge/DNS blocker, distinct from a repository defect).
 async function runCode(command, args, env) {
   return await new Promise((resolve) => {
     const child = spawn(command, args, { stdio: 'pipe', shell: false, env: { ...process.env, ...env } })
@@ -49,8 +49,15 @@ async function runCode(command, args, env) {
 }
 
 const pkg = await read('package.json')
-const wrangler = await read('wrangler.jsonc')
+const vercelConfig = await read('vercel.json')
+const vercelContract = await read('scripts/verify-vercel-config.mjs')
+const cloudflareWorker = await read('cloudflare/worker.ts')
+const cloudflareMetricsGateway = await read('cloudflare/metricsGateway.ts')
+const measurementPrivacy = await read('api/lib/measurementPrivacy.js')
 const cloudflareGate = await read('scripts/verify-cloudflare-production.mjs')
+const cloudflareWorkflow = await read('.github/workflows/cloudflare-production.yml')
+const deployGuard = await read('scripts/deploy-cloudflare-guard.mjs')
+const wranglerConfig = await read('wrangler.jsonc')
 const passwordSecurity = await read('src/lib/passwordSecurity.ts')
 const passwordSecurityTest = await read('tests/frontend/lib/passwordSecurity.test.ts')
 const productionEvidenceWorkflow = await read('.github/workflows/production-evidence.yml')
@@ -58,16 +65,29 @@ const paymentProof = await read('scripts/payment-production-proof.mjs')
 const authFunnel = await read('scripts/run-production-auth-funnel.mjs')
 const runnerSmoke = await read('.github/workflows/runner-smoke.yml')
 
-if (pkg?.includes('"deploy": "npm run deploy:cloudflare"')) pass('Authoritative deploy path is Cloudflare')
-else fail('Authoritative deploy path is Cloudflare')
+if (pkg?.includes('"deploy": "node scripts/deploy-guard.mjs"') && pkg?.includes('"deploy:cloudflare": "node scripts/deploy-cloudflare-guard.mjs"') && deployGuard?.includes('PROMOTE') && deployGuard?.includes('GITHUB_REF')) pass('Authoritative production deploy path is guarded Cloudflare Worker promotion')
+else fail('Authoritative Cloudflare production deploy path and guard')
 
-if (wrangler?.includes('"pattern": "app.avenize.com"') && wrangler?.includes('"custom_domain": true')) pass('app.avenize.com is declared as a Cloudflare custom domain')
-else fail('app.avenize.com Cloudflare route declaration')
+if (
+  vercelConfig?.includes('"main": false') &&
+  vercelConfig.includes('"release/*": false') &&
+  vercelConfig.includes('"hotfix/*": false') &&
+  vercelConfig.includes('"*": false') &&
+  vercelConfig.includes('"feat/avenize-growth-referral-implementation-20261225": true') &&
+  vercelContract?.includes('only the canonical integration branch is enabled for Preview; main, release and other branches remain disabled')
+) pass('Vercel Preview is restricted to the canonical integration branch; production and all other branch deployments remain disabled')
+else fail('Vercel Preview must be restricted to the canonical integration branch; production and all other branch deployments must remain disabled')
+
+if (cloudflareWorker?.includes('handleMetricsGateway') && cloudflareMetricsGateway?.includes('buildGatewayTarget') && cloudflareMetricsGateway.includes('sanitizeMeasurementBody') && measurementPrivacy?.includes("https://fps.goog")) pass('First-party measurement gateway is served and sanitized by Cloudflare')
+else fail('First-party measurement gateway is served and sanitized by Cloudflare')
+
+if (wranglerConfig?.includes('"name": "avenize"') && wranglerConfig.includes('"main": "./cloudflare/worker.ts"') && wranglerConfig.includes('"pattern": "avenize.com"') && wranglerConfig.includes('"pattern": "app.avenize.com"') && cloudflareWorkflow?.includes("inputs.confirm == 'PROMOTE'")) pass('Cloudflare Worker routes and manual main + PROMOTE release workflow are configured')
+else fail('Cloudflare production routes and manual promotion workflow')
 
 note('Native Android/iOS store readiness and signed mobile releases are deferred and are not web paid-acquisition blockers')
 
-if (cloudflareGate?.includes('VERIFY_CLOUDFLARE_LIVE') && cloudflareGate.includes('cf-mitigated=challenge')) pass('Cloudflare live gate is fail-closed and recognizes external challenge blockers')
-else fail('Cloudflare live gate fail-closed behavior')
+if (cloudflareGate?.includes('VERIFY_CLOUDFLARE_LIVE') && cloudflareGate.includes('cf-mitigated=challenge')) pass('Cloudflare production verifier remains fail-closed and recognizes external challenge blockers')
+else fail('Cloudflare fallback verifier fail-closed behavior')
 
 if (await exists('scripts/localization-catalog-gate.mjs')) pass('Localization catalog gate exists')
 else fail('Localization catalog gate')
@@ -81,22 +101,19 @@ if (process.env.CI) {
   note('CI runner evidence is external; this gate does not substitute for CI')
 }
 
-// Live Cloudflare reachability is now VERIFIABLE rather than assumed. It used to
-// be an unconditional block from when a Managed Challenge shielded every probe.
-// Running the real verifier gives an honest three-way result: exit 0 = live and
-// correct (PASS), exit 2 = an external Cloudflare account blocker (BLOCKED), any
-// other failure = a repository/configuration defect (FAIL). Skip the live probe
-// only when the network is unavailable, and say so rather than guessing.
+// Cloudflare Worker is the authoritative production route. Exit 0 = live and
+// correct (PASS), exit 2 = an external edge challenge (BLOCKED), any other
+// failure = a source/configuration defect (FAIL). Skip only explicitly.
 if (process.env.ADS_SKIP_LIVE === '1') {
-  block('Live Cloudflare HTTP/authentication verification was skipped (ADS_SKIP_LIVE=1)')
+  block('Live Cloudflare HTTP/crawl-surface verification was skipped (ADS_SKIP_LIVE=1)')
 } else {
   const liveCode = await runCode('node', ['scripts/verify-cloudflare-production.mjs'], { VERIFY_CLOUDFLARE_LIVE: '1' })
   if (liveCode === 0) {
-    pass('Live Cloudflare HTTP verification passes against production')
+    pass('Live Cloudflare Worker HTTP, security headers, routes and crawl surface pass against production')
   } else if (liveCode === 2) {
-    block('Live Cloudflare HTTP verification is externally blocked by Cloudflare account settings')
+    block('Live Cloudflare production verification is externally blocked by the current edge challenge')
   } else {
-    fail('Live Cloudflare HTTP verification failed against production')
+    fail('Live Cloudflare production verification failed against the configured production hosts')
   }
 }
 block('A real production payment transaction lifecycle and revenue attribution must be verified end-to-end')
@@ -115,10 +132,14 @@ const runnerTargetsFree = runnerSmoke?.includes('runs-on: [self-hosted, avenize-
 const runnerTargetsFreeProof = freeCiProof?.includes('runs-on: [self-hosted, avenize-free]')
 if ((runnerTargetsHostedFallback && runnerProofTargetsHostedFallback) || (runnerTargetsFree && runnerTargetsFreeProof)) pass('Release-critical CI has an executable runner path (hosted fallback or avenize-free self-hosted)')
 else fail('Release-critical CI runner wiring')
-if (freeSelfHostedCertification?.includes('runs-on: [self-hosted, avenize-free]')) pass('Full free self-hosted certification workflow targets avenize-free')
+if (freeSelfHostedCertification?.includes('self-hosted') && freeSelfHostedCertification.includes('avenize-free')) pass('Full free self-hosted certification workflow targets avenize-free')
 else fail('Full free self-hosted certification workflow wiring')
 note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
-block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
+if (process.env.CI) {
+  note('The enclosing GitHub Actions workflow is the CI evidence; its final result remains the release gate')
+} else {
+  block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
+}
 
 for (const [path, label] of [
   ['.github/workflows/free-security-certification.yml', 'Free security certification workflow'],

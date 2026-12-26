@@ -55,10 +55,26 @@ jobs:
           persist-credentials: false
       - name: Run Gitleaks
         run: |
+          mkdir -p security-artifacts
+          set +e
           docker run --rm \
             -v "$PWD:/repo:ro" \
+            -v "$PWD/security-artifacts:/report" \
             zricethezav/gitleaks:latest \
-            detect --source=/repo --no-banner --redact --exit-code 1
+            detect --source=/repo --no-banner --redact --report-format=json --report-path=/report/gitleaks-redacted.json --exit-code 1
+          scan_status=$?
+          if [ ! -s security-artifacts/gitleaks-redacted.json ]; then
+            printf '[]\n' > security-artifacts/gitleaks-redacted.json
+          fi
+          exit "$scan_status"
+      - name: Upload redacted Gitleaks evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: avenize-gitleaks-redacted-${{ github.run_id }}
+          path: security-artifacts/gitleaks-redacted.json
+          if-no-files-found: error
+          retention-days: 7
 
   trufflehog:
     name: TruffleHog verified/unknown secret scan
@@ -70,10 +86,37 @@ jobs:
           persist-credentials: false
       - name: Scan Git history
         run: |
+          mkdir -p security-artifacts
+          set +e
           docker run --rm \
             -v "$PWD:/repo:ro" \
             trufflesecurity/trufflehog:latest \
-            git file:///repo --results=verified,unknown --fail
+            git file:///repo --results=verified,unknown --json \
+            | jq -c '{DetectorName, DetectorType, Verified, Redacted, SourceMetadata: {Data: {Git: {commit: .SourceMetadata.Data.Git.commit, file: .SourceMetadata.Data.Git.file, line: .SourceMetadata.Data.Git.line}}}}' \
+            > security-artifacts/trufflehog-redacted.jsonl
+          statuses=("${PIPESTATUS[@]}")
+          scan_status="${statuses[0]:-1}"
+          filter_status="${statuses[1]:-1}"
+          if [ "$filter_status" -ne 0 ]; then
+            echo "Failed to create the redacted TruffleHog report." >&2
+            exit "$filter_status"
+          fi
+          exit "$scan_status"
+      - name: Test TruffleHog evidence verifier
+        run: python3 -m unittest scripts/security/test_verify_trufflehog_report.py -v
+      - name: Verify only exact reviewed unverified candidates remain
+        run: |
+          python3 scripts/security/verify_trufflehog_report.py \
+            --report security-artifacts/trufflehog-redacted.jsonl \
+            --allowlist scripts/security/trufflehog-reviewed-findings.json
+      - name: Upload redacted TruffleHog evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: avenize-trufflehog-redacted-${{ github.run_id }}
+          path: security-artifacts/trufflehog-redacted.jsonl
+          if-no-files-found: error
+          retention-days: 7
 
   dependency-review:
     name: Dependency Review
@@ -125,16 +168,19 @@ jobs:
         with:
           persist-credentials: false
       - name: Install MobSFscan
-        run: python3 -m pip install --upgrade mobsfscan
+        run: python3 -m pip install --upgrade mobsfscan defusedxml
       - name: Scan source
         run: |
           mkdir -p security-artifacts
-          mobsfscan --json --output security-artifacts/mobsfscan.json . || {
-            code=$?
-            test -s security-artifacts/mobsfscan.json || exit $code
-            cat security-artifacts/mobsfscan.json
-            exit $code
-          }
+          set +e
+          mobsfscan --json --output security-artifacts/mobsfscan.json .
+          scan_status=$?
+          set -e
+          if [ ! -s security-artifacts/mobsfscan.json ]; then
+            echo "MobSFscan failed to produce its report (exit $scan_status)." >&2
+            exit 1
+          fi
+          python3 scripts/verify_mobsfscan.py --report security-artifacts/mobsfscan.json
       - name: Upload MobSFscan evidence
         if: always()
         uses: actions/upload-artifact@v7

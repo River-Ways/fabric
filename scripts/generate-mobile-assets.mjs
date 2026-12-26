@@ -2,12 +2,9 @@ import { chromium } from 'playwright-core'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 
-// Generate the Android launcher + splash art from the canonical Avenize mark so
-// the installed app uses the same temporary layered structural identity as the web app.
-const BRAND_DARK = '#0B1F44'
-const BRAND_MAIN = '#086CFF'
-const BRAND_ACCENT = '#0ED7FF'
-const GROUND = '#FFFFFF'
+// Generate Android launcher and splash assets from the canonical lowercase
+// text-only Avenize wordmark. No standalone icon or geometric mark is used.
+const GROUND = '#F5F1E6'
 
 const source = readFileSync('public/logo.svg', 'utf8')
 const inner = source.replace(/<svg[^>]*>/, '').replace(/<title>[\s\S]*?<\/title>/, '').replace(/<\/svg>\s*$/, '').trim()
@@ -15,15 +12,10 @@ const inner = source.replace(/<svg[^>]*>/, '').replace(/<title>[\s\S]*?<\/title>
 const SIZES = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 }
 const FG_SIZES = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 }
 
-function svgPage(innerContent, size, markScale, ground, rounded) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1254 1254">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1254" y2="1254" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="${BRAND_MAIN}"/><stop offset="100%" stop-color="${BRAND_ACCENT}"/>
-    </linearGradient>
-  </defs>
-  ${ground ? `<rect width="1254" height="1254" ${rounded ? 'rx="230"' : ''} fill="${ground}"/>` : ''}
-  <g transform="translate(627,627) scale(${markScale}) translate(-627,-608.9)">${inner}</g>
+function svgPage(innerContent, size, scale, ground, rounded) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 512 512">
+  ${ground ? `<rect width="512" height="512" ${rounded ? 'rx="92"' : ''} fill="${ground}"/>` : ''}
+  <g transform="translate(256,256) scale(${scale}) translate(-256,-256)">${innerContent}</g>
 </svg>`
 }
 
@@ -67,14 +59,10 @@ const SPLASH = {
   'drawable-port-xxxhdpi': [1280, 1920],
 }
 for (const [dir, [w, h]] of Object.entries(SPLASH)) {
-  const markPx = Math.round(Math.min(w, h) * 0.30)
-  const scale = (0.62 * 1254) / 744
+  const markPx = Math.round(Math.min(w, h) * 0.52)
   const html = `<body style="margin:0;width:${w}px;height:${h}px;background:${GROUND};display:flex;align-items:center;justify-content:center">
-    <svg xmlns="http://www.w3.org/2000/svg" width="${markPx}" height="${markPx}" viewBox="105 90 1044 1044">
-      <defs><linearGradient id="g" x1="0" y1="0" x2="1254" y2="1254" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="${BRAND_DARK}"/><stop offset="100%" stop-color="${BRAND_MAIN}"/></linearGradient></defs>
-      <g transform="translate(627,608.9) scale(0.62) translate(-627,-608.9)">${inner}</g>
-    </svg></body>`
+    <svg xmlns="http://www.w3.org/2000/svg" width="${markPx}" height="${markPx}" viewBox="0 0 512 512">${inner}</svg>
+  </body>`
   await render(html, `android/app/src/main/res/${dir}/splash.png`, w, h, false)
 }
 await b.close()

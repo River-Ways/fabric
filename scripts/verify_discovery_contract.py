@@ -49,6 +49,34 @@ def main():
         if token not in audience_page: fail(f'audience answer page missing required content/metadata: {token}')
     answers_hub=read(PUBLIC/'answers'/'index.html')
     if 'href="/answers/who-is-avenize-for"' not in answers_hub: fail('Answers hub does not link to the audience answer page')
+    if 'href="/answers/small-business-management-software"' not in answers_hub: fail('Answers hub does not link to the small-business software buying guide')
+    if 'href="/answers/manage-business-whatsapp-spreadsheets"' not in answers_hub: fail('Answers hub does not link to the WhatsApp/spreadsheet operations guide')
+    if 'href="/answers/business-management-software-pricing-guide"' not in answers_hub: fail('Answers hub does not link to the pricing guide')
+    if 'href="/answers/business-management-software-for-consultants"' not in answers_hub: fail('Answers hub does not link to the consultant/agency guide')
+    if 'href="/answers/all-in-one-business-software"' not in answers_hub: fail('Answers hub does not link to the all-in-one evaluation guide')
+    if 'data-filter="buying"' not in answers_hub or 'data-filter="operations"' not in answers_hub or 'data-filter="product"' not in answers_hub: fail('Answers library is missing resource-type filters')
+    if 'data-intent-filter="ready-to-buy"' not in answers_hub or 'data-intent-filter="compare"' not in answers_hub: fail('Answers library is missing buyer-intent filters')
+    if 'data-audience-filter="business-owners"' not in answers_hub or 'data-audience-filter="technical-evaluators"' not in answers_hub: fail('Answers library is missing audience filters')
+    if 'data-query="best business management software"' not in answers_hub: fail('Answers library is missing buyer-search shortcuts')
+    if answers_hub.count('data-intent=') < 7 or answers_hub.count('data-audience=') < 7: fail('Every indexed resource must be classified by intent and audience')
+    if '/answers/library.js' not in answers_hub or '/answers/library.css' not in answers_hub: fail('Answers library is missing its search/filter assets')
+    for path, title in (
+        ('small-business-management-software', 'Small Business Management Software: What to Look For'),
+        ('manage-business-whatsapp-spreadsheets', 'How to Manage a Business Beyond WhatsApp and Spreadsheets'),
+        ('business-management-software-pricing-guide', 'Business Management Software Pricing: How to Compare Total Cost'),
+        ('business-management-software-for-consultants', 'Business Management Software for Consultants and Agencies'),
+        ('all-in-one-business-software', 'All-in-One Business Management Software: What Should Be Connected?'),
+    ):
+        article = read(PUBLIC/'answers'/path/'index.html')
+        if title not in article: fail(f'new buyer-intent guide missing expected title: {path}')
+        if 'FAQPage' not in article or 'Article' not in article: fail(f'new buyer-intent guide missing Article/FAQ structured data: {path}')
+        if 'twitter:card' not in article or 'og:image' not in article: fail(f'new buyer-intent guide missing social metadata: {path}')
+        if f"'/answers/{path}'" not in static_manifest: fail(f'Cloudflare Worker manifest missing buyer-intent guide: {path}')
+        if f'https://avenize.com/answers/{path}' not in sitemap: fail(f'sitemap missing buyer-intent guide: {path}')
+        if f'https://avenize.com/answers/{path}' not in full: fail(f'llms-full missing buyer-intent guide: {path}')
+        if f'https://avenize.com/answers/{path}' not in llms: fail(f'llms missing buyer-intent guide: {path}')
+    for asset in ('library.css', 'library.js'):
+        if not (PUBLIC/'answers'/asset).is_file(): fail(f'Answers library missing asset: {asset}')
     if 'https://avenize.com/answers/who-is-avenize-for' not in full: fail('llms-full missing canonical audience answer URL')
     if "'/answers/who-is-avenize-for'" not in static_manifest: fail('Cloudflare Worker manifest missing audience answer page')
     if 'https://avenize.com/answers/who-is-avenize-for' not in sitemap: fail('sitemap missing audience answer page')

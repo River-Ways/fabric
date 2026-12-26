@@ -75,7 +75,7 @@ class SessionManager {
     
     // Store in sessionStorage for cross-tab sync
     try {
-      sessionStorage.setItem('avenize_session_id', this.sessionId)
+      sessionStorage.setItem('avenize_analytics_context', this.sessionId)
     } catch (e) { console.warn('[eventTracker]', e) }
     
     return this.sessionId
@@ -85,7 +85,7 @@ class SessionManager {
     if (!this.sessionId) {
       // Try to get from sessionStorage
       try {
-        const stored = sessionStorage.getItem('avenize_session_id')
+        const stored = sessionStorage.getItem('avenize_analytics_context')
         if (stored) {
           this.sessionId = stored
           return this.sessionId

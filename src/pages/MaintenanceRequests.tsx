@@ -122,7 +122,12 @@ export default function MaintenanceRequests() {
       const { error } = await supabase
         .from('maintenance_requests')
         .insert([{
-          ...formData,
+          property_id: formData.property_id || null,
+          category: formData.category,
+          priority: formData.priority,
+          title: formData.title,
+          description: formData.description,
+          assigned_to: formData.assigned_to || null,
           business_id: staff.business_id,
           reported_by: staff.id,
           status: 'reported',
@@ -140,6 +145,7 @@ export default function MaintenanceRequests() {
   }
 
   const updateStatus = async (id: string, status: MaintenanceRequest['status']) => {
+    if (!staff?.business_id) return
     try {
       const updates: Partial<MaintenanceRequest> = { status }
       if (status === 'completed') {
@@ -150,6 +156,7 @@ export default function MaintenanceRequests() {
         .from('maintenance_requests')
         .update(updates)
         .eq('id', id)
+        .eq('business_id', staff.business_id)
 
       if (error) throw error
       fetchRequests()

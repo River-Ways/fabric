@@ -10,18 +10,19 @@ Avenize must operate as a coherent business operating system, not as a collectio
 ## 2. Constitutional hierarchy
 In descending authority:
 
-1. Governing Constitution — why Avenize exists, non-negotiable principles, authority, safety, autonomy boundaries.
-2. Product Constitution — what Avenize must do for customers.
-3. Architecture Constitution — how capabilities are structured and connected.
-4. Data Constitution — canonical business entities, ownership, lifecycle, integrity.
-5. Supabase Constitution — database naming, migrations, RPCs, RLS, triggers, views, storage, deployment and drift control.
-6. API Contract Constitution — stable contracts between UI, services, database and external providers.
-7. Security Constitution — authentication, authorization, secrets, RLS, auditability and threat controls.
-8. UX/Design Constitution — interaction quality, accessibility, visual consistency and error states.
-9. Intelligence Constitution — AI behavior, confidence, provenance, permissions, memory and decision boundaries.
-10. Operations Constitution — health, observability, incident response, backups, recovery and release gates.
-11. Autonomy Constitution — what the system may detect, repair, optimize, quarantine, rollback and escalate automatically.
-12. Developer Constitution — rules every human or AI developer must follow.
+1. Governing Constitution — why Avenize exists, non-negotiable principles, authority, safety and autonomy boundaries.
+2. Brand Constitution — the sole authority for Avenize identity, wordmark, palette, typography, voice and public expression (`docs/constitution/AVENIZE_BRAND_CONSTITUTION.md`).
+3. Product Constitution — what Avenize must do for customers.
+4. Architecture Constitution — how capabilities are structured and connected.
+5. Data Constitution — canonical business entities, ownership, lifecycle and integrity.
+6. Supabase Constitution — database naming, migrations, RPCs, RLS, triggers, views, storage, deployment and drift control.
+7. API Contract Constitution — stable contracts between UI, services, database and external providers.
+8. Security Constitution — authentication, authorization, secrets, RLS, auditability and threat controls.
+9. UX/Design Constitution — interaction quality, accessibility, visual consistency and error states.
+10. Intelligence Constitution — AI behavior, confidence, provenance, permissions, memory and decision boundaries.
+11. Operations Constitution — health, observability, incident response, backups, recovery and release gates.
+12. Autonomy Constitution — what the system may detect, repair, optimize, quarantine, rollback and escalate automatically.
+13. Developer Constitution — rules every human or AI developer must follow.
 
 Lower layers may implement higher layers but may never contradict them. When documents conflict, the higher layer wins.
 

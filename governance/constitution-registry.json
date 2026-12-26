@@ -3,6 +3,11 @@
   "authority": "governance/AVENIZE-GOVERNING-CONSTITUTION.md",
   "layers": [
     {
+      "id": "brand",
+      "document": "docs/constitution/AVENIZE_BRAND_CONSTITUTION.md",
+      "priority": 950
+    },
+    {
       "id": "governing",
       "document": "AVENIZE-GOVERNING-CONSTITUTION.md",
       "priority": 1000
@@ -14,7 +19,7 @@
     },
     {
       "id": "design",
-      "document": "../AVENIZE-DESIGN-CONSTITUTION.md",
+      "document": "AVENIZE-DESIGN-CONSTITUTION.md",
       "priority": 800
     },
     {

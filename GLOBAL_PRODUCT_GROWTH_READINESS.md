@@ -1,5 +1,5 @@
 # Avenize Global Product & Growth Readiness Assessment
-## Critical engineering, market, expansion and acquisition gap map — 2026-09-26
+## Critical engineering, market, expansion and acquisition gap map — 2026-12-25
 
 ## Purpose
 This document is the execution baseline for closing Avenize engineering and marketing readiness before 2026-10-01.
@@ -9,8 +9,12 @@ This document is the execution baseline for closing Avenize engineering and mark
 ## Evidence baseline
 
 Repository/current-state evidence:
-- Main production serving path is Cloudflare Workers; Vercel is not authoritative.
-- Live Supabase is reported ACTIVE_HEALTHY with 512/512 public tables RLS-enabled and 31 active Edge Functions.
+- Main production serving path is Cloudflare Worker `avenize`; Cloudflare API confirms apex and app routes are attached and version 3 receives 100% of traffic. The active deployment dates to 2026-12-03; the current repository growth/SEO candidate is not yet promoted.
+- Vercel `fabric` is non-authoritative for customer traffic. Some preview builds are blocked by the Hobby build-rate limit; no paid upgrade is authorized.
+- Production Supabase was inspected read-only: 540 public tables, all 540 with RLS enabled and 104 with FORCE RLS. The older 512-table count in this document is superseded; do not reuse it as current evidence.
+- Production payment ledger currently contains 31 Paystack subscription-checkout rows, all failed; `business_subscriptions` has zero rows. No production paid subscription has been verified, so affiliate cash rewards and payouts must remain disabled.
+- The only production referral-related table found is tenant-scoped `discovery_referrals`; it is not a platform-level affiliate/commission system. No participant, referral-code, reward-ledger or payout tables were found.
+- The separate staging Supabase project is incomplete (only three migrations and a small unrelated public schema) and is not a valid integration rehearsal environment for the production referral/payment schema.
 - Repository closure state reports 10 exposed locales with the same 35 translation keys, but only a small fraction of application pages are actually using the locale system.
 - Native mobile workflows exist, but signed production artifacts and real-device verification remain unverified.
 - Multi-currency is partial/end-to-end incomplete.
@@ -23,9 +27,9 @@ Repository/current-state evidence:
 - Task dependencies and project templates are implemented and merged; production customer-data certification remains outstanding.
 - Natural-language business querying is deferred; generative intelligence is not yet the primary operating interface.
 - Campaign ROI attribution is partial.
-- Public marketing content/discovery data is not yet populated at a launch-quality scale: live DB currently reports 0 discovery_content rows and 1 discovery_referrals row; discovery_targets has 5 rows, including previously observed placeholder/test data.
+- Public marketing content/discovery data is not yet populated at a launch-quality scale: production DB currently reports 0 discovery_content rows, 0 content_opportunities rows and 1 discovery_referrals row; discovery_targets has 5 rows, including previously observed placeholder/test data. These tables are tenant-scoped and do not constitute Avenize's platform-level growth workspace.
 - Launch gate still requires live payment, live auth, mobile device pass and final live production verification before paid acquisition can be certified; the live RLS attack suite is independently green, and code-side SEO/support readiness has been closed.
-- Production reachability is not independently certified because the Cloudflare challenge path has blocked external verification. The production launch operations runbook is committed at `docs/operations/LAUNCH_OPERATIONS_RUNBOOK.md`.
+- Cloudflare's Worker routes are live, but public rendered-page and crawl-surface verification remains outstanding. The last documented 403 challenge probe is from 2026-10-08; browser re-test is pending available QA wallet. The production launch operations runbook is committed at `docs/operations/LAUNCH_OPERATIONS_RUNBOOK.md`.
 
 ## Global-market assessment
 

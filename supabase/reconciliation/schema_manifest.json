@@ -373,11 +373,10 @@
       "frontend_consumers": [
         "lib/auditLogger.ts",
         "pages/AuditLog.tsx",
-        "pages/OwnerInsights.tsx",
         "pages/SecuritySettings.tsx",
         "pages/TrustRecovery.tsx"
       ],
-      "consumer_count": 5,
+      "consumer_count": 4,
       "deployment_status": "UNKNOWN"
     },
     {
@@ -984,12 +983,11 @@
         "pages/CRM.tsx",
         "pages/Dashboard.tsx",
         "pages/ExecutiveCockpit.tsx",
-        "pages/OwnerInsights.tsx",
         "pages/Quotes.tsx",
         "pages/Reports.tsx",
         "pages/SalesPerformance.tsx"
       ],
-      "consumer_count": 7,
+      "consumer_count": 6,
       "deployment_status": "UNKNOWN"
     },
     {
@@ -1466,12 +1464,11 @@
         "lib/approvalWorkflow.ts",
         "pages/Dashboard.tsx",
         "pages/FinanceNigeria.tsx",
-        "pages/OwnerInsights.tsx",
         "pages/Quotes.tsx",
         "pages/Reports.tsx",
         "pages/SelfAudit.tsx"
       ],
-      "consumer_count": 7,
+      "consumer_count": 6,
       "deployment_status": "UNKNOWN"
     },
     {
@@ -2371,11 +2368,10 @@
       "layer1_group": null,
       "is_intelligence": false,
       "frontend_consumers": [
-        "pages/OwnerInsights.tsx",
         "pages/Properties.tsx",
         "pages/PropertySales.tsx"
       ],
-      "consumer_count": 3,
+      "consumer_count": 2,
       "deployment_status": "UNKNOWN"
     },
     {
@@ -3023,7 +3019,6 @@
         "pages/Merit.tsx",
         "pages/OKR.tsx",
         "pages/Onboarding.tsx",
-        "pages/OwnerInsights.tsx",
         "pages/Payroll.tsx",
         "pages/People.tsx",
         "pages/PersonaHub.tsx",
@@ -3037,7 +3032,7 @@
         "pages/Tickets.tsx",
         "pages/WhatsAppIntegration.tsx"
       ],
-      "consumer_count": 36,
+      "consumer_count": 35,
       "deployment_status": "UNKNOWN"
     },
     {

@@ -31,7 +31,7 @@ const migration = join(
   'migrations',
   '20260914190000_harden_mass_assignment_column_privileges.sql',
 )
-const sourceFiles = ['src/pages/Organization.tsx', 'src/pages/Announcements.tsx']
+const sourceFiles = ['src/pages/Organization.tsx', 'src/pages/Announcements.tsx', 'src/pages/Recruitment.tsx', 'src/pages/MaintenanceRequests.tsx']
 const sql = readFileSync(migration, 'utf8')
 
 const floors = {
@@ -125,6 +125,26 @@ if (!/record_announcement_view/.test(sql)) {
 }
 if (!/get_current_staff\(\)/.test(sql)) {
   failures.push('the view counter writer must verify membership via get_current_staff()')
+}
+
+// 6. High-risk form writes must use explicit payload allowlists and tenant filters.
+const recruitment = readFileSync(join(root, 'src/pages/Recruitment.tsx'), 'utf8')
+if (/\.update\(\s*formData\s*\)/.test(recruitment)) {
+  failures.push('job_postings updates must not pass the whole formData object')
+}
+if (/\.insert\(\s*\{\s*\.\.\.formData/.test(recruitment)) {
+  failures.push('job_postings inserts must not spread formData into the database payload')
+}
+if (!/\.eq\('business_id',\s*staff\.business_id\)/.test(recruitment)) {
+  failures.push('job_postings updates must include the active business_id filter')
+}
+
+const maintenance = readFileSync(join(root, 'src/pages/MaintenanceRequests.tsx'), 'utf8')
+if (/\.insert\(\s*\[\s*\{\s*\.\.\.formData/.test(maintenance)) {
+  failures.push('maintenance_requests inserts must not spread formData into the database payload')
+}
+if (!/\.eq\('business_id',\s*staff\.business_id\)/.test(maintenance)) {
+  failures.push('maintenance_requests status updates must include the active business_id filter')
 }
 
 if (failures.length) {

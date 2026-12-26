@@ -1,4 +1,4 @@
-import { assert, assertEquals, assertStringIncludes } from 'https://deno.land/std@0.224.0/assert/mod.ts'
+import { assert, assertEquals, assertStringIncludes } from './test_assert.ts'
 import { createSarahDelegationPacket } from './sarah-specialists.ts'
 
 Deno.test('specialist packet requires evidence and forbids state changes', () => {

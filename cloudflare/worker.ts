@@ -1,3 +1,5 @@
+import { handleMetricsGateway } from './metricsGateway'
+
 export interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> }
 }
@@ -38,6 +40,11 @@ const STATIC_MARKETING_PAGES = new Set([
   '/answers/what-is-avenize', '/answers/who-is-avenize-for', '/answers/business-operating-system',
   '/answers/avenize-security', '/answers/avenize-vs-crm',
   '/answers/multi-subsidiary', '/answers/replace-multiple-business-apps',
+  '/answers/small-business-management-software',
+  '/answers/manage-business-whatsapp-spreadsheets',
+  '/answers/business-management-software-pricing-guide',
+  '/answers/business-management-software-for-consultants',
+  '/answers/all-in-one-business-software',
   '/compare/avenize-vs-zoho', '/compare/avenize-vs-hubspot',
   '/compare/avenize-vs-odoo', '/compare/avenize-vs-monday',
   '/compare/avenize-vs-clickup', '/compare/avenize-vs-asana',
@@ -108,7 +115,7 @@ function withSecurityHeaders(response: Response, host: string, pathname: string)
   headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
   headers.set('X-Permitted-Cross-Domain-Policies', 'none')
   headers.set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self), payment=(self)')
-  headers.set('Content-Security-Policy', "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data: https:; connect-src 'self' https: wss:; script-src 'self' https://www.googletagmanager.com; style-src 'self' https:; style-src-attr 'unsafe-inline'; font-src 'self' data: https:; worker-src 'self' blob: https:; media-src 'self' blob: https:; form-action 'self' https:")
+  headers.set('Content-Security-Policy', "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data: https:; connect-src 'self' https: wss: https://challenges.cloudflare.com; script-src 'self' https://www.googletagmanager.com https://connect.facebook.net https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' https:; style-src-attr 'unsafe-inline'; font-src 'self' data: https:; worker-src 'self' blob: https:; media-src 'self' blob: https:; form-action 'self' https:")
   headers.set('Cross-Origin-Resource-Policy', host === APP_HOST ? 'same-origin' : 'same-site')
 
   // X-Robots-Tag is a host-level policy and is independent of caching.
@@ -145,6 +152,18 @@ export default {
 
     if (host === LEGACY_HOST) return redirect(url, `https://avenize.com${url.pathname}`)
     if (host === 'www.avenize.com') return redirect(url, `https://avenize.com${url.pathname}`)
+    if ((MARKETING_HOSTS.has(host) || host === APP_HOST) && url.pathname === '/metrics') {
+      return redirect(url, `https://${host}/metrics/`)
+    }
+
+    // The first-party Google Tag Gateway is served by this production Worker,
+    // not by the dormant Vercel API rewrite. It is available on both public
+    // hosts and forwards only sanitized measurement requests to fps.goog.
+    if ((MARKETING_HOSTS.has(host) || host === APP_HOST) && url.pathname.startsWith('/metrics/')) {
+      const response = await handleMetricsGateway(request)
+      return withSecurityHeaders(response, host, url.pathname)
+    }
+
     // Paystack may return to the merchant's public callback/home URL when a
     // payment was initiated outside the canonical Avenize checkout. Never
     // strand the customer on marketing: hand the opaque provider reference to

@@ -67,6 +67,11 @@ const STATIC_MARKETING_PAGES = [
   'dist/answers/business-operating-system/index.html',
   'dist/answers/multi-subsidiary/index.html',
   'dist/answers/replace-multiple-business-apps/index.html',
+  'dist/answers/small-business-management-software/index.html',
+  'dist/answers/manage-business-whatsapp-spreadsheets/index.html',
+  'dist/answers/business-management-software-pricing-guide/index.html',
+  'dist/answers/business-management-software-for-consultants/index.html',
+  'dist/answers/all-in-one-business-software/index.html',
   'dist/answers/what-is-avenize/index.html',
   'dist/compare/index.html',
   'dist/features/crm/index.html',
@@ -81,6 +86,15 @@ const STATIC_MARKETING_PAGES = [
   'dist/resources/odoo-alternative-african-smes/index.html',
 ]
 for (const page of STATIC_MARKETING_PAGES) await requireFile(page)
+
+// The answers hub has a client-side search/filter enhancement. Keep both
+// same-origin assets in the deploy artifact; the HTML remains crawlable without JS.
+await requireFile('dist/answers/library.css')
+await requireFile('dist/answers/library.js')
+const answersHub = await readFile('dist/answers/index.html', 'utf8')
+for (const token of ['/answers/library.css', '/answers/library.js', 'data-filter="buying"', 'data-filter="operations"', 'data-filter="product"', 'data-intent-filter="ready-to-buy"', 'data-audience-filter="business-owners"', 'data-query="best business management software"']) {
+  if (!answersHub.includes(token)) fail(`dist/answers/index.html is missing library feature: ${token}`)
+}
 
 // --- 3. The OCR runtime ---------------------------------------------------
 // Receipt OCR (src/pages/Receipts.tsx) loads tesseract from the app origin

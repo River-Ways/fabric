@@ -2,143 +2,107 @@
 
 ## Production deployment standard
 
-Avenize production serving is Cloudflare-first. The application is built as a React/Vite SPA and deployed to Cloudflare Workers Static Assets. Vercel is not a production serving path.
+Vercel is the intended primary web deployment platform for Avenize. The application is a React/Vite SPA built to `dist`. The existing Vercel project is `fabric`, connected to `River-Ways/fabric`, with `main` as the intended production branch.
 
-The authoritative flow is:
+Cloudflare remains a controlled fallback during the migration. Do not cut over DNS, remove the Worker, or promote the fallback as part of routine Vercel setup.
 
-1. Push/merge the approved code to `main`.
-2. CI validates typecheck, tests, schema/contract checks, migrations, Edge Functions, design, performance and build gates.
-3. Cloudflare Workers Builds (or an explicitly controlled Wrangler deployment) builds the exact approved SHA.
-4. Cloudflare serves `avenize.com` and `app.avenize.com` through the Avenize Worker with SPA routing and host-aware redirects.
-5. Live verification validates the deployed contract and real production journeys.
-
-The standard remains **CODE ≠ LOCAL ≠ LIVE ≠ REAL JOURNEY** until these layers agree.
-
----
+The standard remains **CODE ≠ BUILD ≠ PREVIEW ≠ LIVE ≠ REAL JOURNEY** until these layers agree.
 
 ## Architecture
 
 - `avenize.com` — public marketing website
 - `app.avenize.com` — authenticated Avenize application
-- Cloudflare Workers — production web origin and edge delivery
-- `assets.avenize.com` — Cloudflare R2 assets, including self-hosted OCR resources
+- Vercel — primary web build, hosting, routing and CDN
+- Cloudflare — retained fallback and existing R2 OCR asset origin
 - Supabase — database, authentication, Edge Functions, Storage and Realtime
-- Vercel — disabled for production deployments
 
-Cloudflare's current Workers Static Assets model supports React/Vite SPAs and `single-page-application` routing directly from the Worker configuration.
+## Repository build contract
 
----
+- Framework: Vite
+- Install command: `npm ci`
+- Build command: `npm run build`
+- Output directory: `dist`
+- Configuration: `vercel.json`
+- Static deployment contract: `npm run verify:vercel-config`
 
-## Prerequisites
+The Vercel config defines canonical host redirects, app SPA fallback, public marketing SPA routes, browser security headers, consent-gated Meta Pixel CSP allowance, immutable hashed-asset caching, service-worker scope/revalidation and noindex/no-store rules for app/authentication routes.
 
-1. **GitHub Repository** — approved source is pushed to GitHub.
-2. **Supabase Project** — production backend is provisioned and contract-verified.
-3. **Cloudflare zone** — `avenize.com` is active in Cloudflare.
-4. **Cloudflare Worker** — the `wrangler.jsonc` configuration is connected to the production Worker.
-5. **Cloudflare Workers Builds** — preferred CI/CD path for the connected GitHub repository.
+The config does not by itself prove the Vercel dashboard settings or the served result. Preview acceptance is mandatory.
 
----
+## Environment configuration
 
-## Step 1: Cloudflare configuration
+The Vite build inlines browser configuration. Vercel Production and Preview environments must contain:
 
-The repository contains `wrangler.jsonc` with:
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+- `VITE_META_PIXEL_ID` (required to enable Meta Pixel measurement; optional only if Ads Gate is intentionally running without Meta measurement)
 
-- Worker name `avenize`
-- static assets served from `dist`
-- SPA fallback routing
-- custom domains for `avenize.com` and `app.avenize.com`
-- `workers_dev` disabled for production
+The Supabase anon/publishable key is designed for browser use and is not a service-role key. Privileged secrets (service-role, payment provider, email provider and other backend credentials) must remain in Supabase Edge Function secrets or protected server-only environments. Never print or commit environment values.
 
-Production should be connected to Cloudflare using Workers Builds or a tightly scoped Wrangler API token. Do not put Cloudflare credentials in the repository or chat.
+The production build runs `verify:deploy-env` before Vite. Vercel sets `VERCEL=1`, which makes missing or malformed Supabase browser configuration a hard failure. The build then runs a Vercel-only post-build check that rejects placeholder endpoints and missing publishable keys. Never print the values.
 
-For CI/CD, Cloudflare documents the required `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` secret pattern; scope the token to the smallest account/zone permissions needed.
+## Vercel project settings (operator verification)
 
----
+Before a customer-facing release, verify in the Vercel dashboard:
 
-## Step 2: Environment configuration
+1. Team/project is the intended `fabric` project.
+2. Git repository is `River-Ways/fabric`.
+3. Production branch is `main`.
+4. Build/install/output settings agree with this document and `vercel.json`.
+5. Production and Preview environment variable names and scopes are correct; inspect presence only, never expose values.
+6. Public production deployment is not blocked by Vercel Authentication/SSO. Preview protection may remain enabled if the test runner has a safe authorized access path.
+7. `avenize.com` and `app.avenize.com` are assigned to this project, verified and TLS-ready.
+8. The deployment being tested is built from the exact reviewed Git SHA.
 
-Browser-safe Supabase values belong in the Vite build environment (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`). Privileged secrets remain server-side/Edge-only.
+Do not disable protection or change domain assignments simply to make a test pass.
 
-Cloudflare build settings must provide the same build-time variables that the approved application expects. Do not copy production secrets into source control.
+## Supabase and backend
 
----
+Supabase remains the backend. Vercel does not replace Supabase Edge Functions, database migrations, or scheduled backend jobs. Confirm the Supabase Auth Site URL and redirect allowlist cover the canonical production domains and any authorized Preview callback origins.
 
-## Step 3: Database and backend
+The existing Tesseract OCR runtime uses the Cloudflare-hosted asset origin. Keep that origin available until a separate asset migration is tested and certified. Verify CORS and worker/WASM/language asset delivery from the Vercel Preview.
 
-Database migrations are authoritative in `supabase/migrations/` and are validated by CI and the production contract gate. Do not manually replay an old migration subset against production.
+## Preview and release acceptance
 
-For a live repair, create a new forward migration, apply it to the production Supabase project, verify the resulting object/data state, then commit the same migration to `main`.
+1. The PR passes required GitHub CI, including typecheck, lint, unit tests, database/RLS checks, Edge Function checks, localization, design, UX and build.
+2. `npm run verify:vercel-config` passes.
+3. Vercel creates a Preview from the exact PR SHA.
+4. Verify served bundle configuration against the real Supabase project without printing the URL/key.
+5. Verify apex and app hosts, canonical redirects, static marketing pages, public SPA routes, unknown-path 404s, SPA deep links and query-string preservation.
+6. Verify security headers, CSP, Meta Pixel script loading, immutable assets, service-worker scope, OCR assets and CORS.
+7. Run browser tests for consent denied, analytics-only, marketing granted and withdrawal. Denied/withdrawn states must emit no Meta requests.
+8. Run authentication, signup, email confirmation and recovery against approved test accounts.
+9. Run payment/refund/entitlement journeys only with provider sandbox/test data and persisted test records.
+10. Independently rerun acceptance against the same exact SHA.
 
----
+For an explicitly authorized manual production deployment, `npm run deploy` invokes the Vercel CLI. The normal path remains the connected Git integration on `main`; the Cloudflare fallback is available only through `npm run deploy:cloudflare` and its separate manual promotion controls.
 
-## Step 4: Deployment
+Only after the exact candidate is certified may the owner authorize production release or DNS/domain cutover. This repository change does not perform either action.
 
-Preferred production flow:
+## Cloudflare fallback
 
-```bash
-npm run deploy:cloudflare
-```
-
-For repository-driven production releases, connect the repository to Cloudflare Workers Builds and configure the production branch as `main`. Cloudflare's current GitHub integration can build and deploy a Worker automatically from the connected repository.
-
-Do not use `npm run deploy` with Vercel. The repository's `deploy` script now delegates to Cloudflare.
-
----
-
-## Step 5: Production verification
-
-A deployment is not considered complete until all of the following are evidenced:
-
-- [ ] Exact approved Git SHA is running in Cloudflare
-- [ ] Production contract verification passes
-- [ ] Real production E2E journey passes
-- [ ] Unified live certification passes
-- [ ] Authentication/onboarding works
-- [ ] Tenant isolation is verified
-- [ ] Core business workflows work
-- [ ] Reporting/intelligence works against live business data
-- [ ] Payments and subscription entitlements work
-- [ ] Email/notifications work
-- [ ] Branding and responsive UI are verified
-- [ ] Cloudflare Worker/domain health is verified
-- [ ] R2 asset delivery and OCR worker resources are verified
-- [ ] Flamegraph/performance artifact has been reviewed for the release
-
----
-
-## Custom domains
-
-Cloudflare Custom Domains are the production origin for the Avenize Worker. The Worker handles:
-
-- `avenize.com` public marketing traffic
-- `app.avenize.com` application traffic
-- root-to-`/app` application redirect
-- application-route redirects from the marketing hostname
-- legacy `www.avenize.com` and `avenize.riverwayse.com` redirects
-
-Do not recreate these routes in Vercel.
-
----
+The Cloudflare Worker and manual promotion workflow are retained as a standby path. See [Cloudflare production fallback](docs/operations/CLOUDFLARE_PRODUCTION.md). They must not be mistaken for proof that the Vercel candidate is ready. Do not run the Cloudflare production promotion workflow during the Vercel migration unless the owner explicitly chooses the fallback.
 
 ## Troubleshooting
 
-### Cloudflare deployment fails
-- Inspect the Workers Builds result or Wrangler output first.
-- Verify the Cloudflare account/zone and Worker configuration.
-- Verify the build environment has the required Vite variables.
-- Reproduce `npm run typecheck`, `npm run lint`, `npm run test:unit`, and `npm run build` locally where appropriate.
+### Vercel build is skipped
 
-### Production contract fails
-- Inspect the contract verifier output.
-- Compare live Supabase objects against the committed migration/contract state.
-- Repair with a new forward migration; do not edit history to hide drift.
+Check the project Git integration settings and the current branch's `vercel.json`. The old `scripts/vercel-ignore-command.mjs` skip hook has been removed. Confirm the project is connected to the intended repository and branch.
 
-### Runtime errors
-- Check Cloudflare Worker logs/observability for the active deployment.
-- Check Supabase Edge Function and database health.
-- Fix the underlying cause, then redeploy and rerun the full production gate.
+### Authentication fails on Preview
 
-### Release discipline
-- Never promote an older deployment simply because it is available.
-- Production must point to the exact SHA that passed the current release gates.
-- Vercel production deployments remain disabled.
+Check the exact Preview origin in the Supabase Auth redirect allowlist, the canonical callback helper and the Preview build's Supabase configuration. Do not widen production redirects indiscriminately.
+
+### Meta Pixel does not load
+
+Confirm `VITE_META_PIXEL_ID` is present in the build environment, the user has granted marketing consent, and the served CSP permits `https://connect.facebook.net`. Never relax consent gating to make a test pass.
+
+### Production verification fails
+
+Record the exact deployment URL and Git SHA, inspect response headers and browser traces, classify the failure, fix the source/configuration and rerun the same acceptance suite. A READY deployment is not certification.
+
+## Release discipline
+
+- Never promote an older deployment because it is available.
+- A deployment is not released until the exact SHA passed the current gates and the owner authorizes release.
+- No production DNS/domain cutover, database migration, payment write, or production configuration change is implied by repository compliance work.

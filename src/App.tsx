@@ -125,7 +125,6 @@ const ProjectTemplates = lazy(() => import('./pages/ProjectTemplates'))
 const InventoryNigeria = lazy(() => import('./pages/InventoryNigeria'))
 const FinanceNigeria = lazy(() => import('./pages/FinanceNigeria'))
 const Quotes = lazy(() => import('./pages/Quotes'))
-const OwnerInsights = lazy(() => import('./pages/OwnerInsights'))
 const LeaseManagement = lazy(() => import('./pages/LeaseManagement'))
 const MaintenanceRequests = lazy(() => import('./pages/MaintenanceRequests'))
 const ElectronicSignatures = lazy(() => import('./pages/ElectronicSignatures'))
@@ -423,8 +422,10 @@ function AppRoutes() {
         <Route path="/pricing" element={guarded(<Pricing />)} />
         <Route path="/auth/callback" element={guarded(<AuthCallback />)} />
         <Route path="/upgrade" element={guarded(<Premium />)} />
-        <Route path="/owner-insights" element={guarded(<OwnerInsights />)} />
-        <Route path="/field-location" element={guarded(<FieldLocation />)} />
+        {/* Legacy owner-insights URL now lands on the authenticated, owner/admin-gated implementation. */}
+        <Route path="/owner-insights" element={<Navigate to="/app/owner-intelligence" replace />} />
+        {/* Field operations require an active workspace membership, not just a rendered page. */}
+        <Route path="/field-location" element={guarded(<RequireAuth><FieldLocation /></RequireAuth>)} />
         <Route path="/lead/:source?" element={guarded(<LeadCapture />)} />
         <Route path="/leads" element={guarded(<LeadCapture />)} />
         <Route path="/book" element={guarded(<PublicAppointments />)} />

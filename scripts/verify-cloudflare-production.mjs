@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { cspAllowsOrigin } from './lib/csp.mjs'
 
 const checks = []
 
@@ -31,8 +32,15 @@ const wrangler = await read('wrangler.jsonc')
 const worker = await read('cloudflare/worker.ts')
 const pkg = await read('package.json')
 const vercel = await read('vercel.json')
+const deployGuard = await read('scripts/deploy-guard.mjs')
+const cloudflareDeployGuard = await read('scripts/deploy-cloudflare-guard.mjs')
+const cloudflareWorkflow = await read('.github/workflows/cloudflare-production.yml')
 const robots = await read('public/robots.txt')
 const sitemap = await read('public/sitemap.xml')
+const metricsGateway = await read('cloudflare/metricsGateway.ts')
+const measurementPrivacy = await read('api/lib/measurementPrivacy.js')
+const publicEnv = await read('.env.production')
+const deployEnvVerifier = await read('scripts/verify-deploy-env.mjs')
 
 requireText('Wrangler worker name', wrangler, /"name":\s*"avenize"/)
 requireText('Cloudflare worker entrypoint', wrangler, /"main":\s*"\.\/cloudflare\/worker\.ts"/)
@@ -53,40 +61,49 @@ requireText('App host canonicalization', worker, /APP_HOST = 'app\.avenize\.com'
 requireText('Marketing auth routing', worker, /isAppPath\(url\.pathname\)/)
 requireText('Legacy host redirect', worker, /LEGACY_HOST = 'avenize\.riverwayse\.com'/)
 requireText('App noindex policy', worker, /X-Robots-Tag/)
-requireText('Vercel Git deployments disabled', vercel, /"deploymentEnabled":\s*false/)
-requireText('Vercel ignore hook is fail-closed', vercel, /"ignoreCommand":\s*"node scripts\/vercel-ignore-command\.mjs"/)
-requireText('Deploy script targets Cloudflare', pkg, /"deploy":\s*"npm run deploy:cloudflare"/)
+if (vercel?.includes('"main": false') && vercel.includes('"*": false')) pass('Vercel production and preview deployments are disabled')
+else fail('Vercel production and preview deployments are disabled')
+requireAbsent('Vercel does not rewrite production metrics to a serverless function', vercel, /"source":\s*"\/metrics\/\(\.\*\)"/)
+requireText('Vercel dormant output contract remains dist', vercel, /"outputDirectory":\s*"dist"/)
 
-// The Worker owns security headers and caching. Vercel is disabled and must not
-// carry a second, contradictory policy: its old header block declared
-// `Cache-Control: no-store` on every route, which directly contradicted the
-// Worker's `max-age=31536000, immutable` for content-hashed assets. Assert the
-// contradiction cannot return.
-requireAbsent(
-  'Vercel config declares no caching policy (the Worker owns Cache-Control)',
-  vercel,
-  /"Cache-Control"/i
-)
-requireAbsent(
-  'Vercel config redeclares no security headers (the Worker owns them)',
-  vercel,
-  /"Content-Security-Policy"|"Strict-Transport-Security"/i
-)
+let vercelCsp = ''
+try {
+  const vercelConfig = JSON.parse(vercel ?? '{}')
+  vercelCsp = vercelConfig.headers
+    ?.flatMap((entry) => entry.headers ?? [])
+    .find((item) => item.key.toLowerCase() === 'content-security-policy')
+    ?.value ?? ''
+} catch {
+  // The later configuration checks report malformed/missing Vercel config.
+}
+if (cspAllowsOrigin(vercelCsp, 'script-src', 'https://connect.facebook.net')) pass('Dormant Vercel CSP retains consent-gated Meta Pixel origin')
+else fail('Dormant Vercel CSP retains consent-gated Meta Pixel origin')
+requireText('Generic deploy command is guarded', pkg, /"deploy":\s*"node scripts\/deploy-guard\.mjs"/)
+requireText('Cloudflare deploy command uses explicit guard', pkg, /"deploy:cloudflare":\s*"node scripts\/deploy-cloudflare-guard\.mjs"/)
+requireText('Generic deploy guard points to manual Cloudflare promotion', deployGuard, /cloudflare-production\.yml[\s\S]*PROMOTE/)
+requireText('Cloudflare deploy guard requires main and PROMOTE', cloudflareDeployGuard, /GITHUB_REF[\s\S]*CLOUDFLARE_PRODUCTION_CONFIRM[\s\S]*PROMOTE/)
+requireText('Cloudflare production workflow is manual and main-only', cloudflareWorkflow, /workflow_dispatch:[\s\S]*inputs\.confirm[\s\S]*PROMOTE/)
+requireText('Vercel dormant immutable asset caching', vercel, /max-age=31536000, immutable/)
+requireText('Vercel dormant noindex policy for app routes', vercel, /noindex, nofollow/)
+requireText('Vercel dormant HSTS policy', vercel, /Strict-Transport-Security/)
 
-// Vite inlines the Supabase configuration at build time. A deploy workflow that
-// does not supply it publishes an app pointed at placeholder.supabase.co while
-// reporting success — proven by building without the variables and watching the
-// old build verifier pass. Assert both Cloudflare deploy workflows carry the
-// contract, so the gate cannot be silently bypassed by editing a workflow.
+// Cloudflare is the production serving path. Its Worker owns the first-party
+// measurement endpoint; Vercel must not be an implicit production dependency.
+requireText('Cloudflare Worker routes first-party metrics', worker, /handleMetricsGateway/)
+requireText('Cloudflare metrics gateway sanitizes and pins upstream', metricsGateway, /buildGatewayTarget[\s\S]*sanitizeMeasurementBody/)
+requireText('Measurement privacy helper pins fps.goog and strips direct identifiers', measurementPrivacy, /new URL\(targetPath, 'https:\/\/fps\.goog'\)[\s\S]*DIRECT_IDENTITY_PARAM/)
+
+// Public Supabase browser configuration is versioned; this is a publishable
+// key, never a service-role credential. Build preflight must load the file.
+if (publicEnv?.includes('VITE_SUPABASE_URL=https://kgsgqvatyleetyquffya.supabase.co') &&
+    publicEnv.includes('VITE_SUPABASE_ANON_KEY=sb_publishable_')) pass('Production Supabase public client configuration is present')
+else fail('Production Supabase public client configuration is present')
+requireText('Deploy preflight loads .env.production', deployEnvVerifier, /readEnvFile\('.env.production'\)/)
 const cfProduction = await read('.github/workflows/cloudflare-production.yml')
 const cfPreview = await read('.github/workflows/cloudflare-preview.yml')
-requireText('Production deploy supplies VITE_SUPABASE_URL', cfProduction, /VITE_SUPABASE_URL:/)
-requireText('Production deploy supplies VITE_SUPABASE_ANON_KEY', cfProduction, /VITE_SUPABASE_ANON_KEY:/)
-requireText('Preview deploy supplies VITE_SUPABASE_URL', cfPreview, /VITE_SUPABASE_URL:/)
-requireText('Preview deploy supplies VITE_SUPABASE_ANON_KEY', cfPreview, /VITE_SUPABASE_ANON_KEY:/)
-requireText('Preview deploy verifies its artifact', cfPreview, /verify:cloudflare-build/)
+requireAbsent('Production workflow does not depend on missing VITE GitHub secrets', cfProduction, /secrets\.VITE_SUPABASE_(URL|ANON_KEY)/)
+requireAbsent('Preview workflow does not consume production Supabase secrets', cfPreview, /secrets\.VITE_SUPABASE_(URL|ANON_KEY)/)
 requireText('Production deploy verifies its artifact', cfProduction, /deploy:cloudflare/)
-
 // Crawl surface. These files are built into dist/ and served as static assets,
 // but a Cloudflare-managed robots.txt or a challenge rule can silently replace
 // them in production. Assert the source is complete here and assert the SERVED

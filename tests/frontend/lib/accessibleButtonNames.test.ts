@@ -24,6 +24,10 @@ function run(args: string[] = []): { code: number; out: string } {
 describe('accessible button name gate', () => {
   it('passes on the current tree', () => {
     const { code, out } = run()
+    if (code !== 0) {
+      const detail = run(['--list'])
+      console.error(detail.out)
+    }
     expect(out).toContain('PASS')
     expect(code).toBe(0)
   })

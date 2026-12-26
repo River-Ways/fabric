@@ -6,12 +6,12 @@
   "scripts": {
     "dev": "vite",
     "dev:cloudflare": "npm run build && npx --yes wrangler@4.133.0 dev",
-    "build": "npm run security:all && node scripts/verify-dependency-integrity.mjs && tsc -b --force && vite build && node scripts/normalize-production-domain.mjs && node scripts/ensure-social-metadata.mjs && node scripts/normalize-marketing-shells.mjs",
+    "build": "npm run verify:deploy-env && npm run security:all && npm run verify:vercel-config && node scripts/verify-dependency-integrity.mjs && node scripts/copy-brand-fonts.mjs && npm run avenize:brand:check && tsc -b --force && vite build && node scripts/normalize-production-domain.mjs && node scripts/ensure-social-metadata.mjs && node scripts/normalize-marketing-shells.mjs && node scripts/verify-vercel-artifact.mjs",
     "build:cloudflare": "npm run build",
     "lint": "oxlint",
     "typecheck": "tsc -b --force",
-    "deploy": "npm run deploy:cloudflare",
-    "deploy:cloudflare": "npm run build && npm run verify:cloudflare-build && npm run verify:cloudflare-config && npx --yes wrangler@4.133.0 deploy --config wrangler.jsonc",
+    "deploy": "node scripts/deploy-guard.mjs",
+    "deploy:cloudflare": "node scripts/deploy-cloudflare-guard.mjs",
     "deploy:preview": "npm run build && npx --yes wrangler@4.133.0 versions upload",
     "test": "playwright test",
     "test:unit": "vitest run",
@@ -69,18 +69,20 @@
     "avenize:anti-slop": "node scripts/check_anti_slop.mjs",
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs",
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
-    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs"
+    "verify:vercel-config": "node scripts/verify-vercel-config.mjs",
+    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
+    "preview": "vite preview"
   },
   "homepage": "https://avenize.com",
   "overrides": {
-    "dompurify": "^3.4.16"
+    "dompurify": "^3.5.2",
+    "rimraf": "6.1.6"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.1",
     "@capacitor/app": "^8.1.1",
     "@capacitor/core": "^8.5.1",
     "@capacitor/ios": "^8.5.1",
-    "@fontsource-variable/hanken-grotesk": "5.3.0",
     "@sentry/react": "^10.70.0",
     "@simplewebauthn/browser": "^13.3.0",
     "@supabase/supabase-js": "^2.111.0",
@@ -92,8 +94,11 @@
     "otpauth": "^9.5.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "react-router-dom": "^7.18.2",
-    "tesseract.js": "^7.0.0"
+    "react-router-dom": "^7.18.8",
+    "tesseract.js": "^7.0.0",
+    "@fontsource-variable/fraunces": "5.3.2",
+    "@fontsource-variable/plus-jakarta-sans": "5.3.1",
+    "@fontsource-variable/jetbrains-mono": "5.3.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",
@@ -106,6 +111,7 @@
     "@types/node": "^26.6.4",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@typescript/typescript6": "^6.0.2",
     "@vitejs/plugin-react": "^6.1.1",
     "@vitest/coverage-v8": "^5.0.3",
     "jsdom": "^30.1.1",
@@ -115,7 +121,6 @@
     "oxlint": "^1.86.0",
     "tailwindcss": "^4.3.3",
     "typescript": "~7.0.2",
-    "vercel": "^62.1.0",
     "vite": "^8.3.2",
     "vitest": "^5.0.3"
   }

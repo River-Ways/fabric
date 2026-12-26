@@ -261,8 +261,18 @@ export default function RecruitmentPage() {
       if (editingPosting) {
         const { error } = await supabase
           .from('job_postings')
-          .update(formData)
+          .update({
+            title: formData.title,
+            department: formData.department,
+            location: formData.location,
+            employment_type: formData.employment_type,
+            description: formData.description,
+            requirements: formData.requirements,
+            salary_range: formData.salary_range,
+            status: formData.status,
+          })
           .eq('id', editingPosting.id)
+          .eq('business_id', staff.business_id)
 
         if (error) throw error
         showToast('Job posting updated', 'success')
@@ -270,7 +280,14 @@ export default function RecruitmentPage() {
         const { error } = await supabase
           .from('job_postings')
           .insert({
-            ...formData,
+            title: formData.title,
+            department: formData.department,
+            location: formData.location,
+            employment_type: formData.employment_type,
+            description: formData.description,
+            requirements: formData.requirements,
+            salary_range: formData.salary_range,
+            status: formData.status,
             business_id: staff.business_id,
             created_by: staff.id,
           })
@@ -288,6 +305,7 @@ export default function RecruitmentPage() {
   }
 
   async function deletePosting(id: string) {
+    if (!staff?.business_id) return
     if (!confirm('Are you sure you want to delete this job posting?')) return
 
     try {
@@ -295,6 +313,7 @@ export default function RecruitmentPage() {
         .from('job_postings')
         .delete()
         .eq('id', id)
+        .eq('business_id', staff.business_id)
 
       if (error) throw error
       showToast('Job posting deleted', 'success')
@@ -305,12 +324,14 @@ export default function RecruitmentPage() {
     }
   }
 
-  async function updateApplicationStatus(id: string, status: string) {
+  async function updateApplicationStatus(id: string, status: JobApplication['status']) {
+    if (!staff?.business_id) return
     try {
       const { error } = await supabase
         .from('job_applications')
         .update({ status })
         .eq('id', id)
+        .eq('business_id', staff.business_id)
 
       if (error) throw error
       showToast('Status updated', 'success')
@@ -532,7 +553,8 @@ export default function RecruitmentPage() {
                                 <button
                                   onClick={async (e) => {
                                     e.stopPropagation()
-                                    const { error } = await supabase.from('job_postings').update({ status: 'open' }).eq('id', posting.id)
+                                    if (!staff?.business_id) return
+                                    const { error } = await supabase.from('job_postings').update({ status: 'open' }).eq('id', posting.id).eq('business_id', staff.business_id)
                                     if (error) { showToast('Failed to publish posting', 'error'); return }
                                     showToast('Posting published', 'success')
                                     fetchPostings()
@@ -546,7 +568,8 @@ export default function RecruitmentPage() {
                                 <button
                                   onClick={async (e) => {
                                     e.stopPropagation()
-                                    const { error } = await supabase.from('job_postings').update({ status: 'closed' }).eq('id', posting.id)
+                                    if (!staff?.business_id) return
+                                    const { error } = await supabase.from('job_postings').update({ status: 'closed' }).eq('id', posting.id).eq('business_id', staff.business_id)
                                     if (error) { showToast('Failed to close posting', 'error'); return }
                                     showToast('Posting closed', 'success')
                                     fetchPostings()

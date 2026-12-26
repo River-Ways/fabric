@@ -44,9 +44,11 @@ jobs:
     steps:
       - name: Verify operator confirmation
         shell: pwsh
+        env:
+          CONFIRM_INPUT: ${{ inputs.confirm }}
         run: |
-          if ("${{ inputs.confirm }}" -ne "PROMOTE") {
-            Write-Error "Confirmation input must be exactly PROMOTE. Received: '${{ inputs.confirm }}'"
+          if ($env:CONFIRM_INPUT -ne "PROMOTE") {
+             Write-Error "Confirmation input must be exactly PROMOTE."
             exit 1
           }
           Write-Host "Production promotion confirmed."
@@ -68,10 +70,12 @@ jobs:
 
       - name: Enforce main-only production promotion
         shell: pwsh
+        env:
+          REF_INPUT: ${{ inputs.ref }}
         run: |
           $branch = git rev-parse --abbrev-ref HEAD
-          if ("${{ inputs.ref }}" -ne "main") {
-            Write-Error "Production may only be promoted from 'main'. Received ref: '${{ inputs.ref }}'."
+          if ($env:REF_INPUT -ne "main") {
+             Write-Error "Production may only be promoted from 'main'."
             exit 1
           }
           if ($branch -ne "main") {
@@ -104,8 +108,6 @@ jobs:
         run: npm run verify:deploy-env
         env:
           REQUIRE_DEPLOY_ENV: '1'
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
       # deploy:cloudflare runs the production build and the Cloudflare build
       # integrity check before it publishes, so no separate build step here.
@@ -119,6 +121,7 @@ jobs:
             ForEach-Object { $_.Line } |
             Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
         env:
+          CLOUDFLARE_PRODUCTION_CONFIRM: ${{ inputs.confirm }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           # Build-time configuration. Vite inlines these into the bundle, so
@@ -126,8 +129,6 @@ jobs:
           # placeholder.supabase.co and still report success. `npm run
           # deploy:cloudflare` runs verify-cloudflare-build.mjs after the build
           # and fails the promotion when they are empty or unresolved.
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_SITE_URL: https://avenize.com
           VITE_GIT_SHA: ${{ steps.source.outputs.sha }}
 
@@ -144,12 +145,15 @@ jobs:
       - name: Deployment summary
         if: always()
         shell: bash
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          REF_INPUT: ${{ inputs.ref }}
         run: |
           {
             echo "## Cloudflare Production Promotion"
             echo ""
-            echo "- Source SHA: \`${{ steps.source.outputs.sha }}\`"
-            echo "- Ref: \`${{ inputs.ref }}\`"
+            echo "- Source SHA: \`$SOURCE_SHA\`"
+            echo "- Ref: \`$REF_INPUT\`"
             echo "- Worker: \`avenize\` (\`wrangler.jsonc\`)"
             echo "- Hosts: avenize.com, app.avenize.com"
           } >> "$GITHUB_STEP_SUMMARY"

@@ -1,10 +1,11 @@
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 // AI INTENT & DATA GATEWAY (Architecture §5)
 // Natural-language capture only parses and proposes actions. It never performs
 // business mutations. Any downstream commit must independently authorize the
 // authenticated actor and tenant.
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2.112.3'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -100,8 +101,12 @@ function parse(text: string): ParsedIntent {
 serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   try {
-    const body = await req.json()
+    const parsedBody = await parseStrictJsonObject(req)
+    if (!parsedBody.ok) return new Response(JSON.stringify({ error: parsedBody.error }), { status: parsedBody.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    const body = parsedBody.value
+    if (rejectUnknownFields(body, ['text', 'agent_id']).length) return new Response(JSON.stringify({ error: 'Unknown request fields' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     const text = typeof body.text === 'string' ? body.text.trim() : ''
+    if (text.length > 5000 || (body.agent_id !== undefined && (typeof body.agent_id !== 'string' || body.agent_id.length > 200))) return new Response(JSON.stringify({ error: 'Invalid request fields' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     if (!text) return new Response(JSON.stringify({ error: 'text required' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')

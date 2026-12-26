@@ -59,6 +59,20 @@ test.describe('Auth launch matrix — public surface', () => {
     expect(decodeURIComponent(page.url())).toContain('/app/finance')
   })
 
+  test('legacy owner insights and field operations routes require workspace access', async ({ page }) => {
+    await page.goto('/owner-insights')
+    await page.waitForURL('**/login*', { timeout: 15000 })
+    expect(decodeURIComponent(page.url())).toContain('/app/owner-intelligence')
+
+    await page.goto('/field-location')
+    await page.waitForURL('**/login*', { timeout: 15000 })
+
+    for (const path of ['/builder', '/platform-ops', '/riverways-admin']) {
+      await page.goto(path)
+      await page.waitForURL('**/login*', { timeout: 15000 })
+    }
+  })
+
   test('pricing → upgrade route exists (checkout funnel entry)', async ({ page }) => {
     await page.goto('/upgrade?plan=team&billing=monthly')
     await expect(page.locator('body')).not.toContainText('404')
