@@ -82,11 +82,12 @@ jobs:
       - name: Scan Git history
         run: |
           mkdir -p security-artifacts
+          set -o pipefail
           docker run --rm \
             -v "$PWD:/repo:ro" \
-            -v "$PWD/security-artifacts:/out" \
             trufflesecurity/trufflehog:3.101.0 \
-            git file:///repo --results=verified,unknown --json --redact --fail \
+            git file:///repo --results=verified,unknown --json --no-update --fail --fail-on-scan-errors \
+            | jq -c '{DetectorName, Verified, VerificationError, SourceMetadata}' \
             > security-artifacts/trufflehog.jsonl
       - name: Upload TruffleHog evidence
         if: always()
