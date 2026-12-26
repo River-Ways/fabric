@@ -358,7 +358,7 @@
       "reason": "Reviewed historical regression-test vector (`AWS_ACCESS_KEY_ID=AKIA...`) deliberately used to prove the detector catches key-shaped input; it is synthetic test data, not a credential."
     },
     {
-      "fingerprint": "206214cfd0b8:scripts/security_launch_audit.py:aws-access-token:72",
+      "fingerprint": "206214cfd0b87d9cd4da5f73bc550d61abf785bb:scripts/security_launch_audit.py:aws-access-token:72",
       "file": "scripts/security_launch_audit.py",
       "rule_id": "aws-access-token",
       "reason": "Reviewed historical detector exception: this line contains a non-credential Tesseract WASM opcode marker used only to recognize a false positive in .gitleaks.toml. The marker is not an AWS key; current source splits the marker literal to prevent future matches."
