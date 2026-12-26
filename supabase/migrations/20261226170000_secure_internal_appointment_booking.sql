@@ -109,7 +109,7 @@ CREATE POLICY "staff_admin_manage" ON public.staff
   );
 
 -- A staff member may edit their own profile, but must not be able to
--- promote themselves, change tenant membership, alter HR-sensitive fields,
+-- promote themselves, change tenant membership, alter lifecycle authority,
 -- or deactivate/activate their own account through the broad UPDATE policy.
 CREATE OR REPLACE FUNCTION public.guard_staff_self_profile_update()
 RETURNS trigger
@@ -134,10 +134,6 @@ BEGIN
        OR NEW.role IS DISTINCT FROM OLD.role
        OR NEW.created_at IS DISTINCT FROM OLD.created_at
        OR NEW.updated_at IS DISTINCT FROM OLD.updated_at
-       OR NEW.department IS DISTINCT FROM OLD.department
-       OR NEW.job_title IS DISTINCT FROM OLD.job_title
-       OR NEW.onboarding_completed IS DISTINCT FROM OLD.onboarding_completed
-       OR NEW.date_of_birth IS DISTINCT FROM OLD.date_of_birth
        OR NEW.is_active IS DISTINCT FROM OLD.is_active
        OR NEW.deactivated_at IS DISTINCT FROM OLD.deactivated_at
        OR NEW.deactivated_by IS DISTINCT FROM OLD.deactivated_by
@@ -145,10 +141,9 @@ BEGIN
        OR NEW.active IS DISTINCT FROM OLD.active
        OR NEW.member_kind IS DISTINCT FROM OLD.member_kind
        OR NEW.is_beta_tester IS DISTINCT FROM OLD.is_beta_tester
-       OR NEW.emergency_contact IS DISTINCT FROM OLD.emergency_contact
        OR NEW.active_role IS DISTINCT FROM OLD.active_role
     THEN
-      RAISE EXCEPTION 'staff cannot change protected membership or HR fields'
+      RAISE EXCEPTION 'staff cannot change protected membership or lifecycle fields'
         USING ERRCODE = '42501';
     END IF;
   END IF;
