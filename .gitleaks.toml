@@ -248,7 +248,7 @@ paths = ['''^\.env\.preview$''']
 description = "Reviewed Tesseract WASM opcode fragment in the launch-audit regression test; it is not an AWS credential and is allowlisted only at this historical commit and file."
 targetRules = ["aws-access-token"]
 condition = "AND"
-commits = ["df3b08ab8ee6185eede509f67ba92c057a1e2e6a"]
+commits = ["df3b08ab8ee6185eede509f67ba92c057a1e2e6a", "206214cfd0b87d9cd4da5f73bc550d61abf785bb"]
 paths = ["^scripts/security_launch_audit[.]py$"]
 regexes = ["[A]KIA[T]YCACAMLQCQAUEBR"]
 
