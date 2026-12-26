@@ -5,14 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:cloudflare": "npm run build && npx --yes wrangler@4.133.0 dev",
+    "preview": "vite preview",
+    "dev:cloudflare": "npm run build && npx --yes wrangler@4.135.0 dev",
     "build": "npm run security:all && node scripts/verify-dependency-integrity.mjs && tsc -b --force && vite build && node scripts/normalize-production-domain.mjs && node scripts/ensure-social-metadata.mjs && node scripts/normalize-marketing-shells.mjs",
     "build:cloudflare": "npm run build",
     "lint": "oxlint",
     "typecheck": "tsc -b --force",
     "deploy": "npm run deploy:cloudflare",
-    "deploy:cloudflare": "npm run build && npm run verify:cloudflare-build && npm run verify:cloudflare-config && npx --yes wrangler@4.133.0 deploy --config wrangler.jsonc",
-    "deploy:preview": "npm run build && npx --yes wrangler@4.133.0 versions upload",
+    "deploy:cloudflare": "npm run build && npm run verify:cloudflare-build && npm run verify:cloudflare-config && npx --yes wrangler@4.135.0 deploy --config wrangler.jsonc",
+    "deploy:preview": "node scripts/deploy-cloudflare-preview.mjs",
     "test": "playwright test",
     "test:unit": "vitest run",
     "test:watch": "vitest",
@@ -73,7 +74,7 @@
   },
   "homepage": "https://avenize.com",
   "overrides": {
-    "dompurify": "^3.4.16"
+    "dompurify": "^3.5.1"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.1",
@@ -92,7 +93,7 @@
     "otpauth": "^9.5.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "react-router-dom": "^7.18.2",
+    "react-router-dom": "^7.18.5",
     "tesseract.js": "^7.0.0"
   },
   "devDependencies": {

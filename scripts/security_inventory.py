@@ -18,6 +18,103 @@ Definitions:
 import re
 import glob
 
+def strip_comments(sql):
+    """Remove SQL comments without altering quoted strings or dollar-quoted bodies."""
+    out = []
+    i = 0
+    n = len(sql)
+    in_single = False
+    in_double = False
+    dollar_tag = None
+    block_depth = 0
+    line_comment = False
+
+    while i < n:
+        ch = sql[i]
+        nxt = sql[i + 1] if i + 1 < n else ""
+
+        if line_comment:
+            if ch == "\n":
+                out.append(ch)
+                line_comment = False
+            i += 1
+            continue
+
+        if block_depth:
+            if ch == "/" and nxt == "*":
+                block_depth += 1
+                i += 2
+            elif ch == "*" and nxt == "/":
+                block_depth -= 1
+                i += 2
+            else:
+                if ch == "\n":
+                    out.append(ch)
+                i += 1
+            continue
+
+        if dollar_tag:
+            if sql.startswith(dollar_tag, i):
+                out.append(dollar_tag)
+                i += len(dollar_tag)
+                dollar_tag = None
+            else:
+                out.append(ch)
+                i += 1
+            continue
+
+        if in_single:
+            out.append(ch)
+            if ch == "'":
+                if nxt == "'":
+                    out.append(nxt)
+                    i += 2
+                    continue
+                in_single = False
+            i += 1
+            continue
+
+        if in_double:
+            out.append(ch)
+            if ch == '"':
+                if nxt == '"':
+                    out.append(nxt)
+                    i += 2
+                    continue
+                in_double = False
+            i += 1
+            continue
+
+        if ch == "-" and nxt == "-":
+            line_comment = True
+            i += 2
+        elif ch == "/" and nxt == "*":
+            block_depth = 1
+            i += 2
+        elif ch == "'":
+            in_single = True
+            out.append(ch)
+            i += 1
+        elif ch == '"':
+            in_double = True
+            out.append(ch)
+            i += 1
+        elif ch == "$":
+            match = re.match(r"\$[A-Za-z_][A-Za-z0-9_]*\$|\$\$", sql[i:])
+            if match:
+                dollar_tag = match.group(0)
+                out.append(dollar_tag)
+                i += len(dollar_tag)
+            else:
+                out.append(ch)
+                i += 1
+        else:
+            out.append(ch)
+            i += 1
+
+    return "".join(out)
+
+
 OPTION_TAIL_LIMIT = 600
 
 PUBLIC_BY_DESIGN = {
@@ -57,7 +154,7 @@ def split_functions(sql):
         body = sql[body_start:body_end]
         tail = sql[body_end + len(tag): body_end + len(tag) + OPTION_TAIL_LIMIT].split(';')[0]
         funcs.append({'name': name, 'params': params, 'body': body, 'tail': tail,
-                      'migration': ''})
+                      'migration': '', '_start': m.start()})
     return funcs
 
 def classify(f):
@@ -76,18 +173,66 @@ def classify(f):
     return {'secdef': secdef, 'guarded': guarded, 'has_bizid': has_bizid,
             'sp_safe': sp_safe, 'public_ok': public_ok, 'flags': flags}
 
+
+def normalize_signature(params, has_names=False):
+    """Normalize CREATE declarations and DROP identity arguments to one type signature."""
+    normalized = []
+    for part in params.split(','):
+        value = re.sub(r'\s+DEFAULT\s+.*', '', part.strip(), flags=re.IGNORECASE).strip()
+        tokens = value.split()
+        if not tokens:
+            continue
+        if has_names:
+            if tokens[0].upper() in {'IN', 'OUT', 'INOUT', 'VARIADIC'}:
+                tokens = tokens[1:]
+            if len(tokens) > 1:
+                tokens = tokens[1:]
+        value = ' '.join(tokens).lower().replace('public.', '')
+        value = re.sub(r'\s+', ' ', value)
+        aliases = [
+            (r'\bcharacter varying\b', 'varchar'),
+            (r'\btimestamp with time zone\b', 'timestamptz'),
+            (r'\btimestamp without time zone\b', 'timestamp'),
+            (r'\bdouble precision\b', 'float8'),
+            (r'\bbigint\b', 'int8'),
+            (r'\binteger\b', 'int4'),
+            (r'\bsmallint\b', 'int2'),
+            (r'\bboolean\b', 'bool'),
+        ]
+        for pattern, replacement in aliases:
+            value = re.sub(pattern, replacement, value)
+        normalized.append(value)
+    return ','.join(normalized)
+
 def main():
     latest = {}
     filelist = sorted(glob.glob('supabase/migrations/*.sql'))
+    drop_re = re.compile(
+        r'\bDROP\s+FUNCTION\s+(?:IF\s+EXISTS\s+)?(?:public\.)?'
+        r'([a-zA-Z_][\w]*)\s*\(([^)]*)\)', re.IGNORECASE)
     for path in filelist:
-        sql = open(path, encoding='utf-8', errors='replace').read()
+        raw_sql = open(path, encoding='utf-8', errors='replace').read()
+        sql = strip_comments(raw_sql)
+        operations = []
+        for match in drop_re.finditer(sql):
+            operations.append((match.start(), 'drop', match))
         for f in split_functions(sql):
-            key = (f['name'], f['params'])
-            f['migration'] = path.split('/')[-1]
-            latest[key] = f  # later migrations redefine -> keep the last def
+            operations.append((f['_start'], 'create', f))
+        for _, operation, item in sorted(operations, key=lambda entry: entry[0]):
+            if operation == 'drop':
+                drop_name = item.group(1)
+                drop_signature = normalize_signature(item.group(2), has_names=False)
+                for key, existing in list(latest.items()):
+                    if key[0] == drop_name and key[1] == drop_signature:
+                        latest.pop(key, None)
+            else:
+                key = (item['name'], normalize_signature(item['params'], has_names=True))
+                item['migration'] = path.split('/')[-1]
+                latest[key] = item  # later migrations redefine -> keep the last def
 
     funcs = list(latest.values())
     for f in funcs:
+        f.pop('_start', None)
         f.update(classify(f))
 
     grants = {}

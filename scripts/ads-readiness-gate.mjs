@@ -51,6 +51,8 @@ async function runCode(command, args, env) {
 const pkg = await read('package.json')
 const wrangler = await read('wrangler.jsonc')
 const cloudflareGate = await read('scripts/verify-cloudflare-production.mjs')
+const browserSession = await read('scripts/security/production-browser-session.mjs')
+const probeClassifier = await read('scripts/security/production-probe-classification.mjs')
 const passwordSecurity = await read('src/lib/passwordSecurity.ts')
 const passwordSecurityTest = await read('tests/frontend/lib/passwordSecurity.test.ts')
 const productionEvidenceWorkflow = await read('.github/workflows/production-evidence.yml')
@@ -66,8 +68,15 @@ else fail('app.avenize.com Cloudflare route declaration')
 
 note('Native Android/iOS store readiness and signed mobile releases are deferred and are not web paid-acquisition blockers')
 
-if (cloudflareGate?.includes('VERIFY_CLOUDFLARE_LIVE') && cloudflareGate.includes('cf-mitigated=challenge')) pass('Cloudflare live gate is fail-closed and recognizes external challenge blockers')
-else fail('Cloudflare live gate fail-closed behavior')
+if (
+  cloudflareGate?.includes('VERIFY_CLOUDFLARE_LIVE') &&
+  cloudflareGate.includes('production-browser-session') &&
+  cloudflareGate.includes('cf-mitigated=challenge') &&
+  browserSession?.includes('chromium.launch') &&
+  browserSession.includes('targetResponses') &&
+  probeClassifier?.includes("'cf-mitigated'")
+) pass('Cloudflare live gate uses Chromium, checks the requested origin response, and remains fail-closed on Managed Challenge')
+else fail('Cloudflare live browser gate and challenge classification')
 
 if (await exists('scripts/localization-catalog-gate.mjs')) pass('Localization catalog gate exists')
 else fail('Localization catalog gate')
@@ -115,10 +124,14 @@ const runnerTargetsFree = runnerSmoke?.includes('runs-on: [self-hosted, avenize-
 const runnerTargetsFreeProof = freeCiProof?.includes('runs-on: [self-hosted, avenize-free]')
 if ((runnerTargetsHostedFallback && runnerProofTargetsHostedFallback) || (runnerTargetsFree && runnerTargetsFreeProof)) pass('Release-critical CI has an executable runner path (hosted fallback or avenize-free self-hosted)')
 else fail('Release-critical CI runner wiring')
-if (freeSelfHostedCertification?.includes('runs-on: [self-hosted, avenize-free]')) pass('Full free self-hosted certification workflow targets avenize-free')
+if (freeSelfHostedCertification?.includes('runs-on: [self-hosted, Windows, X64, avenize-free]')) pass('Full free self-hosted certification workflow targets the documented Windows avenize-free runner')
 else fail('Full free self-hosted certification workflow wiring')
 note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
-block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
+if (process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_RUN_ID && process.env.GITHUB_SHA) {
+  note('This evidence gate is executing inside GitHub Actions; the workflow conclusion records its result after completion')
+} else {
+  block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
+}
 
 for (const [path, label] of [
   ['.github/workflows/free-security-certification.yml', 'Free security certification workflow'],

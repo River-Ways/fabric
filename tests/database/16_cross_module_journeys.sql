@@ -68,6 +68,7 @@ declare
   v_processed  boolean;
   v_edges_before integer;
   v_edges_after  integer;
+  v_denied       boolean;
 
   -- journey 5 (tenant isolation)
   v_leak       integer;
@@ -331,56 +332,91 @@ begin
   ---------------------------------------------------------------------------
   -- JOURNEY 8: AUTHORIZATION OF BOTH CALLER CLASSES
   --
-  -- The fix under test changes WHO may write to the graph, so the matrix must
-  -- assert both halves. A fix that unblocks internal callers by also
-  -- unblocking anonymous ones would pass every other journey here.
-  --
-  -- Internal (no JWT): the event bus, cron jobs and edge functions carry no
-  -- claims. link_entities must write for them.
-  -- Browser (non-member): a session with claims for a different business must
-  -- be refused.
+  -- The graph writer is internal-only. A service-role event-bus caller may
+  -- create an edge only when both endpoints belong to the requested business.
+  -- An authenticated non-member must still be rejected by the membership guard.
   ---------------------------------------------------------------------------
   select count(*) into v_edges_before
-  from public.entity_relationships where business_id = v_other_biz;
+  from public.entity_relationships
+  where business_id = v_biz
+    and source_type = 'customer'
+    and source_id = v_contact
+    and relationship = 'relates_to'
+    and target_type = 'deal'
+    and target_id = v_deal;
 
-  -- Internal caller: clear any claims so auth.uid() is NULL, exactly as a
-  -- trigger or a service-role edge function would present.
-  perform set_config('request.jwt.claims', '', false);
+  -- The real event-bus caller is service_role (no end-user subject).
+  perform set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, false);
+  perform set_config('request.jwt.claim.role', 'service_role', false);
 
   perform public.link_entities(
-    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+    v_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
 
   select count(*) into v_edges_after
-  from public.entity_relationships where business_id = v_other_biz;
+  from public.entity_relationships
+  where business_id = v_biz
+    and source_type = 'customer'
+    and source_id = v_contact
+    and relationship = 'relates_to'
+    and target_type = 'deal'
+    and target_id = v_deal;
 
-  if v_edges_after <= v_edges_before then
-    v_fail := v_fail || E'\nJOURNEY 8: internal (no-JWT) caller could not write to the graph - the defect is NOT fixed';
+  if coalesce(v_edges_after, 0) <> 1 or v_edges_after <= v_edges_before then
+    v_fail := v_fail || E'\nJOURNEY 8: service-role event-bus caller could not create a same-business graph edge';
   end if;
 
-  -- Leave the fixture as found. J5 asserts v_other_biz holds zero edges, so a
-  -- probe edge left behind here would make the next run of this matrix fail
-  -- for the wrong reason - the self-isolation defect this file already hit
-  -- once. Restore claims too, since set_config with is_local=false persists.
-  delete from public.entity_relationships where business_id = v_other_biz;
-  perform set_config('request.jwt.claims', '', false);
+  -- Even service_role cannot attach an endpoint owned by a different business.
+  v_denied := false;
+  begin
+    perform public.link_entities(
+      v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+  exception when SQLSTATE '42501' then
+    v_denied := true;
+  end;
+  if not v_denied then
+    v_fail := v_fail || E'\nJOURNEY 8: service-role caller created a cross-tenant graph edge';
+  end if;
 
-  -- Browser caller with claims for a DIFFERENT business must still be refused.
-  -- A member of v_biz is not a member of v_other_biz, so the write must not land.
-  perform set_config(
-    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
+  select count(*) into v_edges_after
+  from public.entity_relationships
+  where business_id = v_other_biz;
+  if coalesce(v_edges_after, 0) <> 0 then
+    v_fail := v_fail || E'\nJOURNEY 8: cross-tenant graph edge persisted under the other business';
+  end if;
 
-  perform public.link_entities(
-    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+  -- Remove only the positive-control edge; preserve all other journey evidence.
+  delete from public.entity_relationships
+  where business_id = v_biz
+    and source_type = 'customer'
+    and source_id = v_contact
+    and relationship = 'relates_to'
+    and target_type = 'deal'
+    and target_id = v_deal;
+
+  -- A member of v_biz is not a member of v_other_biz. Simulate an authenticated
+  -- request context; the internal function must still enforce membership.
+  perform set_config('request.jwt.claims', json_build_object('sub', v_user, 'role', 'authenticated')::text, false);
+  perform set_config('request.jwt.claim.role', 'authenticated', false);
+  v_denied := false;
+  begin
+    perform public.link_entities(
+      v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+  exception when SQLSTATE '42501' then
+    v_denied := true;
+  end;
+  if not v_denied then
+    v_fail := v_fail || E'\nJOURNEY 8: authenticated non-member was not rejected by the business membership guard';
+  end if;
 
   select count(*) into v_edges_after
   from public.entity_relationships where business_id = v_other_biz;
-
   if coalesce(v_edges_after, 0) <> 0 then
     v_fail := v_fail || E'\nJOURNEY 8: non-member browser caller wrote to another tenant''s graph';
   end if;
 
-  delete from public.entity_relationships where business_id = v_other_biz;
+  -- Restore the no-claims state for later journeys.
   perform set_config('request.jwt.claims', '', false);
+  perform set_config('request.jwt.claim.role', '', false);
 
   ---------------------------------------------------------------------------
   -- JOURNEY 7: REPORTING SURFACE reads the consequences

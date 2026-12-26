@@ -27,7 +27,20 @@ COLUMNS = ROOT / "supabase" / "contract" / "column_drift_report.json"
 
 
 def _run(script: str, out: Path) -> int:
-    env = dict(os.environ)
+    # The child verifier scripts need only Supabase connection values.
+    # Exclude PYTHONPATH, loader hooks, and unrelated inherited variables.
+    env = {
+        key: os.environ[key]
+        for key in (
+            "SUPABASE_URL",
+            "VITE_SUPABASE_URL",
+            "SUPABASE_KEY",
+            "SUPABASE_SERVICE_ROLE_KEY",
+            "SUPABASE_ANON_KEY",
+            "VITE_SUPABASE_ANON_KEY",
+        )
+        if key in os.environ
+    }
     proc = subprocess.run(
         [sys.executable, str(ROOT / "scripts" / script), "--json", str(out)],
         capture_output=True, text=True, env=env,

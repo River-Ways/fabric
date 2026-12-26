@@ -23,9 +23,9 @@ import json
 import os
 import re
 import sys
-import urllib.error
-import urllib.request
+import urllib.parse
 from pathlib import Path
+from safe_http import request_https, validate_supabase_base
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
@@ -88,12 +88,16 @@ def extract_frontend_columns() -> dict[str, set[str]]:
 
 
 def request(url: str, key: str, timeout: int = 20):
-    req = urllib.request.Request(url, headers={"apikey": key, "Authorization": f"Bearer {key}"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return r.status, r.read().decode("utf-8", "replace")
-    except urllib.error.HTTPError as e:
-        return e.code, e.read().decode("utf-8", "replace")
+        parsed = urllib.parse.urlsplit(url)
+        base, host = validate_supabase_base(f"{parsed.scheme}://{parsed.netloc}")
+        status, _, body = request_https(
+            base + parsed.path + (f"?{parsed.query}" if parsed.query else ""),
+            allowed_hosts={host},
+            headers={"apikey": key, "Authorization": f"Bearer {key}"},
+            timeout=timeout,
+        )
+        return status, body
     except Exception:
         return 0, ""
 
@@ -168,6 +172,11 @@ def main() -> int:
     )
     if not base or not key:
         print("ERROR: set SUPABASE_URL and SUPABASE_KEY (or SUPABASE_SERVICE_ROLE_KEY)", file=sys.stderr)
+        return 2
+    try:
+        base, _ = validate_supabase_base(base)
+    except ValueError:
+        print("ERROR: SUPABASE_URL must be an HTTPS Supabase project origin", file=sys.stderr)
         return 2
 
     refs = extract_frontend_columns()

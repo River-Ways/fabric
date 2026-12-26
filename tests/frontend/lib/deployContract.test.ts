@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { spawnSync } from 'node:child_process'
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -37,7 +38,7 @@ describe('deployment contract', () => {
       ]) expect(existsSync(resolve(path)), path).toBe(true)
     })
 
-    it('the deploy script targets Cloudflare, not Vercel', () => {
+    it('the deploy script preserves the current Cloudflare path until approved Vercel cutover', () => {
       const pkg = JSON.parse(read('package.json'))
       expect(pkg.scripts['deploy']).toBe('npm run deploy:cloudflare')
       expect(pkg.scripts['deploy:cloudflare']).toContain('wrangler')
@@ -45,27 +46,58 @@ describe('deployment contract', () => {
     })
   })
 
-  describe('Vercel is disabled and cannot contradict the Worker', () => {
+  describe('Vercel candidate stays gated until cutover and has its own safe SPA surface', () => {
     const vercel = JSON.parse(read('vercel.json'))
 
-    it('git deployments stay disabled and the ignore hook skips', () => {
+    it('automatic Vercel Git deployments stay gated pending candidate validation and explicit cutover', () => {
       expect(vercel.git.deploymentEnabled).toBe(false)
+      expect(vercel).not.toHaveProperty('//')
       expect(vercel.ignoreCommand).toContain('vercel-ignore-command.mjs')
     })
 
-    it('the ignore hook always exits 0 (fail-closed to skip)', () => {
-      expect(read('scripts/vercel-ignore-command.mjs')).toMatch(/process\.exit\(0\)/)
+    it('the ignore hook skips Production/main and permits controlled non-production Previews', () => {
+      const script = 'scripts/vercel-ignore-command.mjs'
+      const run = (vars: Record<string, string>) => spawnSync(process.execPath, [script], {
+        env: { ...process.env, ...vars },
+      }).status
+
+      expect(run({ VERCEL_ENV: 'production', VERCEL_GIT_COMMIT_REF: 'main' })).toBe(0)
+      expect(run({ VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'main' })).toBe(0)
+      expect(run({ VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'feat/candidate' })).toBe(1)
+      expect(run({})).toBe(0)
     })
 
-    // The old file declared `Cache-Control: no-store` on every route, which
-    // contradicted the Worker's immutable caching for content-hashed assets.
-    // The Worker owns headers; a second policy here is a false lead.
-    it('declares no caching or security-header policy of its own', () => {
-      const raw = read('vercel.json')
-      expect(raw).not.toMatch(/"Cache-Control"/i)
-      expect(raw).not.toMatch(/"Content-Security-Policy"/i)
-      expect(raw).not.toMatch(/"Strict-Transport-Security"/i)
-      expect(vercel.headers).toBeUndefined()
+    it('preserves host routing, SPA routes and candidate security headers', () => {
+      expect(vercel.redirects).toContainEqual({
+        source: '/',
+        has: [{ type: 'host', value: 'app.avenize.com' }],
+        destination: '/app',
+        permanent: false,
+      })
+      expect(vercel.redirects).toContainEqual({
+        source: '/signup',
+        has: [{ type: 'host', value: 'avenize.com' }],
+        destination: 'https://app.avenize.com/signup',
+        permanent: true,
+      })
+      expect(vercel.rewrites).toContainEqual({
+        source: '/(.*)',
+        has: [{ type: 'host', value: 'app.avenize.com' }],
+        destination: '/index.html',
+      })
+      for (const route of ['/signup', '/login', '/forgot-password', '/auth/callback', '/app/:path*']) {
+        expect(vercel.rewrites.some((rule: { source: string; destination: string }) =>
+          rule.source === route && rule.destination === '/index.html'
+        ), route).toBe(true)
+      }
+      const headerRule = vercel.headers.find((rule: { source: string }) => rule.source === '/(.*)')
+      expect(headerRule).toBeDefined()
+      const headers = Object.fromEntries(headerRule.headers.map((header: { key: string; value: string }) => [header.key, header.value]))
+      expect(headers['X-Content-Type-Options']).toBe('nosniff')
+      expect(headers['X-Frame-Options']).toBe('DENY')
+      expect(headers['Strict-Transport-Security']).toContain('max-age=63072000')
+      expect(headers['Content-Security-Policy']).toContain("frame-ancestors 'none'")
+      expect(headers['Content-Security-Policy']).not.toContain('unsafe-inline')
     })
   })
 
@@ -121,18 +153,19 @@ describe('deployment contract', () => {
   })
 
   describe('build-time environment contract', () => {
-    it('a deploy supplies the Supabase configuration to the build', () => {
-      for (const wf of [
-        '.github/workflows/cloudflare-production.yml',
-        '.github/workflows/cloudflare-preview.yml',
-      ]) {
-        const yml = read(wf)
-        expect(yml, wf).toContain('VITE_SUPABASE_URL:')
-        expect(yml, wf).toContain('VITE_SUPABASE_ANON_KEY:')
-        // Preflight fails before the build is paid for.
-        expect(yml, wf).toContain('verify:deploy-env')
-        expect(yml, wf).toContain("REQUIRE_DEPLOY_ENV: '1'")
-      }
+    it('production embeds Supabase config while public PR previews deliberately have no backend', () => {
+      const production = read('.github/workflows/cloudflare-production.yml')
+      expect(production).toContain('VITE_SUPABASE_URL:')
+      expect(production).toContain('VITE_SUPABASE_ANON_KEY:')
+      expect(production).toContain('verify:deploy-env')
+      expect(production).toContain("REQUIRE_DEPLOY_ENV: '1'")
+
+      const preview = read('.github/workflows/cloudflare-preview.yml')
+      expect(preview).toContain("AVENIZE_PREVIEW_NO_BACKEND: '1'")
+      expect(preview).not.toContain('VITE_SUPABASE_URL:')
+      expect(preview).not.toContain('VITE_SUPABASE_ANON_KEY:')
+      expect(preview).toContain('verify:cloudflare-build')
+      expect(preview).toContain('--ignore-base-config')
     })
 
     it('the env preflight fails on missing and on placeholder values', () => {

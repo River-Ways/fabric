@@ -165,7 +165,7 @@ export function useEntitlement(feature: FeatureKey) {
       try {
         const { data } = await supabase.from('business_entitlements').select('*')
           .eq('business_id', staff.business_id).maybeSingle()
-        const { count } = await supabase.from('staff').select('*', { count: 'exact', head: true })
+        const { count } = await supabase.from('staff').select('id', { count: 'exact', head: true })
           .eq('business_id', staff.business_id)
         if (!cancelled) {
           const next = (data as BusinessEntitlement | null)

@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { withProductionBrowser, navigateProductionPage } from './security/production-browser-session.mjs'
 
 const checks = []
 
@@ -82,9 +83,11 @@ const cfProduction = await read('.github/workflows/cloudflare-production.yml')
 const cfPreview = await read('.github/workflows/cloudflare-preview.yml')
 requireText('Production deploy supplies VITE_SUPABASE_URL', cfProduction, /VITE_SUPABASE_URL:/)
 requireText('Production deploy supplies VITE_SUPABASE_ANON_KEY', cfProduction, /VITE_SUPABASE_ANON_KEY:/)
-requireText('Preview deploy supplies VITE_SUPABASE_URL', cfPreview, /VITE_SUPABASE_URL:/)
-requireText('Preview deploy supplies VITE_SUPABASE_ANON_KEY', cfPreview, /VITE_SUPABASE_ANON_KEY:/)
-requireText('Preview deploy verifies its artifact', cfPreview, /verify:cloudflare-build/)
+requireText('Preview deploy intentionally disables Supabase backend', cfPreview, /AVENIZE_PREVIEW_NO_BACKEND:\s*'1'/)
+requireAbsent('Preview deploy does not use production Supabase URL secret', cfPreview, /secrets\.VITE_SUPABASE_URL/)
+requireAbsent('Preview deploy does not use production Supabase key secret', cfPreview, /secrets\.VITE_SUPABASE_ANON_KEY/)
+requireText('Preview deploy verifies its backend-free artifact', cfPreview, /verify:cloudflare-build/)
+requireText('Preview deploy uses Workers Previews with base config ignored', cfPreview, /wrangler@4\.135\.0 preview[\s\S]*--ignore-base-config/)
 requireText('Production deploy verifies its artifact', cfProduction, /deploy:cloudflare/)
 
 // Crawl surface. These files are built into dist/ and served as static assets,
@@ -120,85 +123,62 @@ if (process.env.WORKERS_CI_COMMIT_SHA) {
 
 if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
   const liveChecks = [
-    {
-      label: 'Marketing home returns 200',
-      url: 'https://avenize.com/',
-      status: 200,
-      headers: {},
-    },
-    {
-      label: 'App root redirects to /app',
-      url: 'https://app.avenize.com/',
-      status: 307,
-      headers: { location: /\/app(?:\?|$)/ },
-    },
-    {
-      label: 'App login is reachable',
-      url: 'https://app.avenize.com/login',
-      status: 200,
-      headers: { 'x-robots-tag': /noindex/i },
-    },
-    {
-      label: 'Marketing signup redirects to app host',
-      url: 'https://avenize.com/signup',
-      status: 308,
-      headers: { location: /^https:\/\/app\.avenize\.com\/signup(?:\?|$)/i },
-    },
-    {
-      // The OCR runtime is served from the application's own origin, not a
-      // separate asset host: Receipts.tsx loads `/tesseract/worker.min.js` and
-      // the Worker lists `/tesseract/` in STATIC_ASSET_PREFIXES. `assets.`
-      // is not a configured route in wrangler.jsonc, so asserting it would
-      // fail on a correct deployment. Assert the path the app actually uses.
-      label: 'Vendored Tesseract OCR worker is served same-origin',
-      url: 'https://app.avenize.com/tesseract/worker.min.js',
-      status: 200,
-      headers: { 'content-type': /javascript/ },
-    },
-    {
-      label: 'Public sitemap is reachable',
-      url: 'https://avenize.com/sitemap.xml',
-      status: 200,
-      headers: {},
-      external: true,
-    },
-    {
-      label: 'Served robots.txt is the repository file',
-      url: 'https://avenize.com/robots.txt',
-      status: 200,
-      headers: {},
-      // The repository file excludes private surfaces. A Cloudflare-managed
-      // robots.txt does not, and it also drops the Sitemap directive.
-      bodyIncludes: 'Disallow: /app',
-      external: true,
-    },
+    { label: 'Marketing home returns 200', url: 'https://avenize.com/', status: 200, headers: {} },
+    { label: 'App root redirects to /app', url: 'https://app.avenize.com/', status: 307, headers: { location: /\/app(?:\?|$)/ } },
+    { label: 'App login is reachable', url: 'https://app.avenize.com/login', status: 200, headers: { 'x-robots-tag': /noindex/i } },
+    { label: 'Marketing signup redirects to app host', url: 'https://avenize.com/signup', status: 308, headers: { location: /^https:\/\/app\.avenize\.com\/signup(?:\?|$)/i } },
+    { label: 'Vendored Tesseract OCR worker is served same-origin', url: 'https://app.avenize.com/tesseract/worker.min.js', status: 200, headers: { 'content-type': /javascript/ } },
+    { label: 'Public sitemap is reachable', url: 'https://avenize.com/sitemap.xml', status: 200, headers: {}, bodyIncludes: 'https://avenize.com/pricing', external: true },
+    { label: 'Served robots.txt is the repository file', url: 'https://avenize.com/robots.txt', status: 200, headers: {}, bodyIncludes: 'Disallow: /app', external: true },
   ]
 
-  for (const check of liveChecks) {
-    try {
-      const response = await fetch(check.url, { redirect: 'manual' })
-      if (response.status !== check.status) {
-        const mitigation = response.headers.get('cf-mitigated')
-        const ray = response.headers.get('cf-ray')
-        const suffix = [mitigation ? `cf-mitigated=${mitigation}` : '', ray ? `cf-ray=${ray}` : ''].filter(Boolean).join(', ')
-        failCheck(check, `${check.label} (got HTTP ${response.status}${suffix ? `; ${suffix}` : ''})`)
-        continue
+  try {
+    await withProductionBrowser(async (page) => {
+      for (const check of liveChecks) {
+        const navigation = await navigateProductionPage(page, check.url)
+        const challengeResponse = navigation.responses.find((response) =>
+          response.headers()['cf-mitigated']?.toLowerCase() === 'challenge'
+        )
+        const response = navigation.firstNonChallenge
+
+        if (!response) {
+          // Cloudflare marks a Managed Challenge with cf-mitigated=challenge.
+          const mitigation = challengeResponse?.headers()['cf-mitigated']
+          const ray = challengeResponse?.headers()['cf-ray']
+          const suffix = [mitigation ? `cf-mitigated=${mitigation}` : '', ray ? `cf-ray=${ray}` : ''].filter(Boolean).join(', ')
+          if (challengeResponse) {
+            failCheck({ external: true }, `${check.label} (browser challenge remained unsolved${suffix ? `; ${suffix}` : ''})`)
+          } else {
+            failCheck({ external: true }, `${check.label} (no browser response${navigation.navigationError ? `; ${navigation.navigationError}` : ''})`)
+          }
+          continue
+        }
+
+        if (response.status() !== check.status) {
+          const mitigation = response.headers()['cf-mitigated']
+          const ray = response.headers()['cf-ray']
+          const suffix = [mitigation ? `cf-mitigated=${mitigation}` : '', ray ? `cf-ray=${ray}` : ''].filter(Boolean).join(', ')
+          const cloudflareBlocked = mitigation?.toLowerCase() === 'challenge' || (response.status() === 403 && Boolean(ray))
+          failCheck(cloudflareBlocked ? { external: true } : check, `${check.label} (got HTTP ${response.status()}${suffix ? `; ${suffix}` : ''})`)
+          continue
+        }
+
+        let ok = true
+        for (const [header, expected] of Object.entries(check.headers)) {
+          const actual = response.headers()[header]
+          if (!actual || !expected.test(actual)) ok = false
+        }
+        if (ok && check.bodyIncludes) {
+          const body = await response.text()
+          if (!body.includes(check.bodyIncludes)) ok = false
+        }
+        if (ok) pass(check.label)
+        else if (check.bodyIncludes) failCheck(check, `${check.label} (served content does not match the repository file)`)
+        else failCheck(check, `${check.label} (required response headers missing or incorrect)`)
       }
-      let ok = true
-      for (const [header, expected] of Object.entries(check.headers)) {
-        const actual = response.headers.get(header)
-        if (!actual || !expected.test(actual)) ok = false
-      }
-      if (ok && check.bodyIncludes) {
-        const body = await response.text()
-        if (!body.includes(check.bodyIncludes)) ok = false
-      }
-      if (ok) pass(check.label)
-      else if (check.bodyIncludes) failCheck(check, `${check.label} (served content does not match the repository file)`)
-      else failCheck(check, `${check.label} (required response headers missing or incorrect)`)
-    } catch (error) {
-      failCheck(check, `${check.label} (${error instanceof Error ? error.message : 'request failed'})`)
-    }
+    })
+  } catch (error) {
+    failCheck({ external: true }, `Chromium could not complete the Cloudflare challenge flow (${error instanceof Error ? error.message : 'browser request failed'})`)
   }
 }
 

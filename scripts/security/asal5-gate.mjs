@@ -20,14 +20,30 @@ for (const key of ['security:asal5','security:secrets','security:production']) {
   if (!pkg.scripts?.[key]) failures.push('missing npm script ' + key)
 }
 
-// Security headers are enforced where production is actually served. Avenize
-// production is GitHub -> Cloudflare Worker -> avenize.com / app.avenize.com;
-// Vercel is disabled (git.deploymentEnabled=false) and serves nothing, so a
-// header block there is not an enforcement point and must not be treated as one.
-// Asserting it there previously created a false requirement that both masked the
-// real surface and blocked removing vercel.json's contradictory
-// `Cache-Control: no-store`, which conflicted with the Worker's immutable
-// caching for content-hashed assets.
+// Cloudflare Worker is still the live production enforcement point. Vercel is
+// the intended target platform, but automatic Git deployments remain disabled
+// until a controlled Preview candidate passes independent validation and the
+// user approves cutover. This gate checks the current live surface; candidate
+// headers are checked separately before promotion. The former global
+// `Cache-Control: no-store` rule conflicted with immutable hashed assets.
+const vercelConfig = JSON.parse(fs.readFileSync('vercel.json', 'utf8'))
+const vercelAppRewrite = vercelConfig.rewrites?.some((rule) =>
+  rule.source === '/(.*)' && rule.destination === '/index.html' &&
+  rule.has?.some((condition) => condition.type === 'host' && condition.value === 'app.avenize.com')
+)
+const vercelSignupRewrite = vercelConfig.rewrites?.some((rule) => rule.source === '/signup' && rule.destination === '/index.html')
+const vercelSignupRedirect = vercelConfig.redirects?.some((rule) =>
+  rule.source === '/signup' && rule.destination === 'https://app.avenize.com/signup' &&
+  rule.has?.some((condition) => condition.type === 'host' && condition.value === 'avenize.com')
+)
+if (!vercelAppRewrite || !vercelSignupRewrite || !vercelSignupRedirect) failures.push('vercel.json: host-aware app routing and signup fallback missing')
+const vercelHeaderRule = vercelConfig.headers?.find((rule) => rule.source === '/(.*)')
+const vercelHeaders = Object.fromEntries((vercelHeaderRule?.headers ?? []).map((header) => [header.key.toLowerCase(), header.value]))
+if (vercelHeaders['x-frame-options'] !== 'DENY') failures.push('vercel.json: candidate frame protection missing')
+if (vercelHeaders['x-content-type-options'] !== 'nosniff') failures.push('vercel.json: candidate nosniff missing')
+if (!/frame-ancestors 'none'/.test(vercelHeaders['content-security-policy'] ?? '')) failures.push('vercel.json: candidate CSP frame protection missing')
+if (!/max-age=63072000/.test(vercelHeaders['strict-transport-security'] ?? '')) failures.push('vercel.json: candidate HSTS missing')
+
 const workerText = fs.readFileSync('cloudflare/worker.ts', 'utf8')
 if (!/Strict-Transport-Security/.test(workerText)) failures.push('cloudflare/worker.ts: HSTS missing')
 if (!/Content-Security-Policy/.test(workerText)) failures.push('cloudflare/worker.ts: CSP missing')
@@ -37,7 +53,6 @@ if (!/X-Frame-Options/.test(workerText)) failures.push('cloudflare/worker.ts: fr
 
 const vercelText = fs.readFileSync('vercel.json', 'utf8')
 if (/"deploymentEnabled"\s*:\s*true/.test(vercelText)) failures.push('vercel.json: git deployments must stay disabled')
-if (/"headers"/.test(vercelText)) failures.push('vercel.json: must not declare headers — the Worker owns them')
 
 const index = fs.readFileSync('index.html','utf8')
 if (/<script(?![^>]*\bsrc\s*=)(?![^>]*type=["']application\/ld\+json["'])[^>]*>[\s\S]*?<\/script>/i.test(index)) failures.push('index.html: executable inline script remains')

@@ -59,3 +59,12 @@ ownerIntelligence (14), builderDashboard (11), sectorIntelligence (8).
 
 **Definition of Done:** every displayed number traces to a documented formula over
 real data; insufficient data is shown as such.
+
+
+## Analytics privacy and caller contract
+
+`record_analytics_event` is the single canonical writer. It requires an authenticated actor, binds `p_user_id` to `auth.uid()`, and verifies active membership in the exact business. Anonymous, actor-spoofed and cross-tenant writes are rejected.
+
+Analytics is not a content store. Client producers recursively remove sensitive metadata keys, free-form fields and email-like values; raw search queries, error messages and stack traces are not retained. The RPC independently rejects sensitive keys, email-like values, oversized metadata and query-bearing page paths. Keep event dimensions categorical and metadata minimal.
+
+Do not place customer names, contact details, free-form search terms, message bodies, financial data, health information, credentials or confidential business content in analytics. Consent and purpose restrictions still apply. A successful RPC call proves event ingestion, not customer value, activation or retention.

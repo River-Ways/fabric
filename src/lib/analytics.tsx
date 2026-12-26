@@ -9,6 +9,7 @@
 import { useEffect, useRef } from 'react'
 import { supabase } from './supabase'
 import { useAuth } from './AuthContext'
+import { sanitizeAnalyticsMetadata } from './analyticsPrivacy'
 
 export interface AnalyticsEvent {
   business_id?: string
@@ -78,7 +79,7 @@ async function flushEvent(event: AnalyticsEvent): Promise<void> {
       p_user_id: userId,
       p_event_name: event.event_name,
       p_category: 'user_action',
-      p_metadata: event.meta || {},
+      p_metadata: sanitizeAnalyticsMetadata(event.meta),
     })
   } catch {
     // Telemetry is best-effort. Never surface or retry permanently-invalid RPCs.

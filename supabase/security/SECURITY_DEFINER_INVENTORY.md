@@ -1,9 +1,9 @@
 # SECURITY DEFINER Inventory (generated — scripts/security_inventory.py)
 
-- Functions scanned (latest definition): **417**
-- SECURITY DEFINER: **271**
+- Functions scanned (latest definition): **423**
+- SECURITY DEFINER: **270**
 - Public/token-gated by design: **12**
-- Flagged: **271** (BIZID_UNGUARDED: **77**)
+- Flagged: **268** (BIZID_UNGUARDED: **74**)
 
 | Function | Params | DEFINER | Guarded | biz_id | search_path | Grants | Flags |
 |---|---|---|---|---|---|---|---|
@@ -73,6 +73,7 @@
 | `cancel_subscription` | p_business_id UUID, p_cancel_at_period_end BOOLEAN DEFAULT t | YES | no | yes | NO | default | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
 | `capacity_intelligence` | p_business_id UUID | YES | yes | yes | NO | default | NO_SEARCH_PATH |
 | `cashflow_forecast_intelligence` | p_business_id UUID, p_days INT DEFAULT 30 | YES | no | yes | NO | authenticated | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
+| `capture_ticket_first_response` |  | YES | yes |  | YES | default |  |
 | `check_achievements` | p_user_id UUID | YES | no |  | NO | default | NO_CALLER_GUARD, NO_SEARCH_PATH |
 | `check_ai_action_authority` | p_business_id UUID, p_agent_id UUID, p_capability TEXT, p_ru | YES | no | yes | NO | default | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
 | `check_api_key_usage` | p_key_id UUID | YES | no |  | NO | default | NO_CALLER_GUARD, NO_SEARCH_PATH |
@@ -408,15 +409,7 @@
 | `recommendation_effectiveness` | p_business_id UUID | YES | no | yes | NO | authenticated | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
 | `recompute_timesheet_totals` | p_timesheet_id UUID | YES | no |  | NO | default | NO_CALLER_GUARD, NO_SEARCH_PATH |
 | `record_analytics_event` | p_business_id UUID DEFAULT NULL,
-  p_user_id UUID DEFAULT NU | YES | no | yes | NO | default | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
-| `record_analytics_event` | p_business_id UUID,
-  p_user_id UUID,
-  p_event_name TEXT,
-  | YES | no | yes | NO | default | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
-| `record_analytics_event` | p_user_id UUID,
-  p_business_id UUID,
-  p_event_type TEXT,
-  | YES | no | yes | NO | default | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
+  p_user_id UUID DEFAULT NU | YES | yes | yes | yes | authenticated |  |
 | `record_audit` | p_business_id UUID,
   p_user_id UUID,
   p_action TEXT,

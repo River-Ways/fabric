@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { sanitizeAnalyticsMetadata } from './analyticsPrivacy'
 
 /** Analytics is telemetry. It must never block auth/onboarding. */
 export function recordAnalyticsEventSafe(input: {
@@ -21,7 +22,7 @@ export function recordAnalyticsEventSafe(input: {
     p_page: input.page ?? null,
     p_component: input.component ?? null,
     p_action: input.action ?? null,
-    p_metadata: input.metadata ?? {},
+    p_metadata: sanitizeAnalyticsMetadata(input.metadata),
     p_duration_ms: input.durationMs ?? null,
     p_session_id: input.sessionId ?? null,
   }

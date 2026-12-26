@@ -206,6 +206,10 @@ function MfaGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let cancelled = false
+    // Re-lock the gate while a new session identity is being checked; never
+    // render protected children using the previous session's verification.
+    setChecking(true)
+    setBlocked(false)
     const check = async () => {
       if (!session?.user?.id) {
         if (!cancelled) setChecking(false)
@@ -216,14 +220,20 @@ function MfaGate({ children }: { children: React.ReactNode }) {
         if (!cancelled) { setChecking(false); setBlocked(false) }
         return
       }
-      const mfa = await getUserMfa(session)
-      if (cancelled) return
-      if (mfaRequired(mfa)) {
-        // Session exists but second factor not supplied — bounce to login,
-        // which will present the challenge UI.
-        setBlocked(true)
+      try {
+        const mfa = await getUserMfa(session)
+        if (cancelled) return
+        if (mfaRequired(mfa)) {
+          // Session exists but second factor not supplied — bounce to login,
+          // which will present the challenge UI.
+          setBlocked(true)
+        }
+      } catch (error) {
+        // If MFA state cannot be verified, never render the protected app.
+        console.error('MFA gate could not verify the session security state:', error)
+        if (!cancelled) setBlocked(true)
       }
-      setChecking(false)
+      if (!cancelled) setChecking(false)
     }
     check()
     return () => { cancelled = true }
@@ -427,8 +437,10 @@ function AppRoutes() {
         <Route path="/field-location" element={guarded(<FieldLocation />)} />
         <Route path="/lead/:source?" element={guarded(<LeadCapture />)} />
         <Route path="/leads" element={guarded(<LeadCapture />)} />
-        <Route path="/book" element={guarded(<PublicAppointments />)} />
-        <Route path="/book/:slug" element={guarded(<PublicAppointments />)} />
+        {/* Appointment creation is staff-only until public booking has a scoped,
+            abuse-protected endpoint; do not expose tenant tables to anon. */}
+        <Route path="/book" element={guarded(<RequireAuth><PublicAppointments /></RequireAuth>)} />
+        <Route path="/book/:slug" element={guarded(<RequireAuth><PublicAppointments /></RequireAuth>)} />
         <Route path="/sign/:token" element={guarded(<SignDocument />)} />
         {/* Public customer quote portal — the access token IS the authorization */}
         <Route path="/quote/:token" element={guarded(<QuotePortal />)} />

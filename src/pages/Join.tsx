@@ -91,12 +91,8 @@ export default function Join() {
     }
 
     if (!authData.session) {
-      // Email confirmation required - store invite token
-      localStorage.setItem('avenize_pending_invite', JSON.stringify({
-        token: inviteId,
-        businessName: info.business_name,
-        role: info.role,
-      }))
+      // The one-time invite token is carried by the verified auth callback URL.
+      // Keep this bearer credential only in the verified callback URL.
       setStep('success')
       setSubmitting(false)
       return

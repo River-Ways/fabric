@@ -148,11 +148,39 @@ export default function AuthCallback() {
     }
 
     if (activeSession) {
-      const mfa = await getUserMfa(activeSession)
-      if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
-        navigate('/login?mfa=1', { replace: true })
+      let mfa
+      try {
+        mfa = await getUserMfa(activeSession)
+      } catch (mfaError) {
+        console.error('Could not verify MFA state during authentication callback:', mfaError)
+        setError('We could not verify your security settings. Please reload and try again.')
         return
       }
+      if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
+        const inviteToken = searchParams.get('token')
+        const inviteQuery = inviteToken ? `&invite=${encodeURIComponent(inviteToken)}` : ''
+        navigate(`/login?mfa=1${inviteQuery}`, { replace: true })
+        return
+      }
+    }
+
+    // Email-confirmed invitations carry their one-time token through this
+    // callback URL. Consume it only after authentication and the MFA gate.
+    // The token is never copied into persistent browser storage.
+    const inviteToken = searchParams.get('token')
+    if (inviteToken && activeSession && membership !== 'member' && membership !== 'deactivated') {
+      const staffName = String(activeSession.user.user_metadata?.full_name || activeSession.user.user_metadata?.name || '')
+      const { error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: inviteToken,
+        p_staff_name: staffName,
+      })
+      if (inviteError) {
+        setError('Your email was confirmed, but we could not complete your invitation. Please ask the business owner to resend the invitation.')
+        return
+      }
+      await refreshStaff()
+      navigate('/app', { replace: true })
+      return
     }
 
     // Consume only after the MFA gate so the selected destination survives a

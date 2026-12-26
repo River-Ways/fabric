@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "observed_at_date": "2026-12-26",
+  "project_ref": "kgsgqvatyleetyquffya",
+  "source": "Read-only Supabase PostgreSQL catalog and pg_policies queries executed against the live project; no customer rows read or changed.",
+  "public_tables": 540,
+  "tables_with_rls": 540,
+  "tables_without_rls": 0,
+  "unprotected_tables_with_app_grants": 0,
+  "rls_tables_without_force": 436,
+  "public_views": 8,
+  "security_invoker_views": 8,
+  "policy_count": 1290,
+  "tables_with_policies": 539,
+  "policies_without_qual_or_check": 0,
+  "anon_policy_tables": 34,
+  "authenticated_policy_tables": 343,
+  "rls_tables_without_any_policy": 1,
+  "rls_tables_without_any_policy_name": "security_audit_log",
+  "security_audit_log_has_anon_or_authenticated_grants": false,
+  "app_executable_security_definer_functions": 323,
+  "app_executable_definer_without_search_path": 0,
+  "anon_policy_allowlist_tables": [
+    "avenize_subprocessors",
+    "job_applications",
+    "leads",
+    "legal_documents",
+    "meeting_participants",
+    "pricing_tiers"
+  ],
+  "limitations": [
+    "RLS enabled and grants inventoried; this is not a two-customer negative test.",
+    "436 tables do not FORCE ROW LEVEL SECURITY; application roles are not table owners, and no table without RLS has anon/authenticated grants.",
+    "323 app-executable SECURITY DEFINER functions have a fixed search_path; this inventory does not prove each function's action-specific authorization.",
+    "Route-level mass-assignment, storage object authorization, and export isolation remain separate checks."
+  ]
+}

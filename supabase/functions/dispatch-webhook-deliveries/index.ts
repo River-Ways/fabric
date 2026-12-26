@@ -3,7 +3,38 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isPublicWebhookTarget } from "../_shared/outbound-webhook-url.ts";
 
 const MAX = 50;
+const MAX_BODY_BYTES = 256 * 1024;
+const MAX_RESPONSE_BYTES = 8 * 1024;
 const TIMEOUT = 30_000;
+
+async function readLimitedResponseBody(response: Response): Promise<string> {
+  const contentLength = Number(response.headers.get("content-length") || 0);
+  if (Number.isFinite(contentLength) && contentLength > MAX_RESPONSE_BYTES) {
+    await response.body?.cancel();
+    return "[response body truncated: size limit exceeded]";
+  }
+  if (!response.body) return "";
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let total = 0;
+  let body = "";
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_RESPONSE_BYTES) {
+        await reader.cancel();
+        return "[response body truncated: size limit exceeded]";
+      }
+      body += decoder.decode(value, { stream: true });
+    }
+    return body + decoder.decode();
+  } finally {
+    reader.releaseLock();
+  }
+}
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method Not Allowed", { status: 405 });
@@ -82,14 +113,19 @@ Deno.serve(async (req) => {
               : webhook.auth_value;
         }
 
+        const requestBody = JSON.stringify({
+          event: delivery.event_type,
+          payload: delivery.payload,
+          timestamp,
+        });
+        if (new TextEncoder().encode(requestBody).byteLength > MAX_BODY_BYTES) {
+          throw new Error("Webhook payload exceeds the 256 KiB limit");
+        }
+
         const response = await fetch(webhook.url, {
           method: "POST",
           headers,
-          body: JSON.stringify({
-            event: delivery.event_type,
-            payload: delivery.payload,
-            timestamp,
-          }),
+          body: requestBody,
           signal: AbortSignal.timeout(
             Math.min(Math.max(Number(webhook.timeout || TIMEOUT), 1000), TIMEOUT),
           ),
@@ -99,8 +135,10 @@ Deno.serve(async (req) => {
         status = response.status;
         success = response.ok;
         if (!success) {
-          responseBody = (await response.text()).slice(0, 8192);
+          responseBody = await readLimitedResponseBody(response);
           errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+        } else {
+          await response.body?.cancel();
         }
       } catch (error) {
         errorMessage = error instanceof Error ? error.message : "Unknown webhook error";

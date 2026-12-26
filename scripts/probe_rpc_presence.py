@@ -19,8 +19,7 @@ import json
 import pathlib
 import re
 import sys
-import urllib.error
-import urllib.request
+from safe_http import request_https, validate_supabase_base
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CONTRACT = ROOT / "supabase" / "contract" / "production_contract.json"
@@ -49,21 +48,23 @@ def load_signatures(name: str):
 
 
 def probe(base: str, key: str, name: str, payload: dict) -> tuple[int, str]:
-    req = urllib.request.Request(
-        f"{base}/rest/v1/rpc/{name}",
-        data=json.dumps(payload).encode("utf-8"),
-        method="POST",
-        headers={
-            "apikey": key,
-            "Authorization": f"Bearer {key}",
-            "Content-Type": "application/json",
-        },
-    )
+    if not re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_]{0,127}", name):
+        return 0, ""
     try:
-        with urllib.request.urlopen(req, timeout=20) as res:
-            return res.status, res.read().decode("utf-8", errors="replace")
-    except urllib.error.HTTPError as exc:
-        return exc.code, exc.read().decode("utf-8", errors="replace")
+        safe_base, host = validate_supabase_base(base)
+        status, _, body = request_https(
+            f"{safe_base}/rest/v1/rpc/{name}",
+            allowed_hosts={host},
+            method="POST",
+            body=json.dumps(payload).encode("utf-8"),
+            headers={
+                "apikey": key,
+                "Authorization": f"Bearer {key}",
+                "Content-Type": "application/json",
+            },
+            timeout=20,
+        )
+        return status, body
     except Exception:
         return 0, ""
 
@@ -75,7 +76,12 @@ def main() -> int:
     name = sys.argv[1]
     base = (sys.argv[2] if len(sys.argv) > 2 else "").rstrip("/")
     key = sys.argv[3] if len(sys.argv) > 3 else ""
-    if not base or not key:
+    if not base or not key or not re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_]{0,127}", name):
+        print("UNKNOWN")
+        return 2
+    try:
+        base, _ = validate_supabase_base(base)
+    except ValueError:
         print("UNKNOWN")
         return 2
 
