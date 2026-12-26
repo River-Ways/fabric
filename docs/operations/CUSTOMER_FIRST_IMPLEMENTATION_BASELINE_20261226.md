@@ -201,3 +201,14 @@ Source changes now:
 - Ticket escalation is deliberately manual. No cron scheduler, automatic escalation, customer notification or delivery guarantee is claimed.
 
 **Not yet verified:** fresh migration replay, database regression execution, RLS and role negative controls, UI/browser journeys, timezone/business-hours requirements, and production SLA policy configuration. The database test is authored but not run in this session.
+
+
+## 13. First-90-day customer journey implementation update
+
+New customer success account creation now offers an owned 30/60/90-day checkpoint plan. When enabled (default for new accounts), the creator must assign an owner. The existing `customer_success_actions` table receives three due-dated check-ins:
+
+- Day 30: confirm first meaningful customer value and record friction.
+- Day 60: review repeat adoption, team participation and unresolved barriers.
+- Day 90: review outcomes and agree the next-quarter retention/success plan.
+
+The plan is not silently created for an unassigned account. If account creation succeeds but checkpoint insertion fails, the UI reports the partial outcome and directs staff to create the missing follow-ups. These are owned tasks, not automated customer messages or proof of customer engagement. Automated reminders, customer notification delivery and cohort-based retention reporting remain separate verification items.
