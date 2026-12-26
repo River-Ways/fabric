@@ -164,6 +164,14 @@ SELECT tests.assert_raises($sql$
     'ana_test_sensitive', 'feature_usage', NULL, NULL, NULL,
     '{"customer":{"email":"private@example.test"}}'::jsonb, NULL, NULL)
 $sql$, '22023', 'nested sensitive metadata keys are rejected');
+
+SELECT tests.assert_raises($sql$
+  SELECT public.record_analytics_event(
+    'a9111111-1111-1111-1111-111111111111',
+    'a9000000-0000-0000-0000-00000000000a',
+    'ana_test_raw_query', 'feature_usage', NULL, NULL, NULL,
+    '{"query":"private customer search"}'::jsonb, NULL, NULL)
+$sql$, '22023', 'raw search-query metadata is rejected');
 RESET ROLE;
 
 -- GROUP 6: metadata payload size is bounded.
