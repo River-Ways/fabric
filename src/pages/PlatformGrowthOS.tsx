@@ -313,7 +313,7 @@ export default function PlatformGrowthOS() {
           <div>
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--av-primary)]"><ShieldCheck size={15} /> Avenize internal · platform restricted</div>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--av-text)]">Growth OS</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--av-text-muted)]">Plan campaigns, maintain distribution assets and keep every activity connected to measurable acquisition. This workspace does not publish or send content.</p>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--av-text-muted)]">Plan campaigns and maintain distribution assets. Campaign and asset counts reflect saved workspace records; acquisition attribution, leads, conversions and retention are not yet connected. This workspace does not publish or send content.</p>
           </div>
           <button type="button" onClick={() => void initialize()} className="inline-flex items-center gap-2 rounded-lg border border-[var(--av-border)] px-3 py-2 text-sm text-[var(--av-text)] hover:bg-[var(--av-surface)]"><RefreshCw size={15} /> Refresh</button>
         </header>
