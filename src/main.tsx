@@ -58,7 +58,11 @@ if (Capacitor.isNativePlatform()) {
   const reference = params.get('reference')
   if (reference) {
     const returnUrl = nativeCheckoutReturnUrl(reference)
-    if (parseCheckoutReturn(returnUrl)) window.location.replace(returnUrl)
+    const validatedReference = parseCheckoutReturn(returnUrl)
+    if (validatedReference && validatedReference === reference.trim()) {
+      // nosemgrep: javascript.browser.security.open-redirect -- fixed custom scheme, host and path are validated; only the encoded opaque reference varies
+      window.location.replace(returnUrl)
+    }
   }
 }
 
