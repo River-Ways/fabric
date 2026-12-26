@@ -32,6 +32,12 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install locked JavaScript dependencies for deterministic security audits
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Install Semgrep Community Edition
         run: python3 -m pip install --upgrade semgrep
       - name: Run Semgrep
