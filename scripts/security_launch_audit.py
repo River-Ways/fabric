@@ -167,12 +167,12 @@ def main() -> int:
     rls_report = read(rls_report_path)
     identity_report = read(ROOT / 'docs/security/PRODUCTION_SUPABASE_PROJECT_IDENTITY.md')
     rls_fresh = (date.today() - date(2026, 12, 25)).days <= 30
-    identity_status = re.search(r"Identity status:\s*(VERIFIED|UNRESOLVED)", identity_report)
-    verified_ref = re.search(r"Verified production project reference:\s*[\x60]?([a-z0-9]{20})", identity_report)
+    identity_status = re.search(r"Identity status:\**\s*(VERIFIED|UNRESOLVED)", identity_report)
+    verified_ref = re.search(r"Verified production project reference:\**\s*[\x60]?([a-z0-9]{20})", identity_report)
     report_ref = re.search(r"Project reference:\s*[\x60]?([a-z0-9]{20})", rls_report)
     configured_url = read(ROOT / '.env.production')
     configured_match = re.search(r"^VITE_SUPABASE_URL=https://([a-z0-9]{20})\.supabase\.co$", configured_url, re.M)
-    cloudflare_ref = re.search(r"Cloudflare production Worker build project reference[^\n]*\|\s*[\x60]?([a-z0-9]{20})", identity_report)
+    cloudflare_ref = re.search(r"Cloudflare production Worker build project reference[^\n]*?\|\s*[\x60]?([a-z0-9]{20})", identity_report)
     project_identity_verified = bool(
         identity_status and identity_status.group(1) == 'VERIFIED'
         and verified_ref and report_ref and configured_match and cloudflare_ref
