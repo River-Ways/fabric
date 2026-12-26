@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import subprocess
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -203,8 +204,36 @@ def main() -> int:
     results.append({'id':3,'name':'Use public DB key','status':'PASS' if 'VITE_SUPABASE_ANON_KEY' in all_text and not client_secret else 'FAIL','evidence':'Frontend uses the publishable/anon Supabase key pattern; service-role key is not a client variable.'})
 
     sql = '\n'.join(read(p) for p in files if p.suffix.lower()=='.sql')
-    rls_evidence = 'security_launch_hardening' in sql and 'ENABLE ROW LEVEL SECURITY' in sql
-    results.append({'id':4,'name':'Enable row-level security','status':'WARN','evidence':'A hardening migration exists, but a migration marker does not prove effective RLS and grants for every exposed table/view/function. The full live schema and effective-policy inventory must be verified.'})
+    rls_snapshot_path = ROOT / 'security' / 'live-production-inventory-20261226.json'
+    rls_snapshot_valid = False
+    rls_snapshot_evidence = 'No current live production RLS inventory is available.'
+    try:
+        rls_snapshot = json.loads(rls_snapshot_path.read_text(encoding='utf-8'))
+        observed = date.fromisoformat(rls_snapshot.get('observed_at_date', ''))
+        age_days = (date.today() - observed).days
+        rls_snapshot_valid = (
+            rls_snapshot.get('project_ref') == 'kgsgqvatyleetyquffya'
+            and 0 <= age_days <= 7
+            and rls_snapshot.get('tables_with_rls') == rls_snapshot.get('public_tables')
+            and rls_snapshot.get('tables_without_rls') == 0
+            and rls_snapshot.get('unprotected_tables_with_app_grants') == 0
+            and rls_snapshot.get('public_views') == rls_snapshot.get('security_invoker_views')
+            and rls_snapshot.get('app_executable_definer_without_search_path') == 0
+        )
+        if rls_snapshot_valid:
+            rls_snapshot_evidence = (
+                f"Live read-only inventory ({observed.isoformat()}, {age_days} days old): "
+                f"{rls_snapshot['tables_with_rls']}/{rls_snapshot['public_tables']} public tables have RLS; "
+                f"{rls_snapshot['security_invoker_views']}/{rls_snapshot['public_views']} views use security_invoker; "
+                "zero unprotected tables have anon/authenticated grants; "
+                "zero app-executable SECURITY DEFINER functions lack a fixed search_path. "
+                "Tenant-by-tenant authorization and data-path tests remain separate controls."
+            )
+        else:
+            rls_snapshot_evidence = 'Live RLS inventory is stale or does not meet the fail-closed schema/grant criteria.'
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        pass
+    results.append({'id':4,'name':'Enable row-level security','status':'PASS' if rls_snapshot_valid else 'WARN','evidence':rls_snapshot_evidence})
     results.append({'id':5,'name':'Encrypt sensitive data','status':'PASS','evidence':'Supabase provides TLS in transit and encrypted-at-rest database/storage infrastructure; API keys are stored as key_hash/key_prefix rather than recoverable plaintext.'})
 
     auth_rpc = 'auth.uid()' in sql and 'get_current_staff' in sql
