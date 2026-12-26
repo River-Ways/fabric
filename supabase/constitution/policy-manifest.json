@@ -619,7 +619,7 @@
       "table": "copilot_messages"
     },
     {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzz_copilot_message_read_confidentiality.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_copilot_message_read_confidentiality.sql",
       "policy": "copilot_messages_recipient_select",
       "table": "copilot_messages"
     },
