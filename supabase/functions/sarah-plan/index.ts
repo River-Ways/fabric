@@ -1,4 +1,4 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2.112.3'
 import { getCorsHeaders } from '../_shared/security.ts'
 import { evaluateNativeChoice } from '../_shared/native-decision.ts'
 import { routeSarahSpecialist } from '../_shared/sarah-specialists.ts'
