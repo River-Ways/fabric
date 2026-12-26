@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { getFirstWinGuidance } from '../lib/firstWinGuidance'
 import BusinessCommandCenter from '../components/BusinessCommandCenter'
 import AttendanceQuickAction from '../components/AttendanceQuickAction'
 import { supabase } from '../lib/supabase'
@@ -31,6 +33,23 @@ export default function BusinessHomeExperience() {
   const fn = useMemo(() => deriveFunction(staff?.job_title, staff?.department, ctx.activeTools ?? []), [staff?.job_title, staff?.department, ctx.activeTools])
   const sen = useMemo(() => deriveSeniority(staff?.active_role ?? staff?.role ?? null), [staff?.active_role, staff?.role])
   const homeConfig = useMemo(() => getFunctionHome(fn, sen), [fn, sen])
+
+  const firstWinKey = session?.user?.id ? `avenize_first_win_dismissed_${session.user.id}` : null
+  const [firstWinDismissed, setFirstWinDismissed] = useState(false)
+  const firstWinPriority = typeof session?.user?.user_metadata?.first_win === 'string' ? session.user.user_metadata.first_win : ''
+  const firstWinGuide = getFirstWinGuidance(firstWinPriority)
+  const firstWinToolActive = firstWinGuide ? ctx.isToolActive(firstWinGuide.tool) : false
+
+  useEffect(() => {
+    if (!firstWinKey) { setFirstWinDismissed(false); return }
+    try { setFirstWinDismissed(window.localStorage.getItem(firstWinKey) === 'true') } catch { setFirstWinDismissed(false) }
+  }, [firstWinKey])
+
+  const dismissFirstWin = () => {
+    setFirstWinDismissed(true)
+    if (!firstWinKey) return
+    try { window.localStorage.setItem(firstWinKey, 'true') } catch { /* dismissal is best-effort */ }
+  }
 
   useEffect(() => {
     // Membership resolution is authoritative. Do not start tenant-scoped
@@ -80,6 +99,21 @@ export default function BusinessHomeExperience() {
     <main aria-label={`${functionLabel(fn)} home`} className="av-business-home" data-avenize-home="true" style={{ background: 'var(--av-home-bg)', minHeight: '100%' }}>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-10 space-y-4">
         {membership === 'member' && staff?.id && <AttendanceQuickAction staffId={staff.id} />}
+        {membership === 'member' && firstWinGuide && !firstWinDismissed && (
+          <section aria-label="Your first win" className="av-card p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[var(--av-text-muted)]">Your first win</p>
+                <h2 className="mt-1 text-lg font-semibold text-[var(--av-text)]">{firstWinGuide.title}</h2>
+                <p className="mt-1 text-sm leading-6 text-[var(--av-text-secondary)]">{firstWinGuide.description}</p>
+                <Link to={firstWinToolActive ? firstWinGuide.to : '/app/settings/workspace'} className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-[var(--av-primary)] px-4 text-sm font-medium text-white hover:bg-[var(--av-primary-hover)]">
+                  {firstWinToolActive ? firstWinGuide.action : 'Review workspace tools'}
+                </Link>
+              </div>
+              <button type="button" onClick={dismissFirstWin} aria-label="Dismiss first win guidance" className="inline-flex min-h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[var(--av-border)] text-[var(--av-text-muted)]">×</button>
+            </div>
+          </section>
+        )}
         <BusinessCommandCenter
           brain={brain}
           health={health}
