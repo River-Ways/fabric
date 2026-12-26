@@ -26,6 +26,11 @@ Avenize constitutions and tokens remain authoritative. External skills are revie
 | **Chisel** | Structured prompt architecture and explicit success criteria | Repeatable agent tasks with objective definition-of-done |
 | **Reticle** | Runtime perception and assertion against the actual running app | Evidence that the shipped UI behaves/looks as intended |
 | **NVIDIA SkillSpector** | Pre-install security/supply-chain scanning for agent skills | Install gate for prompt injection, exfiltration, privilege, MCP/tool poisoning and dependency risk |
+| **Avenize Layout & Grid Architecture** | Responsive 12/8/4 composition, container-first layout, task-adaptive grids and reflow | Consistent, testable responsive composition without a second token system |
+
+## Layout and grid architecture
+
+The governing implementation contract is `docs/design/AVENIZE_LAYOUT_GRID_ARCHITECTURE.md`. Use 12 columns for wide desktop, 8 for tablet/compact desktop and 4 for mobile as composition guides. Prefer container queries for component-level adaptation; use viewport breakpoints for page-shell changes. Verify 320px reflow, 200% zoom, long content, nested containers and keyboard reachability. The Visual Design Critic reviews alignment, container logic, rhythm, nested grids, density, task fit, overflow, state resilience and unnecessary complexity.
 
 ## Mandatory normalization
 
@@ -54,7 +59,8 @@ A UI change is not considered visually closed from source review alone. Verifica
 - old/retired UI is absent;
 - responsive behavior is correct;
 - key interactive states are correct;
-- console/runtime failures are absent or explained.
+- console/runtime failures are absent or explained;
+- responsive layout changes include 320px reflow and 200% zoom evidence.
 
 ## Skill security rule
 
