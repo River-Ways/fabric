@@ -91,7 +91,11 @@ BEGIN
       USING ERRCODE = '23514';
   END IF;
 
-  v_created_at := COALESCE(NEW.created_at, now());
+  IF TG_OP = 'INSERT' AND current_user <> 'postgres' THEN
+    v_created_at := now();
+  ELSE
+    v_created_at := COALESCE(NEW.created_at, now());
+  END IF;
   NEW.first_response_due_at := CASE
     WHEN v_policy.response_time_hours IS NULL THEN NULL
     ELSE v_created_at + make_interval(hours => v_policy.response_time_hours)
@@ -377,6 +381,9 @@ BEGIN
     -- New tickets cannot arrive with fabricated historical SLA timestamps.
     NEW.first_response_at := NULL;
     NEW.escalated_at := NULL;
+    IF current_user <> 'postgres' THEN
+      NEW.created_at := now();
+    END IF;
     IF NEW.status IN ('resolved','closed') THEN
       SELECT * INTO v_actor
       FROM public.staff s
@@ -395,6 +402,12 @@ BEGIN
       NEW.resolved_by := NULL;
     END IF;
     RETURN NEW;
+  END IF;
+
+  IF NEW.created_at IS DISTINCT FROM OLD.created_at
+     AND current_user <> 'postgres' THEN
+    RAISE EXCEPTION 'Ticket creation time is server-managed'
+      USING ERRCODE = '42501';
   END IF;
 
   IF NEW.first_response_at IS DISTINCT FROM OLD.first_response_at
