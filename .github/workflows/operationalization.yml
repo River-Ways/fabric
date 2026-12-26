@@ -23,11 +23,12 @@ jobs:
         with:
           ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 0
-          persist-credentials: true
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: '.nvmrc'
           cache: npm
+      - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
       - name: Restore generated assets before source-only hardening
         run: |
@@ -42,6 +43,26 @@ jobs:
           python3 scripts/generate_supabase_manifests.py
       - name: Apply safe source lint fixes in verification workspace
         run: npx oxlint --fix src supabase mobile scripts tests
+      - name: Export generated operationalization diff
+        if: always()
+        run: git diff --binary -- package.json package-lock.json governance scripts src supabase tests > /tmp/operationalization.patch
+      - name: Export npm audit report
+        if: always()
+        run: npm audit --json > /tmp/npm-audit.json || true
+      - name: Upload npm audit report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: npm-audit-${{ github.sha }}
+          path: /tmp/npm-audit.json
+          retention-days: 1
+      - name: Upload generated operationalization diff
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: operationalization-diff-${{ github.sha }}
+          path: /tmp/operationalization.patch
+          retention-days: 1
       - name: Reject uncommitted automated changes
         run: |
           if [[ -n "$(git status --porcelain)" ]]; then

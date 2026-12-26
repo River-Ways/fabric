@@ -12,12 +12,28 @@ type CookiePreferences = {
 export default function CookieConsent() {
   const [showBanner, setShowBanner] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
-  const [preferences, setPreferences] = useState<CookiePreferences>({
+  const [storedPreferences] = useState<CookiePreferences | null>(() => {
+    if (typeof window === 'undefined') return null
+    try {
+      const stored = window.localStorage.getItem('cookie_consent')
+      if (!stored) return null
+      const parsed = JSON.parse(stored) as Partial<CookiePreferences>
+      return {
+        essential: true,
+        analytics: parsed.analytics === true,
+        marketing: parsed.marketing === true,
+        functional: parsed.functional === true,
+      }
+    } catch {
+      return null
+    }
+  })
+  const [preferences, setPreferences] = useState<CookiePreferences>(() => storedPreferences ?? ({
     essential: true,
     analytics: false,
     marketing: false,
     functional: false,
-  })
+  }))
 
   /**
    * Push the full consent state to gtag on every change.
@@ -65,39 +81,16 @@ export default function CookieConsent() {
   }
 
   useEffect(() => {
-    // Check if user has already made a choice
-    const stored = localStorage.getItem('cookie_consent')
-    if (!stored) {
-      // Show banner after a short delay
+    if (!storedPreferences) {
+      // No valid decision: ask after a short delay. Consent remains denied.
       const timer = setTimeout(() => setShowBanner(true), 1000)
       return () => clearTimeout(timer)
     }
-    // Replay the stored decision into Consent Mode on every load. index.html
-    // starts every signal at 'denied'; without this replay a returning visitor
-    // who had granted analytics is treated as denied again, so measurement
-    // silently stops after the first visit.
-    try {
-      const parsed = JSON.parse(stored) as Partial<CookiePreferences>
-      const restored: CookiePreferences = {
-        essential: true,
-        analytics: parsed.analytics === true,
-        marketing: parsed.marketing === true,
-        functional: parsed.functional === true,
-      }
-      // Seed the panel with the stored decision so reopening it shows what the
-      // visitor actually chose rather than defaults.
-      setPreferences(restored)
-      applyConsentToGtag(restored)
-      pushGtmConsentState(restored)
-      ensureGtmLoaded(restored)
-    } catch {
-      // Malformed stored value: fall back to ASKING. Consent Mode stays at its
-      // denied default, but suppressing the banner here would strand the
-      // visitor with no way to ever make or change a choice.
-      const timer = setTimeout(() => setShowBanner(true), 1000)
-      return () => clearTimeout(timer)
-    }
-  }, [])
+    // Replay the visitor's stored decision into Consent Mode on every load.
+    applyConsentToGtag(storedPreferences)
+    pushGtmConsentState(storedPreferences)
+    ensureGtmLoaded(storedPreferences)
+  }, [storedPreferences])
 
   // Consent must be withdrawable, not merely grantable. The banner never
   // returns once a choice is stored, so without an explicit entry point a
@@ -180,30 +173,30 @@ export default function CookieConsent() {
         <div className="max-w-4xl mx-auto max-h-[85dvh] overflow-y-auto">
           {showSettings ? (
             // Settings Panel
-            <div className="bg-white rounded-2xl shadow-2xl border border-black/5 p-6 animate-slide-up">
+            <div className="bg-[var(--av-surface-elevated)] rounded-2xl shadow-[var(--av-shadow-lg)] border border-[var(--av-border)] p-6 animate-slide-up">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-3">
-                  <Settings className="w-5 h-5 text-black" />
-                  <h3 className="font-semibold text-black">Cookie Preferences</h3>
+                  <Settings className="w-5 h-5 text-[var(--av-text)]" />
+                  <h3 className="font-semibold text-[var(--av-text)]">Cookie Preferences</h3>
                 </div>
                 <button
                   onClick={() => setShowSettings(false)}
-                  className="p-2 hover:bg-black/10 rounded-lg transition"
+                  className="p-2 hover:bg-[var(--av-surface-2)] rounded-lg transition"
                   aria-label="Close cookie settings"
                 >
-                  <X className="w-5 h-5 text-black" />
+                  <X className="w-5 h-5 text-[var(--av-text)]" />
                 </button>
               </div>
 
               <div className="space-y-4 mb-6">
                 {/* Essential - Always On */}
-                <div className="flex items-center justify-between p-4 bg-white rounded-xl">
+                <div className="flex items-center justify-between p-4 bg-[var(--av-surface)] rounded-xl">
                   <div>
-                    <h4 className="font-medium text-black">Essential Cookies</h4>
-                    <p className="text-sm text-black">Required for the website to function</p>
+                    <h4 className="font-medium text-[var(--av-text)]">Essential Cookies</h4>
+                    <p className="text-sm text-[var(--av-text)]">Required for the website to function</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm text-black">Always on</span>
+                    <span className="text-sm text-[var(--av-text)]">Always on</span>
                     <div className="w-11 h-6 bg-[var(--av-primary)] rounded-full relative">
                       <div className="absolute right-1 top-1 w-4 h-4 bg-white rounded-full" />
                     </div>
@@ -211,10 +204,10 @@ export default function CookieConsent() {
                 </div>
 
                 {/* Analytics */}
-                <div className="flex items-center justify-between p-4 bg-white rounded-xl">
+                <div className="flex items-center justify-between p-4 bg-[var(--av-surface)] rounded-xl">
                   <div>
-                    <h4 className="font-medium text-black">Analytics</h4>
-                    <p className="text-sm text-black">Help us understand how visitors use our site</p>
+                    <h4 className="font-medium text-[var(--av-text)]">Analytics</h4>
+                    <p className="text-sm text-[var(--av-text)]">Help us understand how visitors use our site</p>
                   </div>
                   <button
                     role="switch" aria-label="Analytics cookies" aria-checked={preferences.analytics} onClick={() => setPreferences(p => ({ ...p, analytics: !p.analytics }))}
@@ -229,10 +222,10 @@ export default function CookieConsent() {
                 </div>
 
                 {/* Marketing */}
-                <div className="flex items-center justify-between p-4 bg-white rounded-xl">
+                <div className="flex items-center justify-between p-4 bg-[var(--av-surface)] rounded-xl">
                   <div>
-                    <h4 className="font-medium text-black">Marketing</h4>
-                    <p className="text-sm text-black">Used to deliver relevant advertisements</p>
+                    <h4 className="font-medium text-[var(--av-text)]">Marketing</h4>
+                    <p className="text-sm text-[var(--av-text)]">Used to deliver relevant advertisements</p>
                   </div>
                   <button
                     role="switch" aria-label="Marketing cookies" aria-checked={preferences.marketing} onClick={() => setPreferences(p => ({ ...p, marketing: !p.marketing }))}
@@ -247,10 +240,10 @@ export default function CookieConsent() {
                 </div>
 
                 {/* Functional */}
-                <div className="flex items-center justify-between p-4 bg-white rounded-xl">
+                <div className="flex items-center justify-between p-4 bg-[var(--av-surface)] rounded-xl">
                   <div>
-                    <h4 className="font-medium text-black">Functional</h4>
-                    <p className="text-sm text-black">Remember your preferences and settings</p>
+                    <h4 className="font-medium text-[var(--av-text)]">Functional</h4>
+                    <p className="text-sm text-[var(--av-text)]">Remember your preferences and settings</p>
                   </div>
                   <button
                     role="switch" aria-label="Functional cookies" aria-checked={preferences.functional} onClick={() => setPreferences(p => ({ ...p, functional: !p.functional }))}
@@ -274,51 +267,51 @@ export default function CookieConsent() {
                 </button>
                 <button
                   onClick={handleAcceptAll}
-                  className="flex-1 px-6 py-3 bg-[#155BB4] text-white rounded-xl font-medium hover:bg-[#1247A0] transition"
+                  className="flex-1 px-6 py-3 bg-[var(--av-primary)] text-[var(--av-primary-contrast)] rounded-xl font-medium hover:bg-[var(--av-primary-hover)] transition"
                 >
                   Accept All
                 </button>
               </div>
 
-              <p className="text-xs text-black text-center mt-4">
+              <p className="text-xs text-[var(--av-text)] text-center mt-4">
                 By clicking "Accept All", you consent to all cookies. You can update your preferences at any time.
               </p>
             </div>
           ) : (
             // Main Banner
-            <div className="bg-white rounded-2xl shadow-2xl border border-black/5 p-4 sm:p-6 animate-slide-up">
+            <div className="bg-[var(--av-surface-elevated)] rounded-2xl shadow-[var(--av-shadow-lg)] border border-[var(--av-border)] p-4 sm:p-6 animate-slide-up">
               <div className="flex items-start gap-3 sm:gap-4">
-                <div className="hidden sm:flex items-center justify-center w-12 h-12 bg-amber-100 rounded-full shrink-0">
+                <div className="hidden sm:flex items-center justify-center w-12 h-12 bg-[var(--av-warning-soft)] rounded-full shrink-0">
                   <Cookie className="w-6 h-6 text-[var(--av-warning)]" />
                 </div>
                 <div className="flex-1">
-                  <h3 className="font-semibold text-black mb-1">
+                  <h3 className="font-semibold text-[var(--av-text)] mb-1">
                     We value your privacy
                   </h3>
-                  <p className="text-sm text-black mb-3 sm:mb-4">
+                  <p className="text-sm text-[var(--av-text)] mb-3 sm:mb-4">
                     <span className="sm:hidden">We use cookies to improve your experience and analyze traffic. </span>
                     <span className="hidden sm:inline">We use cookies to enhance your browsing experience, serve personalized content, and analyze our traffic. By clicking "Accept All", you consent to our use of cookies. </span>
-                    <Link to="/cookies" className="text-[#155BB4] underline hover:no-underline">
+                    <Link to="/cookies" className="text-[var(--av-primary)] underline hover:no-underline">
                       Learn more
                     </Link>
                   </p>
                   <div className="flex flex-row gap-2">
                     <button
                       onClick={() => setShowSettings(true)}
-                      className="flex-1 px-2 sm:px-4 min-h-11 bg-white border border-black/10 text-black rounded-lg text-xs sm:text-sm font-medium hover:bg-black/10 transition flex items-center justify-center gap-1.5 sm:gap-2"
+                      className="flex-1 px-2 sm:px-4 min-h-11 bg-[var(--av-surface)] border border-[var(--av-border)] text-[var(--av-text)] rounded-lg text-xs sm:text-sm font-medium hover:bg-[var(--av-surface-2)] transition flex items-center justify-center gap-1.5 sm:gap-2"
                     >
                       <Settings className="w-4 h-4 shrink-0" />
                       Customize
                     </button>
                     <button
                       onClick={handleRejectAll}
-                      className="flex-1 px-2 sm:px-4 min-h-11 bg-white border border-black/10 text-black rounded-lg text-xs sm:text-sm font-medium hover:bg-black/10 transition"
+                      className="flex-1 px-2 sm:px-4 min-h-11 bg-[var(--av-surface)] border border-[var(--av-border)] text-[var(--av-text)] rounded-lg text-xs sm:text-sm font-medium hover:bg-[var(--av-surface-2)] transition"
                     >
                       Reject All
                     </button>
                     <button
                       onClick={handleAcceptAll}
-                      className="flex-1 px-2 sm:px-4 min-h-11 bg-[#155BB4] text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-[#1247A0] transition"
+                      className="flex-1 px-2 sm:px-4 min-h-11 bg-[var(--av-primary)] text-[var(--av-primary-contrast)] rounded-lg text-xs sm:text-sm font-medium hover:bg-[var(--av-primary-hover)] transition"
                     >
                       Accept All
                     </button>
@@ -326,10 +319,10 @@ export default function CookieConsent() {
                 </div>
                 <button
                   onClick={handleRejectAll}
-                  className="p-2 min-h-11 min-w-11 flex items-center justify-center hover:bg-black/10 rounded-lg transition shrink-0"
+                  className="p-2 min-h-11 min-w-11 flex items-center justify-center hover:bg-[var(--av-surface-2)] rounded-lg transition shrink-0"
                   aria-label="Dismiss cookie banner"
                 >
-                  <X className="w-5 h-5 text-black" />
+                  <X className="w-5 h-5 text-[var(--av-text)]" />
                 </button>
               </div>
             </div>

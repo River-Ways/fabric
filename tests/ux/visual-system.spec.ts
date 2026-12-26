@@ -1,24 +1,24 @@
 import { expect, test } from '@playwright/test'
 
 test.describe('Avenize visual-system foundation', () => {
-  test('loads the bundled Hanken product font', async ({ page }) => {
+  test('declares the canonical typography roles', async ({ page }) => {
     await page.goto('/')
-    // The font face is declared by the app stylesheet; wait for the CSS + font
-    // files to settle rather than checking on domcontentloaded, where the face
-    // may not be registered yet.
-    await page.waitForLoadState('networkidle')
-    const result = await page.evaluate(async () => {
-      // Force the face to resolve so we assert it actually can load, then
-      // confirm it is the font the document body really renders with.
-      await document.fonts.load('16px "Hanken Grotesk Variable"')
-      await document.fonts.ready
+    await page.waitForLoadState('domcontentloaded')
+    const roles = await page.evaluate(() => {
+      const root = getComputedStyle(document.documentElement)
       return {
-        available: document.fonts.check('16px "Hanken Grotesk Variable"'),
+        display: root.getPropertyValue('--av-font-display').trim(),
+        product: root.getPropertyValue('--av-font-sans').trim(),
+        numeric: root.getPropertyValue('--av-font-numeric').trim(),
         bodyFamily: getComputedStyle(document.body).fontFamily,
       }
     })
-    expect(result.available).toBe(true)
-    expect(result.bodyFamily).toContain('Hanken Grotesk Variable')
+    expect(roles.display).toContain('Fraunces')
+    expect(roles.display).toContain('Newsreader')
+    expect(roles.product).toContain('Plus Jakarta Sans')
+    expect(roles.product).toContain('Inter')
+    expect(roles.numeric).toContain('JetBrains Mono')
+    expect(roles.bodyFamily).toContain('Plus Jakarta Sans')
   })
 
   test('does not introduce horizontal overflow on a narrow viewport', async ({ page }) => {

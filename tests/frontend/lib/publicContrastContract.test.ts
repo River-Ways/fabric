@@ -6,8 +6,8 @@ import fs from 'node:fs'
 // The cookie-consent "Accept All" button and its "Learn more" link used
 // #1B6FE0 on white. For the 12px banner button that resolves to 3.6:1 and for
 // the 14px link 4.05:1 — both below the 4.5:1 minimum for normal text, which
-// axe flagged as a serious violation on the live login surface. #155BB4 is the
-// sanctioned constitution token and measures 6.59:1.
+// axe flagged as a serious violation on the live login surface. #15382c is the
+// sanctioned forest token and measures 12.85:1.
 const channel = (c: number) => {
   const s = c / 255
   return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
@@ -24,7 +24,7 @@ const contrastOnWhite = (hex: string) => {
 
 describe('public-surface accent contrast contract', () => {
   it('the sanctioned public accent meets WCAG AA on white', () => {
-    expect(contrastOnWhite('#155BB4')).toBeGreaterThanOrEqual(4.5)
+    expect(contrastOnWhite('#15382c')).toBeGreaterThanOrEqual(4.5)
   })
 
   it('does not use the sub-AA accent on the cookie banner or 404', () => {

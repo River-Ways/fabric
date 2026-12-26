@@ -1,12 +1,11 @@
-/* Avenize Visual System v1
- * Foundation layer. Keep semantic values centralized here.
- * This layer intentionally does not replace the existing brand runtime yet.
+/* Avenize Visual System — shared craft primitives.
+ * Typography and colour tokens are owned by the authoritative brand layer.
  */
 
 :root {
-  --av-font-product: 'Hanken Grotesk Variable', var(--av-font-sans);
-  --av-font-editorial: Georgia, "Times New Roman", serif;
-  --av-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --av-font-product: var(--av-font-sans);
+  --av-font-editorial: var(--av-font-display);
+  --av-font-mono: var(--av-font-numeric);
 
   --av-type-display-size: clamp(2.25rem, 5vw, 4.75rem);
   --av-type-display-leading: 0.98;
@@ -52,11 +51,11 @@
   --av-density-operate-gap: var(--av-space-3);
   --av-density-focus-gap: var(--av-space-5);
 
-  --av-motion-instant: 100ms;
-  --av-motion-fast: 160ms;
-  --av-motion-normal: 200ms;
-  --av-motion-structural: 280ms;
-  --av-motion-emphasis: 360ms;
+  --av-motion-instant: 0ms;
+  --av-motion-fast: 140ms;
+  --av-motion-normal: 180ms;
+  --av-motion-structural: 260ms;
+  --av-motion-emphasis: 320ms;
   --av-ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --av-ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
   --av-ease-exit: cubic-bezier(0.4, 0, 1, 1);

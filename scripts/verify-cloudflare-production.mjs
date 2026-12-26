@@ -80,10 +80,12 @@ requireAbsent(
 // contract, so the gate cannot be silently bypassed by editing a workflow.
 const cfProduction = await read('.github/workflows/cloudflare-production.yml')
 const cfPreview = await read('.github/workflows/cloudflare-preview.yml')
-requireText('Production deploy supplies VITE_SUPABASE_URL', cfProduction, /VITE_SUPABASE_URL:/)
-requireText('Production deploy supplies VITE_SUPABASE_ANON_KEY', cfProduction, /VITE_SUPABASE_ANON_KEY:/)
-requireText('Preview deploy supplies VITE_SUPABASE_URL', cfPreview, /VITE_SUPABASE_URL:/)
-requireText('Preview deploy supplies VITE_SUPABASE_ANON_KEY', cfPreview, /VITE_SUPABASE_ANON_KEY:/)
+const productionEnv = await read('.env.production')
+const previewEnv = await read('.env.preview')
+requireText('Production build targets the production Supabase project', productionEnv, /^VITE_SUPABASE_URL=https:\/\/kgsgqvatyleetyquffya\.supabase\.co$/m)
+requireText('Production build uses a public publishable key', productionEnv, /^VITE_SUPABASE_ANON_KEY=sb_publishable_[A-Za-z0-9_-]+$/m)
+requireText('Preview build targets the isolated staging Supabase project', previewEnv, /^VITE_SUPABASE_URL=https:\/\/dirvyyngmsmphtgvkjoh\.supabase\.co$/m)
+requireText('Preview build uses a public staging publishable key', previewEnv, /^VITE_SUPABASE_ANON_KEY=sb_publishable_[A-Za-z0-9_-]+$/m)
 requireText('Preview deploy verifies its artifact', cfPreview, /verify:cloudflare-build/)
 requireText('Production deploy verifies its artifact', cfProduction, /deploy:cloudflare/)
 
@@ -95,6 +97,11 @@ requireText('Production deploy verifies its artifact', cfProduction, /deploy:clo
 requireText('robots.txt declares the sitemap', robots, /^Sitemap:\s*https:\/\/avenize\.com\/sitemap\.xml$/m)
 requireText('robots.txt keeps public pages crawlable', robots, /^Allow:\s*\/$/m)
 requireText('robots.txt excludes private surfaces', robots, /^Disallow:\s*\/app$/m)
+requireText('robots.txt allows OAI Search', robots, /User-agent: OAI-SearchBot[\s\S]*?Allow: \//)
+requireText('robots.txt allows ChatGPT browsing for public references', robots, /User-agent: ChatGPT-User[\s\S]*?Allow: \//)
+requireText('robots.txt blocks GPTBot model-training crawls', robots, /User-agent: GPTBot\s+Disallow: \//)
+requireText('robots.txt blocks ClaudeBot model-training crawls', robots, /User-agent: ClaudeBot\s+Disallow: \//)
+requireText('robots.txt blocks Google-Extended model-training crawls', robots, /User-agent: Google-Extended\s+Disallow: \//)
 requireText('sitemap lists public pages', sitemap, /<loc>https:\/\/avenize\.com\/pricing<\/loc>/)
 
 // One mobile application, one distribution path. The Capacitor shell in
@@ -163,20 +170,26 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
       external: true,
     },
     {
-      label: 'Served robots.txt is the repository file',
+      label: 'Served robots.txt preserves Avenize crawler boundaries',
       url: 'https://avenize.com/robots.txt',
       status: 200,
       headers: {},
-      // The repository file excludes private surfaces. A Cloudflare-managed
-      // robots.txt does not, and it also drops the Sitemap directive.
-      bodyIncludes: 'Disallow: /app',
+      // Cloudflare may prepend managed Content-Signal directives; verify that
+      // Avenize's public/private rules and sitemap remain present in the served body.
+      bodyIncludes: ['# Avenize public/private crawler boundary', 'Content-Signal: search=yes,ai-train=no,use=reference', 'User-agent: OAI-SearchBot\nAllow: /\nDisallow: /app', 'User-agent: ChatGPT-User\nAllow: /\nDisallow: /app', 'User-agent: GPTBot\nDisallow: /', 'Sitemap: https://avenize.com/sitemap.xml'],
       external: true,
     },
   ]
 
   for (const check of liveChecks) {
     try {
-      const response = await fetch(check.url, { redirect: 'manual' })
+      const response = await fetch(check.url, {
+        redirect: 'manual',
+        headers: {
+          'User-Agent': 'AvenizeReleaseProbe/1.0',
+          Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,text/plain;q=0.8,*/*;q=0.7',
+        },
+      })
       if (response.status !== check.status) {
         const mitigation = response.headers.get('cf-mitigated')
         const ray = response.headers.get('cf-ray')
@@ -191,10 +204,11 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
       }
       if (ok && check.bodyIncludes) {
         const body = await response.text()
-        if (!body.includes(check.bodyIncludes)) ok = false
+        const requiredMarkers = Array.isArray(check.bodyIncludes) ? check.bodyIncludes : [check.bodyIncludes]
+        if (!requiredMarkers.every(marker => body.includes(marker))) ok = false
       }
       if (ok) pass(check.label)
-      else if (check.bodyIncludes) failCheck(check, `${check.label} (served content does not match the repository file)`)
+      else if (check.bodyIncludes) failCheck(check, `${check.label} (served content does not preserve the required Avenize crawler directives)`)
       else failCheck(check, `${check.label} (required response headers missing or incorrect)`)
     } catch (error) {
       failCheck(check, `${check.label} (${error instanceof Error ? error.message : 'request failed'})`)

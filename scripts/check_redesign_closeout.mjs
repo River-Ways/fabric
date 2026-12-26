@@ -27,9 +27,13 @@ if (missing.length || legacyMissing.length || bridgePresent) {
 }
 
 const brand = fs.readFileSync(path.join(root, 'src/styles/avenize-brand.css'), 'utf8')
+const activeBrand = fs.readFileSync(path.join(root, 'src/styles/avenize-brand-final.css'), 'utf8')
+const wordmark = fs.readFileSync(path.join(root, 'src/components/AvenizeMark.tsx'), 'utf8')
 const redesign = fs.readFileSync(path.join(root, 'src/styles/avenize-design-constitution.css'), 'utf8')
 const checks = [
-  ['Hanken product font', /--av-font-product:\s*['"]Hanken Grotesk Variable['"]/i.test(fs.readFileSync(path.join(root, 'src/styles/avenize-visual-system.css'), 'utf8'))],
+  ['canonical typography roles', activeBrand.includes('--av-font-display: Fraunces') && activeBrand.includes('--av-font-sans: "Plus Jakarta Sans"') && activeBrand.includes('--av-font-numeric: "JetBrains Mono"')],
+  ['forest-led palette', activeBrand.includes('--av-primary: #15382c') && activeBrand.includes('--av-home-bg: #f6f3ec') && activeBrand.includes('--av-success: #1b7f5c')],
+  ['text-only lowercase wordmark', wordmark.includes('avenize-wordmark') && wordmark.includes('avenize') && !wordmark.includes('<svg')],
   ['design constitution wired', /avenize-design-constitution\.css/.test(brand)],
   ['mobile reduced motion', /prefers-reduced-motion/.test(redesign)],
   ['four-state classes', /av-state-loading/.test(redesign) && /av-state-error/.test(redesign) && /av-state-empty/.test(redesign)],

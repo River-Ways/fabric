@@ -1,4 +1,6 @@
 import { Capacitor } from '@capacitor/core'
+import { KeychainAccess, SecureStorage } from '@aparajita/capacitor-secure-storage'
+import { createNativeAuthStorage } from './nativeAuthStorage'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { getCanonicalAuthRedirect } from './productionDomain'
 import { trackSignUp } from './ga4'
@@ -6,6 +8,36 @@ import { checkPasswordCompromised, passwordSecurityMessage } from './passwordSec
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
+
+// Native sessions are held in iOS Keychain / Android Keystore-backed storage.
+// Web remains on Supabase's normal browser storage; the plugin's web fallback
+// is intentionally never used for production browser sessions.
+const nativeAuthStorage = Capacitor.isNativePlatform()
+  ? createNativeAuthStorage(
+      SecureStorage,
+      {
+        getItem: key => {
+          try {
+            return typeof window !== 'undefined' ? window.localStorage.getItem(key) : null
+          } catch {
+            return null
+          }
+        },
+        removeItem: key => {
+          try {
+            if (typeof window !== 'undefined') window.localStorage.removeItem(key)
+          } catch {
+            // Secure storage remains authoritative if legacy cleanup is blocked.
+          }
+        },
+      },
+      async () => {
+        await SecureStorage.setKeyPrefix('avenize.auth.')
+        await SecureStorage.setSynchronize(false)
+        await SecureStorage.setDefaultKeychainAccess(KeychainAccess.whenUnlockedThisDeviceOnly)
+      },
+    )
+  : undefined
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey)
 if (!isSupabaseConfigured) {
@@ -24,6 +56,7 @@ export const supabase: SupabaseClient = createClient(
       flowType: 'pkce',
       detectSessionInUrl: false,
       persistSession: true,
+      ...(nativeAuthStorage ? { storage: nativeAuthStorage } : {}),
       autoRefreshToken: true,
     },
     realtime: { params: { eventsPerSecond: 10 } },

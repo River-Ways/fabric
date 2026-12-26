@@ -345,6 +345,8 @@ begin
 
   -- Internal caller: clear any claims so auth.uid() is NULL, exactly as a
   -- trigger or a service-role edge function would present.
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform set_config('request.jwt.claim.role', '', false);
   perform set_config('request.jwt.claims', '', false);
 
   perform public.link_entities(
@@ -362,15 +364,24 @@ begin
   -- for the wrong reason - the self-isolation defect this file already hit
   -- once. Restore claims too, since set_config with is_local=false persists.
   delete from public.entity_relationships where business_id = v_other_biz;
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform set_config('request.jwt.claim.role', '', false);
   perform set_config('request.jwt.claims', '', false);
 
   -- Browser caller with claims for a DIFFERENT business must still be refused.
   -- A member of v_biz is not a member of v_other_biz, so the write must not land.
+  perform set_config('request.jwt.claim.sub', v_user::text, false);
+  perform set_config('request.jwt.claim.role', 'authenticated', false);
   perform set_config(
-    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
+    'request.jwt.claims', json_build_object('sub', v_user, 'role', 'authenticated')::text, false);
 
-  perform public.link_entities(
-    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+  begin
+    perform public.link_entities(
+      v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+    v_fail := v_fail || E'\nJOURNEY 8: non-member browser caller was not rejected';
+  exception when insufficient_privilege then
+    null;
+  end;
 
   select count(*) into v_edges_after
   from public.entity_relationships where business_id = v_other_biz;
@@ -380,6 +391,8 @@ begin
   end if;
 
   delete from public.entity_relationships where business_id = v_other_biz;
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform set_config('request.jwt.claim.role', '', false);
   perform set_config('request.jwt.claims', '', false);
 
   ---------------------------------------------------------------------------

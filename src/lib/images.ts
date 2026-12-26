@@ -8,14 +8,14 @@
 export type DiceBearStyle = string
 
 const AVATAR_COLORS = [
-  '#155BB4', // brand primary
-  '#157342', // success
-  '#845400', // amber
-  '#B3261E', // danger
-  '#5B4BC4', // violet
-  '#C2185B', // pink
-  '#007B83', // cyan
-  '#B06000', // orange
+  '#15382c', // forest primary
+  '#1b7f5c', // emerald success
+  '#9a6b16', // solar amber
+  '#b5473c', // danger
+  '#3d4845', // slate
+  '#c9972c', // solar gold
+  '#526a78', // slate blue
+  '#8a641d', // warm accent
 ]
 
 export function stringToColor(str: string): string {

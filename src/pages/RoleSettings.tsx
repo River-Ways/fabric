@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useCallback, useState, useEffect } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
@@ -41,16 +41,7 @@ export default function RoleSettings() {
   })
   const [savingApproval, setSavingApproval] = useState(false)
 
-  useEffect(() => {
-    loadRoles()
-    if (staff?.business_id) {
-      fetchBusinessApprovalConfig(staff.business_id).then(c => {
-        if (c) setApprovalCfg({ bypass_all_approvals: c.bypass_all_approvals, auto_approve_below: c.auto_approve_below })
-      })
-    }
-  }, [staff?.business_id])
-
-  const loadRoles = async () => {
+  const loadRoles = useCallback(async () => {
     if (!staff?.business_id) return
 
     setLoading(true)
@@ -81,7 +72,18 @@ export default function RoleSettings() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [staff?.business_id, showToast])
+
+  useEffect(() => {
+    void Promise.resolve().then(loadRoles)
+    if (staff?.business_id) {
+      fetchBusinessApprovalConfig(staff.business_id).then(c => {
+        if (c) setApprovalCfg({ bypass_all_approvals: c.bypass_all_approvals, auto_approve_below: c.auto_approve_below })
+      })
+    }
+  }, [loadRoles, staff?.business_id])
+
+
 
   const createRole = async () => {
     if (!staff?.business_id || !newRoleName.trim()) return
@@ -177,14 +179,14 @@ export default function RoleSettings() {
 
   return (
     <div className="pb-20">
-      <h1 className="text-xl font-medium text-black mb-6">Team Roles</h1>
+      <h1 className="text-xl font-medium text-[var(--av-text)] mb-6">Team Roles</h1>
 
       {/* Info Banner */}
       <div className="bg-[var(--av-primary-soft)] border border-[var(--av-primary)]/30 rounded-xl p-4 mb-6">
         <div className="flex items-start gap-3">
           <UserCog size={20} className="text-[var(--av-primary)] shrink-0 mt-0.5" />
           <div>
-            <p className="font-medium text-blue-800">Functional Role Management</p>
+            <p className="font-medium text-[var(--av-primary)]">Functional Role Management</p>
             <p className="text-sm text-[var(--av-primary)] mt-1">
               Define roles (like Sales, Marketing, Finance) and assign which tools each role can access. 
               Staff members can hold multiple roles - they'll see the union of all tools.
@@ -194,7 +196,7 @@ export default function RoleSettings() {
       </div>
 
       {/* New Role Form */}
-      <div className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-6">
+      <div className="bg-[var(--av-surface)] rounded-2xl border border-[var(--av-border)] p-4 mb-6">
         {showNewForm ? (
           <div className="flex items-center gap-3">
             <input
@@ -202,7 +204,7 @@ export default function RoleSettings() {
               value={newRoleName}
               onChange={(e) => setNewRoleName(e.target.value)}
               placeholder="Role name (e.g., Customer Success)"
-              className="flex-1 px-3 py-2 border border-black/[0.1] rounded-lg text-sm"
+              className="flex-1 px-3 py-2 border border-[var(--av-border)] rounded-lg text-sm"
               autoFocus
               onKeyDown={(e) => e.key === 'Enter' && createRole()}
             />
@@ -233,20 +235,20 @@ export default function RoleSettings() {
 
       {/* Roles List */}
       {loading ? (
-        <div className="text-center py-12 text-black">Loading roles...</div>
+        <div className="text-center py-12 text-[var(--av-text)]">Loading roles...</div>
       ) : roles.length === 0 ? (
         <div className="text-center py-12">
-          <Users size={48} className="mx-auto text-black/50 mb-4" />
-          <p className="text-black">No roles configured</p>
-          <p className="text-sm text-black mt-1">Add roles to manage tool access</p>
+          <Users size={48} className="mx-auto text-[var(--av-text-muted)] mb-4" />
+          <p className="text-[var(--av-text)]">No roles configured</p>
+          <p className="text-sm text-[var(--av-text)] mt-1">Add roles to manage tool access</p>
         </div>
       ) : (
         <div className="space-y-4">
           {roles.map((role) => (
-            <div key={role.id} className="bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
+            <div key={role.id} className="bg-[var(--av-surface)] rounded-2xl border border-[var(--av-border)] overflow-hidden">
               {/* Role Header */}
               <div 
-                className="p-4 flex items-center justify-between cursor-pointer hover:bg-black/10"
+                className="p-4 flex items-center justify-between cursor-pointer hover:bg-[var(--av-surface-2)]"
                 onClick={() => setExpandedRole(expandedRole === role.id ? null : role.id)}
               >
                 <div className="flex items-center gap-3">
@@ -257,37 +259,37 @@ export default function RoleSettings() {
                     <div className="flex items-center gap-2">
                       <p className="font-medium">{role.name}</p>
                       {role.is_default && (
-                        <span className="px-2 py-0.5 rounded-full bg-white text-black text-xs">Default</span>
+                        <span className="px-2 py-0.5 rounded-full bg-[var(--av-surface)] text-[var(--av-text)] text-xs">Default</span>
                       )}
                     </div>
-                    <p className="text-sm text-black">{role.tools.length} tools assigned</p>
+                    <p className="text-sm text-[var(--av-text)]">{role.tools.length} tools assigned</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={(e) => { e.stopPropagation(); deleteRole(role.id); }}
-                    className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg text-red-400"
+                    className="p-2 hover:bg-[var(--av-danger-soft)] rounded-lg text-[var(--av-danger)]"
                     title="Delete role"
                   >
                     <Trash2 size={16} />
                   </button>
                   <ChevronRight 
                     size={20} 
-                    className={`text-black transition-transform ${expandedRole === role.id ? 'rotate-90' : ''}`}
+                    className={`text-[var(--av-text)] transition-transform ${expandedRole === role.id ? 'rotate-90' : ''}`}
                   />
                 </div>
               </div>
 
               {/* Tool Grid (expandable) */}
               {expandedRole === role.id && (
-                <div className="border-t border-black/[0.06] p-4 bg-white">
-                  <p className="text-sm font-medium text-black/70 mb-4">
+                <div className="border-t border-[var(--av-border)] p-4 bg-[var(--av-surface)]">
+                  <p className="text-sm font-medium text-[var(--av-text-secondary)] mb-4">
                     Check the tools this role can access:
                   </p>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {TOOL_CATEGORIES.map((category) => (
-                      <div key={category.key} className="bg-white rounded-xl p-3">
-                        <p className="text-xs font-medium text-black uppercase tracking-wide mb-2">
+                      <div key={category.key} className="bg-[var(--av-surface)] rounded-xl p-3">
+                        <p className="text-xs font-medium text-[var(--av-text)] uppercase tracking-wide mb-2">
                           {category.label}
                         </p>
                         <div className="space-y-2">
@@ -297,14 +299,14 @@ export default function RoleSettings() {
                             return (
                               <label
                                 key={toolKey}
-                                className="flex items-center gap-2 cursor-pointer hover:bg-black/10 p-1 rounded"
+                                className="flex items-center gap-2 cursor-pointer hover:bg-[var(--av-surface-2)] p-1 rounded"
                               >
                                 <input
                                   type="checkbox"
                                   checked={hasTool}
                                   onChange={() => toggleTool(role.id, toolKey, role.tools)}
                                   disabled={saving}
-                                  className="w-4 h-4 rounded border-black/20 text-[var(--av-primary)] focus:ring-[var(--av-primary)]"
+                                  className="w-4 h-4 rounded border-[var(--av-border-strong)] text-[var(--av-primary)] focus:ring-[var(--av-primary)]"
                                 />
                                 <span className="text-sm">{tool?.label || toolKey}</span>
                               </label>
@@ -322,9 +324,9 @@ export default function RoleSettings() {
       )}
 
       {/* §7.3: Approval threshold configuration — per-business, never global. */}
-      <div className="mt-6 p-5 bg-white rounded-2xl">
+      <div className="mt-6 p-5 bg-[var(--av-surface)] rounded-2xl">
         <div className="flex items-center gap-2 mb-1">
-          <ShieldCheck size={18} className="text-[#155BB4]" />
+          <ShieldCheck size={18} className="text-[var(--av-primary)]" />
           <h3 className="text-base font-semibold text-[var(--av-text)]">Approval thresholds</h3>
         </div>
         <p className="text-sm text-[var(--av-text-secondary)] mb-4">
@@ -336,7 +338,7 @@ export default function RoleSettings() {
               type="checkbox"
               checked={approvalCfg.bypass_all_approvals}
               onChange={e => setApprovalCfg(c => ({ ...c, bypass_all_approvals: e.target.checked }))}
-              className="mt-1 h-4 w-4 rounded border-[var(--av-border-strong)] text-[#155BB4] focus:ring-[#155BB4]"
+              className="mt-1 h-4 w-4 rounded border-[var(--av-border-strong)] text-[var(--av-primary)] focus:ring-[var(--av-success)]"
             />
             <div>
               <span className="text-sm font-medium text-[var(--av-text)]">Bypass all approvals</span>
@@ -368,7 +370,7 @@ export default function RoleSettings() {
               }
             }}
             disabled={savingApproval}
-            className="rounded-lg bg-[#155BB4] px-4 py-2 text-sm font-medium text-white hover:bg-[#1247A0] disabled:opacity-50"
+            className="rounded-lg bg-[var(--av-primary)] px-4 py-2 text-sm font-medium text-[var(--av-primary-contrast)] hover:bg-[var(--av-primary-hover)] disabled:opacity-50"
           >
             {savingApproval ? 'Saving…' : 'Save approval settings'}
           </button>
@@ -376,8 +378,8 @@ export default function RoleSettings() {
       </div>
 
       {/* Help Text */}
-      <div className="mt-6 p-4 bg-white rounded-xl">
-        <p className="text-sm text-black/60">
+      <div className="mt-6 p-4 bg-[var(--av-surface)] rounded-xl">
+        <p className="text-sm text-[var(--av-text-muted)]">
           <strong>How it works:</strong> Create roles like "Sales" or "Support", then assign tools to each role. 
           When you invite team members in People settings, you can assign one or more roles to them. 
           They'll see the combined set of tools from all their roles. Owners and admins always see all tools.

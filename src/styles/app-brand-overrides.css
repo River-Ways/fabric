@@ -1,34 +1,11 @@
 /* Avenize application visual correction layer. Scoped to the authenticated app. */
-[data-avenize-surface="app"] {
-  /* Canonical product palette: neutral-first, semantic colour only. */
-  --av-primary: #111111;
-  --av-primary-hover: #000000;
-  --av-primary-active: #000000;
-  --av-primary-soft: rgba(17,17,17,.08);
-  --av-primary-subtle: rgba(17,17,17,.04);
-  --av-text: #111111;
-  --av-text-secondary: #3F3F46;
-  --av-text-muted: #71717A;
-  --av-text-disabled: #A1A1AA;
-  --av-border: #E7E7E7;
-  --av-border-strong: #D4D4D8;
-  --av-surface: #FFFFFF;
-  --av-surface-2: #F5F5F5;
-  --av-surface-3: #E7E7E7;
-  --av-home-bg: #F5F5F5;
-  --av-gradient: none;
-  --av-glass-bg: #FFFFFF;
-  --av-glass-bg-strong: #FFFFFF;
-  --av-glass-blur: 0px;
-  --av-atmosphere: none;
-  --av-font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --av-font-numeric: var(--av-font-sans);
-}
+/* App scope inherits the single global Avenize constitution. Keep only
+   compatibility selectors below; do not redefine brand tokens here. */
 
 [data-avenize-surface="app"] body,
 [data-avenize-surface="app"] #root { color: var(--av-text); background: var(--av-home-bg); }
 
-/* Normalize legacy utility colours into the canonical neutral hierarchy. */
+/* Normalize retained utility classes into the forest / parchment hierarchy. */
 [data-avenize-surface="app"] .text-gray-300,
 [data-avenize-surface="app"] .text-gray-400,
 [data-avenize-surface="app"] .text-slate-300,

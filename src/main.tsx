@@ -1,16 +1,18 @@
-import '@fontsource-variable/hanken-grotesk/wght.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import { App } from '@capacitor/app'
 import { Capacitor } from '@capacitor/core'
+import '@fontsource-variable/fraunces/wght.css'
+import '@fontsource-variable/plus-jakarta-sans/wght.css'
+import '@fontsource-variable/jetbrains-mono/wght.css'
 import './styles/avenize.css'
 import AppRoot from './App.tsx'
 import { initErrorCapture } from './lib/errorCapture'
 import { initSentry } from './lib/sentry'
 import GlobalOrganismRuntime from './components/GlobalOrganismRuntime'
 import PremiumMotion from './components/PremiumMotion'
-import { isNativeHandoffReturn, nativeCheckoutReturnUrl } from './lib/nativeCheckoutReturn'
+import { isNativeHandoffReturn, nativeCheckoutReturnUrl, parseCheckoutReturn } from './lib/nativeCheckoutReturn'
 
 // Mark the authenticated browser surface so the app-only visual system never
 // changes the public Avenize marketing site.
@@ -54,7 +56,14 @@ if (Capacitor.isNativePlatform()) {
 } else if (isNativeHandoffReturn(window.location.search)) {
   const params = new URLSearchParams(window.location.search)
   const reference = params.get('reference')
-  if (reference) window.location.replace(nativeCheckoutReturnUrl(reference))
+  if (reference) {
+    const returnUrl = nativeCheckoutReturnUrl(reference)
+    const validatedReference = parseCheckoutReturn(returnUrl)
+    if (validatedReference && validatedReference === reference.trim()) {
+      // nosemgrep: javascript.browser.security.open-redirect.js-open-redirect -- fixed custom scheme, host and path are validated; only the encoded opaque reference varies
+      window.location.replace(returnUrl)
+    }
+  }
 }
 
 createRoot(document.getElementById('root')!).render(

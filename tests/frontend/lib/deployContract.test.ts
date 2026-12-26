@@ -121,18 +121,23 @@ describe('deployment contract', () => {
   })
 
   describe('build-time environment contract', () => {
-    it('a deploy supplies the Supabase configuration to the build', () => {
-      for (const wf of [
-        '.github/workflows/cloudflare-production.yml',
-        '.github/workflows/cloudflare-preview.yml',
-      ]) {
-        const yml = read(wf)
-        expect(yml, wf).toContain('VITE_SUPABASE_URL:')
-        expect(yml, wf).toContain('VITE_SUPABASE_ANON_KEY:')
-        // Preflight fails before the build is paid for.
-        expect(yml, wf).toContain('verify:deploy-env')
-        expect(yml, wf).toContain("REQUIRE_DEPLOY_ENV: '1'")
-      }
+    it('production receives its public Supabase config and preview uses its isolated env file', () => {
+      const production = read('.github/workflows/cloudflare-production.yml')
+      const preflight = production.split('- name: Deploy environment preflight')[1]?.split('- name: Build and deploy to Cloudflare')[0] ?? ''
+      expect(preflight).toContain('VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || vars.VITE_SUPABASE_URL }}')
+      expect(preflight).toContain('VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || vars.VITE_SUPABASE_ANON_KEY }}')
+      expect(production).toContain('VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || vars.VITE_SUPABASE_URL }}')
+      expect(production).toContain('VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || vars.VITE_SUPABASE_ANON_KEY }}')
+      expect(production).toContain('verify:deploy-env')
+      expect(production).toContain("REQUIRE_DEPLOY_ENV: '1'")
+
+      const preview = read('.github/workflows/cloudflare-preview.yml')
+      expect(preview).toContain('AVENIZE_BUILD_MODE: preview')
+      expect(preview).toContain('verify:deploy-env')
+      expect(preview).toContain("REQUIRE_DEPLOY_ENV: '1'")
+      const previewEnv = read('.env.preview')
+      expect(previewEnv).toMatch(/^VITE_SUPABASE_URL=https:\/\/dirvyyngmsmphtgvkjoh\.supabase\.co$/m)
+      expect(previewEnv).toMatch(/^VITE_SUPABASE_ANON_KEY=.+$/m)
     })
 
     it('the env preflight fails on missing and on placeholder values', () => {

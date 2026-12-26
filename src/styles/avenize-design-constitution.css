@@ -6,12 +6,12 @@
 
 /* ===== src/styles/avenize-surfaces.css ===== */
 :root {
-  --av-brand-navy: #0B1F44;
-  --av-brand-gold: #D4AF37;
-  /* Temporary canonical Avenize mark palette; intentionally isolated from module accents. */
-  --av-mark-navy: #0B1F44;
-  --av-mark-blue: #086CFF;
-  --av-mark-cyan: #0ED7FF;
+  --av-brand-navy: #15382c;
+  --av-brand-gold: #c9972c;
+  /* Legacy mark aliases now resolve to the text-wordmark identity palette. */
+  --av-mark-navy: #15382c;
+  --av-mark-blue: #1e4d3d;
+  --av-mark-cyan: #1b7f5c;
   --av-space-1: 4px; --av-space-2: 8px; --av-space-3: 12px; --av-space-4: 16px; --av-space-5: 20px; --av-space-6: 24px; --av-space-8: 32px; --av-space-12: 48px;
   --av-surface-radius-control: var(--av-radius-sm); --av-surface-radius-card: var(--av-radius-md); --av-surface-radius-panel: var(--av-radius-lg); --av-surface-radius-sheet: var(--av-radius-xl);
   --av-layer-base: 0; --av-layer-sticky: 10; --av-layer-taskbar: 20; --av-layer-popover: 30; --av-layer-menu: 35; --av-layer-panel: 40; --av-layer-sheet: 50; --av-layer-modal: 60; --av-layer-critical: 70;
@@ -1695,17 +1695,17 @@ textarea {
    Shape Divider: restrained section continuity
 */
 :root {
-  --av-ink: #202124;
-  --av-ink-2: #5f6368;
-  --av-paper: #fbfcfe;
-  --av-paper-warm: #f7f9fc;
-  --av-line: #e4e8ef;
-  --av-primary: #155bb4;
-  --av-primary-hover: #104b95;
-  --av-primary-soft: rgba(21,91,180,.08);
-  --av-primary-subtle: rgba(21,91,180,.045);
-  --av-success: #157342;
-  --av-warm: #a85a18;
+  --av-ink: #111615;
+  --av-ink-2: #3d4845;
+  --av-paper: #fcfbf8;
+  --av-paper-warm: #f6f3ec;
+  --av-line: rgba(21,56,44,.10);
+  --av-primary: #15382c;
+  --av-primary-hover: #1e4d3d;
+  --av-primary-soft: rgba(21,56,44,.09);
+  --av-primary-subtle: rgba(21,56,44,.045);
+  --av-success: #1b7f5c;
+  --av-warm: #c9972c;
   --av-display-max: 1180px;
   --av-public-radius: 28px;
   --av-public-ease: cubic-bezier(.16,1,.3,1);
@@ -1810,7 +1810,7 @@ textarea {
 }
 .av-product-card:hover {
   border-color: rgba(21,91,180,.22);
-  box-shadow: 0 12px 34px rgba(32,33,36,.075);
+  box-shadow: 0 12px 34px rgba(17,22,21,.035);
 }
 
 @media (max-width: 767px) {
@@ -1830,23 +1830,23 @@ textarea {
    Phases 2-7 progressively consume these primitives.
 */
 :root {
-  --av-design-bg: #fbfcfe;
-  --av-design-surface: #ffffff;
-  --av-design-surface-muted: #f5f7fa;
-  --av-design-text: #202124;
-  --av-design-text-muted: #667085;
-  --av-design-line: #e4e8ef;
+  --av-design-bg: #f6f3ec;
+  --av-design-surface: #fcfbf8;
+  --av-design-surface-muted: #f0eee7;
+  --av-design-text: #111615;
+  --av-design-text-muted: #6e7a76;
+  --av-design-line: rgba(21,56,44,.10);
   --av-design-primary: var(--av-primary);
   --av-design-primary-soft: var(--av-primary-soft);
-  --av-design-success: #157342;
-  --av-design-warning: #a85a18;
-  --av-design-danger: #b3261e;
+  --av-design-success: #1b7f5c;
+  --av-design-warning: #9a6b16;
+  --av-design-danger: #b5473c;
   --av-design-radius-sm: 8px;
   --av-design-radius-md: 12px;
   --av-design-radius-lg: 16px;
   --av-design-radius-xl: 24px;
-  --av-design-shadow: 0 1px 2px rgba(32,33,36,.05), 0 8px 24px rgba(32,33,36,.045);
-  --av-design-shadow-hover: 0 2px 4px rgba(32,33,36,.06), 0 14px 34px rgba(32,33,36,.075);
+  --av-design-shadow: 0 1px 2px rgba(17,22,21,.045), 0 8px 24px rgba(17,22,21,.025);
+  --av-design-shadow-hover: 0 2px 4px rgba(17,22,21,.055), 0 14px 34px rgba(32,33,36,.075);
   --av-design-ease: cubic-bezier(.2,0,0,1);
 }
 

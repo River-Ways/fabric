@@ -52,13 +52,15 @@ for (const rule of ['Legacy-zero rule','Mandatory normalization','Browser verifi
 const brandMark = read('src/components/AvenizeMark.tsx')
 const brandConstitution = read('src/styles/avenize-design-constitution.css')
 const brandAsset = read('public/logo.svg')
+const brandAssetPrimary = read('public/brand/avenize-mark.svg')
 const brandAssetMono = read('public/brand/avenize-mark-mono.svg')
 const brandChecks = [
-  ['canonical brand tokens', brandConstitution.includes('--av-mark-navy: #0B1F44') && brandConstitution.includes('--av-mark-blue: #086CFF') && brandConstitution.includes('--av-mark-cyan: #0ED7FF')],
-  ['web mark supports brand/mono variants', brandMark.includes("variant?: 'brand' | 'mono'")],
-  ['canonical SVG uses approved geometry', brandAsset.includes('M7 18 32 4') && brandAsset.includes('#0B1F44') && brandAsset.includes('#086CFF') && brandAsset.includes('#0ED7FF')],
-  ['monochrome SVG is currentColor', brandAssetMono.includes('fill="currentColor"')],
+  ['canonical forest / gold aliases', brandConstitution.includes('--av-brand-navy: #15382c') && brandConstitution.includes('--av-brand-gold: #c9972c')],
+  ['web component renders lowercase text wordmark', brandMark.includes("variant?: 'brand' | 'mono'") && brandMark.includes('avenize') && brandMark.includes('avenize-wordmark')],
+  ['canonical SVG assets are text-only wordmarks', [brandAsset, brandAssetPrimary].every(asset => asset.includes('<text') && asset.includes('avenize') && !asset.includes('<path'))],
+  ['monochrome SVG is text-only currentColor', brandAssetMono.includes('<text') && brandAssetMono.includes('fill="currentColor"') && !brandAssetMono.includes('<path')],
 ]
+
 for (const [name, ok] of brandChecks) {
   console.log((ok ? 'PASS' : 'FAIL') + ' brand: ' + name)
   if (!ok) failures.push('brand:' + name)
@@ -85,13 +87,12 @@ const motionCleanup = motion.includes('removeEventListener') && motion.includes(
 console.log((motionCleanup ? 'PASS' : 'FAIL') + ' motion listener cleanup')
 if (!motionCleanup) failures.push('motion-listener-cleanup')
 
-// The retired Expo login used a text/letter mark. The canonical login surface must
-// render AvenizeMark and must not reintroduce a lettered or styled-text logo.
+// Auth must use the canonical lowercase text-only wordmark, not an icon or letter mark.
 const legacyMark = /\blogoText\b|>A<\/Text>|styles\.logo\b/.test(loginSurface)
-const usesCanonicalMark = loginSurface.includes('AvenizeMark')
-const legacyMarkOk = !legacyMark && usesCanonicalMark
-console.log((legacyMarkOk ? 'PASS' : 'FAIL') + ' login uses canonical mark, no legacy letter mark')
-if (!legacyMarkOk) failures.push('login-canonical-mark')
+const usesWordmark = loginSurface.includes('>avenize</span>') || loginSurface.includes('AvenizeMark')
+const wordmarkOk = !legacyMark && usesWordmark
+console.log((wordmarkOk ? 'PASS' : 'FAIL') + ' login uses lowercase text-only wordmark')
+if (!wordmarkOk) failures.push('login-wordmark')
 
 const loginSemantics = loginSurface.includes('aria-label="Email"') &&
   loginSurface.includes('aria-label="Password"') &&
@@ -104,9 +105,9 @@ if (!loginSemantics) failures.push('login-semantics')
 const indexHtml = read('index.html')
 const manifestJson = read('public/manifest.json')
 const metadataChecks = [
-  ['Apple touch icon uses canonical mark', indexHtml.includes('<link rel="apple-touch-icon" href="/logo.svg" />')],
-  ['Organization schema uses canonical mark', indexHtml.includes('"logo":"https://avenize.com/logo.svg"')],
-  ['PWA theme uses Avenize navy', manifestJson.includes('"theme_color": "#0B1F44"')],
+  ['Apple touch icon uses canonical wordmark', indexHtml.includes('<link rel="apple-touch-icon" href="/logo.svg" />')],
+  ['Organization schema uses canonical wordmark', indexHtml.includes('"logo":"https://avenize.com/logo.svg"')],
+  ['PWA theme uses Avenize forest green', manifestJson.includes('"theme_color": "#15382c"')],
   ['PWA no longer references legacy icon PNGs', !manifestJson.includes('/icons/icon-')],
 ]
 for (const [name, ok] of metadataChecks) {
