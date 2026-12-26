@@ -25,7 +25,8 @@
     "tests/frontend/lib/apiKeyGateway.test.ts": "Synthetic API-key strings used to test hashing and plaintext rejection; not provider credentials.",
     "supabase/functions/send-sms/README.md": "Documentation placeholder YOUR_ANON_KEY and example project URL; not a credential.",
     ".env.example": "Example-only Supabase anon/publishable key and nonfunctional Paystack placeholder; current branch removes the VITE-prefixed Paystack secret example.",
-    ".github/workflows/mobile-signed-release.yml": "Historical workflow build-time VITE_SUPABASE_ANON_KEY fallback is a Supabase publishable client key, intentionally exposed to the browser/native client; it is not service_role or another privileged credential. RLS remains the authorization boundary."
+    ".github/workflows/mobile-signed-release.yml": "Historical workflow build-time VITE_SUPABASE_ANON_KEY fallback is a Supabase publishable client key, intentionally exposed to the browser/native client; it is not service_role or another privileged credential. RLS remains the authorization boundary.",
+    ".env.production": "Historical production client configuration contains only the Supabase URL and sb_publishable client key for VITE_* variables. The key is intentionally public in browser/native bundles, not service_role or a privileged secret; RLS and server-side authorization remain the boundary."
   },
   "entries": [
     {
@@ -319,6 +320,11 @@
     {
       "fingerprint": "4f877cc0a368c59f5278bf40cf06e7f63a753841:.github/workflows/cloudflare-production.yml:generic-api-key:141",
       "file": ".github/workflows/cloudflare-production.yml",
+      "rule_id": "generic-api-key"
+    },
+    {
+      "fingerprint": "bfd02b2e88dd37e136105b11c345a5c00a33bdd4:.env.production:generic-api-key:6",
+      "file": ".env.production",
       "rule_id": "generic-api-key"
     }
   ]
