@@ -116,6 +116,11 @@ BEGIN
   IF v_count <> 0 THEN RAISE EXCEPTION 'unknown session token returned a portal session'; END IF;
   SELECT count(*) INTO v_count FROM public.verify_portal_session(v_expired_session_token);
   IF v_count <> 0 THEN RAISE EXCEPTION 'expired session token returned a portal session'; END IF;
+  SELECT last_active_at INTO v_last_active
+  FROM public.portal_sessions WHERE token = v_expired_session_token;
+  IF v_last_active > now() - interval '2 days' THEN
+    RAISE EXCEPTION 'expired session token unexpectedly refreshed activity';
+  END IF;
   SELECT count(*) INTO v_count FROM public.verify_portal_session(v_pending_session_token);
   IF v_count <> 0 THEN RAISE EXCEPTION 'pending invitation session returned a portal session'; END IF;
 
