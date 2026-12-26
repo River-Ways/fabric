@@ -161,7 +161,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Install MobSFscan
-        run: python3 -m pip install --upgrade mobsfscan
+        run: python3 -m pip install --upgrade mobsfscan defusedxml
       - name: Scan source
         run: |
           mkdir -p security-artifacts
