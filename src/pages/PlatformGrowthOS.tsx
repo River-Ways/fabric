@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { AlertCircle, ArrowLeft, CalendarDays, CheckCircle2, FileText, Globe2, LockKeyhole, Megaphone, Plus, RefreshCw, ShieldCheck } from 'lucide-react'
+import { AlertCircle, CheckCircle2, FileText, Globe2, LockKeyhole, Megaphone, Plus, RefreshCw, ShieldCheck } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 
@@ -278,6 +278,20 @@ export default function PlatformGrowthOS() {
   }
 
   if (loading) return <div className="min-h-screen grid place-items-center text-sm text-[var(--av-text-muted)]">Loading Avenize Growth OS…</div>
+
+  if (authorized === null) {
+    return (
+      <div className="min-h-screen grid place-items-center px-6 py-16">
+        <div className="av-card max-w-lg p-8 text-center">
+          <AlertCircle size={30} className="mx-auto text-[var(--av-danger)]" />
+          <h1 className="mt-4 text-xl font-semibold text-[var(--av-text)]">Growth OS unavailable</h1>
+          <p className="mt-2 text-sm leading-6 text-[var(--av-text-muted)]">The platform Growth OS access check could not be completed. The required database migration may not be deployed, or the session may need to be refreshed.</p>
+          {error && <p className="mt-3 break-words text-xs text-[var(--av-text-faint)]">{error}</p>}
+          <button type="button" onClick={() => void initialize()} className="mt-5 rounded-lg bg-[var(--av-primary)] px-4 py-2 text-sm font-semibold text-white">Retry access check</button>
+        </div>
+      </div>
+    )
+  }
 
   if (authorized === false) {
     return (
