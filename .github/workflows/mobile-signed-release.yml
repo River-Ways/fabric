@@ -49,11 +49,14 @@ jobs:
           test -s android/app/build/outputs/apk/release/app-release.apk
           test -s android/app/build/outputs/bundle/release/app-release.aab
           jarsigner -verify -verbose -certs android/app/build/outputs/apk/release/app-release.apk >/dev/null
-      - name: Scan signed Android APK with MobSFscan
-        run: |
-          python3 -m pip install --upgrade mobsfscan
-          mkdir -p security-artifacts
-          mobsfscan --json --output security-artifacts/mobsfscan-android.json android/app/build/outputs/apk/release/app-release.apk
+      - name: Prepare Android MobSF evidence directory
+        run: mkdir -p security-artifacts
+      - name: Scan signed Android APK with pinned MobSFscan action
+        uses: MobSF/mobsfscan@e48f780d04c4fdd38ec07c1de3d2210513f48ecd
+        with:
+          args: android/app/build/outputs/apk/release/app-release.apk --json --output security-artifacts/mobsfscan-android.json --no-fail
+      - name: Enforce Android MobSF findings
+        run: python3 scripts/security/check_mobsf_report.py security-artifacts/mobsfscan-android.json
       - name: Upload Android security evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -143,13 +146,19 @@ jobs:
             -archivePath "$RUNNER_TEMP/Avenize.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
             -exportPath "$RUNNER_TEMP/export"
-      - name: Scan signed iOS IPA with MobSFscan
+      - name: Prepare signed iOS IPA for MobSFscan
         run: |
-          python3 -m pip install --upgrade mobsfscan
+          set -euo pipefail
           mkdir -p security-artifacts
           IPA="$(find "$RUNNER_TEMP/export" -maxdepth 1 -name '*.ipa' -print -quit)"
           test -s "$IPA"
-          mobsfscan --json --output security-artifacts/mobsfscan-ios.json "$IPA"
+          cp "$IPA" "$RUNNER_TEMP/Avenize.ipa"
+      - name: Scan signed iOS IPA with pinned MobSFscan action
+        uses: MobSF/mobsfscan@e48f780d04c4fdd38ec07c1de3d2210513f48ecd
+        with:
+          args: ${{ runner.temp }}/Avenize.ipa --json --output security-artifacts/mobsfscan-ios.json --no-fail
+      - name: Enforce iOS MobSF findings
+        run: python3 scripts/security/check_mobsf_report.py security-artifacts/mobsfscan-ios.json
       - name: Upload iOS security evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
