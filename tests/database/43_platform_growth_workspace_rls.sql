@@ -119,6 +119,32 @@ BEGIN
   END IF;
 
   BEGIN
+    INSERT INTO public.platform_growth_assets (
+      campaign_id, channel, asset_type, title, body, destination_url, created_by
+    )
+    VALUES (
+      v_campaign_id, 'website', 'landing_page', 'External destination negative control',
+      'This record must be rejected.', 'https://example.org/landing', auth.uid()
+    );
+    RAISE EXCEPTION 'FAIL: external asset destination was accepted';
+  EXCEPTION WHEN check_violation THEN
+    RAISE NOTICE 'PASS: external asset destination rejected';
+  END;
+
+  BEGIN
+    INSERT INTO public.platform_growth_assets (
+      campaign_id, channel, asset_type, title, body, destination_url, created_by
+    )
+    VALUES (
+      v_campaign_id, 'website', 'landing_page', 'Nonstandard port negative control',
+      'This record must be rejected.', 'https://avenize.com:8443/landing', auth.uid()
+    );
+    RAISE EXCEPTION 'FAIL: nonstandard destination port was accepted';
+  EXCEPTION WHEN check_violation THEN
+    RAISE NOTICE 'PASS: nonstandard destination port rejected';
+  END;
+
+  BEGIN
     UPDATE public.platform_growth_campaigns
        SET created_by = 'c0110000-0000-4000-8000-000000000002'
      WHERE id = v_campaign_id;
