@@ -72,8 +72,30 @@ def has_canonical_tenant_guard(body, params):
     helper = r'(?:public\.)?(?:is_business_member|has_business_role|assert_business_access)\s*\(\s*(?:' + args + r')\b'
     return bool(re.search(helper, body, re.IGNORECASE))
 
+def _split_sql_args(params):
+    parts, start, depth = [], 0, 0
+    for index, char in enumerate(params):
+        if char == '(':
+            depth += 1
+        elif char == ')':
+            depth -= 1
+        elif char == ',' and depth == 0:
+            parts.append(params[start:index].strip())
+            start = index + 1
+    if params[start:].strip():
+        parts.append(params[start:].strip())
+    return parts
+
 def normalize_signature(name, params):
-    return (name.lower(), re.sub(r'\s+', ' ', params.strip()).lower())
+    types = []
+    for arg in _split_sql_args(params):
+        arg = re.sub(r'^(INOUT|IN|OUT|VARIADIC)\\s+', '', arg, flags=re.IGNORECASE)
+        # CREATE FUNCTION declarations include parameter names; GRANT signatures do not.
+        declared = re.match(r'^[a-zA-Z_][\\w]*\\s+((?:uuid|text|varchar|character varying|boolean|bool|integer|int|bigint|smallint|numeric(?:\\([^)]*\\))?|decimal(?:\\([^)]*\\))?|jsonb?|date|timestamp(?:\\s+with(?:out)?\\s+time\\s+zone)?|timestamptz|time(?:\\s+with(?:out)?\\s+time\\s+zone)?|bytea|record|uuid\\[\\]|text\\[\\]))(?:\\s|$)', arg, re.IGNORECASE)
+        if declared:
+            arg = declared.group(1)
+        types.append(re.sub(r'\\s+', ' ', arg.strip()).lower())
+    return (name.lower(), tuple(types))
 
 def parse_execute_privileges(sql):
     grants, revokes = {}, {}
