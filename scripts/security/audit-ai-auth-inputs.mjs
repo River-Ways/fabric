@@ -6,6 +6,10 @@ const ask = read('supabase/functions/ask-avenize/index.ts')
 const plan = read('supabase/functions/sarah-plan/index.ts')
 const webauthn = read('supabase/functions/webauthn/index.ts')
 const reconcile = read('supabase/functions/paystack-reconcile/index.ts')
+const capture = read('supabase/functions/capture-process/index.ts')
+const automation = read('supabase/functions/execute-automation/index.ts')
+const exportData = read('supabase/functions/export-business-data/index.ts')
+const intent = read('supabase/functions/parse-intent/index.ts')
 const failures = []
 
 function requirePattern(source, pattern, message) {
@@ -33,9 +37,26 @@ requirePattern(reconcile, /Invalid billing cycle/, 'Paystack reconciliation must
 requirePattern(reconcile, /Invalid currency/, 'Paystack reconciliation must reject unknown currencies')
 requirePattern(reconcile, /Use either reference or testReference, not both/, 'Paystack reconciliation must reject ambiguous reference inputs')
 
+requirePattern(capture, /parseStrictJsonObject\(req\)/, 'Meeting capture processing must enforce bounded strict JSON parsing')
+requirePattern(capture, /rejectUnknownFields\(body,\s*\[["']capture_id["']\]\)/, 'Meeting capture processing must accept only capture_id')
+requirePattern(capture, /valid capture_id is required/, 'Meeting capture processing must validate the capture UUID')
+
+requirePattern(automation, /parseStrictJsonObject\(req\)/, 'Automation execution must enforce bounded strict JSON parsing')
+requirePattern(automation, /rejectUnknownFields\(body,\s*\[['"]trigger['"],\s*['"]payload['"],\s*['"]automation_id['"]\]\)/, 'Automation execution must reject unknown fields')
+requirePattern(automation, /payload must be a JSON object/, 'Automation execution must reject non-object payloads')
+requirePattern(automation, /Invalid automation_id/, 'Automation execution must validate the optional automation UUID')
+
+requirePattern(exportData, /parseStrictJsonObject\(req\)/, 'Business data export must enforce bounded strict JSON parsing')
+requirePattern(exportData, /rejectUnknownFields\(body,\s*\[["']businessId["']\]\)/, 'Business data export must accept only businessId')
+requirePattern(exportData, /invalid_business_id/, 'Business data export must validate the requested business UUID')
+
+requirePattern(intent, /parseStrictJsonObject\(req\)/, 'Intent parsing must enforce bounded strict JSON parsing')
+requirePattern(intent, /rejectUnknownFields\(body,\s*\[['"]text['"],\s*['"]agent_id['"]\]\)/, 'Intent parsing must reject unknown fields')
+requirePattern(intent, /text\.length > 2000/, 'Intent parsing must bound caller-supplied text')
+
 if (failures.length) {
   console.error('SECURITY: AI/auth request validation audit failed:')
   failures.forEach((failure) => console.error('- ' + failure))
   process.exit(1)
 }
-console.log('SECURITY: AI/auth request validation audit passed — bounded JSON, strict fields, typed values, and action-specific WebAuthn schemas.')
+console.log('SECURITY: AI/auth request validation audit passed — bounded JSON, strict fields, typed values, action-specific WebAuthn schemas, export scope, and automation payload contracts.')
