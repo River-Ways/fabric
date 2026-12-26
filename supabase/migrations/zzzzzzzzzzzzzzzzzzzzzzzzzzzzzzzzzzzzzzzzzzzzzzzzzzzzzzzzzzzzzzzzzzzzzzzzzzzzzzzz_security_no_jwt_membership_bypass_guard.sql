@@ -63,7 +63,8 @@ BEGIN
 
     IF v_legacy_sub IS NULL THEN
       v_db_role := COALESCE(NULLIF(current_setting('role', true), ''), 'none');
-      IF session_user IN ('postgres', 'supabase_admin', 'service_role')
+      IF v_legacy_role IS NULL
+         AND session_user IN ('postgres', 'supabase_admin', 'service_role')
          AND v_db_role IN ('none', 'postgres', 'supabase_admin', 'service_role') THEN
         RETURN true;
       END IF;
@@ -126,7 +127,8 @@ BEGIN
 
     IF v_legacy_sub IS NULL THEN
       v_db_role := COALESCE(NULLIF(current_setting('role', true), ''), 'none');
-      IF session_user IN ('postgres', 'supabase_admin', 'service_role')
+      IF v_legacy_role IS NULL
+         AND session_user IN ('postgres', 'supabase_admin', 'service_role')
          AND v_db_role IN ('none', 'postgres', 'supabase_admin', 'service_role') THEN
         RETURN true;
       END IF;
