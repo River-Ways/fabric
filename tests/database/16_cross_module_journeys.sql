@@ -375,8 +375,13 @@ begin
   perform set_config(
     'request.jwt.claims', json_build_object('sub', v_user, 'role', 'authenticated')::text, false);
 
-  perform public.link_entities(
-    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+  begin
+    perform public.link_entities(
+      v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+    v_fail := v_fail || E'\nJOURNEY 8: non-member browser caller was not rejected';
+  exception when insufficient_privilege then
+    null;
+  end;
 
   select count(*) into v_edges_after
   from public.entity_relationships where business_id = v_other_biz;
