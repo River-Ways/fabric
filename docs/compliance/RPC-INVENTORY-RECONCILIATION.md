@@ -39,7 +39,7 @@ The analyzer was updated in source to:
 - keep GRANT and REVOKE role sets separate and keyed by function name plus normalised argument signature; and
 - display both grants and revokes in the generated SECURITY DEFINER inventory.
 
-Added `tests/security/test_security_inventory.py` with regression cases for matching and mismatched tenant arguments, absent business parameters, parameter-name normalisation and overloaded privilege separation. The tests are wired into `scripts/verify-local-ci.sh`.
+Added `tests/security/test_security_inventory.py` with regression cases for matching and mismatched tenant arguments, absent business parameters, parameter-name normalisation and overloaded privilege separation. The tests are wired into `scripts/verify-local-ci.sh` and a dedicated GitHub Actions job in `.github/workflows/ci.yml`; the compliance branch pattern was added to the workflow push trigger.
 
 **Verification boundary:** the changed source files were fetched back from the branch and their contents checked. The Python tests and inventory regeneration have not yet been run. The helper recognition and type normalisation are still static heuristics; they do not prove fail-closed behavior or PostgreSQL's effective privileges. The privilege parser currently handles a limited set of common argument types and must be tested against the repository's actual migration corpus before relying on generated totals.
 
@@ -72,8 +72,8 @@ The suite uses synthetic users and two unrelated businesses to test:
 ## 5. Required next engineering actions
 
 1. Re-run `scripts/security_inventory.py` at the exact candidate SHA after all migrations are present.
-2. Add explicit recognition and unit tests for canonical authorization helpers; do not simply suppress flags by function name.
-3. Improve the inventory to preserve exact signatures and migration provenance, and distinguish static guard signals from verified effective ACLs.
+2. Execute the new analyzer regression suite and inspect failures; expand helper coverage only for confirmed canonical authorization contracts.
+3. Complete signature/provenance handling for uncommon PostgreSQL argument types and distinguish static guard signals from verified effective ACLs.
 4. Query `pg_proc`, `pg_roles`, `pg_auth_members`, `information_schema.routine_privileges`, default-privilege catalogs and relevant schema/table grants from a read-only production connection or sanitized catalog export.
 5. Reconcile every remaining flagged function with the latest definition, overload, grants, caller path and authorization requirement.
 6. Execute database suites 32–45 against a disposable, fully migrated database; retain exact-SHA logs and negative-control results.
