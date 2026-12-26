@@ -1,0 +1,247 @@
+{
+  "artifact": "engineering-queue",
+  "stage": "Automation A - Daily engineering queue",
+  "generated_at": "2026-12-26T06:10:00Z",
+  "repository": "akinsify00511-cpu/fabric (redirects to River-Ways/fabric)",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "candidate_sha_source": "git clone --depth 1 https://x-access-token:***@github.com/akinsify00511-cpu/fabric.git /workspace/fabric; git rev-parse HEAD (main at clone time)",
+  "default_branch": "main",
+  "authority": "read + investigate only. No code branch, no code push, no PR from this stage. Only .artifacts/ written, to the durable automation/state branch.",
+  "safety_boundary": "No production DB writes, no migration apply, no deploy, no real payments, no merge, no paid upgrade, no reading SUPABASE_DB_URL/service-role keys. Issue #614: no production changes authorized.",
+  "tool_versions": {
+    "git": "2.47.3",
+    "node": "v24.22.3",
+    "npm": "12.2.2",
+    "python": "3.13.15",
+    "jq": "1.7",
+    "method": "GitHub REST API via GITHUB_TOKEN (github_token not present; used GITHUB_TOKEN); local bash/python harnesses; no database, no production contact"
+  },
+  "evidence_legend": {
+    "SOURCE-CONFIRMED": "read directly from repository files at the candidate SHA or from GitHub API responses this run",
+    "TEST-CONFIRMED": "a command executed in this sandbox; exit code and observed output recorded",
+    "BROWSER-CONFIRMED": "observed in a browser (none used this run)",
+    "SECURITY-CONFIRMED": "a security control's presence/absence verified from source or an executed security check",
+    "INFERRED": "reasoned from SOURCE-CONFIRMED facts, not independently executed",
+    "UNRESOLVED": "could not be determined in this sandbox (no DB, requires production creds, or out of read-only scope)"
+  },
+  "github_api_status": "AVAILABLE (repo metadata, PRs, issues, actions runs/jobs, action logs all queried successfully)",
+  "prior_stage_outputs_consumed": {
+    "engineering-queue.json": "prior Automation A run (candidate ee853666, updated 2026-12-25); it ALREADY corrected the charter's runner=0 premise to 'runners allocated'. This run independently re-confirmed that.",
+    "blockers.json": "issue-636 DB-replay verification BLOCKED (no database); consistent with this run",
+    "automation/state log": "2026-12-25 automation-B verified PR #731 for issue #730 (fixed pinned-content gap 80d30c2) and recorded a merge recommendation; merge is human-only."
+  },
+  "collection_counts": {
+    "open_prs_total": 398,
+    "open_issues_excl_pr_total": 56,
+    "branches_first_page": 100,
+    "branches_note": ">100 (endpoint capped at 100; exhaustive count UNRESOLVED)",
+    "automation_c_duplicate_rehearsal_issues_open": 20,
+    "main_last_commit_date": "2026-11-26 (main not advanced in ~30 days while 398 PRs accumulate)"
+  },
+  "dedup_scope": "Deduplicated against the 100 most-recently-created open PRs plus targeted per-PR checks. Because 398 PRs are open, exhaustive dedup of the remaining ~298 older open PRs is UNRESOLVED. The repair loop MUST re-run `search/issues?q=repo:River-Ways/fabric is:pr is:open <issue#>` before branching, and must never open a second PR for an issue that already has one.",
+  "infrastructure_truth": {
+    "method": "GET /repos/River-Ways/fabric/actions/runs?status=failure&per_page=25, then /actions/runs/{id}/jobs for each; inspect runner_id, runner_name, steps[]. A run is infra-blocked only if EVERY job has runner_id null/0 AND 0 steps.",
+    "runs_inspected_this_run": 25,
+    "real_failures": 25,
+    "infrastructure_blocked": 0,
+    "verdict": "REAL_FAILURES_NOT_INFRASTRUCTURE_BLOCKED",
+    "statement": "In this run GitHub-hosted runners WERE allocated (runner_id ~1.0e9, runner_name 'GitHub Actions ...') and executed real steps for all 25 sampled failed runs. The charter's standing note that Actions cannot allocate runners on this account (runner_id=0, zero steps) is FALSE as of 2026-12-26 and must not be used to excuse any failure. No unexecuted check is reported as a pass anywhere in this queue.",
+    "corroborating_history": "docs/operations/CI_RUNNER_OUTAGE.md documents a historical runner outage; it does not hold today."
+  },
+  "local_check_results": [
+    {
+      "check": "npm audit --omit=dev",
+      "result": "FAIL",
+      "exit_code": 1,
+      "detail": "3 HIGH severity production advisories, 0 critical/moderate/low: dompurify <=3.4.18 (GHSA-c6gr-qvv4-5v3f, GHSA-cg2g-xh64-v4q7, GHSA-mrv2-3pqr-j5jr, GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j) and react-router 7.0.0-7.18.4 (GHSA-2rq8-3rm6-2w8f DoS, GHSA-qhgm-jj2j-75wj prototype pollution) via react-router-dom. fix available via npm audit fix.",
+      "evidence": "SECURITY-CONFIRMED"
+    },
+    {
+      "check": "bash scripts/test_convergence_guards.sh",
+      "result": "PASS",
+      "exit_code": 0,
+      "detail": "guards passed: 46 | failed: 0; no database and no network required",
+      "evidence": "TEST-CONFIRMED"
+    },
+    {
+      "check": "database probe (pg_isready / psql)",
+      "result": "BLOCKED",
+      "exit_code": 127,
+      "detail": "no PostgreSQL/Supabase in sandbox (pg_isready absent, psql: command not found). All DB-dependent checks (migration replay, RLS suites, tests/database/*.sql) are BLOCKED here and are not run. Missing DB is a verification gap, never a pass.",
+      "evidence": "UNRESOLVED"
+    }
+  ],
+  "input_hashes": {
+    "package-lock.json.sha256": "9317849a774d9db779a47f1571158fb1aad51e1c68ceaa10da49dd51f9ab8ce7"
+  },
+  "queue": [
+    {
+      "rank": 1,
+      "id": "PR-1105",
+      "severity": "P0",
+      "class": "code-defect",
+      "title": "Active release candidate PR #1105 fails real, local-fixable deterministic gates: Unit Tests (verify-deploy-env drift) and UI/UX Constitution (1 undefined token)",
+      "dedup": "PR #1105 itself is the open candidate on branch feat/avenize-growth-referral-implementation-20261225 (draft, head 1446309f). Fix goes on THIS branch; no competing PR.",
+      "why": "These are the newest CI runs (2026-12-26T00:00Z) and they truly executed (runner allocated, 10+ steps). Unit Tests fails because a Vitest assertion expects scripts/verify-deploy-env.mjs to contain 'process.env.VITE_META_PIXEL_ID' but the refactored script no longer has that literal; UI/UX Constitution fails with 'R1 undefined tokens: FAIL (1)'. Both are test/implementation drift, not infrastructure, and both block the release candidate cheaply with no credentials or DB.",
+      "next_permitted_action": "Repair loop checks out the #1105 head, reconciles the Vitest expectation with scripts/verify-deploy-env.mjs (preserve the assertion's intent that the deploy-env preflight checks the Meta pixel \u2014 do NOT delete or weaken the check) and fixes the single undefined UI/UX design token; re-run vitest + the UI/UX constitution check locally; push to the SAME branch; do not certify, do not merge.",
+      "evidence": "SOURCE-CONFIRMED (failed-step logs run 51867811610) + TEST-CONFIRMED locally runnable gates"
+    },
+    {
+      "rank": 2,
+      "id": "626 (dompurify/react-router advisories)",
+      "severity": "P0",
+      "class": "security",
+      "title": "3 HIGH production dependency advisories remain (dompurify <=3.4.18 incl critical-class XSS GHSA-cg2g-xh64-v4q7; react-router DoS + prototype pollution)",
+      "dedup": "ALREADY COVERED by FOUR open PRs: #1044 (non-draft, fix/production-dependency-advisories), #993, #986, #979, plus dependabot #1008 (dev deps). DO NOT open a fifth PR.",
+      "why": "npm audit --omit=dev exits 1 today with these findings (SECURITY-CONFIRMED), so issue #626 is still real and unremediated on main. Multiple competing advisory PRs also create merge/coordination risk.",
+      "next_permitted_action": "Verify the non-draft PR #1044 is complete and green against these exact advisory IDs; consolidate/close the duplicates (#993/#986/#979) or state which supersedes which. Do not write a new fix; do not merge (human only).",
+      "evidence": "SECURITY-CONFIRMED (npm audit exit 1)"
+    },
+    {
+      "rank": 3,
+      "id": "730 / PR 731",
+      "severity": "P0",
+      "class": "security",
+      "title": "Security migration committed at the repository root (zzz...approval_business_scope.sql) outside supabase/migrations/, so no tooling applies it",
+      "dedup": "Open PR #731 (openhands/730-migration-location-guard) fixes it; automation-B verified it on 2026-12-25 and recorded a merge recommendation; mergeable=true, mergeable_state=blocked (draft).",
+      "why": "A dead security control until merged. Fix is verified; only human review + merge remains.",
+      "next_permitted_action": "Human: review the existing verification and merge PR #731 (merge is human-only; the AI must not merge). Repair loop may only re-confirm it is still green if asked.",
+      "evidence": "SOURCE-CONFIRMED (PR #731) + prior TEST-CONFIRMED (automation-B 2026-12-25)"
+    },
+    {
+      "rank": 4,
+      "id": "622 / PR 643",
+      "severity": "P0",
+      "class": "security",
+      "title": "Fail-closed convergence guard harness passes locally (46/46) but no workflow executes it, so the guards protect nothing",
+      "dedup": "Open PR #643 (openhands/wire-convergence-guards-ci) wires it as a blocking check; open since 2026-11-01 (stale), draft.",
+      "why": "The harness is TEST-CONFIRMED green here (46 passed / 0 failed), yet it is not a blocking CI gate. Until wired, every regression it would catch passes CI silently.",
+      "next_permitted_action": "Verify/refresh PR #643: rebase, confirm the change is purely additive (no check weakened/deleted), re-run scripts/test_convergence_guards.sh, then hand to human merge. If widening a shared workflow trigger is needed, that is a release-process decision requiring human review.",
+      "evidence": "TEST-CONFIRMED (bash scripts/test_convergence_guards.sh exit 0, 46/46)"
+    },
+    {
+      "rank": 5,
+      "id": "main-scheduled/missing-secrets",
+      "severity": "P1",
+      "class": "external-evidence-required",
+      "title": "Main scheduled workflows fail daily on missing owner-configured secrets/E2E credentials (Platform Ops Cron, Contract Sentinel, Avenize Control Plane live-E2E)",
+      "dedup": "Not a code fix; no PR applies. These are owner/secret configuration items.",
+      "why": "Runs 51778719337 (Platform Ops Cron), 51740569147 (Contract Sentinel) and 51772185038 (Control Plane) all executed on allocated runners and failed on MISSING CONFIG, not code: 'Required GitHub Actions secret SUPABASE_URL is missing' (also PLATFORM_HEALTH_CRON_SECRET, PAYSTACK_RECONCILE_CRON_SECRET), 'Supabase URL unavailable' / 'service role required when no dedicated E2E account is configured', 'Live E2E is not configured'. This red is recurring daily on main but is external evidence, not a code defect, and must never be read as a pass.",
+      "next_permitted_action": "Owner: add the required repository secrets and a dedicated E2E account. Do NOT fabricate evidence; do NOT treat red as pass. Agent work here is limited to documenting the exact missing inputs.",
+      "evidence": "SOURCE-CONFIRMED (failed-step logs) + runner allocated (not infra)"
+    },
+    {
+      "rank": 6,
+      "id": "1056 / deno-tslib-lock",
+      "severity": "P1",
+      "class": "code-defect",
+      "title": "Avenize Control Plane gate fails on a Deno lockfile integrity mismatch: tslib@2.8.1 actual hash != expected",
+      "dedup": "Open PR #1056 (fix/deno-lock-tslib-integrity) targets this; PR #1043 (older) closed. Also see #1056 vs prior #1034..#1043 series.",
+      "why": "Real code defect (deno.lock integrity drift: expected c38da5dd..., actual ebce3cd5...) surfaced by the executed Control Plane run; it is one of the failed_checks, independent of the missing-secret failures in the same run.",
+      "next_permitted_action": "Verify/refresh PR #1056: regenerate deno.lock tslib integrity (or correct the source pin), confirm no other lock corruption, re-run the Control Plane contract suite locally if possible; push to that branch; no merge.",
+      "evidence": "SOURCE-CONFIRMED (run 51772185038 log) "
+    },
+    {
+      "rank": 7,
+      "id": "1105-secret-scans",
+      "severity": "P1",
+      "class": "security",
+      "title": "Secret-scan gates on #1105 fail: TruffleHog (21 unverified / 0 VERIFIED, incl docs/operations/CLIENT_PAYMENT_GATE.md L35), Gitleaks, MobSFscan",
+      "dedup": "Part of PR #1105's check set; no separate PR. Fixing may be on #1105 or a targeted follow-up \u2014 re-run dedup first.",
+      "why": "0 verified secrets but 21 unverified findings means either (a) real-looking keys committed in tracked docs (must be redacted) or (b) the gate fails on unverified/example values (a false-positive/config triage). Either way the current gate is failing and must not be weakened silently.",
+      "next_permitted_action": "Triage each TruffleHog/Gitleaks finding: if a real credential is present in a tracked file, redact/rotate-out-of-repo per SECURITY.md and file a P1; if false positives, propose narrowing to verified-only WITH explicit review (weakening a security control is a scope/security change requiring review, not a unilateral edit).",
+      "evidence": "SECURITY-CONFIRMED (TruffleHog summary verified_secrets=0 unverified=21, exit 183)"
+    },
+    {
+      "rank": 8,
+      "id": "1029 / PR 1034",
+      "severity": "P1",
+      "class": "security",
+      "title": "privacy: staff can read payroll amounts via attention_exceptions (derived path around the payroll_runs guard)",
+      "dedup": "Open PR #1034 (openhands/attention-exceptions-payroll-redaction) fixes it; draft, blocked.",
+      "why": "Derived payroll-amount disclosure bypasses an existing guard; privacy/security P1.",
+      "next_permitted_action": "Verify PR #1034 is complete against #1029 acceptance (no competing PR), re-run its regression test, hand to human merge.",
+      "evidence": "SOURCE-CONFIRMED (issue #1029, PR #1034)"
+    },
+    {
+      "rank": 9,
+      "id": "798",
+      "severity": "P1",
+      "class": "security",
+      "title": "security: enforce tenant ownership on beta feedback and analytics events",
+      "dedup": "NOT FOUND among the 100 most-recent open PRs; exhaustive check over all 398 open PRs is UNRESOLVED. Repair loop must search before branching.",
+      "why": "Tenant-ownership gap on writes; likely a code/RLS defect fixable on an isolated branch with regression tests, no production creds.",
+      "next_permitted_action": "Repair loop: search all open PRs for issue 798; if none, fix on an isolated branch with a regression test; verify via existing no-DB guards if applicable; DB-level proof is BLOCKED (no database).",
+      "evidence": "SOURCE-CONFIRMED (issue #798)"
+    },
+    {
+      "rank": 10,
+      "id": "816",
+      "severity": "P0",
+      "class": "scope-change",
+      "title": "P0 gate integrity: ci.yml runs only on pull requests into main, so release branches (e.g. pre-ads) have no CI",
+      "dedup": "Policy/trigger change; not a simple code PR. No open PR confirmed in sample.",
+      "why": "A whole class of release branches bypasses the CI suite; this is why many security/brand gates were never exercised on those branches. Changing shared workflow triggers is a release-process/CI-policy decision.",
+      "next_permitted_action": "Human/owner decision on widening CI triggers; agent may document the gap and propose an additive, non-weakening trigger change for review.",
+      "evidence": "SOURCE-CONFIRMED (prior queue #816; ci.yml trigger)"
+    },
+    {
+      "rank": 11,
+      "id": "1031",
+      "severity": "P1",
+      "class": "scope-change",
+      "title": "privacy: confirm the intended audience for invoice totals (member-readable by design)",
+      "dedup": "Product/owner decision; no code fix until the intended audience is confirmed.",
+      "why": "Requires a product/data-owner decision on who may read invoice totals; cannot be resolved by code alone without risk of over/under-restricting.",
+      "next_permitted_action": "Owner decision on intended audience; then apply the matching RLS/authorization change with regression tests.",
+      "evidence": "SOURCE-CONFIRMED (issue #1031)"
+    },
+    {
+      "rank": 12,
+      "id": "695/694/693",
+      "severity": "P0",
+      "class": "external-evidence-required",
+      "title": "Owner-authority decisions: release authorization for the security branch (#695), independent human review (#694), Cloudflare account assurance (#693)",
+      "dedup": "Owner-decision issues; no PR applies.",
+      "why": "Ads Gate stays NO-GO until these explicit owner decisions/reviews exist. AI output and blind LLM review are explicitly not a substitute (#694).",
+      "next_permitted_action": "Owner: make the release-authorization, human-review and Cloudflare-account decisions. Agent must not attempt these.",
+      "evidence": "SOURCE-CONFIRMED (issues #695/#694/#693)"
+    },
+    {
+      "rank": 13,
+      "id": "db-convergence (blocked)",
+      "severity": "P1",
+      "class": "external-evidence-required",
+      "title": "Production DB convergence is BLOCKED: drift confirmed, no qualifying PostgreSQL 17 backup/restore evidence in this sandbox; 20 duplicate automation-c rehearsal issues",
+      "dedup": "Covered by docs/operations/PRODUCTION_DB_CONVERGENCE_RUNBOOK.md (BLOCKED) and LIVE_PRODUCTION_CONVERGENCE.md (ADS NO-GO); 20 near-duplicate automation-c rehearsal issues should be consolidated by a human.",
+      "why": "Migration apply/convergence cannot be exercised here (no DB; PG17 backup/restore is owner-gated). Missing evidence must be reported, never passed.",
+      "next_permitted_action": "Owner provides PostgreSQL 17 backup/restore + approval window; agents may only run disposable/rehearsal checks and must record BLOCKED. Human: deduplicate the ~20 automation-c rehearsal issues.",
+      "evidence": "SOURCE-CONFIRMED (docs/operations/*, issue search) + UNRESOLVED (no DB)"
+    },
+    {
+      "rank": 14,
+      "id": "backlog-scale",
+      "severity": "P2",
+      "class": "scope-change",
+      "title": "398 open PRs, >=100 branches, 20 duplicate automation-c rehearsal issues; main has not advanced since 2026-11-26",
+      "dedup": "Coordination/cleanup task; not code.",
+      "why": "Massive open-PR backlog hides real work and guarantees merge conflicts; nearly 1 in 5 sampled open PRs is a stale draft. This is a release-velocity risk.",
+      "next_permitted_action": "Human triage: close superseded/duplicate PRs and automation-c rehearsal issues; pick canonical fixes (e.g. the non-draft advisory PR #1044). Agent may only help identify duplicates read-only.",
+      "evidence": "SOURCE-CONFIRMED (search counts; 81/100 sampled drafts)"
+    }
+  ],
+  "recommended_handoff": {
+    "rank": 1,
+    "id": "PR-1105",
+    "task": "Fix the two deterministic, no-credential gate failures on the active release candidate PR #1105 on its own branch: (1) Unit Tests \u2014 the Vitest assertion expects scripts/verify-deploy-env.mjs to contain 'process.env.VITE_META_PIXEL_ID' but the refactored script no longer has that literal; reconcile test vs implementation while preserving the assertion's intent. (2) UI/UX Constitution \u2014 'R1 undefined tokens: FAIL (1)' single undefined design token.",
+    "constraints": "Re-confirm dedup across all 398 open PRs before pushing; keep the fix on branch feat/avenize-growth-referral-implementation-20261225 (no second PR); do not delete or weaken any assertion; run vitest + UI/UX check locally; no database; do not certify; do not merge.",
+    "why_this_one": "It is the single freshest, cheapest, fully local, credential-free fix that unblocks the newest release candidate, and it is NOT implemented by any other open PR (unlike the advisory, #730, #622, #1029 items which already have open PRs)."
+  },
+  "unresolved": [
+    "Exhaustive dedup over all 398 open PRs (only 100 most-recent + targeted checks done).",
+    "All database-dependent verification (migration replay, RLS suites) BLOCKED: no PostgreSQL/Supabase in sandbox.",
+    "Whether the 21 TruffleHog unverified findings are real leaked keys or false positives \u2014 not triaged here (read-only stage).",
+    "Exact branch count (endpoint capped at 100).",
+    "No browser / live-production verification (not authorized; #614 no production changes)."
+  ]
+}
