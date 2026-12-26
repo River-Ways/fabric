@@ -146,6 +146,12 @@ SELECT tests.assert_true(
    WHERE id = 'a9200000-0000-0000-0000-00000000000f'),
   'internal note does not stop first-response clock');
 
+SELECT tests.assert_raises($sql$
+  UPDATE public.tickets
+  SET first_response_at = now() - interval '1 day'
+  WHERE id = 'a9200000-0000-0000-0000-00000000000f'
+$sql$, '42501', 'staff cannot fabricate or backdate first-response time');
+
 -- GROUP 3: customer-visible staff reply sets first_response_at.
 INSERT INTO public.ticket_replies (
   ticket_id, sender_type, sender_id, sender_name, content, is_internal
@@ -204,5 +210,28 @@ SELECT tests.assert_true(
    WHERE ticket_id = 'a9200000-0000-0000-0000-00000000000f'
      AND action = 'sla_escalated'),
   'escalation writes an activity audit row');
+
+-- GROUP 6: resolution timestamps and actors are server-owned.
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('a9200000-0000-0000-0000-00000000000a');
+UPDATE public.tickets
+SET status = 'resolved', resolved_at = '2000-01-01T00:00:00Z'
+WHERE id = 'a9200000-0000-0000-0000-00000000000f';
+
+SELECT tests.assert_true(
+  (SELECT resolved_at > now() - interval '1 minute'
+          AND resolved_by = 'a9200000-0000-0000-0000-00000000000a'
+   FROM public.tickets WHERE id = 'a9200000-0000-0000-0000-00000000000f'),
+  'resolution time and actor are recorded by the database');
+
+UPDATE public.tickets
+SET status = 'in_progress', resolved_at = now()
+WHERE id = 'a9200000-0000-0000-0000-00000000000f';
+
+RESET ROLE;
+SELECT tests.assert_true(
+  (SELECT resolved_at IS NULL AND resolved_by IS NULL
+   FROM public.tickets WHERE id = 'a9200000-0000-0000-0000-00000000000f'),
+  'reopening a ticket clears resolution evidence');
 
 ROLLBACK;
