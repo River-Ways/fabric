@@ -96,7 +96,7 @@ BEGIN
     WHERE key_name ~* '(password|token|secret|email|phone|address|birth|medical|health|bank|account|card|ssn|nin|tax|salary|payroll|message|content|query|stack|note|description|name|cookie|authorization|user_id|staff_id|customer_id|business_id|ip_address)'
        OR (jsonb_typeof(value) = 'string' AND (
          length(value #>> '{}') > 256
-         OR value #>> '{}' ~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}'
+         OR value #>> '{}' ~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}'
        ))
   ) INTO v_metadata_has_sensitive_key;
 
