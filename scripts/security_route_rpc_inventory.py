@@ -68,6 +68,24 @@ def candidate_names(expression: str) -> list[str]:
     return []
 
 
+def names_from_object_array(source: str, argument: str) -> list[str]:
+    match = re.fullmatch(r"([A-Za-z_$][\w$]*)\.rpc", argument.strip())
+    if not match:
+        return []
+    variable = match.group(1)
+    collection = re.search(
+        r"\bconst\s+" + re.escape(variable) + r"(?:\s*:\s*[^=]+)?\s*=\s*\[(.*?)\]\s*(?:as\s+const)?",
+        source,
+        re.S,
+    )
+    if not collection:
+        return []
+    return list(dict.fromkeys(re.findall(
+        r"""\brpc\s*:\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]""",
+        collection.group(1),
+    )))
+
+
 def scan_file(path: Path):
     source = path.read_text(encoding="utf-8", errors="replace")
     rel = path.relative_to(ROOT).as_posix()
@@ -87,11 +105,9 @@ def scan_file(path: Path):
             if names:
                 kind = "variable-derived"
         if not names and re.fullmatch(r"[A-Za-z_$][\w$]*\.rpc", arg):
-            collection = re.match(r"\s*const\s+" + re.escape(arg.split(".")[0]) + r"(?:\s*:\s*[^=]+)?\s*=\s*\[(.*?)\]\s*(?:as\s+const)?", source, re.S)
-            if collection:
-                names = list(dict.fromkeys(re.findall(r"""\brpc\s*:\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]""", collection.group(1))))
-                if names:
-                    kind = "object-array-derived"
+            names = names_from_object_array(source, arg)
+            if names:
+                kind = "object-array-derived"
         # A generic exported wrapper with no in-repository callers is not a
         # route-level call site. If callers are added later, it is re-scanned.
         if arg == "rpcName" and "export async function callRpcSafely" in source and source.count("callRpcSafely") == 1:
@@ -116,8 +132,9 @@ def parser_self_test() -> None:
     assert computed == [], computed
     nested = first_argument("rpc(buildName('x'), payload)", len("rpc("))
     assert nested == "buildName('x')", nested
-    selector = re.findall(r"""\brpc\s*:\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]""", "{ rpc: 'revenue_forecast' }")
-    assert selector == ["revenue_forecast"], selector
+    typed_array = """const calls: { key: string; rpc: string }[] = [{ rpc: 'revenue_forecast' }, { rpc: 'capacity_intelligence' }]"""
+    selector = names_from_object_array(typed_array, "c.rpc")
+    assert selector == ["revenue_forecast", "capacity_intelligence"], selector
 
 
 def main() -> int:
