@@ -13,7 +13,7 @@
     "typecheck": "tsc -b --force",
     "deploy": "npm run deploy:cloudflare",
     "deploy:cloudflare": "npm run build && npm run verify:cloudflare-build && npm run verify:cloudflare-config && npx --yes wrangler@4.135.0 deploy --config wrangler.jsonc",
-    "deploy:preview": "cross-env AVENIZE_PREVIEW_NO_BACKEND=1 AVENIZE_PREVIEW_LOCAL=1 VITE_SUPABASE_URL= VITE_SUPABASE_ANON_KEY= npm run build && cross-env AVENIZE_PREVIEW_NO_BACKEND=1 AVENIZE_PREVIEW_LOCAL=1 npm run verify:cloudflare-build && npx --yes wrangler@4.135.0 preview --config wrangler.preview.jsonc --ignore-base-config",
+    "deploy:preview": "node scripts/deploy-cloudflare-preview.mjs",
     "test": "playwright test",
     "test:unit": "vitest run",
     "test:watch": "vitest",
