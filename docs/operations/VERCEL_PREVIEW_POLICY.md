@@ -17,6 +17,8 @@ The Vercel ignored-build step returns:
 - Exit code `1` (build) only when `VERCEL_ENV=preview`, the Git branch is not `main`, and `VERCEL_GIT_PULL_REQUEST_ID` is a numeric PR ID.
 - Exit code `0` (skip) for production, `main`, branch pushes without an open PR, and missing or malformed metadata.
 
+The Preview build command installs the `nspr` and `nss` runtime packages in the ephemeral Vercel build container before running the normal build, because the container does not ship all Playwright Chromium shared libraries.
+
 This is tested in `tests/security/vercel-preview-policy.test.ts` and asserted by the ASAL-5, brand constitution, infrastructure and deployment contract gates.
 
 ## Boundaries

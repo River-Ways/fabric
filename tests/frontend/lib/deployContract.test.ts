@@ -52,6 +52,9 @@ describe('deployment contract', () => {
       expect(vercel.git.deploymentEnabled).toBe(true)
       expect(vercel.github.autoAlias).toBe(false)
       expect(vercel.ignoreCommand).toBe('node scripts/vercel-ignore-command.mjs')
+      expect(vercel.buildCommand).toBe('node scripts/vercel-build.mjs')
+      expect(read('scripts/vercel-build.mjs')).toContain("spawnSync('dnf', ['install', '-y', 'nspr', 'nss']")
+      expect(read('scripts/vercel-build.mjs')).toContain("spawnSync('npm', ['run', 'build']")
     })
 
     it('only allows a non-main preview deployment with an open PR id', () => {

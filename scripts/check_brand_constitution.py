@@ -148,6 +148,11 @@ def main() -> int:
         failures.append("vercel.json must keep github.autoAlias=false so Preview cannot claim production domains")
     if vercel.get("ignoreCommand") != "node scripts/vercel-ignore-command.mjs":
         failures.append("vercel.json must use the fail-closed Vercel PR Preview ignore command")
+    if vercel.get("buildCommand") != "node scripts/vercel-build.mjs":
+        failures.append("vercel.json must use the guarded Vercel Preview build command")
+    vercel_build = read("scripts/vercel-build.mjs")
+    if "spawnSync('dnf', ['install', '-y', 'nspr', 'nss']" not in vercel_build or "spawnSync('npm', ['run', 'build']" not in vercel_build:
+        failures.append("Vercel Preview build must install Chromium runtime libraries and run the standard build")
     preview_policy = read("scripts/vercel-preview-policy.mjs")
     if "environment === 'preview'" not in preview_policy or "VERCEL_GIT_PULL_REQUEST_ID" not in preview_policy or "branch !== 'main'" not in preview_policy:
         failures.append("Vercel Preview policy must require preview environment, non-main branch and PR metadata")

@@ -1,6 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "git": { "deploymentEnabled": true },
-  "github": { "autoAlias": false },
-  "ignoreCommand": "node scripts/vercel-ignore-command.mjs"
+  "git": {
+    "deploymentEnabled": true
+  },
+  "github": {
+    "autoAlias": false
+  },
+  "ignoreCommand": "node scripts/vercel-ignore-command.mjs",
+  "buildCommand": "node scripts/vercel-build.mjs"
 }

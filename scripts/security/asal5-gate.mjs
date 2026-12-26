@@ -38,6 +38,11 @@ const vercelConfig = JSON.parse(vercelText)
 if (vercelConfig.git?.deploymentEnabled !== true) failures.push('vercel.json: Git deployments must be enabled for PR Preview validation')
 if (vercelConfig.github?.autoAlias !== false) failures.push('vercel.json: GitHub autoAlias must remain false so Preview cannot claim production domains')
 if (vercelConfig.ignoreCommand !== 'node scripts/vercel-ignore-command.mjs') failures.push('vercel.json: Preview-only ignored build step is missing')
+if (vercelConfig.buildCommand !== 'node scripts/vercel-build.mjs') failures.push('vercel.json: Vercel Preview must use the guarded browser-dependency build command')
+const vercelBuild = fs.readFileSync('scripts/vercel-build.mjs', 'utf8')
+if (!vercelBuild.includes("spawnSync('dnf', ['install', '-y', 'nspr', 'nss']") || !vercelBuild.includes("spawnSync('npm', ['run', 'build']")) {
+  failures.push('Vercel Preview build must install Chromium runtime libraries and run the standard build')
+}
 if (/"headers"/.test(vercelText)) failures.push('vercel.json: must not declare headers — the current production Worker owns them')
 
 const { shouldBuildVercelPreview } = await import('../vercel-preview-policy.mjs')

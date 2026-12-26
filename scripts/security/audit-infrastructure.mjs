@@ -31,5 +31,8 @@ const vercelPreviewPolicy=await readFile('scripts/vercel-preview-policy.mjs','ut
 if(vercelConfig.git?.deploymentEnabled!==true)failures.push('vercel.json: Git deployments must be enabled for PR Preview validation')
 if(vercelConfig.github?.autoAlias!==false)failures.push('vercel.json: automatic GitHub aliases must remain disabled')
 if(vercelConfig.ignoreCommand!=='node scripts/vercel-ignore-command.mjs')failures.push('vercel.json: fail-closed Preview ignore command missing')
+if(vercelConfig.buildCommand!=='node scripts/vercel-build.mjs')failures.push('vercel.json: guarded Preview build command missing')
+const vercelBuild=await readFile('scripts/vercel-build.mjs','utf8')
+if(!vercelBuild.includes("spawnSync('dnf', ['install', '-y', 'nspr', 'nss']")||!vercelBuild.includes("spawnSync('npm', ['run', 'build']"))failures.push('Vercel Preview build must install Chromium runtime libraries and run the standard build')
 if(!vercelPreviewPolicy.includes("environment === 'preview'")||!vercelPreviewPolicy.includes("branch !== 'main'")||!vercelPreviewPolicy.includes('VERCEL_GIT_PULL_REQUEST_ID'))failures.push('Vercel Preview policy must require preview environment, non-main branch and PR metadata')
 console.log(`Infrastructure audit: ${tracked.length} tracked text files inspected; ${hosts.length} reviewed public hosts checked.`);for(const warning of warnings)console.warn(`WARN: ${warning}`);if(failures.length){console.error(`FAILED: ${failures.length} infrastructure security finding(s)`);for(const failure of failures)console.error(`FAIL: ${failure}`);process.exit(1)}console.log('PASS: infrastructure security audit completed.')
