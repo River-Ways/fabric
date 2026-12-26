@@ -29,22 +29,10 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $fn$
-DECLARE
-  v_has_claims boolean;
 BEGIN
-  v_has_claims :=
-    (coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb->>'sub')
-    IS NOT NULL;
-
-  IF v_has_claims THEN
-    IF NOT EXISTS (
-      SELECT 1
-      FROM public.get_current_staff() cs
-      WHERE cs.business_id = p_business_id
-    ) THEN
-      RETURN;
-    END IF;
-  END IF;
+  -- Shared fail-closed authorization contract: no-JWT trusted server callers
+  -- are allowed; every JWT-bearing caller must prove business membership.
+  PERFORM public.assert_internal_or_business_member(p_business_id);
 
   INSERT INTO public.entity_relationships (
     business_id, source_type, source_id,
@@ -82,8 +70,8 @@ BEGIN
   IF v_definition ILIKE '%assert_business_access%' THEN
     RAISE EXCEPTION 'link_entities final closure failed: unconditional assert_business_access remains';
   END IF;
-  IF v_definition NOT ILIKE '%v_has_claims%' OR v_definition NOT ILIKE '%get_current_staff%' THEN
-    RAISE EXCEPTION 'link_entities final closure failed: JWT membership guard is missing';
+  IF v_definition NOT ILIKE '%assert_internal_or_business_member%' THEN
+    RAISE EXCEPTION 'link_entities final closure failed: shared authorization helper is missing';
   END IF;
   IF NOT has_function_privilege('authenticated',
     'public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)'::regprocedure, 'EXECUTE') THEN
