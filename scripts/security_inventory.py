@@ -35,7 +35,7 @@ PUBLIC_BY_DESIGN = {
 GUARD_PATTERNS = [
     r'get_current_staff', r'auth\.uid\(\)', r'is_platform_admin',
     r'FROM\s+(public\.)?staff', r'auth\.jwt\(\)',
-    r'user_id\s*=\s*auth\.uid\(\)', r'token',  # token-gated public helpers
+    r'user_id\s*=\s*auth\.uid\(\)',
 ]
 
 def split_functions(sql):
@@ -60,9 +60,74 @@ def split_functions(sql):
                       'migration': ''})
     return funcs
 
+def has_canonical_tenant_guard(body, params):
+    """Recognize tenant helpers only when passed this RPC's business parameter."""
+    names = {m.group(1).lower() for m in re.finditer(
+        r'\b([a-zA-Z_][\w]*)\s+(?:uuid|text|varchar)\b', params, re.IGNORECASE
+    )}
+    candidates = names & {'business_id', 'p_business_id'}
+    if not candidates:
+        return False
+    args = '|'.join(re.escape(name) for name in sorted(candidates))
+    helper = r'(?:public\.)?(?:is_business_member|has_business_role|assert_business_access)\s*\(\s*(?:' + args + r')\b'
+    return bool(re.search(helper, body, re.IGNORECASE))
+
+def _split_sql_args(params):
+    parts, start, depth = [], 0, 0
+    for index, char in enumerate(params):
+        if char == '(':
+            depth += 1
+        elif char == ')':
+            depth -= 1
+        elif char == ',' and depth == 0:
+            parts.append(params[start:index].strip())
+            start = index + 1
+    if params[start:].strip():
+        parts.append(params[start:].strip())
+    return parts
+
+def normalize_signature(name, params):
+    types = []
+    for arg in _split_sql_args(params):
+        arg = re.sub(r'^(INOUT|IN|OUT|VARIADIC)\s+', '', arg, flags=re.IGNORECASE)
+        # CREATE FUNCTION declarations include parameter names; GRANT signatures do not.
+        declared = re.match(r'^[a-zA-Z_][\w]*\s+((?:uuid|text|varchar|character varying|boolean|bool|integer|int|bigint|smallint|numeric(?:\([^)]*\))?|decimal(?:\([^)]*\))?|jsonb?|date|timestamp(?:\s+with(?:out)?\s+time\s+zone)?|timestamptz|time(?:\s+with(?:out)?\s+time\s+zone)?|bytea|record|uuid\[\]|text\[\]))(?:\s|$)', arg, re.IGNORECASE)
+        if declared:
+            arg = declared.group(1)
+        types.append(re.sub(r'\s+', ' ', arg.strip()).lower())
+    return (name.lower(), tuple(types))
+
+def parse_execute_privileges(sql):
+    """Parse EXECUTE grants/revokes while respecting nested type parentheses."""
+    grants, revokes = {}, {}
+    start_pattern = re.compile(
+        r'\b(GRANT|REVOKE)\s+EXECUTE\s+ON\s+FUNCTION\s+'
+        r'(?:public\.)?([a-zA-Z_][\w]*)\s*\(', re.IGNORECASE
+    )
+    for match in start_pattern.finditer(sql):
+        depth, cursor = 1, match.end()
+        while cursor < len(sql) and depth:
+            if sql[cursor] == '(':
+                depth += 1
+            elif sql[cursor] == ')':
+                depth -= 1
+            cursor += 1
+        if depth:
+            continue
+        params = sql[match.end():cursor - 1]
+        tail = re.match(r'\s*(?:TO|FROM)\s+([^;]+);', sql[cursor:], re.IGNORECASE)
+        if not tail:
+            continue
+        action, name = match.group(1).upper(), match.group(2)
+        target = grants if action == 'GRANT' else revokes
+        target.setdefault(normalize_signature(name, params), set()).update(
+            role.strip() for role in tail.group(1).split(',')
+        )
+    return grants, revokes
+
 def classify(f):
     secdef = bool(re.search(r'SECURITY\s+DEFINER', f['tail'], re.IGNORECASE))
-    guarded = any(re.search(p, f['body'], re.IGNORECASE) for p in GUARD_PATTERNS)
+    guarded = any(re.search(p, f['body'], re.IGNORECASE) for p in GUARD_PATTERNS) or has_canonical_tenant_guard(f['body'], f['params'])
     has_bizid = 'business_id' in f['params'].lower()
     sp_safe = bool(re.search(r'search_path', f['tail'], re.IGNORECASE))
     public_ok = f['name'] in PUBLIC_BY_DESIGN
@@ -90,14 +155,14 @@ def main():
     for f in funcs:
         f.update(classify(f))
 
-    grants = {}
-    revokes = {}
+    grants, revokes = {}, {}
     for path in filelist:
         sql = open(path, encoding='utf-8', errors='replace').read()
-        for gm in re.finditer(r'GRANT\s+EXECUTE\s+ON\s+FUNCTION\s+(?:public\.)?([a-zA-Z_][\w]*)\s*\([^)]*\)\s+TO\s+([^;]+);', sql, re.IGNORECASE):
-            grants.setdefault(gm.group(1), set()).update(r.strip() for r in gm.group(2).split(','))
-        for rm in re.finditer(r'REVOKE\s+EXECUTE\s+ON\s+FUNCTION\s+(?:public\.)?([a-zA-Z_][\w]*)\s*\([^)]*\)\s+FROM\s+([^;]+);', sql, re.IGNORECASE):
-            revokes.setdefault(rm.group(1), set()).update(r.strip() for r in rm.group(2).split(','))
+        file_grants, file_revokes = parse_execute_privileges(sql)
+        for signature, roles in file_grants.items():
+            grants.setdefault(signature, set()).update(roles)
+        for signature, roles in file_revokes.items():
+            revokes.setdefault(signature, set()).update(roles)
 
     secdef = [f for f in funcs if f['secdef']]
     flagged = [f for f in funcs if f['flags']]
@@ -109,15 +174,17 @@ def main():
     lines.append(f'- Public/token-gated by design: **{len(PUBLIC_BY_DESIGN & {f["name"] for f in funcs})}**')
     lines.append(f'- Flagged: **{len(flagged)}** (BIZID_UNGUARDED: **{len(bizid_unguarded)}**)')
     lines.append('')
-    lines.append('| Function | Params | DEFINER | Guarded | biz_id | search_path | Grants | Flags |')
+    lines.append('| Function | Params | DEFINER | Guarded | biz_id | search_path | Grants | Revokes | Flags |')
     lines.append('|---|---|---|---|---|---|---|---|')
     for f in sorted(funcs, key=lambda x: (x['name'], x['params'])):
-        g = sorted(grants.get(f['name'], set()))
+        signature = normalize_signature(f['name'], f['params'])
+        g = sorted(grants.get(signature, set()))
+        r = sorted(revokes.get(signature, set()))
         lines.append(
             f"| `{f['name']}` | {f['params'].strip()[:60]} | "
             f"{'YES' if f['secdef'] else ''} | {'yes' if f['guarded'] else 'no'} | "
             f"{'yes' if f['has_bizid'] else ''} | {'yes' if f['sp_safe'] else 'NO'} | "
-            f"{', '.join(g) or 'default'} | {', '.join(f['flags']) if f['flags'] else ''} |"
+            f"{', '.join(g) or 'default'} | {', '.join(r) or '—'} | {', '.join(f['flags']) if f['flags'] else ''} |"
         )
     open('supabase/security/SECURITY_DEFINER_INVENTORY.md', 'w').write('\n'.join(lines) + '\n')
 
@@ -130,7 +197,8 @@ def main():
     m.append('| RPC | biz_id param | caller guard | grants | class | priority |')
     m.append('|---|---|---|---|---|---|')
     for f in sorted(secdef, key=lambda x: (x['guarded'], x['name'])):
-        g = sorted(grants.get(f['name'], set()))
+        signature = normalize_signature(f['name'], f['params'])
+        g = sorted(grants.get(signature, set()))
         if f['public_ok']:
             cls, pri = 'PUBLIC_BY_DESIGN', 'documented'
         elif not f['guarded'] and f['has_bizid']:

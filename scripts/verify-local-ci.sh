@@ -214,6 +214,7 @@ if [ "$WITH_DB" = "1" ]; then
         42_written_column_runtime
         43_copilot_read_confidentiality
         44_offboard_actor_business_scope
+        45_rpc_role_authorization
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
@@ -253,6 +254,7 @@ if [ "$WITH_UX" = "1" ]; then
 fi
 
 # SSO provider lookup source contract is independent of database availability.
+run_gate "security inventory unit tests" "security-inventory-unit" python3 -m unittest discover -s tests/security -p test_security_inventory.py
 run_gate "security:sso-provider-lookup" "security-sso-provider-lookup" node scripts/security/audit-sso-provider-lookup.mjs
 
 # ---- summary ----------------------------------------------------------------
