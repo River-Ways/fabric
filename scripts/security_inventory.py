@@ -63,24 +63,24 @@ def split_functions(sql):
 def has_canonical_tenant_guard(body, params):
     """Recognize tenant helpers only when passed this RPC's business parameter."""
     names = {m.group(1).lower() for m in re.finditer(
-        r'\\b([a-zA-Z_][\\w]*)\\s+(?:uuid|text|varchar)\\b', params, re.IGNORECASE
+        r'\b([a-zA-Z_][\w]*)\s+(?:uuid|text|varchar)\b', params, re.IGNORECASE
     )}
     candidates = names & {'business_id', 'p_business_id'}
     if not candidates:
         return False
     args = '|'.join(re.escape(name) for name in sorted(candidates))
-    helper = r'(?:public\\.)?(?:is_business_member|has_business_role|assert_business_access)\\s*\\(\\s*(?:' + args + r')\\b'
+    helper = r'(?:public\.)?(?:is_business_member|has_business_role|assert_business_access)\s*\(\s*(?:' + args + r')\b'
     return bool(re.search(helper, body, re.IGNORECASE))
 
 def normalize_signature(name, params):
-    return (name.lower(), re.sub(r'\\s+', ' ', params.strip()).lower())
+    return (name.lower(), re.sub(r'\s+', ' ', params.strip()).lower())
 
 def parse_execute_privileges(sql):
     grants, revokes = {}, {}
     pattern = re.compile(
-        r'\\b(GRANT|REVOKE)\\s+EXECUTE\\s+ON\\s+FUNCTION\\s+'
-        r'(?:public\\.)?([a-zA-Z_][\\w]*)\\s*\\(([^)]*)\\)\\s+'
-        r'(?:TO|FROM)\\s+([^;]+);', re.IGNORECASE
+        r'\b(GRANT|REVOKE)\s+EXECUTE\s+ON\s+FUNCTION\s+'
+        r'(?:public\.)?([a-zA-Z_][\w]*)\s*\(([^)]*)\)\s+'
+        r'(?:TO|FROM)\s+([^;]+);', re.IGNORECASE
     )
     for action, name, params, roles in pattern.findall(sql):
         target = grants if action.upper() == 'GRANT' else revokes
@@ -90,7 +90,7 @@ def parse_execute_privileges(sql):
     return grants, revokes
 
 def classify(f):
-    secdef = bool(re.search(r'SECURITY\\s+DEFINER', f['tail'], re.IGNORECASE))
+    secdef = bool(re.search(r'SECURITY\s+DEFINER', f['tail'], re.IGNORECASE))
     guarded = any(re.search(p, f['body'], re.IGNORECASE) for p in GUARD_PATTERNS) or has_canonical_tenant_guard(f['body'], f['params'])
     has_bizid = 'business_id' in f['params'].lower()
     sp_safe = bool(re.search(r'search_path', f['tail'], re.IGNORECASE))
@@ -161,7 +161,8 @@ def main():
     m.append('| RPC | biz_id param | caller guard | grants | class | priority |')
     m.append('|---|---|---|---|---|---|')
     for f in sorted(secdef, key=lambda x: (x['guarded'], x['name'])):
-        g = sorted(grants.get(f['name'], set()))
+        signature = normalize_signature(f['name'], f['params'])
+        g = sorted(grants.get(signature, set()))
         if f['public_ok']:
             cls, pri = 'PUBLIC_BY_DESIGN', 'documented'
         elif not f['guarded'] and f['has_bizid']:
