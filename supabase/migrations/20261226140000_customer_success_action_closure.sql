@@ -58,6 +58,7 @@ SET search_path = public, pg_temp
 AS $function$
 DECLARE
   v_validate_completion BOOLEAN := false;
+  v_actor public.staff%ROWTYPE;
 BEGIN
   IF TG_OP = 'INSERT' THEN
     IF NEW.owner_id IS NULL OR NEW.due_at IS NULL THEN
@@ -71,6 +72,21 @@ BEGIN
        AND NEW.status IN ('open','in_progress')
        AND (NEW.owner_id IS NULL OR NEW.due_at IS NULL) THEN
       RAISE EXCEPTION 'Open customer success actions require an accountable owner and due date'
+        USING ERRCODE = '23514';
+    END IF;
+  END IF;
+
+  IF TG_OP = 'UPDATE' AND OLD.status = 'done' THEN
+    IF NEW.status IS DISTINCT FROM 'done'
+       OR NEW.owner_id IS DISTINCT FROM OLD.owner_id
+       OR NEW.due_at IS DISTINCT FROM OLD.due_at
+       OR NEW.completed_at IS DISTINCT FROM OLD.completed_at
+       OR NEW.completed_by IS DISTINCT FROM OLD.completed_by
+       OR NEW.completion_note IS DISTINCT FROM OLD.completion_note
+       OR NEW.customer_update_status IS DISTINCT FROM OLD.customer_update_status
+       OR NEW.customer_updated_at IS DISTINCT FROM OLD.customer_updated_at
+       OR NEW.customer_update_channel IS DISTINCT FROM OLD.customer_update_channel THEN
+      RAISE EXCEPTION 'Completed customer success evidence is immutable; create a new follow-up for additional work'
         USING ERRCODE = '23514';
     END IF;
   END IF;
@@ -93,29 +109,35 @@ BEGIN
 
   IF v_validate_completion THEN
     IF NEW.owner_id IS NULL OR NEW.due_at IS NULL
-       OR NEW.completed_at IS NULL
-       OR NEW.completed_by IS NULL
        OR NULLIF(BTRIM(NEW.completion_note), '') IS NULL
        OR NEW.customer_update_status IS NULL THEN
-      RAISE EXCEPTION 'Customer success action completion requires an owner, timestamp, outcome and customer-update decision'
+      RAISE EXCEPTION 'Customer success action completion requires an owner, outcome and customer-update decision'
         USING ERRCODE = '23514';
     END IF;
 
-    IF NOT EXISTS (
-      SELECT 1 FROM public.staff s
-      WHERE s.id = NEW.completed_by
-        AND s.business_id = NEW.business_id
-        AND COALESCE(s.is_active, s.active, true) = true
-    ) THEN
-      RAISE EXCEPTION 'Completion actor must be an active staff member of the action business'
+    SELECT * INTO v_actor
+    FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND s.business_id = NEW.business_id
+      AND COALESCE(s.is_active, s.active, true) = true
+    LIMIT 1;
+
+    IF v_actor.id IS NULL OR NEW.completed_by IS DISTINCT FROM v_actor.id THEN
+      RAISE EXCEPTION 'Completion must be attributed to the active staff member performing the action'
         USING ERRCODE = '42501';
     END IF;
 
+    -- Completion and customer-update timestamps are attestations recorded by
+    -- the database, not client-supplied dates.
+    NEW.completed_by := v_actor.id;
+    NEW.completed_at := now();
+
     IF NEW.customer_update_status = 'updated' THEN
-      IF NEW.customer_updated_at IS NULL OR NEW.customer_update_channel IS NULL THEN
-        RAISE EXCEPTION 'A recorded customer update requires a timestamp and channel'
+      IF NEW.customer_update_channel IS NULL THEN
+        RAISE EXCEPTION 'A recorded customer update requires a channel'
           USING ERRCODE = '23514';
       END IF;
+      NEW.customer_updated_at := now();
     ELSE
       NEW.customer_updated_at := NULL;
       NEW.customer_update_channel := NULL;
