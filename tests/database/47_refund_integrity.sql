@@ -1,12 +1,10 @@
 -- ============================================
 -- Ads Gate F-03 — refund and reversal integrity (database half)
 -- ============================================
--- STATUS: NOT RUN. The migration is deliberately unapplied
--- (supabase/migrations_pending/), so this suite has never executed.
---
--- WIRING IS PART OF PROMOTION: add `47_refund_integrity` to `db_specs` in
--- scripts/verify-local-ci.sh. Unwired on purpose — a self-skipping suite that
--- prints PASS without the objects is a dormant gate (F-05).
+-- STATUS: WIRED AND EXECUTED by the clean migration CI job.
+-- The refund migrations are part of supabase/migrations/ and this suite runs
+-- only after the complete chain has applied. Production ledger application is
+-- verified separately; this test is not evidence of a production DB change.
 --
 -- Negative controls:
 --   * Drop the `unique (provider, refund_id)` constraint and GROUP 2 fails:
