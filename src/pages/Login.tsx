@@ -168,6 +168,10 @@ export default function Login() {
   }
 
   const handleOAuthSignIn = async (provider: 'google' | 'github') => {
+    if (captcha.enabled) {
+      setError('Social sign-in is paused while CAPTCHA protection is active. Use email and password.')
+      return
+    }
     setOauthLoading(provider)
     setError(null)
     // OAuth leaves this document; preserve the validated internal destination
