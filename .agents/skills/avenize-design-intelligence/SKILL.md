@@ -39,10 +39,11 @@ External references are inputs, never authorities.
 4. Normalize every useful pattern into an existing Avenize component/token or a documented, justified shared primitive.
 5. Design meaningful states: loading, first-use, populated, refreshing, processing, success, error, partial, offline/reconnecting, permission, not-found, disabled, destructive confirmation, undo/recovery, searching, no-results and filtered-empty where relevant.
 6. Treat mobile as a first-class design, not a resized desktop.
-7. Check keyboard access, visible focus, accessible names, contrast, touch targets, announcements, reduced motion and screen-reader behavior.
-8. Verify rendered UI in a real browser when tooling permits.
-9. Remove obsolete logos, animations, duplicated patterns and stale design language before adding new decoration.
-10. Record evidence for visual and behavioral claims.
+7. Use the documented 4/8/12-column, container-first dashboard composition contract where the surface is a dashboard; adapt by task and content, not by device labels alone.
+8. Check keyboard access, visible focus, accessible names, contrast, touch targets, announcements, reduced motion and screen-reader behavior.
+9. Verify rendered UI in a real browser when tooling permits.
+10. Remove obsolete logos, animations, duplicated patterns and stale design language before adding new decoration.
+11. Record evidence for visual and behavioral claims.
 
 ## Decision filter
 Before shipping, confirm:
@@ -56,3 +57,7 @@ Before shipping, confirm:
 
 ## Prohibited shortcuts
 Do not copy another product's branding, logo, proprietary identity or exact composition. Do not create a second token system. Do not add dependencies merely for effects. Do not accept fake metrics, generated filler copy or decorative UI without product meaning.
+
+## Responsive layout contract
+
+For dashboard surfaces, use `docs/design/AVENIZE_LAYOUT_GRID_ARCHITECTURE.md` as the implementation contract. Prefer container queries, minmax(0, 1fr), explicit min-width: 0 boundaries, task-based reflow, and content resilience at 320px, 768px, 1280px and 200% zoom. Keep Avenize brand tokens authoritative. Do not call a source-level check a browser verification; record the actual route, viewport, browser and result.
