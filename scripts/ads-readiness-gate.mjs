@@ -49,8 +49,8 @@ async function runCode(command, args, env) {
 }
 
 const pkg = await read('package.json')
-const wrangler = await read('wrangler.jsonc')
-const cloudflareGate = await read('scripts/verify-cloudflare-production.mjs')
+const vercelConfig = await read('vercel.json')
+const vercelIgnore = await read('scripts/vercel-ignore-command.mjs')
 const passwordSecurity = await read('src/lib/passwordSecurity.ts')
 const passwordSecurityTest = await read('tests/frontend/lib/passwordSecurity.test.ts')
 const productionEvidenceWorkflow = await read('.github/workflows/production-evidence.yml')
@@ -58,16 +58,16 @@ const paymentProof = await read('scripts/payment-production-proof.mjs')
 const authFunnel = await read('scripts/run-production-auth-funnel.mjs')
 const runnerSmoke = await read('.github/workflows/runner-smoke.yml')
 
-if (pkg?.includes('"deploy": "npm run deploy:cloudflare"')) pass('Authoritative deploy path is Cloudflare')
-else fail('Authoritative deploy path is Cloudflare')
+if (vercelConfig?.includes('"framework": "vite"') && vercelConfig?.includes('"buildCommand": "npm run build"') && vercelConfig?.includes('"outputDirectory": "dist"') && vercelConfig?.includes('"deploymentEnabled": true')) pass('Vercel Preview build path is configured')
+else fail('Vercel Preview build path configuration')
 
-if (wrangler?.includes('"pattern": "app.avenize.com"') && wrangler?.includes('"custom_domain": true')) pass('app.avenize.com is declared as a Cloudflare custom domain')
-else fail('app.avenize.com Cloudflare route declaration')
+if (vercelIgnore?.includes("ref === 'main'") && vercelIgnore?.includes("environment === 'production'") && vercelIgnore?.includes('process.exit(0)') && vercelIgnore?.includes('process.exit(1)')) pass('Vercel production is paused while non-production previews are allowed')
+else fail('Vercel production safety boundary')
+note('Existing Cloudflare production traffic remains unchanged until Vercel Preview is independently verified and a production cutover is approved')
 
 note('Native Android/iOS store readiness and signed mobile releases are deferred and are not web paid-acquisition blockers')
 
-if (cloudflareGate?.includes('VERIFY_CLOUDFLARE_LIVE') && cloudflareGate.includes('cf-mitigated=challenge')) pass('Cloudflare live gate is fail-closed and recognizes external challenge blockers')
-else fail('Cloudflare live gate fail-closed behavior')
+block('A successful Vercel Preview URL must be observed and pass release smoke, auth, and security checks')
 
 if (await exists('scripts/localization-catalog-gate.mjs')) pass('Localization catalog gate exists')
 else fail('Localization catalog gate')
@@ -81,24 +81,10 @@ if (process.env.CI) {
   note('CI runner evidence is external; this gate does not substitute for CI')
 }
 
-// Live Cloudflare reachability is now VERIFIABLE rather than assumed. It used to
-// be an unconditional block from when a Managed Challenge shielded every probe.
-// Running the real verifier gives an honest three-way result: exit 0 = live and
-// correct (PASS), exit 2 = an external Cloudflare account blocker (BLOCKED), any
-// other failure = a repository/configuration defect (FAIL). Skip the live probe
-// only when the network is unavailable, and say so rather than guessing.
-if (process.env.ADS_SKIP_LIVE === '1') {
-  block('Live Cloudflare HTTP/authentication verification was skipped (ADS_SKIP_LIVE=1)')
-} else {
-  const liveCode = await runCode('node', ['scripts/verify-cloudflare-production.mjs'], { VERIFY_CLOUDFLARE_LIVE: '1' })
-  if (liveCode === 0) {
-    pass('Live Cloudflare HTTP verification passes against production')
-  } else if (liveCode === 2) {
-    block('Live Cloudflare HTTP verification is externally blocked by Cloudflare account settings')
-  } else {
-    fail('Live Cloudflare HTTP verification failed against production')
-  }
-}
+// Production is intentionally not probed from this source gate. The Vercel
+// Preview URL is produced by the hosting integration and must be supplied to
+// the independent release-smoke workflow before acquisition can be certified.
+
 block('A real production payment transaction lifecycle and revenue attribution must be verified end-to-end')
 note('Android/iOS signed artifacts and real-device acceptance are explicitly deferred from the 2026-10-05 web paid-acquisition closeout gate')
 if (passwordSecurity?.includes('api.pwnedpasswords.com/range/') && passwordSecurity?.includes('Only the first 5 characters') && passwordSecurityTest?.includes('fails closed')) {
