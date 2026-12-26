@@ -8,7 +8,8 @@ ALTER TABLE public.tickets
   ADD COLUMN IF NOT EXISTS resolution_due_at TIMESTAMPTZ,
   ADD COLUMN IF NOT EXISTS escalation_due_at TIMESTAMPTZ,
   ADD COLUMN IF NOT EXISTS escalation_to UUID REFERENCES public.staff(id) ON DELETE SET NULL,
-  ADD COLUMN IF NOT EXISTS escalated_at TIMESTAMPTZ;
+  ADD COLUMN IF NOT EXISTS escalated_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS resolved_by UUID REFERENCES public.staff(id) ON DELETE SET NULL;
 
 CREATE INDEX IF NOT EXISTS idx_tickets_sla_open_due
   ON public.tickets (business_id, resolution_due_at)
@@ -123,10 +124,12 @@ SET search_path = public, pg_temp
 AS $function$
 BEGIN
   IF NEW.sender_type = 'staff' AND COALESCE(NEW.is_internal, false) = false THEN
+    PERFORM set_config('avenize.ticket_first_response_writer', 'on', true);
     UPDATE public.tickets
     SET first_response_at = COALESCE(first_response_at, NEW.created_at)
     WHERE id = NEW.ticket_id
       AND first_response_at IS NULL;
+    PERFORM set_config('avenize.ticket_first_response_writer', 'off', true);
   END IF;
   RETURN NEW;
 END;
@@ -317,3 +320,57 @@ CREATE TRIGGER enforce_ticket_reply_actor_trg
 
 REVOKE INSERT ON public.ticket_replies FROM PUBLIC, anon;
 GRANT INSERT ON public.ticket_replies TO authenticated;
+
+
+-- first_response_at and resolved_at are server-owned SLA timestamps. Clients
+-- may change ticket status, but cannot backdate, erase or fabricate these clocks.
+CREATE OR REPLACE FUNCTION public.guard_ticket_sla_timestamps()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $function$
+DECLARE
+  v_actor public.staff%ROWTYPE;
+BEGIN
+  IF NEW.first_response_at IS DISTINCT FROM OLD.first_response_at
+     AND current_setting('avenize.ticket_first_response_writer', true) IS DISTINCT FROM 'on' THEN
+    RAISE EXCEPTION 'First response timestamp is server-managed from customer-visible staff replies'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF NEW.status IN ('resolved','closed') AND OLD.status NOT IN ('resolved','closed') THEN
+    SELECT * INTO v_actor
+    FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND s.business_id = NEW.business_id
+      AND COALESCE(s.is_active, s.active, true) = true
+    LIMIT 1;
+
+    IF v_actor.id IS NULL THEN
+      RAISE EXCEPTION 'An active business staff member must resolve the ticket'
+        USING ERRCODE = '42501';
+    END IF;
+
+    NEW.resolved_at := now();
+    NEW.resolved_by := v_actor.id;
+  ELSIF NEW.status NOT IN ('resolved','closed') AND OLD.status IN ('resolved','closed') THEN
+    NEW.resolved_at := NULL;
+    NEW.resolved_by := NULL;
+  ELSE
+    -- Preserve existing server-owned resolution evidence on ordinary updates.
+    NEW.resolved_at := OLD.resolved_at;
+    NEW.resolved_by := OLD.resolved_by;
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS guard_ticket_sla_timestamps_trg ON public.tickets;
+CREATE TRIGGER guard_ticket_sla_timestamps_trg
+  BEFORE UPDATE ON public.tickets
+  FOR EACH ROW
+  EXECUTE FUNCTION public.guard_ticket_sla_timestamps();
+
+COMMENT ON COLUMN public.tickets.resolved_by IS
+  'Active business staff member who moved the ticket into resolved/closed state.';
