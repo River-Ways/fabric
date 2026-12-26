@@ -10,13 +10,14 @@ import re
 import sys
 import urllib.parse
 import urllib.request
+from safe_http import safe_urlopen
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 
 def _try(url: str, key: str):
     try:
-        return urllib.request.urlopen(url).status
+        return safe_urlopen(url, allowed_hosts=("supabase.co",)).status
     except Exception as e:
         return getattr(e, "status", getattr(e, "code", -1))
 
@@ -56,7 +57,7 @@ def probe() -> dict:
             req = urllib.request.Request(f"{base}/functions/v1/{fn}", method="OPTIONS")
             req.add_header("Authorization", f"Bearer {key}")
             try:
-                code = urllib.request.urlopen(req, timeout=20).status
+                code = safe_urlopen(req, allowed_hosts=("supabase.co",), timeout=20).status
             except Exception as e:
                 code = getattr(e, "status", getattr(e, "code", -1))
         else:
@@ -79,11 +80,15 @@ LIVE_PLAN = ROOT / "governance" / "edge_inventory.json"
 
 def parse_deployed(url: str) -> tuple[str, str]:
     try:
-        html = urllib.request.urlopen(url, timeout=30).read().decode()
+        html = safe_urlopen(url, allowed_hosts=("avenize.com", "workers.dev", "pages.dev"), timeout=30).read().decode()
         assets = re.findall(r'src="([^"]+\.js)"', html)
         for n in assets[:50]:
-            data = urllib.request.urlopen(
-                url + n if n.startswith("/") else n, timeout=30
+            asset_url = urllib.parse.urljoin(url.rstrip("/") + "/", n)
+            data = safe_urlopen(
+                asset_url,
+                allowed_hosts=("avenize.com", "workers.dev", "pages.dev"),
+                timeout=30,
+                expected_host=urllib.parse.urlsplit(url).hostname,
             ).read().decode()
             u = re.search(r"https://([a-z0-9]+)\.supabase\.co", data)
             k = re.search(r"sb_publishable_[A-Za-z0-9]+", data)
