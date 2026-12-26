@@ -168,13 +168,18 @@ describe('deployment contract', () => {
 
   describe('build-time environment contract', () => {
     it('a deploy supplies the Supabase configuration to the build', () => {
+      // Public client values are versioned in .env.production (Vite inlines
+      // them at build). verify:deploy-env reads them there and fails the run
+      // when they are absent, so the bundle cannot silently fall back to a
+      // placeholder project.
+      const productionEnv = read('.env.production')
+      expect(productionEnv).toMatch(/^VITE_SUPABASE_URL=/m)
+      expect(productionEnv).toMatch(/^VITE_SUPABASE_ANON_KEY=/m)
       for (const wf of [
         '.github/workflows/cloudflare-production.yml',
         '.github/workflows/cloudflare-preview.yml',
       ]) {
         const yml = read(wf)
-        expect(yml, wf).toContain('VITE_SUPABASE_URL:')
-        expect(yml, wf).toContain('VITE_SUPABASE_ANON_KEY:')
         // Preflight fails before the build is paid for.
         expect(yml, wf).toContain('verify:deploy-env')
         expect(yml, wf).toContain("REQUIRE_DEPLOY_ENV: '1'")
@@ -185,7 +190,7 @@ describe('deployment contract', () => {
       const script = read('scripts/verify-deploy-env.mjs')
       expect(script).toContain('REQUIRE_DEPLOY_ENV')
       expect(script).toContain("process.env.VERCEL === '1'")
-      expect(script).toContain("process.env.VITE_META_PIXEL_ID")
+      expect(script).toContain("envValue('VITE_META_PIXEL_ID')")
       expect(script).toContain('numeric Meta Pixel ID')
       expect(script).toMatch(/placeholder\.supabase\.co/)
       expect(script).toMatch(/YOUR_|REPLACE_/)

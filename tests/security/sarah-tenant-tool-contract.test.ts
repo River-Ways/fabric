@@ -33,7 +33,7 @@ describe('Sarah tenant and tool execution contracts', () => {
   })
 
   it('keeps action lifecycle RPCs behind service role and verifies same-business recipients', () => {
-    const migration = readFileSync('supabase/migrations/20261225190000_sarah_action_service_role_lifecycle.sql', 'utf8')
+    const migration = readFileSync('supabase/migrations/20261225231933_sarah_action_service_role_lifecycle.sql', 'utf8')
     const actions = readFileSync('supabase/functions/_shared/sarah-execution.ts', 'utf8')
     expect(migration).toContain('GRANT EXECUTE ON FUNCTION public.create_sarah_action_run')
     expect(migration).toContain('TO service_role')
