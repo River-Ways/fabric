@@ -1,3 +1,4 @@
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 import { createClient } from "npm:@supabase/supabase-js@2.112.3";
 
 const cors = {
@@ -22,9 +23,12 @@ Deno.serve(async (req) => {
   const { data: { user }, error: authError } = await admin.auth.getUser(token);
   if (authError || !user) return new Response(JSON.stringify({ error: "Unauthorized" }), { status: 401, headers: { ...cors, "Content-Type": "application/json" } });
 
-  const body = await req.json().catch(() => null);
-  const captureId = body?.capture_id;
-  if (!captureId) return new Response(JSON.stringify({ error: "capture_id is required" }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
+  const parsedBody = await parseStrictJsonObject(req);
+  if (!parsedBody.ok) return new Response(JSON.stringify({ error: parsedBody.error }), { status: parsedBody.status, headers: { ...cors, "Content-Type": "application/json" } });
+  const body = parsedBody.value;
+  if (rejectUnknownFields(body, ['capture_id']).length) return new Response(JSON.stringify({ error: "Unknown request fields" }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
+  const captureId = body.capture_id;
+  if (typeof captureId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(captureId)) return new Response(JSON.stringify({ error: "capture_id is invalid" }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
 
   const { data: capture, error: captureError } = await admin
     .from("meeting_captures")

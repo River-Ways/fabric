@@ -1,3 +1,4 @@
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2.112.3'
 import { getCorsHeaders } from '../_shared/security.ts'
 import { createSarahPlan } from '../_shared/sarah-orchestrator.ts'
@@ -30,7 +31,10 @@ Deno.serve(async req => {
   try {
     const { data: authData, error: authError } = await client.auth.getUser()
     if (authError || !authData?.user) return reply({ error: 'Unauthorized' }, 401, cors)
-    const body = await req.json().catch(() => null)
+    const parsedBody = await parseStrictJsonObject(req)
+    if (!parsedBody.ok) return reply({ error: parsedBody.error }, parsedBody.status, cors)
+    const body = parsedBody.value
+    if (rejectUnknownFields(body, ["operation","run_id","reason","business_id","question","node_id","action"]).length) return reply({ error: 'Unknown request fields' }, 400, cors)
     const operation = String(body?.operation || '')
 
     if (operation === 'approve' || operation === 'reject') {

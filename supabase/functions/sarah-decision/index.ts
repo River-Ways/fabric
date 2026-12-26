@@ -1,3 +1,4 @@
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2.112.3'
 import { evaluateNativeDecision } from './native.ts'
 
@@ -46,7 +47,10 @@ Deno.serve(async req => {
 
     if (!staff?.business_id) return reply({ error: 'No active business membership.' }, 403, cors)
 
-    const body = await req.json().catch(() => null)
+    const parsedBody = await parseStrictJsonObject(req)
+    if (!parsedBody.ok) return reply({ error: parsedBody.error }, parsedBody.status, cors)
+    const body = parsedBody.value
+    if (rejectUnknownFields(body, ["question","request_kind","deterministic_risk"]).length) return reply({ error: 'Unknown request fields' }, 400, cors)
     const question = String(body?.question || '').trim()
     if (!question || question.length > 2000) return reply({ error: 'A question between 1 and 2000 characters is required.' }, 400, cors)
 
