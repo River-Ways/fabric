@@ -28,6 +28,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: avenize-acquisition-readiness-${{ github.ref }}
@@ -37,6 +38,7 @@ jobs:
   source-gate:
     name: Fail-closed acquisition source gate
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -48,6 +50,9 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Run acquisition readiness gate
         shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          AVENIZE_CI_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -o pipefail
           npm run avenize:ads-readiness 2>&1 | tee acquisition-readiness.json

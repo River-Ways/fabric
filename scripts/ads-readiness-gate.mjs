@@ -2,6 +2,7 @@
 import { readFile } from 'node:fs/promises'
 import { access } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
+import { latestExactHeadCiRun } from './acquisition-ci-evidence.mjs'
 
 const checks = []
 
@@ -9,6 +10,53 @@ function pass(label) { checks.push({ status: 'PASS', label }) }
 function fail(label) { checks.push({ status: 'FAIL', label }) }
 function block(label) { checks.push({ status: 'BLOCKED', label }) }
 function note(label) { checks.push({ status: 'NOTE', label }) }
+
+async function waitForExactHeadCi() {
+  const token = process.env.GITHUB_TOKEN
+  const repository = process.env.GITHUB_REPOSITORY
+  const headSha = process.env.AVENIZE_CI_HEAD_SHA
+  if (!token || !repository || !headSha) {
+    block('Exact-head CI evidence cannot be checked: GitHub Actions read context is missing')
+    return
+  }
+
+  const deadline = Date.now() + 20 * 60 * 1000
+  let lastState = 'CI run not yet queued'
+  while (Date.now() < deadline) {
+    try {
+      const url = new URL(`https://api.github.com/repos/${repository}/actions/runs`)
+      url.searchParams.set('head_sha', headSha)
+      url.searchParams.set('per_page', '100')
+      const response = await fetch(url, {
+        headers: {
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${token}`,
+          'X-GitHub-Api-Version': '2022-11-28',
+        },
+      })
+      if (response.status === 401 || response.status === 403) {
+        block(`Exact-head CI evidence could not be read from GitHub Actions (HTTP ${response.status})`)
+        return
+      }
+      if (!response.ok) {
+        lastState = `GitHub Actions API HTTP ${response.status}`
+      } else {
+        const data = await response.json()
+        const run = latestExactHeadCiRun(data.workflow_runs ?? [], headSha)
+        if (run?.status === 'completed') {
+          if (run.conclusion === 'success') pass(`Exact-head CI run ${run.id} completed successfully`)
+          else fail(`Exact-head CI run ${run.id} completed with ${run.conclusion ?? 'no conclusion'}`)
+          return
+        }
+        lastState = run?.status ?? 'CI run not yet queued'
+      }
+    } catch (error) {
+      lastState = error instanceof Error ? error.message : 'GitHub Actions API request failed'
+    }
+    await new Promise((resolve) => setTimeout(resolve, 20_000))
+  }
+  block(`Exact-head CI did not complete successfully within 20 minutes (last state: ${lastState})`)
+}
 
 async function exists(path) {
   try { await access(path); return true } catch { return false }
@@ -120,7 +168,7 @@ const selfHostedRunnerLabels = selfHostedRunnerMatch?.[1].split(',').map((label)
 if (selfHostedRunnerLabels.includes('self-hosted') && selfHostedRunnerLabels.includes('avenize-free')) pass('Full free self-hosted certification workflow targets avenize-free')
 else fail('Full free self-hosted certification workflow wiring')
 note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
-block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
+await waitForExactHeadCi()
 
 for (const [path, label] of [
   ['.github/workflows/free-security-certification.yml', 'Free security certification workflow'],
