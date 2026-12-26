@@ -171,6 +171,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/64_seed_ai_roles_tenant_admin_guard.sql
+      - name: Run beta feedback and analytics tenant-scope regression suite
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/19_beta_feedback_analytics_tenant_scope.sql
       - name: Money-table write lockdown (998 blanket-grant regression)
         env:
           PGPASSWORD: postgres
