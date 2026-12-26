@@ -92,19 +92,17 @@ jobs:
     name: Dependency and repository hygiene
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
-          persist-credentials: true
-      - name: Regenerate and validate npm lockfile
-        run: |
-          mkdir -p security-artifacts
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund --no-progress
-          npm audit fix --package-lock-only --ignore-scripts --no-fund --no-progress
-          npm ci --ignore-scripts --no-audit --no-fund --no-progress
-          cp package-lock.json security-artifacts/package-lock.patched.json
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Verify committed lockfile installs cleanly
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Node dependency audit
         run: npm audit --audit-level=high --omit=dev
       - name: Full dependency audit inventory (including development tools)
@@ -130,25 +128,3 @@ jobs:
           path: security-artifacts/npm-audit-full.json
           if-no-files-found: warn
           retention-days: 7
-      - name: Upload patched dependency lock candidate
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: package-lock-candidate-${{ github.run_id }}
-          path: security-artifacts/package-lock.patched.json
-          if-no-files-found: warn
-          retention-days: 7
-      - name: Commit patched lockfile to same-repository PR branch
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        env:
-          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
-        run: |
-          if git diff --quiet -- package-lock.json; then
-            echo "No package-lock changes to commit."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          git commit -m "security: commit patched dependency lockfile"
-          git push origin "HEAD:${PR_BRANCH}"
