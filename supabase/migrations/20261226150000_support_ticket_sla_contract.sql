@@ -173,7 +173,7 @@ $function$;
 
 DROP TRIGGER IF EXISTS validate_ticket_sla_escalation_trg ON public.tickets;
 CREATE TRIGGER validate_ticket_sla_escalation_trg
-  BEFORE UPDATE OF escalated_at, assignee_id ON public.tickets
+  BEFORE UPDATE ON public.tickets
   FOR EACH ROW
   EXECUTE FUNCTION public.validate_ticket_sla_escalation();
 
