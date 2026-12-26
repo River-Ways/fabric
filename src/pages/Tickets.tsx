@@ -191,31 +191,35 @@ export default function Tickets() {
 
   const sendReply = async () => {
     if (!newReply.trim() || !selectedTicket) return
+    if (!staff?.id) { showToast('Your staff identity is unavailable.', 'error'); return }
     const { error } = await supabase.from('ticket_replies').insert({
       ticket_id: selectedTicket.id,
       sender_type: 'staff',
-      sender_id: staff?.id,
-      sender_name: staff?.full_name ?? staff?.name ?? 'Staff',
+      sender_id: staff.id,
+      sender_name: staff.full_name ?? staff.name ?? 'Staff',
       content: newReply,
       is_internal: isInternal,
     })
     if (error) {
       showToast('Failed to send reply', 'error')
-    } else {
-      setNewReply('')
-      setIsInternal(false)
-      loadTicketDetails(selectedTicket)
-      // Update ticket status to in_progress if open
-      if (selectedTicket.status === 'open' || selectedTicket.status === 'waiting') {
-        const { error: statusErr } = await supabase.from('tickets').update({ status: 'in_progress' }).eq('id', selectedTicket.id)
-        if (statusErr) {
-          showToast('Reply sent, but ticket status could not be updated', 'error')
-        } else {
-          setSelectedTicket({ ...selectedTicket, status: 'in_progress' })
-          loadTickets()
-        }
+      return
+    }
+    setNewReply('')
+    setIsInternal(false)
+    let nextTicket = selectedTicket
+    if (selectedTicket.status === 'open' || selectedTicket.status === 'waiting') {
+      const { error: statusErr } = await supabase.from('tickets')
+        .update({ status: 'in_progress' })
+        .eq('id', selectedTicket.id)
+        .eq('business_id', businessId)
+      if (statusErr) {
+        showToast('Reply saved, but ticket status could not be updated.', 'error')
+      } else {
+        nextTicket = { ...selectedTicket, status: 'in_progress' }
       }
     }
+    await loadTicketDetails(nextTicket)
+    void loadTickets()
   }
 
   const updateStatus = async (ticketId: string, status: TicketType['status']) => {
