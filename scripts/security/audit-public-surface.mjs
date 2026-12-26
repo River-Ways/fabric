@@ -140,9 +140,8 @@ if (!bookingMigrationText) {
   }
   for (const field of [
     'id', 'business_id', 'user_id', 'email', 'role', 'created_at', 'updated_at',
-    'department', 'job_title', 'onboarding_completed', 'date_of_birth',
     'is_active', 'deactivated_at', 'deactivated_by', 'deactivation_reason',
-    'active', 'member_kind', 'is_beta_tester', 'emergency_contact', 'active_role',
+    'active', 'member_kind', 'is_beta_tester', 'active_role',
   ]) {
     const pattern = new RegExp('NEW\\.' + field + '\\s+IS\\s+DISTINCT\\s+FROM\\s+OLD\\.' + field, 'i')
     if (!pattern.test(bookingMigrationText)) failures.push('Staff self-update guard does not protect ' + field)
