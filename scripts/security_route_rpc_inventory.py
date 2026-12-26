@@ -87,7 +87,7 @@ def scan_file(path: Path):
             if names:
                 kind = "variable-derived"
         if not names and re.fullmatch(r"[A-Za-z_$][\w$]*\.rpc", arg):
-            collection = re.match(r"\s*const\s+" + re.escape(arg.split(".")[0]) + r"\s*=\s*\[(.*?)\]\s*(?:as\s+const)?", source, re.S)
+            collection = re.match(r"\s*const\s+" + re.escape(arg.split(".")[0]) + r"(?:\s*:\s*[^=]+)?\s*=\s*\[(.*?)\]\s*(?:as\s+const)?", source, re.S)
             if collection:
                 names = list(dict.fromkeys(re.findall(r"""\brpc\s*:\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]""", collection.group(1))))
                 if names:
