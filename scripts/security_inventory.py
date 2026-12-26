@@ -33,7 +33,11 @@ PUBLIC_BY_DESIGN = {
 }
 
 GUARD_PATTERNS = [
-    r'get_current_staff', r'auth\.uid\(\)', r'is_platform_admin',
+    # Canonical helpers enforce active tenant membership and/or a role allowlist
+    # for JWT callers. Their no-JWT bypass is intentional for trusted server-side
+    # triggers, migrations, cron and service-role execution.
+    r'get_current_staff', r'has_business_role', r'is_business_member',
+    r'auth\.uid\(\)', r'is_platform_admin',
     r'FROM\s+(public\.)?staff', r'auth\.jwt\(\)',
     r'user_id\s*=\s*auth\.uid\(\)', r'token',  # token-gated public helpers
 ]
