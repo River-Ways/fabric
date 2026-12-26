@@ -105,6 +105,63 @@ CREATE POLICY "staff_admin_manage" ON public.staff
     )
   );
 
+-- A staff member may edit their own profile, but must not be able to
+-- promote themselves, change tenant membership, alter HR-sensitive fields,
+-- or deactivate/activate their own account through the broad UPDATE policy.
+CREATE OR REPLACE FUNCTION public.guard_staff_self_profile_update()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $function$
+BEGIN
+  IF auth.uid() IS NOT NULL
+     AND auth.uid() = OLD.user_id
+     AND NOT EXISTS (
+       SELECT 1
+       FROM public.get_current_accessible_businesses() accessible
+       WHERE accessible.business_id = OLD.business_id
+         AND accessible.access_role IN ('owner', 'admin', 'group_owner', 'group_admin')
+     )
+  THEN
+    IF NEW.id IS DISTINCT FROM OLD.id
+       OR NEW.business_id IS DISTINCT FROM OLD.business_id
+       OR NEW.user_id IS DISTINCT FROM OLD.user_id
+       OR NEW.email IS DISTINCT FROM OLD.email
+       OR NEW.role IS DISTINCT FROM OLD.role
+       OR NEW.created_at IS DISTINCT FROM OLD.created_at
+       OR NEW.updated_at IS DISTINCT FROM OLD.updated_at
+       OR NEW.department IS DISTINCT FROM OLD.department
+       OR NEW.job_title IS DISTINCT FROM OLD.job_title
+       OR NEW.onboarding_completed IS DISTINCT FROM OLD.onboarding_completed
+       OR NEW.date_of_birth IS DISTINCT FROM OLD.date_of_birth
+       OR NEW.is_active IS DISTINCT FROM OLD.is_active
+       OR NEW.deactivated_at IS DISTINCT FROM OLD.deactivated_at
+       OR NEW.deactivated_by IS DISTINCT FROM OLD.deactivated_by
+       OR NEW.deactivation_reason IS DISTINCT FROM OLD.deactivation_reason
+       OR NEW.active IS DISTINCT FROM OLD.active
+       OR NEW.member_kind IS DISTINCT FROM OLD.member_kind
+       OR NEW.is_beta_tester IS DISTINCT FROM OLD.is_beta_tester
+       OR NEW.emergency_contact IS DISTINCT FROM OLD.emergency_contact
+       OR NEW.active_role IS DISTINCT FROM OLD.active_role
+    THEN
+      RAISE EXCEPTION 'staff cannot change protected membership or HR fields'
+        USING ERRCODE = '42501';
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS guard_staff_self_profile_update ON public.staff;
+CREATE TRIGGER guard_staff_self_profile_update
+  BEFORE UPDATE ON public.staff
+  FOR EACH ROW
+  EXECUTE FUNCTION public.guard_staff_self_profile_update();
+
+REVOKE ALL ON FUNCTION public.guard_staff_self_profile_update() FROM PUBLIC, anon, authenticated;
+
 -- Client records are never public. The public INSERT/UPDATE policies were
 -- created for the old unauthenticated booking page and are no longer valid.
 DROP POLICY IF EXISTS "clients_public_insert" ON public.clients;
