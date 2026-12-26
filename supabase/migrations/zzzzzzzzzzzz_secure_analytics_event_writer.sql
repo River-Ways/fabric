@@ -56,6 +56,8 @@ BEGIN
   IF p_event_name IS NULL OR length(p_event_name) = 0 OR length(p_event_name) > 128
      OR length(COALESCE(p_category, '')) > 64
      OR length(COALESCE(p_page, '')) > 512
+     OR position('?' in COALESCE(p_page, '')) > 0
+     OR position('#' in COALESCE(p_page, '')) > 0
      OR length(COALESCE(p_component, '')) > 128
      OR length(COALESCE(p_action, '')) > 128
      OR length(COALESCE(p_session_id, '')) > 128
@@ -91,7 +93,11 @@ BEGIN
   )
   SELECT EXISTS (
     SELECT 1 FROM metadata_nodes
-    WHERE key_name ~* '(password|token|secret|email|phone|address|birth|medical|health|bank|account|card|ssn|nin|tax|salary|payroll|message|content|query)'
+    WHERE key_name ~* '(password|token|secret|email|phone|address|birth|medical|health|bank|account|card|ssn|nin|tax|salary|payroll|message|content|query|stack|note|description|name|cookie|authorization|user_id|staff_id|customer_id|business_id|ip_address)'
+       OR (jsonb_typeof(value) = 'string' AND (
+         length(value #>> '{}') > 256
+         OR value #>> '{}' ~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}'
+       ))
   ) INTO v_metadata_has_sensitive_key;
 
   IF v_metadata_has_sensitive_key THEN
