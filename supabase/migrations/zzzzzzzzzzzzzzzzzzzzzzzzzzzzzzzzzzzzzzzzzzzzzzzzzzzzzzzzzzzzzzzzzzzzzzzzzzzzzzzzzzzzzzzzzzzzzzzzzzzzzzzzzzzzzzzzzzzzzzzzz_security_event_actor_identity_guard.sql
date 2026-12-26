@@ -26,13 +26,12 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  -- Browser-originated direct calls are not the supported capture interface.
-  -- The authenticated wrapper must derive both source and actor from the session.
-  -- Trigger-originated events may have a NULL actor, but cannot name another user.
-  -- EXECUTE is revoked from browser roles below. Keep a second line of
-  -- defense against actor spoofing whenever a session identity is present;
-  -- system/trigger events may legitimately have no human actor.
-  IF auth.uid() IS NOT NULL
+  -- Direct browser execution is revoked below; supported client capture goes
+  -- through record_business_capture, which derives the actor from auth.uid().
+  -- Other authenticated SECURITY DEFINER RPCs and trigger functions also call
+  -- this internal emitter, so do not require source='staff' here. Still reject
+  -- any explicit actor that does not match the authenticated session.
+  IF COALESCE(auth.role(), '') = 'authenticated'
      AND p_actor_id IS NOT NULL
      AND p_actor_id IS DISTINCT FROM auth.uid() THEN
     RAISE EXCEPTION 'Event actor must match the authenticated session'
