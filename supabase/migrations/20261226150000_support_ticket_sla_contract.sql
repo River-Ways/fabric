@@ -45,6 +45,16 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
+  IF v_policy.escalation_to IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.staff s
+    WHERE s.id = v_policy.escalation_to
+      AND s.business_id = NEW.business_id
+      AND COALESCE(s.is_active, s.active, true) = true
+  ) THEN
+    RAISE EXCEPTION 'SLA escalation target must be an active staff member of this business'
+      USING ERRCODE = '23514';
+  END IF;
+
   v_created_at := COALESCE(NEW.created_at, now());
   NEW.first_response_due_at := CASE
     WHEN v_policy.response_time_hours IS NULL THEN NULL
