@@ -143,9 +143,42 @@ test.describe('Visual Regression (authenticated)', () => {
     if (issues.length > 0) console.log('Text overflow issues:', issues)
     expect.soft(issues.length, 'Minimal text overflow issues').toBeLessThan(5)
   })
+
+  test('[Layout] Dashboard grids adapt to 4/8/12 columns without page overflow', async ({ page }) => {
+    const viewports = [
+      { width: 320, columns: 4 },
+      { width: 768, columns: 8 },
+      { width: 1280, columns: 12 },
+    ]
+
+    for (const viewport of viewports) {
+      await page.setViewportSize({ width: viewport.width, height: 900 })
+      await page.goto('/app/dashboard')
+      await page.waitForLoadState('networkidle')
+
+      const layout = await page.evaluate(() => {
+        const root = document.querySelector<HTMLElement>('[data-avenize-layout="dashboard"]')
+        const metrics = root?.querySelector<HTMLElement>('[data-avenize-grid="metrics"]')
+        const pairs = Array.from(root?.querySelectorAll<HTMLElement>('[data-avenize-grid="decision-pair"]') ?? [])
+        const columns = (element: HTMLElement) => getComputedStyle(element).gridTemplateColumns.split(' ').length
+        return {
+          rootFound: Boolean(root),
+          metricColumns: metrics ? columns(metrics) : 0,
+          pairColumns: pairs.map(columns),
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
+        }
+      })
+
+      expect(layout.rootFound, 'dashboard layout contract is present').toBe(true)
+      expect(layout.metricColumns, `KPI grid uses ${viewport.columns} columns at ${viewport.width}px`).toBe(viewport.columns)
+      expect(layout.pairColumns.length).toBeGreaterThan(0)
+      expect(layout.pairColumns.every(count => count === viewport.columns)).toBe(true)
+      expect(layout.overflow, `no page overflow at ${viewport.width}px`).toBeLessThanOrEqual(1)
+    }
+  })
 })
 
-
+ 
 test.describe('Marketing responsive and accessibility smoke', () => {
   test('home page has no horizontal overflow at mobile width', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
