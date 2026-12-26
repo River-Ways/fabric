@@ -4,6 +4,8 @@ Status: **read-only catalog audit completed; this is a dated snapshot, not a con
 
 Project reference: `kgsgqvatyleetyquffya` (the production project referenced by `LIVE_DB_APPLY_RUNBOOK.md`). All queries in this report were read-only. No policy, grant, function, table or production data was changed.
 
+**Certification boundary:** this report is evidence for `kgsgqvatyleetyquffya` only. The release candidate and Cloudflare production build also point to that project, but the canonical production project identity has not been reconciled with the separately identified `bpxxqrrulhvvzjvndhxm` reference. Until `docs/security/PRODUCTION_SUPABASE_PROJECT_IDENTITY.md` is marked VERIFIED and all references agree, do not treat this snapshot as proof of the actual production database's security posture.
+
 ## 1. Public table controls
 
 Catalog snapshot:
