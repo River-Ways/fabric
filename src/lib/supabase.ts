@@ -28,7 +28,18 @@ const nativeAuthStorage = Capacitor.isNativePlatform()
         return ready
       }
       const removeLegacyCopy = (key: string) => {
-        if (typeof window !== 'undefined') window.localStorage.removeItem(key)
+        try {
+          if (typeof window !== 'undefined') window.localStorage.removeItem(key)
+        } catch {
+          // Secure storage remains authoritative if legacy cleanup is blocked.
+        }
+      }
+      const readLegacyCopy = (key: string): string | null => {
+        try {
+          return typeof window !== 'undefined' ? window.localStorage.getItem(key) : null
+        } catch {
+          return null
+        }
       }
 
       return {
@@ -42,7 +53,7 @@ const nativeAuthStorage = Capacitor.isNativePlatform()
 
           // Migrate an existing WebView session once, then erase the plaintext
           // copy. A secure-storage failure is fail-closed: never fall back.
-          const legacy = typeof window !== 'undefined' ? window.localStorage.getItem(key) : null
+          const legacy = readLegacyCopy(key)
           if (legacy !== null) {
             await SecureStorage.setItem(key, legacy)
             removeLegacyCopy(key)
