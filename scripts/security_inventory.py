@@ -111,10 +111,13 @@ def main():
             operations.append((f['_start'], 'create', f))
         for _, operation, item in sorted(operations, key=lambda entry: entry[0]):
             if operation == 'drop':
-                key = (item.group(1), normalize_signature(item.group(2)))
-                latest.pop(key, None)
+                drop_name = item.group(1)
+                drop_signature = normalize_signature(item.group(2))
+                for key, existing in list(latest.items()):
+                    if key[0] == drop_name and normalize_signature(existing['params']) == drop_signature:
+                        latest.pop(key, None)
             else:
-                key = (item['name'], normalize_signature(item['params']))
+                key = (item['name'], item['params'])
                 item['migration'] = path.split('/')[-1]
                 latest[key] = item  # later migrations redefine -> keep the last def
 
