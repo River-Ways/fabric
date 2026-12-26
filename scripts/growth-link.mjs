@@ -44,7 +44,10 @@ export function buildCampaignUrl({ url, source, medium, campaign, content, term 
   if (!ALLOWED_HOSTS.has(destination.hostname.toLowerCase())) {
     throw new Error('Campaign destinations must use an approved Avenize host: avenize.com or app.avenize.com')
   }
-  if (destination.port && destination.port !== '443') {\n    throw new Error('Campaign destinations must use the standard HTTPS port')\n  }\n  if (destination.username || destination.password) {
+  if (destination.port && destination.port !== '443') {
+    throw new Error('Campaign destinations must use the standard HTTPS port')
+  }
+  if (destination.username || destination.password) {
     throw new Error('Destination URLs must not contain embedded credentials')
   }
   for (const key of destination.searchParams.keys()) {
