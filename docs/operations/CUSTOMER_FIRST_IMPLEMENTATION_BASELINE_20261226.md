@@ -250,3 +250,13 @@ The ticket SLA migration now also makes first-response and resolution timestamps
 
 
 The customer-success action trigger now requires an owner and due date on newly created follow-ups and on transitions that change an open action's ownership/schedule. Legacy unassigned items remain visible for remediation, but cannot be completed until assigned and scheduled. Completion evidence cannot be erased after closure.
+
+
+## 18. CI drift found and corrected
+
+The first full PR run exposed two pre-existing workflow blockers unrelated to the customer-success code:
+
+- The Brand Constitution gate still required the retired phrase “The Avenue for Business,” contrary to the approved public tagline. The checker and `index.html` metadata now enforce “Your business, in clear view.” The descriptive category remains “The Business Operating System.” This does not claim the separate legacy neutral-first color rules have been reconciled with the current full brand palette.
+- Dependency Review supplied deprecated/non-SPDX license identifiers `GPL-2.0` and `GPL-3.0`; the workflow now uses valid SPDX identifiers `GPL-2.0-only` and `GPL-3.0-only`.
+
+Latest-head reruns are required before either correction is considered verified.
