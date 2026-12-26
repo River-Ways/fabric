@@ -8277,7 +8277,7 @@
     {
       "kind": "function",
       "name": "link_entities",
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_internal_callers_reclosure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_surface_and_graph_writer_final_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
