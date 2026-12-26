@@ -232,6 +232,23 @@ serve(async (req) => {
     return json({ status: 'failed' }, 500)
   }
 
+  // A refund delivered before settlement is reconciled by the database trigger.
+  // Read the committed state before invoice accounting; a fully refunded payment
+  // must never be recorded as a completed invoice payment.
+  const { data: finalLedger, error: finalLedgerError } = await admin
+    .from('payment_transactions')
+    .select('status')
+    .eq('id', ledger.id)
+    .maybeSingle()
+  if (finalLedgerError) {
+    await finish('failed', finalLedgerError.message)
+    return json({ status: 'failed' }, 500)
+  }
+  if (finalLedger?.status === 'refunded') {
+    await finish('processed')
+    return json({ status: 'refunded' })
+  }
+
   const outcome = classifySettlementResult(settlementData)
   if (outcome === 'unavailable' || outcome === 'rejected' || outcome === 'unknown_reference') {
     await finish('failed', outcome)
