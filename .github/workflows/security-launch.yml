@@ -31,6 +31,71 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci
+      - name: Install pinned Gitleaks
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gitleaks" "$HOME/.local/bin"
+          curl -fsSLo "$RUNNER_TEMP/gitleaks/gitleaks.tar.gz" "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks/gitleaks.tar.gz" | sha256sum --check --status
+          tar -xzf "$RUNNER_TEMP/gitleaks/gitleaks.tar.gz" -C "$RUNNER_TEMP/gitleaks" gitleaks
+          install -m 0755 "$RUNNER_TEMP/gitleaks/gitleaks" "$HOME/.local/bin/gitleaks"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Verify full Git history with Gitleaks
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/gitleaks-history.json"
+          sanitized="$RUNNER_TEMP/gitleaks-history-sanitized.jsonl"
+          trap 'rm -f "$report"' EXIT
+          set +e
+          gitleaks detect --source="$GITHUB_WORKSPACE" --no-banner --redact --report-format json --report-path "$report" --exit-code 1
+          scan_status=$?
+          python3 scripts/security/sanitize_gitleaks_report.py "$report" > "$sanitized"
+          sanitize_status=$?
+          if [ "$sanitize_status" -eq 0 ]; then
+            python3 scripts/security/check_gitleaks_allowlist.py "$sanitized" scripts/security/gitleaks-fingerprint-allowlist.json
+            review_status=$?
+          else
+            review_status=$sanitize_status
+          fi
+          rm -f "$report"
+          set -e
+          if [ "$scan_status" -gt 1 ]; then exit "$scan_status"; fi
+          if [ "$sanitize_status" -ne 0 ]; then exit "$sanitize_status"; fi
+          exit "$review_status"
+      - name: Verify full Git history with TruffleHog
+        shell: bash
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/trufflehog-history.jsonl"
+          sanitized="$RUNNER_TEMP/trufflehog-history-sanitized.jsonl"
+          trap 'rm -f "$report"' EXIT
+          : > "$report"
+          set +e
+          docker run --rm -v "$PWD:/repo:ro" trufflesecurity/trufflehog:3.100.1 git file:///repo --results=verified,unknown --json > "$report"
+          scan_status=$?
+          python3 scripts/security/sanitize_trufflehog_report.py "$report" > "$sanitized"
+          sanitize_status=$?
+          python3 scripts/security/check_trufflehog_allowlist.py "$sanitized" scripts/security/trufflehog-fingerprint-allowlist.json
+          policy_status=$?
+          rm -f "$report"
+          set -e
+          if [ "$scan_status" -ne 0 ]; then exit "$scan_status"; fi
+          if [ "$sanitize_status" -ne 0 ]; then exit "$sanitize_status"; fi
+          exit "$policy_status"
+      - name: Mark historical secret scan evidence verified
+        run: echo "AVENIZE_HISTORY_SECRET_SCAN=verified" >> "$GITHUB_ENV"
+      - name: Upload sanitized historical secret evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: launch-security-history-scan-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/gitleaks-history-sanitized.jsonl
+            ${{ runner.temp }}/trufflehog-history-sanitized.jsonl
+          if-no-files-found: warn
+          retention-days: 7
       - name: Static 20-point audit
         run: npm run avenize:security-audit
       - name: Dependency vulnerability audit
