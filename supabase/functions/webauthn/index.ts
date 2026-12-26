@@ -1,3 +1,4 @@
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 // webauthn — internal passkey ceremonies (Avenize-first: no Auth0/Clerk/Okta).
 //
 // Flow: browser WebAuthn API -> THIS function (server-side cryptographic
@@ -111,9 +112,23 @@ Deno.serve(async (req: Request) => {
   if (origin && !expectedOrigins().includes(origin)) return respond({ error: 'Origin not allowed' }, 403)
   if (req.method !== 'POST') return respond({ error: 'Method not allowed' }, 405)
 
-  let body: Record<string, any>
-  try { body = await req.json() } catch { return respond({ error: 'Invalid JSON' }, 400) }
-  const action = body.action
+  const parsedBody = await parseStrictJsonObject(req)
+  if (!parsedBody.ok) return respond({ error: parsedBody.error }, parsedBody.status)
+  const body = parsedBody.value
+  const action = typeof body.action === 'string' ? body.action : ''
+  const actionFields: Record<string, readonly string[]> = {
+    'generate-registration-options': ['action'],
+    'verify-registration': ['action', 'response', 'deviceName'],
+    'generate-authentication-options': ['action', 'email', 'turnstileToken'],
+    'verify-authentication': ['action', 'response'],
+  }
+  const allowedFields = actionFields[action]
+  if (!allowedFields) return respond({ error: 'Unknown action' }, 400)
+  if (rejectUnknownFields(body, allowedFields).length) return respond({ error: 'Unknown request fields' }, 400)
+  if (['verify-registration', 'verify-authentication'].includes(action) && (!body.response || typeof body.response !== 'object' || Array.isArray(body.response))) return respond({ error: 'A valid passkey response is required' }, 400)
+  if (action === 'verify-registration' && body.deviceName !== undefined && (typeof body.deviceName !== 'string' || body.deviceName.length > 100)) return respond({ error: 'deviceName is invalid' }, 400)
+  if (action === 'generate-authentication-options' && body.email !== undefined && (typeof body.email !== 'string' || body.email.length > 254)) return respond({ error: 'email is invalid' }, 400)
+  if (action === 'generate-authentication-options' && body.turnstileToken !== undefined && (typeof body.turnstileToken !== 'string' || body.turnstileToken.length > 2048)) return respond({ error: 'turnstileToken is invalid' }, 400)
   const sb = adminClient()
 
   try {
