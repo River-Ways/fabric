@@ -2,7 +2,7 @@
   "counts": {
     "tables": 544,
     "views": 6,
-    "functions": 653,
+    "functions": 654,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -4962,7 +4962,7 @@
     {
       "kind": "function",
       "name": "book_appointment_by_slug",
-      "defined_in": "20260822000000_public_booking_rpc.sql",
+      "defined_in": "20261226170000_secure_internal_appointment_booking.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -11696,6 +11696,17 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
+    },
+    {
+      "kind": "function",
+      "name": "guard_staff_self_profile_update",
+      "defined_in": "20261226170000_secure_internal_appointment_booking.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
     }
   ],
   "functions": {
@@ -13684,6 +13695,9 @@
     ],
     "workflow_funnel": [
       "p_business_id uuid"
+    ],
+    "guard_staff_self_profile_update": [
+      ""
     ]
   },
   "edge_functions": [
