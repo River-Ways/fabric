@@ -54,6 +54,15 @@ jobs:
           java-version: '21'
       - name: Setup Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
+      - name: Cache Gradle dependencies
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('android/**/*.gradle*', 'android/**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
       - name: Build web assets
@@ -69,7 +78,23 @@ jobs:
         run: npx cap sync android
       - name: Build Android debug APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        shell: bash
+        run: |
+          # Maven Central can briefly return HTTP 429 during a cold dependency
+          # resolution. Cache completed Gradle artifacts and retry with bounded
+          # worker concurrency so transient throttling does not fail the gate.
+          for attempt in 1 2 3; do
+            if ./gradlew assembleDebug --no-daemon --max-workers=2; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 30))
+              echo "Gradle dependency/build attempt $attempt failed; retrying in ${delay}s."
+              sleep "$delay"
+            fi
+          done
+          echo "::error::Android build failed after three attempts."
+          exit 1
       - name: Publish Android QA artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
