@@ -66,6 +66,11 @@ test.describe('Auth launch matrix — public surface', () => {
 
     await page.goto('/field-location')
     await page.waitForURL('**/login*', { timeout: 15000 })
+
+    for (const path of ['/builder', '/platform-ops', '/riverways-admin']) {
+      await page.goto(path)
+      await page.waitForURL('**/login*', { timeout: 15000 })
+    }
   })
 
   test('pricing → upgrade route exists (checkout funnel entry)', async ({ page }) => {
