@@ -30,7 +30,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: avenize-mobile-build
+  # Keep one run per ref; unrelated branches/PRs must not cancel native QA.
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
