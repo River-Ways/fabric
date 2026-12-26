@@ -148,7 +148,14 @@ export default function AuthCallback() {
     }
 
     if (activeSession) {
-      const mfa = await getUserMfa(activeSession)
+      let mfa
+      try {
+        mfa = await getUserMfa(activeSession)
+      } catch (mfaError) {
+        console.error('Could not verify MFA state during authentication callback:', mfaError)
+        setError('We could not verify your security settings. Please reload and try again.')
+        return
+      }
       if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
         const inviteToken = searchParams.get('token')
         const inviteQuery = inviteToken ? `&invite=${encodeURIComponent(inviteToken)}` : ''
