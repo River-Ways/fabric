@@ -47,7 +47,13 @@ export async function navigateProductionPage(page, url) {
 
   if (responses.length === 0 && initialResponse) responses.push(initialResponse)
 
-  const firstNonChallenge = responses.find((response) =>
+  const targetUrl = new URL(url)
+  const matchesTarget = (response) => {
+    const observedUrl = new URL(response.url())
+    return observedUrl.origin === targetUrl.origin && observedUrl.pathname === targetUrl.pathname
+  }
+  const targetResponses = responses.filter(matchesTarget)
+  const firstNonChallenge = targetResponses.find((response) =>
     response.headers()['cf-mitigated']?.toLowerCase() !== 'challenge'
   ) ?? null
 
@@ -55,7 +61,7 @@ export async function navigateProductionPage(page, url) {
     requestedUrl: url,
     responses,
     firstNonChallenge,
-    finalResponse: responses.at(-1) ?? initialResponse,
+    finalResponse: targetResponses.at(-1) ?? initialResponse,
     navigationError,
   }
 }

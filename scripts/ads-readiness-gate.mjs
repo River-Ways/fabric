@@ -73,8 +73,9 @@ if (
   cloudflareGate.includes('production-browser-session') &&
   cloudflareGate.includes('cf-mitigated=challenge') &&
   browserSession?.includes('chromium.launch') &&
+  browserSession.includes('targetResponses') &&
   probeClassifier?.includes("'cf-mitigated'")
-) pass('Cloudflare live gate uses Chromium and remains fail-closed on Managed Challenge')
+) pass('Cloudflare live gate uses Chromium, checks the requested origin response, and remains fail-closed on Managed Challenge')
 else fail('Cloudflare live browser gate and challenge classification')
 
 if (await exists('scripts/localization-catalog-gate.mjs')) pass('Localization catalog gate exists')
