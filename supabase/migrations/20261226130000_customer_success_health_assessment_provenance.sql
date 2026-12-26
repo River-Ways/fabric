@@ -111,8 +111,7 @@ $function$;
 DROP TRIGGER IF EXISTS enforce_customer_success_health_provenance_trg
   ON public.customer_success_accounts;
 CREATE TRIGGER enforce_customer_success_health_provenance_trg
-  BEFORE INSERT OR UPDATE OF health_score, health_status, health_assessment_source,
-    health_assessed_at, health_assessed_by, health_assessment_note
+  BEFORE INSERT OR UPDATE
   ON public.customer_success_accounts
   FOR EACH ROW
   EXECUTE FUNCTION public.enforce_customer_success_health_provenance();
