@@ -249,6 +249,5 @@ description = "Reviewed Tesseract WASM opcode fragment in the launch-audit regre
 targetRules = ["aws-access-token"]
 condition = "AND"
 commits = ["df3b08ab8ee6185eede509f67ba92c057a1e2e6a"]
-paths = ['''^scripts/security_launch_audit\.py
-'']
+paths = ['''^scripts/security_launch_audit\\.py$''']
 regexes = ['''AKIATYCACAMLQCQAUEBR''']
