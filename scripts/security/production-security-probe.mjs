@@ -1,4 +1,4 @@
-import { withProductionBrowser, navigateProductionPage } from './production-browser-session.mjs'
+import { withProductionBrowser, navigateProductionPage, safeResponseHeaders } from './production-browser-session.mjs'
 import { classifyProductionResponse, REQUIRED_PRODUCTION_HEADERS } from './production-probe-classification.mjs'
 
 const targets = [
@@ -39,7 +39,7 @@ try {
       const result = classifyProductionResponse({
         url: response.url(),
         status: response.status(),
-        headers: new Headers(response.headers()),
+        headers: safeResponseHeaders(response),
         requiredHeaders: REQUIRED_PRODUCTION_HEADERS,
       })
 

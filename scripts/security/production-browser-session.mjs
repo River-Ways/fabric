@@ -65,3 +65,21 @@ export async function navigateProductionPage(page, url) {
     navigationError,
   }
 }
+
+/**
+ * Convert browser response headers to the Fetch API Headers type. Chromium
+ * can expose malformed optional edge headers; omit those values rather than
+ * letting one unrelated header abort checks of the required security headers.
+ */
+export function safeResponseHeaders(response) {
+  const headers = new Headers()
+  for (const [name, value] of Object.entries(response.headers())) {
+    if (typeof value !== 'string' || /[\\r\\n]/.test(value)) continue
+    try {
+      headers.set(name, value)
+    } catch {
+      // Invalid optional edge header: required headers are still checked below.
+    }
+  }
+  return headers
+}
