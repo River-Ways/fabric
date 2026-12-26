@@ -7,7 +7,6 @@ on:
       - 'index.html'
       - 'public/**'
       - 'vite.config.ts'
-      - 'vite.flamegraph.config.mjs'
       - 'package.json'
       - 'package-lock.json'
       - 'scripts/marketing-smoke.mjs'
