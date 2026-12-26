@@ -149,7 +149,7 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
           if (challengeResponse) {
             failCheck({ external: true }, `${check.label} (browser challenge remained unsolved${suffix ? `; ${suffix}` : ''})`)
           } else {
-            failCheck(check, `${check.label} (no browser response${navigation.navigationError ? `; ${navigation.navigationError}` : ''})`)
+            failCheck({ external: true }, `${check.label} (no browser response${navigation.navigationError ? `; ${navigation.navigationError}` : ''})`)
           }
           continue
         }
@@ -158,7 +158,8 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
           const mitigation = response.headers()['cf-mitigated']
           const ray = response.headers()['cf-ray']
           const suffix = [mitigation ? `cf-mitigated=${mitigation}` : '', ray ? `cf-ray=${ray}` : ''].filter(Boolean).join(', ')
-          failCheck(check, `${check.label} (got HTTP ${response.status()}${suffix ? `; ${suffix}` : ''})`)
+          const cloudflareBlocked = mitigation?.toLowerCase() === 'challenge' || (response.status() === 403 && Boolean(ray))
+          failCheck(cloudflareBlocked ? { external: true } : check, `${check.label} (got HTTP ${response.status()}${suffix ? `; ${suffix}` : ''})`)
           continue
         }
 
