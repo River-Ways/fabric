@@ -13,35 +13,51 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
 // is intentionally never used for production browser sessions.
 const nativeAuthStorage = Capacitor.isNativePlatform()
   ? (() => {
-      const ready = (async () => {
-        await SecureStorage.setKeyPrefix('avenize.auth.')
-        await SecureStorage.setSynchronize(false)
-        await SecureStorage.setDefaultKeychainAccess(KeychainAccess.whenUnlockedThisDeviceOnly)
-      })()
+      let ready: Promise<void> | undefined
+      const ensureReady = () => {
+        if (!ready) {
+          ready = (async () => {
+            await SecureStorage.setKeyPrefix('avenize.auth.')
+            await SecureStorage.setSynchronize(false)
+            await SecureStorage.setDefaultKeychainAccess(KeychainAccess.whenUnlockedThisDeviceOnly)
+          })().catch(error => {
+            ready = undefined
+            throw error
+          })
+        }
+        return ready
+      }
+      const removeLegacyCopy = (key: string) => {
+        if (typeof window !== 'undefined') window.localStorage.removeItem(key)
+      }
 
       return {
         async getItem(key: string): Promise<string | null> {
-          await ready
+          await ensureReady()
           const stored = await SecureStorage.getItem(key)
-          if (stored !== null) return stored
+          if (stored !== null) {
+            removeLegacyCopy(key)
+            return stored
+          }
 
           // Migrate an existing WebView session once, then erase the plaintext
           // copy. A secure-storage failure is fail-closed: never fall back.
           const legacy = typeof window !== 'undefined' ? window.localStorage.getItem(key) : null
           if (legacy !== null) {
             await SecureStorage.setItem(key, legacy)
-            window.localStorage.removeItem(key)
+            removeLegacyCopy(key)
           }
           return legacy
         },
         async setItem(key: string, value: string): Promise<void> {
-          await ready
+          await ensureReady()
           await SecureStorage.setItem(key, value)
+          removeLegacyCopy(key)
         },
         async removeItem(key: string): Promise<void> {
-          await ready
+          await ensureReady()
           await SecureStorage.removeItem(key)
-          if (typeof window !== 'undefined') window.localStorage.removeItem(key)
+          removeLegacyCopy(key)
         },
       }
     })()
