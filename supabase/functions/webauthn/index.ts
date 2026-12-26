@@ -285,7 +285,7 @@ Deno.serve(async (req: Request) => {
       let verification
       try {
         verification = await verifyAuthenticationResponse({
-          response: body.response,
+          response: body.response as Parameters<typeof verifyAuthenticationResponse>[0]["response"],
           expectedChallenge: challenge.challenge,
           expectedOrigin: expectedOrigins(),
           expectedRPID: rpID(),
