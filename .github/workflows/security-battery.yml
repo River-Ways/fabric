@@ -97,3 +97,26 @@ jobs:
           persist-credentials: false
       - name: Node dependency audit
         run: npm audit --audit-level=high --omit=dev
+      - name: Full dependency audit inventory (including development tools)
+        continue-on-error: true
+        run: |
+          mkdir -p security-artifacts
+          npm audit --json > security-artifacts/npm-audit-full.json || true
+          node --input-type=module -e "
+            import fs from 'node:fs';
+            const report = JSON.parse(fs.readFileSync('security-artifacts/npm-audit-full.json', 'utf8'));
+            console.log('Full dependency audit totals:', JSON.stringify(report.metadata?.vulnerabilities ?? {}));
+            for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
+              const fixes = item.fixAvailable ? JSON.stringify(item.fixAvailable) : 'no automatic fix';
+              const via = (item.via ?? []).map(v => typeof v === 'string' ? v : (v.title || v.name || 'advisory')).join('; ');
+              console.log([item.severity, item.isDirect ? 'direct' : 'transitive', name, 'range=' + item.range, 'fix=' + fixes, 'via=' + via].join(' | '));
+            }
+          "
+      - name: Upload full dependency audit report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: npm-audit-full-${{ github.run_id }}
+          path: security-artifacts/npm-audit-full.json
+          if-no-files-found: warn
+          retention-days: 7
