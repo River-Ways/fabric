@@ -1,8 +1,8 @@
 {
   "counts": {
-    "tables": 543,
+    "tables": 546,
     "views": 6,
-    "functions": 644,
+    "functions": 649,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -1171,6 +1171,14 @@
       "kind": "table",
       "name": "control_plane_objects",
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "conversion_claims",
+      "defined_in": "20261225190000_conversion_identity.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": false
@@ -2713,6 +2721,14 @@
     },
     {
       "kind": "table",
+      "name": "payment_refund_events",
+      "defined_in": "20261225210000_refund_integrity.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
       "name": "payment_refunds",
       "defined_in": "040_payments_email_whatsapp.sql",
       "repairable": true,
@@ -3478,6 +3494,14 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "sarah_daily_usage",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -4568,6 +4592,17 @@
     },
     {
       "kind": "function",
+      "name": "apply_payment_refund",
+      "defined_in": "20261225210000_refund_integrity.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_provider text, p_reference text, p_refund_id text, p_amount_cents int8, p_event_type text, p_metadata jsonb"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "approval_requests_update",
       "defined_in": "046_missing_table_backfill.sql",
       "repairable": false,
@@ -5394,6 +5429,17 @@
     },
     {
       "kind": "function",
+      "name": "claim_purchase_conversion",
+      "defined_in": "20261225190000_conversion_identity.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_provider text, p_reference text, p_plan_code text, p_value_cents int8, p_currency text, p_claimed_by text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "claim_sarah_action",
       "defined_in": "20260913030000_sarah_action_approval_layer.sql",
       "repairable": false,
@@ -5632,6 +5678,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "consume_sarah_daily_quota",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_limit int4"
       ]
     },
     {
@@ -8268,6 +8325,17 @@
     },
     {
       "kind": "function",
+      "name": "list_business_conversions",
+      "defined_in": "20261225190000_conversion_identity.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_limit int4"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "list_capture_attachments",
       "defined_in": "20260819050000_quick_capture_multimodal.sql",
       "repairable": false,
@@ -10355,7 +10423,7 @@
     {
       "kind": "function",
       "name": "seed_ai_roles",
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_seed_ai_roles_admin_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10592,6 +10660,17 @@
       "frontend_referenced": false,
       "signatures": [
         ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "settle_payment",
+      "defined_in": "20261225200000_settle_payment_atomic.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_provider text, p_reference text, p_paid_at timestamptz, p_provider_metadata jsonb"
       ]
     },
     {
@@ -11639,6 +11718,9 @@
     "apply_goods_receipt": [
       ""
     ],
+    "apply_payment_refund": [
+      "p_provider text, p_reference text, p_refund_id text, p_amount_cents int8, p_event_type text, p_metadata jsonb"
+    ],
     "approval_requests_update": [
       ""
     ],
@@ -11865,6 +11947,9 @@
     "claim_account_deletion_requests": [
       "p_limit int4"
     ],
+    "claim_purchase_conversion": [
+      "p_business_id uuid, p_provider text, p_reference text, p_plan_code text, p_value_cents int8, p_currency text, p_claimed_by text"
+    ],
     "claim_sarah_action": [
       "p_run_id uuid, p_action_payload jsonb"
     ],
@@ -11930,6 +12015,9 @@
     ],
     "consume_auth_rate_limit": [
       "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
+    ],
+    "consume_sarah_daily_quota": [
+      "p_business_id uuid, p_limit int4"
     ],
     "continuity_status": [
       "p_business_id uuid"
@@ -12659,6 +12747,9 @@
     "list_accessible_modules": [
       "p_business_id uuid"
     ],
+    "list_business_conversions": [
+      "p_business_id uuid, p_limit int4"
+    ],
     "list_capture_attachments": [
       "p_event_id uuid, p_limit int4"
     ],
@@ -13298,6 +13389,9 @@
     ],
     "set_updated_at": [
       ""
+    ],
+    "settle_payment": [
+      "p_provider text, p_reference text, p_paid_at timestamptz, p_provider_metadata jsonb"
     ],
     "similar_decisions": [
       "p_business_id uuid, p_query text, p_tags text[]"
