@@ -17,6 +17,7 @@ SECRET_PATTERNS = [
     re.compile(r'gh[pousr]_[A-Za-z0-9_]{30,}'),
     re.compile(r'sk_live_[A-Za-z0-9]{20,}'),
     re.compile(r'AKIA[0-9A-Z]{16}'),
+    re.compile(r'postgres(?:ql)?://[^:/\\s]+:(?!<[^>]+>|\\$\\{[^}]+\\}|your[-_ ]|replace[-_ ]|changeme|password|redacted|placeholder|dummy|test|example)[^@\\s]{4,}@(?!localhost(?::|/)|127\\.0\\.0\\.1(?::|/)|host(?::|/)|example\\.com(?::|/)|fakedb\\.example\\.com(?::|/))[^/\\s]+', re.I),
     re.compile(r'SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*["\']?(?!\$|<|your_|replace_|changeme|example)[A-Za-z0-9._-]{20,}', re.I),
     re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*[:=]\s*["\']?(?!\$|<|your_|replace_|changeme|example)[A-Za-z0-9._-]{20,}', re.I),
 ]
@@ -72,7 +73,7 @@ def historical_secret_audit() -> tuple[str, str]:
         if shallow != 'false':
             return 'BLOCKED', 'Git could not establish whether the checkout contains full history.'
 
-        candidate = r'(BEGIN .*PRIVATE KEY|gh[pousr]_|sk_live_|SUPABASE_SERVICE_ROLE_KEY|PAYSTACK_SECRET_KEY|RESEND_API_KEY)'
+        candidate = r'(BEGIN .*PRIVATE KEY|gh[pousr]_|sk_live_|SUPABASE_SERVICE_ROLE_KEY|PAYSTACK_SECRET_KEY|RESEND_API_KEY|postgres(?:ql)?://')
         aws_candidate = r'AKIA[0-9A-Z]{16}'
         pathspecs = [
             '*.ts', '*.tsx', '*.js', '*.jsx', '*.mjs', '*.cjs', '*.json',
@@ -116,6 +117,8 @@ def historical_secret_audit() -> tuple[str, str]:
                     labels.append('Stripe-live-key')
                 elif pattern.pattern.startswith('AKIA'):
                     labels.append('AWS-access-key-id')
+                elif pattern.pattern.startswith('postgres'):
+                    labels.append('PostgreSQL-connection-URI')
                 elif 'SUPABASE_SERVICE_ROLE_KEY' in pattern.pattern:
                     labels.append('Supabase-service-role-key')
                 elif 'PAYSTACK_SECRET_KEY' in pattern.pattern:
