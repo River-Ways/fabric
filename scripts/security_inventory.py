@@ -60,9 +60,38 @@ def split_functions(sql):
                       'migration': ''})
     return funcs
 
+def has_canonical_tenant_guard(body, params):
+    """Recognize tenant helpers only when passed this RPC's business parameter."""
+    names = {m.group(1).lower() for m in re.finditer(
+        r'\\b([a-zA-Z_][\\w]*)\\s+(?:uuid|text|varchar)\\b', params, re.IGNORECASE
+    )}
+    candidates = names & {'business_id', 'p_business_id'}
+    if not candidates:
+        return False
+    args = '|'.join(re.escape(name) for name in sorted(candidates))
+    helper = r'(?:public\\.)?(?:is_business_member|has_business_role|assert_business_access)\\s*\\(\\s*(?:' + args + r')\\b'
+    return bool(re.search(helper, body, re.IGNORECASE))
+
+def normalize_signature(name, params):
+    return (name.lower(), re.sub(r'\\s+', ' ', params.strip()).lower())
+
+def parse_execute_privileges(sql):
+    grants, revokes = {}, {}
+    pattern = re.compile(
+        r'\\b(GRANT|REVOKE)\\s+EXECUTE\\s+ON\\s+FUNCTION\\s+'
+        r'(?:public\\.)?([a-zA-Z_][\\w]*)\\s*\\(([^)]*)\\)\\s+'
+        r'(?:TO|FROM)\\s+([^;]+);', re.IGNORECASE
+    )
+    for action, name, params, roles in pattern.findall(sql):
+        target = grants if action.upper() == 'GRANT' else revokes
+        target.setdefault(normalize_signature(name, params), set()).update(
+            role.strip() for role in roles.split(',')
+        )
+    return grants, revokes
+
 def classify(f):
-    secdef = bool(re.search(r'SECURITY\s+DEFINER', f['tail'], re.IGNORECASE))
-    guarded = any(re.search(p, f['body'], re.IGNORECASE) for p in GUARD_PATTERNS)
+    secdef = bool(re.search(r'SECURITY\\s+DEFINER', f['tail'], re.IGNORECASE))
+    guarded = any(re.search(p, f['body'], re.IGNORECASE) for p in GUARD_PATTERNS) or has_canonical_tenant_guard(f['body'], f['params'])
     has_bizid = 'business_id' in f['params'].lower()
     sp_safe = bool(re.search(r'search_path', f['tail'], re.IGNORECASE))
     public_ok = f['name'] in PUBLIC_BY_DESIGN
@@ -90,14 +119,14 @@ def main():
     for f in funcs:
         f.update(classify(f))
 
-    grants = {}
-    revokes = {}
+    grants, revokes = {}, {}
     for path in filelist:
         sql = open(path, encoding='utf-8', errors='replace').read()
-        for gm in re.finditer(r'GRANT\s+EXECUTE\s+ON\s+FUNCTION\s+(?:public\.)?([a-zA-Z_][\w]*)\s*\([^)]*\)\s+TO\s+([^;]+);', sql, re.IGNORECASE):
-            grants.setdefault(gm.group(1), set()).update(r.strip() for r in gm.group(2).split(','))
-        for rm in re.finditer(r'REVOKE\s+EXECUTE\s+ON\s+FUNCTION\s+(?:public\.)?([a-zA-Z_][\w]*)\s*\([^)]*\)\s+FROM\s+([^;]+);', sql, re.IGNORECASE):
-            revokes.setdefault(rm.group(1), set()).update(r.strip() for r in rm.group(2).split(','))
+        file_grants, file_revokes = parse_execute_privileges(sql)
+        for signature, roles in file_grants.items():
+            grants.setdefault(signature, set()).update(roles)
+        for signature, roles in file_revokes.items():
+            revokes.setdefault(signature, set()).update(roles)
 
     secdef = [f for f in funcs if f['secdef']]
     flagged = [f for f in funcs if f['flags']]
@@ -112,7 +141,9 @@ def main():
     lines.append('| Function | Params | DEFINER | Guarded | biz_id | search_path | Grants | Flags |')
     lines.append('|---|---|---|---|---|---|---|---|')
     for f in sorted(funcs, key=lambda x: (x['name'], x['params'])):
-        g = sorted(grants.get(f['name'], set()))
+        signature = normalize_signature(f['name'], f['params'])
+        g = sorted(grants.get(signature, set()))
+        r = sorted(revokes.get(signature, set()))
         lines.append(
             f"| `{f['name']}` | {f['params'].strip()[:60]} | "
             f"{'YES' if f['secdef'] else ''} | {'yes' if f['guarded'] else 'no'} | "
