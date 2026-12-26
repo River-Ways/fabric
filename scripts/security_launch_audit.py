@@ -51,6 +51,7 @@ HISTORICAL_KNOWN_BENIGN = {
     ("3bb2913a1695", ".gitleaks.toml"): "narrow Tesseract WASM false-positive allowlist; no credential literal",
     ("60940f7173fa", ".gitleaks.toml"): "path-matcher normalization for the exact WASM allowlist",
     ("95750e8e44b7", "tests/security/test_security_launch_audit.py"): "synthetic AWS detector and Tesseract fixture regression tests",
+    ("d4a87d43470e", ".gitleaks.toml"): "reviewed Tesseract WASM scanner matcher literal; not a credential",
 }
 
 
