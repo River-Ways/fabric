@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { getAuthErrorMessage } from '../lib/authErrors'
 import { useAuth } from '../lib/AuthContext'
 import { AvenizeMark } from '../components/AvenizeMark'
 import GoogleMark from '../components/GoogleMark'
@@ -157,7 +158,7 @@ export default function Login() {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) {
       logSecurityEvent('login_failed', identifier, false, { reason: error.message })
-      setError(error.message)
+      setError(getAuthErrorMessage(error, 'We could not sign you in. Please try again.'))
       setLoading(false)
       return
     }
@@ -200,7 +201,7 @@ export default function Login() {
       options: { redirectTo: `${window.location.origin}/auth/callback` },
     })
     if (error) {
-      setError(error.message)
+      setError(getAuthErrorMessage(error, 'We could not start that sign-in method. Please try again.'))
       setOauthLoading(null)
     }
   }

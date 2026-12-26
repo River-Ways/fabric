@@ -2,6 +2,7 @@ import { AvenizeMark } from '../components/AvenizeMark'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { getAuthErrorMessage } from '../lib/authErrors'
 import { checkPasswordCompromised, passwordSecurityMessage } from '../lib/passwordSecurity'
 
 export default function UpdatePassword() {
@@ -65,7 +66,7 @@ export default function UpdatePassword() {
     })
 
     if (error) {
-      setError(error.message)
+      setError(getAuthErrorMessage(error, 'We could not update your password. Please try again.'))
       setLoading(false)
     } else {
       setSuccess(true)

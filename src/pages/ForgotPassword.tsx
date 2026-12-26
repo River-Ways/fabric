@@ -2,6 +2,7 @@ import { AvenizeMark } from '../components/AvenizeMark'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { getAuthErrorMessage } from '../lib/authErrors'
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('')
@@ -19,7 +20,7 @@ export default function ForgotPassword() {
     })
 
     if (error) {
-      setError(error.message)
+      setError(getAuthErrorMessage(error, 'We could not send the reset email. Please try again.'))
       setLoading(false)
     } else {
       setSuccess(true)
