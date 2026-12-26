@@ -70,11 +70,17 @@ jobs:
           node scripts/security/audit-passkey-rate-limit.mjs
           echo "AVENIZE_PASSKEY_RATE_LIMIT_VERIFIED=1" >> "$GITHUB_ENV"
       - name: Verify exact-SHA tenant isolation evidence
+        id: tenant_isolation
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: node scripts/security/verify-tenant-isolation-evidence.mjs
+        run: |
+          set -euo pipefail
+          node scripts/security/verify-tenant-isolation-evidence.mjs
+          echo "verified=1" >> "$GITHUB_OUTPUT"
       - name: Static 20-point audit
+        env:
+          AVENIZE_TENANT_ISOLATION_VERIFIED: ${{ steps.tenant_isolation.outputs.verified }}
         run: npm run avenize:security-audit
       - name: Dependency vulnerability audit
         run: npm audit --omit=dev --audit-level=high
