@@ -42,6 +42,10 @@ No external reference is implemented blindly.
 9. Sweep obsolete visual language from the affected surface.
 10. Do not install third-party agent skills without a security review.
 
+## Responsive composition contract
+
+Dashboard layouts use the container-first 4/8/12-column architecture in `AVENIZE_LAYOUT_GRID_ARCHITECTURE.md`. Acceptance is based on task clarity, content fit, 320px/768px/1280px reflow, no page-level horizontal overflow, keyboard access, and real-browser evidence. Source inspection alone does not certify rendering.
+
 ## Runtime verification rule
 
 Reticle is the preferred runtime verification lens when available because it observes the actual running application rather than relying only on source inspection or screenshots.
