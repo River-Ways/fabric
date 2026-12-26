@@ -392,7 +392,7 @@ begin
   from public.entity_relationships where business_id = v_other_biz;
 
   if coalesce(v_edges_after, 0) <> 0 then
-    v_fail := v_fail || E'\\nJOURNEY 8: empty JWT claims object was treated as an internal writer';
+    v_fail := v_fail || E'\nJOURNEY 8: empty JWT claims object was treated as an internal writer';
   end if;
 
   delete from public.entity_relationships where business_id = v_other_biz;
