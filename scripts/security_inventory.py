@@ -20,7 +20,9 @@ import glob
 
 def strip_comments(sql):
     """Remove SQL line comments before inventory parsing."""
-    return re.sub(r'(?m)--[^\\n]*
+    return '\n'.join(line.split('--', 1)[0] for line in sql.splitlines())
+
+
 OPTION_TAIL_LIMIT = 600
 
 PUBLIC_BY_DESIGN = {
