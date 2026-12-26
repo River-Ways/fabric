@@ -76,18 +76,20 @@ BEGIN
     END IF;
   END IF;
 
-  IF TG_OP = 'UPDATE' AND OLD.status = 'done' THEN
-    IF NEW.status IS DISTINCT FROM 'done'
-       OR NEW.owner_id IS DISTINCT FROM OLD.owner_id
-       OR NEW.due_at IS DISTINCT FROM OLD.due_at
-       OR NEW.completed_at IS DISTINCT FROM OLD.completed_at
-       OR NEW.completed_by IS DISTINCT FROM OLD.completed_by
-       OR NEW.completion_note IS DISTINCT FROM OLD.completion_note
-       OR NEW.customer_update_status IS DISTINCT FROM OLD.customer_update_status
-       OR NEW.customer_updated_at IS DISTINCT FROM OLD.customer_updated_at
-       OR NEW.customer_update_channel IS DISTINCT FROM OLD.customer_update_channel THEN
-      RAISE EXCEPTION 'Completed customer success evidence is immutable; create a new follow-up for additional work'
-        USING ERRCODE = '23514';
+  IF TG_OP = 'UPDATE' THEN
+    IF OLD.status = 'done' THEN
+      IF NEW.status IS DISTINCT FROM 'done'
+         OR NEW.owner_id IS DISTINCT FROM OLD.owner_id
+         OR NEW.due_at IS DISTINCT FROM OLD.due_at
+         OR NEW.completed_at IS DISTINCT FROM OLD.completed_at
+         OR NEW.completed_by IS DISTINCT FROM OLD.completed_by
+         OR NEW.completion_note IS DISTINCT FROM OLD.completion_note
+         OR NEW.customer_update_status IS DISTINCT FROM OLD.customer_update_status
+         OR NEW.customer_updated_at IS DISTINCT FROM OLD.customer_updated_at
+         OR NEW.customer_update_channel IS DISTINCT FROM OLD.customer_update_channel THEN
+        RAISE EXCEPTION 'Completed customer success evidence is immutable; create a new follow-up for additional work'
+          USING ERRCODE = '23514';
+      END IF;
     END IF;
   END IF;
 
