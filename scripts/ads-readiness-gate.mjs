@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import { readFile } from 'node:fs/promises'
 import { access } from 'node:fs/promises'
-import { spawn } from 'node:child_process'
 
 const checks = []
 
@@ -18,37 +17,6 @@ async function read(path) {
   try { return await readFile(path, 'utf8') } catch { return null }
 }
 
-async function run(command, args, label) {
-  return await new Promise((resolve) => {
-    const child = spawn(command, args, { stdio: 'pipe', shell: false })
-    let stdout = ''
-    let stderr = ''
-    child.stdout.on('data', (chunk) => { stdout += chunk })
-    child.stderr.on('data', (chunk) => { stderr += chunk })
-    child.on('close', (code) => {
-      if (code === 0) pass(label)
-      else fail(label + (stderr.trim() ? ': ' + stderr.trim().split('\n').at(-1) : ''))
-      resolve(code ?? 1)
-    })
-    child.on('error', (error) => {
-      fail(label + ': ' + error.message)
-      resolve(1)
-    })
-  })
-}
-
-// Returns the exit code WITHOUT recording a check. Used where the caller needs
-// to interpret the code itself (e.g. the live verifier's exit 2 = external
-// Cloudflare blocker, distinct from a repository defect).
-async function runCode(command, args, env) {
-  return await new Promise((resolve) => {
-    const child = spawn(command, args, { stdio: 'pipe', shell: false, env: { ...process.env, ...env } })
-    child.on('close', (code) => resolve(code ?? 1))
-    child.on('error', () => resolve(127))
-  })
-}
-
-const pkg = await read('package.json')
 const vercelConfig = await read('vercel.json')
 const vercelIgnore = await read('scripts/vercel-ignore-command.mjs')
 const passwordSecurity = await read('src/lib/passwordSecurity.ts')
