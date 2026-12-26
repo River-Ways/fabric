@@ -119,12 +119,12 @@ Customer information, team activity, money, projects and everyday decisions ofte
 This week, we are sharing a practical guide to evaluating business management software: what to connect, what to keep simple, and what to check before choosing a platform.
 
 **Read the guide:**  
-https://avenize.com/pricing?utm_source=newsletter&utm_medium=email&utm_campaign=2027-01-business-in-clear-view&utm_content=weekly-digest-01
+https://avenize.com/answers/small-business-management-software?utm_source=newsletter&utm_medium=email&utm_campaign=2027-01-business-in-clear-view&utm_content=weekly-digest-01
 
 Your business, in clear view.  
 — Avenize
 
-**Send gate:** Only send to an appropriately opted-in audience. The pricing URL is the tracked destination for this draft; confirm that the newsletter CTA should lead to pricing rather than the buyer guide before approval.
+**Send gate:** Only send to an appropriately opted-in audience. Confirm the destination and current page CTA before approval.
 
 ## 8. Partner introduction draft
 
