@@ -89,9 +89,10 @@ serve(async (req) => {
     const body = parsedBody.value
     if (rejectUnknownFields(body, ['trigger', 'payload', 'automation_id']).length) return new Response(JSON.stringify({ error: 'Unknown request fields' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     const trigger = typeof body.trigger === 'string' ? body.trigger.trim() : ''
-    const payload = body.payload
+    const payloadValue = body.payload
     const automation_id = typeof body.automation_id === 'string' ? body.automation_id : undefined
-    if (!trigger || trigger.length > 100 || payload === null || typeof payload !== 'object' || Array.isArray(payload) || (automation_id !== undefined && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(automation_id))) return new Response(JSON.stringify({ error: 'Invalid automation payload' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    if (!trigger || trigger.length > 100 || payloadValue === null || typeof payloadValue !== 'object' || Array.isArray(payloadValue) || (automation_id !== undefined && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(automation_id))) return new Response(JSON.stringify({ error: 'Invalid automation payload' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    const payload = payloadValue as Record<string, unknown>
     
     if (!trigger) {
       return new Response(
