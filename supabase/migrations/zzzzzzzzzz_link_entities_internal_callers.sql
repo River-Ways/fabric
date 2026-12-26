@@ -65,12 +65,12 @@ as $fn$
 declare
   v_has_claims boolean;
 begin
-  -- Server-side sessions (no JWT: triggers, cron, edge functions, webhooks)
-  -- are authorized by design. A browser session — which always presents
-  -- claims, even an empty set — must be a member of the target business.
+  -- Only a genuinely absent claims setting identifies an internal caller.
+  -- Do not use the presence of the JWT "sub" field as the discriminator:
+  -- a malformed/empty claims object is still a client context and must fail
+  -- the membership check rather than inherit internal-writer authority.
   v_has_claims :=
-    (coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb->>'sub')
-    is not null;
+    nullif(current_setting('request.jwt.claims', true), '') is not null;
 
   if v_has_claims then
     if not exists (
