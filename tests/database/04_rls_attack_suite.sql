@@ -263,7 +263,20 @@ BEGIN
     RAISE EXCEPTION 'FAIL - legacy authenticated role without subject bypassed has_business_role';
   END IF;
   PERFORM set_config('request.jwt.claim.role', '', false);
-  RAISE NOTICE 'TEST GROUP 0B PASS: no-JWT and legacy-subjectless tenant guards fail closed';
+
+  -- A present but subjectless claims object and malformed JSON must fail closed.
+  PERFORM set_config('request.jwt.claims', '{"role":"authenticated"}', false);
+  IF public.is_business_member('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')
+     OR public.has_business_role('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', ARRAY['owner', 'admin']) THEN
+    RAISE EXCEPTION 'FAIL - subjectless JWT claims bypassed tenant guard helpers';
+  END IF;
+  PERFORM set_config('request.jwt.claims', 'not-json', false);
+  IF public.is_business_member('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')
+     OR public.has_business_role('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', ARRAY['owner', 'admin']) THEN
+    RAISE EXCEPTION 'FAIL - malformed JWT claims bypassed tenant guard helpers';
+  END IF;
+  PERFORM set_config('request.jwt.claims', '', false);
+  RAISE NOTICE 'TEST GROUP 0B PASS: empty, legacy, subjectless and malformed JWT states fail closed';
 END;
 $no_jwt_guard$;
 
