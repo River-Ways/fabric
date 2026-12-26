@@ -63,12 +63,12 @@ A static contract suite is added at `tests/scripts/platform-growth-contract.test
 npm run test:growth-workspace
 ```
 
-The suite checks the intended RLS, platform-admin policies, authorship, route protection, tenant-data separation and non-publishing boundary. It is a source-contract test, not a substitute for a PostgreSQL migration test.
+The suite checks the intended RLS, platform-admin policies, authorship, route protection, tenant-data separation and non-publishing boundary. A second SQL test, `tests/database/43_platform_growth_workspace_rls.sql`, exercises the actual authenticated non-admin and allowlisted platform-admin role matrix against the full PostgreSQL migration chain.
 
 Before release:
-1. Run the static test and TypeScript/build checks in CI.
+1. Run the source-contract test and TypeScript/build checks in CI.
 2. Apply the migration twice to an isolated PostgreSQL 15 database and verify idempotency.
-3. Test unauthenticated, authenticated non-platform-admin and platform-admin access.
+3. Run the SQL role-matrix test for unauthenticated, authenticated non-platform-admin and platform-admin access.
 4. Verify that a normal business owner cannot read, insert, update or delete either table through the Supabase client or REST API.
 5. Verify that an allowed platform admin can perform CRUD and cannot rewrite `created_by`.
 6. Confirm the live migration ledger and production schema before any production application.
