@@ -20,9 +20,9 @@ All 62 findings were inspected individually using the redacted report and source
 
 No private credential was verified by TruffleHog. This review does not certify that every credential ever used outside the repository is safe; any separately discovered real credential must still be rotated and handled through the approved incident process.
 
-## TruffleHog: 21 unverified candidates reviewed
+## TruffleHog: 21 unverified records across 20 unique source locations reviewed
 
-Every candidate is recorded in `scripts/security/trufflehog-reviewed-findings.json` by detector, commit, file and line. The set consists of a synthetic test email, local/fake PostgreSQL URLs with placeholder credentials, deliberate URL-userinfo rejection tests, and a documentation example using a placeholder database reference and redacted password. These are not production connection strings.
+Every unique candidate is recorded in `scripts/security/trufflehog-reviewed-findings.json` by detector, commit, file and line. The set consists of a synthetic test email, local/fake PostgreSQL URLs with placeholder credentials, deliberate URL-userinfo rejection tests, and a documentation example using a placeholder database reference and redacted password. These are not production connection strings.
 
 The CI verifier permits only this exact reviewed set. Any verified secret, unclassified record, malformed record, or new unverified finding fails the job. Raw values are never written to the report or allowlist.
 
