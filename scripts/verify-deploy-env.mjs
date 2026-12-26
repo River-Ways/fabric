@@ -50,6 +50,8 @@ const fileValues = Object.assign(
 )
 const valueFor = name => (process.env[name] ?? fileValues[name] ?? '').trim()
 
+const PLACEHOLDER_SUPABASE_HOST = 'placeholder.supabase.co'
+
 const REQUIRED = {
   VITE_SUPABASE_URL: {
     test: value => /^https:\/\/[a-z0-9]{15,}\.supabase\.co$/.test(value),
@@ -65,6 +67,10 @@ for (const [name, rule] of Object.entries(REQUIRED)) {
   const value = valueFor(name)
   if (!value) {
     problems.push(`${name} is not set in .env.${mode} or the build environment — ${rule.why}`)
+    continue
+  }
+  if (value.toLowerCase().includes(PLACEHOLDER_SUPABASE_HOST)) {
+    problems.push(`${name} still targets the placeholder Supabase host — ${rule.why}`)
     continue
   }
   if (/^YOUR_|REPLACE_|_HERE$|^changeme$/i.test(value)) {
