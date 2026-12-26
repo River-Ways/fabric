@@ -132,7 +132,6 @@ export default function PublicAppointmentsPage() {
     if (!selectedDate || !form.service_id || !business) return
 
     const dateStr = selectedDate.toISOString().split('T')[0]
-    const service = services.find(s => s.id === form.service_id)
 
     // Ask a narrow SECURITY DEFINER RPC for availability only. The public
     // client never reads appointment rows, client details, or booking records.
