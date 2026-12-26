@@ -1,6 +1,6 @@
 # SECURITY DEFINER Inventory (generated — scripts/security_inventory.py)
 
-- Functions scanned (latest definition): **415**
+- Functions scanned (latest definition): **423**
 - SECURITY DEFINER: **270**
 - Public/token-gated by design: **12**
 - Flagged: **268** (BIZID_UNGUARDED: **74**)
