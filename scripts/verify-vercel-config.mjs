@@ -43,6 +43,9 @@ else fail('legacy hostname canonicalizes to apex')
 if (hasHostRule(config.rewrites ?? [], 'app.avenize.com', '/index.html')) pass('app host has SPA fallback')
 else fail('app host has SPA fallback')
 
+if ((config.rewrites ?? []).some((item) => item.source === '/(.*)' && item.destination === '/index.html' && !item.has)) pass('unmatched preview and app-host routes fall back to the React SPA')
+else fail('unmatched preview and app-host routes fall back to the React SPA')
+
 if ((config.redirects ?? []).some((item) => item.source === '/metrics' && item.destination === '/metrics/' && item.permanent === true)) pass('first-party metrics path canonicalizes to a trailing slash')
 else fail('first-party metrics path canonicalizes to a trailing slash')
 
