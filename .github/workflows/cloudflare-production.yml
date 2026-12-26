@@ -130,6 +130,8 @@ jobs:
           # deploy:cloudflare` runs verify-cloudflare-build.mjs after the build
           # and fails the promotion when they are empty or unresolved.
           AVENIZE_BUILD_MODE: production
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_SITE_URL: https://avenize.com
           VITE_GIT_SHA: ${{ steps.source.outputs.sha }}
 
