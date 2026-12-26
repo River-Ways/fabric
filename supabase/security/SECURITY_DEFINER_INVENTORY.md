@@ -73,6 +73,7 @@
 | `cancel_subscription` | p_business_id UUID, p_cancel_at_period_end BOOLEAN DEFAULT t | YES | no | yes | NO | default | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
 | `capacity_intelligence` | p_business_id UUID | YES | yes | yes | NO | default | NO_SEARCH_PATH |
 | `cashflow_forecast_intelligence` | p_business_id UUID, p_days INT DEFAULT 30 | YES | no | yes | NO | authenticated | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
+| `capture_ticket_first_response` |  | YES | yes |  | YES | default |  |
 | `check_achievements` | p_user_id UUID | YES | no |  | NO | default | NO_CALLER_GUARD, NO_SEARCH_PATH |
 | `check_ai_action_authority` | p_business_id UUID, p_agent_id UUID, p_capability TEXT, p_ru | YES | no | yes | NO | default | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
 | `check_api_key_usage` | p_key_id UUID | YES | no |  | NO | default | NO_CALLER_GUARD, NO_SEARCH_PATH |
