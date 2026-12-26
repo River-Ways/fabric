@@ -1,6 +1,6 @@
 // Sarah — Avenize's native business operating assistant.
 // No external AI provider. All reasoning is generated from live Avenize data.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
+import { createClient } from "npm:@supabase/supabase-js@2.112.3"
 
 const SEARCH_TYPES:Record<string,string>={staff:'person',contact:'contact',lead:'contact',deal:'deal',meeting:'meeting',objective:'project',quote:'invoice',order:'invoice',task:'task',activity:'document'}
 const H = {'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, content-type','Access-Control-Allow-Methods':'POST, OPTIONS'}
