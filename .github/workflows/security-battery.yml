@@ -40,12 +40,15 @@ jobs:
           cache: npm
       - name: Install locked dependencies for deterministic audits
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Install Semgrep Community Edition
-        run: python3 -m pip install --upgrade semgrep
-      - name: Run Semgrep
+      - name: Run Semgrep Community Edition from immutable container release
         run: |
+          set -euo pipefail
           mkdir -p security-artifacts
-          semgrep scan --config p/security-audit --config p/owasp-top-ten --error --json --output security-artifacts/semgrep.json
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -v "$PWD:/src:ro" -v "$PWD/security-artifacts:/reports" \
+            semgrep/semgrep:1.190.0-nonroot \
+            semgrep scan --metrics off --config p/security-audit --config p/owasp-top-ten \
+              --error --json --output /reports/semgrep.json /src
       - name: Full-history Gitleaks scan
         run: |
           docker run --rm -v "$PWD:/repo:ro" -v "$RUNNER_TEMP:/reports" \
