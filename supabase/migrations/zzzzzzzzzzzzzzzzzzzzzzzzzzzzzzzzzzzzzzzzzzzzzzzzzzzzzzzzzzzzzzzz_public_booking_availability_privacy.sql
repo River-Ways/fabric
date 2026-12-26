@@ -80,10 +80,10 @@ REVOKE ALL ON FUNCTION public.get_public_booking_slot_availability(text, uuid, u
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
-    GRANT EXECUTE ON FUNCTION public.get_public_booking_slot_availability(text, uuid, uuid, timestamptz[]) TO anon;
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.get_public_booking_slot_availability(text, uuid, uuid, timestamptz[]) TO anon';
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
-    GRANT EXECUTE ON FUNCTION public.get_public_booking_slot_availability(text, uuid, uuid, timestamptz[]) TO authenticated;
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.get_public_booking_slot_availability(text, uuid, uuid, timestamptz[]) TO authenticated';
   END IF;
 END $$;
 
