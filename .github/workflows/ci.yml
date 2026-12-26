@@ -224,6 +224,20 @@ jobs:
           --health-retries 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version-file: '.nvmrc'
+      - name: Generate forward-only migration scaffold with Supabase CLI
+        if: github.event_name == 'pull_request' && github.head_ref == 'feat/vercel-production-compliance'
+        timeout-minutes: 10
+        run: npx --yes supabase@latest migration new avenize_security_policy_bypass_closure
+      - name: Upload CLI-generated migration scaffold
+        if: github.event_name == 'pull_request' && github.head_ref == 'feat/vercel-production-compliance'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02a
+        with:
+          name: avenize-security-migration-scaffold
+          path: supabase/migrations/*_avenize_security_policy_bypass_closure.sql
+          if-no-files-found: error
       - name: Install postgresql-client
         run: |
           for attempt in 1 2 3; do
