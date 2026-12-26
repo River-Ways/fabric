@@ -57,6 +57,8 @@ export default function AuthCallback() {
   const navigate = useNavigate()
   const { session, membership, refreshStaff } = useAuth()
   const [searchParams] = useSearchParams()
+  // Preserve the invite token from the callback URL before the one-time auth code is removed.
+  const inviteToken = searchParams.get('token')
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string>('')
   const [callbackReady, setCallbackReady] = useState(false)
@@ -136,6 +138,51 @@ export default function AuthCallback() {
       return
     }
 
+    if (activeSession) {
+      const mfa = await getUserMfa(activeSession)
+      if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
+        navigate('/login?mfa=1', { replace: true })
+        return
+      }
+    }
+
+    // Email-confirmed invitees arrive here with a valid session and the invite
+    // token preserved on the callback URL. Accept the invite before treating
+    // this account as a new business owner; the RPC validates auth.uid() and
+    // the invited email address on the server.
+    if (inviteToken) {
+      if (!activeSession) {
+        setError('We could not restore your confirmed session. Please open the invitation again or ask the business owner to resend it.')
+        return
+      }
+
+      setMessage('Accepting your invitation…')
+      const staffName = activeSession.user.user_metadata?.full_name
+        || activeSession.user.user_metadata?.name
+        || ''
+      const { error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: inviteToken,
+        p_staff_name: staffName || null,
+      })
+
+      if (inviteError) {
+        const detail = String(inviteError.message || '')
+        console.error('auth.callback.invite.accept', inviteError)
+        if (/email mismatch/i.test(detail)) {
+          setError('This invitation was sent to a different email address. Sign in with the invited email address to continue.')
+        } else if (/invalid or expired|already accepted|already a member/i.test(detail)) {
+          setError('This invitation is no longer available. Ask the business owner to send you a new invitation.')
+        } else {
+          setError('We could not complete your invitation. Please try again or ask the business owner for help.')
+        }
+        return
+      }
+
+      await refreshStaff()
+      navigate('/app', { replace: true })
+      return
+    }
+
     if (membership === 'anonymous') {
       if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
       else navigate('/login', { replace: true })
@@ -145,14 +192,6 @@ export default function AuthCallback() {
     if (membership === 'error') {
       setError('We could not load your account. Check your connection and try again.')
       return
-    }
-
-    if (activeSession) {
-      const mfa = await getUserMfa(activeSession)
-      if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
-        navigate('/login?mfa=1', { replace: true })
-        return
-      }
     }
 
     // Consume only after the MFA gate so the selected destination survives a

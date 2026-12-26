@@ -347,8 +347,14 @@ begin
   -- trigger or a service-role edge function would present.
   perform set_config('request.jwt.claims', '', false);
 
-  perform public.link_entities(
-    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+  BEGIN
+    perform public.link_entities(
+      v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+    v_fail := v_fail || E'\nJOURNEY 8: non-member browser caller was not denied by the authorization boundary';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    -- Expected: the database rejects a caller who is not a member of this business.
+    NULL;
+  END;
 
   select count(*) into v_edges_after
   from public.entity_relationships where business_id = v_other_biz;

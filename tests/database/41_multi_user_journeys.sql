@@ -50,7 +50,9 @@ BEGIN
     (v_owner,  'journey.owner@probe.test',  '{"full_name":"Journey Owner"}'::jsonb),
     (v_invite, 'journey.invitee@probe.test','{"full_name":"Journey Invitee"}'::jsonb),
     (v_other,  'journey.other@probe.test',  '{"full_name":"Journey Other"}'::jsonb),
-    (v_o2,     'journey.owner2@probe.test', '{"full_name":"Journey Owner2"}'::jsonb)
+    (v_o2,     'journey.owner2@probe.test', '{"full_name":"Journey Owner2"}'::jsonb),
+    ('b0000000-0000-4000-8000-000000000006', 'journey.seatfiller@probe.test', '{"full_name":"Journey Seat Filler"}'::jsonb),
+    ('b0000000-0000-4000-8000-000000000007', 'journey.overlimit@probe.test', '{"full_name":"Journey Over Limit"}'::jsonb)
     ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.staff (id, business_id, user_id, name, full_name, email, role, member_kind, active, is_active) VALUES
@@ -149,6 +151,66 @@ BEGIN
   RAISE NOTICE 'ok: an invite is bound to the invited email address';
 END
 $g3$;
+
+-- ---------- GROUP 3b: invite acceptance rechecks the seat limit ----------
+DO $g3b$
+DECLARE
+  v_count int;
+  v_used boolean;
+BEGIN
+  -- Business A now has owner + accepted invitee + one existing staff member.
+  -- Its free-plan limit is three, so a fourth membership must be rejected
+  -- even though the invite itself was created earlier.
+  INSERT INTO public.business_entitlements (business_id, plan, team_limit, feature, enabled, limit_value, used_value)
+  VALUES ('b0000000-0000-4000-8000-000000000002', 'free', 3, 'seat_limit_probe', true, 3, 0)
+  ON CONFLICT (business_id) DO UPDATE
+    SET plan = EXCLUDED.plan, team_limit = EXCLUDED.team_limit;
+
+  INSERT INTO public.staff (
+    id, business_id, user_id, name, full_name, email, role, member_kind, active, is_active
+  ) VALUES (
+    'b0000000-0000-4000-8000-000000000030',
+    'b0000000-0000-4000-8000-000000000002',
+    'b0000000-0000-4000-8000-000000000006',
+    'Journey Seat Filler', 'Journey Seat Filler', 'journey.seatfiller@probe.test',
+    'staff', 'staff', true, true
+  ) ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.invites (id, business_id, email, role, token, member_kind, used, created_by)
+  VALUES (
+    'b0000000-0000-4000-8000-000000000022',
+    'b0000000-0000-4000-8000-000000000002',
+    'journey.overlimit@probe.test',
+    'staff',
+    'jtok3_' || repeat('x', 40),
+    'staff',
+    false,
+    'b0000000-0000-4000-8000-000000000010'
+  ) ON CONFLICT (id) DO NOTHING;
+
+  PERFORM tests.set_claims('b0000000-0000-4000-8000-000000000007');
+  BEGIN
+    PERFORM * FROM public.accept_invite('jtok3_' || repeat('x', 40), 'Journey Over Limit');
+    RAISE EXCEPTION 'TEST FAIL: an invite exceeded the business seat limit';
+  EXCEPTION WHEN SQLSTATE '55006' THEN
+    RAISE NOTICE 'ok: invite acceptance rechecks and enforces the current seat limit';
+  END;
+
+  SELECT count(*) INTO v_count
+    FROM public.staff
+   WHERE user_id = 'b0000000-0000-4000-8000-000000000007';
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: over-limit invitee gained % membership(s)', v_count;
+  END IF;
+
+  SELECT used INTO v_used
+    FROM public.invites
+   WHERE id = 'b0000000-0000-4000-8000-000000000022';
+  IF v_used IS DISTINCT FROM FALSE THEN
+    RAISE EXCEPTION 'TEST FAIL: a rejected invite was marked as used';
+  END IF;
+END
+$g3b$;
 
 -- ---------- GROUP 4: authority is decided per business, server-side ----------
 DO $g4$
