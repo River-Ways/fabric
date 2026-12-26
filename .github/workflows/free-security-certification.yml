@@ -86,10 +86,30 @@ jobs:
           persist-credentials: false
       - name: Scan Git history
         run: |
+          mkdir -p security-artifacts
+          set +e
           docker run --rm \
             -v "$PWD:/repo:ro" \
             trufflesecurity/trufflehog:latest \
-            git file:///repo --results=verified,unknown --fail
+            git file:///repo --results=verified,unknown --fail --json \
+            | jq -c '{DetectorName, DetectorType, Verified, Redacted, SourceMetadata: {Data: {Git: {commit: .SourceMetadata.Data.Git.commit, file: .SourceMetadata.Data.Git.file, line: .SourceMetadata.Data.Git.line}}}}' \
+            > security-artifacts/trufflehog-redacted.jsonl
+          statuses=("\${PIPESTATUS[@]}")
+          scan_status="\${statuses[0]:-1}"
+          filter_status="\${statuses[1]:-1}"
+          if [ "$filter_status" -ne 0 ]; then
+            echo "Failed to create the redacted TruffleHog report." >&2
+            exit "$filter_status"
+          fi
+          exit "$scan_status"
+      - name: Upload redacted TruffleHog evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: avenize-trufflehog-redacted-\${{ github.run_id }}
+          path: security-artifacts/trufflehog-redacted.jsonl
+          if-no-files-found: error
+          retention-days: 7
 
   dependency-review:
     name: Dependency Review
