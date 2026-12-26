@@ -122,3 +122,84 @@ COMMENT ON COLUMN public.tickets.escalation_due_at IS
   'Calendar-time escalation threshold derived from the selected business SLA policy; no automatic escalation is implied.';
 COMMENT ON COLUMN public.tickets.escalated_at IS
   'Timestamp of a staff-recorded manual escalation to the configured escalation owner.';
+
+
+-- Escalation is an explicit, authorized staff action once the configured
+-- calendar-time threshold is reached. It is not silently auto-escalated.
+CREATE OR REPLACE FUNCTION public.validate_ticket_sla_escalation()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $function$
+DECLARE
+  v_actor public.staff%ROWTYPE;
+BEGIN
+  IF NEW.escalated_at IS NOT NULL AND OLD.escalated_at IS NULL THEN
+    IF NEW.escalation_due_at IS NULL OR now() < NEW.escalation_due_at
+       OR NEW.escalation_to IS NULL
+       OR NEW.assignee_id IS DISTINCT FROM NEW.escalation_to THEN
+      RAISE EXCEPTION 'Ticket is not eligible for this SLA escalation'
+        USING ERRCODE = '23514';
+    END IF;
+
+    SELECT * INTO v_actor
+    FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND s.business_id = NEW.business_id
+      AND COALESCE(s.is_active, s.active, true) = true
+    LIMIT 1;
+
+    IF v_actor.id IS NULL OR v_actor.role NOT IN ('owner','admin','manager') THEN
+      RAISE EXCEPTION 'Only an active owner, admin or manager may escalate this ticket'
+        USING ERRCODE = '42501';
+    END IF;
+
+    NEW.escalated_at := COALESCE(NEW.escalated_at, now());
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS validate_ticket_sla_escalation_trg ON public.tickets;
+CREATE TRIGGER validate_ticket_sla_escalation_trg
+  BEFORE UPDATE OF escalated_at, assignee_id ON public.tickets
+  FOR EACH ROW
+  EXECUTE FUNCTION public.validate_ticket_sla_escalation();
+
+CREATE OR REPLACE FUNCTION public.log_ticket_sla_escalation()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $function$
+DECLARE
+  v_actor_id UUID;
+BEGIN
+  IF NEW.escalated_at IS NOT NULL AND OLD.escalated_at IS NULL THEN
+    SELECT s.id INTO v_actor_id
+    FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND s.business_id = NEW.business_id
+      AND COALESCE(s.is_active, s.active, true) = true
+    LIMIT 1;
+
+    INSERT INTO public.ticket_activity (ticket_id, staff_id, action, details)
+    VALUES (
+      NEW.id,
+      v_actor_id,
+      'sla_escalated',
+      jsonb_build_object(
+        'escalated_to', NEW.assignee_id,
+        'escalation_due_at', NEW.escalation_due_at,
+        'escalated_at', NEW.escalated_at
+      )
+    );
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS log_ticket_sla_escalation_trg ON public.tickets;
+CREATE TRIGGER log_ticket_sla_escalation_trg
+  AFTER UPDATE OF escalated_at ON public.tickets
+  FOR EACH ROW
+  EXECUTE FUNCTION public.log_ticket_sla_escalation();
