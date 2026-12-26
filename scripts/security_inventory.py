@@ -81,8 +81,9 @@ def split_functions(sql):
                       'migration': ''})
     return funcs
 
-def classify(f, verified_helpers=None):
+def classify(f, verified_helpers=None, search_path_overrides=None):
     verified_helpers = verified_helpers or set()
+    search_path_overrides = search_path_overrides or set()
     secdef = bool(re.search(r'SECURITY\s+DEFINER', f['tail'], re.IGNORECASE))
     guarded = any(re.search(p, f['body'], re.IGNORECASE) for p in GUARD_PATTERNS)
     guarded = guarded or any(
@@ -91,7 +92,10 @@ def classify(f, verified_helpers=None):
         for helper in TENANT_GUARD_HELPERS
     )
     has_bizid = 'business_id' in f['params'].lower()
-    sp_safe = bool(re.search(r'search_path', f['tail'], re.IGNORECASE))
+    # SECURITY DEFINER functions may pin search_path in their definition
+    # or through a later ALTER FUNCTION. Only accept name-only override
+    # evidence when the migration chain has exactly one overload of that name.
+    sp_safe = bool(re.search(r'search_path', f['tail'], re.IGNORECASE)) or f['name'] in search_path_overrides
     public_ok = f['name'] in PUBLIC_BY_DESIGN
     flags = []
     if secdef and not guarded and not public_ok:
@@ -115,8 +119,21 @@ def main():
 
     funcs = list(latest.values())
     verified_helpers = verified_tenant_guard_helpers(funcs)
+    name_counts = {}
     for f in funcs:
-        f.update(classify(f, verified_helpers))
+        name_counts[f['name']] = name_counts.get(f['name'], 0) + 1
+    altered_search_path_names = set()
+    for path in filelist:
+        sql = open(path, encoding='utf-8', errors='replace').read()
+        for match in re.finditer(
+            r'ALTER\s+FUNCTION\s+(?:public\.)?([a-zA-Z_][\w]*)\s*\([^)]*\)\s+SET\s+search_path\s*=',
+            sql, re.IGNORECASE,
+        ):
+            name = match.group(1)
+            if name_counts.get(name) == 1:
+                altered_search_path_names.add(name)
+    for f in funcs:
+        f.update(classify(f, verified_helpers, altered_search_path_names))
 
     grants = {}
     revokes = {}
