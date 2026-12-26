@@ -43,10 +43,14 @@ BEGIN
   END IF;
 
   -- Ordinary members can read only the approved staff directory projection.
-  -- HR-sensitive fields remain behind staff_hr_sensitive().
-  IF has_column_privilege('authenticated', 'public.staff', 'date_of_birth', 'SELECT')
-     OR has_column_privilege('authenticated', 'public.staff', 'emergency_contact', 'SELECT') THEN
-    RAISE EXCEPTION 'authenticated has table-level access to staff HR-sensitive columns';
+  -- HR-sensitive and lifecycle fields remain behind scoped functions.
+  IF has_table_privilege('authenticated', 'public.staff', 'SELECT')
+     OR has_column_privilege('authenticated', 'public.staff', 'date_of_birth', 'SELECT')
+     OR has_column_privilege('authenticated', 'public.staff', 'emergency_contact', 'SELECT')
+     OR has_column_privilege('authenticated', 'public.staff', 'deactivated_at', 'SELECT')
+     OR has_column_privilege('authenticated', 'public.staff', 'deactivated_by', 'SELECT')
+     OR has_column_privilege('authenticated', 'public.staff', 'deactivation_reason', 'SELECT') THEN
+    RAISE EXCEPTION 'authenticated has table-wide or sensitive-column SELECT on staff';
   END IF;
 
   IF NOT has_column_privilege('authenticated', 'public.staff', 'name', 'SELECT') THEN
