@@ -107,6 +107,19 @@ The SSO discovery function was inspected: it returns only enabled provider ident
 
 These are SECURITY INVOKER functions, so their table access remains subject to the caller's grants and RLS. The business-scoped operations still require dedicated authenticated/non-member tests; invoker status alone is not a substitute for functional authorization tests.
 
+
+## 6. Additional authenticated SECURITY DEFINER writer finding
+
+A follow-up body-level review of the 101 authenticated-executable SECURITY DEFINER functions with a `business_id` argument identified one material authorization gap: `public.emit_platform_activity(..., p_business_id, ...)`.
+
+- The function is executable by `authenticated` and `service_role`, but not `anon`.
+- It is SECURITY DEFINER and writes to `platform_activity_events`, whose table RLS intentionally denies direct client writes.
+- Its current body derives the actor from `auth.uid()` and sanitizes payload keys, but it does **not** verify that the authenticated actor is an active member of the supplied `p_business_id`.
+- A signed-in user can therefore attempt to attribute fabricated platform activity to another business, and can choose event type, result, severity and service metadata. Payload sanitization does not provide tenant authorization or event provenance.
+- The frontend calls this function for global sign-in/sign-out events (without a business ID) and for business-scoped events (leads, meetings, tasks and onboarding). Edge functions also call it with the service-role client.
+
+**Required remediation before certification:** retain service-role use for trusted server-side emitters; require active staff membership for authenticated business-scoped events; allow only the explicitly approved no-business authentication events for regular signed-in users; constrain client-supplied service/severity/event metadata; add negative tests proving a member of Business A cannot write an event attributed to Business B. This fix must be delivered as a new, correctly ordered migration after production project identity is resolved. Do not edit the historical defining migration or apply a production change while the canonical project reference remains unresolved.
+
 ## 5. Security findings and follow-up
 
 **Verified snapshot.** All 540 public tables have RLS enabled; all 8 public views are security-invoker and not anon-readable; all SECURITY DEFINER functions have a configured search path; public token workflows have minimum-length, expiry and state checks.
