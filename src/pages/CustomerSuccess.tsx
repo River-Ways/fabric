@@ -158,9 +158,14 @@ function SuccessModal({ businessId, account, contacts, staffList, onClose, onSav
           ? { health_score: account.health_score, health_status: account.health_status, health_assessment_source: account.health_assessment_source, health_assessed_at: account.health_assessed_at, health_assessed_by: account.health_assessed_by, health_assessment_note: account.health_assessment_note }
           : { health_score: null, health_status: 'not_assessed', health_assessment_source: 'not_assessed', health_assessed_at: null, health_assessed_by: null, health_assessment_note: null }
     const payload = { business_id: businessId, contact_id: contactId, owner_id: ownerId || null, ...healthFields, lifecycle_stage: stage, renewal_date: renewal || null, nps_score: nps === '' ? null : Number(nps), success_plan: plan.trim() || null, next_touch_at: nextTouch ? new Date(nextTouch).toISOString() : null }
+    // The database migration explicitly permits NULL assessment provenance for
+    // not-assessed accounts. The generated Supabase table type still marks the
+    // provenance timestamp/actor as non-null, so narrow the mismatch at this
+    // persistence boundary rather than inventing assessment evidence.
+    const persistedPayload = payload as never
     const result = account
-      ? await supabase.from('customer_success_accounts').update(payload).eq('id', account.id).eq('business_id', businessId).select('id').maybeSingle()
-      : await supabase.from('customer_success_accounts').insert(payload).select('id').maybeSingle()
+      ? await supabase.from('customer_success_accounts').update(persistedPayload).eq('id', account.id).eq('business_id', businessId).select('id').maybeSingle()
+      : await supabase.from('customer_success_accounts').insert(persistedPayload).select('id').maybeSingle()
     setSaving(false)
     if (result.error || !result.data) { showToast(result.error?.code === '23505' ? 'This customer already has a success account.' : 'Could not save customer success account.', 'error'); return }
     if (!account && create90DayPlan && ownerId) {
