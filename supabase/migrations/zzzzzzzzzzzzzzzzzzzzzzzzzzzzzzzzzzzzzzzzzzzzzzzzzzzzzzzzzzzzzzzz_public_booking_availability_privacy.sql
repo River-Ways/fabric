@@ -1,0 +1,90 @@
+-- Public booking confidentiality boundary.
+-- Anonymous customers may check candidate slot availability, but must never
+-- enumerate appointment rows, booking references, client IDs, or notes.
+\set ON_ERROR_STOP on
+
+DROP POLICY IF EXISTS "appointments_public_select_by_ref" ON public.appointments;
+REVOKE SELECT ON public.appointments FROM anon, PUBLIC;
+
+CREATE OR REPLACE FUNCTION public.get_public_booking_slot_availability(
+  p_business_slug text,
+  p_service_id uuid,
+  p_staff_id uuid,
+  p_slot_starts timestamptz[]
+)
+RETURNS TABLE (slot_start timestamptz, available boolean)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, extensions, pg_temp
+AS $$
+DECLARE
+  v_business_id uuid;
+  v_duration integer;
+BEGIN
+  IF p_business_slug IS NULL OR btrim(p_business_slug) = ''
+     OR p_service_id IS NULL
+     OR p_slot_starts IS NULL
+     OR cardinality(p_slot_starts) = 0
+     OR cardinality(p_slot_starts) > 50 THEN
+    RAISE EXCEPTION 'invalid availability request' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT b.id INTO v_business_id
+  FROM public.businesses b
+  WHERE b.slug = p_business_slug;
+
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'booking page not found' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT s.duration_minutes INTO v_duration
+  FROM public.services s
+  WHERE s.id = p_service_id
+    AND s.business_id = v_business_id
+    AND s.is_active = true;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'service not available' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_staff_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.staff st
+    WHERE st.id = p_staff_id
+      AND st.business_id = v_business_id
+      AND st.active = true
+  ) THEN
+    RAISE EXCEPTION 'staff member not available' USING ERRCODE = '22023';
+  END IF;
+
+  RETURN QUERY
+  SELECT requested.slot_start,
+         NOT EXISTS (
+           SELECT 1
+           FROM public.appointments a
+           WHERE a.business_id = v_business_id
+             AND a.status IN ('confirmed', 'pending')
+             AND (p_staff_id IS NULL OR a.staff_id IS NULL OR a.staff_id = p_staff_id)
+             AND a.start_time < requested.slot_start + make_interval(mins => v_duration)
+             AND a.end_time > requested.slot_start
+         ) AS available
+  FROM unnest(p_slot_starts) WITH ORDINALITY AS requested(slot_start, ordinal)
+  ORDER BY requested.ordinal;
+END;
+$$;
+
+COMMENT ON FUNCTION public.get_public_booking_slot_availability(text, uuid, uuid, timestamptz[])
+  IS 'Public booking availability only. Returns caller-supplied candidate timestamps and booleans; never exposes appointment rows or customer data.';
+
+REVOKE ALL ON FUNCTION public.get_public_booking_slot_availability(text, uuid, uuid, timestamptz[]) FROM PUBLIC;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    GRANT EXECUTE ON FUNCTION public.get_public_booking_slot_availability(text, uuid, uuid, timestamptz[]) TO anon;
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    GRANT EXECUTE ON FUNCTION public.get_public_booking_slot_availability(text, uuid, uuid, timestamptz[]) TO authenticated;
+  END IF;
+END $$;
+
+NOTIFY pgrst, 'reload schema';
