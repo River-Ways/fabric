@@ -527,7 +527,34 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: owner could not change ordinary staff member kind';
   END IF;
 
-  RAISE NOTICE 'TEST GROUP 6 PASS: actual actor and owner-only escalation are enforced';
+  -- The final active owner role and member-kind cannot be removed.
+  v_denied := false;
+  BEGIN
+    UPDATE public.staff SET role = 'admin'
+    WHERE id = 'aa000000-0000-0000-0000-000000000001';
+  EXCEPTION WHEN SQLSTATE '23514' THEN
+    v_denied := true;
+  END;
+  SELECT role INTO v_role FROM public.staff
+  WHERE id = 'aa000000-0000-0000-0000-000000000001';
+  IF NOT v_denied OR v_role <> 'owner' THEN
+    RAISE EXCEPTION 'TEST FAIL: business lost its final active owner role (actual role %)', v_role;
+  END IF;
+
+  v_denied := false;
+  BEGIN
+    UPDATE public.staff SET member_kind = 'staff'
+    WHERE id = 'aa000000-0000-0000-0000-000000000001';
+  EXCEPTION WHEN SQLSTATE '23514' THEN
+    v_denied := true;
+  END;
+  SELECT member_kind INTO v_member_kind FROM public.staff
+  WHERE id = 'aa000000-0000-0000-0000-000000000001';
+  IF NOT v_denied OR v_member_kind <> 'owner' THEN
+    RAISE EXCEPTION 'TEST FAIL: business lost its final active owner member kind (actual member_kind %)', v_member_kind;
+  END IF;
+
+  RAISE NOTICE 'TEST GROUP 6 PASS: actor authorization, owner-only escalation, and last-owner continuity are enforced';
 END $role_guard$;
 
 -- ------------------------------------------------------------------
