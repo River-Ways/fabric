@@ -3,9 +3,22 @@
   "target": "PR 1105",
   "run_id": "automation-b-20261226T0631Z",
   "claimed_at": "2026-12-26T06:38:00Z",
-  "status": "in_progress",
+  "status": "completed",
   "branch": "feat/avenize-growth-referral-implementation-20261225",
   "base": "main",
   "mode": "REPAIR_EXISTING_PR",
-  "note": "Queue rank 1: repair two real, local-fixable failing gates on open draft PR 1105 (Unit Tests verify-deploy-env drift; UI/UX Constitution 1 undefined token). Fix pushed to the SAME branch; no competing PR."
+  "note": "Queue rank 1: repair two real, local-fixable failing gates on open draft PR 1105 (Unit Tests verify-deploy-env drift; UI/UX Constitution 1 undefined token). Fix pushed to the SAME branch; no competing PR.",
+  "completed_at": "2026-12-26T06:41:00Z",
+  "pr_number": 1105,
+  "pr_created": false,
+  "head_before": "1446309f47b305be7ab17d816d6a9a90ef23239d",
+  "head_after": "0a510332e09f18eadbdab1e386cee91a3211dfa8",
+  "pushed_code": true,
+  "evidence_path": ".artifacts/repair-runs/automation-b-20261226T0631Z-pr1105.json",
+  "verdict": "TWO_RANK1_GATES_REPAIRED_LOCALLY__UNIT_TESTS_AND_UI_UX_GREEN__PUSHED_TO_SAME_BRANCH__NO_NEW_PR__PR_STAYS_DRAFT",
+  "gates_fixed": [
+    "Unit Tests (3 stale assertions/paths reconciled)",
+    "UI/UX Constitution (--av-home-blue declared)"
+  ],
+  "unverified": "Other PR-1105 gates (CodeQL, Gitleaks, Semgrep, etc.) not investigated; CI re-run on 0a510332 not awaited; no DB in sandbox."
 }

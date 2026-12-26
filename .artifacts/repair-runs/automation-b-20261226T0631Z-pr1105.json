@@ -1,0 +1,72 @@
+{
+  "artifact": "repair-run",
+  "run_id": "automation-b-20261226T0631Z",
+  "timestamp": "2026-12-26T06:38:00Z",
+  "stage": "Automation B - autonomous repair loop",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "target": "PR 1105 (draft) branch feat/avenize-growth-referral-implementation-20261225",
+  "target_head_before": "1446309f47b305be7ab17d816d6a9a90ef23239d",
+  "fix_commit_after": "0a510332e09f18eadbdab1e386cee91a3211dfa8",
+  "mode": "REPAIR_EXISTING_PR",
+  "queue_source": ".artifacts/engineering-queue.json rank 1 (Automation A, generated 2026-12-26T06:10:00Z, candidate ee853666)",
+  "dedup": {
+    "issue_614": "PR 617 still open at head 7077b110; completed claim (automation-b-20261222T0631Z). Per dedup rule no competing fix written for 614.",
+    "pr_1105": "This run repairs the existing draft PR 1105 on its own branch; no second PR opened. No in_progress claim existed for 1105 or the branch."
+  },
+  "tool_versions": {
+    "git": "2.47.3",
+    "node": "v24.22.3",
+    "npm": "12.2.2",
+    "python": "3.13.15",
+    "vitest": "5.0.3"
+  },
+  "before_evidence": {
+    "source": "GitHub Actions run 51867811610 at head 1446309f (SOURCE-CONFIRMED via check-run annotations + job logs)",
+    "unit_tests": {
+      "check_run": 160357526484,
+      "result": "FAIL",
+      "failing_tests": [
+        "tests/frontend/lib/deployContract.test.ts > a deploy supplies the Supabase configuration to the build (cloudflare-production.yml missing literal 'VITE_SUPABASE_URL:')",
+        "tests/frontend/lib/deployContract.test.ts > the env preflight fails on missing and on placeholder values (verify-deploy-env.mjs missing literal 'process.env.VITE_META_PIXEL_ID')",
+        "tests/security/sarah-tenant-tool-contract.test.ts > keeps action lifecycle RPCs... (ENOENT 20261225190000_sarah_action_service_role_lifecycle.sql)"
+      ],
+      "totals": "3 failed | 1386 passed (1389)"
+    },
+    "ui_ux_constitution": {
+      "check_run": 160357526682,
+      "result": "FAIL",
+      "detail": "R1 undefined tokens: FAIL (1) -- --av-home-blue referenced in avenize-design-refinement.css"
+    }
+  },
+  "root_cause": {
+    "sarah_test": "Test referenced migration filename 20261225190000_... but the migration added by this PR is 20261225231933_... . Migration content and assertions identical; only the timestamp prefix differed (writer/reader name mismatch, not a missing object).",
+    "deploy_contract": "Test still expected the workflows to inline VITE_SUPABASE_* and the preflight to use process.env.VITE_META_PIXEL_ID. The implementation was refactored to source public build values from the tracked .env.production and to read env via envValue(). Test was stale relative to the deliberate implementation.",
+    "ui_ux": "avenize-design-refinement.css references var(--av-home-blue, #0b1f44); the token was never declared in the token foundation src/styles/avenize-design-constitution.css."
+  },
+  "fix_summary": [
+    "src/styles/avenize-design-constitution.css: add --av-home-blue: #0b1f44 to :root token foundation.",
+    "tests/security/sarah-tenant-tool-contract.test.ts: point at real migration 20261225231933_... (assertions unchanged).",
+    "tests/frontend/lib/deployContract.test.ts: assert Supabase URL/anon key are supplied via .env.production and the preflight still validates the Meta pixel via envValue('VITE_META_PIXEL_ID'); verify:deploy-env + REQUIRE_DEPLOY_ENV still asserted for both workflows. No assertion deleted from the security requirement; moved to the canonical store."
+  ],
+  "commands_after": [
+    {"cmd": "npm ci --no-audit --no-fund --prefer-offline", "exit_code": 0},
+    {"cmd": "npx vitest run tests/frontend/lib/deployContract.test.ts tests/security/sarah-tenant-tool-contract.test.ts", "exit_code": 0, "result": "2 files passed, 23 tests passed"},
+    {"cmd": "npm run test:unit  (== npx vitest run)", "exit_code": 0, "result": "Test Files 151 passed (151); Tests 1389 passed (1389)", "note": "A console line 'FAIL: accessible-name debt GREW...' is emitted by a passing test but did not fail the suite (exit 0); observed, not investigated, outside this task scope."},
+    {"cmd": "python3 scripts/check_ui_constitution.py", "exit_code": 0, "result": "R1..R5 PASS"}
+  ],
+  "second_run_failure_check": "No repeat of identical failure; both targeted gates green locally on first repair attempt.",
+  "input_hashes_after_fix": {
+    "src/styles/avenize-design-constitution.css": "c687e7db69f1685e87df8900e9600bb84a827c562b0c8dbdd27d0cd10e1f5b23",
+    "tests/frontend/lib/deployContract.test.ts": "b481feacf0ea93b30f4a002d2ca603c7ebc386e7670453839fd882b72dfcc864",
+    "tests/security/sarah-tenant-tool-contract.test.ts": "6adc89932f1b1aac9b364e3ba8d7a238f734682d2b92b67fa42d561fe5418197",
+    ".env.production": "196d04295b59b76a61840b467b181402d644c09ffd7d7d25faeb0cbbfb019070",
+    "supabase/migrations/20261225231933_sarah_action_service_role_lifecycle.sql": "d9ace4fd529ba387139a63257d3ab0326eeb13771c22eb917213fbb17110576b"
+  },
+  "evidence_classification": {
+    "SOURCE-CONFIRMED": "CI annotations/logs at 1446309f; migration content; workflow/script source; .env.production tracked contents.",
+    "TEST-CONFIRMED": "npm run test:unit exit 0 (1389 passed); ui constitution exit 0 (R1..R5 PASS); targeted vitest exit 0.",
+    "UNRESOLVED": "PR 1105 has many other failing gates not investigated this run: CodeQL, Workers Builds: fabric, ios, TruffleHog verified/unknown secret scan, asal5-security, Fail-closed acquisition source gate, MobSFscan source security, Semgrep source security scan, Gitleaks secret scan, verify, Security invariants, 20-point launch security gate. These are NOT passes; they were outside the rank-1 cheap-local-fix scope. CI re-run result on 0a510332 not awaited.",
+    "BLOCKED": "No database in sandbox; DB-dependent checks not run and reported as a verification gap, never a pass. Issue 614 criterion 7 remains human-only."
+  },
+  "safety": "No production DB writes, no migration apply, no deploy, no real payments, no merge, no production credentials read. Draft PR left as draft. Pushed to existing PR branch only."
+}
