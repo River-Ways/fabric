@@ -158,6 +158,9 @@ jobs:
           python3 scripts/governance/emit_enforcement_registry.py
           python3 scripts/generate_supabase_manifests.py
           git diff --exit-code -- governance/ supabase/constitution/
+      - name: Diagnose Edge Function Deno typecheck
+        continue-on-error: true
+        run: bash scripts/check_edge_functions.sh
       - name: Governance contracts gate
         run: python3 scripts/governance/avenize_governance.py contracts
       - name: Governance meta + security gates
