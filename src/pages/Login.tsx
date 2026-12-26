@@ -157,9 +157,17 @@ export default function Login() {
       return
     }
     if (data.session) {
-      const mfa = await getUserMfa(data.session)
-      if (mfaRequired(mfa)) {
-        setMfaChallenge(mfa)
+      try {
+        const mfa = await getUserMfa(data.session)
+        if (mfaRequired(mfa)) {
+          setMfaChallenge(mfa)
+          setLoading(false)
+          return
+        }
+      } catch (mfaError) {
+        console.error('Could not verify MFA state after sign in:', mfaError)
+        setError('We could not verify your security settings. Reload this page and try again.')
+        setMfaCheckComplete(false)
         setLoading(false)
         return
       }
