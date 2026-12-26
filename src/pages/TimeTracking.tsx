@@ -265,6 +265,7 @@ export default function TimeTracking() {
       const { error: attachErr } = await supabase.from('time_entries')
         .update({ timesheet_id: ts.id })
         .eq('staff_id', staff.id)
+        .eq('business_id', staff.business_id)
         .gte('start_time', ws)
         .lte('start_time', we + 'T23:59:59')
       // Submitting with unattached entries would lock a timesheet whose totals

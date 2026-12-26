@@ -13,6 +13,7 @@ import {
 
 interface ChatConversation {
   id: string
+  business_id: string
   client_id?: string
   client_name: string
   client_email?: string
@@ -179,12 +180,13 @@ export default function LiveChatPage() {
   }
 
   async function sendMessage() {
-    if (!newMessage.trim() || !selectedConversation || !staff) return
+    if (!newMessage.trim() || !selectedConversation || !staff?.business_id || selectedConversation.business_id !== staff.business_id) return
 
     setSending(true)
     try {
       const messageData = {
         conversation_id: selectedConversation.id,
+        business_id: staff.business_id,
         sender_type: 'agent' as const,
         sender_id: staff.id,
         sender_name: staff.full_name,
@@ -213,7 +215,7 @@ export default function LiveChatPage() {
   }
 
   async function assignConversation(conversation: ChatConversation) {
-    if (!staff) return
+    if (!staff?.business_id || conversation.business_id !== staff.business_id || !['owner', 'admin', 'manager'].includes(staff.role)) return
 
     try {
       const { error } = await supabase
@@ -223,6 +225,7 @@ export default function LiveChatPage() {
           status: 'open',
         })
         .eq('id', conversation.id)
+        .eq('business_id', staff.business_id)
 
       if (error) throw error
       showToast('Conversation assigned', 'success')
@@ -234,11 +237,13 @@ export default function LiveChatPage() {
   }
 
   async function closeConversation(conversation: ChatConversation) {
+    if (!staff?.business_id || conversation.business_id !== staff.business_id || !['owner', 'admin', 'manager'].includes(staff.role)) return
     try {
       const { error } = await supabase
         .from('chat_conversations')
         .update({ status: 'closed' })
         .eq('id', conversation.id)
+        .eq('business_id', staff.business_id)
 
       if (error) throw error
       showToast('Conversation closed', 'success')

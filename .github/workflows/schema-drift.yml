@@ -98,6 +98,13 @@ jobs:
             echo "::error::Production contract is stale. Run: python3 scripts/generate_contract_manifest.py and commit the result."
             exit 1
           fi
+      - name: Upload generated production contract for review
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: production-contract-${{ github.sha }}
+          path: supabase/contract/production_contract.json
+          if-no-files-found: error
 
   pricing-constitution:
     runs-on: ubuntu-latest
@@ -161,6 +168,20 @@ jobs:
           python3 scripts/governance/emit_enforcement_registry.py
           python3 scripts/generate_supabase_manifests.py
           git diff --exit-code -- governance/ supabase/constitution/
+      - name: Upload generated governance manifests for review
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: governance-manifests-${{ github.sha }}
+          path: |
+            governance/enforcement-registry.json
+            supabase/constitution/schema-manifest.json
+            supabase/constitution/rpc-manifest.json
+            supabase/constitution/policy-manifest.json
+            supabase/constitution/trigger-manifest.json
+            supabase/constitution/index-manifest.json
+            supabase/constitution/edge-function-manifest.json
+          if-no-files-found: error
       - name: Governance contracts gate
         run: python3 scripts/governance/avenize_governance.py contracts
       - name: Governance meta + security gates
@@ -220,6 +241,51 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/04_rls_attack_suite.sql
+      - name: Public lead capture tenant boundary
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/67_public_lead_tenant_boundary.sql
+      - name: Public booking concurrent overlap protection
+        env:
+          PGPASSWORD: postgres
+        run: |
+          bash tests/database/68_public_booking_concurrency.sh
+      - name: Requisition requester transition tenant guard
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/69_requisition_requester_transition_guards.sql
+      - name: Timesheet submission tenant guard
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/70_timesheet_submission_tenant_guard.sql
+      - name: Payroll write role boundary
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/71_payroll_write_role_boundary.sql
+      - name: Purchase order receipt integrity
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/72_purchase_order_receipt_integrity.sql
+      - name: Live chat message tenant boundary
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/73_live_chat_message_tenant_boundary.sql
+      - name: Time entry ownership boundary
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/74_time_entry_ownership_boundary.sql
+      - name: Time-off approval authorization
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/75_time_off_approval_authorization.sql
       - name: Money-table write lockdown (998 blanket-grant regression)
         env:
           PGPASSWORD: postgres

@@ -33,7 +33,7 @@ for f in supabase/functions/*/index.ts; do
     echo "PASS  $f"
   else
     echo "FAIL  $f"
-    tail -8 /tmp/edge-check.log
+    tail -40 /tmp/edge-check.log
     FAIL=1
   fi
 done

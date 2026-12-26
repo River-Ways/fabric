@@ -1,7 +1,7 @@
 import { formatTime, formatDateTime } from '../lib/format'
 import { formatCurrency } from '../lib/format'
-import { useState, useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useState, useEffect } from 'react'
+import { Link, Navigate } from 'react-router-dom'
 import { BarChart3, Users, DollarSign, Target, Bot, Clock, ArrowUp, ArrowDown, ChevronRight } from 'lucide-react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
@@ -24,6 +24,8 @@ interface Metrics {
 
 export default function OwnerInsights() {
   const { staff } = useAuth()
+  const canView = ['owner', 'admin', 'manager'].includes(staff?.role || '')
+  const businessId = staff?.business_id ?? null
   const [activeTab, setActiveTab] = useState<'overview' | 'sarah' | 'modules'>('overview')
   const [activity, setActivity] = useState<ActivityItem[]>([])
   const [metrics, setMetrics] = useState<Metrics>({
@@ -35,15 +37,9 @@ export default function OwnerInsights() {
   })
   const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    if (staff?.business_id) fetchRealData()
-  }, [staff])
-
-  // Pull real business metrics + recent audit-log activity so the owner sees
-  // their actual numbers, not placeholders.
-  async function fetchRealData() {
-    if (!staff?.business_id) return
-    const biz = staff.business_id
+  const fetchRealData = useCallback(async () => {
+    if (!businessId) return
+    const biz = businessId
 
     const now = new Date()
     const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString()
@@ -91,7 +87,13 @@ export default function OwnerInsights() {
       user_email: a.user_id ? (userEmailMap[a.user_id] || 'Staff') : 'System',
     })))
     setLoading(false)
-  }
+  }, [businessId])
+
+  useEffect(() => {
+    if (canView && businessId) void fetchRealData()
+  }, [canView, businessId, fetchRealData])
+
+  if (!staff || !canView) return <Navigate to="/app" replace />
 
   const fmtMoney = (n: number) => formatCurrency(n,'NGN')
 

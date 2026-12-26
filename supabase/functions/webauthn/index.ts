@@ -22,6 +22,7 @@ import {
   verifyAuthenticationResponse,
 } from "npm:@simplewebauthn/server@13"
 import { consumePasskeyRateLimit } from '../_shared/passkey-rate-limit.ts'
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -98,9 +99,39 @@ Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS })
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
-  let body: Record<string, any>
-  try { body = await req.json() } catch { return json({ error: 'Invalid JSON' }, 400) }
+  // Attestation/assertion payloads can be larger than ordinary API JSON, so
+  // enforce a bounded body while rejecting malformed JSON and non-object roots.
+  const parsedBody = await parseStrictJsonObject(req, 128 * 1024)
+  if (!parsedBody.ok) return json({ error: parsedBody.error }, parsedBody.status)
+  const body = parsedBody.value
   const action = body.action
+  if (typeof action !== 'string') return json({ error: 'Action is required' }, 400)
+
+  const allowedFieldsByAction: Record<string, readonly string[]> = {
+    'generate-registration-options': ['action'],
+    'verify-registration': ['action', 'response', 'deviceName'],
+    'generate-authentication-options': ['action', 'email'],
+    'verify-authentication': ['action', 'response'],
+  }
+  const allowedFields = allowedFieldsByAction[action]
+  if (!allowedFields) return json({ error: 'Unknown action' }, 400)
+  if (rejectUnknownFields(body, allowedFields).length) {
+    return json({ error: 'Unknown request fields' }, 400)
+  }
+  if ((action === 'verify-registration' || action === 'verify-authentication') &&
+      (!body.response || typeof body.response !== 'object' || Array.isArray(body.response))) {
+    return json({ error: 'A valid credential response is required' }, 400)
+  }
+  if (action === 'verify-registration' && body.deviceName !== undefined &&
+      (typeof body.deviceName !== 'string' || body.deviceName.length > 100)) {
+    return json({ error: 'deviceName is invalid' }, 400)
+  }
+  if (action === 'generate-authentication-options' && body.email !== undefined &&
+      (typeof body.email !== 'string' || body.email.length > 254 ||
+       (body.email !== '' && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(body.email)))) {
+    return json({ error: 'email is invalid' }, 400)
+  }
+
   const sb = adminClient()
 
   try {
@@ -154,7 +185,7 @@ Deno.serve(async (req: Request) => {
       }
 
       const verification = await verifyRegistrationResponse({
-        response: body.response,
+        response: body.response as Parameters<typeof verifyRegistrationResponse>[0]['response'],
         expectedChallenge: challenge.challenge,
         expectedOrigin: expectedOrigins(),
         expectedRPID: rpID(),
@@ -172,7 +203,7 @@ Deno.serve(async (req: Request) => {
         public_key: Buffer.from(credential.publicKey).toString('base64url'),
         counter: credential.counter,
         transports: credential.transports || [],
-        device_name: body.deviceName || null,
+        device_name: typeof body.deviceName === 'string' ? body.deviceName : null,
         backed_up: credentialBackedUp,
         aaguid: aaguid || null,
       })
@@ -190,7 +221,7 @@ Deno.serve(async (req: Request) => {
     // a session. Rate-limited like a password login.
     // ------------------------------------------------------------------
     if (action === 'generate-authentication-options') {
-      const email = (body.email || '').toLowerCase().trim()
+      const email = typeof body.email === 'string' ? body.email.toLowerCase().trim() : ''
       const limit = await consumePasskeyRateLimit(req.headers, sb, 'passkey_challenge', {
         maxAttempts: 30, windowSeconds: 60, lockoutSeconds: 60,
       })
@@ -229,7 +260,10 @@ Deno.serve(async (req: Request) => {
         return json({ error: 'Challenge expired or already used. Try again.' }, 400)
       }
 
-      const credentialID = body.response?.id
+      const credentialID = (body.response as { id?: unknown }).id
+      if (typeof credentialID !== 'string' || !credentialID) {
+        return json({ error: 'Credential identifier is required' }, 400)
+      }
       const { data: cred } = await sb
         .from('webauthn_credentials')
         .select('*')
@@ -244,7 +278,7 @@ Deno.serve(async (req: Request) => {
       let verification
       try {
         verification = await verifyAuthenticationResponse({
-          response: body.response,
+          response: body.response as Parameters<typeof verifyAuthenticationResponse>[0]['response'],
           expectedChallenge: challenge.challenge,
           expectedOrigin: expectedOrigins(),
           expectedRPID: rpID(),
