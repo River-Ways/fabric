@@ -19,6 +19,8 @@ async function read(path) {
 
 const vercelConfig = await read('vercel.json')
 const vercelIgnore = await read('scripts/vercel-ignore-command.mjs')
+let vercelSettings = null
+try { vercelSettings = JSON.parse(vercelConfig ?? 'null') } catch { vercelSettings = null }
 const passwordSecurity = await read('src/lib/passwordSecurity.ts')
 const passwordSecurityTest = await read('tests/frontend/lib/passwordSecurity.test.ts')
 const productionEvidenceWorkflow = await read('.github/workflows/production-evidence.yml')
@@ -26,7 +28,7 @@ const paymentProof = await read('scripts/payment-production-proof.mjs')
 const authFunnel = await read('scripts/run-production-auth-funnel.mjs')
 const runnerSmoke = await read('.github/workflows/runner-smoke.yml')
 
-if (vercelConfig?.includes('"framework": "vite"') && vercelConfig?.includes('"buildCommand": "npm run build"') && vercelConfig?.includes('"outputDirectory": "dist"') && vercelConfig?.includes('"deploymentEnabled": true')) pass('Vercel Preview build path is configured')
+if (vercelSettings?.framework === 'vite' && vercelSettings?.buildCommand === 'npm run build' && vercelSettings?.outputDirectory === 'dist' && vercelSettings?.git?.deploymentEnabled?.main === false) pass('Vercel Preview build path is configured and the production branch is disabled')
 else fail('Vercel Preview build path configuration')
 
 if (vercelIgnore?.includes("ref === 'main'") && vercelIgnore?.includes("environment === 'production'") && vercelIgnore?.includes('process.exit(0)') && vercelIgnore?.includes('process.exit(1)')) pass('Vercel production is paused while non-production previews are allowed')
