@@ -5216,7 +5216,7 @@
     {
       "kind": "function",
       "name": "cancel_subscription",
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_definer_search_path_closure.sql",
+      "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
