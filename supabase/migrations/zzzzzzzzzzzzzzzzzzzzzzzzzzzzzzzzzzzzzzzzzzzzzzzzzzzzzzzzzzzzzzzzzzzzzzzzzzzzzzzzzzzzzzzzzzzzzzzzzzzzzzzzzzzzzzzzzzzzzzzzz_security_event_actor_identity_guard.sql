@@ -29,18 +29,14 @@ BEGIN
   -- Browser-originated direct calls are not the supported capture interface.
   -- The authenticated wrapper must derive both source and actor from the session.
   -- Trigger-originated events may have a NULL actor, but cannot name another user.
-  IF COALESCE(auth.role(), '') = 'authenticated' THEN
-    IF pg_trigger_depth() = 0 THEN
-      IF p_source IS DISTINCT FROM 'staff'
-         OR p_actor_id IS DISTINCT FROM auth.uid() THEN
-        RAISE EXCEPTION 'Authenticated event actor/source must match the session'
-          USING ERRCODE = '42501';
-      END IF;
-    ELSIF p_actor_id IS NOT NULL
-       AND p_actor_id IS DISTINCT FROM auth.uid() THEN
-      RAISE EXCEPTION 'Trigger event actor must match the session'
-        USING ERRCODE = '42501';
-    END IF;
+  -- EXECUTE is revoked from browser roles below. Keep a second line of
+  -- defense against actor spoofing whenever a session identity is present;
+  -- system/trigger events may legitimately have no human actor.
+  IF auth.uid() IS NOT NULL
+     AND p_actor_id IS NOT NULL
+     AND p_actor_id IS DISTINCT FROM auth.uid() THEN
+    RAISE EXCEPTION 'Event actor must match the authenticated session'
+      USING ERRCODE = '42501';
   END IF;
 
   v_hash := md5(
