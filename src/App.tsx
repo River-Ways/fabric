@@ -113,6 +113,7 @@ const OwnerIntelligence = lazy(() => import('./pages/OwnerIntelligence'))
 const DiscoveryIntelligence = lazy(() => import('./pages/DiscoveryIntelligence'))
 const BuilderDashboard = lazy(() => import('./pages/BuilderDashboard'))
 const PlatformOpsDashboard = lazy(() => import('./pages/PlatformOpsDashboard'))
+const PlatformGrowthOS = lazy(() => import('./pages/PlatformGrowthOS'))
 const RiverwaysAdmin = lazy(() => import('./pages/RiverwaysAdmin'))
 const MonthlyReview = lazy(() => import('./pages/MonthlyReview'))
 const Meetings = lazy(() => import('./pages/Meetings'))
@@ -441,6 +442,9 @@ function AppRoutes() {
             everyone." Gated by is_platform_admin() (same allowlist as
             /builder). Not a business-owner surface. */}
         <Route path="/platform-ops" element={guarded(<RequireAuth><PlatformOpsDashboard /></RequireAuth>)} />
+        {/* Avenize corporate acquisition workspace. Separate from tenant Growth Center;
+            access and every row are enforced by platform_growth_workspace_access + RLS. */}
+        <Route path="/platform-growth" element={guarded(<RequireAuth><PlatformGrowthOS /></RequireAuth>)} />
         {/* Riverways platform command center — backend gate
             (is_riverways_admin()) is the final authority. */}
         <Route path="/riverways-admin" element={guarded(<RequireAuth><RiverwaysAdmin /></RequireAuth>)} />
