@@ -10,7 +10,7 @@ export default function MarketingFooter() {
           <Link to="/" aria-label="Avenize home" className="inline-flex items-center gap-2.5">
             <AvenizeMark size={30} aria-label="Avenize" />
           </Link>
-          <p className="mt-3 max-w-xs text-sm leading-6 text-[var(--av-text-muted)]">The Business Operating System. See what matters, understand what is connected, and move the business forward.</p>
+          <p className="mt-3 max-w-xs text-sm leading-6 text-[var(--av-text-muted)]">Your business, in clear view. Avenize brings customers, money, people and work into one operating picture.</p>
           <p className="mt-4 text-xs text-[var(--av-text-muted)]">Built for doers who want better results.</p>
         </div>
         <div>

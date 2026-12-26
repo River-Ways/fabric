@@ -1,6 +1,6 @@
 # Avenize
 
-> Avenize is the Business Operating System for connecting customers, sales, money, people, projects and everyday work in one clear place.
+> Your business, in clear view. Avenize is the Business Operating System for connecting customers, sales, money, people, projects and everyday work in one clear place.
 
 ## Canonical facts
 

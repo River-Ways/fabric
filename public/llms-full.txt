@@ -1,5 +1,7 @@
 # Avenize — expanded machine-readable context
 
+Public tagline: **Your business, in clear view.**
+
 Avenize is an AI-powered business operating system connecting CRM, sales, finance, people/HR, operations, meetings and business intelligence in one platform.
 
 ## Who Avenize is for

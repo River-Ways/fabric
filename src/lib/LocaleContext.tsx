@@ -180,7 +180,7 @@ const translations: Record<string, Partial<TranslationKeys>> = {
     startFree: 'Start free setup',
     ctaQuote: 'Your crews are on sites you can\'t visit daily. Your factory runs out of resin without warning. Find out before it\'s an emergency.',
     ctaSubtext: 'Setup: 30 minutes · Works on low-end Android · Naira, VAT & WHT built in',
-    footerTagline: 'The Business Operating System — Lagos, Nigeria',
+    footerTagline: 'Your business, in clear view.',
     home: "Home",
     reach: "Reach",
     money: "Money",

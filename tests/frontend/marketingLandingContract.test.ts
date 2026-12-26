@@ -17,7 +17,8 @@ describe('marketing landing excellence contract', () => {
 
   it('owns the Business Operating System category above the fold', () => {
     expect(landing).toContain('The Business Operating System')
-    expect(landing).toContain('Your business is connected.')
+    expect(landing).toContain('Your business,')
+    expect(landing).toContain('in clear view.')
     expect(landing).toContain('One operating picture.')
     expect(landing).toContain('The business in motion')
   })
