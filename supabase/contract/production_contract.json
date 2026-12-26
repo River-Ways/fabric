@@ -1,8 +1,8 @@
 {
   "counts": {
-    "tables": 543,
+    "tables": 544,
     "views": 6,
-    "functions": 652,
+    "functions": 653,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -3481,6 +3481,14 @@
     },
     {
       "kind": "table",
+      "name": "sarah_daily_usage",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
       "name": "sarah_specialist_runs",
       "defined_in": "20260914145841_sarah_specialist_runs_audit.sql",
       "repairable": true,
@@ -3597,7 +3605,7 @@
       "defined_in": "033_process_workflow_hr.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": false
+      "frontend_referenced": true
     },
     {
       "kind": "table",
@@ -5658,6 +5666,17 @@
     },
     {
       "kind": "function",
+      "name": "consume_sarah_daily_quota",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_limit int4"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "continuity_status",
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
@@ -6711,8 +6730,8 @@
       "kind": "function",
       "name": "enforce_customer_success_action_completion",
       "defined_in": "20261226140000_customer_success_action_closure.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -6722,8 +6741,8 @@
       "kind": "function",
       "name": "enforce_customer_success_health_provenance",
       "defined_in": "20261226130000_customer_success_health_assessment_provenance.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -9233,7 +9252,9 @@
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
-        "p_business_id uuid, p_user_id uuid, p_event_name text, p_category text, p_page text, p_component text, p_action text, p_metadata jsonb, p_duration_ms int4, p_session_id text"
+        "p_business_id uuid, p_user_id uuid, p_event_name text, p_category event_category, p_page text, p_component text, p_action text, p_metadata jsonb, p_duration_ms int4, p_session_id text",
+        "p_business_id uuid, p_user_id uuid, p_event_name text, p_category text, p_page text, p_component text, p_action text, p_metadata jsonb, p_duration_ms int4, p_session_id text",
+        "p_user_id uuid, p_business_id uuid, p_event_type text, p_event_name text, p_properties jsonb, p_page text, p_referrer text"
       ]
     },
     {
@@ -10430,7 +10451,7 @@
     {
       "kind": "function",
       "name": "seed_ai_roles",
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_seed_ai_roles_admin_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -12023,6 +12044,9 @@
     "consume_auth_rate_limit": [
       "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
     ],
+    "consume_sarah_daily_quota": [
+      "p_business_id uuid, p_limit int4"
+    ],
     "continuity_status": [
       "p_business_id uuid"
     ],
@@ -13009,7 +13033,9 @@
       "p_business_id uuid, p_subject_type text, p_subject_id uuid, p_predicate text, p_object_text text, p_object_id uuid, p_source_type text, p_source_id uuid, p_confidence numeric, p_valid_from timestamptz, p_valid_to timestamptz, p_metadata jsonb"
     ],
     "record_analytics_event": [
-      "p_business_id uuid, p_user_id uuid, p_event_name text, p_category text, p_page text, p_component text, p_action text, p_metadata jsonb, p_duration_ms int4, p_session_id text"
+      "p_business_id uuid, p_user_id uuid, p_event_name text, p_category event_category, p_page text, p_component text, p_action text, p_metadata jsonb, p_duration_ms int4, p_session_id text",
+      "p_business_id uuid, p_user_id uuid, p_event_name text, p_category text, p_page text, p_component text, p_action text, p_metadata jsonb, p_duration_ms int4, p_session_id text",
+      "p_user_id uuid, p_business_id uuid, p_event_type text, p_event_name text, p_properties jsonb, p_page text, p_referrer text"
     ],
     "record_announcement_view": [
       "p_announcement_id uuid"
@@ -13916,6 +13942,7 @@
       "signature_requests",
       "signature_signers",
       "simulations",
+      "sla_policies",
       "smart_call_list",
       "social_metrics",
       "social_posts",
