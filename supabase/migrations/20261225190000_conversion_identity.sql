@@ -185,9 +185,8 @@ security definer
 set search_path = ''
 as $fn$
 begin
-  -- The later canonical tenant-RPC closure injects assert_business_access()
-  -- before this body. A non-member is denied with SQLSTATE 42501; it never
-  -- learns whether the target business has conversion records.
+  -- Membership guard: a non-member gets an empty set, never an error, so the
+  -- caller learns nothing about another tenant's existence.
   if not exists (
     select 1 from public.get_current_staff() cs where cs.business_id = p_business_id
   ) then
