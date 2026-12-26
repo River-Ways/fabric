@@ -259,3 +259,11 @@ condition = "AND"
 commits = ["7871873efd6c85e26f59389cfc2bd786601a8a87"]
 paths = ["^docs/compliance/TECHNICAL-CONTROL-GAP-BACKLOG[.]md$"]
 regexes = ["duplicate/idempotent"]
+
+[[allowlists]]
+description = "Reviewed Supabase publishable client identifiers in historical mobile QA workflow commits; sb_publishable_ values are public client configuration, not privileged service-role credentials."
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["6bfe74a41238464976a9edc954f2478cd875c488", "5fd1b0bc1f67b7d2eeeab15fa1cbcf3c3c83701c"]
+paths = ["^\\.github/workflows/mobile-native-build[.]yml$"]
+regexes = ["sb_publishable_[A-Za-z0-9_-]+"]
