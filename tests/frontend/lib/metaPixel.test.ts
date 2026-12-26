@@ -47,7 +47,7 @@ describe('metaPixel gating', () => {
 
   it('does not enable the marketing pixel from analytics consent alone', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
-    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: false, functional: false }))
+    window.localStorage.setItem('avenize_consent_preferences', JSON.stringify({ essential: true, analytics: true, marketing: false, functional: false }))
     const mod = await loadModule()
     mod.trackPageView()
     expect(window.fbq).toBeUndefined()
@@ -56,14 +56,14 @@ describe('metaPixel gating', () => {
 
   it('stops emitting pixel events after marketing consent is withdrawn', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
-    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+    window.localStorage.setItem('avenize_consent_preferences', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
     const fbq = vi.fn()
     // @ts-expect-error test stub
     window.fbq = fbq
     const mod = await loadModule()
 
     mod.trackPageView()
-    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: false, functional: false }))
+    window.localStorage.setItem('avenize_consent_preferences', JSON.stringify({ essential: true, analytics: true, marketing: false, functional: false }))
     mod.trackViewContent('pricing')
     mod.trackPurchase(15000, 'NGN', 'avz_ref_withdrawn')
 
@@ -74,7 +74,7 @@ describe('metaPixel gating', () => {
 
   it('bootstraps fbq and fires PageView after marketing consent', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
-    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+    window.localStorage.setItem('avenize_consent_preferences', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
     const fbq = vi.fn()
     // @ts-expect-error test stub
     window.fbq = fbq
@@ -88,7 +88,7 @@ describe('metaPixel gating', () => {
 
   it('ViewContent and InitiateCheckout carry the funnel payload', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
-    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+    window.localStorage.setItem('avenize_consent_preferences', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
     const fbq = vi.fn()
     // @ts-expect-error test stub
     window.fbq = fbq
@@ -103,7 +103,7 @@ describe('metaPixel gating', () => {
 describe('Purchase consent boundary', () => {
   it('does not consume the dedupe key before marketing consent, then records the first permitted purchase', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
-    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: false, functional: false }))
+    window.localStorage.setItem('avenize_consent_preferences', JSON.stringify({ essential: true, analytics: true, marketing: false, functional: false }))
     const fbq = vi.fn()
     // @ts-expect-error test stub
     window.fbq = fbq
@@ -113,7 +113,7 @@ describe('Purchase consent boundary', () => {
     expect(fbq.mock.calls.some((c) => c[1] === 'Purchase')).toBe(false)
     expect(window.sessionStorage.getItem('avz_px_purchase_avz_ref_consent')).toBeNull()
 
-    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+    window.localStorage.setItem('avenize_consent_preferences', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
     mod.trackPurchase(15000, 'NGN', 'avz_ref_consent')
 
     expect(fbq.mock.calls.filter((c) => c[1] === 'Purchase')).toHaveLength(1)
@@ -124,7 +124,7 @@ describe('Purchase consent boundary', () => {
 describe('Purchase dedupe (fires once per verified payment)', () => {
   it('fires once per reference even when verification re-polls', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
-    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+    window.localStorage.setItem('avenize_consent_preferences', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
     const fbq = vi.fn()
     // @ts-expect-error test stub
     window.fbq = fbq
@@ -139,7 +139,7 @@ describe('Purchase dedupe (fires once per verified payment)', () => {
 
   it('different references each fire (two real payments are two purchases)', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
-    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+    window.localStorage.setItem('avenize_consent_preferences', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
     const fbq = vi.fn()
     // @ts-expect-error test stub
     window.fbq = fbq
