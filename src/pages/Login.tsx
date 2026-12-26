@@ -5,7 +5,7 @@ import { useAuth } from '../lib/AuthContext'
 import { AvenizeMark } from '../components/AvenizeMark'
 import GoogleMark from '../components/GoogleMark'
 import {
-  getUserMfa, mfaRequired, verifyTotpCode, parseBackupCodeHashes,
+  getUserMfa, mfaRequired, isMfaVerified, verifyTotpCode, parseBackupCodeHashes,
   verifyBackupCode, consumeBackupCode, setMfaVerified,
   type UserMfaRow,
 } from '../lib/mfa'
@@ -46,6 +46,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false)
   const [oauthLoading, setOauthLoading] = useState<string | null>(null)
   const [mfaChallenge, setMfaChallenge] = useState<UserMfaRow | null>(null)
+  const [mfaCheckComplete, setMfaCheckComplete] = useState(false)
   const [mfaCode, setMfaCode] = useState('')
   const [mfaVerifying, setMfaVerifying] = useState(false)
   const [useBackupCode, setUseBackupCode] = useState(false)
@@ -92,27 +93,33 @@ export default function Login() {
   }
 
   useEffect(() => {
+    let active = true
     const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (!session) return
-      const mfa = await getUserMfa(session)
-      if (mfaRequired(mfa)) {
-        setMfaChallenge(mfa)
-        setLoading(false)
+      try {
+        const { data: { session } } = await supabase.auth.getSession()
+        if (!active || !session) return
+        const mfa = await getUserMfa(session)
+        if (active && mfaRequired(mfa) && !isMfaVerified(session.user.id)) {
+          setMfaChallenge(mfa)
+          setLoading(false)
+        }
+      } finally {
+        if (active) setMfaCheckComplete(true)
       }
     }
-    checkSession()
+    void checkSession()
+    return () => { active = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate, searchParams.get('mfa')])
 
   useEffect(() => {
-    if (postLoginNavigationStarted.current || mfaChallenge) return
+    if (!mfaCheckComplete || postLoginNavigationStarted.current || mfaChallenge) return
     if (!ctxSession) return
     if (membership === 'loading' || membership === 'anonymous') return
     postLoginNavigationStarted.current = true
     navigate(resolveDestination(membership), { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ctxSession, membership, mfaChallenge])
+  }, [ctxSession, membership, mfaChallenge, mfaCheckComplete])
 
   const handlePasskeyLogin = async () => {
     setError(null)
