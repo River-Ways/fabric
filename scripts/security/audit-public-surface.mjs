@@ -132,6 +132,24 @@ if (!bookingMigrationText) {
   if (!/GRANT\s+EXECUTE\s+ON\s+FUNCTION\s+public\.book_appointment_by_slug[\s\S]*?TO\s+authenticated/i.test(bookingMigrationText)) {
     failures.push('Appointment booking RPC is not explicitly granted to authenticated staff')
   }
+  if (!/CREATE\s+TRIGGER\s+guard_staff_self_profile_update[\s\S]*?EXECUTE\s+FUNCTION\s+public\.guard_staff_self_profile_update\(\)/i.test(bookingMigrationText)) {
+    failures.push('Staff self-update privilege-escalation trigger is missing')
+  }
+  if (!/CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.guard_staff_self_profile_update\(\)[\s\S]*?SECURITY\s+DEFINER/i.test(bookingMigrationText)) {
+    failures.push('Staff self-update guard is not a hardened SECURITY DEFINER trigger function')
+  }
+  for (const field of [
+    'id', 'business_id', 'user_id', 'email', 'role', 'created_at', 'updated_at',
+    'department', 'job_title', 'onboarding_completed', 'date_of_birth',
+    'is_active', 'deactivated_at', 'deactivated_by', 'deactivation_reason',
+    'active', 'member_kind', 'is_beta_tester', 'emergency_contact', 'active_role',
+  ]) {
+    const pattern = new RegExp('NEW\\.' + field + '\\s+IS\\s+DISTINCT\\s+FROM\\s+OLD\\.' + field, 'i')
+    if (!pattern.test(bookingMigrationText)) failures.push('Staff self-update guard does not protect ' + field)
+  }
+  if (!/REVOKE\s+ALL\s+ON\s+FUNCTION\s+public\.guard_staff_self_profile_update\(\)\s+FROM\s+PUBLIC,\s*anon,\s*authenticated/i.test(bookingMigrationText)) {
+    failures.push('Staff self-update trigger function is executable by untrusted application roles')
+  }
 }
 
 if (failures.length) {
