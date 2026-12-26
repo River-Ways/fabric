@@ -16,8 +16,11 @@ from __future__ import annotations
 
 import json
 import os
-import urllib.request
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from safe_http import request_https
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 OUT = ROOT / "governance" / "security_findings.json"
@@ -57,15 +60,18 @@ ADVISOR_LINTERS = {
 
 
 def via_management_api(token: str) -> dict | None:
-    req = urllib.request.Request(
-        f"https://api.supabase.com/v1/projects/{PROJECT_REF}/advisors/security/findings",
-        headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
-    )
     try:
-        with urllib.request.urlopen(req, timeout=30) as res:
-            return json.loads(res.read().decode())
-    except Exception as e:  # noqa: BLE001
-        return {"error": str(e)}
+        status, _, body = request_https(
+            f"https://api.supabase.com/v1/projects/{PROJECT_REF}/advisors/security/findings",
+            allowed_hosts={"api.supabase.com"},
+            headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
+            timeout=30,
+        )
+        if status != 200:
+            return {"error": f"Supabase Management API returned HTTP {status}"}
+        return json.loads(body)
+    except Exception as error:  # noqa: BLE001
+        return {"error": str(error)}
 
 
 def via_live_db(db_url: str) -> dict:
