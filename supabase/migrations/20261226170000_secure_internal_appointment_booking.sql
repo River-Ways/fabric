@@ -52,7 +52,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.services TO authenticated;
 -- projection. HR-sensitive and lifecycle columns remain inaccessible through
 -- ordinary PostgREST row reads.
 REVOKE SELECT ON TABLE public.staff FROM authenticated;
-REVOKE SELECT (date_of_birth, emergency_contact, deactivated_at, deactivated_by, deactivation_reason)
+REVOKE SELECT (date_of_birth, emergency_contact)
   ON TABLE public.staff FROM authenticated;
 GRANT SELECT (
   id, business_id, user_id, name, email, role, created_at, updated_at,
