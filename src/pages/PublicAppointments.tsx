@@ -343,7 +343,7 @@ export default function PublicAppointmentsPage() {
           <h1 className="text-xl font-semibold text-[var(--av-text)]">
             {business?.brand_name || business?.name || 'Book an Appointment'}
           </h1>
-          <p className="text-sm text-[var(--av-text-muted)] mt-0.5">Schedule your appointment online</p>
+          <p className="text-sm text-[var(--av-text-muted)] mt-0.5">Create an appointment for a customer in your active business</p>
         </div>
       </div>
 
