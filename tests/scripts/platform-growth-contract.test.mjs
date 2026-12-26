@@ -44,6 +44,7 @@ test('assets cannot target external destinations or trigger external publishing'
   assert.ok(migration.includes(String.raw`destination_url ~ '^https://(www\.)?avenize\.com`))
   assert.ok(migration.includes(String.raw`destination_url ~ '^https://app\.avenize\.com`))
   assert.match(migration, /\(:443\)\?/)
+  assert.match(page, /draft asset counts reflect the selected campaign/)
   assert.match(page, /acquisition attribution, leads, conversions and retention are not yet connected/)
   assert.match(page, /No content has been published or sent/)
   assert.match(page, /Approval does not publish content/)
