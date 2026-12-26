@@ -1,12 +1,12 @@
 /* Avenize Visual System v1
  * Foundation layer. Keep semantic values centralized here.
- * This layer intentionally does not replace the existing brand runtime yet.
+ * All typography tokens resolve to the canonical Avenize constitution v4.
  */
 
 :root {
-  --av-font-product: 'Hanken Grotesk Variable', var(--av-font-sans);
-  --av-font-editorial: Georgia, "Times New Roman", serif;
-  --av-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --av-font-product: 'Plus Jakarta Sans Variable', var(--av-font-sans);
+  --av-font-editorial: 'Fraunces Variable', Georgia, serif;
+  --av-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 
   --av-type-display-size: clamp(2.25rem, 5vw, 4.75rem);
   --av-type-display-leading: 0.98;

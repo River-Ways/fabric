@@ -4,8 +4,8 @@ import path from 'node:path'
 
 const root = process.cwd()
 const required = [
-  ['Avenize design constitution','AVENIZE-DESIGN-CONSTITUTION.md'],
-  ['Avenize brand constitution','AVENIZE-BRAND-CONSTITUTION.md'],
+  ['Avenize design constitution','docs/constitution/AVENIZE_UX_EXPERIENCE_CONSTITUTION.md'],
+  ['Avenize brand constitution','docs/constitution/AVENIZE_DESIGN_CONSTITUTION.md'],
   ['Implementation design rules','DESIGN.md'],
   ['Design intelligence skill','.agents/skills/avenize-design-intelligence/SKILL.md'],
   ['Reference registry','docs/design/AVENIZE_DESIGN_REFERENCE_REGISTRY.md'],

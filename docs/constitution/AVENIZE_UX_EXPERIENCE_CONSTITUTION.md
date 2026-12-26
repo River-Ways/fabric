@@ -1,4 +1,6 @@
-# AVENIZE UX/UI CONSTITUTION
+# Avenize UX & Experience Constitution
+
+> Visual identity authority: [`AVENIZE_DESIGN_CONSTITUTION.md`](AVENIZE_DESIGN_CONSTITUTION.md). This document governs product experience and interaction behaviour; it does not define a separate colour, typography or logo system.
 
 **Version:** 4.0  
 **Effective:** 2026-09-19  
@@ -287,7 +289,7 @@ All product UI uses the Avenize design system.
 
 Canonical foundations:
 - Avenize tokens;
-- Hanken Grotesk Variable typography;
+- Plus Jakarta Sans Variable typography;
 - semantic color;
 - 4px spacing grid;
 - controlled radius scale;
@@ -310,7 +312,7 @@ Design corrections must be centrally enforceable.
 
 ## 16 — SURFACE AND VISUAL LANGUAGE
 
-Avenize is neutral-first and human.
+Avenize is forest-led, human and clear.
 
 Prefer:
 - restrained neutral surfaces;
@@ -333,7 +335,7 @@ Avoid:
 
 ## 17 — TYPOGRAPHY
 
-Hanken Grotesk Variable is the canonical Avenize product typeface.
+Plus Jakarta Sans Variable is the canonical Avenize product typeface.
 
 Typography must establish hierarchy through:
 - size;

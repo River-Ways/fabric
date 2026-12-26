@@ -1,47 +1,37 @@
-# Avenize Brand Mark System
+# Avenize Brand Identity System
 
-## Temporary canonical mark — October 2026
+## Canonical identity
 
-The approved temporary Avenize mark is the **layered structural stack** selected from the October 2026 logo exploration.
+Avenize uses a lowercase, text-only wordmark: **avenize**.
 
-It uses three geometric planes:
+The wordmark is the sole Avenize brand identifier across web, app, mobile, documents, marketing and product surfaces. Do not render a separate icon, monogram, geometric symbol, stacked-plane mark or decorative glyph as the Avenize logo.
 
-1. **Navy upper plane** — business foundation and structure.
-2. **Blue/cyan middle plane** — movement, value flow and energy.
-3. **Navy lower plane** — connected operating structure.
+## Canonical visual constitution
 
-The stacked planes are deliberately simple so the symbol remains recognizable without the wordmark at favicon and app-icon scale. This is a temporary production mark, not a declaration that the final long-term Avenize identity has been approved.
+The authoritative palette and typography are defined only in:
 
-## Canonical mark colors
+- `docs/constitution/AVENIZE_DESIGN_CONSTITUTION.md`
+- `src/styles/avenize-design-constitution.css`
 
-- Avenize Mark Navy: `#0B1F44`
-- Avenize Mark Blue: `#086CFF`
-- Avenize Mark Cyan: `#0ED7FF`
+The identity uses forest green `#12372A`, parchment `#F5F1E6`, obsidian `#101614`, slate `#55615C`, emerald `#0F7A55`, and solar gold `#D9A21B`.
 
-Use the CSS tokens `--av-mark-navy`, `--av-mark-blue` and `--av-mark-cyan` in product UI. Do not use the temporary mark's accent colors as a replacement for the broader module color taxonomy.
+Typography is Fraunces / Newsreader for editorial expression, Plus Jakarta Sans for interface text, and JetBrains Mono for technical data.
 
-## Variants
+## Wordmark implementation
 
-- **Brand:** navy + blue/cyan accent; preferred for marketing, navigation and brand surfaces.
-- **Mono:** currentColor; preferred when the surrounding interface controls color or when a single-color mark is required.
-- **Favicon/app icon:** white field with the structural symbol for small-size legibility.
+- Web component: `src/components/AvenizeMark.tsx`.
+- Primary public SVG: `public/logo.svg`.
+- Brand wordmark SVG: `public/brand/avenize-mark.svg`.
+- Monochrome wordmark SVG: `public/brand/avenize-mark-mono.svg`.
 
-## Lockups
+The component name is retained for compatibility, but it renders text only. The `brand` variant uses the forest primary; the `mono` variant inherits `currentColor`.
 
-The symbol can appear:
+## Usage rules
 
-- by itself as the product/app icon;
-- beside the Avenize wordmark in navigation and marketing;
-- above the wordmark in centered/stacked compositions.
+- Render the exact lowercase word `avenize`.
+- Keep the wordmark typographic; do not add a surrounding badge, icon, monogram, geometric mark or gradient.
+- Preserve sufficient clear space and contrast.
+- Customer-provided business logos remain customer assets and must not be replaced by the Avenize wordmark.
+- Do not revive old navy, electric-blue, cyan, Hanken, Inter, Geist or Google Sans brand rules.
 
-The symbol is the primary recognition device. The wordmark is not required for recognition at app-icon or favicon scale.
-
-## Implementation rule
-
-All first-party Avenize product surfaces must consume `AvenizeMark` or the canonical SVG assets. Do not recreate the mark with ad-hoc CSS, text, icon-library geometry or old logo paths.
-
-Custom business logos stored in `branding.logo_url` are customer branding and must never be replaced by the Avenize mark.
-
-## Temporary-status rule
-
-This mark is the current production-safe placeholder while the final Avenize identity is being developed and approved. It may be replaced later through the same canonical primitive without changing business logic or product surfaces.
+This document describes the wordmark only. The canonical design constitution remains the sole authority for all visual tokens.

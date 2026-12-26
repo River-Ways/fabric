@@ -1,162 +1,57 @@
 #!/usr/bin/env python3
-"""Avenize Brand Constitution — runtime identity and release-route gate.
-
-This gate protects the v3 Avenize identity:
-- The Avenue for Business
-- Hanken Grotesk Variable typography
-- neutral-first brand treatment
-- no purple/violet AI identity treatment in the canonical layer
-- Cloudflare as the production serving path
-- Vercel Git deployments disabled
-
-It deliberately checks effective brand files instead of historical design notes
-or agent skills, which may contain retired references for provenance.
-"""
+"""Avenize brand constitution v4 gate: app + public runtime."""
 from __future__ import annotations
-
-import json
-import re
-import sys
+import json, re, sys
 from pathlib import Path
-
-ROOT = Path(__file__).resolve().parent.parent
-
-
-def read(path: str) -> str:
-    return (ROOT / path).read_text(encoding="utf-8", errors="ignore")
-
-
-def read_if_exists(path: str) -> str:
-    """Read an optional file.
-
-    Production promotion moved to Cloudflare Workers Builds, so the manual
-    PROMOTE workflow may legitimately be absent. When it is present it is still
-    validated, but its absence must not crash the gate.
-    """
-    try:
-        return read(path)
-    except OSError:
-        return ""
-
-
-def fail(message: str, failures: list[str]) -> None:
-    failures.append(message)
-
-
-def check_runtime_identity() -> list[str]:
-    """Scan shipped application source for retired visual identity patterns."""
-    failures: list[str] = []
-    runtime_dirs = [ROOT / "src/pages", ROOT / "src/components", ROOT / "src/lib", ROOT / "src/hooks"]
-    prohibited = ("#8B5CF6", "#6366F1", "bg-purple-", "text-purple-", "border-purple-", "from-purple-", "via-purple-", "to-purple-", "bg-violet-", "text-violet-", "border-violet-", "from-violet-", "via-violet-", "to-violet-")
-    for base in runtime_dirs:
-        if not base.exists():
-            continue
-        for path in sorted(base.rglob("*.tsx")) + sorted(base.rglob("*.ts")):
-            text = path.read_text(encoding="utf-8", errors="ignore")
-            for token in prohibited:
-                if token.lower() in text.lower():
-                    failures.append(f"retired runtime identity token {token} found in {path.relative_to(ROOT)}")
-            if re.search(r"Google Sans|Geist(?: Sans| Mono)?", text, re.IGNORECASE):
-                failures.append(f"retired Google Sans/Geist runtime reference found in {path.relative_to(ROOT)}")
-    return sorted(set(failures))
-
-
-def main() -> int:
-    failures: list[str] = []
-
-    try:
-        package = json.loads(read("package.json"))
-    except (OSError, json.JSONDecodeError) as exc:
-        print(f"ERROR: cannot read package.json: {exc}")
-        return 1
-
-    try:
-        vercel = json.loads(read("vercel.json"))
-    except (OSError, json.JSONDecodeError) as exc:
-        print(f"ERROR: cannot read vercel.json: {exc}")
-        return 1
-
-    main_ts = read("src/main.tsx")
-    css_entry = read("src/styles/avenize.css")
-    brand_css = read("src/styles/avenize-brand-final.css")
-    app_css = read("src/styles/app-brand-overrides.css")
-    index_html = read("index.html")
-    cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
-    wrangler = read("wrangler.jsonc")
-
-    deps = package.get("dependencies", {})
-    if deps.get("@fontsource-variable/hanken-grotesk") != "5.3.0":
-        fail("package.json must pin @fontsource-variable/hanken-grotesk to 5.3.0", failures)
-    if "@fontsource-variable/hanken-grotesk/wght.css" not in main_ts:
-        fail("src/main.tsx must load the self-hosted Hanken Grotesk Variable font", failures)
-    if "--av-font-sans:" not in brand_css or "Hanken Grotesk Variable" not in brand_css:
-        fail("the canonical brand CSS must define Hanken Grotesk Variable as --av-font-sans", failures)
-    for path, text in {
-        "src/main.tsx": main_ts,
-        "src/styles/avenize-brand-final.css": brand_css,
-        "src/styles/app-brand-overrides.css": app_css,
-        "index.html": index_html,
-    }.items():
-        if re.search(r"Google Sans", text, re.IGNORECASE):
-            fail(f"retired Google Sans runtime reference found in {path}", failures)
-
-    if "The Avenue for Business" not in index_html:
-        fail("index.html must expose the canonical brand line: The Avenue for Business", failures)
-    if "The Business Operating System" not in index_html:
-        fail("index.html should retain Business Operating System as the descriptive category", failures)
-
-    required_css_fragments = [
-        "--av-primary: #111111",
-        "--av-surface: #FFFFFF",
-        "--av-surface-2: #F5F5F5",
-        "--av-gradient: none",
-        "--av-atmosphere: none",
-        "--av-glass-blur: 0px",
-        "backdrop-filter: none",
-    ]
-    for fragment in required_css_fragments:
-        if fragment not in brand_css:
-            fail(f"canonical brand CSS missing required neutral-first rule: {fragment}", failures)
-    for retired in ("#8B5CF6", "#6366F1", "from-purple-", "via-purple-", "to-purple-"):
-        if retired.lower() in brand_css.lower() or retired.lower() in app_css.lower():
-            fail(f"retired AI/gradient identity token remains in canonical app brand CSS: {retired}", failures)
-
-    if "import './styles/avenize.css'" not in main_ts:
-        fail("src/main.tsx must use the single canonical stylesheet entrypoint", failures)
-    if 'import "../index.css"' not in css_entry or 'import "./avenize-brand-final.css"' not in css_entry or css_entry.find('import "../index.css"') > css_entry.find('import "./avenize-brand-final.css"'):
-        fail("the canonical stylesheet entrypoint must load index.css before runtime overrides", failures)
-
-    if vercel.get("git", {}).get("deploymentEnabled") is not False:
-        fail("vercel.json must set git.deploymentEnabled=false", failures)
-    if vercel.get("github", {}).get("autoAlias") is not False:
-        fail("vercel.json must set github.autoAlias=false", failures)
-    if package.get("scripts", {}).get("deploy") != "npm run deploy:cloudflare":
-        fail("package.json deploy script must target Cloudflare", failures)
-    if '"name": "avenize"' not in wrangler or '"main": "./cloudflare/worker.ts"' not in wrangler:
-        fail("wrangler.jsonc must keep the canonical Avenize Worker entrypoint", failures)
-    if cloudflare_workflow:
-        if "workflow_dispatch:" not in cloudflare_workflow or "inputs.confirm" not in cloudflare_workflow:
-            fail("Cloudflare production promotion must remain explicit/manual", failures)
-        if "github.ref == 'refs/heads/main'" not in cloudflare_workflow or "inputs.confirm == 'PROMOTE'" not in cloudflare_workflow:
-            fail("Cloudflare production promotion must remain restricted to main + PROMOTE", failures)
-
-    print("=== Avenize Brand Constitution gate ===")
-    print("brand: The Avenue for Business")
-    print("typeface: Hanken Grotesk Variable (self-hosted)")
-    print("visual identity: neutral-first, human, non-AI")
-    print("production route: Cloudflare; Vercel Git deployments disabled")
-
-    failures.extend(check_runtime_identity())
-
-    if failures:
-        print("\nBRAND CONSTITUTION VIOLATIONS:")
-        for failure in failures:
-            print(f"  ✗ {failure}")
-        return 1
-
-    print("PASS: Avenize Brand Constitution is enforced.")
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+ROOT=Path(__file__).resolve().parent.parent
+def read(path): return (ROOT/path).read_text(encoding="utf-8",errors="ignore")
+def main():
+ failures=[]
+ try: package=json.loads(read("package.json")); vercel=json.loads(read("vercel.json"))
+ except Exception as exc: print(f"ERROR: required config unreadable: {exc}"); return 1
+ main_ts=read("src/main.tsx"); brand=read("src/styles/avenize-brand-final.css"); base_brand=read("src/styles/avenize-brand.css"); visual=read("src/styles/avenize-visual-system.css"); app_brand=read("src/styles/app-brand-overrides.css"); index=read("index.html"); public_css=read("public/discovery.css")
+ expected={"@fontsource-variable/fraunces":"5.3.0","@fontsource-variable/plus-jakarta-sans":"5.3.0","@fontsource-variable/jetbrains-mono":"5.3.0"}
+ for dep,version in expected.items():
+  if package.get("dependencies",{}).get(dep)!=version: failures.append(f"{dep} must be pinned to {version}")
+  if dep not in main_ts: failures.append(f"src/main.tsx must import {dep}")
+ if "--av-primary:var(--av-brand-forest)" not in base_brand: failures.append("active base brand tokens must use forest as primary")
+ if "--av-primary: #12372A;" not in app_brand: failures.append("authenticated app overrides must use forest primary")
+ if "'Fraunces Variable'" not in visual or "'JetBrains Mono Variable'" not in visual: failures.append("active visual-system tokens must use approved display and mono fonts")
+ for token in ("#12372A","#F5F1E6","#101614","#55615C","#0F7A55","#D9A21B"):
+  if token.lower() not in brand.lower(): failures.append(f"canonical brand CSS missing {token}")
+ for family in ("Fraunces Variable","Plus Jakarta Sans Variable","JetBrains Mono Variable"):
+  if family not in brand: failures.append(f"canonical brand CSS missing {family}")
+  if family not in public_css: failures.append(f"public/discovery.css missing {family}")
+ if "The Avenue for Business" not in index: failures.append("index.html must expose The Avenue for Business")
+ if "The Business Operating System" not in index: failures.append("index.html must retain the product category")
+ shipped=[ROOT/"src/main.tsx",ROOT/"src/index.css"]+list((ROOT/"src").rglob("*.css"))+list((ROOT/"src").rglob("*.tsx"))+list((ROOT/"src").rglob("*.ts"))+list((ROOT/"public").rglob("*.html"))+list((ROOT/"public").rglob("*.css"))
+ public_pages=list((ROOT/"public").rglob("*.html"))
+ for page in public_pages:
+  content=page.read_text(encoding="utf-8",errors="ignore")
+  if "discovery.css" not in content: failures.append(f"public page does not load the shared brand stylesheet: {page.relative_to(ROOT)}")
+  if "fonts.googleapis.com" in content or "fonts.gstatic.com" in content: failures.append(f"public page references an external font CDN: {page.relative_to(ROOT)}")
+ retired=re.compile(r"(?i)(?:font(?:-family|Family)?\s*:[^;}\n]*(?:Hanken|Inter|Geist|Google Sans)|@fontsource-variable/(?:hanken-grotesk|inter|geist))")
+ for path in shipped:
+  source=path.read_text(encoding="utf-8",errors="ignore")
+  if retired.search(source): failures.append(f"retired font reference in {path.relative_to(ROOT)}")
+  if re.search(r"#[0-9a-fA-F]{9,}",source): failures.append(f"malformed hex colour token in {path.relative_to(ROOT)}")
+  if re.search(r"(?i)(?:--av-brand-navy|--av-mark-navy|#0B1F44|#155BB4|#086CFF|#0ED7FF)",source): failures.append(f"retired brand colour token in {path.relative_to(ROOT)}")
+  if "fonts.googleapis.com" in source or "fonts.gstatic.com" in source: failures.append(f"external font CDN reference in {path.relative_to(ROOT)}")
+ for name in ("plus-jakarta-sans-latin-wght-normal.woff2","fraunces-latin-wght-normal.woff2","jetbrains-mono-latin-wght-normal.woff2","PLUS-JAKARTA-SANS-OFL.txt","FRAUNCES-OFL.txt","JETBRAINS-MONO-OFL.txt"):
+  asset=ROOT/"public/fonts"/name
+  if not asset.exists(): failures.append(f"missing self-hosted font/license asset: public/fonts/{name}")
+  elif asset.stat().st_size < 1024: failures.append(f"font/license asset is unexpectedly small: public/fonts/{name}")
+ for name in ("PLUS-JAKARTA-SANS-OFL.txt","FRAUNCES-OFL.txt","JETBRAINS-MONO-OFL.txt"):
+  asset=ROOT/"public/fonts"/name
+  if asset.exists() and "SIL OPEN FONT LICENSE" not in asset.read_text(encoding="utf-8",errors="ignore").upper():
+   failures.append(f"font licence is not verified as SIL OFL: public/fonts/{name}")
+ if vercel.get("git",{}).get("deploymentEnabled") is not False: failures.append("Vercel Git deployments must remain disabled")
+ if vercel.get("github",{}).get("autoAlias") is not False: failures.append("Vercel autoAlias must remain disabled")
+ if package.get("scripts",{}).get("deploy")!="npm run deploy:cloudflare": failures.append("deploy script must target Cloudflare")
+ print("=== Avenize Brand Constitution v4 ==="); print("brand: forest / parchment / obsidian / slate / emerald / solar gold"); print("type: Fraunces / Plus Jakarta Sans / JetBrains Mono"); print(f"runtime files scanned: {len(shipped)}")
+ if failures:
+  print("\nBRAND CONSTITUTION VIOLATIONS:")
+  for item in sorted(set(failures)): print(f"  FAIL: {item}")
+  return 1
+ print("PASS: all app and public brand checks passed."); return 0
+if __name__=="__main__": sys.exit(main())

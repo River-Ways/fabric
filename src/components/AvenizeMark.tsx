@@ -1,53 +1,40 @@
-import { useId, type SVGProps } from 'react'
+import type { HTMLAttributes } from 'react'
 
-interface AvenizeMarkProps extends SVGProps<SVGSVGElement> {
+interface AvenizeMarkProps extends HTMLAttributes<HTMLSpanElement> {
+  /** Retained for call-site compatibility; controls wordmark scale. */
   size?: number
   variant?: 'brand' | 'mono'
 }
 
 /**
- * Canonical Avenize structural mark.
- *
- * Three interlocking planes express connected business structure and movement.
- * The middle plane carries Avenize's blue energy; the mark remains geometric,
- * legible and standalone at app-icon/favicons sizes.
+ * Canonical Avenize identity: lowercase text-only wordmark.
+ * No icon, monogram, symbol, gradient or legacy mark is rendered.
  */
 export function AvenizeMark({
   size = 24,
   variant = 'brand',
   className = '',
+  style,
   ...props
 }: AvenizeMarkProps) {
-  const gradientId = useId().replace(/:/g, '')
-  const primary = variant === 'mono' ? 'currentColor' : 'var(--av-mark-navy)'
-
   return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 64 64"
-      width={size}
-      height={size}
-      fill="none"
-      role={props['aria-label'] ? 'img' : undefined}
-      aria-hidden={props['aria-label'] ? undefined : true}
-      className={`avenize-brand-mark ${className}`.trim()}
+    <span
       {...props}
+      className={`avenize-wordmark ${className}`.trim()}
+      style={{
+        display: 'inline-block',
+        color: variant === 'mono' ? 'currentColor' : 'var(--av-primary)',
+        fontFamily: 'var(--av-font-display, "Fraunces Variable", Georgia, serif)',
+        fontSize: `${Math.max(14, size * 0.58)}px`,
+        fontWeight: 700,
+        letterSpacing: '-0.045em',
+        lineHeight: 1,
+        textTransform: 'lowercase',
+        whiteSpace: 'nowrap',
+        ...style,
+      }}
     >
-      {props['aria-label'] ? <title>{props['aria-label']}</title> : null}
-      {variant === 'brand' ? (
-        <defs>
-          <linearGradient id={gradientId} x1="7" y1="22" x2="57" y2="35" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="var(--av-mark-blue)" />
-            <stop offset="1" stopColor="var(--av-mark-cyan)" />
-          </linearGradient>
-        </defs>
-      ) : null}
-      <path d="M7 18 32 4l25 14v7L32 11 7 25v-7Z" fill={primary} />
-      <path
-        d="M7 29 32 15l25 14v7L32 22 7 36v-7Z"
-        fill={variant === 'brand' ? `url(#${gradientId})` : 'currentColor'}
-      />
-      <path d="M7 40 32 26l25 14v7L32 61 7 47v-7Z" fill={primary} />
-    </svg>
+      avenize
+    </span>
   )
 }

@@ -170,7 +170,7 @@ The paid-acquisition verdict therefore remains fail-closed: the remaining extern
 - Canonical design branch is now promoted to `main`; the retired `LandingEnhanced` implementation is absent and `LandingCanonical` is the active marketing surface.
 - The design skill stack is now enforced in CI through `npm run avenize:design:skill-stack`, covering the seven reference lenses, legacy-zero, normalization, browser verification, interaction-state vocabulary, reduced motion, and mobile mark/accessibility checks.
 - The native mobile login no longer renders the legacy single-letter `A`; it uses the canonical `AvenizeMark` component with accessibility semantics.
-- Typography authority was reconciled: Hanken Grotesk Variable is now the runtime product/brand font; the retired Geist runtime dependency/import was removed, and the brand constitution, design guidance, CSS tokens, package manifest and lockfile were aligned.
+- Typography authority was reconciled: Plus Jakarta Sans Variable is now the runtime product/brand font; the retired Plus Jakarta Sans runtime dependency/import was removed, and the brand constitution, design guidance, CSS tokens, package manifest and lockfile were aligned.
 - `package-lock.json` was revalidated as valid JSON after the dependency cleanup.
 - DNS for `app.avenize.com` resolves through Cloudflare (A: `188.114.97.7`, `188.114.96.7`; AAAA records also present). This proves DNS resolution, not successful application delivery.
 - Connected web verification still cannot access `https://app.avenize.com` or `https://avenize.com`; therefore authoritative browser production delivery remains unverified and is not marked green.

@@ -173,7 +173,7 @@ export function generateBoardPackHtml(input: BoardPackInput): string {
   return [
     '<!doctype html><html><head><meta charset="utf-8">',
     `<title>${esc(input.business_name ?? 'Board')} — Board pack</title>`,
-    '<style>body{font-family:Arial,sans-serif;padding:32px;color:#111;max-width:800px;margin:auto}',
+    "<style>body{font-family:'Plus Jakarta Sans Variable',sans-serif;padding:32px;color:#111;max-width:800px;margin:auto}",
     'h1{font-size:22px;margin:0 0 4px} .muted{color:#555;font-size:12px}',
     'h2{font-size:14px;margin:20px 0 6px;border-bottom:1px solid #ddd;padding-bottom:2px}',
     'ul{margin:0;padding-left:18px}li{font-size:12px;margin:2px 0}',

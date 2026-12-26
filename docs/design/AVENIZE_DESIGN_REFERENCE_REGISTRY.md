@@ -22,9 +22,9 @@ Never **reference → copy**.
 Hierarchy, clarity, next action, information density, business-object relationships, responsive/mobile transformation, keyboard/screen-reader behavior, contrast, touch targets, loading/error/empty/recovery states, motion purpose, reduced-motion behavior, performance, legacy UI leakage, and Avenize brand continuity.
 
 ## Avenize anchors
-- AVENIZE-DESIGN-CONSTITUTION.md
-- AVENIZE-BRAND-CONSTITUTION.md
-- Avenize-Brand-Guidelines.md
+- docs/constitution/AVENIZE_UX_EXPERIENCE_CONSTITUTION.md
+- docs/constitution/AVENIZE_DESIGN_CONSTITUTION.md
+- docs/constitution/AVENIZE_DESIGN_CONSTITUTION.md
 - DESIGN.md
 - src/styles/avenize-design-constitution.css
 - .agents/skills/redesign-skill/SKILL.md
