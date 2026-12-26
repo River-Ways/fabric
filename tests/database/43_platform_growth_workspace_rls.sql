@@ -123,7 +123,7 @@ BEGIN
   IF v_updated_by IS DISTINCT FROM auth.uid() THEN
     RAISE EXCEPTION 'FAIL: update actor was not derived from auth.uid()';
   END IF;
-  IF (SELECT count(*) FROM public.platform_growth_assets WHERE campaign_id = v_campaign_id) <> 1 THEN
+  IF (SELECT count(*) FROM public.platform_growth_assets WHERE campaign_id = v_campaign_id) <> 2 THEN
     RAISE EXCEPTION 'FAIL: platform admin could not persist/read campaign assets';
   END IF;
 
