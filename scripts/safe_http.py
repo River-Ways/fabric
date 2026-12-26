@@ -48,6 +48,7 @@ def request_https(
     ):
         raise ValueError("HTTP target is outside the HTTPS host allowlist")
     path = urlunsplit(("", "", parsed.path or "/", parsed.query, ""))
+    # nosemgrep: python.lang.security.audit.httpsconnection-detected.httpsconnection-detected -- explicit ssl.create_default_context() enforces CA and hostname verification; URL scheme/host are allowlisted above.
     connection = http.client.HTTPSConnection(host, timeout=timeout, context=ssl.create_default_context())
     try:
         connection.request(method, path, body=body, headers=headers or {})
