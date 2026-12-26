@@ -268,3 +268,6 @@ The ASAL-5 dependency audit found high-severity advisories in the locked React R
 
 
 The ticket clock boundary also protects ticket creation and escalation timestamps. Authenticated clients cannot backdate ticket creation, first response or escalation, alter due-date snapshots, or erase completed escalation/resolution evidence. Database triggers own these values; fixture-only historical timestamps remain possible for privileged test setup.
+
+
+Customer-success completion attribution is now database-owned as well: the acting authenticated staff member must match the submitted actor, and completion/customer-update timestamps are stamped by the database rather than trusted from the browser. Completed evidence is immutable; further work requires a new follow-up.
