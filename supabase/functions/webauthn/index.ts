@@ -101,6 +101,22 @@ async function audit(entry: Record<string, unknown>) {
   } catch { /* audit must never break the ceremony */ }
 }
 
+function isPasskeyResponse(value: unknown): value is Record<string, unknown> & {
+  id: string
+  rawId: string
+  type: 'public-key'
+  response: Record<string, unknown>
+  clientExtensionResults: Record<string, unknown>
+} {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const response = value as Record<string, unknown>
+  return typeof response.id === 'string' && response.id.length <= 1024
+    && typeof response.rawId === 'string' && response.rawId.length <= 1024
+    && response.type === 'public-key'
+    && !!response.response && typeof response.response === 'object' && !Array.isArray(response.response)
+    && !!response.clientExtensionResults && typeof response.clientExtensionResults === 'object' && !Array.isArray(response.clientExtensionResults)
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get('origin')
   const respond = (body: unknown, status = 200) => json(body, status, origin)
@@ -125,9 +141,7 @@ Deno.serve(async (req: Request) => {
   const allowedFields = actionFields[action]
   if (!allowedFields) return respond({ error: 'Unknown action' }, 400)
   if (rejectUnknownFields(body, allowedFields).length) return respond({ error: 'Unknown request fields' }, 400)
-  const passkeyResponse = body.response && typeof body.response === 'object' && !Array.isArray(body.response)
-    ? body.response as Record<string, unknown>
-    : null
+  const passkeyResponse = isPasskeyResponse(body.response) ? body.response : null
   if (['verify-registration', 'verify-authentication'].includes(action) && !passkeyResponse) return respond({ error: 'A valid passkey response is required' }, 400)
   if (action === 'verify-registration' && body.deviceName !== undefined && (typeof body.deviceName !== 'string' || body.deviceName.length > 100)) return respond({ error: 'deviceName is invalid' }, 400)
   if (action === 'generate-authentication-options' && body.email !== undefined && (typeof body.email !== 'string' || body.email.length > 254)) return respond({ error: 'email is invalid' }, 400)
@@ -185,7 +199,7 @@ Deno.serve(async (req: Request) => {
       }
 
       const verification = await verifyRegistrationResponse({
-        response: passkeyResponse as Parameters<typeof verifyRegistrationResponse>[0]["response"],
+        response: passkeyResponse as unknown as Parameters<typeof verifyRegistrationResponse>[0]["response"],
         expectedChallenge: challenge.challenge,
         expectedOrigin: expectedOrigins(),
         expectedRPID: rpID(),
@@ -288,7 +302,7 @@ Deno.serve(async (req: Request) => {
       let verification
       try {
         verification = await verifyAuthenticationResponse({
-          response: passkeyResponse as Parameters<typeof verifyAuthenticationResponse>[0]["response"],
+          response: passkeyResponse as unknown as Parameters<typeof verifyAuthenticationResponse>[0]["response"],
           expectedChallenge: challenge.challenge,
           expectedOrigin: expectedOrigins(),
           expectedRPID: rpID(),
