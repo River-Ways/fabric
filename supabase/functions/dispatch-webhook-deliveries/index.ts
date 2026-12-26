@@ -4,6 +4,32 @@ import { isPublicWebhookTarget } from "../_shared/outbound-webhook-url.ts";
 
 const MAX = 50;
 const TIMEOUT = 30_000;
+const MAX_RESPONSE_BYTES = 8 * 1024;
+
+async function readBoundedResponse(response: Response): Promise<string> {
+  const length = Number(response.headers.get('content-length') || 0);
+  if (Number.isFinite(length) && length > MAX_RESPONSE_BYTES) return '[response body truncated: size limit exceeded]';
+  if (!response.body) return '';
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let total = 0;
+  let body = '';
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_RESPONSE_BYTES) {
+        await reader.cancel();
+        return '[response body truncated: size limit exceeded]';
+      }
+      body += decoder.decode(value, { stream: true });
+    }
+    return body + decoder.decode();
+  } finally {
+    reader.releaseLock();
+  }
+}
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method Not Allowed", { status: 405 });
@@ -99,7 +125,7 @@ Deno.serve(async (req) => {
         status = response.status;
         success = response.ok;
         if (!success) {
-          responseBody = (await response.text()).slice(0, 8192);
+          responseBody = await readBoundedResponse(response);
           errorMessage = `HTTP ${response.status}: ${response.statusText}`;
         }
       } catch (error) {
