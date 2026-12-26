@@ -347,6 +347,28 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   )
 }
 
+// Platform-only routes authenticate the session and MFA without requiring
+// a customer-tenant staff row. The platform-admin RPC/RLS boundary inside the
+// destination remains the authorization authority.
+function RequirePlatformSession({ children }: { children: React.ReactNode }) {
+  const { membership, session, refreshStaff } = useAuth()
+  if (membership === 'loading') {
+    return <AuthLoadingScreen stuck={false} onRetry={() => void refreshStaff()} />
+  }
+  if (membership === 'error') {
+    return <AuthLoadingScreen stuck onRetry={() => void refreshStaff()} />
+  }
+  if (!session || membership === 'anonymous') {
+    return <Navigate to="/login" replace />
+  }
+  return (
+    <MfaGate>
+      <BetaFeedbackButton />
+      {children}
+    </MfaGate>
+  )
+}
+
 // Module gate helper: wraps a route element in <RequireModule> so the
 // server-side can_access_module check is enforced at the route layer, not
 // just in the sidebar. A user can't reach a gated module by typing the URL.
@@ -444,7 +466,7 @@ function AppRoutes() {
         <Route path="/platform-ops" element={guarded(<RequireAuth><PlatformOpsDashboard /></RequireAuth>)} />
         {/* Avenize corporate acquisition workspace. Separate from tenant Growth Center;
             access and every row are enforced by platform_growth_workspace_access + RLS. */}
-        <Route path="/platform-growth" element={guarded(<RequireAuth><PlatformGrowthOS /></RequireAuth>)} />
+        <Route path="/platform-growth" element={guarded(<RequirePlatformSession><PlatformGrowthOS /></RequirePlatformSession>)} />
         {/* Riverways platform command center — backend gate
             (is_riverways_admin()) is the final authority. */}
         <Route path="/riverways-admin" element={guarded(<RequireAuth><RiverwaysAdmin /></RequireAuth>)} />
