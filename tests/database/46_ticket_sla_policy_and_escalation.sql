@@ -103,6 +103,23 @@ INSERT INTO public.tickets (
   now() - interval '3 hours'
 );
 
+-- Internal ticket creation paths also inherit the matching active policy.
+INSERT INTO public.tickets (
+  id, business_id, subject, description, priority, category, assignee_id, created_at
+) VALUES (
+  'a9200000-0000-0000-0000-000000000010',
+  'a9120000-1111-1111-1111-111111111111',
+  'SLA automatic policy selection', 'SLA test', 'high', 'support',
+  'a9200000-0000-0000-0000-00000000000a', now()
+);
+
+SELECT tests.assert_true(
+  (SELECT sla_policy_id = 'a9200000-0000-0000-0000-00000000000d'
+          AND first_response_due_at IS NOT NULL
+          AND resolution_due_at IS NOT NULL
+   FROM public.tickets WHERE id = 'a9200000-0000-0000-0000-000000000010'),
+  'ticket creation without explicit policy inherits matching active SLA');
+
 SELECT tests.assert_raises($sql$
   INSERT INTO public.tickets (
     business_id, subject, priority, sla_policy_id
