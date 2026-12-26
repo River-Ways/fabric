@@ -15,7 +15,7 @@ const appPath = 'src/App.tsx'
 const testPath = 'tests/ux/auth-matrix.spec.ts'
 const appText = readFileSync(appPath, 'utf8')
 const testText = readFileSync(testPath, 'utf8')
-const source = ts.createSourceFile(appPath, appText, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+const source = ts.createSourceFile(appPath, appText, 99, true, 4)
 
 const isRoute = node =>
   (ts.isJsxElement(node) && node.openingElement.tagName.getText(source) === 'Route') ||

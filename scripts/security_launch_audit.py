@@ -151,19 +151,26 @@ def edge_request_validation_audit(files: list[Path]) -> tuple[bool, str]:
     """Require bounded JSON-object parsing and field allowlists on Edge Function request bodies."""
     request_json = re.compile(r"\b(?:req|request)\s*(?:\.\s*clone\s*\(\s*\))?\s*\.\s*json\s*\(")
     missing: list[str] = []
-    checked = 0
+    strict_handlers = 0
+    direct_request_json = 0
     for path in files:
         relative = path.relative_to(ROOT)
         if relative.parts[:2] != ('supabase', 'functions') or relative.name != 'index.ts':
             continue
         source = read(path)
+        uses_strict = 'parseStrictJsonObject' in source
+        uses_allowlist = 'rejectUnknownFields' in source
+        if uses_strict:
+            strict_handlers += 1
+            if not uses_allowlist:
+                missing.append(relative.as_posix() + ' (strict parser without unknown-field allowlist)')
         if request_json.search(source):
-            checked += 1
-            if 'parseStrictJsonObject' not in source or 'rejectUnknownFields' not in source:
-                missing.append(relative.as_posix())
+            direct_request_json += 1
+            if not uses_strict or not uses_allowlist:
+                missing.append(relative.as_posix() + ' (direct Request.json parser)')
     if missing:
-        return False, f"{checked} Edge Function request JSON parser(s) inspected; strict bounded parsing/unknown-field allowlists are missing from: {', '.join(missing)}."
-    return True, f"All {checked} Edge Function JSON request parser(s) use the bounded object parser and explicit unknown-field allowlists. Signed raw-body webhooks remain signature-verified before JSON parsing."
+        return False, f"{strict_handlers} Edge Function handler(s) use the bounded parser; unguarded request parsing/allowlists remain in: {', '.join(missing)}."
+    return True, f"{strict_handlers} Edge Function handler(s) use bounded object parsing and explicit unknown-field allowlists; {direct_request_json} direct Request.json parser(s) remain. Signed raw-body webhooks remain signature-verified before JSON parsing."
 
 def main() -> int:
     results: list[dict] = []
