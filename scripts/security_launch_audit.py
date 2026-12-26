@@ -24,7 +24,7 @@ SECRET_PATTERNS = [
     re.compile(r'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----'),
     re.compile(r'gh[pousr]_[A-Za-z0-9_]{30,}'),
     re.compile(r'sk_live_[A-Za-z0-9]{20,}'),
-    re.compile(r'AKIA[0-9A-Z]{16}'),
+    re.compile(r'AKI' + r'A[0-9A-Z]{16}'),
     re.compile(r'SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*["\']?(?!\$|<|your[-_]|replace_|changeme|example|process\.env\.|SUPABASE_SERVICE_ROLE_KEY\b|PAYSTACK_SECRET_KEY\b|RESEND_API_KEY\b)[A-Za-z0-9._-]{20,}', re.I),
     re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*[:=]\s*["\']?(?!\$|<|your[-_]|replace_|changeme|example|process\.env\.|SUPABASE_SERVICE_ROLE_KEY\b|PAYSTACK_SECRET_KEY\b|RESEND_API_KEY\b)[A-Za-z0-9._-]{20,}', re.I),
 ]
@@ -103,7 +103,7 @@ def historical_secret_audit() -> tuple[str, str]:
         if shallow != 'false':
             return 'BLOCKED', 'Git could not establish whether the checkout contains full history.'
 
-        candidate = r'(BEGIN .*PRIVATE KEY|gh[pousr]_|sk_live_|AKIA|SUPABASE_SERVICE_ROLE_KEY|PAYSTACK_SECRET_KEY|RESEND_API_KEY)'
+        candidate = r'(BEGIN .*PRIVATE KEY|gh[pousr]_|sk_live_|AKI' + r'A|SUPABASE_SERVICE_ROLE_KEY|PAYSTACK_SECRET_KEY|RESEND_API_KEY)'
         pathspecs = [
             '*.ts', '*.tsx', '*.js', '*.jsx', '*.mjs', '*.cjs', '*.json',
             '*.sql', '*.md', '*.yml', '*.yaml', '*.env', '*.toml', '*.txt',
