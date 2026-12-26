@@ -1,7 +1,7 @@
 [extend]
 useDefault = true
 
-[allowlist]
+[[allowlists]]
 description = "Exact AWS-key-shaped matches in the base64-encoded Tesseract WASM payloads; reviewed as compiled binary data, not credentials."
 condition = "AND"
 regexTarget = "match"
