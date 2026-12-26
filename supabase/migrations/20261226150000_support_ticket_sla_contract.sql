@@ -354,6 +354,29 @@ AS $function$
 DECLARE
   v_actor public.staff%ROWTYPE;
 BEGIN
+  IF TG_OP = 'INSERT' THEN
+    -- New tickets cannot arrive with fabricated historical SLA timestamps.
+    NEW.first_response_at := NULL;
+    IF NEW.status IN ('resolved','closed') THEN
+      SELECT * INTO v_actor
+      FROM public.staff s
+      WHERE s.user_id = auth.uid()
+        AND s.business_id = NEW.business_id
+        AND COALESCE(s.is_active, s.active, true) = true
+      LIMIT 1;
+      IF v_actor.id IS NULL THEN
+        RAISE EXCEPTION 'An active business staff member must resolve the ticket'
+          USING ERRCODE = '42501';
+      END IF;
+      NEW.resolved_at := now();
+      NEW.resolved_by := v_actor.id;
+    ELSE
+      NEW.resolved_at := NULL;
+      NEW.resolved_by := NULL;
+    END IF;
+    RETURN NEW;
+  END IF;
+
   IF NEW.first_response_at IS DISTINCT FROM OLD.first_response_at
      AND current_user <> 'postgres' THEN
     RAISE EXCEPTION 'First response timestamp is server-managed from customer-visible staff replies'
@@ -390,7 +413,7 @@ $function$;
 
 DROP TRIGGER IF EXISTS guard_ticket_sla_timestamps_trg ON public.tickets;
 CREATE TRIGGER guard_ticket_sla_timestamps_trg
-  BEFORE UPDATE ON public.tickets
+  BEFORE INSERT OR UPDATE ON public.tickets
   FOR EACH ROW
   EXECUTE FUNCTION public.guard_ticket_sla_timestamps();
 
