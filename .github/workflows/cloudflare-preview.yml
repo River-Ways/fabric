@@ -55,25 +55,25 @@ jobs:
         run: npm run verify:deploy-env
         env:
           REQUIRE_DEPLOY_ENV: '1'
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          AVENIZE_PREVIEW_NO_BACKEND: '1'
 
       - name: Build
         run: npm run build
         env:
-          # Same build-time contract as production. A preview built without these
-          # is a dead artifact, so fail here rather than publishing one.
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          # Public PR previews are deliberately backend-disabled. Never embed
+          # production or incomplete staging Supabase credentials in a public URL.
+          AVENIZE_PREVIEW_NO_BACKEND: '1'
           VITE_SITE_URL: https://avenize.com
           VITE_GIT_SHA: ${{ github.event.pull_request.head.sha }}
 
       - name: Verify the preview artifact
         run: npm run verify:cloudflare-build
+        env:
+          AVENIZE_PREVIEW_NO_BACKEND: '1'
 
       - name: Deploy Cloudflare preview
         id: deploy
-        run: npx --yes wrangler@4.133.0 deploy --config wrangler.preview.jsonc --name "avenize-pr-${{ github.event.pull_request.number }}"
+        run: npx --yes wrangler@4.135.0 preview --config wrangler.preview.jsonc --name "avenize-pr-${{ github.event.pull_request.number }}" --ignore-base-config --message "Avenize PR #${{ github.event.pull_request.number }}"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -81,15 +81,16 @@ jobs:
       - name: Publish preview URL
         run: |
           echo '## Cloudflare Preview' >> "$GITHUB_STEP_SUMMARY"
-          echo 'Preview Worker: `avenize-pr-${{ github.event.pull_request.number }}`' >> "$GITHUB_STEP_SUMMARY"
-          echo 'The Wrangler deployment output above contains the workers.dev URL.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Preview name: `avenize-pr-${{ github.event.pull_request.number }}`' >> "$GITHUB_STEP_SUMMARY"
+          echo 'This public UI preview has no Supabase backend, inherits no Preview base-config secrets, and serves HTML with noindex/no-store headers.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'The Wrangler Preview URL is shown in the deployment output above.' >> "$GITHUB_STEP_SUMMARY"
 
   cleanup:
     if: github.event.action == 'closed'
     runs-on: ubuntu-latest
     steps:
       - name: Delete Cloudflare preview worker
-        run: npx --yes wrangler@4.133.0 delete --name "avenize-pr-${{ github.event.pull_request.number }}" --force --config wrangler.preview.jsonc
+        run: npx --yes wrangler@4.135.0 preview delete --name "avenize-pr-${{ github.event.pull_request.number }}" --skip-confirmation --config wrangler.preview.jsonc
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

@@ -113,7 +113,8 @@ function withSecurityHeaders(response: Response, host: string, pathname: string)
   headers.set('Cross-Origin-Resource-Policy', host === APP_HOST ? 'same-origin' : 'same-site')
 
   // X-Robots-Tag is a host-level policy and is independent of caching.
-  if (host === APP_HOST) headers.set('X-Robots-Tag', 'noindex, nofollow')
+  // Workers Preview hosts are public review URLs, never canonical search destinations.
+  if (host === APP_HOST || !MARKETING_HOSTS.has(host)) headers.set('X-Robots-Tag', 'noindex, nofollow')
 
   // Content-hashed assets are immutable regardless of host: Vite emits a new
   // filename whenever the contents change, so a cached copy can never be stale.
@@ -123,7 +124,7 @@ function withSecurityHeaders(response: Response, host: string, pathname: string)
   // stays `no-store` so a new deployment is picked up immediately.
   if (pathname.startsWith('/assets/')) {
     headers.set('Cache-Control', 'public, max-age=31536000, immutable')
-  } else if (host === APP_HOST) {
+  } else if (host === APP_HOST || !MARKETING_HOSTS.has(host)) {
     headers.set('Cache-Control', 'private, no-cache, no-store, must-revalidate')
   } else if (pathname === '/sw.js') {
     headers.set('Cache-Control', 'public, max-age=0, must-revalidate')

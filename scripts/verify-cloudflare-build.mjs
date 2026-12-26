@@ -154,9 +154,21 @@ await requireFile('dist/sitemap.xml')
 // --- 6. The application can actually reach Supabase ------------------------
 // This is the check that was missing. Without it, the release path publishes a
 // dead artifact and reports success.
+const previewNoBackend =
+  process.env.AVENIZE_PREVIEW_NO_BACKEND === '1' &&
+  process.env.GITHUB_ACTIONS === 'true' &&
+  process.env.GITHUB_EVENT_NAME === 'pull_request' &&
+  process.env.GITHUB_WORKFLOW === 'Avenize Cloudflare PR Preview'
+
 const bundle = inspectBundle('dist/assets')
 if (!bundle.ok) {
   fail(`cannot inspect the built bundle (${bundle.reason})`)
+} else if (previewNoBackend) {
+  if (bundle.projectUrls.length > 0 || bundle.sawKey) {
+    fail('backend-disabled PR preview unexpectedly embeds a Supabase project URL or publishable key')
+  } else {
+    passes.push('PR preview is backend-disabled: no Supabase project URL or publishable key is embedded')
+  }
 } else {
   const problems = bundleProblems(bundle)
   if (problems.length === 0) {
