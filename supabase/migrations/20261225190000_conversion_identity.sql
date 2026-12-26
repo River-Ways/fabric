@@ -1,10 +1,11 @@
 -- ============================================================================
 -- Ads Gate F-02 — durable conversion identity
 --
--- STATUS: PREPARED, NOT APPLIED.
--- This file has never been executed against any database, including a local
--- one. It exists so the migration can be reviewed together with its rollback
--- plan (docs/operations/ADS_GATE_CONVERSION_IDENTITY.md) before it is applied.
+-- STATUS: INCLUDED IN THE CANONICAL MIGRATION CHAIN.
+-- The migration has passed a clean PostgreSQL chain replay in CI, including
+-- the durable identity/claim ACL regression suite. This does not assert that
+-- the migration is present in the production Supabase ledger; production
+-- application must be verified separately before any release certification.
 --
 -- WHY
 --   F-01 made conversion eligibility a server decision. F-02 makes the
