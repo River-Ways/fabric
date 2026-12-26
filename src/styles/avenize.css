@@ -16,12 +16,14 @@
 @import "./avenize-homepage-excellence.css";
 @import "./avenize-design-refinement.css";
 @import "./avenize-marketing-site-refinement.css";
-
+/* New governing layers: layout primitives first, brand constitution last. */
+@import "./avenize-layout-grid.css";
+@import "./avenize-brand-enforcement.css";
 
 /* Personal appearance preferences. Kept separate from shared workspace brand tokens. */
 :root {
-  --av-user-accent: #B7F34A;
-  --av-user-accent-focus: #587A18;
+  --av-user-accent: #0F7A55;
+  --av-user-accent-focus: #12372A;
 }
 :focus-visible {
   outline-color: var(--av-user-accent-focus);
