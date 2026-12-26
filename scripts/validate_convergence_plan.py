@@ -118,8 +118,20 @@ def _live_converged() -> tuple[bool, str]:
     """
     import subprocess
 
+    # Pass only the read-only database connection values required by the
+    # fixed probe script. Do not inherit PYTHONPATH, loader hooks, or arbitrary
+    # caller-controlled environment variables into a child process.
     env = {
-        **{k: v for k, v in __import__("os").environ.items()},
+        key: __import__("os").environ[key]
+        for key in (
+            "SUPABASE_URL",
+            "VITE_SUPABASE_URL",
+            "SUPABASE_KEY",
+            "SUPABASE_SERVICE_ROLE_KEY",
+            "SUPABASE_ANON_KEY",
+            "VITE_SUPABASE_ANON_KEY",
+        )
+        if key in __import__("os").environ
     }
     try:
         proc = subprocess.run(
