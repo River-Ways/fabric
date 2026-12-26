@@ -7,7 +7,7 @@ import EntitlementGate from '../components/EntitlementGate'
 import {
   Ticket, Plus, Search, Clock, AlertTriangle, CheckCircle2,
   ArrowLeft, Send, Lock, Inbox,
-  RefreshCw, X, Settings, AlertCircle, ArrowUpRight
+  RefreshCw, X, Settings, ArrowUpRight
 } from 'lucide-react'
 
 type TicketType = {
@@ -226,7 +226,7 @@ export default function Tickets() {
     }
     showToast(`Status updated to ${STATUS_CONFIG[status].label}`, 'success')
     if (selectedTicket?.id === ticketId) {
-      setSelectedTicket({ ...selectedTicket, status })
+      setSelectedTicket({ ...selectedTicket, status, resolved_at: ['resolved', 'closed'].includes(status) ? new Date().toISOString() : null })
     }
     loadTickets()
   }
@@ -371,7 +371,7 @@ export default function Tickets() {
               <p className="text-xs text-[var(--av-text)]">
                 #{selectedTicket.id.slice(0, 8)} · {selectedTicket.customer_name ?? 'Unknown customer'} · {ticketSlaState(selectedTicket).label}
               </p>
-              {(selectedTicket.first_response_due_at || selectedTicket.resolution_due_at) && <p className="text-[11px] text-[var(--av-text-muted)] mt-1">{selectedTicket.first_response_due_at ? 'Response by ' + formatDateTime(new Date(selectedTicket.first_response_due_at)) : 'No response target'} · {selectedTicket.resolution_due_at ? 'Resolve by ' + formatDateTime(new Date(selectedTicket.resolution_due_at)) : 'No resolution target'}{selectedTicket.escalated_at ? ' · Escalated ' + formatDateTime(new Date(selectedTicket.escalated_at)) : ''}</p>}
+              {(selectedTicket.first_response_due_at || selectedTicket.resolution_due_at) && <p className="text-[11px] text-[var(--av-text-muted)] mt-1">{selectedTicket.first_response_due_at ? 'Response by ' + formatDateTime(new Date(selectedTicket.first_response_due_at)) : 'No response target'} · {selectedTicket.resolution_due_at ? 'Resolve by ' + formatDateTime(new Date(selectedTicket.resolution_due_at)) : 'No resolution target'}{selectedTicket.escalation_due_at ? ' · Escalation due ' + formatDateTime(new Date(selectedTicket.escalation_due_at)) : ''}{selectedTicket.escalated_at ? ' · Escalated ' + formatDateTime(new Date(selectedTicket.escalated_at)) : ''}</p>}
             </div>
             <div className="flex items-center gap-2">
               {selectedTicket.escalation_due_at && selectedTicket.escalation_to && !selectedTicket.escalated_at && Date.now() >= new Date(selectedTicket.escalation_due_at).getTime() && ['owner','admin','manager'].includes(staff?.role || '') && <button onClick={() => void escalateTicket(selectedTicket)} className="text-xs flex items-center gap-1 px-2 py-1.5 rounded-lg border border-[var(--av-warning)] text-[var(--av-warning)]"><ArrowUpRight size={13} /> Escalate</button>}
@@ -615,12 +615,11 @@ function SlaPolicyModal({ businessId, policies, staffMembers, onClose, onSaved }
       escalation_to: escalation === null ? null : escalationTo,
       is_active: true,
     }
-    const query = existing
-      ? supabase.from('sla_policies').update(payload).eq('id', existing.id).eq('business_id', businessId)
-      : supabase.from('sla_policies').insert(payload)
-    const { error } = await query
+    const result = existing
+      ? await supabase.from('sla_policies').update(payload).eq('id', existing.id).eq('business_id', businessId).select('id').maybeSingle()
+      : await supabase.from('sla_policies').insert(payload).select('id').maybeSingle()
     setSaving(false)
-    if (error) { showToast('Could not save SLA policy. Confirm owner/admin access.', 'error'); return }
+    if (result.error || !result.data) { showToast('Could not save SLA policy. Confirm owner/admin access.', 'error'); return }
     showToast('Ticket SLA policy saved.', 'success')
     onSaved()
   }
@@ -628,7 +627,7 @@ function SlaPolicyModal({ businessId, policies, staffMembers, onClose, onSaved }
   return <div className="fixed inset-0 z-50 bg-black/40 flex items-end md:items-center justify-center p-0 md:p-6"><div className="bg-[var(--av-surface-elevated)] w-full md:max-w-lg md:rounded-2xl rounded-t-2xl max-h-[90vh] overflow-auto shadow-xl">
     <div className="p-5 border-b border-[var(--av-border)] flex items-center justify-between"><h2 className="font-semibold">Ticket SLA policies</h2><button onClick={onClose} className="p-2 rounded-lg hover:bg-black/[0.05]"><X size={18} /></button></div>
     <div className="p-5 space-y-4">
-      <p className="text-xs text-[var(--av-text-muted)]">Set internal targets for each priority. Times use calendar hours, not business hours. No target is applied until your business configures it.</p>
+      <p className="text-xs text-[var(--av-text-muted)]">Set internal targets for each priority. Times use calendar hours, not business hours. Escalation is manual when due; it is not an automatic customer promise. No target is applied until your business configures it.</p>
       <label className="block text-sm">Priority<select className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--av-border)] bg-white" value={priority} onChange={e => setPriority(e.target.value)}>{['low','medium','high','urgent'].map(x => <option key={x} value={x}>{x}</option>)}</select></label>
       <div className="grid grid-cols-2 gap-3">
         <label className="block text-sm">First response (hours)<input className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--av-border)]" type="number" min="1" step="1" value={responseHours} onChange={e => setResponseHours(e.target.value)} placeholder="e.g. 8" /></label>
