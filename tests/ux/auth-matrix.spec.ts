@@ -61,11 +61,11 @@ test.describe('Auth launch matrix — public surface', () => {
 
   test('legacy owner insights and field operations routes require workspace access', async ({ page }) => {
     await page.goto('/owner-insights')
-    await page.waitForURL(/\\/login/, { timeout: 15000 })
+    await page.waitForURL('**/login*', { timeout: 15000 })
     expect(decodeURIComponent(page.url())).toContain('/app/owner-intelligence')
 
     await page.goto('/field-location')
-    await page.waitForURL(/\\/login/, { timeout: 15000 })
+    await page.waitForURL('**/login*', { timeout: 15000 })
   })
 
   test('pricing → upgrade route exists (checkout funnel entry)', async ({ page }) => {
