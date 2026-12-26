@@ -107,7 +107,7 @@ SELECT public.record_analytics_event(
   '/tests/analytics',
   'analytics_test',
   'legitimate',
-  '{"source":"database-regression"}'::jsonb,
+  '{"source":"database-regression","queryLength":14}'::jsonb,
   12,
   'ana-test-session'
 );
