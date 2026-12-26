@@ -67,6 +67,10 @@ def is_known_synthetic_history_example(path: str, label: str, line: str) -> bool
             'docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md',
         } and ('Negative control' in text or 'file containing' in text)
     if label == 'AWS-access-key':
+        # Exact historical scanner fixture: the Gitleaks TOML regex uses bracketed
+        # character classes to describe a Tesseract opcode fragment, not a credential.
+        if path == '.gitleaks.toml' and 'AKIA[T]YCACAMLQCQAUEBR' in text and 'Tesseract WASM opcode fragment' in text:
+            return True
         allowed_paths = {
             'AGENTS.md',
             'docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md',
