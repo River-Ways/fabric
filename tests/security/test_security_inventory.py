@@ -61,6 +61,13 @@ class ExecutePrivilegeSignatureTests(unittest.TestCase):
         self.assertEqual(revokes[normalize_signature("example_rpc", "p_id text")], {"PUBLIC"})
         self.assertNotIn(normalize_signature("example_rpc", "p_id text"), grants)
 
+    def test_nested_type_parentheses_do_not_break_privilege_signature(self):
+        sql = "GRANT EXECUTE ON FUNCTION public.price_rpc(numeric(12, 2), uuid) TO authenticated;"
+        grants, revokes = parse_execute_privileges(sql)
+        signature = normalize_signature("price_rpc", "p_amount numeric(12, 2), p_business_id uuid")
+        self.assertEqual(grants[signature], {"authenticated"})
+        self.assertEqual(revokes, {})
+
 
 if __name__ == "__main__":
     unittest.main()
