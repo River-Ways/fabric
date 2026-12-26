@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Cookie, X, Settings } from 'lucide-react'
+import { MEASUREMENT_ID } from '../lib/ga4'
 
 type CookiePreferences = {
   essential: boolean
@@ -20,37 +21,43 @@ export default function CookieConsent() {
   })
 
   /**
-   * Push the full consent state to gtag on every change.
-   *
-   * Both grant AND deny are sent explicitly. Consent Mode v2 defaults to denied,
-   * so a rejection is only ever expressed by sending 'denied' — omitting it
-   * leaves a visitor who previously granted analytics still granted.
+   * Load the single approved Google Analytics destination through our
+   * first-party gateway, and only after analytics consent has been stored.
+   * GTM is intentionally not loaded: its published container has a second
+   * GA4 destination and automatic user-data collection enabled.
    */
-  const ensureGtmLoaded = (prefs: CookiePreferences) => {
-    if (!prefs.analytics || typeof document === 'undefined') return
-    const w = window as Window & { __avenizeGtmLoaded?: boolean }
-    if (w.__avenizeGtmLoaded || document.querySelector('script[data-avenize-gtm]')) return
-    const dataLayerWindow = window as Window & { dataLayer?: unknown[] }
-    dataLayerWindow.dataLayer = dataLayerWindow.dataLayer || []
-    dataLayerWindow.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js', avenizeAnalyticsConsent: true })
+  const ensureGoogleTagLoaded = (prefs: CookiePreferences) => {
+    if (!prefs.analytics || typeof document === 'undefined' || typeof window === 'undefined') return
+    const w = window as Window & {
+      __avenizeGoogleTagLoaded?: boolean
+      __avenizeGoogleTagLoading?: boolean
+      __avenizeGoogleTagConfigured?: boolean
+      gtag?: (...args: unknown[]) => void
+    }
+    if (w.__avenizeGoogleTagLoaded || w.__avenizeGoogleTagLoading || document.querySelector('script[data-avenize-google-tag]')) return
+    if (typeof w.gtag !== 'function') return
+
+    // Consent update is queued before config and before the script request.
+    // The initial page_view therefore cannot precede analytics consent.
+    if (!w.__avenizeGoogleTagConfigured) {
+      w.gtag('config', MEASUREMENT_ID)
+      w.__avenizeGoogleTagConfigured = true
+    }
+
     const script = document.createElement('script')
     script.async = true
-    script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-P5V9QWQX'
-    script.dataset.avenizeGtm = 'true'
+    script.src = `/metrics/?id=${MEASUREMENT_ID}`
+    script.dataset.avenizeGoogleTag = 'true'
+    w.__avenizeGoogleTagLoading = true
+    script.onload = () => {
+      w.__avenizeGoogleTagLoaded = true
+      w.__avenizeGoogleTagLoading = false
+    }
+    script.onerror = () => {
+      w.__avenizeGoogleTagLoading = false
+      script.remove()
+    }
     document.head.appendChild(script)
-    w.__avenizeGtmLoaded = true
-  }
-
-  const pushGtmConsentState = (prefs: CookiePreferences) => {
-    if (typeof window === 'undefined') return
-    const dataLayerWindow = window as Window & { dataLayer?: unknown[] }
-    dataLayerWindow.dataLayer = dataLayerWindow.dataLayer || []
-    dataLayerWindow.dataLayer.push({
-      event: 'avenizeConsentUpdate',
-      avenizeAnalyticsConsent: prefs.analytics,
-      avenizeMarketingConsent: prefs.marketing,
-      avenizeFunctionalConsent: prefs.functional,
-    })
   }
 
   const applyConsentToGtag = (prefs: CookiePreferences) => {
@@ -58,9 +65,14 @@ export default function CookieConsent() {
     if (typeof gtag !== 'function') return
     gtag('consent', 'update', {
       analytics_storage: prefs.analytics ? 'granted' : 'denied',
-      ad_storage: prefs.marketing ? 'granted' : 'denied',
-      ad_user_data: prefs.marketing ? 'granted' : 'denied',
-      ad_personalization: prefs.marketing ? 'granted' : 'denied',
+      functionality_storage: prefs.functional ? 'granted' : 'denied',
+      personalization_storage: prefs.functional ? 'granted' : 'denied',
+      security_storage: 'granted',
+      // Google advertising signals remain denied in this release. Marketing
+      // consent controls the separate Meta Pixel, not Google user-data signals.
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied',
     })
   }
 
@@ -88,8 +100,8 @@ export default function CookieConsent() {
       // visitor actually chose rather than defaults.
       setPreferences(restored)
       applyConsentToGtag(restored)
-      pushGtmConsentState(restored)
-      ensureGtmLoaded(restored)
+      ensureGoogleTagLoaded(restored)
+      window.dispatchEvent(new CustomEvent('avenize:consent-updated'))
     } catch {
       // Malformed stored value: fall back to ASKING. Consent Mode stays at its
       // denied default, but suppressing the banner here would strand the
@@ -149,15 +161,29 @@ export default function CookieConsent() {
   }
 
   const saveConsent = (prefs: CookiePreferences) => {
+    let previous: Partial<CookiePreferences> = {}
+    try {
+      previous = JSON.parse(localStorage.getItem('cookie_consent') || '{}') as Partial<CookiePreferences>
+    } catch {
+      // Malformed prior state is treated as no prior grant.
+    }
     localStorage.setItem('cookie_consent', JSON.stringify({
       ...prefs,
       timestamp: new Date().toISOString(),
     }))
     // Apply the full decision — grant AND revoke — so a changed or withdrawn
-    // preference is always reflected in Consent Mode.
+    // preference is always reflected in Consent Mode and event listeners.
     applyConsentToGtag(prefs)
-    pushGtmConsentState(prefs)
-    ensureGtmLoaded(prefs)
+    ensureGoogleTagLoaded(prefs)
+    window.dispatchEvent(new CustomEvent('avenize:consent-updated'))
+
+    // Third-party tags cannot be reliably unloaded after execution. On
+    // withdrawal, reload so the next document starts with denied defaults
+    // and does not initialise an optional tag from the old page session.
+    const withdrewOptionalConsent =
+      (previous.analytics === true && !prefs.analytics) ||
+      (previous.marketing === true && !prefs.marketing)
+    if (withdrewOptionalConsent) window.location.reload()
   }
 
   if (!showBanner) return null
@@ -167,7 +193,7 @@ export default function CookieConsent() {
       {/* Backdrop */}
       {showSettings && (
         <div 
-          className="fixed inset-0 bg-black/20 z-40"
+          className="fixed inset-0 bg-[var(--av-color-obsidian)]/20 z-40"
           onClick={() => setShowSettings(false)}
         />
       )}
@@ -180,85 +206,85 @@ export default function CookieConsent() {
         <div className="max-w-4xl mx-auto max-h-[85dvh] overflow-y-auto">
           {showSettings ? (
             // Settings Panel
-            <div className="bg-white rounded-2xl shadow-2xl border border-black/5 p-6 animate-slide-up">
+            <div className="bg-[var(--av-color-parchment)] rounded-2xl shadow-2xl border border-[var(--av-border)] p-6 animate-slide-up">
               <div className="flex items-center justify-between mb-6">
                 <div className="flex items-center gap-3">
-                  <Settings className="w-5 h-5 text-black" />
-                  <h3 className="font-semibold text-black">Cookie Preferences</h3>
+                  <Settings className="w-5 h-5 text-[var(--av-color-obsidian)]" />
+                  <h3 className="font-semibold text-[var(--av-color-obsidian)]">Cookie Preferences</h3>
                 </div>
                 <button
                   onClick={() => setShowSettings(false)}
-                  className="p-2 hover:bg-black/10 rounded-lg transition"
+                  className="p-2 hover:bg-[var(--av-color-aged-paper)] rounded-lg transition"
                   aria-label="Close cookie settings"
                 >
-                  <X className="w-5 h-5 text-black" />
+                  <X className="w-5 h-5 text-[var(--av-color-obsidian)]" />
                 </button>
               </div>
 
               <div className="space-y-4 mb-6">
                 {/* Essential - Always On */}
-                <div className="flex items-center justify-between p-4 bg-white rounded-xl">
+                <div className="flex items-center justify-between p-4 bg-[var(--av-color-parchment)] rounded-xl">
                   <div>
-                    <h4 className="font-medium text-black">Essential Cookies</h4>
-                    <p className="text-sm text-black">Required for the website to function</p>
+                    <h4 className="font-medium text-[var(--av-color-obsidian)]">Essential Cookies</h4>
+                    <p className="text-sm text-[var(--av-color-obsidian)]">Required for the website to function</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-sm text-black">Always on</span>
+                    <span className="text-sm text-[var(--av-color-obsidian)]">Always on</span>
                     <div className="w-11 h-6 bg-[var(--av-primary)] rounded-full relative">
-                      <div className="absolute right-1 top-1 w-4 h-4 bg-white rounded-full" />
+                      <div className="absolute right-1 top-1 w-4 h-4 bg-[var(--av-color-parchment)] rounded-full" />
                     </div>
                   </div>
                 </div>
 
                 {/* Analytics */}
-                <div className="flex items-center justify-between p-4 bg-white rounded-xl">
+                <div className="flex items-center justify-between p-4 bg-[var(--av-color-parchment)] rounded-xl">
                   <div>
-                    <h4 className="font-medium text-black">Analytics</h4>
-                    <p className="text-sm text-black">Help us understand how visitors use our site</p>
+                    <h4 className="font-medium text-[var(--av-color-obsidian)]">Analytics</h4>
+                    <p className="text-sm text-[var(--av-color-obsidian)]">Help us understand how visitors use our site</p>
                   </div>
                   <button
                     role="switch" aria-label="Analytics cookies" aria-checked={preferences.analytics} onClick={() => setPreferences(p => ({ ...p, analytics: !p.analytics }))}
                     className={`w-11 h-6 rounded-full relative transition-colors ${
-                      preferences.analytics ? 'bg-[var(--av-primary)]' : 'bg-white'
+                      preferences.analytics ? 'bg-[var(--av-primary)]' : 'bg-[var(--av-color-parchment)]'
                     }`}
                   >
-                    <div className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-transform ${
+                    <div className={`absolute top-1 w-4 h-4 bg-[var(--av-color-parchment)] rounded-full transition-transform ${
                       preferences.analytics ? 'right-1' : 'left-1'
                     }`} />
                   </button>
                 </div>
 
                 {/* Marketing */}
-                <div className="flex items-center justify-between p-4 bg-white rounded-xl">
+                <div className="flex items-center justify-between p-4 bg-[var(--av-color-parchment)] rounded-xl">
                   <div>
-                    <h4 className="font-medium text-black">Marketing</h4>
-                    <p className="text-sm text-black">Used to deliver relevant advertisements</p>
+                    <h4 className="font-medium text-[var(--av-color-obsidian)]">Marketing</h4>
+                    <p className="text-sm text-[var(--av-color-obsidian)]">Used to deliver relevant advertisements</p>
                   </div>
                   <button
                     role="switch" aria-label="Marketing cookies" aria-checked={preferences.marketing} onClick={() => setPreferences(p => ({ ...p, marketing: !p.marketing }))}
                     className={`w-11 h-6 rounded-full relative transition-colors ${
-                      preferences.marketing ? 'bg-[var(--av-primary)]' : 'bg-white'
+                      preferences.marketing ? 'bg-[var(--av-primary)]' : 'bg-[var(--av-color-parchment)]'
                     }`}
                   >
-                    <div className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-transform ${
+                    <div className={`absolute top-1 w-4 h-4 bg-[var(--av-color-parchment)] rounded-full transition-transform ${
                       preferences.marketing ? 'right-1' : 'left-1'
                     }`} />
                   </button>
                 </div>
 
                 {/* Functional */}
-                <div className="flex items-center justify-between p-4 bg-white rounded-xl">
+                <div className="flex items-center justify-between p-4 bg-[var(--av-color-parchment)] rounded-xl">
                   <div>
-                    <h4 className="font-medium text-black">Functional</h4>
-                    <p className="text-sm text-black">Remember your preferences and settings</p>
+                    <h4 className="font-medium text-[var(--av-color-obsidian)]">Functional</h4>
+                    <p className="text-sm text-[var(--av-color-obsidian)]">Remember your preferences and settings</p>
                   </div>
                   <button
                     role="switch" aria-label="Functional cookies" aria-checked={preferences.functional} onClick={() => setPreferences(p => ({ ...p, functional: !p.functional }))}
                     className={`w-11 h-6 rounded-full relative transition-colors ${
-                      preferences.functional ? 'bg-[var(--av-primary)]' : 'bg-white'
+                      preferences.functional ? 'bg-[var(--av-primary)]' : 'bg-[var(--av-color-parchment)]'
                     }`}
                   >
-                    <div className={`absolute top-1 w-4 h-4 bg-white rounded-full transition-transform ${
+                    <div className={`absolute top-1 w-4 h-4 bg-[var(--av-color-parchment)] rounded-full transition-transform ${
                       preferences.functional ? 'right-1' : 'left-1'
                     }`} />
                   </button>
@@ -268,57 +294,57 @@ export default function CookieConsent() {
               <div className="flex flex-col sm:flex-row gap-3">
                 <button
                   onClick={handleSavePreferences}
-                  className="flex-1 px-6 py-3 bg-[var(--av-text)] text-white rounded-xl font-medium hover:bg-black/90 transition"
+                  className="flex-1 px-6 py-3 bg-[var(--av-color-forest)] text-[var(--av-color-parchment)] rounded-xl font-medium hover:bg-[var(--av-color-deep-emerald)] transition"
                 >
                   Save Preferences
                 </button>
                 <button
                   onClick={handleAcceptAll}
-                  className="flex-1 px-6 py-3 bg-[#155BB4] text-white rounded-xl font-medium hover:bg-[#1247A0] transition"
+                  className="flex-1 px-6 py-3 bg-[var(--av-color-forest)] text-[var(--av-color-parchment)] rounded-xl font-medium hover:bg-[var(--av-color-deep-emerald)] transition"
                 >
                   Accept All
                 </button>
               </div>
 
-              <p className="text-xs text-black text-center mt-4">
+              <p className="text-xs text-[var(--av-color-obsidian)] text-center mt-4">
                 By clicking "Accept All", you consent to all cookies. You can update your preferences at any time.
               </p>
             </div>
           ) : (
             // Main Banner
-            <div className="bg-white rounded-2xl shadow-2xl border border-black/5 p-4 sm:p-6 animate-slide-up">
+            <div className="bg-[var(--av-color-parchment)] rounded-2xl shadow-2xl border border-[var(--av-border)] p-4 sm:p-6 animate-slide-up">
               <div className="flex items-start gap-3 sm:gap-4">
-                <div className="hidden sm:flex items-center justify-center w-12 h-12 bg-amber-100 rounded-full shrink-0">
+                <div className="hidden sm:flex items-center justify-center w-12 h-12 bg-[var(--av-warning-soft)] rounded-full shrink-0">
                   <Cookie className="w-6 h-6 text-[var(--av-warning)]" />
                 </div>
                 <div className="flex-1">
-                  <h3 className="font-semibold text-black mb-1">
+                  <h3 className="font-semibold text-[var(--av-color-obsidian)] mb-1">
                     We value your privacy
                   </h3>
-                  <p className="text-sm text-black mb-3 sm:mb-4">
+                  <p className="text-sm text-[var(--av-color-obsidian)] mb-3 sm:mb-4">
                     <span className="sm:hidden">We use cookies to improve your experience and analyze traffic. </span>
                     <span className="hidden sm:inline">We use cookies to enhance your browsing experience, serve personalized content, and analyze our traffic. By clicking "Accept All", you consent to our use of cookies. </span>
-                    <Link to="/cookies" className="text-[#155BB4] underline hover:no-underline">
+                    <Link to="/cookies" className="text-[var(--av-color-forest)] underline hover:no-underline">
                       Learn more
                     </Link>
                   </p>
                   <div className="flex flex-row gap-2">
                     <button
                       onClick={() => setShowSettings(true)}
-                      className="flex-1 px-2 sm:px-4 min-h-11 bg-white border border-black/10 text-black rounded-lg text-xs sm:text-sm font-medium hover:bg-black/10 transition flex items-center justify-center gap-1.5 sm:gap-2"
+                      className="flex-1 px-2 sm:px-4 min-h-11 bg-[var(--av-color-parchment)] border border-[var(--av-border)] text-[var(--av-color-obsidian)] rounded-lg text-xs sm:text-sm font-medium hover:bg-[var(--av-color-aged-paper)] transition flex items-center justify-center gap-1.5 sm:gap-2"
                     >
                       <Settings className="w-4 h-4 shrink-0" />
                       Customize
                     </button>
                     <button
                       onClick={handleRejectAll}
-                      className="flex-1 px-2 sm:px-4 min-h-11 bg-white border border-black/10 text-black rounded-lg text-xs sm:text-sm font-medium hover:bg-black/10 transition"
+                      className="flex-1 px-2 sm:px-4 min-h-11 bg-[var(--av-color-parchment)] border border-[var(--av-border)] text-[var(--av-color-obsidian)] rounded-lg text-xs sm:text-sm font-medium hover:bg-[var(--av-color-aged-paper)] transition"
                     >
                       Reject All
                     </button>
                     <button
                       onClick={handleAcceptAll}
-                      className="flex-1 px-2 sm:px-4 min-h-11 bg-[#155BB4] text-white rounded-lg text-xs sm:text-sm font-medium hover:bg-[#1247A0] transition"
+                      className="flex-1 px-2 sm:px-4 min-h-11 bg-[var(--av-color-forest)] text-[var(--av-color-parchment)] rounded-lg text-xs sm:text-sm font-medium hover:bg-[var(--av-color-deep-emerald)] transition"
                     >
                       Accept All
                     </button>
@@ -326,42 +352,16 @@ export default function CookieConsent() {
                 </div>
                 <button
                   onClick={handleRejectAll}
-                  className="p-2 min-h-11 min-w-11 flex items-center justify-center hover:bg-black/10 rounded-lg transition shrink-0"
+                  className="p-2 min-h-11 min-w-11 flex items-center justify-center hover:bg-[var(--av-color-aged-paper)] rounded-lg transition shrink-0"
                   aria-label="Dismiss cookie banner"
                 >
-                  <X className="w-5 h-5 text-black" />
+                  <X className="w-5 h-5 text-[var(--av-color-obsidian)]" />
                 </button>
               </div>
             </div>
           )}
         </div>
       </div>
-
-      <style>{`
-        /* Transform-only entrance: animating opacity made the banner text
-           transiently lighter, which axe (correctly) caught as a contrast
-           failure mid-animation. Moving without fading keeps text contrast
-           correct while the banner slides in. */
-        @keyframes slide-up {
-          from {
-            transform: translateY(100%);
-          }
-          to {
-            transform: translateY(0);
-          }
-        }
-        .animate-slide-up {
-          animation: slide-up 0.3s ease-out;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .animate-slide-up {
-            animation: none;
-          }
-        }
-        .pb-safe {
-          padding-bottom: max(1rem, env(safe-area-inset-bottom));
-        }
-      `}</style>
     </>
   )
 }

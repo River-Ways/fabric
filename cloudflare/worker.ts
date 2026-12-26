@@ -1,10 +1,12 @@
 export interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> }
+  META_PIXEL_ID?: string
 }
 
 const APP_HOST = 'app.avenize.com'
 const MARKETING_HOSTS = new Set(['avenize.com', 'www.avenize.com'])
 const LEGACY_HOST = 'avenize.riverwayse.com'
+const GOOGLE_TAG_ID = 'G-Y3Z19CEEP8'
 const APP_PATHS = new Set([
   '/app', '/login', '/signup', '/forgot-password', '/update-password',
   '/onboarding', '/auth/callback',
@@ -97,7 +99,145 @@ async function fetchStaticMarketingPage(request: Request, url: URL, env: Env): P
   return env.ASSETS.fetch(new Request(assetUrl.toString(), request))
 }
 
-function withSecurityHeaders(response: Response, host: string, pathname: string): Response {
+const PAGE_LOCATION_PARAMS = new Set(['dl', 'dr', 'page_location', 'page_referrer', 'ep.page_location', 'ep.page_referrer'])
+const CAMPAIGN_PARAMS = new Set(['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'gbraid', 'wbraid', 'fbclid'])
+const DIRECT_IDENTITY_PARAM = /(^|[._-])(email|phone|first_name|last_name|full_name|name|user_id|uid|uuid|address|postal_code|zip|birthday|ssn)(?:$|[._-])/i
+
+function looksLikeDirectIdentifier(value: string): boolean {
+  const candidate = value.trim()
+  return candidate.length > 100 ||
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(candidate) ||
+    /^\+?\d{7,15}$/.test(candidate) ||
+    /^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(candidate) ||
+    /^[A-Za-z0-9_-]{24,}$/.test(candidate)
+}
+
+function sanitizePageLocation(value: string, keepCampaign: boolean): string | null {
+  try {
+    const parsed = new URL(value)
+    if (parsed.protocol !== 'https:') return null
+    let pathname = parsed.pathname
+    // Signing, invitation, portal, quote and lead routes carry opaque tokens
+    // in path segments. Never forward those segments to the measurement vendor.
+    const tokenRoutePrefixes = ['/sign/', '/join/', '/portal/', '/quote/', '/lead/']
+    const tokenPrefix = tokenRoutePrefixes.find((prefix) => pathname.startsWith(prefix))
+    if (tokenPrefix) {
+      pathname = tokenPrefix.slice(0, -1) + '/'
+    } else {
+      pathname = pathname.split('/').map((segment) => {
+        if (/^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(segment)) return '[redacted]'
+        if (/^[A-Za-z0-9_-]{24,}$/.test(segment) || /^\+?\d{7,15}$/.test(segment) || segment.includes('@')) return '[redacted]'
+        return segment
+      }).join('/')
+    }
+    const clean = new URL(parsed.origin + pathname)
+    if (keepCampaign) {
+      for (const [key, entry] of parsed.searchParams.entries()) {
+        const normalizedKey = key.toLowerCase()
+        if (CAMPAIGN_PARAMS.has(normalizedKey) && (!normalizedKey.startsWith('utm_') || !looksLikeDirectIdentifier(entry))) {
+          clean.searchParams.append(key, entry)
+        }
+      }
+    }
+    return clean.toString()
+  } catch {
+    return null
+  }
+}
+
+function sanitizeMeasurementParams(params: URLSearchParams): void {
+  for (const [key, value] of Array.from(params.entries())) {
+    const normalized = key.toLowerCase()
+    if (PAGE_LOCATION_PARAMS.has(normalized)) {
+      const clean = sanitizePageLocation(value, normalized === 'dl' || normalized === 'page_location' || normalized === 'ep.page_location')
+      if (clean) params.set(key, clean)
+      else params.delete(key)
+    } else if (DIRECT_IDENTITY_PARAM.test(normalized)) {
+      params.delete(key)
+    }
+  }
+}
+
+function sanitizeMeasurementJson(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sanitizeMeasurementJson)
+  if (!value || typeof value !== 'object') return value
+  const output: Record<string, unknown> = {}
+  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+    const normalized = key.toLowerCase()
+    if (DIRECT_IDENTITY_PARAM.test(normalized)) continue
+    if (PAGE_LOCATION_PARAMS.has(normalized)) {
+      const clean = typeof entry === 'string'
+        ? sanitizePageLocation(entry, normalized === 'dl' || normalized === 'page_location' || normalized === 'ep.page_location')
+        : null
+      if (clean) output[key] = clean
+      continue
+    }
+    output[key] = sanitizeMeasurementJson(entry)
+  }
+  return output
+}
+
+async function sanitizeMeasurementBody(request: Request): Promise<string | null> {
+  const raw = await request.clone().text()
+  if (!raw) return ''
+  const contentType = (request.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase()
+  if (contentType === 'application/x-www-form-urlencoded' || contentType === 'text/plain') {
+    if (!raw.includes('=')) return null
+    const params = new URLSearchParams(raw)
+    sanitizeMeasurementParams(params)
+    return params.toString()
+  }
+  if (contentType === 'application/json') {
+    try {
+      return JSON.stringify(sanitizeMeasurementJson(JSON.parse(raw)))
+    } catch {
+      return null
+    }
+  }
+  // Unknown encodings are rejected rather than forwarded without inspection.
+  return null
+}
+
+async function proxyGoogleTagGateway(request: Request, url: URL): Promise<Response> {
+  if (!['GET', 'POST', 'HEAD'].includes(request.method)) return new Response('Method Not Allowed', { status: 405, headers: { Allow: 'GET, POST, HEAD' } })
+  if (url.pathname === '/metrics/' && url.searchParams.get('id') !== GOOGLE_TAG_ID) return new Response('Not Found', { status: 404 })
+  const target = new URL(url.toString())
+  target.hostname = 'fps.goog'
+  sanitizeMeasurementParams(target.searchParams)
+
+  let body: string | undefined
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    const sanitized = await sanitizeMeasurementBody(request)
+    if (sanitized === null) return new Response('Unsupported Measurement Payload', { status: 415 })
+    body = sanitized
+  }
+
+  // Forward only the small set of request headers the tag gateway needs.
+  // Never relay first-party cookies, bearer credentials, caller-supplied
+  // forwarding headers, or direct identity fields from the authenticated app.
+  const headers = new Headers()
+  for (const name of ['accept', 'content-type', 'user-agent']) {
+    const value = request.headers.get(name)
+    if (value) headers.set(name, value)
+  }
+  headers.set('X-Gtg-Implementation', 'Snippet')
+  headers.set('X-Gtg-Tag-Id', GOOGLE_TAG_ID)
+
+  const init: RequestInit = { method: request.method, headers, redirect: 'manual' }
+  if (body !== undefined) init.body = body
+  const upstream = await fetch(new Request(target.toString(), init))
+  const responseHeaders = new Headers(upstream.headers)
+  responseHeaders.set('Cache-Control', 'no-store')
+  responseHeaders.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains')
+  responseHeaders.set('X-Content-Type-Options', 'nosniff')
+  responseHeaders.set('Referrer-Policy', 'strict-origin-when-cross-origin')
+  responseHeaders.delete('Content-Length')
+  responseHeaders.delete('Content-Encoding')
+  responseHeaders.delete('ETag')
+  return new Response(upstream.body, { status: upstream.status, statusText: upstream.statusText, headers: responseHeaders })
+}
+
+async function withSecurityHeaders(response: Response, host: string, pathname: string, env: Env): Promise<Response> {
   const headers = new Headers(response.headers)
   headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains')
   headers.set('X-Content-Type-Options', 'nosniff')
@@ -108,7 +248,7 @@ function withSecurityHeaders(response: Response, host: string, pathname: string)
   headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
   headers.set('X-Permitted-Cross-Domain-Policies', 'none')
   headers.set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self), payment=(self)')
-  headers.set('Content-Security-Policy', "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data: https:; connect-src 'self' https: wss:; script-src 'self' https://www.googletagmanager.com https://connect.facebook.net; style-src 'self' https:; style-src-attr 'unsafe-inline'; font-src 'self' data: https:; worker-src 'self' blob: https:; media-src 'self' blob: https:; form-action 'self' https:")
+  headers.set('Content-Security-Policy', "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data: https:; connect-src 'self' https: wss:; script-src 'self' https://connect.facebook.net; style-src 'self' https:; style-src-attr 'unsafe-inline'; font-src 'self' data: https:; worker-src 'self' blob: https:; media-src 'self' blob: https:; form-action 'self' https:")
   headers.set('Cross-Origin-Resource-Policy', host === APP_HOST ? 'same-origin' : 'same-site')
 
   // X-Robots-Tag is a host-level policy and is independent of caching.
@@ -134,7 +274,29 @@ function withSecurityHeaders(response: Response, host: string, pathname: string)
     headers.set('Cache-Control', 'public, max-age=300, must-revalidate')
   }
 
-  return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
+  let body: BodyInit | null = response.body
+  const contentType = headers.get('Content-Type')?.toLowerCase() ?? ''
+  const marketingPath = pathname.length > 1 ? pathname.replace(/\/+$/, '') : '/'
+  if (MARKETING_HOSTS.has(host) && STATIC_MARKETING_PAGES.has(marketingPath) && response.status === 200 && contentType.includes('text/html')) {
+    const html = await response.text()
+    if (!html.includes('/marketing-consent.js')) {
+      const pixelId = /^\d+$/.test(env.META_PIXEL_ID ?? '') ? env.META_PIXEL_ID : ''
+      const pixelMeta = pixelId ? `<meta name="meta-pixel-id" content="${pixelId}">` : ''
+      const assets = `${pixelMeta}<link rel="stylesheet" href="/marketing-consent.css"><script src="/marketing-consent.js" defer></script>`
+      const withHead = html.replace(/<\/head\s*>/i, assets + '</head>')
+      body = withHead === html ? html.replace(/<\/body\s*>/i, assets + '</body>') : withHead
+    } else {
+      body = html
+    }
+    // response.text() decodes the body in both branches; upstream byte and
+    // validator headers are no longer valid for the reconstructed response.
+    headers.delete('Content-Length')
+    headers.delete('Content-Encoding')
+    headers.delete('ETag')
+    headers.delete('Content-MD5')
+  }
+
+  return new Response(body, { status: response.status, statusText: response.statusText, headers })
 }
 
 export default {
@@ -161,10 +323,18 @@ export default {
     if (host === 'avenize.com' && isAppPath(url.pathname)) return redirect(url, `https://${APP_HOST}${url.pathname}`)
     if (host === APP_HOST && url.pathname === '/') return redirect(url, `https://${APP_HOST}/app`, 307)
 
+    // Google Tag Gateway is served first-party through /metrics/ on both hosts.
+    if ((MARKETING_HOSTS.has(host) || host === APP_HOST) && url.pathname === '/metrics') {
+      return redirect(url, `https://${host}/metrics/`, 308)
+    }
+    if ((MARKETING_HOSTS.has(host) || host === APP_HOST) && url.pathname.startsWith('/metrics/')) {
+      return proxyGoogleTagGateway(request, url)
+    }
+
     const staticPage = await fetchStaticMarketingPage(request, url, env)
     // A designated static route must never fall through to the SPA shell: a
     // missing SEO artifact should be a real 404, not an app index.html response.
-    if (staticPage) return withSecurityHeaders(staticPage, host, url.pathname)
+    if (staticPage) return await withSecurityHeaders(staticPage, host, url.pathname, env)
 
     // An unknown marketing-host path must be a real 404, never a 200 SPA-shell
     // soft-404 (the asset fallback would answer index.html with `index, follow`
@@ -174,17 +344,17 @@ export default {
       const isKnownStaticPage = STATIC_MARKETING_PAGES.has(pathname)
       if (!isKnownStaticPage && !isKnownSpaRoute(pathname)) {
         const notFound = new Response('Not Found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
-        return withSecurityHeaders(notFound, host, url.pathname)
+        return await withSecurityHeaders(notFound, host, url.pathname, env)
       }
     }
 
     // App host: this is a SPA. Every non-asset path serves the shell so
     // client-side routes resolve; unknown paths are handled by the app router.
     if (host === APP_HOST && !isStaticAssetPath(url.pathname)) {
-      return withSecurityHeaders(await env.ASSETS.fetch(spaShellRequest(request)), host, url.pathname)
+      return await withSecurityHeaders(await env.ASSETS.fetch(spaShellRequest(request)), host, url.pathname, env)
     }
 
     const response = await env.ASSETS.fetch(request)
-    return withSecurityHeaders(response, host, url.pathname)
+    return await withSecurityHeaders(response, host, url.pathname, env)
   },
 } satisfies ExportedHandler<Env>

@@ -302,8 +302,6 @@ export default function NotificationBell() {
           )}
         </div>
       )}
-
-      <style>{`@keyframes scale-in { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } } .animate-scale-in { animation: scale-in 0.15s cubic-bezier(0.2, 0, 0, 1); }`}</style>
     </div>
   )
 }

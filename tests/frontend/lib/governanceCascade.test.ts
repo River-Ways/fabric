@@ -130,6 +130,8 @@ describe('governance — board pack (printable report)', () => {
     expect(html).toContain('Finance')
     expect(html).toContain('Invoiced: 4.2K')
     expect(html).not.toContain('<Ltd>')
+    expect(html).not.toContain('<style>')
+    expect(html).toContain('style="font-family:Arial,sans-serif')
   })
   it('empty sections render honest "No items."', () => {
     const html = generateBoardPackHtml({ sections: [{ title: 'Empty', lines: [] }] })

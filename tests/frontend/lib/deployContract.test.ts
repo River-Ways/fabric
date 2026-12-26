@@ -40,7 +40,8 @@ describe('deployment contract', () => {
     it('the deploy script targets Vercel, with Cloudflare retained as an explicit fallback', () => {
       const pkg = JSON.parse(read('package.json'))
       expect(pkg.scripts['deploy']).toBe('vercel deploy --prod')
-      expect(pkg.scripts['deploy:cloudflare']).toContain('wrangler')
+      expect(pkg.scripts['deploy:cloudflare']).toContain('deploy-cloudflare.mjs')
+      expect(read('scripts/deploy-cloudflare.mjs')).toContain('wrangler')
       expect(pkg.scripts['deploy']).toMatch(/^vercel deploy --prod$/)
     })
   })
@@ -91,6 +92,52 @@ describe('deployment contract', () => {
       expect(values.get('X-Content-Type-Options')).toBe('nosniff')
       expect(values.get('X-Frame-Options')).toBe('DENY')
       expect(values.get('Content-Security-Policy')).toContain('https://connect.facebook.net')
+      const csp = String(values.get('Content-Security-Policy') ?? '')
+      const scriptSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src ')) ?? ''
+      expect(scriptSrc.split(/\s+/)).not.toContain('https://www.googletagmanager.com')
+      const styleSrc = csp.split(';').map((part) => part.trim()).find((part) => part.startsWith('style-src ')) ?? ''
+      expect(scriptSrc).not.toContain("'unsafe-inline'")
+      expect(scriptSrc.split(/\s+/)).not.toContain('https:')
+      expect(scriptSrc.split(/\s+/)).not.toContain('http:')
+      expect(scriptSrc.split(/\s+/)).not.toContain('*')
+      expect(scriptSrc.split(/\s+/).some((source) => source.includes('*'))).toBe(false)
+      expect(styleSrc).not.toContain("'unsafe-inline'")
+    })
+
+
+
+    it('requires explicit confirmation and binds the Pixel ID for Cloudflare fallback deploys', () => {
+      const wrapper = read('scripts/deploy-cloudflare.mjs')
+      expect(wrapper).toContain("process.env.PROMOTE !== 'PROMOTE'")
+      expect(wrapper).toContain('--var')
+      expect(wrapper).toContain('META_PIXEL_ID')
+      expect(read('package.json')).toContain('node scripts/deploy-cloudflare.mjs')
+    })
+
+    it('ships consent controls on every standalone public page without inline script/style blocks', () => {
+      const normalizer = read('scripts/normalize-marketing-shells.mjs')
+      expect(normalizer).toContain('normalizeStandaloneConsent')
+      expect(normalizer).toContain('dist/download/index.html')
+      expect(normalizer).toContain('dist/delete-account.html')
+      const marketing = read('public/marketing/index.html')
+      const download = read('public/download/index.html')
+      const deletion = read('public/delete-account.html')
+      const cookieConsent = read('src/components/CookieConsent.tsx')
+      const notificationBell = read('src/components/NotificationBell.tsx')
+      const governanceExport = read('src/lib/governance.ts')
+      expect(marketing).not.toContain('<script>')
+      expect(marketing).toContain('/marketing-home.js')
+      expect(download).not.toContain('<script>')
+      expect(download).not.toContain('<style>')
+      expect(download).toContain('/download.js')
+      expect(download).toContain('/download.css')
+      expect(deletion).not.toContain('<style>')
+      expect(deletion).toContain('/delete-account.css')
+      expect(cookieConsent).not.toContain('<style>')
+      expect(notificationBell).not.toContain('<style>')
+      expect(governanceExport).not.toContain('<style>')
+      expect(read('public/marketing-home.js')).toContain('relationship-node')
+      expect(read('public/download.js')).toContain('beforeinstallprompt')
     })
 
     it('keeps hashed assets immutable and app routes private and noindex', () => {

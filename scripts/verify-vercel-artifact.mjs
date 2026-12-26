@@ -15,7 +15,7 @@ if (process.env.VERCEL !== '1') {
 }
 
 const failures = []
-const requiredFiles = ['dist/index.html', 'dist/marketing/index.html', 'dist/pricing/index.html']
+const requiredFiles = ['dist/index.html', 'dist/marketing/index.html', 'dist/pricing/index.html', 'dist/marketing-consent.js', 'dist/marketing-consent.css', 'dist/discovery.css', 'dist/marketing-home.js', 'dist/download/index.html', 'dist/download.js', 'dist/download.css', 'dist/delete-account.html', 'dist/delete-account.css']
 const pixelId = (process.env.VITE_META_PIXEL_ID ?? '').trim()
 if (!/^\d{6,20}$/.test(pixelId)) failures.push('VITE_META_PIXEL_ID is missing or malformed in the Vercel build environment')
 
@@ -27,6 +27,25 @@ for (const file of requiredFiles) {
   }
 }
 
+for (const file of ['dist/marketing/index.html', 'dist/pricing/index.html', 'dist/download/index.html', 'dist/delete-account.html']) {
+  try {
+    const html = await readFile(file, 'utf8')
+    const routeAssetsMissing =
+      (file === 'dist/marketing/index.html' && !html.includes('/marketing-home.js')) ||
+      (file === 'dist/download/index.html' && (!html.includes('/download.js') || !html.includes('/download.css'))) ||
+      (file === 'dist/delete-account.html' && !html.includes('/delete-account.css'))
+    // JSON-LD is a non-executable structured-data block, not inline JavaScript.
+    // Continue rejecting executable inline scripts and inline styles under CSP.
+    const executableInlineScript = /<script\b(?![^>]*\bsrc=)(?![^>]*\btype=["']application\/ld\+json["'])[^>]*>/i.test(html)
+    const inlineStyle = /<style\b/i.test(html)
+    if (!html.includes('name="theme-color" content="#12372A"') || !html.includes('name="meta-pixel-id"') || !html.includes(pixelId) || !html.includes('/marketing-consent.js') || !html.includes('/marketing-consent.css') || routeAssetsMissing) {
+      failures.push('static public page is missing consent/route assets or Pixel metadata: ' + file)
+    }
+    if (executableInlineScript || inlineStyle) {
+      failures.push('static public page contains executable inline script or inline style blocked by the production CSP: ' + file)
+    }
+  } catch { /* required-file check reports missing output */ }
+}
 const bundle = inspectBundle('dist/assets')
 if (!bundle.ok) {
   failures.push(`cannot inspect Vercel bundle (${bundle.reason})`)

@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { cspAllowsOrigin } from './lib/csp.mjs'
+import { cspAllowsOrigin, cspContainsOrigin } from './lib/csp.mjs'
 
 const checks = []
 
@@ -31,6 +31,7 @@ function requireAbsent(label, content, pattern) {
 const wrangler = await read('wrangler.jsonc')
 const worker = await read('cloudflare/worker.ts')
 const pkg = await read('package.json')
+const deployWrapper = await read('scripts/deploy-cloudflare.mjs')
 const vercel = await read('vercel.json')
 const robots = await read('public/robots.txt')
 const sitemap = await read('public/sitemap.xml')
@@ -66,10 +67,32 @@ try {
 } catch {
   // The later configuration checks report malformed/missing Vercel config.
 }
-if (cspAllowsOrigin(vercelCsp, 'script-src', 'https://connect.facebook.net')) pass('Vercel CSP permits Meta Pixel')
-else fail('Vercel CSP permits Meta Pixel')
+if (cspAllowsOrigin(vercelCsp, 'script-src', 'https://connect.facebook.net') && !cspContainsOrigin(vercelCsp, 'script-src', 'https://www.googletagmanager.com') && !cspContainsOrigin(vercelCsp, 'script-src', 'https://static.cloudflareinsights.com')) pass('Vercel CSP permits Meta Pixel and excludes direct GTM/Cloudflare analytics')
+else fail('Vercel CSP permits Meta Pixel and excludes direct GTM/Cloudflare analytics')
+const vercelScriptSrc = vercelCsp.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src ')) ?? ''
+const vercelScriptSources = vercelScriptSrc.split(/\s+/).slice(1)
+if (vercelScriptSrc && !vercelScriptSources.some((source) => source === 'https:' || source === 'http:' || source === 'data:' || source === 'blob:' || source === '*' || source.includes('*')) && !vercelScriptSrc.includes("'unsafe-inline'") && !vercelScriptSrc.includes("'unsafe-eval'")) pass('Vercel CSP blocks broad and inline script sources')
+else fail('Vercel CSP blocks broad and inline script sources')
+const workerCsp = worker.match(/headers\.set\('Content-Security-Policy',\s*"([^"]+)"/)?.[1] ?? ''
+const workerScriptSrc = workerCsp.split(';').map((part) => part.trim()).find((part) => part.startsWith('script-src ')) ?? ''
+const workerScriptSources = workerScriptSrc.split(/\s+/).slice(1)
+const workerStyleSrc = workerCsp.split(';').map((part) => part.trim()).find((part) => part.startsWith('style-src ')) ?? ''
+if (cspAllowsOrigin(workerCsp, 'script-src', 'https://connect.facebook.net') &&
+    !cspContainsOrigin(workerCsp, 'script-src', 'https://www.googletagmanager.com') &&
+    !cspContainsOrigin(workerCsp, 'script-src', 'https://static.cloudflareinsights.com') &&
+    !workerScriptSources.some((source) => source === 'https:' || source === 'http:' || source === 'data:' || source === 'blob:' || source === '*' || source.includes('*')) &&
+    !workerScriptSrc.includes("'unsafe-inline'") && !workerScriptSrc.includes("'unsafe-eval'") &&
+    workerStyleSrc && !workerStyleSrc.includes("'unsafe-inline'")) pass('Cloudflare fallback CSP matches the strict consent-gated script/style policy')
+else fail('Cloudflare fallback CSP must exclude GTM, broad sources and inline script/style')
+
+const vercelStyleSrc = vercelCsp.split(';').map((part) => part.trim()).find((part) => part.startsWith('style-src ')) ?? ''
+if (vercelStyleSrc && !vercelStyleSrc.includes("'unsafe-inline'")) pass('Vercel CSP blocks inline style blocks')
+else fail('Vercel CSP blocks inline style blocks')
 requireText('Deploy script targets Vercel primary', pkg, /"deploy":\s*"vercel deploy --prod"/)
-requireText('Cloudflare remains an explicit Wrangler fallback', pkg, /"deploy:cloudflare":\s*"[^\"]*wrangler/)
+requireText('Cloudflare remains an explicit fallback', pkg, /"deploy:cloudflare":\s*"[^\"]*deploy-cloudflare\.mjs"/)
+requireText('Cloudflare fallback wrapper invokes Wrangler', deployWrapper, /wrangler/)
+requireText('Cloudflare fallback requires explicit promotion confirmation', deployWrapper, /PROMOTE/)
+requireText('Cloudflare fallback binds the configured Pixel ID', deployWrapper, /--var.*META_PIXEL_ID/)
 
 // Cloudflare remains a controlled fallback. Vercel is now the intended
 // serving platform, so its config must independently carry critical delivery

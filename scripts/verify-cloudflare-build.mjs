@@ -17,6 +17,8 @@ import { inspectBundle, bundleProblems, PLACEHOLDER } from './lib/bundle-env.mjs
 
 const failures = []
 const passes = []
+const pixelId = (process.env.VITE_META_PIXEL_ID ?? '').trim()
+if (!/^\d{6,20}$/.test(pixelId)) fail('VITE_META_PIXEL_ID is missing or malformed in the Cloudflare fallback build environment')
 
 function fail(message) {
   failures.push(message)
@@ -81,6 +83,28 @@ const STATIC_MARKETING_PAGES = [
   'dist/resources/odoo-alternative-african-smes/index.html',
 ]
 for (const page of STATIC_MARKETING_PAGES) await requireFile(page)
+
+const STATIC_CONSENT_PAGES = [
+  'dist/marketing/index.html',
+  'dist/pricing/index.html',
+  'dist/download/index.html',
+  'dist/delete-account.html',
+]
+for (const file of ['dist/marketing-consent.js', 'dist/marketing-consent.css', 'dist/marketing-home.js', 'dist/download.js', 'dist/download.css', 'dist/delete-account.css']) await requireFile(file)
+for (const page of STATIC_CONSENT_PAGES) {
+  try {
+    const html = await readFile(page, 'utf8')
+    const routeAssetsMissing =
+      (page === 'dist/marketing/index.html' && !html.includes('/marketing-home.js')) ||
+      (page === 'dist/download/index.html' && (!html.includes('/download.js') || !html.includes('/download.css'))) ||
+      (page === 'dist/delete-account.html' && !html.includes('/delete-account.css'))
+    if (!html.includes('name="meta-pixel-id"') || !html.includes(pixelId) || !html.includes('/marketing-consent.js') || !html.includes('/marketing-consent.css') || routeAssetsMissing) fail(page + ' is missing consent controls, route assets or configured Pixel ID')
+    if (/<script\b(?![^>]*\bsrc=)[^>]*>/i.test(html) || /<style\b/i.test(html)) fail(page + ' contains inline script/style blocked by the production CSP')
+  } catch (error) {
+    fail(`${page} could not be validated (${error instanceof Error ? error.message : 'unknown error'})`)
+  }
+}
+passes.push('static public routes ship consent controls, Pixel metadata and CSP-compatible markup')
 
 // --- 3. The OCR runtime ---------------------------------------------------
 // Receipt OCR (src/pages/Receipts.tsx) loads tesseract from the app origin
@@ -166,6 +190,7 @@ if (!bundle.ok) {
   } else {
     for (const problem of problems) fail(problem)
   }
+  if (pixelId && !await Promise.any(bundle.files.map(async (file) => (await readFile(file, 'utf8')).includes(pixelId) ? true : Promise.reject(new Error('not found')))).catch(() => false)) fail('built JavaScript does not contain the configured Meta Pixel ID')
   if (bundle.placeholderRefs > 0) {
     fail(
       `bundle references the ${PLACEHOLDER} fallback ${bundle.placeholderRefs} time(s) — ` +

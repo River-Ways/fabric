@@ -1,37 +1,27 @@
-name: Avenize Cloudflare PR Preview
+name: Avenize Cloudflare Fallback Preview
 
 on:
-  pull_request:
-    types: [closed]
-    paths:
-      - 'src/**'
-      - 'public/**'
-      - 'cloudflare/**'
-      - 'index.html'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'vite.config.ts'
-      - 'wrangler.preview.jsonc'
-      - '.github/workflows/cloudflare-preview.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
-  pull-requests: write
 
 concurrency:
-  group: avenize-cloudflare-pr-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: avenize-cloudflare-fallback-preview
+  # Keep manual fallback previews serialized.
+  cancel-in-progress: false
 
 jobs:
   preview:
-    if: github.event.action != 'closed'
+    # Fallback previews use isolated staging credentials, never Production secrets.
+    environment: staging
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Checkout PR
+      - name: Checkout selected branch
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.ref }}
 
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
@@ -55,6 +45,8 @@ jobs:
         run: npm run verify:deploy-env
         env:
           REQUIRE_DEPLOY_ENV: '1'
+          REQUIRE_ADS_TELEMETRY: '1'
+          VITE_META_PIXEL_ID: ${{ secrets.META_PIXEL_ID }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
@@ -65,31 +57,25 @@ jobs:
           # is a dead artifact, so fail here rather than publishing one.
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_META_PIXEL_ID: ${{ secrets.META_PIXEL_ID }}
           VITE_SITE_URL: https://avenize.com
-          VITE_GIT_SHA: ${{ github.event.pull_request.head.sha }}
+          VITE_GIT_SHA: ${{ github.sha }}
+          REQUIRE_ADS_TELEMETRY: '1'
 
       - name: Verify the preview artifact
         run: npm run verify:cloudflare-build
 
       - name: Deploy Cloudflare preview
         id: deploy
-        run: npx --yes wrangler@4.133.0 deploy --config wrangler.preview.jsonc --name "avenize-pr-${{ github.event.pull_request.number }}"
+        run: npx --yes wrangler@4.133.0 deploy --config wrangler.preview.jsonc --name "avenize-preview" --var "META_PIXEL_ID:$META_PIXEL_ID"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          META_PIXEL_ID: ${{ secrets.META_PIXEL_ID }}
 
       - name: Publish preview URL
         run: |
-          echo '## Cloudflare Preview' >> "$GITHUB_STEP_SUMMARY"
-          echo 'Preview Worker: `avenize-pr-${{ github.event.pull_request.number }}`' >> "$GITHUB_STEP_SUMMARY"
+          echo '## Cloudflare Fallback Preview' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Preview Worker: `avenize-preview`' >> "$GITHUB_STEP_SUMMARY"
           echo 'The Wrangler deployment output above contains the workers.dev URL.' >> "$GITHUB_STEP_SUMMARY"
 
-  cleanup:
-    if: github.event.action == 'closed'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Delete Cloudflare preview worker
-        run: npx --yes wrangler@4.133.0 delete --name "avenize-pr-${{ github.event.pull_request.number }}" --force --config wrangler.preview.jsonc
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
