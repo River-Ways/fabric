@@ -152,7 +152,7 @@ $verify_graph_writer$;
 DO $verify_public_surface$
 DECLARE
   v_unsafe_tables text;
-  v_truncate_grants text;
+  v_noncrud_grants text;
   v_unsafe_views text;
   v_missing_views text;
 BEGIN
@@ -161,7 +161,7 @@ BEGIN
     FROM pg_class c
     JOIN pg_namespace n ON n.oid = c.relnamespace
    WHERE n.nspname = 'public'
-     AND c.relkind IN ('r', 'p')
+     AND c.relkind IN ('r', 'p', 'f')
      AND (
        has_table_privilege('anon', c.oid, 'SELECT')
        OR has_table_privilege('anon', c.oid, 'INSERT')
@@ -181,20 +181,24 @@ BEGIN
   END IF;
 
   SELECT string_agg(c.relname, ', ' ORDER BY c.relname)
-    INTO v_truncate_grants
+    INTO v_noncrud_grants
     FROM pg_class c
     JOIN pg_namespace n ON n.oid = c.relnamespace
    WHERE n.nspname = 'public'
-     AND c.relkind IN ('r', 'p')
+     AND c.relkind IN ('r', 'p', 'f')
      AND (
        has_table_privilege('anon', c.oid, 'TRUNCATE')
+       OR has_table_privilege('anon', c.oid, 'REFERENCES')
+       OR has_table_privilege('anon', c.oid, 'TRIGGER')
        OR has_table_privilege('authenticated', c.oid, 'TRUNCATE')
+       OR has_table_privilege('authenticated', c.oid, 'REFERENCES')
+       OR has_table_privilege('authenticated', c.oid, 'TRIGGER')
      );
 
-  IF v_truncate_grants IS NOT NULL THEN
+  IF v_noncrud_grants IS NOT NULL THEN
     RAISE EXCEPTION
-      'Browser roles must never have TRUNCATE on public tables: %',
-      v_truncate_grants;
+      'Browser roles must never have TRUNCATE, REFERENCES, or TRIGGER on public relations: %',
+      v_noncrud_grants;
   END IF;
 
   SELECT string_agg(c.relname, ', ' ORDER BY c.relname)
@@ -202,12 +206,15 @@ BEGIN
     FROM pg_class c
     JOIN pg_namespace n ON n.oid = c.relnamespace
    WHERE n.nspname = 'public'
-     AND c.relkind = 'v'
+     AND c.relkind IN ('v', 'm')
      AND (
        has_table_privilege('anon', c.oid, 'SELECT')
        OR has_table_privilege('authenticated', c.oid, 'SELECT')
      )
-     AND NOT coalesce(c.reloptions, ARRAY[]::text[]) @> ARRAY['security_invoker=true'];
+     AND (
+       c.relkind = 'm'
+       OR NOT coalesce(c.reloptions, ARRAY[]::text[]) @> ARRAY['security_invoker=true']
+     );
 
   IF v_unsafe_views IS NOT NULL THEN
     RAISE EXCEPTION
