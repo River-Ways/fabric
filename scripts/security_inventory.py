@@ -311,12 +311,12 @@ def main():
         for _, operation, item in sorted(operations, key=lambda entry: entry[0]):
             if operation == 'drop':
                 drop_name = item.group(1)
-                drop_signature = normalize_signature(item.group(2))
+                drop_signature = normalize_signature(item.group(2), has_names=False)
                 for key, existing in list(latest.items()):
-                    if key[0] == drop_name and normalize_signature(existing['params']) == drop_signature:
+                    if key[0] == drop_name and key[1] == drop_signature:
                         latest.pop(key, None)
             else:
-                key = (item['name'], normalize_signature(item['params']))
+                key = (item['name'], normalize_signature(item['params'], has_names=True))
                 item['migration'] = path.split('/')[-1]
                 latest[key] = item  # later migrations redefine -> keep the last def
 
