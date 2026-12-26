@@ -2,7 +2,8 @@
 """Avenize Brand Constitution — runtime identity and release-route gate.
 
 This gate protects the approved Avenize identity:
-- The Home of Human Progress
+- Internal ambition only: The Home of Human Progress
+- Public tagline: Your business, in clear view.
 - Forest / parchment / obsidian / slate / emerald / solar-gold palette
 - Fraunces / Plus Jakarta Sans / JetBrains Mono typography
 - lowercase text-only avenize wordmark; no standalone icon
@@ -170,8 +171,10 @@ def main() -> int:
             fail(f"retired icon/uppercase lockup selector remains in homepage CSS: {retired_selector}", failures)
     if ".avenize-wordmark" not in brand_css or "var(--av-font-display)" not in brand_css:
         fail("canonical lowercase wordmark must use the Fraunces display token", failures)
-    if "The Home of Human Progress" not in index_html:
-        fail("index.html must expose the canonical brand line: The Home of Human Progress", failures)
+    if "Your business, in clear view." not in index_html:
+        fail("index.html must expose the approved public tagline: Your business, in clear view.", failures)
+    if "The Home of Human Progress" in index_html:
+        fail("the internal ambition must not appear in public index metadata", failures)
     if "The Business Operating System" not in index_html:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
     if "the avenue for business" in index_html.lower():
@@ -257,6 +260,12 @@ def main() -> int:
         "public/discovery.css": public_css,
         "public/marketing/index.html": marketing_html,
         "index.html": index_html,
+        "src/components/RouteMeta.tsx": read("src/components/RouteMeta.tsx"),
+        "src/pages/LandingCanonical.tsx": read("src/pages/LandingCanonical.tsx"),
+        "src/components/MarketingFooter.tsx": read("src/components/MarketingFooter.tsx"),
+        "src/lib/LocaleContext.tsx": read("src/lib/LocaleContext.tsx"),
+        "public/llms.txt": read("public/llms.txt"),
+        "public/llms-full.txt": read("public/llms-full.txt"),
     }
     retired_palette = ("#0B1F44", "#081833", "#06142B", "#086CFF", "#0ED7FF", "#B6FF00", "#D4AF37", "#155BB4", "#3659E8", "#8A43C7")
     for path, content in active_surfaces.items():
@@ -264,6 +273,8 @@ def main() -> int:
             fail(f"retired typeface remains in active runtime surface: {path}", failures)
         if "the avenue for business" in content.lower():
             fail(f"rejected brand positioning remains in active runtime surface: {path}", failures)
+        if "the home of human progress" in content.lower():
+            fail(f"internal ambition leaked into public/runtime surface: {path}", failures)
         for token in retired_palette:
             if token.lower() in content.lower():
                 fail(f"retired brand colour {token} remains in active runtime surface: {path}", failures)
@@ -300,7 +311,8 @@ def main() -> int:
         fail("static marketing shell must use lowercase avenize wordmark", failures)
 
     print("=== Avenize Brand Constitution gate ===")
-    print("brand: The Home of Human Progress")
+    print("internal ambition (not public-facing): The Home of Human Progress")
+    print("public tagline: Your business, in clear view.")
     print("typeface: Fraunces + Plus Jakarta Sans + JetBrains Mono (self-hosted)")
     print("visual identity: forest-led, human, connected progress")
     print("production route: Cloudflare Worker primary; Vercel deployments disabled")

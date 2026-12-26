@@ -10,7 +10,7 @@ This constitution replaces every prior Avenize brand direction. Earlier brand co
 
 Avenize is a global Business Operating System that helps people understand and move their businesses forward. The brand should feel human, clear, capable, inviting, grounded and quietly confident.
 
-The preferred brand platform is **The Home of Human Progress**. The product category remains **Business Operating System**. Do not use “The Avenue for Business” as the brand line.
+The internal ambition is **The Home of Human Progress**. It is an internal north star only and must not appear in customer-facing copy, public metadata, marketing, social creative or product UI. The approved public tagline is **Your business, in clear view.** The product category remains **Business Operating System** as a descriptive category, not the public tagline. Do not use “The Avenue for Business” as the brand line.
 
 The product promise is practical: connect people, customers, money and work so a business can see what is happening and know what to do next.
 
