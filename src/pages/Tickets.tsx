@@ -230,14 +230,14 @@ export default function Tickets() {
   }
 
   const updateStatus = async (ticketId: string, status: TicketType['status']) => {
-    const { error } = await supabase.from('tickets').update({ status, resolved_at: ['resolved', 'closed'].includes(status) ? new Date().toISOString() : null }).eq('id', ticketId).eq('business_id', businessId)
+    const { error } = await supabase.from('tickets').update({ status }).eq('id', ticketId).eq('business_id', businessId)
     if (error) {
       showToast('Failed to update status', 'error')
       return
     }
     showToast(`Status updated to ${STATUS_CONFIG[status].label}`, 'success')
     if (selectedTicket?.id === ticketId) {
-      setSelectedTicket({ ...selectedTicket, status, resolved_at: ['resolved', 'closed'].includes(status) ? new Date().toISOString() : null })
+      await loadTicketDetails({ ...selectedTicket, status })
     }
     loadTickets()
   }
