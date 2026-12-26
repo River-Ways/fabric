@@ -140,7 +140,11 @@ BEGIN
       AND p.prosrc NOT ILIKE '%assert_business_access%'
       AND p.prosrc NOT ILIKE '%is_business_member%'
       AND p.prosrc NOT ILIKE '%auth.uid()%'
-      AND p.proname NOT IN ('get_public_profile', 'get_invite_info')
+      -- link_entities implements a deliberate claims-aware guard instead of a
+      -- raising one: internal no-JWT callers must keep building the graph,
+      -- while browser callers must prove membership. Exclude by name, not by
+      -- matching a claims-setting string, which would be an unsafe escape hatch.
+      AND p.proname NOT IN ('get_public_profile', 'get_invite_info', 'link_entities')
       AND p.prolang = (SELECT oid FROM pg_language WHERE lanname = 'plpgsql')
   LOOP
     SELECT pg_get_functiondef(r.oid) INTO d;
@@ -228,6 +232,22 @@ BEGIN
   ) THEN
     RAISE EXCEPTION
       'tenant rpc closure failed: an authenticated-callable SECURITY DEFINER RPC still accepts p_business_id without a membership guard';
+  END IF;
+
+  -- B1b. link_entities is excluded from generic guard injection because it
+  --      has a deliberate claims-aware contract. Assert that exclusion here.
+  IF to_regprocedure('public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb)') IS NOT NULL
+     AND EXISTS (
+       SELECT 1 FROM pg_proc
+       WHERE oid = to_regprocedure('public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb)')
+         AND (
+           prosrc ~* 'assert_business_access'
+           OR prosrc !~* 'request\.jwt\.claims'
+           OR prosrc !~* 'get_current_staff'
+         )
+     ) THEN
+    RAISE EXCEPTION
+      'tenant rpc closure failed: link_entities lost its claims-aware membership guard';
   END IF;
 
   -- B2. `get_alert_actions` must no longer run with definer rights, or the
