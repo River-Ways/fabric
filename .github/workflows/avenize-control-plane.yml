@@ -97,23 +97,28 @@ jobs:
           python3 - <<'PY'
           import os
           import re
-          import urllib.request
+          import sys
+          from urllib.parse import urljoin
+          sys.path.insert(0, os.path.join(os.getcwd(), 'scripts', 'governance'))
+          from safe_http import safe_urlopen, validate_https_url
           production_supabase_url = 'https://kgsgqvatyleetyquffya.supabase.co'
           app = os.environ['APP_URL'].rstrip('/')
-          request = urllib.request.Request(app + '/', headers={'User-Agent': 'Avenize-Control-Plane/1.0'})
           try:
-              response = urllib.request.urlopen(request, timeout=20)
+              app_url = validate_https_url(app, ('avenize.com',))
+              if app_url.hostname not in {'app.avenize.com', 'avenize.com'}:
+                  raise ValueError('APP_URL must be the production Avenize host')
+              response = safe_urlopen(app + '/', allowed_hosts=('avenize.com',), timeout=20, expected_host=app_url.hostname)
           except Exception as exc:
-              raise SystemExit(f'Production app is not reachable at {app}: {exc}')
+              raise SystemExit(f'Production app is not reachable at the approved Avenize host: {exc}')
           html = response.read().decode('utf-8', 'replace')
           bundles = re.findall(r'(?:src|href)=["\']([^"\']+\.js)["\']', html)
-          bundles = [bundle if bundle.startswith('http') else app + ('/' if not bundle.startswith('/') else '') + bundle.lstrip('/') for bundle in bundles]
+          bundles = [urljoin(app + '/', bundle) for bundle in bundles]
           if not bundles:
               raise SystemExit('No production JavaScript bundle found at APP_URL')
           js = ''
           for bundle in bundles:
               try:
-                  candidate = urllib.request.urlopen(urllib.request.Request(bundle, headers={'User-Agent': 'Avenize-Control-Plane/1.0'}), timeout=20).read().decode('utf-8', 'replace')
+                  candidate = safe_urlopen(bundle, allowed_hosts=('avenize.com',), timeout=20, expected_host=app_url.hostname).read().decode('utf-8', 'replace')
                   if 'supabase.co' in candidate or 'sb_publishable_' in candidate or 'sb_anon_' in candidate or 'placeholder.supabase.co' in candidate:
                       js = candidate
                       break
