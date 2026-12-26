@@ -89,12 +89,12 @@ def _split_sql_args(params):
 def normalize_signature(name, params):
     types = []
     for arg in _split_sql_args(params):
-        arg = re.sub(r'^(INOUT|IN|OUT|VARIADIC)\\s+', '', arg, flags=re.IGNORECASE)
+        arg = re.sub(r'^(INOUT|IN|OUT|VARIADIC)\s+', '', arg, flags=re.IGNORECASE)
         # CREATE FUNCTION declarations include parameter names; GRANT signatures do not.
-        declared = re.match(r'^[a-zA-Z_][\\w]*\\s+((?:uuid|text|varchar|character varying|boolean|bool|integer|int|bigint|smallint|numeric(?:\\([^)]*\\))?|decimal(?:\\([^)]*\\))?|jsonb?|date|timestamp(?:\\s+with(?:out)?\\s+time\\s+zone)?|timestamptz|time(?:\\s+with(?:out)?\\s+time\\s+zone)?|bytea|record|uuid\\[\\]|text\\[\\]))(?:\\s|$)', arg, re.IGNORECASE)
+        declared = re.match(r'^[a-zA-Z_][\w]*\s+((?:uuid|text|varchar|character varying|boolean|bool|integer|int|bigint|smallint|numeric(?:\([^)]*\))?|decimal(?:\([^)]*\))?|jsonb?|date|timestamp(?:\s+with(?:out)?\s+time\s+zone)?|timestamptz|time(?:\s+with(?:out)?\s+time\s+zone)?|bytea|record|uuid\[\]|text\[\]))(?:\s|$)', arg, re.IGNORECASE)
         if declared:
             arg = declared.group(1)
-        types.append(re.sub(r'\\s+', ' ', arg.strip()).lower())
+        types.append(re.sub(r'\s+', ' ', arg.strip()).lower())
     return (name.lower(), tuple(types))
 
 def parse_execute_privileges(sql):
