@@ -250,7 +250,7 @@ targetRules = ["aws-access-token"]
 condition = "AND"
 commits = ["df3b08ab8ee6185eede509f67ba92c057a1e2e6a"]
 paths = ["^scripts/security_launch_audit[.]py$"]
-regexes = ["AKIATYCACAMLQCQAUEBR"]
+regexes = ['''AKIA[A-Z0-9]{16}''']
 
 [[allowlists]]
 description = "Reviewed AWS-token-shaped Tesseract WASM matcher in this config file; the value is a pattern, not a credential."
