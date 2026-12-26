@@ -22,6 +22,7 @@ import {
   verifyAuthenticationResponse,
 } from "npm:@simplewebauthn/server@13"
 import { consumePasskeyRateLimit } from '../_shared/passkey-rate-limit.ts'
+import { verifyTurnstileToken } from '../_shared/turnstile.ts'
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -198,6 +199,23 @@ Deno.serve(async (req: Request) => {
         error: limit.status === 503 ? 'Passkey authentication is temporarily unavailable.' : 'Too many passkey attempts. Try again shortly.',
         retry_after: limit.retryAfter,
       }, limit.status)
+
+      if (Deno.env.get('TURNSTILE_REQUIRED') === 'true') {
+        const secret = Deno.env.get('TURNSTILE_SECRET_KEY')
+        if (!secret) {
+          return json({ error: 'Passkey security verification is not configured.' }, 503)
+        }
+        const captchaToken = typeof body.captchaToken === 'string' ? body.captchaToken : ''
+        const verified = await verifyTurnstileToken(
+          captchaToken,
+          secret,
+          req.headers.get('cf-connecting-ip'),
+        )
+        if (!verified) {
+          await audit({ event_type: 'captcha_failed', detail: { action: 'generate-authentication-options' } })
+          return json({ error: 'Complete the security check and try again.' }, 403)
+        }
+      }
 
       const options = await generateAuthenticationOptions({
         rpID: rpID(),
