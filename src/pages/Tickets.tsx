@@ -148,13 +148,19 @@ export default function Tickets() {
   }, [loadTickets])
 
   const loadTicketDetails = async (ticket: TicketType) => {
-    setSelectedTicket(ticket)
-    const { data } = await supabase
-      .from('ticket_replies')
-      .select('*')
-      .eq('ticket_id', ticket.id)
-      .order('created_at', { ascending: true })
-    setReplies((data as Reply[]) ?? [])
+    const [{ data: latest }, { data: replyRows }] = await Promise.all([
+      supabase.from('tickets').select('*').eq('id', ticket.id).eq('business_id', businessId).maybeSingle(),
+      supabase.from('ticket_replies').select('*').eq('ticket_id', ticket.id).order('created_at', { ascending: true }),
+    ])
+    const latestTicket = latest ? {
+      ...(ticket as TicketType),
+      ...(latest as TicketType),
+      assignee_name: teamMembers.find(member => member.id === (latest as TicketType).assignee_id)?.full_name
+        ?? teamMembers.find(member => member.id === (latest as TicketType).assignee_id)?.name
+        ?? ticket.assignee_name,
+    } : ticket
+    setSelectedTicket(latestTicket)
+    setReplies((replyRows as Reply[]) ?? [])
   }
 
   const createTicket = async () => {
