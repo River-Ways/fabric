@@ -380,6 +380,30 @@ begin
 
   delete from public.entity_relationships where business_id = v_other_biz;
 
+  -- A genuine member of the target business retains the browser write path.
+  perform set_config(
+    'request.jwt.claims', json_build_object('sub', v_user, 'role', 'authenticated')::text, false);
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform public.link_entities(
+    v_biz, 'security_test', v_deal, 'member_can_write', 'deal', v_deal);
+
+  select count(*) into v_edges_after
+  from public.entity_relationships
+  where business_id = v_biz
+    and source_type = 'security_test'
+    and source_id = v_deal
+    and relationship = 'member_can_write';
+
+  if coalesce(v_edges_after, 0) <> 1 then
+    v_fail := v_fail || E'\nJOURNEY 8: authenticated member was incorrectly denied graph write';
+  end if;
+
+  delete from public.entity_relationships
+  where business_id = v_biz
+    and source_type = 'security_test'
+    and source_id = v_deal
+    and relationship = 'member_can_write';
+
   -- Legacy-only JWT context is also a client, never an internal caller.
   -- A stale/older gateway may populate request.jwt.claim.sub without the
   -- aggregate claims setting; it must still prove membership of the target.
