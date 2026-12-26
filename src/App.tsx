@@ -437,8 +437,10 @@ function AppRoutes() {
         <Route path="/field-location" element={guarded(<FieldLocation />)} />
         <Route path="/lead/:source?" element={guarded(<LeadCapture />)} />
         <Route path="/leads" element={guarded(<LeadCapture />)} />
-        <Route path="/book" element={guarded(<PublicAppointments />)} />
-        <Route path="/book/:slug" element={guarded(<PublicAppointments />)} />
+        {/* Appointment creation is staff-only until public booking has a scoped,
+            abuse-protected endpoint; do not expose tenant tables to anon. */}
+        <Route path="/book" element={guarded(<RequireAuth><PublicAppointments /></RequireAuth>)} />
+        <Route path="/book/:slug" element={guarded(<RequireAuth><PublicAppointments /></RequireAuth>)} />
         <Route path="/sign/:token" element={guarded(<SignDocument />)} />
         {/* Public customer quote portal — the access token IS the authorization */}
         <Route path="/quote/:token" element={guarded(<QuotePortal />)} />
