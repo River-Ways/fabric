@@ -148,10 +148,24 @@ SELECT tests.assert_true(
    WHERE id = 'a9200000-0000-0000-0000-00000000000f'),
   'customer-visible staff reply records first response');
 
--- GROUP 4: a non-manager staff member cannot escalate.
+-- GROUP 4: ordinary staff can read but cannot change SLA policy.
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT tests.set_user('a9200000-0000-0000-0000-00000000000c');
+DO $policy$
+DECLARE v_count integer;
+BEGIN
+  UPDATE public.sla_policies
+  SET name = 'Unauthorized policy edit'
+  WHERE id = 'a9200000-0000-0000-0000-00000000000d';
+  GET DIAGNOSTICS v_count = ROW_COUNT;
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: ordinary staff modified a business SLA policy';
+  END IF;
+  RAISE NOTICE 'ok: ordinary staff cannot modify SLA policy';
+END $policy$;
+
+-- GROUP 5: a non-manager staff member cannot escalate.
 SELECT tests.assert_raises($sql$
   UPDATE public.tickets
   SET assignee_id = 'a9200000-0000-0000-0000-00000000000c', escalated_at = now()
