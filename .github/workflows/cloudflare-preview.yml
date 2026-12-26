@@ -2,7 +2,7 @@ name: Avenize Cloudflare PR Preview
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, closed]
+    types: [closed]
     paths:
       - 'src/**'
       - 'public/**'
