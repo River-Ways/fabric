@@ -1,6 +1,6 @@
 {
   "counts": {
-    "triggers": 249
+    "triggers": 253
   },
   "triggers": [
     {
@@ -817,6 +817,26 @@
       "defined_in": "026_job_types.sql",
       "table": "pipeline_stages",
       "trigger": "update_pipeline_stages_updated_at"
+    },
+    {
+      "defined_in": "20261226190000_platform_growth_workspace.sql",
+      "table": "platform_growth_assets",
+      "trigger": "platform_growth_assets_creator_immutable"
+    },
+    {
+      "defined_in": "20261226190000_platform_growth_workspace.sql",
+      "table": "platform_growth_assets",
+      "trigger": "platform_growth_assets_updated_at"
+    },
+    {
+      "defined_in": "20261226190000_platform_growth_workspace.sql",
+      "table": "platform_growth_campaigns",
+      "trigger": "platform_growth_campaigns_creator_immutable"
+    },
+    {
+      "defined_in": "20261226190000_platform_growth_workspace.sql",
+      "table": "platform_growth_campaigns",
+      "trigger": "platform_growth_campaigns_updated_at"
     },
     {
       "defined_in": "022_business_branding.sql",
