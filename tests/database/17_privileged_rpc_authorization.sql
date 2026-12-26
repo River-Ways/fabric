@@ -22,6 +22,13 @@ values ('7c000000-0000-4000-8000-000000000001',
         'RPC Auth Member', 'rpc-auth-member@example.invalid', 'owner', true)
 on conflict (id) do nothing;
 
+insert into public.staff (id, business_id, user_id, name, email, role, active, is_active)
+values ('7c000000-0000-4000-8000-000000000002',
+        '7b000000-0000-4000-8000-000000000001',
+        '7d000000-0000-4000-8000-000000000003',
+        'RPC Auth Inactive Member', 'rpc-auth-inactive@example.invalid', 'owner', false, false)
+on conflict (id) do nothing;
+
 set local role service_role;
 
 do $matrix$
@@ -118,6 +125,15 @@ begin
   begin
     perform public.assert_internal_or_business_member(v_business);
     raise exception 'service_role token with non-member subject was accepted';
+  exception when sqlstate '42501' then null;
+  end;
+
+  -- An inactive member is not a valid tenant member.
+  perform set_config('request.jwt.claims',
+    jsonb_build_object('role','authenticated','sub','7d000000-0000-4000-8000-000000000003')::text, true);
+  begin
+    perform public.assert_internal_or_business_member(v_business);
+    raise exception 'inactive member was accepted';
   exception when sqlstate '42501' then null;
   end;
 
