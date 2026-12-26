@@ -166,3 +166,20 @@ Source changes now:
 **Not yet verified:** fresh database replay, execution of database regression SQL, real JWT/RLS negative controls, actual production grants/function definition and latest-head security certification. The regression script is authored but has not been run against a database in this session.
 
 **Important boundary:** this hardens event ingestion; it does not certify the entire analytics pipeline or prove retention metrics. Event producers, consent/purpose handling, event completeness, duplicate semantics, data minimization and cohort definitions still require separate validation.
+
+
+## 11. CS-02 implementation update — accountable follow-ups
+
+**Branch implementation:** `supabase/migrations/20261226140000_customer_success_action_closure.sql`, `src/pages/CustomerSuccess.tsx`, and `tests/database/45_customer_success_action_closure.sql`.
+
+Source changes now:
+
+- The existing Customer Success page has an owned follow-up queue with due dates, overdue and unassigned visibility.
+- Staff can create and edit follow-ups using the existing `customer_success_actions` table; new UI-created actions require a customer, accountable owner and due date.
+- Closing an action requires an outcome note and an explicit decision about whether the customer was updated.
+- Completion records the staff actor, timestamp, outcome, customer-update attestation and channel where applicable.
+- A database trigger rejects new transitions to `done` without required closure evidence and verifies the completion actor is an active member of the action's business.
+- Existing completed actions are not retroactively invalidated. Existing open/unassigned actions remain visible for cleanup.
+- Customer-update status is explicitly a staff attestation, not proof of provider delivery.
+
+**Not yet verified:** fresh migration replay, database regression execution, rendered/browser workflow, notification delivery, automated overdue reminders, and real RLS/tenant negative controls. No automatic reminder or external customer message is claimed.
