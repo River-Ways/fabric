@@ -7,7 +7,7 @@ This gate protects the v3 Avenize identity:
 - neutral-first brand treatment
 - no purple/violet AI identity treatment in the canonical layer
 - Cloudflare as the production serving path
-- Vercel Git deployments disabled
+- Vercel Preview deployments enabled; main Production deployments disabled
 
 It deliberately checks effective brand files instead of historical design notes
 or agent skills, which may contain retired references for provenance.
@@ -126,8 +126,10 @@ def main() -> int:
     if 'import "../index.css"' not in css_entry or 'import "./avenize-brand-final.css"' not in css_entry or css_entry.find('import "../index.css"') > css_entry.find('import "./avenize-brand-final.css"'):
         fail("the canonical stylesheet entrypoint must load index.css before runtime overrides", failures)
 
-    if vercel.get("git", {}).get("deploymentEnabled") is not False:
-        fail("vercel.json must set git.deploymentEnabled=false", failures)
+    if vercel.get("git", {}).get("deploymentEnabled") != {"main": False}:
+        fail("vercel.json must enable Preview deployments while disabling main Production deployments", failures)
+    if "ignoreCommand" in vercel:
+        fail("vercel.json must not globally suppress Git Preview deployments", failures)
     if vercel.get("github", {}).get("autoAlias") is not False:
         fail("vercel.json must set github.autoAlias=false", failures)
     if package.get("scripts", {}).get("deploy") != "npm run deploy:cloudflare":
@@ -144,7 +146,7 @@ def main() -> int:
     print("brand: The Home of Human Progress")
     print("typeface: Fraunces + Plus Jakarta Sans + JetBrains Mono (self-hosted)")
     print("visual identity: forest green-led, human, connected progress")
-    print("production route: Cloudflare; Vercel Git deployments disabled")
+    print("production route: Cloudflare; Vercel Preview enabled; main Production disabled")
 
     failures.extend(check_runtime_identity())
 
