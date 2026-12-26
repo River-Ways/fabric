@@ -4,9 +4,10 @@
 set -u
 APP_URL="${APP_URL:-https://app.avenize.com/app}"
 BASE="${SUPABASE_URL:-}"; KEY="${SUPABASE_KEY:-}"; SERVICE_KEY="${SUPABASE_SERVICE_ROLE_KEY:-}"
-EMAIL="${E2E_EMAIL:-}"; PASSWORD="${E2E_PASSWORD:-}"; DISPOSABLE_USER=""; BUSINESS_ID=""; PASS=0; FAIL=0
+EMAIL="${E2E_EMAIL:-}"; PASSWORD="${E2E_PASSWORD:-}"; DISPOSABLE_USER=""; BUSINESS_ID=""; CREATED_BUSINESS=0; PASS=0; FAIL=0
 cleanup(){
-  if [ -n "$BUSINESS_ID" ] && [ -n "$SERVICE_KEY" ]; then
+  # Only remove a business created for the disposable user provisioned by this run.
+  if [ "$CREATED_BUSINESS" = "1" ] && [ -n "$BUSINESS_ID" ] && [ -n "$SERVICE_KEY" ]; then
     curl -sS -X DELETE "$BASE/rest/v1/businesses?id=eq.${BUSINESS_ID}" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
   fi
   if [ -n "$DISPOSABLE_USER" ] && [ -n "$SERVICE_KEY" ]; then
@@ -41,13 +42,12 @@ for FN in subscription-management paystack-webhook paystack-verify paystack-reco
 # create a second checkout path, so the journey gate must fail closed.
 LEGACY_CHECKOUT_CODE=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$BASE/functions/v1/subscription-checkout" -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}' || true)
 [ "$LEGACY_CHECKOUT_CODE" = "410" ] && pass "edge/subscription-checkout" "retired endpoint is inert (HTTP 410)" || fail "edge/subscription-checkout" "legacy checkout drift detected (expected HTTP 410, got ${LEGACY_CHECKOUT_CODE:-none})"
+STAMP=$(date +%s); EVENT_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 if [ -z "$EMAIL" ] || [ -z "$PASSWORD" ]; then
-  STAMP=$(date +%s); EVENT_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ); EMAIL="e2e-${STAMP}@example.com"; PASSWORD="E2e!${STAMP}aZ#x"
+  EMAIL="e2e-${STAMP}@example.com"; PASSWORD="E2e!${STAMP}aZ#x"
   CREATED=$(curl -sS -X POST "$BASE/auth/v1/admin/users" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" -H "Content-Type: application/json" -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\",\"email_confirm\":true,\"user_metadata\":{\"source\":\"production_e2e\"}}")
   DISPOSABLE_USER=$(printf '%s' "$CREATED" | python3 -c "import sys,json; print(json.load(sys.stdin).get('id') or '')" 2>/dev/null || true)
   [ -n "$DISPOSABLE_USER" ] && pass "auth/provision" "disposable confirmed E2E user created" || fail "auth/provision" "Admin API could not create disposable user"
-else
-  EVENT_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 fi
 LOGIN=$(curl -sS -X POST "$BASE/auth/v1/token?grant_type=password" "${AUTH[@]}" -d "{\"email\":\"$EMAIL\",\"password\":\"$PASSWORD\"}")
 TOKEN=$(printf '%s' "$LOGIN" | python3 -c "import sys,json; print(json.load(sys.stdin).get('access_token') or '')" 2>/dev/null || true)
@@ -55,6 +55,8 @@ USER_ID=$(printf '%s' "$LOGIN" | python3 -c "import sys,json; print(json.load(sy
 [ -n "$TOKEN" ] && pass "auth/login" "E2E account authenticated" || fail "auth/login" "E2E account could not authenticate"
 if [ -n "$TOKEN" ]; then
   if [ -n "$DISPOSABLE_USER" ]; then
+    # This account is newly provisioned here; its business is safe to clean up.
+    CREATED_BUSINESS=1
     NAME="Avenize E2E ${STAMP}"; ONBOARD=$(rpc create_business_and_owner "$TOKEN" "{\"p_business_name\":\"$NAME\",\"p_industry\":\"testing\",\"p_staff_name\":\"E2E Bot\",\"p_job_title\":\"Owner\"}")
     if printf '%s' "$ONBOARD" | grep -qiE 'business_id|success|created'; then pass "auth/onboarding" "new account can complete onboarding"; else fail "auth/onboarding" "onboarding failed: $(printf '%s' "$ONBOARD" | head -c 180)"; fi
   fi
