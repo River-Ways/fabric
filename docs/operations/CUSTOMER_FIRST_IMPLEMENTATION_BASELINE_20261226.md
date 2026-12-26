@@ -274,3 +274,6 @@ Customer-success completion attribution is now database-owned as well: the actin
 
 
 Because the original contract seed migration may already be applied in existing environments, a separate incremental migration `20261226160000_customer_first_integrity_rules.sql` now upserts the ten new or redefined function rules into `integrity_rules`. Updating the historical seed file alone would not update installations that already recorded it as applied.
+
+
+The Day 30/60/90 actions currently count from creation of the Customer Success account. They are a practical follow-up scaffold, not yet a verified customer-onboarding or first-value cohort clock. Before using them for retention reporting, anchor the schedule to a canonical onboarding-completed/first-value event and disclose the cohort definition.
