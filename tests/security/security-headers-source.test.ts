@@ -4,10 +4,10 @@ import fs from 'node:fs'
 const read = (p: string) => fs.readFileSync(p, 'utf8')
 
 // The Cloudflare Worker is the production header source. vercel.json is a
-// fail-closed legacy stub with no header block. A launch-audit that read only
-// vercel.json therefore reported a false FAIL for "Add security headers" and
-// "Force HTTPS". These assertions pin the real source of truth so the audit
-// cannot silently drift back to the retired host.
+// Preview-only validation config with no header block. A launch-audit that
+// reads only vercel.json must not report it as the production enforcement point
+// for "Add security headers" or "Force HTTPS". These assertions pin the Worker
+// as the production source of truth while preserving the Preview safety boundary.
 describe('production security headers are owned by the Cloudflare Worker', () => {
   const worker = read('cloudflare/worker.ts')
 
