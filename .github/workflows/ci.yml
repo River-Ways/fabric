@@ -336,6 +336,21 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/17_privileged_rpc_authorization.sql
+      - name: Durable conversion identity and claim ACL
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_conversion_identity.sql
+      - name: Atomic payment settlement and retry
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/46_settlement_atomicity.sql
+      - name: Refund idempotency and pre-settlement reconciliation
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/47_refund_integrity.sql
 
   edge-functions:
     name: Edge Functions Type Check
