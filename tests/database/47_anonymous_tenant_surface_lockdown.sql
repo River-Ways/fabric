@@ -123,6 +123,17 @@ BEGIN
     RAISE EXCEPTION 'staff self-update protection function must be SECURITY DEFINER';
   END IF;
 
+  SELECT pg_get_functiondef(
+    'public.guard_staff_self_profile_update()'::regprocedure
+  ) INTO v_function_definition;
+
+  IF position('NEW.onboarding_completed IS DISTINCT FROM OLD.onboarding_completed' IN v_function_definition) = 0
+     OR position('NEW.name IS DISTINCT FROM OLD.name' IN v_function_definition) = 0
+     OR position('NEW.role IS DISTINCT FROM OLD.role' IN v_function_definition) = 0
+     OR position('NEW.business_id IS DISTINCT FROM OLD.business_id' IN v_function_definition) = 0 THEN
+    RAISE EXCEPTION 'staff self-update guard does not protect profile authority and lifecycle fields';
+  END IF;
+
   IF has_function_privilege('anon', 'public.guard_staff_self_profile_update()', 'EXECUTE')
      OR has_function_privilege('authenticated', 'public.guard_staff_self_profile_update()', 'EXECUTE') THEN
     RAISE EXCEPTION 'application roles can execute the internal staff guard function directly';
