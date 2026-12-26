@@ -161,8 +161,8 @@ BEGIN
   -- Business A now has owner + accepted invitee + one existing staff member.
   -- Its free-plan limit is three, so a fourth membership must be rejected
   -- even though the invite itself was created earlier.
-  INSERT INTO public.business_entitlements (business_id, plan, team_limit)
-  VALUES ('b0000000-0000-4000-8000-000000000002', 'free', 3)
+  INSERT INTO public.business_entitlements (business_id, plan, team_limit, feature, enabled, limit_value, used_value)
+  VALUES ('b0000000-0000-4000-8000-000000000002', 'free', 3, 'seat_limit_probe', true, 3, 0)
   ON CONFLICT (business_id) DO UPDATE
     SET plan = EXCLUDED.plan, team_limit = EXCLUDED.team_limit;
 
