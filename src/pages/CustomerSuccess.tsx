@@ -4,6 +4,7 @@ import { HeartHandshake, Plus, Search, CalendarClock, X, Loader2 } from 'lucide-
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
+import { healthAssessmentLabel, isAtRiskHealthAssessment, isVerifiedHealthAssessment } from '../lib/customerHealth'
 
 type Contact = { id: string; name: string; email: string | null }
 type Account = {
@@ -68,11 +69,11 @@ export default function CustomerSuccess() {
   const filtered = accounts.filter(a => {
     const c = contactMap.get(a.contact_id)
     const matchesSearch = !search || `${c?.name || ''} ${c?.email || ''}`.toLowerCase().includes(search.toLowerCase())
-    const assessed = ['manual', 'evidence_derived'].includes(a.health_assessment_source) && a.health_score !== null
+    const assessed = isVerifiedHealthAssessment(a)
     const statusMatches = filter === 'all' || (lifecycleOptions.includes(filter) ? a.lifecycle_stage === filter : filter === 'not_assessed' ? !assessed : assessed && a.health_status === filter)
     return matchesSearch && statusMatches
   })
-  const atRisk = accounts.filter(a => ['manual', 'evidence_derived'].includes(a.health_assessment_source) && ['at_risk', 'critical'].includes(a.health_status)).length
+  const atRisk = accounts.filter(isAtRiskHealthAssessment).length
   const upcomingRenewals = accounts.filter(a => a.renewal_date && (new Date(a.renewal_date).getTime() - Date.now()) / 86400000 <= 45 && new Date(a.renewal_date).getTime() >= Date.now()).length
   const openActions = actions.length
 
@@ -109,11 +110,11 @@ export default function CustomerSuccess() {
     {openActions > 0 && <section className="av-card-base av-visual-card av-visual-card--relationship p-4"><div className="flex items-center gap-2 mb-3"><CalendarClock size={17} /><h2 className="font-semibold">Customer actions</h2></div><div className="space-y-2">{actions.slice(0, 8).map(a => <div key={a.id} className="flex items-center gap-3 p-3 rounded-xl bg-[var(--av-surface)]"><div className="flex-1 min-w-0"><p className="text-sm font-medium truncate">{a.title}</p><p className="text-xs text-[var(--av-text-muted)]">{contactMap.get(accounts.find(x => x.id === a.success_account_id)?.contact_id || '')?.name || 'Customer'}{a.due_at ? ` · due ${formatDate(new Date(a.due_at))}` : ''}</p></div><button onClick={() => completeAction(a.id)} className="shrink-0 text-xs px-2.5 py-1.5 rounded-lg border border-[var(--av-border)] hover:bg-white">Complete</button></div>)}</div></section>}
 
     {loading ? <div className="p-12 flex justify-center"><Loader2 className="animate-spin" /></div> : filtered.length === 0 ? <Empty onAdd={() => setShowModal(true)} /> : <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-3">{filtered.map(a => {
-      const c = contactMap.get(a.contact_id); const assessed = ['manual', 'evidence_derived'].includes(a.health_assessment_source) && a.health_score !== null; const tone = assessed ? healthTone(a.health_status) : 'var(--av-text-muted)'
+      const c = contactMap.get(a.contact_id); const assessed = isVerifiedHealthAssessment(a); const tone = assessed ? healthTone(a.health_status) : 'var(--av-text-muted)'
       return <article key={a.id} className="av-card-base av-visual-card av-visual-card--relationship p-4 hover:shadow-[var(--av-shadow-sm)] transition-shadow">
         <div className="flex items-start gap-3"><div className="w-11 h-11 rounded-xl flex items-center justify-center font-bold text-sm" style={{ background: `${tone}15`, color: tone }}>{assessed ? Math.round(a.health_score!) : '—'}</div><div className="min-w-0 flex-1"><h3 className="font-semibold truncate">{c?.name || 'Unknown customer'}</h3><p className="text-xs text-[var(--av-text-muted)] truncate">{c?.email || 'No email'}</p></div><button onClick={() => { setSelected(a); setShowModal(true) }} className="text-xs text-[var(--av-primary)]">Edit</button></div>
-        <div className="flex flex-wrap gap-1.5 mt-3"><Badge text={assessed ? a.health_status.replace('_', ' ') : (a.health_assessment_source === 'legacy_unverified' ? 'legacy · unverified' : 'not assessed')} tone={tone} /><Badge text={a.lifecycle_stage.replace('_', ' ')} /><Badge text={a.renewal_date ? `renewal ${formatDate(new Date(a.renewal_date))}` : 'no renewal date'} /></div>
-        <div className="mt-3 text-xs text-[var(--av-text-secondary)] space-y-1"><p>Owner: {a.owner_id ? ownerMap.get(a.owner_id) || 'Assigned' : 'Unassigned'}</p><p>Health evidence: {a.health_assessment_source === 'manual' ? `Manual · ${a.health_assessed_at ? formatDate(new Date(a.health_assessed_at)) : 'date unavailable'}` : a.health_assessment_source === 'evidence_derived' ? 'Evidence-derived' : a.health_assessment_source === 'legacy_unverified' ? 'Legacy value · unverified' : 'No assessment'}</p><p>NPS: {a.nps_score ?? 'Not measured'}</p><p>Next touch: {a.next_touch_at ? formatDateTime(new Date(a.next_touch_at)) : 'Not scheduled'}</p></div>
+        <div className="flex flex-wrap gap-1.5 mt-3"><Badge text={assessed ? a.health_status.replace('_', ' ') : (healthAssessmentLabel(a.health_assessment_source))} tone={tone} /><Badge text={a.lifecycle_stage.replace('_', ' ')} /><Badge text={a.renewal_date ? `renewal ${formatDate(new Date(a.renewal_date))}` : 'no renewal date'} /></div>
+        <div className="mt-3 text-xs text-[var(--av-text-secondary)] space-y-1"><p>Owner: {a.owner_id ? ownerMap.get(a.owner_id) || 'Assigned' : 'Unassigned'}</p><p>Health evidence: {`${healthAssessmentLabel(a.health_assessment_source)}${a.health_assessed_at ? ` · ${formatDate(new Date(a.health_assessed_at))}` : ''}`}</p><p>NPS: {a.nps_score ?? 'Not measured'}</p><p>Next touch: {a.next_touch_at ? formatDateTime(new Date(a.next_touch_at)) : 'Not scheduled'}</p></div>
       </article>
     })}</div>}
 
