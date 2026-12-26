@@ -242,3 +242,56 @@ CREATE POLICY "SLA policies owner manage"
         AND cs.role IN ('owner','admin')
     )
   );
+
+
+-- Authenticated staff cannot forge customer replies or attribute staff replies
+-- to another teammate. Service-role portal workflows may still create customer
+-- messages through their separately controlled server path.
+CREATE OR REPLACE FUNCTION public.enforce_ticket_reply_actor()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $function$
+DECLARE
+  v_business_id UUID;
+  v_actor public.staff%ROWTYPE;
+BEGIN
+  IF auth.uid() IS NOT NULL THEN
+    SELECT t.business_id INTO v_business_id
+    FROM public.tickets t
+    WHERE t.id = NEW.ticket_id;
+
+    IF v_business_id IS NULL THEN
+      RAISE EXCEPTION 'Ticket not found or not accessible'
+        USING ERRCODE = '42501';
+    END IF;
+
+    SELECT * INTO v_actor
+    FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND s.business_id = v_business_id
+      AND COALESCE(s.is_active, s.active, true) = true
+    LIMIT 1;
+
+    IF v_actor.id IS NULL
+       OR NEW.sender_type IS DISTINCT FROM 'staff'
+       OR NEW.sender_id IS DISTINCT FROM v_actor.id THEN
+      RAISE EXCEPTION 'Authenticated ticket replies must be attributed to the current business staff member'
+        USING ERRCODE = '42501';
+    END IF;
+
+    NEW.sender_name := v_actor.name;
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS enforce_ticket_reply_actor_trg ON public.ticket_replies;
+CREATE TRIGGER enforce_ticket_reply_actor_trg
+  BEFORE INSERT ON public.ticket_replies
+  FOR EACH ROW
+  EXECUTE FUNCTION public.enforce_ticket_reply_actor();
+
+REVOKE INSERT ON public.ticket_replies FROM PUBLIC, anon;
+GRANT INSERT ON public.ticket_replies TO authenticated;
