@@ -251,3 +251,11 @@ condition = "AND"
 commits = ["df3b08ab8ee6185eede509f67ba92c057a1e2e6a"]
 paths = ["^scripts/security_launch_audit[.]py$"]
 regexes = ["[A]KIA[T]YCACAMLQCQAUEBR"]
+
+[[allowlists]]
+description = "Reviewed generic-api-key heuristic false positive in historical technical-control backlog prose; exact commit, file, and matched phrase only."
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["7871873efd6c85e26f59389cfc2bd786601a8a87"]
+paths = ["^docs/compliance/TECHNICAL-CONTROL-GAP-BACKLOG[.]md$"]
+regexes = ["authentication, duplicate/idempotent r"]
