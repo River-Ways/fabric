@@ -1,4 +1,7 @@
 {
+  "counts": {
+    "functions": 651
+  },
   "functions": [
     {
       "defined_in": "098_golden_test_datasets.sql",
@@ -4557,8 +4560,5 @@
       "security_sensitive": true,
       "signature": ""
     }
-  ],
-  "counts": {
-    "functions": 651
-  }
+  ]
 }
