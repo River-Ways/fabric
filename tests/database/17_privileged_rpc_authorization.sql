@@ -147,6 +147,34 @@ begin
     jsonb_build_object('role','service_role','sub',v_member)::text, true);
   perform public.assert_internal_or_business_member(v_business);
 
+  -- Exercise the actual internal graph writer with no JWT at all.
+  perform set_config('request.jwt.claims', '', true);
+  perform set_config('request.jwt.claim.role', '', true);
+  perform set_config('request.jwt.claim.sub', '', true);
+  select count(*) into v_before from public.entity_relationships
+   where business_id = v_business;
+  perform public.link_entities(
+    v_business, 'customer', '7e000000-0000-4000-8000-000000000011',
+    'auth_probe_internal', 'deal', '7e000000-0000-4000-8000-000000000012');
+  select count(*) into v_after from public.entity_relationships
+   where business_id = v_business;
+  if v_after <> v_before + 1 then
+    raise exception 'no-JWT internal graph write did not persist';
+  end if;
+
+  -- The trusted service-role JWT without a subject is also an internal path.
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  select count(*) into v_before from public.entity_relationships
+   where business_id = v_business;
+  perform public.link_entities(
+    v_business, 'customer', '7e000000-0000-4000-8000-000000000021',
+    'auth_probe_service', 'deal', '7e000000-0000-4000-8000-000000000022');
+  select count(*) into v_after from public.entity_relationships
+   where business_id = v_business;
+  if v_after <> v_before + 1 then
+    raise exception 'service_role no-sub graph write did not persist';
+  end if;
+
   -- Prove a denied browser-style JWT cannot persist a graph edge or conversion
   -- claim even when the function is invoked by the trusted service_role DB role.
   perform set_config('request.jwt.claims', '{"role":"anon"}', true);
