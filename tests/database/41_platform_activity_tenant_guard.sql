@@ -27,6 +27,14 @@ RETURNS void LANGUAGE sql AS $$
   );
 $$;
 
+CREATE OR REPLACE FUNCTION tests.activity_read_event(p_id bigint)
+RETURNS TABLE(actor_id uuid, business_id uuid)
+LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $
+  SELECT e.actor_id, e.business_id
+  FROM public.platform_activity_events e
+  WHERE e.id = p_id;
+$;
+
 CREATE OR REPLACE FUNCTION tests.activity_assert_denied(p_business_id uuid)
 RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
@@ -89,7 +97,7 @@ BEGIN
     'c3000000-0000-4000-8000-000000000001'
   );
   SELECT actor_id, business_id INTO v_actor, v_business
-  FROM public.platform_activity_events WHERE id = v_id;
+  FROM tests.activity_read_event(v_id);
   PERFORM tests.activity_assert(v_id IS NOT NULL, 'member can emit activity for own business');
   PERFORM tests.activity_assert(
     v_actor = 'c1000000-0000-4000-8000-000000000001',
