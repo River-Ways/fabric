@@ -133,7 +133,7 @@ end;
 $fn$;
 
 comment on function public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb) is
-  'Create or update a relationship edge in the context graph. Internal server-side callers (no JWT) are authorized by design; browser callers must be members of the target business.';
+  'Create or update a relationship edge in the context graph. Trusted no-user-identity and signed service_role callers are authorized; user-JWT callers must be members of the target business.';
 
 -- The only application caller is handler_derive_relationships(), a
 -- SECURITY DEFINER event-bus handler. There is no frontend caller. Keep the
