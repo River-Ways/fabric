@@ -11,6 +11,13 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'public appointment SELECT policy remains installed';
   END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'clients'
+      AND policyname IN ('clients_public_update', 'clients_public_insert')
+  ) THEN
+    RAISE EXCEPTION 'anonymous client write policy remains installed';
+  END IF;
 
   IF has_table_privilege('anon', 'public.appointments', 'SELECT')
      OR has_table_privilege('anon', 'public.appointments', 'INSERT') THEN
