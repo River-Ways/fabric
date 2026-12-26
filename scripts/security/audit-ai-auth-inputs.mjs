@@ -10,6 +10,7 @@ const capture = read('supabase/functions/capture-process/index.ts')
 const automation = read('supabase/functions/execute-automation/index.ts')
 const exportData = read('supabase/functions/export-business-data/index.ts')
 const intent = read('supabase/functions/parse-intent/index.ts')
+const exportUi = read('src/pages/DataExport.tsx')
 const failures = []
 
 function requirePattern(source, pattern, message) {
@@ -53,6 +54,7 @@ requirePattern(exportData, /invalid_business_id/, 'Business data export must val
 requirePattern(intent, /parseStrictJsonObject\(req\)/, 'Intent parsing must enforce bounded strict JSON parsing')
 requirePattern(intent, /rejectUnknownFields\(body,\s*\[['"]text['"],\s*['"]agent_id['"]\]\)/, 'Intent parsing must reject unknown fields')
 requirePattern(intent, /text\.length > 2000/, 'Intent parsing must bound caller-supplied text')
+requirePattern(exportUi, /body:\s*\{\s*businessId:\s*staff\.business_id\s*\}/, 'Data export UI must send only the selected business scope')
 
 if (failures.length) {
   console.error('SECURITY: AI/auth request validation audit failed:')
