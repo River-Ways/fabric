@@ -39,7 +39,7 @@
 
   --av-accent: #D9A21B;
   --av-accent-soft: rgba(217, 162, 27, 0.12);
-  --av-gradient: linear-gradient(135deg, #12372A 0%, #0F7A55 100%);
+  --av-gradient: none;
   --av-atmosphere: none;
 
   --av-glass-bg: rgba(255, 253, 247, 0.98);
@@ -113,7 +113,7 @@ body {
 
 /* App-specific identity reinforcement. */
 [data-avenize-surface="app"] {
-  --av-gradient: linear-gradient(135deg, #12372A 0%, #0F7A55 100%);
+  --av-gradient: none;
   --av-glass-bg: #FFFDF7;
   --av-glass-bg-strong: #FFFDF7;
   --av-glass-blur: 0px;
