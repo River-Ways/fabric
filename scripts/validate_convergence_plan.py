@@ -127,7 +127,7 @@ def _live_converged() -> tuple[bool, str]:
         with redirect_stdout(stdout), redirect_stderr(stderr):
             runpy.run_path(str(ROOT / "scripts" / "probe_convergence_state.py"), run_name="__main__")
     except SystemExit as exc:
-        returncode = exc.code if isinstance(exc.code, int) else 1
+        returncode = 0 if exc.code is None else (exc.code if isinstance(exc.code, int) else 1)
     except Exception as exc:  # noqa: BLE001
         return False, f"live probe could not run: {exc}"
     out = stdout.getvalue().strip().splitlines()
