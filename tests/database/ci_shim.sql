@@ -140,6 +140,8 @@ CREATE TABLE IF NOT EXISTS storage.objects (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
+GRANT USAGE ON SCHEMA storage TO authenticated, anon;
+GRANT SELECT, INSERT ON storage.objects TO authenticated;
 
 -- ------------------------------------------------------------------
 -- supabase_migrations stub (108's db_schema_version reads it)
