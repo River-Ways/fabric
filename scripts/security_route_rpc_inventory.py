@@ -75,15 +75,15 @@ def names_from_object_array(source: str, argument: str) -> list[str]:
     variable = match.group(1)
     collection_name = variable
     # Resolve callback selectors such as calls.map(async c => rpc(c.rpc)).
-    # The selector is the callback parameter; the array declaration is calls.
-    if not re.search(r"\bconst\s+" + re.escape(variable) + r"(?:\s*:\s*[^=]+)?\s*=", source):
-        callback = re.search(
-            r"\b([A-Za-z_$][\w$]*)\s*\.\s*map\s*\(\s*(?:async\s+)?"
-            + re.escape(variable) + r"\s*=>",
-            source,
-        )
-        if callback:
-            collection_name = callback.group(1)
+    # Callback parameters are lexical bindings; an unrelated const c elsewhere
+    # in the file must not shadow the array-to-callback relationship.
+    callback = re.search(
+        r"\b([A-Za-z_$][\w$]*)\s*\.\s*map\s*\(\s*(?:async\s+)?"
+        + re.escape(variable) + r"\s*=>",
+        source,
+    )
+    if callback:
+        collection_name = callback.group(1)
     collection = re.search(
         r"\bconst\s+" + re.escape(collection_name) + r"(?:\s*:\s*[^=]+)?\s*=\s*\[(.*?)\]\s*(?:as\s+const)?",
         source,
@@ -145,6 +145,10 @@ def parser_self_test() -> None:
     assert nested == "buildName('x')", nested
     typed_array = """const calls: { key: string; rpc: string }[] = [{ rpc: 'revenue_forecast' }, { rpc: 'capacity_intelligence' }]"""
     typed_array += "\ncalls.map(async c => client.rpc(c.rpc))"
+    selector = names_from_object_array(typed_array, "c.rpc")
+    assert selector == ["revenue_forecast", "capacity_intelligence"], selector
+    # A same-named local elsewhere must not shadow the map callback parameter.
+    typed_array = "const c = getContext()\n" + typed_array
     selector = names_from_object_array(typed_array, "c.rpc")
     assert selector == ["revenue_forecast", "capacity_intelligence"], selector
 
