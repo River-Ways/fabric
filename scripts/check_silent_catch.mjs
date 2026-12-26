@@ -139,7 +139,7 @@ const ERROR_BRANCH =
   /if\s*\(\s*(?:[a-zA-Z_$][\w$]*)?[Ee]rror\s*\)\s*\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/g
 
 for (const file of walk(ROOT)) {
-  const rel = relative(process.cwd(), file)
+  const rel = relative(process.cwd(), file).replaceAll('\\', '/')
   const src = readFileSync(file, 'utf8')
   const { program } = parseSync(file, src)
   const parents = new Map()
