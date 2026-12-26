@@ -1,6 +1,6 @@
 {
   "counts": {
-    "policies": 341
+    "policies": 343
   },
   "policies": [
     {
@@ -1492,6 +1492,16 @@
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
       "policy": "sla_viewable",
       "table": "sla_definitions"
+    },
+    {
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
+      "policy": "sla_policies_owner_manage",
+      "table": "sla_policies"
+    },
+    {
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
+      "policy": "sla_policies_tenant_read",
+      "table": "sla_policies"
     },
     {
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
