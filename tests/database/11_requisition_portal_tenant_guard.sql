@@ -43,6 +43,9 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'FAIL: portal_sessions has a client-visible RLS policy';
   END IF;
+  IF NOT COALESCE((SELECT relrowsecurity FROM pg_class WHERE oid = 'public.portal_sessions'::regclass), FALSE) THEN
+    RAISE EXCEPTION 'FAIL: portal_sessions RLS is not enabled';
+  END IF;
   IF has_table_privilege('anon', 'public.portal_sessions', 'SELECT')
      OR has_table_privilege('authenticated', 'public.portal_sessions', 'SELECT')
      OR has_table_privilege('anon', 'public.portal_sessions', 'INSERT')
@@ -56,7 +59,11 @@ BEGIN
 
   -- Invitation rows remain listable/deletable by their own business, but
   -- token/expiry writes must go through the guarded RPCs.
-  IF has_table_privilege('authenticated', 'public.portal_invitations', 'INSERT')
+  IF has_table_privilege('anon', 'public.portal_invitations', 'SELECT')
+     OR has_table_privilege('anon', 'public.portal_invitations', 'INSERT')
+     OR has_table_privilege('anon', 'public.portal_invitations', 'UPDATE')
+     OR has_table_privilege('anon', 'public.portal_invitations', 'DELETE')
+     OR has_table_privilege('authenticated', 'public.portal_invitations', 'INSERT')
      OR has_table_privilege('authenticated', 'public.portal_invitations', 'UPDATE')
      OR NOT has_table_privilege('authenticated', 'public.portal_invitations', 'SELECT')
      OR NOT has_table_privilege('authenticated', 'public.portal_invitations', 'DELETE') THEN
