@@ -15,7 +15,7 @@ on:
       - '.github/workflows/cloudflare-preview.yml'
 
 permissions:
-  contents: read
+  contents: write
   pull-requests: write
 
 concurrency:
@@ -41,6 +41,22 @@ jobs:
 
       - name: Install
         run: npm ci --no-audit --no-fund
+
+      # Browser-based artwork generation runs on GitHub's Ubuntu runner, where
+      # Playwright can install its OS dependencies. The resulting assets are
+      # committed so restricted Cloudflare/Vercel builders only validate them.
+      - name: Generate and commit native/web brand assets
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          npx playwright install --with-deps chromium
+          npm run mobile:assets:generate
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add android ios public/brand public/fonts public/og-image.png
+          if ! git diff --cached --quiet; then
+            git commit -m "build(assets): generate approved Avenize brand assets"
+            git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
+          fi
 
       - name: Typecheck
         run: npm run typecheck
