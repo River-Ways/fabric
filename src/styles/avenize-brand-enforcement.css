@@ -1,0 +1,87 @@
+/*
+ * Avenize brand constitution enforcement
+ * Forest + parchment are the canonical product palette. This file is imported
+ * last so historical compatibility layers cannot silently reintroduce a skin.
+ */
+:root {
+  --av-brand-navy: #12372A;
+  --av-brand-gold: #D9A21B;
+  --av-primary: #12372A;
+  --av-primary-hover: #0D2B20;
+  --av-primary-active: #091F17;
+  --av-primary-soft: rgba(18, 55, 42, .10);
+  --av-primary-subtle: rgba(18, 55, 42, .05);
+  --av-surface: #F5F1E6;
+  --av-surface-1: #F5F1E6;
+  --av-surface-2: #EDE8DC;
+  --av-surface-3: #E5DFD2;
+  --av-surface-muted: #F0ECDF;
+  --av-surface-elevated: #FFFDF7;
+  --av-text: #101614;
+  --av-text-secondary: #55615C;
+  --av-text-muted: #68736D;
+  --av-text-disabled: #929B95;
+  --av-border: #DCD8CC;
+  --av-border-strong: #C7C2B5;
+  --av-success: #0F7A55;
+  --av-success-soft: rgba(15, 122, 85, .10);
+  --av-accent: #D9A21B;
+  --av-accent-soft: rgba(217, 162, 27, .12);
+  --av-gradient: linear-gradient(135deg, #12372A 0%, #0F7A55 100%);
+  --av-primary-contrast: #F5F1E6;
+  --av-on-primary: #F5F1E6;
+  --av-user-accent: #0F7A55;
+  --av-user-accent-focus: #12372A;
+  --av-raylight-surface-0: #F5F1E6;
+  --av-raylight-surface-1: #FFFDF7;
+  --av-raylight-surface-2: #EDE8DC;
+  --av-raylight-border-soft: rgba(16, 22, 20, .12);
+  --av-raylight-border-hover: rgba(18, 55, 42, .30);
+  --av-raylight-shadow-rest: 0 1px 2px rgba(16, 22, 20, .05), 0 8px 24px rgba(16, 22, 20, .04);
+  --av-raylight-shadow-hover: 0 3px 7px rgba(16, 22, 20, .07), 0 16px 36px rgba(16, 22, 20, .07);
+  --av-raylight-shadow-focus: 0 0 0 3px rgba(15, 122, 85, .16), 0 8px 24px rgba(16, 22, 20, .06);
+  --av-raylight-shadow-chrome: 0 1px 2px rgba(16, 22, 20, .05), 0 12px 32px rgba(16, 22, 20, .06);
+}
+body { background: var(--av-surface); color: var(--av-text); }
+.av-backdrop {
+  background-color: var(--av-surface) !important;
+  background-image: none !important;
+  color: var(--av-text);
+}
+.av-backdrop > header {
+  background: var(--av-primary) !important;
+  color: var(--av-primary-contrast) !important;
+  border-bottom-color: rgba(245, 241, 230, .18) !important;
+  box-shadow: 0 2px 12px rgba(16, 22, 20, .12) !important;
+}
+.av-backdrop > header :is(a, button, p, span, svg, [role="button"]) {
+  color: var(--av-primary-contrast);
+}
+.av-backdrop > aside,
+.av-backdrop > nav.md\\:hidden {
+  background: var(--av-surface-elevated) !important;
+  color: var(--av-text) !important;
+  border-color: var(--av-border) !important;
+}
+.av-backdrop [data-slot="card"],
+.av-backdrop .av-card-base,
+.av-backdrop .card,
+.av-backdrop .card-stat {
+  background: var(--av-surface-elevated) !important;
+  color: var(--av-text);
+  border-color: var(--av-border) !important;
+}
+.av-backdrop :is(a, button)[class*="bg-[var(--av-primary)]"],
+.av-backdrop :is(a, button)[class*="bg-emerald-"],
+.av-backdrop :is(a, button)[class*="bg-green-"] {
+  background-color: var(--av-primary) !important;
+  color: var(--av-primary-contrast) !important;
+}
+.av-backdrop :is(a, button)[class*="bg-[var(--av-primary)]"] :is(svg, span),
+.av-backdrop :is(a, button)[class*="bg-emerald-"] :is(svg, span),
+.av-backdrop :is(a, button)[class*="bg-green-"] :is(svg, span) {
+  color: inherit !important;
+}
+.av-backdrop :focus-visible {
+  outline-color: var(--av-success) !important;
+}
