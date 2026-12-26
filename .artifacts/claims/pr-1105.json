@@ -1,0 +1,11 @@
+{
+  "issue": 1105,
+  "target": "PR 1105",
+  "run_id": "automation-b-20261226T0631Z",
+  "claimed_at": "2026-12-26T06:38:00Z",
+  "status": "in_progress",
+  "branch": "feat/avenize-growth-referral-implementation-20261225",
+  "base": "main",
+  "mode": "REPAIR_EXISTING_PR",
+  "note": "Queue rank 1: repair two real, local-fixable failing gates on open draft PR 1105 (Unit Tests verify-deploy-env drift; UI/UX Constitution 1 undefined token). Fix pushed to the SAME branch; no competing PR."
+}
