@@ -68,10 +68,17 @@ begin
     raise exception 'NOT_AUTHORIZED' using errcode = '42501';
   end;
 
+  -- Bind membership to the subject parsed from the claims, not to a
+  -- caller-controlled business context or an implicit auth.uid() lookup.
+  -- Both active flags must permit access; the schema keeps them synchronized,
+  -- but the conjunction remains fail-closed if drift ever reappears.
   if p_business_id is null or not exists (
     select 1
-      from public.get_current_staff() cs
-     where cs.business_id = p_business_id
+      from public.staff s
+     where s.user_id = v_subject
+       and s.business_id = p_business_id
+       and coalesce(s.active, true)
+       and coalesce(s.is_active, true)
   ) then
     raise exception 'NOT_AUTHORIZED' using errcode = '42501';
   end if;
