@@ -124,6 +124,12 @@ SET status = 'done',
 WHERE id = 'a9100000-0000-0000-0000-00000000000e'
   AND business_id = 'a9110000-1111-1111-1111-111111111111';
 
+SELECT tests.assert_raises($sql$
+  UPDATE public.customer_success_actions
+  SET completion_note = NULL
+  WHERE id = 'a9100000-0000-0000-0000-00000000000e'
+$sql$, '23514', 'completed action outcome cannot be erased');
+
 RESET ROLE;
 
 SELECT tests.assert_true(
