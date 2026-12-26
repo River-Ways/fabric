@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import TurnstileCaptcha from '../components/TurnstileCaptcha'
 
 type InviteInfo = {
   business_id: string
@@ -29,6 +30,8 @@ export default function Join() {
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [step, setStep] = useState<'review' | 'account' | 'success'>('review')
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null)
+  const [captchaReset, setCaptchaReset] = useState(0)
 
   const validatePassword = () => {
     if (password.length < 8) {
@@ -71,6 +74,7 @@ export default function Join() {
       return
     }
     
+    if (!captchaToken) { setError('Complete the security verification before creating your account.'); return }
     setSubmitting(true)
     setError(null)
 
@@ -79,10 +83,13 @@ export default function Join() {
       email: info.email,
       password,
       options: {
+        captchaToken,
         data: { full_name: fullName },
         emailRedirectTo: `${window.location.origin}/auth/callback?token=${inviteId}`
       },
     })
+    setCaptchaToken(null)
+    setCaptchaReset(value => value + 1)
 
     if (signUpError) {
       setError(signUpError.message)
@@ -305,9 +312,10 @@ export default function Join() {
                 </p>
               )}
             </div>
+            <TurnstileCaptcha key={captchaReset} onToken={setCaptchaToken} />
             <button
               type="submit"
-              disabled={submitting || !fullName || !password || !confirmPassword}
+              disabled={submitting || !captchaToken || !fullName || !password || !confirmPassword}
               className="w-full rounded-xl avenize-gradient text-white py-3.5 text-sm font-semibold disabled:opacity-50"
             >
               {submitting ? (
