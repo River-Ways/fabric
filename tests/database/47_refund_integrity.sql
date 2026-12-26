@@ -207,7 +207,10 @@ BEGIN
   -- The provider refund can arrive before the charge-success webhook. When the
   -- same ledger later settles, the database trigger must reconcile the original
   -- refund id; a duplicate webhook is not required to restore correct access.
-  PERFORM public.settle_payment('paystack', v_ref, now(), '{}'::jsonb);
+  r := public.settle_payment('paystack', v_ref, now(), '{}'::jsonb);
+  PERFORM tests.assert_eq(
+    r ->> 'subscription_status',
+    'cancelled', 'settlement reports the post-refund subscription state');
   PERFORM tests.assert_eq(
     (SELECT status FROM public.payment_transactions WHERE provider_reference = v_ref),
     'refunded', 'settlement immediately reconciles the earlier full refund');
