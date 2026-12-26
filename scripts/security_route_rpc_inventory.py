@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Build a source-derived map of frontend Supabase RPC call sites.
+
+This is a discovery inventory, not proof that an RPC is correctly authorized.
+It intentionally reports unresolved dynamic function names instead of guessing.
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "src"
+MANIFEST = ROOT / "supabase" / "constitution" / "rpc-manifest.json"
+OUTPUT = ROOT / "supabase" / "security" / "ROUTE_RPC_INVENTORY.md"
+
+RPC_CALL = re.compile(r"\\.rpc\\s*\\(")
+STRING_NAME = re.compile(r"""['"]([A-Za-z_][A-Za-z0-9_]*)['"]""")
+VARIABLE_DECL = re.compile(r"\\b(?:const|let|var)\\s+([A-Za-z_$][\\w$]*)\\s*=\\s*([^;\\n]+)")
+
+
+def first_argument(source: str, start: int) -> str:
+    """Read one call's first argument, respecting nested delimiters and strings."""
+    depth = 0
+    quote = None
+    escaped = False
+    i = start
+    while i < len(source):
+        ch = source[i]
+        if quote:
+            if escaped:
+                escaped = False
+            elif ch == "\\\\":
+                escaped = True
+            elif ch == quote:
+                quote = None
+        else:
+            if ch in ("'", '"'):
+                quote = ch
+            elif ch in "([{":
+                depth += 1
+            elif ch in ")]}":
+                if ch == ")" and depth == 0:
+                    return source[start:i].strip()
+                depth = max(0, depth - 1)
+            elif ch == "," and depth == 0:
+                return source[start:i].strip()
+        i += 1
+    return source[start:].strip()
+
+
+def scan_file(path: Path):
+    source = path.read_text(encoding="utf-8", errors="replace")
+    rel = path.relative_to(ROOT).as_posix()
+    variables = {
+        name: STRING_NAME.findall(value)
+        for name, value in VARIABLE_DECL.findall(source)
+    }
+    for match in RPC_CALL.finditer(source):
+        arg = first_argument(source, match.end())
+        names = list(dict.fromkeys(STRING_NAME.findall(arg)))
+        kind = "literal" if re.fullmatch(r"""['"][A-Za-z_][A-Za-z0-9_]*['"]""", arg) else "expression"
+        if not names and re.fullmatch(r"[A-Za-z_$][\\w$]*", arg):
+            names = list(dict.fromkeys(variables.get(arg, [])))
+            if names:
+                kind = "variable-derived"
+        if names and kind == "expression":
+            kind = "conditional-or-computed"
+        line = source.count("\\n", 0, match.start()) + 1
+        yield {
+            "file": rel,
+            "line": line,
+            "argument": arg[:160].replace("\\n", " "),
+            "names": names,
+            "kind": kind if names else "unresolved-dynamic",
+        }
+
+
+def main() -> int:
+    if not MANIFEST.exists():
+        print(f"ERROR: RPC manifest not found: {MANIFEST}", file=sys.stderr)
+        return 2
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    known = {item["name"] for item in manifest.get("functions", [])}
+    callers = defaultdict(list)
+    unresolved = []
+    unknown = []
+
+    for path in sorted(list(SRC.rglob("*.ts")) + list(SRC.rglob("*.tsx"))):
+        for call in scan_file(path):
+            if not call["names"]:
+                unresolved.append(call)
+                continue
+            for name in call["names"]:
+                callers[name].append(call)
+                if name not in known:
+                    unknown.append((name, call))
+
+    total_calls = sum(len(v) for v in callers.values()) + len(unresolved)
+    lines = [
+        "# Frontend Route-to-RPC Call-Site Inventory",
+        "",
+        "Generated from src TypeScript files and the canonical RPC manifest. This proves discovery only; it does not certify caller identity, role checks, tenant isolation, grants, or data-level authorization.",
+        "",
+        f"- Unique RPC names referenced: **{len(callers)}**",
+        f"- RPC call sites discovered: **{total_calls}**",
+        f"- Unresolved dynamic call sites: **{len(unresolved)}**",
+        f"- References missing from canonical RPC manifest: **{len(unknown)}**",
+        "",
+        "| RPC | Call sites | Source locations |",
+        "|---|---:|---|",
+    ]
+    for name in sorted(callers):
+        locations = sorted({f"{c['file']}:{c['line']}" for c in callers[name]})
+        lines.append(f"| {name} | {len(callers[name])} | {', '.join(locations)} |")
+
+    if unresolved:
+        lines += ["", "## Unresolved dynamic RPC names", "",
+                  "These call sites need explicit name resolution; no function name was inferred."]
+        for call in sorted(unresolved, key=lambda c: (c["file"], c["line"])):
+            lines.append(f"- {call['file']}:{call['line']} — {call['argument']}")
+
+    if unknown:
+        lines += ["", "## RPC references missing from canonical manifest", ""]
+        for name, call in sorted(unknown, key=lambda item: (item[0], item[1]["file"], item[1]["line"])):
+            lines.append(f"- {name} at {call['file']}:{call['line']}")
+
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    OUTPUT.write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+    print(f"route_rpc_inventory: rpc_names={len(callers)} call_sites={total_calls} unresolved={len(unresolved)} unknown={len(unknown)}")
+    print(f"wrote {OUTPUT.relative_to(ROOT)}")
+    return 1 if unresolved or unknown else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
