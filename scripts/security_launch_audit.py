@@ -31,7 +31,9 @@ HISTORICAL_SECRET_GREP = (
     r'-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----'
     r'|gh[pousr]_[A-Za-z0-9_]{30,}'
     r'|sk_live_[A-Za-z0-9]{20,}'
-    r'|AKIA[0-9A-Z]{16}'
+    r'|(AWS_ACCESS_KEY_ID|aws_access_key_id|accessKeyId)[[:space:]]*[:=][[:space:]]*AKIA[0-9A-Z]{16}'
+    r'|"AKIA[0-9A-Z]{16}"'
+    r"|'AKIA[0-9A-Z]{16}'"
     r'|SUPABASE_SERVICE_ROLE_KEY[[:space:]]*[:=]'
     r'|(PAYSTACK_SECRET_KEY|RESEND_API_KEY)[[:space:]]*[:=]'
 )
@@ -66,7 +68,7 @@ def scan_git_history() -> tuple[bool, list[str]]:
         commits = subprocess.check_output(
             [
                 'git', 'log', '--all', '--format=%H', '-G', HISTORICAL_SECRET_GREP,
-                '--', '.', ':(exclude)public/tesseract/**',
+                '--', '.',
             ],
             cwd=ROOT,
             text=True,
@@ -81,7 +83,7 @@ def scan_git_history() -> tuple[bool, list[str]]:
             diff = subprocess.check_output(
                 [
                     'git', 'show', '--format=', '--no-ext-diff', '--unified=0',
-                    commit, '--', '.', ':(exclude)public/tesseract/**',
+                    commit, '--', '.',
                 ],
                 cwd=ROOT,
                 text=True,
