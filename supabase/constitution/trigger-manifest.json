@@ -1,6 +1,6 @@
 {
   "counts": {
-    "triggers": 256
+    "triggers": 257
   },
   "triggers": [
     {
@@ -1157,6 +1157,11 @@
       "defined_in": "20261226150000_support_ticket_sla_contract.sql",
       "table": "tickets",
       "trigger": "apply_ticket_sla_policy_trg"
+    },
+    {
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
+      "table": "tickets",
+      "trigger": "guard_ticket_sla_timestamps_trg"
     },
     {
       "defined_in": "20261226150000_support_ticket_sla_contract.sql",
