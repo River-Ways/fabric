@@ -183,3 +183,21 @@ Source changes now:
 - Customer-update status is explicitly a staff attestation, not proof of provider delivery.
 
 **Not yet verified:** fresh migration replay, database regression execution, rendered/browser workflow, notification delivery, automated overdue reminders, and real RLS/tenant negative controls. No automatic reminder or external customer message is claimed.
+
+
+## 12. CS-03 implementation update — support SLA and escalation
+
+**Branch implementation:** `supabase/migrations/20261226150000_support_ticket_sla_contract.sql`, `src/pages/Tickets.tsx`, and `tests/database/46_ticket_sla_policy_and_escalation.sql`.
+
+Source changes now:
+
+- Reuse the existing per-business `sla_policies` table; no parallel SLA policy store was created.
+- Restrict policy visibility to business members and policy changes to owners/admins.
+- Let owners/admins configure first-response, resolution and escalation targets by ticket priority. Targets use calendar hours, not business hours.
+- Apply a selected, same-business, active, priority-matching policy to new tickets. The database calculates due timestamps. Tickets with no matching policy are explicitly shown as having no SLA; no arbitrary default target is invented.
+- Scope ticket loading and creation to the current business. Corrected the existing ticket creation path to include `business_id`.
+- Record first response only when a customer-visible staff reply is inserted; internal notes do not stop the response clock.
+- Display SLA state and due timestamps. Eligible owners/admins/managers can manually escalate after the configured threshold; the database validates the actor and target, changes the assignee, and writes a ticket activity record.
+- Ticket escalation is deliberately manual. No cron scheduler, automatic escalation, customer notification or delivery guarantee is claimed.
+
+**Not yet verified:** fresh migration replay, database regression execution, RLS and role negative controls, UI/browser journeys, timezone/business-hours requirements, and production SLA policy configuration. The database test is authored but not run in this session.
