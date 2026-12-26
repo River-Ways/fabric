@@ -97,11 +97,11 @@ requireText('Production deploy verifies its artifact', cfProduction, /deploy:clo
 requireText('robots.txt declares the sitemap', robots, /^Sitemap:\s*https:\/\/avenize\.com\/sitemap\.xml$/m)
 requireText('robots.txt keeps public pages crawlable', robots, /^Allow:\s*\/$/m)
 requireText('robots.txt excludes private surfaces', robots, /^Disallow:\s*\/app$/m)
-requireText('robots.txt allows OAI Search', robots, /User-agent: OAI-SearchBot[\\s\\S]*?Allow: \\//)
-requireText('robots.txt allows ChatGPT browsing for public references', robots, /User-agent: ChatGPT-User[\\s\\S]*?Allow: \\//)
-requireText('robots.txt blocks GPTBot model-training crawls', robots, /User-agent: GPTBot\\s+Disallow: \\//)
-requireText('robots.txt blocks ClaudeBot model-training crawls', robots, /User-agent: ClaudeBot\\s+Disallow: \\//)
-requireText('robots.txt blocks Google-Extended model-training crawls', robots, /User-agent: Google-Extended\\s+Disallow: \\//)
+requireText('robots.txt allows OAI Search', robots, /User-agent: OAI-SearchBot[\s\S]*?Allow: \//)
+requireText('robots.txt allows ChatGPT browsing for public references', robots, /User-agent: ChatGPT-User[\s\S]*?Allow: \//)
+requireText('robots.txt blocks GPTBot model-training crawls', robots, /User-agent: GPTBot\s+Disallow: \//)
+requireText('robots.txt blocks ClaudeBot model-training crawls', robots, /User-agent: ClaudeBot\s+Disallow: \//)
+requireText('robots.txt blocks Google-Extended model-training crawls', robots, /User-agent: Google-Extended\s+Disallow: \//)
 requireText('sitemap lists public pages', sitemap, /<loc>https:\/\/avenize\.com\/pricing<\/loc>/)
 
 // One mobile application, one distribution path. The Capacitor shell in
@@ -170,13 +170,13 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
       external: true,
     },
     {
-label: 'Served robots.txt preserves Avenize crawler boundaries',
+      label: 'Served robots.txt preserves Avenize crawler boundaries',
       url: 'https://avenize.com/robots.txt',
       status: 200,
       headers: {},
-      // The repository file excludes private surfaces. A Cloudflare-managed
-      // robots.txt does not, and it also drops the Sitemap directive.
-bodyIncludes: ['# Avenize public/private crawler boundary', 'Content-Signal: search=yes,ai-train=no,use=reference', 'User-agent: OAI-SearchBot\\nAllow: /\\nDisallow: /app', 'User-agent: ChatGPT-User\\nAllow: /\\nDisallow: /app', 'User-agent: GPTBot\\nDisallow: /', 'Sitemap: https://avenize.com/sitemap.xml'],
+      // Cloudflare may prepend managed Content-Signal directives; verify that
+      // Avenize's public/private rules and sitemap remain present in the served body.
+      bodyIncludes: ['# Avenize public/private crawler boundary', 'Content-Signal: search=yes,ai-train=no,use=reference', 'User-agent: OAI-SearchBot\nAllow: /\nDisallow: /app', 'User-agent: ChatGPT-User\nAllow: /\nDisallow: /app', 'User-agent: GPTBot\nDisallow: /', 'Sitemap: https://avenize.com/sitemap.xml'],
       external: true,
     },
   ]
@@ -208,7 +208,7 @@ bodyIncludes: ['# Avenize public/private crawler boundary', 'Content-Signal: sea
         if (!requiredMarkers.every(marker => body.includes(marker))) ok = false
       }
       if (ok) pass(check.label)
-served content does not preserve the required Avenize crawler directives
+      else if (check.bodyIncludes) failCheck(check, `${check.label} (served content does not preserve the required Avenize crawler directives)`)
       else failCheck(check, `${check.label} (required response headers missing or incorrect)`)
     } catch (error) {
       failCheck(check, `${check.label} (${error instanceof Error ? error.message : 'request failed'})`)
