@@ -212,3 +212,22 @@ New customer success account creation now offers an owned 30/60/90-day checkpoin
 - Day 90: review outcomes and agree the next-quarter retention/success plan.
 
 The plan is not silently created for an unassigned account. If account creation succeeds but checkpoint insertion fails, the UI reports the partial outcome and directs staff to create the missing follow-ups. These are owned tasks, not automated customer messages or proof of customer engagement. Automated reminders, customer notification delivery and cohort-based retention reporting remain separate verification items.
+
+
+## 14. Governance tools added
+
+- `.github/PULL_REQUEST_TEMPLATE.md` now requires customer evidence, observed-vs-assumed clarity, intended customer outcome, opportunity cost, accountable owner, total-cost considerations, existing-customer impact, release safety, support ownership and review/stop criteria. Internal-only work may mark customer sections N/A with a reason.
+- `docs/operations/CUSTOMER_LISTENING_REVIEW_TEMPLATE.md` provides a structured founder/customer review and evidence-to-decision-to-follow-up loop without creating a parallel CRM or support store.
+- `docs/operations/HIRING_AND_VENDOR_DECISION_TEMPLATES.md` provides consistent role scorecards, conflict disclosure, merit-based assessment and total-cost / exit-risk evaluation.
+
+## 15. CS-01 database enforcement update
+
+The health provenance migration now enforces provenance at the database boundary, not only in the UI:
+
+- New unassessed records must have no score or assessment metadata.
+- Legacy unverified values cannot be newly created or silently modified; they must be explicitly reassessed as manual.
+- Manual assessments require a valid 0–100 score, non-unassessed status, rationale, timestamp and active same-business staff assessor.
+- The unvalidated `evidence_derived` source is not accepted. A future evidence-derived score requires a separately validated model and migration.
+- Added `tests/database/47_customer_health_provenance.sql` for defaults, invalid states and a valid manual assessment.
+
+This remains source-authored test coverage; fresh-chain replay and database test execution are still pending.
