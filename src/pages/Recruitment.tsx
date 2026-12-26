@@ -261,8 +261,18 @@ export default function RecruitmentPage() {
       if (editingPosting) {
         const { error } = await supabase
           .from('job_postings')
-          .update(formData)
+          .update({
+            title: formData.title,
+            department: formData.department,
+            location: formData.location,
+            employment_type: formData.employment_type,
+            description: formData.description,
+            requirements: formData.requirements,
+            salary_range: formData.salary_range,
+            status: formData.status,
+          })
           .eq('id', editingPosting.id)
+          .eq('business_id', staff.business_id)
 
         if (error) throw error
         showToast('Job posting updated', 'success')
@@ -270,7 +280,14 @@ export default function RecruitmentPage() {
         const { error } = await supabase
           .from('job_postings')
           .insert({
-            ...formData,
+            title: formData.title,
+            department: formData.department,
+            location: formData.location,
+            employment_type: formData.employment_type,
+            description: formData.description,
+            requirements: formData.requirements,
+            salary_range: formData.salary_range,
+            status: formData.status,
             business_id: staff.business_id,
             created_by: staff.id,
           })
