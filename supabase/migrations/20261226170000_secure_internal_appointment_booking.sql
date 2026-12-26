@@ -48,10 +48,74 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.appointments TO authenticat
 GRANT SELECT, UPDATE ON TABLE public.businesses TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.clients TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.services TO authenticated;
--- Preserve the existing column-level staff directory SELECT grants.
--- Never restore table-wide SELECT here: date_of_birth and emergency_contact
--- remain available only through the role-scoped staff_hr_sensitive RPC.
+-- Replace any table-wide staff SELECT with the approved directory
+-- projection. HR-sensitive and lifecycle columns remain inaccessible through
+-- ordinary PostgREST row reads.
+REVOKE SELECT ON TABLE public.staff FROM authenticated;
+REVOKE SELECT (date_of_birth, emergency_contact, deactivated_at, deactivated_by, deactivation_reason)
+  ON TABLE public.staff FROM authenticated;
+GRANT SELECT (
+  id, business_id, user_id, name, email, role, created_at, updated_at,
+  full_name, job_title, active, is_active, phone, department, avatar_url,
+  is_beta_tester, onboarding_completed, bio, hobbies, location, pronouns,
+  active_role, member_kind
+) ON TABLE public.staff TO authenticated;
 GRANT INSERT, UPDATE, DELETE ON TABLE public.staff TO authenticated;
+
+-- Sensitive HR values are exposed only through narrowly scoped projections.
+CREATE OR REPLACE FUNCTION public.staff_visible_birthdays()
+RETURNS TABLE (
+  staff_id uuid,
+  display_name text,
+  department text,
+  avatar_url text,
+  birth_month integer,
+  birth_day integer
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $function$
+  SELECT s.id,
+         COALESCE(NULLIF(s.full_name, ''), s.name),
+         s.department,
+         s.avatar_url,
+         EXTRACT(MONTH FROM s.date_of_birth)::integer,
+         EXTRACT(DAY FROM s.date_of_birth)::integer
+  FROM public.staff s
+  WHERE s.date_of_birth IS NOT NULL
+    AND s.business_id IN (
+      SELECT accessible.business_id
+      FROM public.get_current_accessible_businesses() accessible
+    );
+$function$;
+
+CREATE OR REPLACE FUNCTION public.staff_hr_sensitive(p_staff_id uuid)
+RETURNS TABLE (date_of_birth date, emergency_contact text)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $function$
+  SELECT s.date_of_birth, s.emergency_contact
+  FROM public.staff s
+  WHERE s.id = p_staff_id
+    AND (
+      s.user_id = auth.uid()
+      OR EXISTS (
+        SELECT 1
+        FROM public.get_current_accessible_businesses() accessible
+        WHERE accessible.business_id = s.business_id
+          AND accessible.access_role IN ('owner', 'admin', 'group_owner', 'group_admin')
+      )
+    );
+$function$;
+
+REVOKE ALL ON FUNCTION public.staff_visible_birthdays() FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.staff_hr_sensitive(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.staff_visible_birthdays() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.staff_hr_sensitive(uuid) TO authenticated;
 
 -- Businesses are readable only to the current user's accessible tenants.
 DROP POLICY IF EXISTS "businesses_own_select" ON public.businesses;
