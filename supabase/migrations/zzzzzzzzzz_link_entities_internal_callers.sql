@@ -115,11 +115,29 @@ $fn$;
 comment on function public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb) is
   'Create or update a relationship edge in the context graph. Internal server-side callers (no JWT) are authorized by design; browser callers must be members of the target business.';
 
--- anon has no legitimate use for this writer and there is no client caller
--- anywhere in the repository. Removing the grant means an unauthenticated
--- caller cannot even reach the guard, so the graph cannot be written without
--- either a membership or an internal (no-JWT) context. This matches the
--- precedent set for save_meeting_decisions. authenticated keeps EXECUTE
--- because a future in-app graph edit would be membership-guarded above.
+-- The only application caller is handler_derive_relationships(), a
+-- SECURITY DEFINER event-bus handler. There is no frontend caller. Keep the
+-- writer out of the browser RPC surface entirely: authenticated and anon must
+-- not be able to invoke it directly. The explicit JWT membership guard above
+-- remains defense-in-depth for any trusted server-side caller that carries
+-- request claims.
 revoke all on function public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb)
-  from public, anon;
+  from public, anon, authenticated;
+grant execute on function public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb)
+  to service_role;
+
+do $verify$
+declare
+  v_oid regprocedure := 'public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)'::regprocedure;
+begin
+  if has_function_privilege('authenticated', v_oid, 'EXECUTE') then
+    raise exception 'authenticated must not have direct EXECUTE on link_entities';
+  end if;
+  if has_function_privilege('anon', v_oid, 'EXECUTE') then
+    raise exception 'anon must not have direct EXECUTE on link_entities';
+  end if;
+  if not has_function_privilege('service_role', v_oid, 'EXECUTE') then
+    raise exception 'service_role must retain EXECUTE on link_entities';
+  end if;
+end
+$verify$;
