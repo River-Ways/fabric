@@ -251,3 +251,11 @@ condition = "AND"
 commits = ["df3b08ab8ee6185eede509f67ba92c057a1e2e6a"]
 paths = ["^scripts/security_launch_audit[.]py$"]
 regexes = ["AKIATYCACAMLQCQAUEBR"]
+
+[[allowlists]]
+description = "Reviewed AWS-token-shaped Tesseract WASM matcher in this config file; the value is a pattern, not a credential."
+targetRules = ["aws-access-token"]
+condition = "AND"
+commits = ["d4a87d43470ebb4265cea5f73a139b576562e6a7"]
+paths = ['''^\\.gitleaks\\.toml$''']
+regexes = ['''AKIA[A-Z0-9]{16}''']
