@@ -94,17 +94,26 @@ export default function Login() {
 
   useEffect(() => {
     let active = true
+    setMfaCheckComplete(false)
     const checkSession = async () => {
       try {
-        const { data: { session } } = await supabase.auth.getSession()
-        if (!active || !session) return
-        const mfa = await getUserMfa(session)
-        if (active && mfaRequired(mfa) && !isMfaVerified(session.user.id)) {
-          setMfaChallenge(mfa)
-          setLoading(false)
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession()
+        if (sessionError) throw sessionError
+        if (!active) return
+        if (session) {
+          const mfa = await getUserMfa(session)
+          if (!active) return
+          if (mfaRequired(mfa) && !isMfaVerified(session.user.id)) {
+            setMfaChallenge(mfa)
+            setLoading(false)
+          }
         }
-      } finally {
         if (active) setMfaCheckComplete(true)
+      } catch (checkError) {
+        if (!active) return
+        console.error('Could not verify the current session security state:', checkError)
+        setError('We could not verify your session security. Reload this page and try again.')
+        setLoading(false)
       }
     }
     void checkSession()
