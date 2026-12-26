@@ -83,6 +83,27 @@ function derivePlanTools(features: Record<string, boolean> | null | undefined): 
   return set
 }
 
+/**
+ * Pure policy helpers are exported so plan/role intersection can be
+ * regression-tested without a live Supabase session.
+ */
+export function resolveAccessibleTools(
+  planTools: ReadonlySet<ToolKey>,
+  roleAccess: { assigned: boolean; tools: ReadonlySet<string> },
+): ToolKey[] {
+  return roleAccess.assigned
+    ? Array.from(planTools).filter(tool => roleAccess.tools.has(tool))
+    : Array.from(planTools)
+}
+
+export function canAccessTool(
+  tool: ToolKey,
+  planTools: ReadonlySet<ToolKey>,
+  roleAccess: { assigned: boolean; tools: ReadonlySet<string> },
+): boolean {
+  return planTools.has(tool) && (!roleAccess.assigned || roleAccess.tools.has(tool))
+}
+
 async function loadPlanTools(businessId: string): Promise<Set<ToolKey>> {
   const { data, error } = await supabase
     .from('business_entitlements')
@@ -146,7 +167,7 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
       const roleAccess = await loadFunctionalRoleTools(staff.id)
       // No configured functional role preserves the documented plan-default.
       // Once a role is assigned, its permissions can only narrow plan access.
-      setHasAccess(!roleAccess.assigned || roleAccess.tools.has(tool))
+      setHasAccess(canAccessTool(tool, planTools, roleAccess))
     } catch (err) {
       console.error('Error checking tool access:', err)
       setHasAccess(false)
@@ -198,9 +219,7 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean; erro
 
         // Role permissions never add tools that the plan does not include.
         // No assignment means the business's plan-default tools apply.
-        const permitted = roleAccess.assigned
-          ? Array.from(planTools).filter(tool => roleAccess.tools.has(tool))
-          : Array.from(planTools)
+        const permitted = resolveAccessibleTools(planTools, roleAccess)
 
         setTools(permitted)
       } catch (err) {
