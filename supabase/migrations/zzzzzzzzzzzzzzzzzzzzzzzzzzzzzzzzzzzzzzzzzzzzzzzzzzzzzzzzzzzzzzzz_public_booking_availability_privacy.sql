@@ -1,7 +1,6 @@
 -- Public booking confidentiality boundary.
 -- Anonymous customers may check candidate slot availability, but must never
 -- enumerate appointment rows, booking references, client IDs, or notes.
-\set ON_ERROR_STOP on
 
 -- Remove anonymous table access completely. Public booking is exposed only
 -- through the two narrowly scoped RPCs below.
