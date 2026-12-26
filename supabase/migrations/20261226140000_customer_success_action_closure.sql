@@ -46,3 +46,54 @@ COMMENT ON COLUMN public.customer_success_actions.customer_updated_at IS
   'Timestamp recorded when staff attest that the customer was updated.';
 COMMENT ON COLUMN public.customer_success_actions.customer_update_channel IS
   'Staff-recorded channel used to update the customer.';
+
+
+-- Prevent API clients from bypassing the outcome and customer-update closure.
+-- Existing completed rows are left untouched; this applies to new transitions
+-- into the done state.
+CREATE OR REPLACE FUNCTION public.enforce_customer_success_action_completion()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public, pg_temp
+AS $function$
+BEGIN
+  IF NEW.status = 'done' AND (TG_OP = 'INSERT' OR OLD.status IS DISTINCT FROM 'done') THEN
+    IF NEW.completed_at IS NULL
+       OR NEW.completed_by IS NULL
+       OR NULLIF(BTRIM(NEW.completion_note), '') IS NULL
+       OR NEW.customer_update_status IS NULL THEN
+      RAISE EXCEPTION 'Customer success action completion requires an owner, timestamp, outcome and customer-update decision'
+        USING ERRCODE = '23514';
+    END IF;
+
+    IF NOT EXISTS (
+      SELECT 1 FROM public.staff s
+      WHERE s.id = NEW.completed_by
+        AND s.business_id = NEW.business_id
+        AND COALESCE(s.is_active, s.active, true) = true
+    ) THEN
+      RAISE EXCEPTION 'Completion actor must be an active staff member of the action business'
+        USING ERRCODE = '42501';
+    END IF;
+
+    IF NEW.customer_update_status = 'updated' THEN
+      IF NEW.customer_updated_at IS NULL OR NEW.customer_update_channel IS NULL THEN
+        RAISE EXCEPTION 'A recorded customer update requires a timestamp and channel'
+          USING ERRCODE = '23514';
+      END IF;
+    ELSE
+      NEW.customer_updated_at := NULL;
+      NEW.customer_update_channel := NULL;
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS enforce_customer_success_action_completion_trg
+  ON public.customer_success_actions;
+CREATE TRIGGER enforce_customer_success_action_completion_trg
+  BEFORE INSERT OR UPDATE ON public.customer_success_actions
+  FOR EACH ROW
+  EXECUTE FUNCTION public.enforce_customer_success_action_completion();
