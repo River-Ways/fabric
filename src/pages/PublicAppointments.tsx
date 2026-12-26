@@ -3,7 +3,7 @@
 
 import { formatDate, formatCurrency } from '../lib/format'
 import { addDaysToDateString, businessDateTimeToUtc, dateStringInTimeZone, localDateString } from '../lib/appointmentTime'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useBusiness } from '../lib/BusinessContext'
@@ -50,9 +50,12 @@ const TIME_SLOTS = [
   '15:00', '15:30', '16:00', '16:30', '17:00'
 ]
 
+const PAGE_LOAD_TIME = new Date()
+
 export default function PublicAppointmentsPage() {
   const { slug } = useParams<{ slug?: string }>()
   const [searchParams] = useSearchParams()
+  const preselectedServiceId = searchParams.get('service')
   const { activeBusinessId, loading: businessLoading } = useBusiness()
 
   const [business, setBusiness] = useState<any>(null)
@@ -62,7 +65,7 @@ export default function PublicAppointmentsPage() {
   const [step, setStep] = useState(1)
 
   // Calendar state
-  const [currentMonth, setCurrentMonth] = useState(new Date())
+  const [currentMonth, setCurrentMonth] = useState(PAGE_LOAD_TIME)
   const [selectedDate, setSelectedDate] = useState<Date | null>(null)
   const [availableSlots, setAvailableSlots] = useState<TimeSlot[]>([])
 
@@ -83,17 +86,7 @@ export default function PublicAppointmentsPage() {
   const [bookingRef, setBookingRef] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    if (!businessLoading) void loadBusinessData()
-  }, [slug, activeBusinessId, businessLoading])
-
-  useEffect(() => {
-    if (selectedDate) {
-      loadAvailableSlots()
-    }
-  }, [selectedDate, form.service_id, form.staff_id])
-
-  async function loadBusinessData() {
+  const loadBusinessData = useCallback(async () => {
     try {
       setLoading(true)
       setError(null)
@@ -154,7 +147,7 @@ export default function PublicAppointmentsPage() {
       setStaffMembers(staffData ?? [])
 
       // Pre-select only a service that belongs to this active business.
-      const serviceId = searchParams.get('service')
+      const serviceId = preselectedServiceId
       if (serviceId && (servicesData ?? []).some(service => service.id === serviceId)) {
         setForm(prev => ({ ...prev, service_id: serviceId }))
       }
@@ -164,9 +157,9 @@ export default function PublicAppointmentsPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [activeBusinessId, slug, preselectedServiceId])
 
-  async function loadAvailableSlots() {
+  const loadAvailableSlots = useCallback(async () => {
     if (!selectedDate || !form.service_id || !business) return
 
     const dateStr = [selectedDate.getFullYear(), String(selectedDate.getMonth() + 1).padStart(2, '0'), String(selectedDate.getDate()).padStart(2, '0')].join('-')
@@ -210,7 +203,15 @@ export default function PublicAppointmentsPage() {
 
     setAvailableSlots(slots)
     setForm(prev => ({ ...prev, date: dateStr, time: '', staff_id: prev.staff_id || '' }))
-  }
+  }, [selectedDate, form.service_id, form.staff_id, business, services])
+
+  useEffect(() => {
+    if (!businessLoading) void loadBusinessData()
+  }, [businessLoading, loadBusinessData])
+
+  useEffect(() => {
+    if (selectedDate) void loadAvailableSlots()
+  }, [selectedDate, loadAvailableSlots])
 
   async function submitBooking() {
     if (!business || !form.service_id || !form.date || !form.time) {
@@ -288,9 +289,10 @@ export default function PublicAppointmentsPage() {
     return days
   }
 
+  const todayKey = dateStringInTimeZone(PAGE_LOAD_TIME, business?.timezone || 'UTC')
+
   function isDateSelectable(date: Date): boolean {
-    const timeZone = business?.timezone || 'UTC'
-    const today = dateStringInTimeZone(new Date(), timeZone)
+    const today = todayKey
     const dateKey = localDateString(date)
     const lastBookableDate = addDaysToDateString(today, 90)
     const dayOfWeek = date.getDay()
@@ -302,7 +304,7 @@ export default function PublicAppointmentsPage() {
   }
 
   function isToday(date: Date): boolean {
-    return localDateString(date) === dateStringInTimeZone(new Date(), business?.timezone || 'UTC')
+    return localDateString(date) === todayKey
   }
 
   function isSelected(date: Date): boolean {

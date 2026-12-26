@@ -5,6 +5,10 @@ on:
     types: [opened, synchronize, reopened, closed]
     paths:
       - 'src/**'
+      - 'scripts/deploy-cloudflare-preview.mjs'
+      - 'scripts/verify-deploy-env.mjs'
+      - 'scripts/verify-cloudflare-build.mjs'
+      - 'scripts/lib/bundle-env.mjs'
       - 'public/**'
       - 'cloudflare/**'
       - 'index.html'
@@ -89,7 +93,7 @@ jobs:
     if: github.event.action == 'closed'
     runs-on: ubuntu-latest
     steps:
-      - name: Delete Cloudflare preview worker
+      - name: Delete Cloudflare Preview
         run: npx --yes wrangler@4.135.0 preview delete --name "avenize-pr-${{ github.event.pull_request.number }}" --skip-confirmation --config wrangler.preview.jsonc
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
