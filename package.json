@@ -75,7 +75,8 @@
   },
   "homepage": "https://avenize.com",
   "overrides": {
-    "dompurify": "^3.5.2"
+    "dompurify": "^3.5.2",
+    "rimraf": "6.1.6"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.1",
