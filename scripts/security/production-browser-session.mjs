@@ -74,7 +74,7 @@ export async function navigateProductionPage(page, url) {
 export function safeResponseHeaders(response) {
   const headers = new Headers()
   for (const [name, value] of Object.entries(response.headers())) {
-    if (typeof value !== 'string' || /[\\r\\n]/.test(value)) continue
+    if (typeof value !== 'string' || /[\r\n]/.test(value)) continue
     try {
       headers.set(name, value)
     } catch {
