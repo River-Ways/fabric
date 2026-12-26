@@ -11,7 +11,7 @@ Active implementation reference. Subordinate to the Avenize constitutions and DE
 | Interface Design Guidelines | Controls, hierarchy and interaction conventions | Brand authority |
 | Dribbble | Visual inspiration and competitive exploration | Usability/accessibility proof |
 | GetLayers | Selective composition, depth, restrained motion and layered visual concepts | Avenize's layout or identity copied wholesale |
-| Textura Agency | Art direction, spatial storytelling and interaction craftsmanship | Decorative complexity that weakens usability |
+| Textura Agency | Art direction, spatial storytelling and interaction craftsmanship | Decorative complexity that weakens usability |\n| **Avenize Layout & Grid Architecture** | Responsive 12/8/4 composition, container queries, task-adaptive grids and reflow verification | A second token system or fixed template for every page |
 
 ## Normalization
 **Reference → principle → Avenize pattern → shared component/token → browser verification**
@@ -19,7 +19,7 @@ Active implementation reference. Subordinate to the Avenize constitutions and DE
 Never **reference → copy**.
 
 ## Review dimensions
-Hierarchy, clarity, next action, information density, business-object relationships, responsive/mobile transformation, keyboard/screen-reader behavior, contrast, touch targets, loading/error/empty/recovery states, motion purpose, reduced-motion behavior, performance, legacy UI leakage, and Avenize brand continuity.
+Hierarchy, clarity, next action, information density, business-object relationships, responsive/mobile transformation, keyboard/screen-reader behavior, contrast, touch targets, loading/error/empty/recovery states, motion purpose, reduced-motion behavior, performance, legacy UI leakage, Avenize brand continuity, grid alignment, container behavior, reflow, zoom and overflow.
 
 ## Avenize anchors
 - AVENIZE-DESIGN-CONSTITUTION.md
