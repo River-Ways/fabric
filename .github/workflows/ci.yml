@@ -4,7 +4,7 @@ name: CI
 
 on:
   push:
-    branches: [main, develop, 'fix/continuous-operationalization-*']
+    branches: [main, develop, 'fix/continuous-operationalization-*', 'compliance/global-assurance-*']
   # Without this, typecheck/lint/build/unit-tests never run before merge and the
   # first signal is a failed production deploy. A default-export regression
   # (TS2613) reached main exactly this way.
@@ -97,6 +97,17 @@ jobs:
           python-version: '3.12'
       - run: python3 scripts/check_schema_drift.py
         name: Check frontend references have backing migrations
+
+  security-inventory-tests:
+    name: Security Inventory Analyzer Tests
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Test canonical tenant guard recognition and exact RPC privileges
+        run: python3 -m unittest discover -s tests/security -p test_security_inventory.py
 
   session-lifecycle:
     name: Session Lifecycle Contract
@@ -385,7 +396,7 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-22.04
-    needs: [agent-harness, typecheck, lint, unit-tests, localization-gate, database-tests, schema-drift, design-constitution, anti-slop, ui-constitution, ui-contract, edge-functions, ux-tests]
+    needs: [agent-harness, typecheck, lint, unit-tests, localization-gate, database-tests, schema-drift, security-inventory-tests, design-constitution, anti-slop, ui-constitution, ui-contract, edge-functions, ux-tests]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
