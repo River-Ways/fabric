@@ -163,6 +163,9 @@ def normalize_args_text(args: str) -> str:
     s = re.sub(r"\s+", " ", (args or "").lower()).strip()
     for old, new in TYPE_ALIASES:
         s = re.sub(rf"\b{re.escape(old)}\b", new, s)
+    # CREATE declarations may use an unqualified type while DROP FUNCTION
+    # identities use public.type; these refer to the same PostgreSQL type.
+    s = s.replace("public.", "")
     return s
 
 
