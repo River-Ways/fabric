@@ -1,6 +1,6 @@
 {
   "counts": {
-    "indexes": 634
+    "indexes": 636
   },
   "indexes": [
     {
@@ -866,6 +866,11 @@
     {
       "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
       "index": "idx_customer_success_actions_due",
+      "table": "customer_success_actions"
+    },
+    {
+      "defined_in": "20261226140000_customer_success_action_closure.sql",
+      "index": "idx_customer_success_actions_owner_due",
       "table": "customer_success_actions"
     },
     {
@@ -2866,6 +2871,11 @@
     {
       "defined_in": "998_create_all_missing_tables.sql",
       "index": "idx_tickets_business",
+      "table": "tickets"
+    },
+    {
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
+      "index": "idx_tickets_sla_open_due",
       "table": "tickets"
     },
     {
