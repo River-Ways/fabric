@@ -54,8 +54,8 @@ create table if not exists public.platform_growth_assets (
   check (
     destination_url is null
     or (
-      destination_url ~ '^https://(www\.)?avenize\.com(/|$|\?)'
-      or destination_url ~ '^https://app\.avenize\.com(/|$|\?)'
+      destination_url ~ '^https://(www\.)?avenize\.com(:443)?(/|$|\?)'
+      or destination_url ~ '^https://app\.avenize\.com(:443)?(/|$|\?)'
     )
   )
 );
