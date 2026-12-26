@@ -137,8 +137,8 @@ UPDATE public.customer_success_accounts
 SET health_score = 82,
     health_status = 'healthy',
     health_assessment_source = 'manual',
-    health_assessed_at = now(),
-    health_assessed_by = 'a9300000-0000-0000-0000-00000000000a',
+    health_assessed_at = '2000-01-01T00:00:00Z',
+    health_assessed_by = 'a9300000-0000-0000-0000-00000000000b',
     health_assessment_note = 'Customer confirmed successful weekly workflow use.'
 WHERE id = 'a9300000-0000-0000-0000-00000000000f';
 
@@ -148,7 +148,7 @@ SELECT tests.assert_true(
   (SELECT health_score = 82
           AND health_status = 'healthy'
           AND health_assessment_source = 'manual'
-          AND health_assessed_at IS NOT NULL
+          AND health_assessed_at > now() - interval '1 minute'
           AND health_assessed_by = 'a9300000-0000-0000-0000-00000000000a'
           AND health_assessment_note = 'Customer confirmed successful weekly workflow use.'
    FROM public.customer_success_accounts
