@@ -2,12 +2,14 @@
 
 **Identity status:** UNRESOLVED
 
+**Verified production project reference:** UNRESOLVED
+
 ## Observed configuration
 
 | Evidence source | Project reference | What it proves |
 |---|---|---|
 | Tracked `.env.production` | `kgsgqvatyleetyquffya` | The release candidate's default Vite client configuration targets this project. |
-| Cloudflare production Worker build variables (read-only inspection, 2026-12-26) | `kgsgqvatyleetyquffya` | The configured production build variable `VITE_SUPABASE_URL` targets this project. |
+| Cloudflare production Worker build project reference (read-only inspection, 2026-12-26) | `kgsgqvatyleetyquffya` | The configured production build variable `VITE_SUPABASE_URL` targets this project. |
 | Production RLS exposure snapshot dated 2026-12-25 | `kgsgqvatyleetyquffya` | The 540-table RLS and RPC snapshot is for this project only. |
 | Owner-identified production reference | `bpxxqrrulhvvzjvndhxm` | A separate production project reference has been identified, but this connection could not independently inspect its project metadata or catalog. |
 
