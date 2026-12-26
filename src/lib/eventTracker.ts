@@ -4,6 +4,7 @@
  */
 
 import { supabase } from './supabase'
+import { buildErrorAnalyticsMetadata, buildSearchAnalyticsMetadata } from './analyticsPrivacy'
 import { aggregateUserActivity, normalizeStoredAnalyticsEvent, type StoredAnalyticsEvent } from './analytics-normalize'
 
 // ============================================
@@ -295,19 +296,18 @@ class EventTracker {
       eventName: 'search',
       category: 'search',
       action: 'search',
-      metadata: { query, resultsCount },
+      metadata: buildSearchAnalyticsMetadata(query, resultsCount),
     })
   }
 
-  error(error: Error | string, context?: Record<string, any>) {
-    const errorMessage = typeof error === 'string' ? error : error.message
-    const errorStack = typeof error === 'string' ? undefined : error.stack
-    
+  error(error: Error | string, _context?: Record<string, any>) {
     this.track({
       eventName: 'error',
       category: 'error',
       action: 'error',
-      metadata: { message: errorMessage, stack: errorStack, ...context },
+      // Never store raw error text, stack traces or arbitrary context: these
+      // can contain customer content, identifiers or secrets.
+      metadata: buildErrorAnalyticsMetadata(error),
     })
   }
 
