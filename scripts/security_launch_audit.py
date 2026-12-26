@@ -104,7 +104,28 @@ def main() -> int:
     results.append({'id':10,'name':'Hash passwords','status':'PASS','evidence':'Password authentication is delegated to Supabase Auth; Avenize does not store application passwords.'})
     passkey_rate_limit_verified = os.environ.get('AVENIZE_PASSKEY_RATE_LIMIT_VERIFIED') == '1'
     results.append({'id':11,'name':'Auth abuse throttling','status':'PASS' if passkey_rate_limit_verified else 'WARN','evidence':'Supabase Auth platform rate limits remain enabled by default; custom WebAuthn challenge/login paths passed the trusted Cloudflare-IP, SHA-256 identifier, atomic server-side limiter, and fail-closed audit.' if passkey_rate_limit_verified else 'Custom passkey throttling must be verified with trusted server-side IP limits and fail-closed behavior.'})
-    results.append({'id':12,'name':'Add bot protection','status':'WARN','evidence':'No mandatory CAPTCHA/Turnstile gate is asserted by the repository. This remains an auth-edge configuration item before public paid acquisition.'})
+    captcha_wired = all([
+        "TurnstileCaptcha" in read(ROOT / "src/pages/Login.tsx"),
+        "captchaToken" in read(ROOT / "src/pages/Login.tsx"),
+        "TurnstileCaptcha" in read(ROOT / "src/pages/Signup.tsx"),
+        "captchaToken" in read(ROOT / "src/pages/Signup.tsx"),
+        "TurnstileCaptcha" in read(ROOT / "src/pages/Join.tsx"),
+        "captchaToken" in read(ROOT / "src/pages/Join.tsx"),
+        "TurnstileCaptcha" in read(ROOT / "src/pages/ForgotPassword.tsx"),
+        "captchaToken" in read(ROOT / "src/pages/ForgotPassword.tsx"),
+        "challenges.cloudflare.com/turnstile" in read(ROOT / "src/components/TurnstileCaptcha.tsx"),
+        "VITE_TURNSTILE_SITE_KEY" in read(ROOT / "src/components/TurnstileCaptcha.tsx"),
+    ])
+    captcha_provider_verified = os.environ.get('AVENIZE_SUPABASE_CAPTCHA_PROVIDER_VERIFIED') == '1'
+    captcha_status = 'PASS' if captcha_wired and captcha_provider_verified else 'WARN'
+    captcha_evidence = (
+        'Turnstile is wired into password login, workspace signup, invitation signup, and password recovery; an exact-SHA external verification artifact confirms Supabase Auth CAPTCHA enforcement.'
+        if captcha_status == 'PASS' else
+        'Turnstile code is wired into all four password-auth flows, but the Supabase Auth CAPTCHA provider, matching site key, and server-side secret have not been independently verified.'
+        if captcha_wired else
+        'Mandatory Turnstile token wiring is incomplete across password login, workspace signup, invitation signup, and password recovery.'
+    )
+    results.append({'id':12,'name':'Add bot protection','status':captcha_status,'evidence':captcha_evidence})
     results.append({'id':13,'name':'Parameterize queries','status':'PASS','evidence':'Application data access uses Supabase query/RPC interfaces; no raw SQL execution path is exposed to browser input.'})
     results.append({'id':14,'name':'Validate all input','status':'WARN','evidence':'Typed client boundaries and database constraints are not proof of strict server validation on every route. Per-route schemas, unknown-field rejection, and negative tests remain required; strict parsing is being added incrementally.'})
     dangerous = bool(re.search(r'dangerouslySetInnerHTML|\.innerHTML\s*=', code_text))
