@@ -144,7 +144,7 @@ def parser_self_test() -> None:
     nested = first_argument("rpc(buildName('x'), payload)", len("rpc("))
     assert nested == "buildName('x')", nested
     typed_array = """const calls: { key: string; rpc: string }[] = [{ rpc: 'revenue_forecast' }, { rpc: 'capacity_intelligence' }]"""
-    typed_array += "\\ncalls.map(async c => client.rpc(c.rpc))"
+    typed_array += "\ncalls.map(async c => client.rpc(c.rpc))"
     selector = names_from_object_array(typed_array, "c.rpc")
     assert selector == ["revenue_forecast", "capacity_intelligence"], selector
 
