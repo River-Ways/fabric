@@ -18,7 +18,7 @@ describe('AvenizeMark', () => {
     const wordmark = container.querySelector('span.avenize-wordmark')
 
     expect(wordmark).toHaveTextContent('avenize')
-    expect(wordmark).toHaveStyle({ color: 'currentColor' })
+    expect(wordmark?.getAttribute('style')).toContain('color: currentColor')
     expect(container.querySelector('svg')).toBeNull()
   })
 })
