@@ -1,9 +1,13 @@
 #!/usr/bin/env node
 
-// Keep automatic Git deployments disabled while Cloudflare remains the live
-// production origin. Controlled/manual Vercel Preview deployments are permitted
-// for candidate validation; no Preview action may promote production aliases.
-// Production cutover requires a verified Vercel candidate and explicit approval.
-//
-// Vercel ignoreCommand contract: exit 0 = skip automatic Git deployment.
-process.exit(0)
+// Automatic Git deployments remain disabled in vercel.json. This hook allows
+// controlled Preview candidates from non-production branches when explicitly
+// created for validation, but skips Production and the main branch.
+const environment = process.env.VERCEL_ENV ?? ''
+const branch = process.env.VERCEL_GIT_COMMIT_REF ?? ''
+
+if (environment === 'preview' && branch && branch !== 'main') {
+  process.exit(1) // Build this Preview candidate.
+}
+
+process.exit(0) // Fail closed: skip production, main, or unknown contexts.

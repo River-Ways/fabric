@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { spawnSync } from 'node:child_process'
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 
@@ -54,8 +55,16 @@ describe('deployment contract', () => {
       expect(vercel.ignoreCommand).toContain('vercel-ignore-command.mjs')
     })
 
-    it('the ignore hook skips automatic Git deployments but permits controlled Preview validation', () => {
-      expect(read('scripts/vercel-ignore-command.mjs')).toMatch(/process\.exit\(0\)/)
+    it('the ignore hook skips Production/main and permits controlled non-production Previews', () => {
+      const script = 'scripts/vercel-ignore-command.mjs'
+      const run = (vars: Record<string, string>) => spawnSync(process.execPath, [script], {
+        env: { ...process.env, ...vars },
+      }).status
+
+      expect(run({ VERCEL_ENV: 'production', VERCEL_GIT_COMMIT_REF: 'main' })).toBe(0)
+      expect(run({ VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'main' })).toBe(0)
+      expect(run({ VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'feat/candidate' })).toBe(1)
+      expect(run({})).toBe(0)
     })
 
     // The old file declared `Cache-Control: no-store` on every route, which
