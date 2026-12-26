@@ -1,0 +1,171 @@
+-- Privileged RPC caller-claim matrix.
+-- Run only against a disposable database after the full migration replay:
+--   psql -v ON_ERROR_STOP=1 -f tests/database/17_privileged_rpc_authorization.sql
+-- The transaction rolls back all fixtures and probe writes.
+
+\set ON_ERROR_STOP on
+begin;
+
+insert into public.organizations (id, name)
+values ('7a000000-0000-4000-8000-000000000001', 'RPC Auth Test Org')
+on conflict (id) do nothing;
+
+insert into public.businesses (id, name, organization_id)
+values ('7b000000-0000-4000-8000-000000000001', 'RPC Auth Test Business',
+        '7a000000-0000-4000-8000-000000000001')
+on conflict (id) do nothing;
+
+insert into public.staff (id, business_id, user_id, name, email, role, active)
+values ('7c000000-0000-4000-8000-000000000001',
+        '7b000000-0000-4000-8000-000000000001',
+        '7d000000-0000-4000-8000-000000000001',
+        'RPC Auth Member', 'rpc-auth-member@example.invalid', 'owner', true)
+on conflict (id) do nothing;
+
+set local role service_role;
+
+do $matrix$
+declare
+  v_business uuid := '7b000000-0000-4000-8000-000000000001';
+  v_member uuid := '7d000000-0000-4000-8000-000000000001';
+  v_nonmember uuid := '7d000000-0000-4000-8000-000000000002';
+  v_before bigint;
+  v_after bigint;
+  v_definition text;
+  v_proc regprocedure;
+begin
+  -- The four entry points must all delegate to the same authorization contract.
+  foreach v_proc in array array[
+    'public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)'::regprocedure,
+    'public.claim_purchase_conversion(uuid,text,text,text,bigint,text,text)'::regprocedure,
+    'public.settle_payment(text,text,timestamptz,jsonb)'::regprocedure,
+    'public.apply_payment_refund(text,text,text,bigint,text,jsonb)'::regprocedure
+  ] loop
+    select pg_get_functiondef(v_proc) into v_definition;
+    if position('assert_internal_or_business_member' in v_definition) = 0 then
+      raise exception 'authorization helper missing from %', v_proc;
+    end if;
+    if has_function_privilege('anon', v_proc, 'EXECUTE')
+       or has_function_privilege('authenticated', v_proc, 'EXECUTE') then
+      raise exception 'browser role can execute privileged writer %', v_proc;
+    end if;
+    if not has_function_privilege('service_role', v_proc, 'EXECUTE') then
+      raise exception 'service_role cannot execute privileged writer %', v_proc;
+    end if;
+  end loop;
+
+  -- No claims at all is the genuine internal database path.
+  perform set_config('request.jwt.claims', '', true);
+  perform set_config('request.jwt.claim.role', '', true);
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform public.assert_internal_or_business_member(v_business);
+
+  -- Explicit service_role JWT without a subject is also an internal path.
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  perform public.assert_internal_or_business_member(v_business);
+
+  -- A JWT is never classified as internal merely because sub is absent.
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  begin
+    perform public.assert_internal_or_business_member(v_business);
+    raise exception 'anon JWT without sub was accepted';
+  exception when sqlstate '42501' then null;
+  end;
+
+  perform set_config('request.jwt.claims', '{"role":"authenticated"}', true);
+  begin
+    perform public.assert_internal_or_business_member(v_business);
+    raise exception 'authenticated JWT without sub was accepted';
+  exception when sqlstate '42501' then null;
+  end;
+
+  -- Malformed claims and malformed subjects fail with the deliberate auth code.
+  perform set_config('request.jwt.claims', '{"role":', true);
+  begin
+    perform public.assert_internal_or_business_member(v_business);
+    raise exception 'malformed JWT JSON was accepted';
+  exception when sqlstate '42501' then null;
+  end;
+
+  perform set_config('request.jwt.claims',
+    '{"role":"authenticated","sub":"not-a-uuid"}', true);
+  begin
+    perform public.assert_internal_or_business_member(v_business);
+    raise exception 'malformed subject UUID was accepted';
+  exception when sqlstate '42501' then null;
+  end;
+
+  -- Unrecognized role plus a subject is not an internal/service context.
+  perform set_config('request.jwt.claims',
+    jsonb_build_object('role','unknown_role','sub',v_member)::text, true);
+  begin
+    perform public.assert_internal_or_business_member(v_business);
+    raise exception 'unrecognized JWT role was accepted';
+  exception when sqlstate '42501' then null;
+  end;
+
+  -- A non-member subject is denied under both authenticated and service_role.
+  perform set_config('request.jwt.claims',
+    jsonb_build_object('role','authenticated','sub',v_nonmember)::text, true);
+  begin
+    perform public.assert_internal_or_business_member(v_business);
+    raise exception 'authenticated non-member was accepted';
+  exception when sqlstate '42501' then null;
+  end;
+
+  perform set_config('request.jwt.claims',
+    jsonb_build_object('role','service_role','sub',v_nonmember)::text, true);
+  begin
+    perform public.assert_internal_or_business_member(v_business);
+    raise exception 'service_role token with non-member subject was accepted';
+  exception when sqlstate '42501' then null;
+  end;
+
+  -- A valid member subject is accepted regardless of whether the JWT role is
+  -- authenticated or service_role: any non-null subject must prove membership.
+  perform set_config('request.jwt.claims',
+    jsonb_build_object('role','authenticated','sub',v_member)::text, true);
+  perform public.assert_internal_or_business_member(v_business);
+
+  perform set_config('request.jwt.claims',
+    jsonb_build_object('role','service_role','sub',v_member)::text, true);
+  perform public.assert_internal_or_business_member(v_business);
+
+  -- Prove a denied browser-style JWT cannot persist a graph edge or conversion
+  -- claim even when the function is invoked by the trusted service_role DB role.
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+  select count(*) into v_before from public.entity_relationships
+   where business_id = v_business;
+  begin
+    perform public.link_entities(
+      v_business, 'customer', '7e000000-0000-4000-8000-000000000001',
+      'auth_probe', 'deal', '7e000000-0000-4000-8000-000000000002');
+    raise exception 'anon JWT persisted a graph edge';
+  exception when sqlstate '42501' then null;
+  end;
+  select count(*) into v_after from public.entity_relationships
+   where business_id = v_business;
+  if v_after <> v_before then
+    raise exception 'denied graph call persisted a relationship edge';
+  end if;
+
+  select count(*) into v_before from public.conversion_claims
+   where provider = 'paystack' and reference = 'rpc-auth-denied-probe';
+  begin
+    perform public.claim_purchase_conversion(
+      v_business, 'paystack', 'rpc-auth-denied-probe', 'starter', 1000, 'NGN', 'test');
+    raise exception 'anon JWT persisted a conversion claim';
+  exception when sqlstate '42501' then null;
+  end;
+  select count(*) into v_after from public.conversion_claims
+   where provider = 'paystack' and reference = 'rpc-auth-denied-probe';
+  if v_after <> v_before then
+    raise exception 'denied conversion call persisted a claim';
+  end if;
+end
+$matrix$;
+
+reset role;
+rollback;
+
+\echo 'PASS: privileged RPC claims matrix and browser ACL checks'
