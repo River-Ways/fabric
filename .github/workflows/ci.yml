@@ -357,6 +357,12 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/32_tenant_rpc_authorization.sql
 
+      - name: Platform activity tenant writer isolation
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/41_platform_activity_tenant_guard.sql
+
       - name: Reports cross-tenant scope boundary
         env:
           PGPASSWORD: postgres
