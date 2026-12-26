@@ -45,16 +45,12 @@ jobs:
           printf 'VITE_SUPABASE_ANON_KEY=sb_publishable_%s\n' "$inert_suffix" >> "$GITHUB_ENV"
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
-      - name: Install profiling-only visualizer
-        run: npm install --no-save rollup-plugin-visualizer@7.0.1
       - name: Typecheck
         run: npm run typecheck
       - name: Lint
         run: npm run lint
       - name: Production build
         run: npm run build
-      - name: Build flamegraph
-        run: npx vite build --config vite.flamegraph.config.mjs
       - name: Start preview server
         run: |
           mkdir -p artifacts/perf
