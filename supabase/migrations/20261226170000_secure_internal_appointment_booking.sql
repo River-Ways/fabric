@@ -182,18 +182,13 @@ SECURITY DEFINER
 SET search_path = pg_catalog, public
 AS $function$
 BEGIN
-  IF auth.uid() IS NOT NULL
-     AND auth.uid() = OLD.user_id
-     AND NOT EXISTS (
-       SELECT 1
-       FROM public.get_current_accessible_businesses() accessible
-       WHERE accessible.business_id = OLD.business_id
-         AND accessible.access_role IN ('owner', 'admin', 'group_owner', 'group_admin')
-     )
-  THEN
+  -- Even an owner/admin cannot change their own authority or tenant
+  -- membership. A different authorized member must make those changes.
+  IF auth.uid() IS NOT NULL AND auth.uid() = OLD.user_id THEN
     IF NEW.id IS DISTINCT FROM OLD.id
        OR NEW.business_id IS DISTINCT FROM OLD.business_id
        OR NEW.user_id IS DISTINCT FROM OLD.user_id
+       OR NEW.name IS DISTINCT FROM OLD.name
        OR NEW.email IS DISTINCT FROM OLD.email
        OR NEW.role IS DISTINCT FROM OLD.role
        OR NEW.created_at IS DISTINCT FROM OLD.created_at
@@ -205,6 +200,7 @@ BEGIN
        OR NEW.active IS DISTINCT FROM OLD.active
        OR NEW.member_kind IS DISTINCT FROM OLD.member_kind
        OR NEW.is_beta_tester IS DISTINCT FROM OLD.is_beta_tester
+       OR NEW.onboarding_completed IS DISTINCT FROM OLD.onboarding_completed
        OR NEW.active_role IS DISTINCT FROM OLD.active_role
     THEN
       RAISE EXCEPTION 'staff cannot change protected membership or lifecycle fields'
