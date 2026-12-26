@@ -513,6 +513,20 @@ BEGIN IF EXISTS (SELECT 1 FROM public.staff
     ) THEN
       RAISE EXCEPTION 'TEST FAIL: service_role lost EXECUTE on grant_business_plan';
     END IF;
+    IF has_function_privilege(
+      current_user,
+      'public.emit_business_event(uuid,text,text,uuid,jsonb,jsonb,text,uuid,text,numeric)',
+      'EXECUTE'
+    ) THEN
+      RAISE EXCEPTION 'TEST FAIL: authenticated owner retains direct EXECUTE on emit_business_event';
+    END IF;
+    IF NOT has_function_privilege(
+      'service_role',
+      'public.emit_business_event(uuid,text,text,uuid,jsonb,jsonb,text,uuid,text,numeric)',
+      'EXECUTE'
+    ) THEN
+      RAISE EXCEPTION 'TEST FAIL: service_role lost EXECUTE on emit_business_event';
+    END IF;
     v_denied := false;
     BEGIN
       PERFORM public.grant_business_plan(
