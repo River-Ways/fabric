@@ -183,7 +183,13 @@ export default {
 
     // The verifier is deliberately app-host-only and fails closed until a
     // dedicated secret is configured in the Worker environment.
-    if (host === APP_HOST && url.pathname === '/_internal/health' && request.method === 'GET') {
+    if (host === APP_HOST && url.pathname === '/_internal/health') {
+      if (request.method !== 'GET') {
+        return new Response('Not Found', {
+          status: 404,
+          headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
+        })
+      }
       return healthcheck(request, env)
     }
 
