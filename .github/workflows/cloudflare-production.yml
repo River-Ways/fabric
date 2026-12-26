@@ -109,6 +109,8 @@ jobs:
         env:
           REQUIRE_DEPLOY_ENV: '1'
           AVENIZE_BUILD_MODE: production
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
       # deploy:cloudflare runs the production build and the Cloudflare build
       # integrity check before it publishes, so no separate build step here.
