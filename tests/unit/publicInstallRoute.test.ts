@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { describe, expect, it, vi } from 'vitest'
 import worker from '../../cloudflare/worker'
 import { readFileSync } from 'node:fs'
