@@ -7,7 +7,7 @@ import EntitlementGate from '../components/EntitlementGate'
 import {
   Ticket, Plus, Search, Clock, AlertTriangle, CheckCircle2,
   ArrowLeft, Send, Lock, Inbox,
-  RefreshCw, X
+  RefreshCw, X, Settings, AlertCircle, ArrowUpRight
 } from 'lucide-react'
 
 type TicketType = {
@@ -23,6 +23,13 @@ type TicketType = {
   assignee_id: string | null
   assignee_name?: string
   first_response_at: string | null
+  first_response_due_at: string | null
+  resolution_due_at: string | null
+  escalation_due_at: string | null
+  escalation_to: string | null
+  escalated_at: string | null
+  sla_policy_id: string | null
+  resolved_at: string | null
   created_at: string
   updated_at: string
 }
@@ -43,6 +50,19 @@ type StaffMember = {
   name: string
 }
 
+type SlaPolicy = {
+  id: string
+  business_id: string
+  name: string
+  issue_type: string | null
+  priority: string | null
+  response_time_hours: number | null
+  resolution_time_hours: number | null
+  escalation_hours: number | null
+  escalation_to: string | null
+  is_active: boolean | null
+}
+
 const STATUS_CONFIG = {
   open: { label: 'Open', color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]', icon: Inbox },
   in_progress: { label: 'In Progress', color: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]', icon: RefreshCw },
@@ -60,9 +80,12 @@ const PRIORITY_CONFIG = {
 
 export default function Tickets() {
   const { staff, session } = useAuth()
+  const businessId = staff?.business_id
   const { showToast } = useToast()
   const [tickets, setTickets] = useState<TicketType[]>([])
-  const [,setTeamMembers] = useState<StaffMember[]>([])
+  const [teamMembers,setTeamMembers] = useState<StaffMember[]>([])
+  const [slaPolicies, setSlaPolicies] = useState<SlaPolicy[]>([])
+  const [showSlaSettings, setShowSlaSettings] = useState(false)
   const [selectedTicket, setSelectedTicket] = useState<TicketType | null>(null)
   const [replies, setReplies] = useState<Reply[]>([])
   const [newReply, setNewReply] = useState('')
@@ -77,38 +100,36 @@ export default function Tickets() {
   const [newCategory, setNewCategory] = useState('')
 
   const loadTickets = async () => {
+    if (!businessId) { setTickets([]); setSlaPolicies([]); setLoading(false); return }
     setLoading(true)
-    
     try {
-      const { data } = await supabase
-        .from('tickets')
-        .select('*')
-        .order('created_at', { ascending: false })
-
-      // Enrich with assignee names
-      const { data: staffData } = await supabase.from('staff').select('id, full_name, name')
-      const staffMap = new Map((staffData ?? []).map((s: StaffMember) => [s.id, s.full_name ?? s.name]))
-
-      if (data && data.length > 0) {
-        const enriched = (data as TicketType[]).map((t) => ({
-          ...t,
-          assignee_name: t.assignee_id ? staffMap.get(t.assignee_id) : undefined,
-        }))
-        setTickets(enriched)
-      } else {
-        setTickets([])
-      }
-      setTeamMembers((staffData ?? []) as StaffMember[])
-    } catch {
+      const [{ data, error }, { data: staffData }, { data: policies }] = await Promise.all([
+        supabase.from('tickets').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
+        supabase.from('staff').select('id, full_name, name').eq('business_id', businessId),
+        supabase.from('sla_policies').select('id,business_id,name,issue_type,priority,response_time_hours,resolution_time_hours,escalation_hours,escalation_to,is_active').eq('business_id', businessId).eq('is_active', true),
+      ])
+      if (error) throw error
+      const staffRows = (staffData ?? []) as StaffMember[]
+      const staffMap = new Map(staffRows.map(s => [s.id, s.full_name ?? s.name]))
+      setTickets(((data ?? []) as TicketType[]).map(t => ({
+        ...t,
+        assignee_name: t.assignee_id ? staffMap.get(t.assignee_id) : undefined,
+      })))
+      setTeamMembers(staffRows)
+      setSlaPolicies((policies ?? []) as SlaPolicy[])
+    } catch (error) {
+      console.error('Ticket load failed:', error)
       setTickets([])
       setTeamMembers([])
+      setSlaPolicies([])
+      showToast('Tickets could not be loaded.', 'error')
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
   }
-
   useEffect(() => {
-    loadTickets()
-  }, [])
+    void loadTickets()
+  }, [businessId])
 
   const loadTicketDetails = async (ticket: TicketType) => {
     setSelectedTicket(ticket)
@@ -125,7 +146,12 @@ export default function Tickets() {
       showToast('Enter a subject', 'error')
       return
     }
+    if (!businessId) { showToast('Your business membership is not ready.', 'error'); return }
+    const matchingPolicy = slaPolicies.find(p => p.priority === newPriority && p.issue_type === 'ticket')
+      || slaPolicies.find(p => p.priority === newPriority && (!p.issue_type || p.issue_type === newCategory))
     const { error } = await supabase.from('tickets').insert({
+      business_id: businessId,
+      sla_policy_id: matchingPolicy?.id ?? null,
       subject: newSubject,
       description: newDescription,
       priority: newPriority,
@@ -137,7 +163,7 @@ export default function Tickets() {
     if (error) {
       showToast('Failed to create ticket', 'error')
     } else {
-      showToast('Ticket created!', 'success')
+      showToast(matchingPolicy ? 'Ticket created with its configured SLA.' : 'Ticket created. No matching SLA policy is configured.', matchingPolicy ? 'success' : 'info')
       setShowNewTicket(false)
       setNewSubject('')
       setNewDescription('')
@@ -164,7 +190,7 @@ export default function Tickets() {
       setIsInternal(false)
       loadTicketDetails(selectedTicket)
       // Update ticket status to in_progress if open
-      if (selectedTicket.status === 'open') {
+      if (selectedTicket.status === 'open' || selectedTicket.status === 'waiting') {
         const { error: statusErr } = await supabase.from('tickets').update({ status: 'in_progress' }).eq('id', selectedTicket.id)
         if (statusErr) {
           showToast('Reply sent, but ticket status could not be updated', 'error')
@@ -177,7 +203,7 @@ export default function Tickets() {
   }
 
   const updateStatus = async (ticketId: string, status: TicketType['status']) => {
-    const { error } = await supabase.from('tickets').update({ status, resolved_at: status === 'resolved' ? new Date().toISOString() : null }).eq('id', ticketId)
+    const { error } = await supabase.from('tickets').update({ status, resolved_at: ['resolved', 'closed'].includes(status) ? new Date().toISOString() : null }).eq('id', ticketId).eq('business_id', businessId)
     if (error) {
       showToast('Failed to update status', 'error')
       return
