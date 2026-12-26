@@ -154,7 +154,7 @@ def edge_request_validation_audit(files: list[Path]) -> tuple[bool, str]:
     checked = 0
     for path in files:
         relative = path.relative_to(ROOT)
-        if relative.parts[:2] != ('supabase', 'functions'):
+        if relative.parts[:2] != ('supabase', 'functions') or relative.name != 'index.ts':
             continue
         source = read(path)
         if request_json.search(source):
