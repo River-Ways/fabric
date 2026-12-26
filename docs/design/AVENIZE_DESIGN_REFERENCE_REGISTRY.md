@@ -11,7 +11,8 @@ Active implementation reference. Subordinate to the Avenize constitutions and DE
 | Interface Design Guidelines | Controls, hierarchy and interaction conventions | Brand authority |
 | Dribbble | Visual inspiration and competitive exploration | Usability/accessibility proof |
 | GetLayers | Selective composition, depth, restrained motion and layered visual concepts | Avenize's layout or identity copied wholesale |
-| Textura Agency | Art direction, spatial storytelling and interaction craftsmanship | Decorative complexity that weakens usability |\n| **Avenize Layout & Grid Architecture** | Responsive 12/8/4 composition, container queries, task-adaptive grids and reflow verification | A second token system or fixed template for every page |
+| Textura Agency | Art direction, spatial storytelling and interaction craftsmanship | Decorative complexity that weakens usability |
+| **Avenize Layout & Grid Architecture** | Responsive 12/8/4 composition, container queries, task-adaptive grids and reflow verification | A second token system or fixed template for every page |
 
 ## Normalization
 **Reference → principle → Avenize pattern → shared component/token → browser verification**
