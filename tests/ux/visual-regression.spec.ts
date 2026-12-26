@@ -153,7 +153,7 @@ test.describe('Visual Regression (authenticated)', () => {
 
     for (const viewport of viewports) {
       await page.setViewportSize({ width: viewport.width, height: 900 })
-      await page.goto('/app/dashboard')
+      await page.goto('/app/home')
       await page.waitForLoadState('networkidle')
 
       const layout = await page.evaluate(() => {
