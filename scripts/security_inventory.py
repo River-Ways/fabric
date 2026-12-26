@@ -98,16 +98,30 @@ def normalize_signature(name, params):
     return (name.lower(), tuple(types))
 
 def parse_execute_privileges(sql):
+    """Parse EXECUTE grants/revokes while respecting nested type parentheses."""
     grants, revokes = {}, {}
-    pattern = re.compile(
+    start_pattern = re.compile(
         r'\b(GRANT|REVOKE)\s+EXECUTE\s+ON\s+FUNCTION\s+'
-        r'(?:public\.)?([a-zA-Z_][\w]*)\s*\(([^)]*)\)\s+'
-        r'(?:TO|FROM)\s+([^;]+);', re.IGNORECASE
+        r'(?:public\.)?([a-zA-Z_][\w]*)\s*\(', re.IGNORECASE
     )
-    for action, name, params, roles in pattern.findall(sql):
-        target = grants if action.upper() == 'GRANT' else revokes
+    for match in start_pattern.finditer(sql):
+        depth, cursor = 1, match.end()
+        while cursor < len(sql) and depth:
+            if sql[cursor] == '(':
+                depth += 1
+            elif sql[cursor] == ')':
+                depth -= 1
+            cursor += 1
+        if depth:
+            continue
+        params = sql[match.end():cursor - 1]
+        tail = re.match(r'\s*(?:TO|FROM)\s+([^;]+);', sql[cursor:], re.IGNORECASE)
+        if not tail:
+            continue
+        action, name = match.group(1).upper(), match.group(2)
+        target = grants if action == 'GRANT' else revokes
         target.setdefault(normalize_signature(name, params), set()).update(
-            role.strip() for role in roles.split(',')
+            role.strip() for role in tail.group(1).split(',')
         )
     return grants, revokes
 
