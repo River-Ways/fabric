@@ -186,7 +186,7 @@ export default function PublicAppointmentsPage() {
       .lte('start_time', dayEnd.toISOString())
       .in('status', ['confirmed', 'pending'])
 
-    if (form.staff_id) query.eq('staff_id', form.staff_id)
+    if (form.staff_id) query.or(`staff_id.is.null,staff_id.eq.${form.staff_id}`)
 
     const { data: booked } = await query
 
