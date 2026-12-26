@@ -175,3 +175,10 @@ that reuses another test's residue cannot detect the thing it exists for.
 5. Execute the historical reconciliation in §5 against the live account.
 6. Regenerate the contract manifest; apply live; deploy the webhook.
 7. Update the matrix with the new evidence and exact SHAs.
+
+
+## Refund-before-settlement reconciliation
+
+A Paystack refund webhook can arrive before the corresponding charge-success event has moved the ledger out of `pending`. The refund is recorded as `pre_settlement`; when the payment later transitions to `success`, the database trigger replays the same provider refund identity inside the settlement transaction. It promotes the existing refund row and applies the refund exactly once. Both the browser-return and webhook settlement paths then re-read the persisted ledger state and stop invoice accounting or conversion reporting if the final state is `refunded`.
+
+Acceptance coverage: Group 5 in `tests/database/47_refund_integrity.sql` now tests refund-before-settlement followed by settlement, including the final payment status, refund scope, subscription cancellation and free entitlement. The follow-up migration is `20261225220000_reconcile_pre_settlement_refunds.sql` and remains pending until the combined candidate is certified and explicitly promoted.
