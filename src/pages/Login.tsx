@@ -81,6 +81,11 @@ export default function Login() {
   }
 
   const resolveDestination = (state: MembershipState): string => {
+    // A confirmed team invitation may pause for MFA. Return through the
+    // authenticated callback after the challenge so the one-time invite token
+    // is consumed only after the second factor is verified.
+    const inviteToken = searchParams.get('invite')
+    if (inviteToken) return `/auth/callback?token=${encodeURIComponent(inviteToken)}`
     const explicitRedirect = searchParams.get('redirect')
     const pendingRedirect = consumePendingPostLoginDestination()
     return resolvePostLoginDestination(explicitRedirect ?? pendingRedirect, state)
