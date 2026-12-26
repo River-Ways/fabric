@@ -446,7 +446,7 @@ END IF; END $$;
 
 -- TEST GROUP 6: role/member-kind changes are authorized against the actor,
 -- not merely the existence of an owner/admin elsewhere in the tenant.
-DO $
+DO $role_guard$
 DECLARE
   v_denied boolean;
   v_role text;
@@ -528,7 +528,7 @@ BEGIN
   END IF;
 
   RAISE NOTICE 'TEST GROUP 6 PASS: actual actor and owner-only escalation are enforced';
-END $;
+END $role_guard$;
 
 -- ------------------------------------------------------------------
 -- CLEANUP: back to the owner role, remove test rows, roll the whole
