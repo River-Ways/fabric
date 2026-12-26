@@ -17,12 +17,11 @@ const generatedAssetPattern=/^(?:public\/tesseract\/|.*\.(?:wasm\.js|min\.js))$/
 const developmentReferenceAllowed=/^(?:AGENTS\.md|.*(?:^|\/)(?:tests?|docs?|scripts)\/|.*(?:^|\/)(?:playwright|lighthouserc|vite(?:\.[^.]+)?\.config)\.[^/]*|.*(?:^|\/)(?:package\.json|vitest\.config\.[^/]+|playwright\.config\.[^/]+)|src\/lib\/productionDomain\.ts$|supabase\/functions\/webauthn\/index\.ts$|\.github\/workflows\/launch-performance\.yml$)/i
 for(const path of tracked){const ext=extname(path).toLowerCase();if(['.png','.jpg','.jpeg','.gif','.webp','.ico','.woff','.woff2','.ttf','.pdf'].includes(ext))continue;let text;try{text=await readFile(path,'utf8')}catch{continue}if(privateIpv4.test(text)&&!developmentReferenceAllowed.test(path))failures.push(`${path}: private IP literal found`);privateIpv4.lastIndex=0;if(!generatedAssetPattern.test(path))for(const pattern of credentialPatterns)if(pattern.test(text)){failures.push(`${path}: possible credential material found`);break}if(debugHostPattern.test(text)&&!developmentReferenceAllowed.test(path))failures.push(`${path}: development/runtime host reference found`);if(/\.env(?:\.|$)/i.test(path)&&!/\.example(?:\.|$)/i.test(path)){
   if(path!=='.env.production'){
-    failures.push(`${path}: environment file is tracked`)
+    failures.push(path+': environment file is tracked')
   }else{
-    // This one file is deliberately versioned because its contents are
-    // public Vite client configuration, not deployment credentials. Keep the
-    // allowlist exact: any additional key or private-looking value fails.
-    const entries=text.split(/\\r?\\n/).map(line=>line.trim()).filter(line=>line&&!line.startsWith('#'))
+    // .env.production contains only public Vite client configuration. Keep
+    // the allowlist exact and validate every value; private credentials fail.
+    const entries=text.split('\n').map(line=>line.trim()).filter(line=>line&&!line.startsWith('#'))
     const parsed=entries.map(line=>{const i=line.indexOf('=');return i>0?[line.slice(0,i).trim(),line.slice(i+1).trim()]:['','']})
     const allowed=new Set(['VITE_SUPABASE_URL','VITE_SUPABASE_ANON_KEY','VITE_SITE_URL'])
     const names=parsed.map(([name])=>name)
@@ -30,8 +29,16 @@ for(const path of tracked){const ext=extname(path).toLowerCase();if(['.png','.jp
       failures.push('.env.production: only the three approved public client variables may be tracked')
     }
     const values=Object.fromEntries(parsed)
-    if(!/^https:\\/\\/[a-z0-9]{15,}\\.supabase\\.co$/.test(values.VITE_SUPABASE_URL||''))failures.push('.env.production: VITE_SUPABASE_URL is not a valid Supabase project URL')
-    if(!/^sb_(?:publishable|anon)_[A-Za-z0-9_-]{10,}$/.test(values.VITE_SUPABASE_ANON_KEY||''))failures.push('.env.production: VITE_SUPABASE_ANON_KEY is not a recognized public key format')
+    try{
+      const projectUrl=new URL(values.VITE_SUPABASE_URL||'')
+      if(projectUrl.protocol!=='https:'||!projectUrl.hostname.endsWith('.supabase.co')||projectUrl.hostname.slice(0,-12).length<15||projectUrl.pathname!=='/'){
+        failures.push('.env.production: VITE_SUPABASE_URL is not a valid Supabase project URL')
+      }
+    }catch{failures.push('.env.production: VITE_SUPABASE_URL is malformed')}
+    const key=values.VITE_SUPABASE_ANON_KEY||''
+    if(!key.startsWith('sb_publishable_')&&!key.startsWith('sb_anon_')){
+      failures.push('.env.production: VITE_SUPABASE_ANON_KEY is not a recognized public key format')
+    }
     if(values.VITE_SITE_URL!=='https://avenize.com')failures.push('.env.production: VITE_SITE_URL must be the canonical public site')
   }
 };if(/\.map$/i.test(path))failures.push(`${path}: source map is tracked`)}
