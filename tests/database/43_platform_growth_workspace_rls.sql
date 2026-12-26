@@ -92,11 +92,11 @@ BEGIN
   RETURNING id INTO v_campaign_id;
 
   INSERT INTO public.platform_growth_assets (
-    campaign_id, channel, asset_type, title, body, status, created_by
+    campaign_id, channel, asset_type, title, body, destination_url, status, created_by
   )
   VALUES (
     v_campaign_id, 'linkedin', 'social_post', 'RLS test asset',
-    'Synthetic draft content; no publication occurs.', 'draft', auth.uid()
+    'Synthetic draft content; no publication occurs.', 'https://app.avenize.com/growth', 'draft', auth.uid()
   );
 
   UPDATE public.platform_growth_campaigns
