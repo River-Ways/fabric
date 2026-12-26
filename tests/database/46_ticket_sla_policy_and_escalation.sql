@@ -154,17 +154,24 @@ $sql$, '42501', 'staff cannot fabricate or backdate first-response time');
 
 -- GROUP 3: customer-visible staff reply sets first_response_at.
 INSERT INTO public.ticket_replies (
-  ticket_id, sender_type, sender_id, sender_name, content, is_internal
+  ticket_id, sender_type, sender_id, sender_name, content, is_internal, created_at
 ) VALUES (
   'a9200000-0000-0000-0000-00000000000f',
   'staff', 'a9200000-0000-0000-0000-00000000000a',
-  'SLA Owner A', 'Customer-visible response', false
+  'Spoofed name', 'Customer-visible response', false, now() - interval '1 day'
 );
 
 SELECT tests.assert_true(
-  (SELECT first_response_at IS NOT NULL FROM public.tickets
+  (SELECT first_response_at > now() - interval '1 minute' FROM public.tickets
    WHERE id = 'a9200000-0000-0000-0000-00000000000f'),
-  'customer-visible staff reply records first response');
+  'customer-visible staff reply records a current first-response time');
+
+SELECT tests.assert_true(
+  (SELECT sender_name = 'SLA Owner A' AND created_at > now() - interval '1 minute'
+   FROM public.ticket_replies
+   WHERE ticket_id = 'a9200000-0000-0000-0000-00000000000f'
+     AND content = 'Customer-visible response'),
+  'staff reply identity and timestamp cannot be spoofed');
 
 -- GROUP 4: ordinary staff can read but cannot change SLA policy.
 RESET ROLE;
