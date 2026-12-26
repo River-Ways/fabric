@@ -219,6 +219,14 @@ begin
                          || jsonb_build_object('paystack_status', 'success'),
            updated_at  = now()
      where id = v_ledger.id;
+
+    -- A pre-settlement refund may have been replayed by the ledger's AFTER
+    -- trigger and cancelled the subscription just inserted above. Refresh the
+    -- row so the RPC response reports the committed state, not the pre-trigger
+    -- active record returned by the INSERT.
+    select * into v_sub
+      from public.business_subscriptions
+     where business_id = v_ledger.business_id;
   end if;
 
   -- The AFTER trigger sync_entitlement_from_subscription fires inside this
