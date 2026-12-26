@@ -33,6 +33,7 @@ DECLARE
   v_blocked    BOOLEAN;
   v_token      TEXT;
   v_alert_history_update_qual TEXT;
+  v_alert_history_update_check TEXT;
 BEGIN
   -- Portal sessions contain bearer tokens and are server-only. No client role
   -- may read or mutate the table directly; access is through token-checking RPCs.
@@ -64,15 +65,20 @@ BEGIN
 
   -- Alert history updates must be scoped through the owning business's alert
   -- rules, not the former unconditional USING (TRUE) policy.
-  SELECT qual INTO v_alert_history_update_qual
+  SELECT qual, with_check
+    INTO v_alert_history_update_qual, v_alert_history_update_check
   FROM pg_policies
   WHERE schemaname = 'public' AND tablename = 'alert_history'
-    AND policyname = 'Alert history update' AND cmd = 'UPDATE';
+    AND policyname = 'Alert history update' AND cmd = 'UPDATE'
+    AND 'authenticated' = ANY(roles) AND NOT ('public' = ANY(roles));
   IF v_alert_history_update_qual IS NULL
      OR lower(btrim(v_alert_history_update_qual)) = 'true'
      OR position('alert_rules' in v_alert_history_update_qual) = 0
-     OR position('get_current_staff' in v_alert_history_update_qual) = 0 THEN
-    RAISE EXCEPTION 'FAIL: alert_history UPDATE policy is not business-scoped';
+     OR position('get_current_staff' in v_alert_history_update_qual) = 0
+     OR v_alert_history_update_check IS NULL
+     OR position('alert_rules' in v_alert_history_update_check) = 0
+     OR position('get_current_staff' in v_alert_history_update_check) = 0 THEN
+    RAISE EXCEPTION 'FAIL: alert_history UPDATE policy is not authenticated and business-scoped for both USING and WITH CHECK';
   END IF;
 
   -- --------------------------------------------------- anon must not reach these
