@@ -77,8 +77,8 @@ begin
       from public.staff s
      where s.user_id = v_subject
        and s.business_id = p_business_id
-       and coalesce(s.active, true)
-       and coalesce(s.is_active, true)
+       and s.active is true
+       and s.is_active is true
   ) then
     raise exception 'NOT_AUTHORIZED' using errcode = '42501';
   end if;
