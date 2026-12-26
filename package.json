@@ -16,6 +16,7 @@
     "test": "playwright test",
     "test:unit": "vitest run",
     "test:growth-link": "node --test tests/scripts/growth-link.test.mjs",
+    "test:growth-workspace": "node --test tests/scripts/platform-growth-contract.test.mjs",
     "growth:link": "node scripts/growth-link.mjs",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
