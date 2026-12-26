@@ -124,9 +124,9 @@ if (process.env.WORKERS_CI_COMMIT_SHA) {
 if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
   const liveChecks = [
     { label: 'Marketing home returns 200', url: 'https://avenize.com/', status: 200, headers: {} },
-    { label: 'App root redirects to /app', url: 'https://app.avenize.com/', status: 307, headers: { location: /\\/app(?:\\?|$)/ } },
+    { label: 'App root redirects to /app', url: 'https://app.avenize.com/', status: 307, headers: { location: /\/app(?:\?|$)/ } },
     { label: 'App login is reachable', url: 'https://app.avenize.com/login', status: 200, headers: { 'x-robots-tag': /noindex/i } },
-    { label: 'Marketing signup redirects to app host', url: 'https://avenize.com/signup', status: 308, headers: { location: /^https:\\/\\/app\\.avenize\\.com\\/signup(?:\\?|$)/i } },
+    { label: 'Marketing signup redirects to app host', url: 'https://avenize.com/signup', status: 308, headers: { location: /^https:\/\/app\.avenize\.com\/signup(?:\?|$)/i } },
     { label: 'Vendored Tesseract OCR worker is served same-origin', url: 'https://app.avenize.com/tesseract/worker.min.js', status: 200, headers: { 'content-type': /javascript/ } },
     { label: 'Public sitemap is reachable', url: 'https://avenize.com/sitemap.xml', status: 200, headers: {}, bodyIncludes: 'https://avenize.com/pricing', external: true },
     { label: 'Served robots.txt is the repository file', url: 'https://avenize.com/robots.txt', status: 200, headers: {}, bodyIncludes: 'Disallow: /app', external: true },
