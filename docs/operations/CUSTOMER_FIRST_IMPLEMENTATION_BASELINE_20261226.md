@@ -241,3 +241,6 @@ The support migration also binds authenticated ticket replies to the current act
 ## 17. Analytics producer privacy update
 
 The client event producer no longer stores raw search queries or raw error messages / stack traces in analytics. Search events retain query length and result count only; error events retain a whitelisted generic error type. The database RPC also rejects metadata keys named `query` and other obvious sensitive fields recursively. This reduces, but does not eliminate, the need for event-by-event metadata review and consent/purpose validation.
+
+
+The privacy boundary now applies to all three client analytics producers (`eventTracker`, `analytics.tsx` and `analyticsSafe`) through one recursive sanitizer. It removes sensitive keys, oversized free-form values and email-like strings while retaining safe event dimensions. The RPC independently rejects sensitive keys, email-like values and query-bearing page paths. Unit and database tests cover these behaviors. This still does not certify consent, purpose limitation or every event producer's semantics.
