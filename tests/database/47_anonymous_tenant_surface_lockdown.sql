@@ -138,6 +138,18 @@ BEGIN
      OR has_function_privilege('authenticated', 'public.guard_staff_self_profile_update()', 'EXECUTE') THEN
     RAISE EXCEPTION 'application roles can execute the internal staff guard function directly';
   END IF;
+
+  IF has_function_privilege('anon', 'public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'context-graph writer execute grants are not service-role-only';
+  END IF;
+
+  IF has_function_privilege('anon', 'public.entity_relationship_endpoint_in_business(text,uuid,uuid)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.entity_relationship_endpoint_in_business(text,uuid,uuid)', 'EXECUTE')
+     OR has_function_privilege('service_role', 'public.entity_relationship_endpoint_in_business(text,uuid,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'private context-graph tenant endpoint helper is exposed to application roles';
+  END IF;
 END;
 $$;
 
