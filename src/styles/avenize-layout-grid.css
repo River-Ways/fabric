@@ -1,0 +1,79 @@
+/*
+ * Avenize responsive layout primitives
+ * Governing contract: docs/design/AVENIZE_LAYOUT_GRID_ARCHITECTURE.md
+ * Container-first composition; existing Avenize tokens remain authoritative.
+ */
+.av-business-home[data-avenize-layout="dashboard"] {
+  width: min(100%, 80rem);
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 2.5vw, 2rem);
+  container-name: avenize-dashboard;
+  container-type: inline-size;
+}
+.av-business-home[data-avenize-layout="dashboard"] > * { min-width: 0; }
+.av-business-home[data-avenize-layout="dashboard"] :is(section, article, header, aside) { min-width: 0; }
+.av-business-home[data-avenize-layout="dashboard"] :is(h1, h2, h3, p, a, button, span) { overflow-wrap: anywhere; }
+.av-business-home[data-avenize-layout="dashboard"] [data-avenize-grid] {
+  display: grid;
+  min-width: 0;
+  gap: clamp(.75rem, 1.5cqi, 1.25rem);
+}
+.av-business-home[data-avenize-layout="dashboard"] [data-avenize-grid="metrics"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.av-business-home[data-avenize-layout="dashboard"] [data-avenize-grid="metrics"] > * {
+  grid-column: span 2;
+  min-width: 0;
+}
+.av-business-home[data-avenize-layout="dashboard"] [data-avenize-grid="decision-pair"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.av-business-home[data-avenize-layout="dashboard"] [data-avenize-grid="decision-pair"] > [data-avenize-object="card"] {
+  grid-column: span 4;
+  min-width: 0;
+}
+.av-business-home[data-avenize-layout="dashboard"] [data-avenize-grid="decision-pair"] > [data-avenize-object="card"] > * { min-width: 0; }
+.av-business-home[data-avenize-layout="dashboard"] :is(input, select, textarea) { min-width: 0; max-width: 100%; }
+.av-business-home[data-avenize-layout="dashboard"] :is(table, [role="table"]) { max-width: 100%; }
+.av-business-home[data-avenize-layout="dashboard"] .overflow-x-auto {
+  max-width: 100%;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+}
+@container avenize-dashboard (min-width: 42rem) {
+  .av-business-home[data-avenize-layout="dashboard"] [data-avenize-grid="metrics"] {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .av-business-home[data-avenize-layout="dashboard"] [data-avenize-grid="metrics"] > * { grid-column: span 4; }
+  .av-business-home[data-avenize-layout="dashboard"] [data-avenize-grid="decision-pair"] {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  .av-business-home[data-avenize-layout="dashboard"] [data-avenize-grid="decision-pair"] > [data-avenize-object="card"]:first-child { grid-column: span 5; }
+  .av-business-home[data-avenize-layout="dashboard"] [data-avenize-grid="decision-pair"] > [data-avenize-object="card"]:last-child { grid-column: span 3; }
+}
+@container avenize-dashboard (min-width: 64rem) {
+  .av-business-home[data-avenize-layout="dashboard"] [data-avenize-grid="metrics"] {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .av-business-home[data-avenize-layout="dashboard"] [data-avenize-grid="metrics"] > * { grid-column: span 3; }
+  .av-business-home[data-avenize-layout="dashboard"] [data-avenize-grid="decision-pair"] {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .av-business-home[data-avenize-layout="dashboard"] [data-avenize-grid="decision-pair"] > [data-avenize-object="card"]:first-child { grid-column: span 7; }
+  .av-business-home[data-avenize-layout="dashboard"] [data-avenize-grid="decision-pair"] > [data-avenize-object="card"]:last-child { grid-column: span 5; }
+}
+@media (max-width: 360px) {
+  .av-business-home[data-avenize-layout="dashboard"] { padding-inline: .75rem; }
+  .av-business-home[data-avenize-layout="dashboard"] [data-avenize-grid] { gap: .625rem; }
+  .av-business-home[data-avenize-layout="dashboard"] .av-card-base { padding: .875rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .av-business-home[data-avenize-layout="dashboard"] *,
+  .av-business-home[data-avenize-layout="dashboard"] *::before,
+  .av-business-home[data-avenize-layout="dashboard"] *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
