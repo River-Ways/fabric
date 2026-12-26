@@ -231,6 +231,19 @@ Deno.serve(async (req) => {
       return json({ error: 'Could not settle payment' }, 500, origin)
     }
 
+    // A pre-settlement refund may have been recorded before this charge was settled.
+    // The database trigger reconciles it atomically; do not continue to accounting
+    // or conversion reporting when the final persisted ledger state is refunded.
+    const { data: finalLedger, error: finalLedgerError } = await admin
+      .from('payment_transactions')
+      .select('status')
+      .eq('id', ledger.id)
+      .maybeSingle()
+    if (finalLedgerError) return json({ error: 'Could not confirm final payment state' }, 500, origin)
+    if (finalLedger?.status === 'refunded') {
+      return json({ reference, status: 'refunded', providerStatus, conversion: null }, 200, origin)
+    }
+
     const outcome = classifySettlementResult(settlementData)
     if (outcome === 'unavailable' || outcome === 'rejected' || outcome === 'unknown_reference') {
       console.error('[ads-gate] settlement refused', { reference, outcome })
