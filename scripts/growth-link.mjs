@@ -11,7 +11,7 @@ import { pathToFileURL } from 'node:url'
 
 const ALLOWED_HOSTS = new Set(['avenize.com', 'www.avenize.com', 'app.avenize.com'])
 const TRACKING_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']
-const SENSITIVE_QUERY_KEYS = /^(?:email|e-mail|phone|mobile|password|token|access_token|refresh_token|invite|invitation|session|auth)$/i
+const SENSITIVE_QUERY_KEYS = /^(?:email|e-mail|phone|mobile|password|token|access_token|refresh_token|id_token|invite|invitation|invite_code|session|auth|auth_code|authorization|code|state|otp|verification)$/i
 const EMAIL_LIKE = /[^\s@]+@[^\s@]+\.[^\s@]+/
 const LONG_DIGIT_SEQUENCE = /(?:\d[\s().+-]*){8,}/
 
@@ -44,7 +44,7 @@ export function buildCampaignUrl({ url, source, medium, campaign, content, term 
   if (!ALLOWED_HOSTS.has(destination.hostname.toLowerCase())) {
     throw new Error('Campaign destinations must use an approved Avenize host: avenize.com or app.avenize.com')
   }
-  if (destination.username || destination.password) {
+  if (destination.port && destination.port !== '443') {\n    throw new Error('Campaign destinations must use the standard HTTPS port')\n  }\n  if (destination.username || destination.password) {
     throw new Error('Destination URLs must not contain embedded credentials')
   }
   for (const key of destination.searchParams.keys()) {
