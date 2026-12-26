@@ -1,7 +1,7 @@
 // Avenize Service Worker - Advanced Offline Support & Caching
 // Release version is intentionally bumped when auth/runtime contracts change.
-// v11: never retain a stale HTML shell that can reference removed hashed bundles.
-const CACHE_VERSION = 'v11'
+// v12: refresh the install shell and manifest contract for the public install route.
+const CACHE_VERSION = 'v12'
 const CACHE_PREFIX = `avenize-${CACHE_VERSION}`
 const STATIC_CACHE = `${CACHE_PREFIX}-static`
 const DYNAMIC_CACHE = `${CACHE_PREFIX}-dynamic`

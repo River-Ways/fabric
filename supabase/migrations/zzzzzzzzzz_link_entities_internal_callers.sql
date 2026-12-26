@@ -14,9 +14,10 @@
 --     END IF;
 --
 -- get_current_staff() resolves the caller through auth.uid(). That is exactly
--- right for a browser session and exactly wrong for an internal one: a
--- trigger, a cron job, an edge function running as the service role, or a
--- webhook has NO JWT, so auth.uid() is NULL and the guard returns early.
+-- right for a browser session and insufficient for trusted internal work:
+-- triggers/cron/webhooks may have no end-user JWT, while Supabase service-role
+-- requests carry a signed role=service_role JWT. Neither should be mistaken
+-- for an ordinary browser user.
 --
 -- The only caller of link_entities is handler_derive_relationships, which runs
 -- inside process_business_event() on the event bus. So the guard made the
@@ -27,11 +28,10 @@
 -- because the guard RETURNS instead of raising.
 --
 -- THE FIX
--- Follow the pattern already established by zzzzzzzz_internal_writer_
--- reachability_guards.sql for save_meeting_decisions: a server-side session
--- with no JWT is authorized by design and is allowed through; a browser
--- session must still prove membership of the business it is writing to. This
--- closes the internal path without opening the client path.
+-- Follow the trusted internal-writer pattern: a server-side session with
+-- no user identity, or a signed service_role JWT, is authorized by design.
+-- Every ordinary user-JWT session must prove membership of the business it
+-- is writing to. The writer is also removed from the direct browser RPC surface.
 --
 -- WHY NOT "allow any caller with no JWT": in a SECURITY DEFINER body
 -- current_user is always the owner, so no owner-based test can tell an
@@ -42,9 +42,9 @@
 -- stops an authenticated non-member from writing across tenants.
 --
 -- WHY NOT restrict to pg_trigger_depth() > 0: that would fix the trigger path
--- but break the cron and edge-function path, which run at depth 0. The claims
--- setting is the discriminator instead, because it is absent for every
--- internal caller class rather than only for triggers.
+-- but break the cron and edge-function path, which run at depth 0. Trusted
+-- server contexts are identified by absent user identity or the signed
+-- service_role JWT claim, rather than trigger depth.
 
 create or replace function public.link_entities(
   p_business_id uuid,
@@ -63,22 +63,56 @@ security definer
 set search_path = public, pg_temp
 as $fn$
 declare
-  v_has_claims boolean;
+  v_raw_claims text;
+  v_legacy_sub text;
+  v_legacy_role text;
+  v_claim_sub uuid;
+  v_claim_role text;
+  v_trusted_internal boolean := false;
 begin
-  -- Server-side sessions (no JWT: triggers, cron, edge functions, webhooks)
-  -- are authorized by design. A browser session — which always presents
-  -- claims, even an empty set — must be a member of the target business.
-  v_has_claims :=
-    (coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb->>'sub')
-    is not null;
+  -- A genuinely absent identity is reserved for internal server-side callers.
+  -- Supabase service-role requests carry a signed JWT too, so explicitly
+  -- recognize its trusted role. All other populated claims/legacy settings
+  -- must prove membership in the target business.
+  v_raw_claims := current_setting('request.jwt.claims', true);
+  v_legacy_sub := current_setting('request.jwt.claim.sub', true);
+  v_legacy_role := current_setting('request.jwt.claim.role', true);
 
-  if v_has_claims then
-    if not exists (
-      select 1 from public.get_current_staff() cs
-      where cs.business_id = p_business_id
-    ) then
+  if v_raw_claims is not null and v_raw_claims <> '' then
+    begin
+      v_claim_role := nullif((v_raw_claims::jsonb)->>'role', '');
+      if v_claim_role = 'service_role' then
+        v_trusted_internal := true;
+      else
+        v_claim_sub := nullif((v_raw_claims::jsonb)->>'sub', '')::uuid;
+      end if;
+    exception when others then
+      -- Malformed JSON or a malformed subject is a client context, not an
+      -- internal caller. Fail closed without attempting the insert.
       return;
-    end if;
+    end;
+  elsif v_legacy_role = 'service_role' then
+    v_trusted_internal := true;
+  elsif v_legacy_sub is not null and v_legacy_sub <> '' then
+    begin
+      v_claim_sub := v_legacy_sub::uuid;
+    exception when others then
+      return;
+    end;
+  end if;
+
+  if not v_trusted_internal
+     and (coalesce(v_raw_claims, '') <> '' or coalesce(v_legacy_sub, '') <> ''
+          or coalesce(v_legacy_role, '') <> '')
+     and (v_claim_sub is null or not exists (
+       select 1
+         from public.staff s
+        where s.user_id = v_claim_sub
+          and s.business_id = p_business_id
+          and coalesce(s.is_active, true)
+          and coalesce(s.active, true)
+     )) then
+    return;
   end if;
 
   insert into public.entity_relationships (
@@ -99,13 +133,31 @@ end;
 $fn$;
 
 comment on function public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb) is
-  'Create or update a relationship edge in the context graph. Internal server-side callers (no JWT) are authorized by design; browser callers must be members of the target business.';
+  'Create or update a relationship edge in the context graph. Trusted no-user-identity and signed service_role callers are authorized; user-JWT callers must be members of the target business.';
 
--- anon has no legitimate use for this writer and there is no client caller
--- anywhere in the repository. Removing the grant means an unauthenticated
--- caller cannot even reach the guard, so the graph cannot be written without
--- either a membership or an internal (no-JWT) context. This matches the
--- precedent set for save_meeting_decisions. authenticated keeps EXECUTE
--- because a future in-app graph edit would be membership-guarded above.
+-- The only application caller is handler_derive_relationships(), a
+-- SECURITY DEFINER event-bus handler. There is no frontend caller. Keep the
+-- writer out of the browser RPC surface entirely: authenticated and anon must
+-- not be able to invoke it directly. The explicit JWT membership guard above
+-- remains defense-in-depth for any trusted server-side caller that carries
+-- request claims.
 revoke all on function public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb)
-  from public, anon;
+  from public, anon, authenticated;
+grant execute on function public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb)
+  to service_role;
+
+do $verify$
+declare
+  v_oid regprocedure := 'public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)'::regprocedure;
+begin
+  if has_function_privilege('authenticated', v_oid, 'EXECUTE') then
+    raise exception 'authenticated must not have direct EXECUTE on link_entities';
+  end if;
+  if has_function_privilege('anon', v_oid, 'EXECUTE') then
+    raise exception 'anon must not have direct EXECUTE on link_entities';
+  end if;
+  if not has_function_privilege('service_role', v_oid, 'EXECUTE') then
+    raise exception 'service_role must retain EXECUTE on link_entities';
+  end if;
+end
+$verify$;

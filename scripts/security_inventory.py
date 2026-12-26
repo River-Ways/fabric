@@ -32,11 +32,36 @@ PUBLIC_BY_DESIGN = {
     'respond_to_quote', 'verify_portal_session',
 }
 
+# Helpers are accepted as authorization evidence only after their latest
+# definitions prove that missing/malformed JWT subjects fail closed and that
+# the no-JWT exception is restricted to trusted database/service-role sessions.
+TENANT_GUARD_HELPERS = ('has_business_role', 'is_business_member')
 GUARD_PATTERNS = [
     r'get_current_staff', r'auth\.uid\(\)', r'is_platform_admin',
     r'FROM\s+(public\.)?staff', r'auth\.jwt\(\)',
     r'user_id\s*=\s*auth\.uid\(\)', r'token',  # token-gated public helpers
 ]
+
+def verified_tenant_guard_helpers(funcs):
+    latest = {f['name']: f for f in funcs}
+    required = (
+        r'request\.jwt\.claims',
+        r'v_claims_text\s*::\s*jsonb',
+        r'EXCEPTION\s+WHEN\s+OTHERS',
+        r'IF\s+v_sub\s+IS\s+NULL\s+THEN[\s\S]{0,160}RETURN\s+false',
+        r'IF\s+v_legacy_sub\s+IS\s+NULL\s+THEN[\s\S]{0,400}RETURN\s+false',
+        r'session_user\s+IN',
+        r'current_setting\s*\(\s*\'role\'',
+        r'v_legacy_role\s+IS\s+NULL',
+        r'v_jwt_role\s*=\s*\'service_role\'',
+        r'RETURN\s+false',
+    )
+    verified = set()
+    for name in TENANT_GUARD_HELPERS:
+        helper = latest.get(name)
+        if helper and all(re.search(p, helper['body'], re.IGNORECASE) for p in required):
+            verified.add(name)
+    return verified
 
 def split_functions(sql):
     funcs = []
@@ -60,11 +85,21 @@ def split_functions(sql):
                       'migration': ''})
     return funcs
 
-def classify(f):
+def classify(f, verified_helpers=None, search_path_overrides=None):
+    verified_helpers = verified_helpers or set()
+    search_path_overrides = search_path_overrides or set()
     secdef = bool(re.search(r'SECURITY\s+DEFINER', f['tail'], re.IGNORECASE))
     guarded = any(re.search(p, f['body'], re.IGNORECASE) for p in GUARD_PATTERNS)
+    guarded = guarded or any(
+        helper in verified_helpers
+        and re.search(r'(?:public\.)?' + re.escape(helper) + r'\s*\(', f['body'], re.IGNORECASE)
+        for helper in TENANT_GUARD_HELPERS
+    )
     has_bizid = 'business_id' in f['params'].lower()
-    sp_safe = bool(re.search(r'search_path', f['tail'], re.IGNORECASE))
+    # SECURITY DEFINER functions may pin search_path in their definition
+    # or through a later ALTER FUNCTION. Only accept name-only override
+    # evidence when the migration chain has exactly one overload of that name.
+    sp_safe = bool(re.search(r'search_path', f['tail'], re.IGNORECASE)) or f['name'] in search_path_overrides
     public_ok = f['name'] in PUBLIC_BY_DESIGN
     flags = []
     if secdef and not guarded and not public_ok:
@@ -87,8 +122,22 @@ def main():
             latest[key] = f  # later migrations redefine -> keep the last def
 
     funcs = list(latest.values())
+    verified_helpers = verified_tenant_guard_helpers(funcs)
+    name_counts = {}
     for f in funcs:
-        f.update(classify(f))
+        name_counts[f['name']] = name_counts.get(f['name'], 0) + 1
+    altered_search_path_names = set()
+    for path in filelist:
+        sql = open(path, encoding='utf-8', errors='replace').read()
+        for match in re.finditer(
+            r'ALTER\s+FUNCTION\s+(?:public\.)?([a-zA-Z_][\w]*)\s*\([^)]*\)\s+SET\s+search_path\s*=',
+            sql, re.IGNORECASE,
+        ):
+            name = match.group(1)
+            if name_counts.get(name) == 1:
+                altered_search_path_names.add(name)
+    for f in funcs:
+        f.update(classify(f, verified_helpers, altered_search_path_names))
 
     grants = {}
     revokes = {}

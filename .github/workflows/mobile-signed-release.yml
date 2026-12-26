@@ -2,9 +2,20 @@ name: Avenize Mobile Signed Release
 
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Which native platform to build and sign
+        type: choice
+        options:
+          - android
+          - ios
+          - both
+        default: android
+        required: true
 
 jobs:
   android-release:
+    if: ${{ inputs.platform == 'android' || inputs.platform == 'both' }}
     runs-on: ubuntu-latest
     env:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -45,10 +56,31 @@ jobs:
           AVENIZE_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew assembleRelease bundleRelease --no-daemon
       - name: Verify signed Android artifacts
+        shell: bash
         run: |
-          test -s android/app/build/outputs/apk/release/app-release.apk
-          test -s android/app/build/outputs/bundle/release/app-release.aab
-          jarsigner -verify -verbose -certs android/app/build/outputs/apk/release/app-release.apk >/dev/null
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          AAB="android/app/build/outputs/bundle/release/app-release.aab"
+          test -s "$APK"
+          test -s "$AAB"
+
+          # jarsigner can exit successfully for an unsigned APK. Use Android's
+          # APK Signature Scheme verifier for the APK, and verify the AAB as a
+          # signed JAR. Both artifacts must carry the same signing certificate.
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -x "$APKSIGNER"
+          APK_CERT_SHA256="$("$APKSIGNER" verify --verbose --print-certs "$APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest/ { print $2; exit }' | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')"
+          AAB_VERIFY_OUTPUT="$(jarsigner -verify -verbose -certs "$AAB" 2>&1)"
+          printf '%s\n' "$AAB_VERIFY_OUTPUT"
+          grep -qi 'jar verified' <<< "$AAB_VERIFY_OUTPUT"
+          ! grep -qi 'jar is unsigned' <<< "$AAB_VERIFY_OUTPUT"
+          AAB_CERT_SHA256="$(keytool -printcert -jarfile "$AAB" | awk -F': ' '/SHA256:/{ print $2; exit }' | tr -d ':[:space:]' | tr '[:lower:]' '[:upper:]')"
+          test -n "$APK_CERT_SHA256"
+          test -n "$AAB_CERT_SHA256"
+          test "$APK_CERT_SHA256" = "$AAB_CERT_SHA256"
+
+          printf '%s  %s\n' "$APK_CERT_SHA256" "APK/AAB signing certificate SHA-256" > android/app/build/outputs/SHA256SUMS.txt
+          sha256sum "$APK" "$AAB" >> android/app/build/outputs/SHA256SUMS.txt
       - name: Scan signed Android APK with MobSFscan
         run: |
           python3 -m pip install --upgrade mobsfscan
@@ -68,10 +100,12 @@ jobs:
           path: |
             android/app/build/outputs/apk/release/*.apk
             android/app/build/outputs/bundle/release/*.aab
+            android/app/build/outputs/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
 
   ios-release:
+    if: ${{ inputs.platform == 'ios' || inputs.platform == 'both' }}
     runs-on: macos-latest
     env:
       IOS_CERT_B64: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_BASE64 }}

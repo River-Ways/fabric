@@ -77,6 +77,7 @@ const Events = lazy(() => import('./pages/Events'))
 const Monitoring = lazy(() => import('./pages/Monitoring'))
 const Organogram = lazy(() => import('./pages/Organogram'))
 const LandingCanonical = lazy(() => import('./pages/LandingCanonical'))
+const InstallPage = lazy(() => import('./pages/Install'))
 const GrowthTools = lazy(() => import('./pages/GrowthTools'))
 const PublicAnswers = lazy(() => import('./pages/PublicAnswers'))
 const PublicCompare = lazy(() => import('./pages/PublicCompare'))
@@ -421,6 +422,7 @@ function AppRoutes() {
         <Route path="/onboarding" element={guarded(<OnboardingGate><Onboarding /></OnboardingGate>)} />
         <Route path="/join/:inviteId" element={guarded(<Join />)} />
         <Route path="/pricing" element={guarded(<Pricing />)} />
+        <Route path="/install" element={<InstallPage />} />
         <Route path="/auth/callback" element={guarded(<AuthCallback />)} />
         <Route path="/upgrade" element={guarded(<Premium />)} />
         <Route path="/owner-insights" element={guarded(<OwnerInsights />)} />

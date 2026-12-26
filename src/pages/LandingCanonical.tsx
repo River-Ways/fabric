@@ -85,9 +85,8 @@ export default function LandingCanonical() {
       <header className="av-home-nav" aria-label="Main navigation">
         <div className="av-home-nav__inner">
           <Link to="/" className="av-home-nav__brand" aria-label="Avenize home">
-            <span className="av-home-nav__brand-mark"><AvenizeMark size={30} aria-label="Avenize" /></span>
-            <span className="av-home-nav__brand-name">AVENIZE</span>
-            <span className="av-home-nav__brand-type">BUSINESS OS</span>
+            <span className="av-home-nav__brand-name">avenize</span>
+            <span className="av-home-nav__brand-type">BUSINESS OPERATING SYSTEM</span>
           </Link>
           <nav className="av-home-nav__primary" aria-label="Primary">
             <a href="#why"><b>01</b> Why Avenize</a>
@@ -97,6 +96,7 @@ export default function LandingCanonical() {
           </nav>
           <div className="av-home-nav__actions">
             <span className="av-home-nav__status"><i /> Live operating system</span>
+            <a href="https://avenize.com/download/index.html" className="av-home-nav__login">Install app</a>
             <Link to="/login" className="av-home-nav__login">Sign in</Link>
             <Link to="/signup" className="av-home-nav__cta">Enter Avenize <ArrowRight size={16} /></Link>
             <button type="button" className="av-home-nav__menu" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} onClick={() => setOpen(v => !v)}>
@@ -106,14 +106,14 @@ export default function LandingCanonical() {
         </div>
         {open && (
           <div className="av-home-nav__mobile">
-            <div className="av-home-nav__mobile-intro"><span>AVENIZE</span><small>Business Operating System</small></div>
+            <div className="av-home-nav__mobile-intro"><span>avenize</span><small>Business Operating System</small></div>
             {[
               ['#why', '01', 'Why Avenize'],
               ['#business', '02', 'Business in motion'],
               ['#experience', '03', 'Perspectives'],
             ].map(([href, number, label]) => <a key={href} href={href} onClick={() => setOpen(false)}><b>{number}</b><span>{label}</span><ArrowRight size={16} /></a>)}
             <Link to="/pricing"><b>04</b><span>Pricing</span><ArrowRight size={16} /></Link>
-            <div className="av-home-nav__mobile-actions"><Link to="/login">Sign in</Link><Link to="/signup">Enter Avenize <ArrowRight size={15} /></Link></div>
+            <div className="av-home-nav__mobile-actions"><a href="https://avenize.com/download/index.html">Install app</a><Link to="/login">Sign in</Link><Link to="/signup">Enter Avenize <ArrowRight size={15} /></Link></div>
           </div>
         )}
       </header>

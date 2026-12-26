@@ -23,7 +23,7 @@ The standard remains **CODE ≠ LOCAL ≠ LIVE ≠ REAL JOURNEY** until these la
 - Cloudflare Workers — production web origin and edge delivery
 - `assets.avenize.com` — Cloudflare R2 assets, including self-hosted OCR resources
 - Supabase — database, authentication, Edge Functions, Storage and Realtime
-- Vercel — disabled for production deployments
+- Vercel — PR Preview only; automatic production-domain aliasing is disabled
 
 Cloudflare's current Workers Static Assets model supports React/Vite SPAs and `single-page-application` routing directly from the Worker configuration.
 
@@ -81,7 +81,7 @@ npm run deploy:cloudflare
 
 For repository-driven production releases, connect the repository to Cloudflare Workers Builds and configure the production branch as `main`. Cloudflare's current GitHub integration can build and deploy a Worker automatically from the connected repository.
 
-Do not use `npm run deploy` with Vercel. The repository's `deploy` script now delegates to Cloudflare.
+Vercel is enabled only for pull-request Preview builds on the Hobby plan. The ignored-build policy requires `VERCEL_ENV=preview`, a non-`main` branch and a pull-request ID; it skips production and incomplete metadata. GitHub auto-aliasing remains disabled. Do not use `npm run deploy` with Vercel: the repository's `deploy` script still delegates to Cloudflare.
 
 ---
 
@@ -141,4 +141,4 @@ Do not recreate these routes in Vercel.
 ### Release discipline
 - Never promote an older deployment simply because it is available.
 - Production must point to the exact SHA that passed the current release gates.
-- Vercel production deployments remain disabled.
+- Vercel PR Preview deployments may exist, but Vercel production deployments and automatic production-domain aliases remain disabled.

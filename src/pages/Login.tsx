@@ -2,7 +2,6 @@ import { useState, useEffect, useRef, type FormEvent, type KeyboardEvent } from 
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
-import { AvenizeMark } from '../components/AvenizeMark'
 import GoogleMark from '../components/GoogleMark'
 import {
   getUserMfa, mfaRequired, verifyTotpCode, parseBackupCodeHashes,
@@ -10,6 +9,7 @@ import {
   type UserMfaRow,
 } from '../lib/mfa'
 import { loginWithPasskey, passkeysSupported } from '../lib/passkeys'
+import { useSupabaseCaptcha } from '../components/auth/SupabaseCaptcha'
 import { logSecurityEvent } from '../lib/authSecurity'
 import type { MembershipState } from '../lib/AuthContext'
 import { consumePendingPostLoginDestination, persistPendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
@@ -18,19 +18,19 @@ import { consumePendingPostLoginDestination, persistPendingPostLoginDestination,
 const BRAND = {
   primary: 'var(--av-primary)',
   primaryHover: 'var(--av-primary-hover)',
-  primaryActive: '#2A5DB0',
-  primarySoft: 'rgba(66, 133, 244, 0.08)',
-  surface: '#F8F9FA',
-  surface2: '#F1F3F4',
-  surfaceElevated: '#FFFFFF',
-  text: '#202124',
-  textSecondary: '#5F6368',
-  textMuted: '#5F6368',
-  border: '#E8EAED',
-  borderMedium: '#DADCE0',
+  primaryActive: '#091F17',
+  primarySoft: 'rgba(18, 55, 42, 0.08)',
+  surface: '#F5F1E6',
+  surface2: '#EDE8DB',
+  surfaceElevated: '#F5F1E6',
+  text: '#101614',
+  textSecondary: '#55615C',
+  textMuted: '#6D7771',
+  border: '#DDDCD1',
+  borderMedium: '#B8BDB5',
   success: 'var(--av-success)',
   danger: 'var(--av-danger)',
-  dangerSoft: 'rgba(234, 67, 53, 0.08)',
+  dangerSoft: 'rgba(179, 38, 30, 0.08)',
 }
 
 const MOBILE_TAP_TARGET = '44px'
@@ -39,6 +39,7 @@ export default function Login() {
   const navigate = useNavigate()
   const postLoginNavigationStarted = useRef(false)
   const { session: ctxSession, membership } = useAuth()
+  const captcha = useSupabaseCaptcha()
   const [searchParams] = useSearchParams()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -110,40 +111,54 @@ export default function Login() {
   }, [ctxSession, membership, mfaChallenge])
 
   const handlePasskeyLogin = async () => {
+    if (!captcha.ready) {
+      setError('Complete the security check before signing in.')
+      return
+    }
     setError(null)
     setLoading(true)
     try {
-      const ok = await loginWithPasskey(email || undefined)
+      const ok = await loginWithPasskey(email || undefined, captcha.captchaToken)
       if (!ok) setError('Passkey sign-in failed. Use your password instead.')
     } catch (e) {
       const msg = (e as Error)?.message || ''
       if (!/cancel|abort|notallowed/i.test(msg)) setError(msg || 'Passkey sign-in failed. Use your password instead.')
     } finally {
+      captcha.reset()
       setLoading(false)
     }
   }
 
   const handleSubmit = async (e: FormEvent | KeyboardEvent<HTMLInputElement>) => {
     e.preventDefault()
+    if (!captcha.ready) {
+      setError('Complete the security check before signing in.')
+      return
+    }
     setLoading(true)
     setError(null)
     const identifier = email.trim().toLowerCase()
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) {
-      logSecurityEvent('login_failed', identifier, false, { reason: error.message })
-      setError(error.message)
-      setLoading(false)
-      return
-    }
-    if (data.session) {
-      const mfa = await getUserMfa(data.session)
-      if (mfaRequired(mfa)) {
-        setMfaChallenge(mfa)
-        setLoading(false)
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+        options: captcha.enabled ? { captchaToken: captcha.captchaToken } : undefined,
+      })
+      if (error) {
+        logSecurityEvent('login_failed', identifier, false, { reason: error.message })
+        setError(error.message)
         return
       }
+      if (data.session) {
+        const mfa = await getUserMfa(data.session)
+        if (mfaRequired(mfa)) setMfaChallenge(mfa)
+      }
+    } catch (err) {
+      setError((err as Error)?.message || 'Sign-in failed. Please try again.')
+    } finally {
+      captcha.reset()
+      setLoading(false)
     }
-    setLoading(false)
   }
 
   const handlePasswordKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -153,6 +168,10 @@ export default function Login() {
   }
 
   const handleOAuthSignIn = async (provider: 'google' | 'github') => {
+    if (captcha.enabled) {
+      setError('Social sign-in is paused while CAPTCHA protection is active. Use email and password.')
+      return
+    }
     setOauthLoading(provider)
     setError(null)
     // OAuth leaves this document; preserve the validated internal destination
@@ -171,9 +190,9 @@ export default function Login() {
   return (
     <div data-avenize-surface="auth-login" data-avenize-perspective="see-understand-decide-act-learn-improve" className="av-direct-manipulation av-auth-page min-h-screen flex items-center justify-center" style={{ backgroundColor: BRAND.surface }}>
       <div className="w-full max-w-sm p-8 rounded-2xl" style={{ backgroundColor: BRAND.surfaceElevated, boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 4px 8px rgba(0,0,0,0.04), 0 8px 16px rgba(0,0,0,0.04)', border: 'none' }}>
-        <div className="flex items-center gap-2 mb-6">
-          <AvenizeMark size={26} />
-          <span className="text-xl font-semibold tracking-tight" style={{ color: BRAND.text }}>Avenize</span>
+        <div className="mb-6">
+          <span className="text-2xl font-bold tracking-tight" style={{ color: BRAND.primary }}>avenize</span>
+          <span className="mt-1 block text-[9px] font-semibold uppercase tracking-[0.14em]" style={{ color: BRAND.textSecondary }}>Business Operating System</span>
         </div>
         <p className="text-sm mb-6" style={{ color: BRAND.textSecondary }}>{mfaChallenge ? 'Enter your verification code' : 'Sign in to your workspace'}</p>
         {error && <div role="alert" className="av-state-error text-sm rounded-lg px-3 py-2 mb-4" style={{ color: BRAND.danger, backgroundColor: BRAND.dangerSoft }}>{error}</div>}
@@ -184,7 +203,7 @@ export default function Login() {
               <input type="text" value={mfaCode} onChange={(e) => setMfaCode(e.target.value.trim().slice(0, useBackupCode ? 20 : 6))} placeholder={useBackupCode ? 'XXXX-XXXX' : '000000'} className="w-full rounded-lg px-3 py-3 text-sm focus:outline-none" style={{ border: `1px solid ${BRAND.border}`, backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px', textAlign: 'center', letterSpacing: useBackupCode ? '0.1em' : '0.4em', fontSize: useBackupCode ? '0.875rem' : '1.5rem' }} autoFocus autoComplete="one-time-code" inputMode={useBackupCode ? 'text' : 'numeric'} />
               <p className="text-xs mt-2 text-center" style={{ color: BRAND.textSecondary }}>{useBackupCode ? 'Enter one of your saved backup codes' : 'Enter the 6-digit code from your authenticator app'}</p>
             </div>
-            <button type="submit" disabled={mfaVerifying || !mfaCode} className="w-full rounded-lg text-white py-2 text-sm font-medium transition disabled:opacity-50" style={{ backgroundColor: BRAND.primary, border: 'none', minHeight: MOBILE_TAP_TARGET }}>{mfaVerifying ? 'Verifying…' : 'Verify'}</button>
+            <button type="submit" disabled={mfaVerifying || !mfaCode} className="w-full rounded-lg text-[var(--av-surface)] py-2 text-sm font-medium transition disabled:opacity-50" style={{ backgroundColor: BRAND.primary, border: 'none', minHeight: MOBILE_TAP_TARGET }}>{mfaVerifying ? 'Verifying…' : 'Verify'}</button>
             <button type="button" onClick={() => { setUseBackupCode(v => !v); setMfaCode(''); setError(null) }} className="w-full text-center text-xs transition" style={{ color: BRAND.primary, minHeight: MOBILE_TAP_TARGET }}>{useBackupCode ? 'Use authentication code instead' : 'Use a backup code instead'}</button>
             <button type="button" onClick={async () => {
               // scope MUST be 'local'. supabase-js defaults signOut() to
@@ -201,23 +220,25 @@ export default function Login() {
         ) : (
           <>
             <div className="space-y-3 mb-6">
-              <button type="button" onClick={() => handleOAuthSignIn('google')} disabled={!!oauthLoading} className="w-full flex items-center justify-center gap-3 rounded-lg py-2.5 text-sm font-medium transition" style={{ border: 'none', backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px', boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04)' }}>
+              <button type="button" onClick={() => handleOAuthSignIn('google')} disabled={!!oauthLoading || captcha.enabled} className="w-full flex items-center justify-center gap-3 rounded-lg py-2.5 text-sm font-medium transition" style={{ border: 'none', backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px', boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04)' }}>
                 {oauthLoading === 'google' ? <div className="w-5 h-5 border-2 rounded-full animate-spin" style={{ borderColor: BRAND.textMuted, borderTopColor: BRAND.text }} /> : <GoogleMark size={20} />}
                 Continue with Google
               </button>
-              <button type="button" onClick={() => handleOAuthSignIn('github')} disabled={!!oauthLoading} className="w-full flex items-center justify-center gap-3 rounded-lg py-2.5 text-sm font-medium transition" style={{ border: 'none', backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px', boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04)' }}>
+              <button type="button" onClick={() => handleOAuthSignIn('github')} disabled={!!oauthLoading || captcha.enabled} className="w-full flex items-center justify-center gap-3 rounded-lg py-2.5 text-sm font-medium transition" style={{ border: 'none', backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px', boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04)' }}>
                 {oauthLoading === 'github' ? <div className="w-5 h-5 border-2 rounded-full animate-spin" style={{ borderColor: BRAND.textMuted, borderTopColor: BRAND.text }} /> : <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492 0.997 0.107-0.775 0.418-1.305 0.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311 0.469-2.381 1.236-3.221-0.124-0.303-0.535-1.524 0.117-3.176 0 0 1.008-0.322 3.301 1.23 0.957-0.266 1.983-0.399 3.003-0.404 1.02 0.005 2.047 0.138 3.006 0.404 2.291-1.552 3.297-1.23 3.297-1.23 0.653 1.653 0.242 2.874 0.118 3.176 0.77 0.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921 0.43 0.372 0.823 1.102 0.823 2.222v3.293c0 0.319 0.192 0.694 0.801 0.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>}
                 Continue with GitHub
               </button>
             </div>
+            {captcha.enabled && <p className="text-xs text-center mb-4" style={{ color: BRAND.textSecondary }}>Social sign-in is paused while CAPTCHA protection is active. Use email and password or a passkey.</p>}
             <div className="relative mb-6"><div className="absolute inset-0 flex items-center"><div className="w-full border-t" style={{ borderColor: BRAND.border }}></div></div><div className="relative flex justify-center text-xs uppercase"><span className="px-2" style={{ backgroundColor: BRAND.surfaceElevated, color: BRAND.textSecondary }}>Or</span></div></div>
             <form onSubmit={handleSubmit} className="space-y-3 mb-4">
               <input type="email" required aria-label="Email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-lg px-3 py-3 text-sm focus:outline-none" style={{ border: `1px solid ${BRAND.border}`, backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px' }} />
               <input type="password" required aria-label="Password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={handlePasswordKeyDown} className="w-full rounded-lg px-3 py-3 text-sm focus:outline-none" style={{ border: `1px solid ${BRAND.border}`, backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px' }} />
-              <button type="submit" aria-busy={loading} disabled={loading} className="w-full rounded-lg text-white py-2 text-sm font-medium transition" style={{ backgroundColor: BRAND.primary, border: 'none', minHeight: MOBILE_TAP_TARGET }}>{loading ? 'Signing in…' : 'Sign in'}</button>
+              {captcha.widget}
+              <button type="submit" aria-busy={loading} disabled={loading || !captcha.ready} className="w-full rounded-lg text-[var(--av-surface)] py-2 text-sm font-medium transition" style={{ backgroundColor: BRAND.primary, border: 'none', minHeight: MOBILE_TAP_TARGET }}>{loading ? 'Signing in…' : 'Sign in'}</button>
             </form>
             <div className="flex items-center justify-between mb-4"><Link to="/forgot-password" className="text-xs transition inline-flex items-center justify-center" style={{ color: BRAND.primary, minHeight: MOBILE_TAP_TARGET }}>Forgot password?</Link></div>
-            {passkeysSupported && !mfaChallenge && <button type="button" onClick={handlePasskeyLogin} disabled={loading} className="w-full rounded-lg py-2 text-sm font-medium transition mt-2 flex items-center justify-center gap-2" style={{ backgroundColor: 'transparent', border: `1px solid ${BRAND.border}`, color: BRAND.textSecondary, minHeight: MOBILE_TAP_TARGET }}>Sign in with a passkey</button>}
+            {passkeysSupported && !mfaChallenge && <button type="button" onClick={handlePasskeyLogin} disabled={loading || !captcha.ready} className="w-full rounded-lg py-2 text-sm font-medium transition mt-2 flex items-center justify-center gap-2" style={{ backgroundColor: 'transparent', border: `1px solid ${BRAND.border}`, color: BRAND.textSecondary, minHeight: MOBILE_TAP_TARGET }}>Sign in with a passkey</button>}
             <p className="text-xs text-center mt-4" style={{ color: BRAND.textSecondary }}>New to Avenize?{' '}<Link to={searchParams.get('redirect') ? `/signup?redirect=${encodeURIComponent(searchParams.get('redirect')!)}` : '/signup'} className="transition inline-flex items-center justify-center align-middle" style={{ color: BRAND.primary, minHeight: MOBILE_TAP_TARGET }}>Choose your starting point</Link></p>
             <div className="mt-4 rounded-lg px-3 py-3 text-xs leading-5" style={{ color: BRAND.textSecondary, backgroundColor: BRAND.surface2 }}>
               <strong style={{ color: BRAND.text }}>Joining a team?</strong> Open the invitation link from your organization. Your membership determines your workspace and permissions.

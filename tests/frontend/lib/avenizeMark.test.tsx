@@ -3,21 +3,23 @@ import { describe, expect, it } from 'vitest'
 import { AvenizeMark } from '../../../src/components/AvenizeMark'
 
 describe('AvenizeMark', () => {
-  it('renders the canonical layered structural geometry', () => {
+  it('renders the approved dark-background artwork accessibly', () => {
     const { container } = render(<AvenizeMark size={48} aria-label="Avenize" />)
     const svg = container.querySelector('svg')
 
-    expect(svg).toHaveAttribute('viewBox', '0 0 64 64')
+    expect(svg).toHaveAttribute('viewBox', '0 0 1024 1024')
     expect(svg).toHaveAttribute('width', '48')
-    expect(svg?.querySelectorAll('path')).toHaveLength(3)
-    expect(svg?.querySelector('linearGradient')).toBeTruthy()
+    expect(svg).toHaveAttribute('height', '48')
+    expect(svg).toHaveAttribute('data-variant', 'dark')
+    expect(svg?.querySelector('image')).toHaveAttribute('href', '/brand/avenize-mark-dark.jpg')
     expect(svg?.querySelector('title')).toHaveTextContent('Avenize')
   })
 
-  it('supports a monochrome product mark', () => {
-    const { container } = render(<AvenizeMark variant="mono" />)
-    expect(container.querySelectorAll('svg path')).toHaveLength(3)
-    expect(container.querySelectorAll('svg path')[0]).toHaveAttribute('fill', 'currentColor')
-    expect(container.querySelector('linearGradient')).toBeNull()
+  it('renders the approved light-background artwork when requested', () => {
+    const { container } = render(<AvenizeMark variant="light" />)
+    const svg = container.querySelector('svg')
+
+    expect(svg).toHaveAttribute('data-variant', 'light')
+    expect(svg?.querySelector('image')).toHaveAttribute('href', '/brand/avenize-mark-light.jpg')
   })
 })

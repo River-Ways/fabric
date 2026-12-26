@@ -234,6 +234,73 @@ END $rls_invariant$;
 -- ------------------------------------------------------------------
 SET LOCAL ROLE authenticated;
 
+-- TEST GROUP 0B: no-JWT callers are not trusted internal callers.
+-- PostgREST can reach granted RPCs as anon/authenticated without a subject;
+-- both canonical tenant helpers must deny that state.
+SELECT set_config('request.jwt.claims', '', false);
+DO $no_jwt_guard$
+DECLARE
+  v_cancel_denied boolean := false;
+BEGIN
+  IF public.is_business_member('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa') THEN
+    RAISE EXCEPTION 'FAIL - authenticated role without JWT subject bypassed is_business_member';
+  END IF;
+  IF public.has_business_role(
+       'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+       ARRAY['owner', 'admin']
+     ) THEN
+    RAISE EXCEPTION 'FAIL - authenticated role without JWT subject bypassed has_business_role';
+  END IF;
+  BEGIN
+    PERFORM public.cancel_subscription('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
+  EXCEPTION
+    WHEN insufficient_privilege OR raise_exception THEN
+      v_cancel_denied := true;
+  END;
+  IF NOT v_cancel_denied THEN
+    RAISE EXCEPTION 'FAIL - no-JWT caller executed owner-only cancel_subscription';
+  END IF;
+  RAISE NOTICE 'ok - no-JWT caller denied owner-only cancel_subscription';
+  -- Legacy PostgREST claim GUCs must also fail closed when the subject is absent.
+  PERFORM set_config('request.jwt.claims', '', false);
+  PERFORM set_config('request.jwt.claim.sub', '', false);
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', false);
+  IF public.is_business_member('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa') THEN
+    RAISE EXCEPTION 'FAIL - legacy authenticated role without subject bypassed is_business_member';
+  END IF;
+  IF public.has_business_role(
+       'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+       ARRAY['owner', 'admin']
+     ) THEN
+    RAISE EXCEPTION 'FAIL - legacy authenticated role without subject bypassed has_business_role';
+  END IF;
+  PERFORM set_config('request.jwt.claim.role', '', false);
+
+  -- A present but subjectless claims object and malformed JSON must fail closed.
+  PERFORM set_config('request.jwt.claims', '{"role":"authenticated"}', false);
+  IF public.is_business_member('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')
+     OR public.has_business_role('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', ARRAY['owner', 'admin']) THEN
+    RAISE EXCEPTION 'FAIL - subjectless JWT claims bypassed tenant guard helpers';
+  END IF;
+  PERFORM set_config('request.jwt.claims', 'not-json', false);
+  IF public.is_business_member('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')
+     OR public.has_business_role('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', ARRAY['owner', 'admin']) THEN
+    RAISE EXCEPTION 'FAIL - malformed JWT claims bypassed tenant guard helpers';
+  END IF;
+  PERFORM set_config('request.jwt.claims', '', false);
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_proc p
+    CROSS JOIN LATERAL unnest(p.proconfig) AS setting
+    WHERE p.oid = 'public.cancel_subscription(uuid,boolean)'::regprocedure
+      AND setting LIKE 'search_path=public%'
+  ) THEN
+    RAISE EXCEPTION 'FAIL - cancel_subscription SECURITY DEFINER search_path is not pinned';
+  END IF;
+  RAISE NOTICE 'TEST GROUP 0B PASS: JWT fail-closed guards and SECURITY DEFINER search_path';
+END;
+$no_jwt_guard$;
+
 -- TEST GROUP 1: cross-tenant READ on core business tables.
 -- Acting as Owner A, every row scoped to Business B must be invisible.
 SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
@@ -428,9 +495,51 @@ BEGIN IF EXISTS (SELECT 1 FROM public.staff
     EXCEPTION WHEN OTHERS THEN v_denied := true; END;
     IF NOT v_denied THEN RAISE EXCEPTION 'TEST FAIL: staff role executed broadcast_notification (revoke failed)'; END IF;
 
-    -- owner role allows owner/admin-only RPCs (positive control).
+    -- Owner access to ordinary business controls must not imply billing authority.
+    -- Plan entitlements are changed only by the trusted billing service.
     PERFORM set_config('request.jwt.claims',
       json_build_object('sub','11111111-1111-1111-1111-111111111111','role','authenticated')::text,false);
+    IF has_function_privilege(
+      current_user,
+      'public.grant_business_plan(uuid,text,text,numeric,text,text,uuid)',
+      'EXECUTE'
+    ) THEN
+      RAISE EXCEPTION 'TEST FAIL: authenticated owner retains EXECUTE on grant_business_plan';
+    END IF;
+    IF NOT has_function_privilege(
+      'service_role',
+      'public.grant_business_plan(uuid,text,text,numeric,text,text,uuid)',
+      'EXECUTE'
+    ) THEN
+      RAISE EXCEPTION 'TEST FAIL: service_role lost EXECUTE on grant_business_plan';
+    END IF;
+    IF has_function_privilege(
+      current_user,
+      'public.emit_business_event(uuid,text,text,uuid,jsonb,jsonb,text,uuid,text,numeric)',
+      'EXECUTE'
+    ) THEN
+      RAISE EXCEPTION 'TEST FAIL: authenticated owner retains direct EXECUTE on emit_business_event';
+    END IF;
+    IF NOT has_function_privilege(
+      'service_role',
+      'public.emit_business_event(uuid,text,text,uuid,jsonb,jsonb,text,uuid,text,numeric)',
+      'EXECUTE'
+    ) THEN
+      RAISE EXCEPTION 'TEST FAIL: service_role lost EXECUTE on emit_business_event';
+    END IF;
+    v_denied := false;
+    BEGIN
+      PERFORM public.grant_business_plan(
+        'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'pro', 'monthly'
+      );
+    EXCEPTION WHEN insufficient_privilege THEN
+      v_denied := true;
+    END;
+    IF NOT v_denied THEN
+      RAISE EXCEPTION 'TEST FAIL: authenticated owner executed grant_business_plan';
+    END IF;
+
+    -- Owner role still allows owner/admin-only business operations (positive control).
     v_ok := true;
     BEGIN
       PERFORM public.cancel_subscription('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');

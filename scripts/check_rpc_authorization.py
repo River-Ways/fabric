@@ -74,7 +74,6 @@ WRITE_RE = re.compile(
 GUARD_PATTERNS = [
     r"get_current_staff\s*\(",          # canonical membership helper
     r"get_current_accessible_businesses\s*\(",
-    r"is_business_member\s*\(",
     r"is_channel_member\s*\(",
     r"is_riverways_admin\s*\(",
     r"is_platform_admin\s*\(",
@@ -98,8 +97,49 @@ GUARD_PATTERNS = [
     #   NOT EXISTS (SELECT 1 FROM staff s WHERE s.id = p_staff_id AND s.business_id = v_bid)
     r"not\s+exists\s*\(\s*select\s+1\s+from\s+(?:public\.)?staff\s+\w*\s*where\s+[^)]*business_id\s*=",
     r"for\s+update[^;]*business_id",
+    # Explicit JWT-subject-to-business membership guard used by the final
+    # link_entities writer. This binds identity to current claims, not auth.uid().
+    r"not\s+exists\s*\(\s*select\s+1\s+from\s+public\.staff\s+s\s+where\s+s\.user_id\s*=\s*v_claim_sub\s+and\s+s\.business_id\s*=\s*p_business_id",
 ]
 GUARD_RE = re.compile("|".join(GUARD_PATTERNS), re.I)
+
+# These tenant helpers are authorization evidence only when their latest
+# migration definitions prove fail-closed handling of missing/malformed JWT
+# subjects and restrict the no-JWT bypass to trusted database sessions.
+TENANT_GUARD_HELPERS = ("has_business_role", "is_business_member")
+TENANT_GUARD_REQUIRED = (
+    r"request\.jwt\.claims",
+    r"v_claims_text\s*::\s*jsonb",
+    r"EXCEPTION\s+WHEN\s+OTHERS",
+    r"IF\s+v_sub\s+IS\s+NULL\s+THEN[\s\S]{0,160}RETURN\s+false",
+    r"IF\s+v_legacy_sub\s+IS\s+NULL\s+THEN[\s\S]{0,400}RETURN\s+false",
+    r"session_user\s+IN",
+    r"current_setting\s*\(\s*'role'",
+    r"v_legacy_role\s+IS\s+NULL",
+    r"v_jwt_role\s*=\s*'service_role'",
+    r"RETURN\s+false",
+)
+
+
+def verified_tenant_guard_helpers(definitions: dict) -> set[str]:
+    verified = set()
+    for name in TENANT_GUARD_HELPERS:
+        helper = definitions.get(name)
+        if helper and all(
+            re.search(pattern, helper["body"], re.I)
+            for pattern in TENANT_GUARD_REQUIRED
+        ):
+            verified.add(name)
+    return verified
+
+
+def function_uses_verified_tenant_guard(body: str, verified: set[str]) -> bool:
+    return any(
+        name in verified
+        and re.search(r"(?:public\.)?" + re.escape(name) + r"\s*\(", body, re.I)
+        for name in TENANT_GUARD_HELPERS
+    )
+
 
 # Parameters a caller must never be trusted to supply FOR THEMSELVES -- i.e.
 # "who performed this action". Deliberately narrow.
@@ -231,6 +271,7 @@ def anon_reachable_from_db() -> dict | None:
 
 def analyze() -> list[dict]:
     defs = collect_definitions()
+    verified_helpers = verified_tenant_guard_helpers(defs)
     anon_state = anon_reachable_from_db()
     findings: list[dict] = []
 
@@ -248,7 +289,7 @@ def analyze() -> list[dict]:
         if not WRITE_RE.search(body):
             continue
 
-        guarded = bool(GUARD_RE.search(body))
+        guarded = bool(GUARD_RE.search(body)) or function_uses_verified_tenant_guard(body, verified_helpers)
         # Effective anon reachability comes from the database when available.
         anon_reachable = None if anon_state is None else anon_state.get(name, False)
 

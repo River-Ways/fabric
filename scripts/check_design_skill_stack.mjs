@@ -16,9 +16,8 @@ const requiredFiles = [
   'src/components/ui/avenize-primitives.tsx',
   'src/components/AvenizeState.tsx',
   'src/pages/Login.tsx',
-  'public/logo.svg',
-  'public/brand/avenize-mark.svg',
-  'public/brand/avenize-mark-mono.svg',
+  'public/brand/avenize-mark-dark.jpg',
+  'public/brand/avenize-mark-light.jpg',
 ]
 
 for (const file of requiredFiles) {
@@ -50,14 +49,13 @@ for (const rule of ['Legacy-zero rule','Mandatory normalization','Browser verifi
 }
 
 const brandMark = read('src/components/AvenizeMark.tsx')
-const brandConstitution = read('src/styles/avenize-design-constitution.css')
-const brandAsset = read('public/logo.svg')
-const brandAssetMono = read('public/brand/avenize-mark-mono.svg')
+const finalBrand = read('src/styles/avenize-brand-final.css')
 const brandChecks = [
-  ['canonical brand tokens', brandConstitution.includes('--av-mark-navy: #0B1F44') && brandConstitution.includes('--av-mark-blue: #086CFF') && brandConstitution.includes('--av-mark-cyan: #0ED7FF')],
-  ['web mark supports brand/mono variants', brandMark.includes("variant?: 'brand' | 'mono'")],
-  ['canonical SVG uses approved geometry', brandAsset.includes('M7 18 32 4') && brandAsset.includes('#0B1F44') && brandAsset.includes('#086CFF') && brandAsset.includes('#0ED7FF')],
-  ['monochrome SVG is currentColor', brandAssetMono.includes('fill="currentColor"')],
+  ['canonical brand tokens', finalBrand.includes('--av-primary: #12372A') && finalBrand.includes('--av-surface: #F5F1E6') && finalBrand.includes('--av-text: #101614') && finalBrand.includes('--av-success: #0F7A55') && finalBrand.includes('--av-accent: #D9A21B')],
+  ['web mark supports dark/light variants', brandMark.includes("variant?: 'dark' | 'light'")],
+  ['dark variant uses approved uploaded artwork', brandMark.includes("/brand/avenize-mark-dark.jpg")],
+  ['light variant uses approved uploaded artwork', brandMark.includes("/brand/avenize-mark-light.jpg")],
+  ['both approved source assets exist', fs.existsSync(path.join(root, 'public/brand/avenize-mark-dark.jpg')) && fs.existsSync(path.join(root, 'public/brand/avenize-mark-light.jpg'))],
 ]
 for (const [name, ok] of brandChecks) {
   console.log((ok ? 'PASS' : 'FAIL') + ' brand: ' + name)
@@ -85,13 +83,13 @@ const motionCleanup = motion.includes('removeEventListener') && motion.includes(
 console.log((motionCleanup ? 'PASS' : 'FAIL') + ' motion listener cleanup')
 if (!motionCleanup) failures.push('motion-listener-cleanup')
 
-// The retired Expo login used a text/letter mark. The canonical login surface must
-// render AvenizeMark and must not reintroduce a lettered or styled-text logo.
+// The primary login lockup is the lowercase text-only wordmark. The
+// standalone uploaded mark is reserved for icon placements, not the wordmark.
 const legacyMark = /\blogoText\b|>A<\/Text>|styles\.logo\b/.test(loginSurface)
-const usesCanonicalMark = loginSurface.includes('AvenizeMark')
-const legacyMarkOk = !legacyMark && usesCanonicalMark
-console.log((legacyMarkOk ? 'PASS' : 'FAIL') + ' login uses canonical mark, no legacy letter mark')
-if (!legacyMarkOk) failures.push('login-canonical-mark')
+const usesTextWordmark = loginSurface.includes('>avenize</span>') && !loginSurface.includes('AvenizeMark')
+const loginBrandOk = !legacyMark && usesTextWordmark
+console.log((loginBrandOk ? 'PASS' : 'FAIL') + ' login uses lowercase text-only wordmark')
+if (!loginBrandOk) failures.push('login-text-wordmark')
 
 const loginSemantics = loginSurface.includes('aria-label="Email"') &&
   loginSurface.includes('aria-label="Password"') &&
@@ -104,9 +102,9 @@ if (!loginSemantics) failures.push('login-semantics')
 const indexHtml = read('index.html')
 const manifestJson = read('public/manifest.json')
 const metadataChecks = [
-  ['Apple touch icon uses canonical mark', indexHtml.includes('<link rel="apple-touch-icon" href="/logo.svg" />')],
-  ['Organization schema uses canonical mark', indexHtml.includes('"logo":"https://avenize.com/logo.svg"')],
-  ['PWA theme uses Avenize navy', manifestJson.includes('"theme_color": "#0B1F44"')],
+  ['Apple touch icon uses generated approved mark', indexHtml.includes('href="/brand/avenize-apple-touch-icon.png"')],
+  ['Organization schema uses approved mark', indexHtml.includes('"logo":"https://avenize.com/brand/avenize-mark-dark.jpg"')],
+  ['PWA theme uses approved forest', manifestJson.includes('"theme_color": "#12372A"')],
   ['PWA no longer references legacy icon PNGs', !manifestJson.includes('/icons/icon-')],
 ]
 for (const [name, ok] of metadataChecks) {

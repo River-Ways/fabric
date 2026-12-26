@@ -32,6 +32,7 @@ const PROBE = resolve(root, 'scripts/probe_rpc_presence.py')
 function loadVerifier() {
   const script = [
     'import importlib.util, json, sys',
+    `sys.path.insert(0, ${JSON.stringify(dirname(VERIFIER))})`,
     `spec = importlib.util.spec_from_file_location("vc", ${JSON.stringify(VERIFIER)})`,
     'm = importlib.util.module_from_spec(spec)',
     'spec.loader.exec_module(m)',
