@@ -212,6 +212,13 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -c "SELECT count(*) AS businesses FROM businesses; SELECT count(*) AS staff FROM staff; SELECT count(*) AS migrations FROM supabase_migrations.schema_migrations;"
+      - name: Corporate Growth OS platform-admin RLS contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/43_platform_growth_workspace_rls.sql
+      - name: Corporate Growth OS source contract
+        run: node --test tests/scripts/platform-growth-contract.test.mjs
       - name: RLS attack suite (cross-tenant isolation)
         env:
           PGPASSWORD: postgres
