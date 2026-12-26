@@ -98,6 +98,8 @@ The symbol does not need to literally depict an avenue or the letter A. Its reco
 
 ### Logo behaviour
 
+The primary lockup is lowercase text-only `avenize`. The “a” symbol is a supporting mark for app icons and compact contexts; it is not permanently attached to the primary lockup.
+
 Static usage is simple and confident: primarily Avenize Black on light surfaces or white on dark surfaces.
 
 In motion, the mark may express separation → connection → direction, but logo animation must remain restrained and purposeful.
