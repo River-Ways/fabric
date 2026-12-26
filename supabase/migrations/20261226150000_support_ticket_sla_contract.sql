@@ -403,6 +403,10 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
+  IF OLD.escalated_at IS NOT NULL THEN
+    NEW.escalated_at := OLD.escalated_at;
+  END IF;
+
   IF NEW.status IN ('resolved','closed') AND OLD.status NOT IN ('resolved','closed') THEN
     SELECT * INTO v_actor
     FROM public.staff s
