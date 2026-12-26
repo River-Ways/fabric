@@ -239,6 +239,8 @@ SET LOCAL ROLE authenticated;
 -- both canonical tenant helpers must deny that state.
 SELECT set_config('request.jwt.claims', '', false);
 DO $no_jwt_guard$
+DECLARE
+  v_cancel_denied boolean := false;
 BEGIN
   IF public.is_business_member('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa') THEN
     RAISE EXCEPTION 'FAIL - authenticated role without JWT subject bypassed is_business_member';
@@ -249,19 +251,16 @@ BEGIN
      ) THEN
     RAISE EXCEPTION 'FAIL - authenticated role without JWT subject bypassed has_business_role';
   END IF;
-  DECLARE
-    v_cancel_denied boolean := false;
   BEGIN
-    BEGIN
-      PERFORM public.cancel_subscription('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
-    EXCEPTION WHEN SQLSTATE 'P0001' THEN
+    PERFORM public.cancel_subscription('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
+  EXCEPTION
+    WHEN insufficient_privilege OR raise_exception THEN
       v_cancel_denied := true;
-    END;
-    IF NOT v_cancel_denied THEN
-      RAISE EXCEPTION 'FAIL - no-JWT caller executed owner-only cancel_subscription';
-    END IF;
-    RAISE NOTICE 'ok - no-JWT caller denied owner-only cancel_subscription';
   END;
+  IF NOT v_cancel_denied THEN
+    RAISE EXCEPTION 'FAIL - no-JWT caller executed owner-only cancel_subscription';
+  END IF;
+  RAISE NOTICE 'ok - no-JWT caller denied owner-only cancel_subscription';
   -- Legacy PostgREST claim GUCs must also fail closed when the subject is absent.
   PERFORM set_config('request.jwt.claims', '', false);
   PERFORM set_config('request.jwt.claim.sub', '', false);
