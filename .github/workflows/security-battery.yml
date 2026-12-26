@@ -97,6 +97,12 @@ jobs:
           persist-credentials: false
       - name: Node dependency audit
         run: npm audit --audit-level=high --omit=dev
+      - name: Generate patched dependency lock candidate
+        continue-on-error: true
+        run: |
+          mkdir -p security-artifacts
+          npm audit fix --package-lock-only --ignore-scripts --no-fund --no-progress || true
+          cp package-lock.json security-artifacts/package-lock.patched.json
       - name: Full dependency audit inventory (including development tools)
         continue-on-error: true
         run: |
@@ -118,5 +124,13 @@ jobs:
         with:
           name: npm-audit-full-${{ github.run_id }}
           path: security-artifacts/npm-audit-full.json
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Upload patched dependency lock candidate
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-lock-candidate-${{ github.run_id }}
+          path: security-artifacts/package-lock.patched.json
           if-no-files-found: warn
           retention-days: 7
