@@ -247,3 +247,6 @@ The privacy boundary now applies to all three client analytics producers (`event
 
 
 The ticket SLA migration now also makes first-response and resolution timestamps database-owned: only a verified, customer-visible staff reply can set the first-response clock; ordinary authenticated updates cannot fabricate or backdate it. Resolution time and the resolving staff member are recorded by the database on status transition, and reopening clears that resolution evidence. Escalation is rejected for resolved tickets or inactive/cross-business escalation targets. These controls have database regression cases; they remain unexecuted pending the latest CI run.
+
+
+The customer-success action trigger now requires an owner and due date on newly created follow-ups and on transitions that change an open action's ownership/schedule. Legacy unassigned items remain visible for remediation, but cannot be completed until assigned and scheduled. Completion evidence cannot be erased after closure.
