@@ -29,11 +29,11 @@ $$;
 
 CREATE OR REPLACE FUNCTION tests.activity_read_event(p_id bigint)
 RETURNS TABLE(actor_id uuid, business_id uuid)
-LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $
+LANGUAGE sql SECURITY DEFINER SET search_path = public, pg_temp AS $$
   SELECT e.actor_id, e.business_id
   FROM public.platform_activity_events e
   WHERE e.id = p_id;
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION tests.activity_assert_denied(p_business_id uuid)
 RETURNS void LANGUAGE plpgsql AS $$
