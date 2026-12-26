@@ -154,7 +154,7 @@ def split_functions(sql):
         body = sql[body_start:body_end]
         tail = sql[body_end + len(tag): body_end + len(tag) + OPTION_TAIL_LIMIT].split(';')[0]
         funcs.append({'name': name, 'params': params, 'body': body, 'tail': tail,
-                      'migration': ''})
+                      'migration': '', '_start': m.start()})
     return funcs
 
 def classify(f):
