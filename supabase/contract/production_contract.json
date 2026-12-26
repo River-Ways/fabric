@@ -2,7 +2,7 @@
   "counts": {
     "tables": 546,
     "views": 6,
-    "functions": 653,
+    "functions": 654,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -8987,6 +8987,17 @@
     },
     {
       "kind": "function",
+      "name": "prevent_activation_from_refunded_payment",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzz_prevent_refunded_payment_reactivation.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "pricing_opportunities",
       "defined_in": "zz_live_console_drift_reconciliation.sql",
       "repairable": false,
@@ -13700,6 +13711,9 @@
     ],
     "workflow_funnel": [
       "p_business_id uuid"
+    ],
+    "prevent_activation_from_refunded_payment": [
+      ""
     ]
   },
   "edge_functions": [
