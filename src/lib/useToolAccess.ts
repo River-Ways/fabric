@@ -153,16 +153,16 @@ export function useToolAccess(tool: ToolKey): UseToolAccessResult {
       return
     }
 
-    if (PRIVILEGED_ROLES.includes(staff.role || '')) {
-      setHasAccess(true)
-      setLoading(false)
-      return
-    }
-
     setLoading(true)
     try {
       const planTools = await loadPlanTools(staff.business_id)
       if (!planTools.has(tool)) return
+
+      // Owners/admins bypass functional-role restrictions, not subscription limits.
+      if (PRIVILEGED_ROLES.includes(staff.role || '')) {
+        setHasAccess(true)
+        return
+      }
 
       const roleAccess = await loadFunctionalRoleTools(staff.id)
       // No configured functional role preserves the documented plan-default.
@@ -200,13 +200,6 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean; erro
       return
     }
 
-    if (PRIVILEGED_ROLES.includes(staff.role || '')) {
-      setTools(TOOLS.map(tool => tool.key))
-      setError(null)
-      setLoading(false)
-      return
-    }
-
     setTools([])
     setError(null)
     setLoading(true)
@@ -214,14 +207,20 @@ export function useAccessibleTools(): { tools: ToolKey[]; loading: boolean; erro
     void (async () => {
       try {
         const planTools = await loadPlanTools(staff.business_id)
+        if (cancelled) return
+
+        // Owners/admins bypass functional-role restrictions, not plan limits.
+        if (PRIVILEGED_ROLES.includes(staff.role || '')) {
+          setTools(Array.from(planTools))
+          return
+        }
+
         const roleAccess = await loadFunctionalRoleTools(staff.id)
         if (cancelled) return
 
         // Role permissions never add tools that the plan does not include.
         // No assignment means the business's plan-default tools apply.
-        const permitted = resolveAccessibleTools(planTools, roleAccess)
-
-        setTools(permitted)
+        setTools(resolveAccessibleTools(planTools, roleAccess))
       } catch (err) {
         if (cancelled) return
         console.error('Error resolving accessible tools:', err)
