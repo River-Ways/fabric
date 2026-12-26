@@ -577,6 +577,24 @@ The database work did not disturb the running functions: all three still answer
 with their own 401 gates, which is what a healthy HMAC/JWT gate returns to an
 unauthenticated probe.
 
+**The JWT split can be verified without any secret, and was.** The two functions
+reject an unauthenticated POST in *different* layers, and the bodies prove which:
+
+| Function | Response | Layer that rejected |
+| --- | --- | --- |
+| `paystack-verify` | `{"code":"UNAUTHORIZED_NO_AUTH_HEADER","message":"Missing authorization header"}` | the **platform** gateway — `verify_jwt` is ON, the function never ran |
+| `paystack-webhook` | `{"error":"Invalid signature"}` | the **function's own** HMAC gate — the platform let it through, `verify_jwt` is OFF |
+
+That matches the policy the deploy script encodes, so the deployed configuration
+is correct.
+
+**What this does not prove:** which build is running. The previous builds had the
+same two gates, so identical rejections are exactly what they would also return.
+Distinguishing old from new needs either the Management API (function version and
+`updated_at`, requires `SUPABASE_ACCESS_TOKEN`) or a correctly signed request
+(requires `PAYSTACK_SECRET_KEY`). Neither is available, so the deployed version
+remains unverified.
+
 **The one remaining command** (needs a credential this environment does not have):
 
 ```bash
