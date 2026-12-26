@@ -206,6 +206,10 @@ function MfaGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let cancelled = false
+    // Re-lock the gate while a new session identity is being checked; never
+    // render protected children using the previous session's verification.
+    setChecking(true)
+    setBlocked(false)
     const check = async () => {
       if (!session?.user?.id) {
         if (!cancelled) setChecking(false)
