@@ -88,6 +88,16 @@ END $fixture$;
 SET LOCAL ROLE authenticated;
 SELECT tests.set_user('a9100000-0000-0000-0000-00000000000a');
 
+SELECT tests.assert_raises($sql$
+  INSERT INTO public.customer_success_actions (
+    business_id, success_account_id, action_type, title, status
+  ) VALUES (
+    'a9110000-1111-1111-1111-111111111111',
+    'a9100000-0000-0000-0000-00000000000d',
+    'check_in', 'Unowned follow-up', 'open'
+  )
+$sql$, '23514', 'new customer follow-ups require an owner and due date');
+
 INSERT INTO public.customer_success_actions (
   id, business_id, success_account_id, action_type, title, owner_id, due_at, status
 ) VALUES (
