@@ -20,7 +20,8 @@ jobs:
       - uses: actions/dependency-review-action@v5
         with:
           fail-on-severity: high
-          # SPDX requires an explicit "-only" or "-or-later" suffix. The bare
-          # GPL-2.0 / GPL-3.0 ids are ambiguous and the action rejects the whole
-          # policy, so it failed before evaluating a single dependency.
-          deny-licenses: GPL-2.0-only;GPL-2.0-or-later;GPL-3.0-only;GPL-3.0-or-later
+          # The list is COMMA separated, not semicolon: the action parses each
+          # entry as one SPDX id, so "A;B" is a single invalid token and the whole
+          # policy is rejected before a dependency is evaluated. Ids also need an
+          # explicit -only/-or-later suffix; bare GPL-2.0 / GPL-3.0 are ambiguous.
+          deny-licenses: GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only, GPL-3.0-or-later
