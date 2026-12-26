@@ -1,0 +1,115 @@
+# Customer-First Implementation Baseline — 2026-12-26
+
+**Repository:** `River-Ways/fabric`  
+**Inspection baseline:** `main` at `ee853666ec98fde08273db0f83dad35f6829b227`  
+**Implementation branch:** `feat/avenize-customer-first-operating-doctrine-20261226`  
+**Status:** Source-inspected baseline; not a live production audit. No customer records were read or changed.
+
+## 1. Existing foundations — do not duplicate
+
+| Capability | Existing source | What source inspection establishes | What remains unproven |
+|---|---|---|---|
+| Customer success accounts | `supabase/migrations/20260914222000_complete_business_os_customer_success_capacity.sql` | Tenant-scoped account table, lifecycle, owner, renewal, goals, touch dates and RLS policy exist in the inspected migration. | Live migration state, role-level access, real customer workflow and completeness. |
+| Customer success actions | Same migration; `src/pages/CustomerSuccess.tsx` | Follow-up action table and UI queue exist; completion writes status and completion timestamp. | Ownership enforcement in the UI, overdue escalation, notification, action history and customer-visible follow-up. |
+| Cross-entity integrity | `supabase/migrations/20260914223000_harden_business_os_cross_entity_bindings.sql` | Trigger checks that customer/contact/owner/action references stay within one business. | Negative-control execution and current production parity. |
+| Customer success interface | `src/pages/CustomerSuccess.tsx` | Lists accounts, owners, lifecycle, renewals, NPS, next touch and open actions. | Rendered/browser journey, accessibility, real-world adoption and end-to-end evidence. |
+| Support tickets | `src/pages/Tickets.tsx` | Ticket list/detail, status, priority, replies and internal notes are present in source. | Tenant/RLS proof, first-response and resolution SLA, escalation, external customer visibility, reopening and notification lifecycle. |
+| Analytics | `src/lib/eventTracker.ts`, `analytics_events`, `record_analytics_event` | First-party event capture and business-attribution code exist. | Event completeness, consent/purpose handling, data minimization, tenant isolation, deduplication and trustworthy cohort definitions. |
+
+## 2. Concrete defects and risks to resolve
+
+### CS-01 — Health score is not yet trustworthy
+
+Source findings in `src/pages/CustomerSuccess.tsx` and the original customer-success migration:
+
+- `customer_success_accounts.health_score` is `NOT NULL DEFAULT 50`.
+- `health_status` defaults to `at_risk`.
+- The UI lets an operator type a score and select a status.
+- `derivedHealth()` starts with the manually stored score (or 50) and subtracts fixed points for overdue next touch, near renewal and negative NPS.
+- The displayed number is therefore not a validated predictive model and has no visible provenance or evidence breakdown.
+
+**Required correction:** distinguish unknown, manually assessed and evidence-derived health. An unknown account must not silently receive a numeric score. If an operator enters an assessment, show who assessed it and when. If a deterministic score is later introduced, publish its inputs, weights, freshness, sample sufficiency and limitations. Never call it predictive without validated outcome evidence. Status must not be silently inferred from an arbitrary default.
+
+**Acceptance:** new account with no evidence shows “Not assessed”; manually assessed state is labelled and attributed; insufficient data remains unknown; stale evidence is visible; deterministic calculations have unit tests and negative controls; cross-tenant access is denied.
+
+### CS-02 — Follow-up accountability is incomplete
+
+The UI fetches `owner_id` for customer success actions but the visible queue does not make the owner and escalation state prominent. A completed action is updated in the client and the list reloads; source presence alone does not establish that the customer received an update or that a follow-up loop closed.
+
+**Required correction:** display accountable owner, due date, overdue state and next customer update. Use canonical tasks/notifications where possible; avoid a second task or notification system. Ensure assignment, reassignment, completion, cancellation and overdue handling are auditable.
+
+**Acceptance:** every open action has an owner or an explicit unassigned queue; overdue actions are visible; status changes persist; duplicate/retry behavior is safe; a completed follow-up records the outcome and whether the customer was updated.
+
+### CS-03 — Support service-level lifecycle needs end-to-end proof
+
+`src/pages/Tickets.tsx` contains ticket statuses, priorities, replies, internal notes and a `first_response_at` field in its type. This is not proof of an operational SLA. The inspected page source does not establish a complete response/resolution clock, breach escalation, customer-facing status communication or feedback after resolution.
+
+**Required correction:** inspect the canonical tickets schema, policies, RPCs, triggers and notifications before changing anything. Define severity-specific first-response and resolution commitments only after the business approves them. Build on the existing ticket lifecycle and event/notification systems.
+
+**Acceptance:** realistic customer and staff journeys prove ticket creation, assignment, first human response, waiting, resolution, reopen, escalation, customer communication and feedback. Tenant and role negative controls must pass.
+
+### CS-04 — Analytics must pass a security and quality review first
+
+`src/lib/eventTracker.ts` records client events through `record_analytics_event`. The inspected `supabase/security/RPC_ATTACK_MATRIX.md` classifies `record_analytics_event` as `BIZID_UNGUARDED / P0` in that baseline.
+
+This classification is a security-review finding, not proof of a live exploit or current production state. It is sufficient reason not to build retention dashboards on top of an unverified caller boundary.
+
+**Required correction:** reconcile the attack matrix against the actual migration chain and current function definition, verify grants and caller membership, and add member/non-member/anonymous/cross-tenant negative controls. Review event metadata for unnecessary personal or sensitive content, consent and purpose boundaries, duplicate delivery and event semantics.
+
+**Acceptance:** intended caller succeeds; non-member, anonymous and cross-tenant callers fail; event counts are idempotent or deduplicated as specified; consent-denied paths do not emit prohibited events; generated reports disclose missing data and freshness.
+
+## 3. Implementation order
+
+| Order | Workstream | Deliverable | Blocking dependency |
+|---|---|---|---|
+| 1 | Source and production truth | Reconciled schema, RLS, RPC, UI and deployment evidence for customer success, tickets and analytics | Exact current migration/function definitions and authorized environment |
+| 2 | Health truth | No fabricated default score; provenance-aware assessment and evidence-derived states | CS-01 |
+| 3 | Customer follow-up | Accountable action queue, overdue visibility, safe reminders and outcome capture | Canonical tasks/notifications audit; CS-02 |
+| 4 | Support service | Ticket ownership, approved SLA policy, escalation and customer communication | Ticket schema/RLS/event audit; CS-03 |
+| 5 | Measurement | Activation, time-to-value, meaningful weekly activity, 30/60/90-day retention and churn cohorts | CS-04 and event dictionary |
+| 6 | 90-day customer journey | First-value, week-one, day-30, day-60 and day-90 review workflows | Verified onboarding and customer-success workflows |
+| 7 | Leadership review | Customer evidence, retention, unresolved burden, support and acquisition-quality scorecard | Trustworthy persisted data and role-scoped access |
+
+## 4. Required event dictionary
+
+Do not add event names until each event has an agreed definition and verified producer. Candidate events to validate against existing events:
+
+- `business_created`
+- `onboarding_step_completed`
+- `first_meaningful_workflow_completed`
+- `customer_workflow_started`
+- `customer_workflow_completed`
+- `customer_workflow_failed`
+- `customer_success_action_created`
+- `customer_success_action_completed`
+- `support_ticket_created`
+- `support_first_response`
+- `support_ticket_resolved`
+- `support_ticket_reopened`
+- `subscription_cancelled`
+- `customer_value_confirmed`
+
+For each event, specify actor, business scope, object reference, timestamp, source, deduplication key, allowed metadata and consent/purpose requirements. Never put message bodies, credentials, health details, or unnecessary personal data into general analytics metadata.
+
+## 5. Baseline and target-setting rules
+
+- First reconcile the current implementation and calculate a baseline from authorized, real records.
+- Report cohort sizes, denominators, exclusions, time windows and missing coverage.
+- Do not choose arbitrary activation, retention, NPS or SLA targets and present them as customer truth.
+- Leadership may set explicit operating targets after baseline review; record the decision, rationale and review date.
+- Distinguish business/account retention from seat/user activity and recurring-revenue retention.
+- A login, email open, notification send or payment alone is not proof of customer value.
+
+## 6. Execution and release boundaries
+
+This branch is based on the inspected `main` baseline. It is an isolated documentation-first implementation slice.
+
+- No merge, deployment, production migration, production secret change, DNS/payment change or customer-data mutation is authorized by this work.
+- Do not update generated schema/contract manifests by hand; change generators and regenerate deterministically when code/migrations are later approved.
+- Do not introduce a parallel customer database, ticket system, task store, notification bus or analytics store.
+- Do not use production customer data for tests; use isolated synthetic tenant fixtures and negative controls.
+- Mark every item separately as implemented, tested, integrated, released and production-verified. No state is inferred from source presence.
+
+## 7. Definition of completion
+
+The customer-first system is not complete until a realistic business can be onboarded, reach first value, receive owned follow-up, raise and resolve support issues, understand its progress, and remain supported through the first 90 days — with durable records, correct tenant boundaries, privacy-respecting measurement, accessible UI and independent verification.
