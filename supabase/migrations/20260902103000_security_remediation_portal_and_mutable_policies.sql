@@ -91,42 +91,44 @@ $$;
 -- The SELECT now scopes to viewing clicks for emails in the caller's business..
 -- No client code reads this table; the official attribution path is
 -- increment_email_clicks RPC over emails..
-DROP POLICY IF EXISTS "Public can view email clicks" ON email_clicks;
-
-DO $$
+DO $
 BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_policies
-        WHERE tablename = 'email_clicks' AND policyname = 'Business staff can view email clicks'
-    ) THEN
-        CREATE POLICY "Business staff can view email clicks"
-          ON email_clicks FOR SELECT
-          USING (
-            email_id IN (SELECT id FROM emails WHERE user_in_business(business_id))
-          );
+    -- Some deployed databases do not have this optional telemetry table yet.
+    -- Do not let its absence block the portal-token and alert-history fixes.
+    IF to_regclass('public.email_clicks') IS NOT NULL THEN
+        EXECUTE 'DROP POLICY IF EXISTS "Public can view email clicks" ON public.email_clicks';
+        IF NOT EXISTS (
+            SELECT 1 FROM pg_policies
+            WHERE schemaname = 'public' AND tablename = 'email_clicks'
+              AND policyname = 'Business staff can view email clicks'
+        ) THEN
+            EXECUTE 'CREATE POLICY "Business staff can view email clicks" ON public.email_clicks FOR SELECT USING (email_id IN (SELECT id FROM public.emails WHERE public.user_in_business(business_id)))';
+        END IF;
     END IF;
 END;
-$$;
+$;
 --
 -- Whatsapp opt-ins (UPDATE): "System can update" was USING (TRUE) — any
 -- authenticated user could flip opted_out/consent on another tenant's rows..
 -- The opt-in INSERT policy is deliberately public (a website visitor pre-auth
 -- submits consent);the UPDATE must be business-scoped There is no legit
 -- client write path to update opt-ins → narrow to the own business..
-DROP POLICY IF EXISTS "System can update opt-ins" ON whatsapp_optins;
-
-DO $$
+DO $
 BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_policies
-        WHERE tablename = 'whatsapp_optins' AND policyname = 'System can update opt-ins'
-    ) THEN
-        CREATE POLICY "System can update opt-ins"
-          ON whatsapp_optins FOR UPDATE
-          USING (user_in_business(business_id));
+    -- The optional WhatsApp opt-in table is absent from some production
+    -- snapshots. Skip only this table-specific hardening when it is absent.
+    IF to_regclass('public.whatsapp_optins') IS NOT NULL THEN
+        EXECUTE 'DROP POLICY IF EXISTS "System can update opt-ins" ON public.whatsapp_optins';
+        IF NOT EXISTS (
+            SELECT 1 FROM pg_policies
+            WHERE schemaname = 'public' AND tablename = 'whatsapp_optins'
+              AND policyname = 'System can update opt-ins'
+        ) THEN
+            EXECUTE 'CREATE POLICY "System can update opt-ins" ON public.whatsapp_optins FOR UPDATE USING (public.user_in_business(business_id))';
+        END IF;
     END IF;
 END;
-$$;
+$;
 --
 -- Alert history (UPDATE): "Staff can acknowledge" was USING (TRUE) — no
 -- staff check.. alert_history has no business_id; access flows through
