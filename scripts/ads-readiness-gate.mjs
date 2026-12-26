@@ -123,7 +123,8 @@ const runnerTargetsFree = runnerSmoke?.includes('runs-on: [self-hosted, avenize-
 const runnerTargetsFreeProof = freeCiProof?.includes('runs-on: [self-hosted, avenize-free]')
 if ((runnerTargetsHostedFallback && runnerProofTargetsHostedFallback) || (runnerTargetsFree && runnerTargetsFreeProof)) pass('Release-critical CI has an executable runner path (hosted fallback or avenize-free self-hosted)')
 else fail('Release-critical CI runner wiring')
-const freeRunnerLabels = (freeSelfHostedCertification?.match(/^\\s*runs-on:\\s*\\[([^\\]]+)\\]/m)?.[1] ?? '')
+const freeRunnerLine = freeSelfHostedCertification?.split(/\r?\n/).find(line => line.trimStart().startsWith('runs-on:')) ?? ''
+const freeRunnerLabels = (freeRunnerLine.match(/\[([^\]]+)\]/)?.[1] ?? '')
   .split(',').map(label => label.trim().replace(/^['\"]|['\"]$/g, '').toLowerCase()).filter(Boolean)
 const freeRunnerTargetsAvenize = freeRunnerLabels.includes('self-hosted') && freeRunnerLabels.includes('avenize-free') && freeRunnerLabels.includes('windows') && freeRunnerLabels.includes('x64')
 if (freeRunnerTargetsAvenize) pass('Full free self-hosted certification workflow targets the owner-controlled Windows x64 avenize-free runner')
