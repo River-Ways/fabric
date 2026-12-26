@@ -6740,7 +6740,7 @@
     {
       "kind": "function",
       "name": "enforce_staff_role_immutability",
-      "defined_in": "20260819060000_staff_role_immutability.sql",
+      "defined_in": "20261226210000_staff_business_membership_immutability.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
