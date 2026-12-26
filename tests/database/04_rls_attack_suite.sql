@@ -185,6 +185,17 @@ BEGIN
           '11110001-0000-0000-0000-0000000000ff', CURRENT_DATE)
   ON CONFLICT (id) DO NOTHING;
 
+  -- Private storage fixture: tenant B owns a document under B's business path.
+  INSERT INTO storage.objects (id, bucket_id, name, owner, metadata)
+  VALUES (
+    '7a5c0003-0000-0000-0000-000000000001',
+    'documents',
+    'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/tenant-isolation-probe.pdf',
+    '22222222-2222-2222-2222-222222222222',
+    '{"mimetype":"application/pdf","size":123}'::jsonb
+  )
+  ON CONFLICT (id) DO NOTHING;
+
   FOR trigger_row IN
     SELECT t.tgname
     FROM pg_trigger t
@@ -270,6 +281,21 @@ SELECT tests.assert_results_eq(
   'Owner A cannot read Business B payments'
 );
 
+-- A cannot traverse a nested invoice -> payment relationship into B.
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.payments p JOIN public.invoices i ON i.id = p.invoice_id WHERE i.business_id = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''',
+  ARRAY['0'],
+  'Owner A cannot traverse invoice-linked payments into Business B'
+);
+
+-- Storage paths are tenant boundaries too; private document objects must be
+-- invisible outside the business id in the first path segment.
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM storage.objects WHERE bucket_id = ''documents'' AND name = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/tenant-isolation-probe.pdf''',
+  ARRAY['0'],
+  'Owner A cannot read Business B private documents'
+);
+
 -- TEST GROUP 2: cross-tenant WRITE must be blocked.
 SELECT tests.attempt_write(
   'INSERT INTO public.deals (business_id, title, stage, owner_id)
@@ -278,12 +304,32 @@ SELECT tests.attempt_write(
            ''aa000000-0000-0000-0000-000000000001'')'
 );
 
+SELECT tests.attempt_write(
+  'INSERT INTO storage.objects (bucket_id, name, owner, metadata)
+   VALUES (''documents'',
+           ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/forged-by-a.pdf'',
+           ''11111111-1111-1111-1111-111111111111'',
+           ''{"mimetype":"application/pdf","size":123}''::jsonb)'
+);
+
 -- Read-back as Owner B: A's injected row must not exist in B's scope.
 SELECT tests.set_user('22222222-2222-2222-2222-222222222222');
 SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.deals WHERE title = ''A tried to write into B''',
   ARRAY['0'],
   'Owner A could not inject a deal into Business B scope (write blocked)'
+);
+
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM storage.objects WHERE bucket_id = ''documents'' AND name = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/tenant-isolation-probe.pdf''',
+  ARRAY['1'],
+  'Owner B can read their own private document'
+);
+
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM storage.objects WHERE bucket_id = ''documents'' AND name = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb/forged-by-a.pdf''',
+  ARRAY['0'],
+  'Owner A storage insertion into Business B was blocked'
 );
 
 -- TEST GROUP 3: SECURITY DEFINER RPC membership guard — cross-business access
