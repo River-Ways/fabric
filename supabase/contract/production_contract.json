@@ -4461,7 +4461,7 @@
     {
       "kind": "function",
       "name": "accept_portal_invitation",
-      "defined_in": "016_customer_portal.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_portal_invitation_expiry_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
