@@ -106,7 +106,26 @@ def historical_secret_audit() -> tuple[str, str]:
         if aws_pattern.search(aws_proc.stdout):
             historical_hits.append(aws_pattern)
         if historical_hits:
-            return 'FAIL', 'A high-confidence secret-like value was found in reachable Git history; rotate the affected credential and perform an approved history purge.'
+            labels = []
+            for pattern in historical_hits:
+                if pattern.pattern.startswith('-----BEGIN'):
+                    labels.append('private-key')
+                elif pattern.pattern.startswith('gh'):
+                    labels.append('GitHub-token')
+                elif pattern.pattern.startswith('sk_live_'):
+                    labels.append('Stripe-live-key')
+                elif pattern.pattern.startswith('AKIA'):
+                    labels.append('AWS-access-key-id')
+                elif 'SUPABASE_SERVICE_ROLE_KEY' in pattern.pattern:
+                    labels.append('Supabase-service-role-key')
+                elif 'PAYSTACK_SECRET_KEY' in pattern.pattern:
+                    labels.append('Paystack-secret-key')
+                elif 'RESEND_API_KEY' in pattern.pattern:
+                    labels.append('Resend-API-key')
+            return 'FAIL', (
+                'High-confidence secret-like matches remain in reachable Git history '
+                f'({", ".join(sorted(set(labels)))}); rotate affected credentials and perform an approved history purge.'
+            )
         return 'PASS', 'Full reachable Git history scanned; no high-confidence secret-like values were found.'
     except subprocess.TimeoutExpired:
         return 'BLOCKED', 'Full-history secret scan exceeded its 180-second safety limit.'
