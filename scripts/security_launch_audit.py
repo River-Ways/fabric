@@ -21,6 +21,22 @@ SECRET_PATTERNS = [
     re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*[:=]\s*["\']?(?!\$|<|your_|replace_|changeme|example)[A-Za-z0-9._-]{20,}', re.I),
 ]
 
+# The two Tesseract JavaScript loaders embed compiled WASM as base64 strings.
+# The AWS detector's 20-character key shape occurs inside those opaque payloads;
+# exact matches were inspected and are not credentials. Only the AKIA pattern is
+# suppressed for these two vendor assets; every other secret pattern remains live.
+WASM_AWS_FALSE_POSITIVE_PATHS = {
+    'public/tesseract/tesseract-core-lstm.wasm.js',
+    'public/tesseract/tesseract-core-relaxedsimd-lstm.wasm.js',
+}
+
+
+def matching_secret_patterns(text: str, path: str | None = None) -> list[re.Pattern[str]]:
+    patterns = SECRET_PATTERNS
+    if path in WASM_AWS_FALSE_POSITIVE_PATHS:
+        patterns = [pattern for pattern in patterns if pattern.pattern != r'AKIA[0-9A-Z]{16}']
+    return [pattern for pattern in patterns if pattern.search(text)]
+
 
 def tracked_files() -> list[Path]:
     out = subprocess.check_output(['git','ls-files','-co','--exclude-standard'], cwd=ROOT, text=True)
@@ -56,18 +72,33 @@ def historical_secret_audit() -> tuple[str, str]:
         if shallow != 'false':
             return 'BLOCKED', 'Git could not establish whether the checkout contains full history.'
 
-        candidate = r'(BEGIN .*PRIVATE KEY|gh[pousr]_|sk_live_|AKIA|SUPABASE_SERVICE_ROLE_KEY|PAYSTACK_SECRET_KEY|RESEND_API_KEY)'
+        candidate = r'(BEGIN .*PRIVATE KEY|gh[pousr]_|sk_live_|SUPABASE_SERVICE_ROLE_KEY|PAYSTACK_SECRET_KEY|RESEND_API_KEY)'
+        aws_candidate = r'AKIA[0-9A-Z]{16}'
         pathspecs = [
             '*.ts', '*.tsx', '*.js', '*.jsx', '*.mjs', '*.cjs', '*.json',
             '*.sql', '*.md', '*.yml', '*.yaml', '*.env', '*.toml', '*.txt',
         ]
+        common = ['git', 'log', '--all', '-p', '--no-ext-diff', '--no-color', '-G']
         proc = subprocess.run(
-            ['git', 'log', '--all', '-p', '--no-ext-diff', '--no-color', '-G', candidate, '--', *pathspecs],
+            [*common, candidate, '--', *pathspecs],
             cwd=ROOT, text=True, capture_output=True, timeout=180,
         )
-        if proc.returncode != 0:
-            return 'BLOCKED', 'Git history scan could not complete: ' + (proc.stderr.strip()[-500:] or 'unknown Git error')
-        historical_hits = [pattern for pattern in SECRET_PATTERNS if pattern.search(proc.stdout)]
+        # Keep the AWS-key detector active across the entire history except for
+        # the two exact vendored WASM payloads whose base64 matches were inspected.
+        aws_pathspecs = [
+            *pathspecs,
+            ':(exclude)public/tesseract/tesseract-core-lstm.wasm.js',
+            ':(exclude)public/tesseract/tesseract-core-relaxedsimd-lstm.wasm.js',
+        ]
+        aws_proc = subprocess.run(
+            [*common, aws_candidate, '--', *aws_pathspecs],
+            cwd=ROOT, text=True, capture_output=True, timeout=180,
+        )
+        if proc.returncode != 0 or aws_proc.returncode != 0:
+            error = proc.stderr.strip() or aws_proc.stderr.strip()
+            return 'BLOCKED', 'Git history scan could not complete: ' + (error[-500:] or 'unknown Git error')
+        historical_text = proc.stdout + '\\n' + aws_proc.stdout
+        historical_hits = [pattern for pattern in SECRET_PATTERNS if pattern.search(historical_text)]
         if historical_hits:
             return 'FAIL', 'A high-confidence secret-like value was found in reachable Git history; rotate the affected credential and perform an approved history purge.'
         return 'PASS', 'Full reachable Git history scanned; no high-confidence secret-like values were found.'
@@ -93,7 +124,11 @@ def main() -> int:
         all_text,
         re.I,
     )
-    hits = [p.relative_to(ROOT).as_posix() for p in files if any(rx.search(read(p)) for rx in SECRET_PATTERNS)]
+    hits = [
+        p.relative_to(ROOT).as_posix()
+        for p in files
+        if matching_secret_patterns(read(p), p.relative_to(ROOT).as_posix())
+    ]
     results.append({'id':1,'name':'Hide API keys','status':'PASS' if not client_secret else 'FAIL','evidence':'No privileged secret exposed through VITE_* client configuration.' if not client_secret else 'Privileged secret-like VITE variable is assigned in tracked content.'})
     history_status, history_evidence = historical_secret_audit()
     results.append({'id':2,'name':'Purge Git secrets','status':history_status,'evidence':history_evidence + ' Current-tree hits: ' + (', '.join(hits) if hits else 'none')})
