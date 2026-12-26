@@ -1,9 +1,9 @@
 # SECURITY DEFINER Inventory (generated — scripts/security_inventory.py)
 
-- Functions scanned (latest definition): **417**
-- SECURITY DEFINER: **271**
+- Functions scanned (latest definition): **415**
+- SECURITY DEFINER: **269**
 - Public/token-gated by design: **12**
-- Flagged: **271** (BIZID_UNGUARDED: **77**)
+- Flagged: **268** (BIZID_UNGUARDED: **74**)
 
 | Function | Params | DEFINER | Guarded | biz_id | search_path | Grants | Flags |
 |---|---|---|---|---|---|---|---|
@@ -408,15 +408,7 @@
 | `recommendation_effectiveness` | p_business_id UUID | YES | no | yes | NO | authenticated | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
 | `recompute_timesheet_totals` | p_timesheet_id UUID | YES | no |  | NO | default | NO_CALLER_GUARD, NO_SEARCH_PATH |
 | `record_analytics_event` | p_business_id UUID DEFAULT NULL,
-  p_user_id UUID DEFAULT NU | YES | no | yes | NO | default | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
-| `record_analytics_event` | p_business_id UUID,
-  p_user_id UUID,
-  p_event_name TEXT,
-  | YES | no | yes | NO | default | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
-| `record_analytics_event` | p_user_id UUID,
-  p_business_id UUID,
-  p_event_type TEXT,
-  | YES | no | yes | NO | default | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
+  p_user_id UUID DEFAULT NU | YES | yes | yes | yes | authenticated |  |
 | `record_audit` | p_business_id UUID,
   p_user_id UUID,
   p_action TEXT,
