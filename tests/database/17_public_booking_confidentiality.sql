@@ -23,9 +23,17 @@ BEGIN
      OR has_table_privilege('anon', 'public.appointments', 'INSERT') THEN
     RAISE EXCEPTION 'anon retains direct appointment table access';
   END IF;
-  IF has_table_privilege('anon', 'public.clients', 'INSERT')
-     OR has_table_privilege('anon', 'public.clients', 'UPDATE') THEN
-    RAISE EXCEPTION 'anon retains direct client table write access';
+  IF has_table_privilege('anon', 'public.clients', 'SELECT')
+     OR has_table_privilege('anon', 'public.clients', 'INSERT')
+     OR has_table_privilege('anon', 'public.clients', 'UPDATE')
+     OR has_table_privilege('anon', 'public.clients', 'DELETE') THEN
+    RAISE EXCEPTION 'anon retains direct client table access';
+  END IF;
+  IF has_table_privilege('anon', 'public.appointments', 'DELETE')
+     OR has_table_privilege('anon', 'public.businesses', 'DELETE')
+     OR has_table_privilege('anon', 'public.services', 'DELETE')
+     OR has_table_privilege('anon', 'public.staff', 'DELETE') THEN
+    RAISE EXCEPTION 'anon retains direct DELETE privilege on a booking table';
   END IF;
   IF has_table_privilege('anon', 'public.businesses', 'SELECT')
      OR has_table_privilege('anon', 'public.services', 'SELECT')
