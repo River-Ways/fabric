@@ -60,3 +60,5 @@ cc889bc7225829db262e0329ab2030f1da405a5e:tests/frontend/lib/apiKeyGateway.test.t
 82caaf805562faaedd98d79aa1491826a4f34398:supabase/functions/send-sms/README.md:curl-auth-header:57
 be8195722d1f56bb40f62039d065168e8660e235:.env.example:stripe-access-token:9
 342b3df698f8ad5b91a42f084ca55f21422ac876:.env.example:generic-api-key:2
+# Historical false positive: scanner regex literal, not an AWS credential. Keep the AWS detector active.
+df3b08ab8ee6185eede509f67ba92c057a1e2e6a:scripts/security_launch_audit.py:aws-access-token:33
