@@ -2,6 +2,7 @@
 // Customer self-service booking stays disabled until a scoped, abuse-protected public endpoint exists.
 
 import { formatDate, formatNumber, formatCurrency } from '../lib/format'
+import { addDaysToDateString, businessDateTimeToUtc, dateStringInTimeZone, localDateString } from '../lib/appointmentTime'
 import { useState, useEffect } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -175,15 +176,16 @@ export default function PublicAppointmentsPage() {
     // selected date (+ optional staff filter) and mark any slot whose window
     // overlaps an existing appointment as taken. A booker never sees a slot
     // they can't actually have.
-    const dayStart = new Date(dateStr + 'T00:00:00')
-    const dayEnd = new Date(dateStr + 'T23:59:59')
+    const timeZone = business.timezone || 'UTC'
+    const dayStart = businessDateTimeToUtc(dateStr, '00:00', timeZone)
+    const dayEnd = businessDateTimeToUtc(addDaysToDateString(dateStr, 1), '00:00', timeZone)
 
     const query = supabase
       .from('appointments')
       .select('start_time, end_time, staff_id, status')
       .eq('business_id', business.id)
       .gte('start_time', dayStart.toISOString())
-      .lte('start_time', dayEnd.toISOString())
+      .lt('start_time', dayEnd.toISOString())
       .in('status', ['confirmed', 'pending'])
 
     if (form.staff_id) query.or(`staff_id.is.null,staff_id.eq.${form.staff_id}`)
@@ -199,12 +201,9 @@ export default function PublicAppointmentsPage() {
       })
 
     const duration = service?.duration_minutes || 60
-    const endOfBusinessDay = new Date(selectedDate)
-    endOfBusinessDay.setHours(17, 0, 0, 0)
+    const endOfBusinessDay = businessDateTimeToUtc(dateStr, '17:00', timeZone)
     const slots: TimeSlot[] = TIME_SLOTS.map(time => {
-      const [h, m] = time.split(':').map(Number)
-      const slotStart = new Date(selectedDate)
-      slotStart.setHours(h, m, 0, 0)
+      const slotStart = businessDateTimeToUtc(dateStr, time, timeZone)
       const slotEnd = new Date(slotStart.getTime() + duration * 60000)
       return { time, available: slotEnd <= endOfBusinessDay && !overlaps(slotStart, slotEnd) }
     })
@@ -229,7 +228,7 @@ export default function PublicAppointmentsPage() {
       // a SELECT policy anon can never hold. The RPC validates the business +
       // service, upserts the client, guards double-booking, and returns the
       // booking reference atomically.
-      const appointmentDate = new Date(`${form.date}T${form.time}`)
+      const appointmentDate = businessDateTimeToUtc(form.date, form.time, business.timezone || 'UTC')
 
       const { data, error: bookError } = await supabase.rpc('book_appointment_by_slug', {
         p_business_slug: business.slug,
@@ -290,24 +289,20 @@ export default function PublicAppointmentsPage() {
   }
 
   function isDateSelectable(date: Date): boolean {
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
+    const timeZone = business?.timezone || 'UTC'
+    const today = dateStringInTimeZone(new Date(), timeZone)
+    const dateKey = localDateString(date)
+    const lastBookableDate = addDaysToDateString(today, 90)
     const dayOfWeek = date.getDay()
-    
-    // Keep the UI aligned with the server-side 90-day booking horizon.
-    const lastBookableDate = new Date(today)
-    lastBookableDate.setDate(lastBookableDate.getDate() + 90)
-    if (date < today || date > lastBookableDate) return false
 
-    // The current booking policy is weekdays only.
+    if (dateKey < today || dateKey > lastBookableDate) return false
     if (dayOfWeek === 0 || dayOfWeek === 6) return false
-    
+
     return true
   }
 
   function isToday(date: Date): boolean {
-    const today = new Date()
-    return date.toDateString() === today.toDateString()
+    return localDateString(date) === dateStringInTimeZone(new Date(), business?.timezone || 'UTC')
   }
 
   function isSelected(date: Date): boolean {
