@@ -156,9 +156,14 @@ await requireFile('dist/sitemap.xml')
 // dead artifact and reports success.
 const previewNoBackend =
   process.env.AVENIZE_PREVIEW_NO_BACKEND === '1' &&
-  process.env.GITHUB_ACTIONS === 'true' &&
-  process.env.GITHUB_EVENT_NAME === 'pull_request' &&
-  process.env.GITHUB_WORKFLOW === 'Avenize Cloudflare PR Preview'
+  (
+    process.env.AVENIZE_PREVIEW_LOCAL === '1' ||
+    (
+      process.env.GITHUB_ACTIONS === 'true' &&
+      process.env.GITHUB_EVENT_NAME === 'pull_request' &&
+      process.env.GITHUB_WORKFLOW === 'Avenize Cloudflare PR Preview'
+    )
+  )
 
 const bundle = inspectBundle('dist/assets')
 if (!bundle.ok) {
