@@ -64,15 +64,16 @@ set search_path = public, pg_temp
 as $fn$
 declare
   v_raw_claims text;
+  v_legacy_sub text;
   v_claim_sub uuid;
 begin
-  -- An absent/empty setting identifies an internal server-side caller.
-  -- For every present claims object, derive identity from that exact object
-  -- rather than auth.uid(): auth.uid() may read the legacy
-  -- request.jwt.claim.sub setting, which can remain populated when a test or
-  -- gateway replaces only request.jwt.claims. This prevents stale identity
-  -- state from turning an empty claims object into an authorized member.
+  -- A genuinely absent identity is reserved for internal server-side callers.
+  -- PostgREST normally supplies request.jwt.claims, while older integrations
+  -- may supply request.jwt.claim.sub. Treat either populated setting as a
+  -- client identity context; never let a legacy subject turn an empty claims
+  -- object into internal-writer authority.
   v_raw_claims := current_setting('request.jwt.claims', true);
+  v_legacy_sub := current_setting('request.jwt.claim.sub', true);
 
   if v_raw_claims is not null and v_raw_claims <> '' then
     begin
@@ -82,17 +83,24 @@ begin
       -- internal caller. Fail closed without attempting the insert.
       return;
     end;
-
-    if v_claim_sub is null or not exists (
-      select 1
-        from public.staff s
-       where s.user_id = v_claim_sub
-         and s.business_id = p_business_id
-         and coalesce(s.is_active, true)
-         and coalesce(s.active, true)
-    ) then
+  elsif v_legacy_sub is not null and v_legacy_sub <> '' then
+    begin
+      v_claim_sub := v_legacy_sub::uuid;
+    exception when others then
       return;
-    end if;
+    end;
+  end if;
+
+  if (coalesce(v_raw_claims, '') <> '' or coalesce(v_legacy_sub, '') <> '')
+     and (v_claim_sub is null or not exists (
+       select 1
+         from public.staff s
+        where s.user_id = v_claim_sub
+          and s.business_id = p_business_id
+          and coalesce(s.is_active, true)
+          and coalesce(s.active, true)
+     )) then
+    return;
   end if;
 
   insert into public.entity_relationships (
