@@ -26,7 +26,10 @@ AS $function$
 DECLARE
   v_id bigint;
   v_actor uuid := auth.uid();
-  v_jwt_role text := coalesce(\n    nullif(current_setting('request.jwt.claim.role', true), ''),\n    nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'\n  );
+  v_jwt_role text := coalesce(
+    nullif(current_setting('request.jwt.claim.role', true), ''),
+    nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role'
+  );
   v_email text;
   v_biz_name text;
 BEGIN
