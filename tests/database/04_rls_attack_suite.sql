@@ -234,6 +234,25 @@ END $rls_invariant$;
 -- ------------------------------------------------------------------
 SET LOCAL ROLE authenticated;
 
+-- TEST GROUP 0B: no-JWT callers are not trusted internal callers.
+-- PostgREST can reach granted RPCs as anon/authenticated without a subject;
+-- both canonical tenant helpers must deny that state.
+SELECT set_config('request.jwt.claims', '', false);
+DO $no_jwt_guard$
+BEGIN
+  IF public.is_business_member('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa') THEN
+    RAISE EXCEPTION 'FAIL - authenticated role without JWT subject bypassed is_business_member';
+  END IF;
+  IF public.has_business_role(
+       'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+       ARRAY['owner', 'admin']
+     ) THEN
+    RAISE EXCEPTION 'FAIL - authenticated role without JWT subject bypassed has_business_role';
+  END IF;
+  RAISE NOTICE 'TEST GROUP 0B PASS: no-JWT tenant and role guards fail closed';
+END;
+$no_jwt_guard$;
+
 -- TEST GROUP 1: cross-tenant READ on core business tables.
 -- Acting as Owner A, every row scoped to Business B must be invisible.
 SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
