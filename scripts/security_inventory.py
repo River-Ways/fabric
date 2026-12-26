@@ -160,7 +160,7 @@ def main():
     lines.append(f'- Public/token-gated by design: **{len(PUBLIC_BY_DESIGN & {f["name"] for f in funcs})}**')
     lines.append(f'- Flagged: **{len(flagged)}** (BIZID_UNGUARDED: **{len(bizid_unguarded)}**)')
     lines.append('')
-    lines.append('| Function | Params | DEFINER | Guarded | biz_id | search_path | Grants | Flags |')
+    lines.append('| Function | Params | DEFINER | Guarded | biz_id | search_path | Grants | Revokes | Flags |')
     lines.append('|---|---|---|---|---|---|---|---|')
     for f in sorted(funcs, key=lambda x: (x['name'], x['params'])):
         signature = normalize_signature(f['name'], f['params'])
@@ -170,7 +170,7 @@ def main():
             f"| `{f['name']}` | {f['params'].strip()[:60]} | "
             f"{'YES' if f['secdef'] else ''} | {'yes' if f['guarded'] else 'no'} | "
             f"{'yes' if f['has_bizid'] else ''} | {'yes' if f['sp_safe'] else 'NO'} | "
-            f"{', '.join(g) or 'default'} | {', '.join(f['flags']) if f['flags'] else ''} |"
+            f"{', '.join(g) or 'default'} | {', '.join(r) or '—'} | {', '.join(f['flags']) if f['flags'] else ''} |"
         )
     open('supabase/security/SECURITY_DEFINER_INVENTORY.md', 'w').write('\n'.join(lines) + '\n')
 
