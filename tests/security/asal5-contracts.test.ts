@@ -23,6 +23,27 @@ describe('ASAL-5 repository security contracts', () => {
     )
   })
 
+  it('has no executable inline scripts in public HTML pages', () => {
+    const pages: string[] = []
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const file = path.join(dir, entry.name)
+        if (entry.isDirectory()) walk(file)
+        else if (entry.name.endsWith('.html')) pages.push(file)
+      }
+    }
+    walk('public')
+    expect(pages.length).toBeGreaterThan(0)
+    const inlineScript = /<script(?![^>]*\bsrc=)(?![^>]*type=["']application\/ld\+json["'])[^>]*>[\s\S]*?<\/script>/i
+    for (const page of pages) {
+      expect(read(page), page).not.toMatch(inlineScript)
+    }
+    expect(read('public/marketing/index.html')).toContain('src="/marketing-home.js"')
+    expect(read('public/download/index.html')).toContain('src="/download.js"')
+    expect(fs.existsSync('public/marketing-home.js')).toBe(true)
+    expect(fs.existsSync('public/download.js')).toBe(true)
+  })
+
   it('does not write browser cookies from application source', () => {
     const files = ['src/main.tsx','src/App.tsx','src/lib/supabase.ts']
     for (const file of files) if (fs.existsSync(file)) expect(read(file)).not.toMatch(/document\.cookie\s*=/)
