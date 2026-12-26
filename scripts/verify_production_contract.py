@@ -13,6 +13,12 @@ import re
 import sys
 import urllib.parse
 from pathlib import Path
+
+# Support both direct execution and importlib-based contract tests.
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
 from safe_http import request_https, validate_supabase_base
 
 ROOT = Path(__file__).resolve().parent.parent
