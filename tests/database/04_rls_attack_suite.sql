@@ -495,9 +495,37 @@ BEGIN IF EXISTS (SELECT 1 FROM public.staff
     EXCEPTION WHEN OTHERS THEN v_denied := true; END;
     IF NOT v_denied THEN RAISE EXCEPTION 'TEST FAIL: staff role executed broadcast_notification (revoke failed)'; END IF;
 
-    -- owner role allows owner/admin-only RPCs (positive control).
+    -- Owner access to ordinary business controls must not imply billing authority.
+    -- Plan entitlements are changed only by the trusted billing service.
     PERFORM set_config('request.jwt.claims',
       json_build_object('sub','11111111-1111-1111-1111-111111111111','role','authenticated')::text,false);
+    IF has_function_privilege(
+      current_user,
+      'public.grant_business_plan(uuid,text,text,numeric,text,text,uuid)',
+      'EXECUTE'
+    ) THEN
+      RAISE EXCEPTION 'TEST FAIL: authenticated owner retains EXECUTE on grant_business_plan';
+    END IF;
+    IF NOT has_function_privilege(
+      'service_role',
+      'public.grant_business_plan(uuid,text,text,numeric,text,text,uuid)',
+      'EXECUTE'
+    ) THEN
+      RAISE EXCEPTION 'TEST FAIL: service_role lost EXECUTE on grant_business_plan';
+    END IF;
+    v_denied := false;
+    BEGIN
+      PERFORM public.grant_business_plan(
+        'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'pro', 'monthly'
+      );
+    EXCEPTION WHEN insufficient_privilege THEN
+      v_denied := true;
+    END;
+    IF NOT v_denied THEN
+      RAISE EXCEPTION 'TEST FAIL: authenticated owner executed grant_business_plan';
+    END IF;
+
+    -- Owner role still allows owner/admin-only business operations (positive control).
     v_ok := true;
     BEGIN
       PERFORM public.cancel_subscription('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa');
