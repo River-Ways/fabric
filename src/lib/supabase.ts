@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core'
+import { KeychainAccess, SecureStorage } from '@aparajita/capacitor-secure-storage'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { getCanonicalAuthRedirect } from './productionDomain'
 import { trackSignUp } from './ga4'
@@ -6,6 +7,45 @@ import { checkPasswordCompromised, passwordSecurityMessage } from './passwordSec
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
+
+// Native sessions are held in iOS Keychain / Android Keystore-backed storage.
+// Web remains on Supabase's normal browser storage; the plugin's web fallback
+// is intentionally never used for production browser sessions.
+const nativeAuthStorage = Capacitor.isNativePlatform()
+  ? (() => {
+      const ready = (async () => {
+        await SecureStorage.setKeyPrefix('avenize.auth.')
+        await SecureStorage.setSynchronize(false)
+        await SecureStorage.setDefaultKeychainAccess(KeychainAccess.whenUnlockedThisDeviceOnly)
+      })()
+
+      return {
+        async getItem(key: string): Promise<string | null> {
+          await ready
+          const stored = await SecureStorage.getItem(key)
+          if (stored !== null) return stored
+
+          // Migrate an existing WebView session once, then erase the plaintext
+          // copy. A secure-storage failure is fail-closed: never fall back.
+          const legacy = typeof window !== 'undefined' ? window.localStorage.getItem(key) : null
+          if (legacy !== null) {
+            await SecureStorage.setItem(key, legacy)
+            window.localStorage.removeItem(key)
+          }
+          return legacy
+        },
+        async setItem(key: string, value: string): Promise<void> {
+          await ready
+          await SecureStorage.setItem(key, value)
+        },
+        async removeItem(key: string): Promise<void> {
+          await ready
+          await SecureStorage.removeItem(key)
+          if (typeof window !== 'undefined') window.localStorage.removeItem(key)
+        },
+      }
+    })()
+  : undefined
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey)
 if (!isSupabaseConfigured) {
@@ -24,6 +64,7 @@ export const supabase: SupabaseClient = createClient(
       flowType: 'pkce',
       detectSessionInUrl: false,
       persistSession: true,
+      ...(nativeAuthStorage ? { storage: nativeAuthStorage } : {}),
       autoRefreshToken: true,
     },
     realtime: { params: { eventsPerSecond: 10 } },
