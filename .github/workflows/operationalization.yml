@@ -42,14 +42,25 @@ jobs:
           python3 scripts/generate_supabase_manifests.py
       - name: Apply safe source lint fixes in verification workspace
         run: npx oxlint --fix src supabase mobile scripts tests
+      - name: Capture operationalization diff for source-branch reconciliation
+        if: always()
+        run: git diff --binary > operationalization.patch
       - name: Reject uncommitted automated changes
         run: |
           if [[ -n "$(git status --porcelain)" ]]; then
-            echo 'Operationalization produced repository changes. Regenerate/commit them in the source branch; CI never writes to contributor branches.'
+            echo 'Operationalization produced repository changes. Download operationalization.patch and reconcile it in the source branch; CI never writes to contributor branches.'
             git status --short
             git diff --stat
             exit 1
           fi
+      - name: Preserve operationalization diff
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: operationalization-diff-${{ github.run_id }}
+          path: operationalization.patch
+          if-no-files-found: warn
+          retention-days: 7
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
