@@ -142,7 +142,7 @@ BEGIN
     END IF;
 
     UPDATE public.tickets
-    SET first_response_at = COALESCE(first_response_at, NEW.created_at)
+    SET first_response_at = COALESCE(first_response_at, now())
     WHERE id = NEW.ticket_id
       AND first_response_at IS NULL;
   END IF;
@@ -327,6 +327,7 @@ BEGIN
     END IF;
 
     NEW.sender_name := v_actor.name;
+    NEW.created_at := now();
   END IF;
 
   RETURN NEW;
