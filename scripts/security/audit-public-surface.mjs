@@ -153,6 +153,10 @@ if (!bookingMigrationText) {
   if (!/REVOKE\s+ALL\s+ON\s+FUNCTION\s+public\.guard_staff_self_profile_update\(\)\s+FROM\s+PUBLIC,\s*anon,\s*authenticated/i.test(bookingMigrationText)) {
     failures.push('Staff self-update trigger function is executable by untrusted application roles')
   }
+  for (const field of ['name', 'role', 'business_id', 'user_id', 'onboarding_completed', 'is_active', 'active_role']) {
+    const protectedField = new RegExp('NEW\\\\.' + field + '\\\\s+IS\\\\s+DISTINCT\\\\s+FROM\\\\s+OLD\\\\.' + field, 'i')
+    if (!protectedField.test(bookingMigrationText)) failures.push('Staff self-update trigger does not protect ' + field)
+  }
   if (/GRANT\s+SELECT\s+ON\s+TABLE\s+public\.staff\s+TO\s+authenticated/i.test(bookingMigrationText)) {
     failures.push('Appointment security migration restores table-wide staff SELECT and would expose HR-sensitive columns')
   }
