@@ -1,3 +1,4 @@
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 // email-service — the ONE transactional email service.
 //
 // Actions:
@@ -51,8 +52,15 @@ serve(async (req) => {
   if (!isService && !isCron) return json({ error: 'Unauthorized' }, 401, corsHeaders)
 
   const admin = createClient(supabaseUrl, serviceKey)
-  const body = await req.json().catch(() => ({}))
-  const action = String(body.action || 'process')
+  const parsedBody = await parseStrictJsonObject(req)
+  if (!parsedBody.ok) return json({ error: parsedBody.error }, parsedBody.status, corsHeaders)
+  const body = parsedBody.value
+  const action = typeof body.action === 'string' ? body.action : 'process'
+  const allowedFields = action === 'send' ? ['action', 'emailEventId'] : action === 'process' ? ['action', 'limit'] : []
+  if (!allowedFields.length) return json({ error: 'Unknown action' }, 400, corsHeaders)
+  if (rejectUnknownFields(body, allowedFields).length) return json({ error: 'Unknown request fields' }, 400, corsHeaders)
+  if (action === 'send' && (typeof body.emailEventId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.emailEventId))) return json({ error: 'emailEventId is invalid' }, 400, corsHeaders)
+  if (action === 'process' && body.limit !== undefined && (!Number.isInteger(Number(body.limit)) || Number(body.limit) < 1 || Number(body.limit) > 100)) return json({ error: 'limit must be an integer between 1 and 100' }, 400, corsHeaders)
 
   const syncCampaignDelivery = async (event: any, status: 'sent' | 'failed'): Promise<void> => {
     const campaignId = typeof event.payload?.campaign_id === 'string' ? event.payload.campaign_id : ''

@@ -1,3 +1,4 @@
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.112.3";
 
@@ -96,13 +97,14 @@ async function handle(req: Request): Promise<Response> {
   // one row per membership, so the business being exported must be named
   // explicitly and then checked against the caller's own memberships — never
   // inferred from an arbitrary row.
-  let body: { businessId?: unknown } = {};
-  try {
-    body = await req.clone().json();
-  } catch {
-    body = {};
-  }
+  const parsedBody = await parseStrictJsonObject(req.clone());
+  if (!parsedBody.ok) return Response.json({ ok: false, error: parsedBody.error }, { status: parsedBody.status });
+  const body = parsedBody.value;
+  if (rejectUnknownFields(body, ["businessId", "entityType", "format"]).length) return Response.json({ ok: false, error: "unknown_request_fields" }, { status: 400 });
+  if (body.entityType !== undefined && body.entityType !== "all") return Response.json({ ok: false, error: "unsupported_entity_type" }, { status: 400 });
+  if (body.format !== undefined && body.format !== "jsonl.gz") return Response.json({ ok: false, error: "unsupported_export_format" }, { status: 400 });
   const requestedBusinessId = typeof body.businessId === "string" ? body.businessId : null;
+  if (!requestedBusinessId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedBusinessId)) return Response.json({ ok: false, error: "business_id_required" }, { status: 400 });
 
   const { data: membershipRows, error: membershipError } = await userClient
     .from("staff")
@@ -115,7 +117,7 @@ async function handle(req: Request): Promise<Response> {
   }
 
   const memberBusinessIds = (membershipRows ?? []).map((r: { business_id: string }) => r.business_id);
-  const businessId = requestedBusinessId ?? memberBusinessIds[0] ?? staff.business_id;
+  const businessId = requestedBusinessId;
 
   if (!memberBusinessIds.includes(businessId)) {
     return Response.json({ ok: false, error: "not_a_member_of_business" }, { status: 403 });

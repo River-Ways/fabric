@@ -1,3 +1,4 @@
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2.112.3'
 import { getCorsHeaders } from '../_shared/security.ts'
@@ -17,7 +18,13 @@ serve(async(req)=>{
   const {data:staff}=await admin.from('staff').select('role,business_id').eq('user_id',user.id).eq('active',true).maybeSingle()
   if(!staff?.business_id || !['owner','admin'].includes(staff.role)) return json({error:'Only a business owner or admin can reconcile payments'},403,corsHeaders)
 
-  const body=await req.json().catch(()=>({}))
+  const parsedBody=await parseStrictJsonObject(req)
+  if(!parsedBody.ok)return json({error:parsedBody.error},parsedBody.status,corsHeaders)
+  const body=parsedBody.value
+  if(rejectUnknownFields(body,['reference','planCode','billingCycle','currency','testReference']).length)return json({error:'Unknown request fields'},400,corsHeaders)
+  for(const key of ['reference','planCode','testReference'])if(body[key]!==undefined&&(typeof body[key]!=='string'||body[key].length>200))return json({error:'Invalid request fields'},400,corsHeaders)
+  if(body.billingCycle!==undefined&&!['monthly','yearly'].includes(String(body.billingCycle)))return json({error:'Invalid billing cycle'},400,corsHeaders)
+  if(body.currency!==undefined&&(typeof body.currency!=='string'||!['NGN','USD'].includes(body.currency.toUpperCase())))return json({error:'Invalid currency'},400,corsHeaders)
   const externalReference=String(body.reference||'').trim()
   const requestedPlan=String(body.planCode||'').trim()
   const requestedBilling=body.billingCycle==='yearly'?'yearly':'monthly'
