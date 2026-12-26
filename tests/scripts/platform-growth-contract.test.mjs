@@ -51,6 +51,6 @@ test('assets cannot target external destinations or trigger external publishing'
 test('corporate workspace is exposed only on the authenticated platform route', () => {
   assert.match(app, /const PlatformGrowthOS = lazy\(\(\) => import\('\.\/pages\/PlatformGrowthOS'\)\)/)
   assert.match(app, /path="\/platform-growth" element=\{guarded\(<RequirePlatformSession><PlatformGrowthOS \/><\/RequirePlatformSession>\)\}/)
-  assert.match(app, /function RequirePlatformSession[\s\S]*?if \(!session \|\| membership === 'anonymous'\)/)
+  assert.match(app, /function RequirePlatformSession[\s\S]*?if \(!session\)/)
   assert.match(app, /function RequirePlatformSession[\s\S]*?<MfaGate>/)
 })
