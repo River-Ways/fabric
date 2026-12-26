@@ -369,8 +369,17 @@ begin
   perform set_config(
     'request.jwt.claims', json_build_object('sub', v_user)::text, false);
 
-  perform public.link_entities(
-    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+  -- A refusal may be silent (the original guard simply RETURNed) or an explicit
+  -- NOT_AUTHORIZED (the tenant authorization closure). Raising is the STRONGER
+  -- refusal, and an unhandled raise aborted this whole matrix instead of
+  -- reporting the assertion. Catch the refusal and judge the outcome: what
+  -- matters is that no row was written.
+  begin
+    perform public.link_entities(
+      v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+  exception when others then
+    null;
+  end;
 
   select count(*) into v_edges_after
   from public.entity_relationships where business_id = v_other_biz;
