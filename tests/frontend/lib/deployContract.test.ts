@@ -123,6 +123,9 @@ describe('deployment contract', () => {
   describe('build-time environment contract', () => {
     it('production receives its public Supabase config and preview uses its isolated env file', () => {
       const production = read('.github/workflows/cloudflare-production.yml')
+      const preflight = production.split('- name: Deploy environment preflight')[1]?.split('- name: Build and deploy to Cloudflare')[0] ?? ''
+      expect(preflight).toContain('VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}')
+      expect(preflight).toContain('VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}')
       expect(production).toContain('VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}')
       expect(production).toContain('VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}')
       expect(production).toContain('verify:deploy-env')
