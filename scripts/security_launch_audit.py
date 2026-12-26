@@ -149,7 +149,7 @@ def historical_secret_audit() -> tuple[str, str]:
 
 def edge_request_validation_audit(files: list[Path]) -> tuple[bool, str]:
     """Require bounded JSON-object parsing and field allowlists on Edge Function request bodies."""
-    request_json = re.compile(r"\\b(?:req|request)\\s*(?:\\.\\s*clone\\s*\\(\\s*\\))?\\s*\\.\\s*json\\s*\\(")
+    request_json = re.compile(r"\b(?:req|request)\s*(?:\.\s*clone\s*\(\s*\))?\s*\.\s*json\s*\(")
     missing: list[str] = []
     checked = 0
     for path in files:
@@ -232,7 +232,7 @@ def main() -> int:
     results.append({'id':12,'name':'Add bot protection','status':'WARN','evidence':'TurnstileWidget and server-side Siteverify are implemented for custom passkeys. Signup, password login and recovery also render TurnstileWidget and pass captchaToken to Supabase Auth. Production sitekey, required flag, allowed hostnames and Supabase Auth CAPTCHA secret/provider configuration are not yet verified; OAuth and resend flows also need explicit abuse review.'})
     results.append({'id':13,'name':'Parameterize queries','status':'PASS','evidence':'Application data access uses Supabase query/RPC interfaces; no raw SQL execution path is exposed to browser input.'})
     edge_inputs_ok, edge_input_evidence = edge_request_validation_audit(code_files)
-    results.append({'id':14,'name':'Validate all input','status':'WARN','evidence':edge_input_evidence + ' Full route/RPC parameter matrix and negative tests outside Edge Function JSON bodies remain required.'})
+    results.append({'id':14,'name':'Validate all input','status':'WARN' if edge_inputs_ok else 'FAIL','evidence':edge_input_evidence + ' Full route/RPC parameter matrix and negative tests outside Edge Function JSON bodies remain required.'})
     dangerous = bool(re.search(r'dangerouslySetInnerHTML|\.innerHTML\s*=', code_text))
     results.append({'id':15,'name':'Escape user content','status':'WARN' if dangerous else 'PASS','evidence':'No direct HTML injection sink found in executable application code.' if not dangerous else 'HTML injection sink exists in executable application code; every use must be proven sanitized.'})
     upload_checks = bool(re.search(r'(?:accept=|file\.size|contentType|mime|upload\()', code_text, re.I))
