@@ -31,8 +31,8 @@ if (config.git?.deploymentEnabled?.main === false) pass('Vercel main production 
 else fail('Vercel main production deployment is disabled')
 if (config.git?.deploymentEnabled?.['release/*'] === false && config.git?.deploymentEnabled?.['hotfix/*'] === false) pass('Vercel release and hotfix production paths are disabled')
 else fail('Vercel release and hotfix production paths are disabled')
-if (config.git?.deploymentEnabled?.['*'] === false) pass('Vercel deployments are disabled until an isolated preview backend exists')
-else fail('Vercel deployments are disabled until an isolated preview backend exists')
+if (config.git?.deploymentEnabled?.['*'] === false && config.git?.deploymentEnabled?.['feat/avenize-growth-referral-implementation-20261225'] === true) pass('only the canonical integration branch is enabled for Preview; main, release and other branches remain disabled')
+else fail('only the canonical integration branch is enabled for Preview; main, release and other branches remain disabled')
 
 if (hasHostRule(config.redirects ?? [], 'www.avenize.com', 'https://avenize.com/$1')) pass('www hostname canonicalizes to apex')
 else fail('www hostname canonicalizes to apex')
