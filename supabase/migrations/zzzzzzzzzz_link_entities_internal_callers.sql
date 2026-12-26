@@ -14,9 +14,10 @@
 --     END IF;
 --
 -- get_current_staff() resolves the caller through auth.uid(). That is exactly
--- right for a browser session and exactly wrong for an internal one: a
--- trigger, a cron job, an edge function running as the service role, or a
--- webhook has NO JWT, so auth.uid() is NULL and the guard returns early.
+-- right for a browser session and insufficient for trusted internal work:
+-- triggers/cron/webhooks may have no end-user JWT, while Supabase service-role
+-- requests carry a signed role=service_role JWT. Neither should be mistaken
+-- for an ordinary browser user.
 --
 -- The only caller of link_entities is handler_derive_relationships, which runs
 -- inside process_business_event() on the event bus. So the guard made the
@@ -27,11 +28,10 @@
 -- because the guard RETURNS instead of raising.
 --
 -- THE FIX
--- Follow the pattern already established by zzzzzzzz_internal_writer_
--- reachability_guards.sql for save_meeting_decisions: a server-side session
--- with no JWT is authorized by design and is allowed through; a browser
--- session must still prove membership of the business it is writing to. This
--- closes the internal path without opening the client path.
+-- Follow the trusted internal-writer pattern: a server-side session with
+-- no user identity, or a signed service_role JWT, is authorized by design.
+-- Every ordinary user-JWT session must prove membership of the business it
+-- is writing to. The writer is also removed from the direct browser RPC surface.
 --
 -- WHY NOT "allow any caller with no JWT": in a SECURITY DEFINER body
 -- current_user is always the owner, so no owner-based test can tell an
@@ -42,9 +42,9 @@
 -- stops an authenticated non-member from writing across tenants.
 --
 -- WHY NOT restrict to pg_trigger_depth() > 0: that would fix the trigger path
--- but break the cron and edge-function path, which run at depth 0. The claims
--- setting is the discriminator instead, because it is absent for every
--- internal caller class rather than only for triggers.
+-- but break the cron and edge-function path, which run at depth 0. Trusted
+-- server contexts are identified by absent user identity or the signed
+-- service_role JWT claim, rather than trigger depth.
 
 create or replace function public.link_entities(
   p_business_id uuid,
