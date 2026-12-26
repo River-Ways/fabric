@@ -12,6 +12,7 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity — launcher plus two exact app-scheme callback filters; MainActivity validates scheme, host and path before routing. -->
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
