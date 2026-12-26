@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 
 const script = readFileSync(
-  fileURLToPath(new URL('../../scripts/e2e-production.sh', import.meta.url)),
+  'scripts/e2e-production.sh',
   'utf8',
 )
 
