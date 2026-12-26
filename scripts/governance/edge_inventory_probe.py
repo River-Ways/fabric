@@ -111,14 +111,14 @@ def parse_deployed(url: str) -> tuple[str, str]:
         if status != 200:
             return ("", "")
         html = raw_html.decode("utf-8", errors="replace")
-        assets = re.findall(r'src="([^"]+\\.js)"', html)
+        assets = re.findall(r'src="([^"]+\.js)"', html)
         for asset in assets[:50]:
             asset_url = urllib.parse.urljoin(url, asset)
             status, raw_data = _https_request(asset_url, APP_HOST)
             if status != 200:
                 continue
             data = raw_data.decode("utf-8", errors="replace")
-            project = re.search(r"https://([a-z0-9]+)\\.supabase\\.co", data)
+            project = re.search(r"https://([a-z0-9]+)\.supabase\.co", data)
             publishable = re.search(r"sb_publishable_[A-Za-z0-9]+", data)
             if project and publishable:
                 return (f"https://{project.group(1)}.supabase.co", publishable.group(0))
