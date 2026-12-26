@@ -97,11 +97,11 @@ def self_calibrate() -> tuple[str, str]:
             return "", ""
         app_base = f"https://{app_host}"
         _, _, index = request_https(app_base + "/", allowed_hosts={app_host}, timeout=20)
-        bundle = re.search(r"/assets/[A-Za-z0-9_\\-]+\\.js", index)
+        bundle = re.search(r"/assets/[A-Za-z0-9_\-]+\.js", index)
         if bundle:
             _, _, js = request_https(app_base + bundle.group(0), allowed_hosts={app_host}, timeout=20)
-            url_match = re.search(r"https://[0-9a-z]+\\.supabase\\.co", js)
-            key_match = re.search(r"sb_(?:publishable|anon)_[A-Za-z0-9_\\-]+", js)
+            url_match = re.search(r"https://[0-9a-z]+\.supabase\.co", js)
+            key_match = re.search(r"sb_(?:publishable|anon)_[A-Za-z0-9_\-]+", js)
             if url_match and key_match:
                 safe_base, _ = validate_supabase_base(url_match.group(0))
                 return safe_base, key_match.group(0)
