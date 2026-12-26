@@ -39,7 +39,7 @@ BEGIN
         WHERE tablename = 'portal_invitations' AND policyname = 'invitations_staff_own_business'
     ) THEN
         CREATE POLICY "invitations_staff_own_business"
-          ON portal_invitations FOR SELECT
+          ON portal_invitations FOR SELECT TO authenticated
           USING (business_id IN (SELECT business_id FROM get_current_staff()));
     END IF;
 END;
@@ -81,7 +81,7 @@ BEGIN
         WHERE tablename = 'emails' AND policyname = 'System can update emails'
     ) THEN
         CREATE POLICY "System can update emails"
-          ON emails FOR UPDATE
+          ON emails FOR UPDATE TO authenticated
           USING (business_id IN (SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner', 'manager')))
           WITH CHECK (business_id IN (SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner', 'manager')));
     END IF;
@@ -103,7 +103,7 @@ BEGIN
             WHERE schemaname = 'public' AND tablename = 'email_clicks'
               AND policyname = 'Business staff can view email clicks'
         ) THEN
-            EXECUTE 'CREATE POLICY "Business staff can view email clicks" ON public.email_clicks FOR SELECT USING (email_id IN (SELECT id FROM public.emails WHERE business_id IN (SELECT business_id FROM public.get_current_staff())))';
+            EXECUTE 'CREATE POLICY "Business staff can view email clicks" ON public.email_clicks FOR SELECT TO authenticated USING (email_id IN (SELECT id FROM public.emails WHERE business_id IN (SELECT business_id FROM public.get_current_staff())))';
         END IF;
     END IF;
 END;
@@ -125,7 +125,7 @@ BEGIN
             WHERE schemaname = 'public' AND tablename = 'whatsapp_optins'
               AND policyname = 'System can update opt-ins'
         ) THEN
-            EXECUTE 'CREATE POLICY "System can update opt-ins" ON public.whatsapp_optins FOR UPDATE USING (business_id IN (SELECT business_id FROM public.get_current_staff())) WITH CHECK (business_id IN (SELECT business_id FROM public.get_current_staff()))';
+            EXECUTE 'CREATE POLICY "System can update opt-ins" ON public.whatsapp_optins FOR UPDATE TO authenticated USING (business_id IN (SELECT business_id FROM public.get_current_staff())) WITH CHECK (business_id IN (SELECT business_id FROM public.get_current_staff()))';
         END IF;
     END IF;
 END;
@@ -142,7 +142,7 @@ BEGIN
         WHERE tablename = 'alert_history' AND policyname = 'Alert history update'
     ) THEN
         CREATE POLICY "Alert history update"
-          ON alert_history FOR UPDATE
+          ON alert_history FOR UPDATE TO authenticated
           USING (
             rule_id IN (
               SELECT id FROM alert_rules
