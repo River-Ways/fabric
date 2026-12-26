@@ -32,15 +32,32 @@ PUBLIC_BY_DESIGN = {
     'respond_to_quote', 'verify_portal_session',
 }
 
+# Helpers are accepted as authorization evidence only after their latest
+# definitions prove that missing/malformed JWT subjects fail closed and that
+# the no-JWT exception is restricted to trusted database/service-role sessions.
+TENANT_GUARD_HELPERS = ('has_business_role', 'is_business_member')
 GUARD_PATTERNS = [
-    # Canonical helpers enforce active tenant membership and/or a role allowlist
-    # for JWT callers. Their no-JWT bypass is intentional for trusted server-side
-    # triggers, migrations, cron and service-role execution.
-    r'get_current_staff', r'has_business_role', r'is_business_member',
-    r'auth\.uid\(\)', r'is_platform_admin',
+    r'get_current_staff', r'auth\.uid\(\)', r'is_platform_admin',
     r'FROM\s+(public\.)?staff', r'auth\.jwt\(\)',
     r'user_id\s*=\s*auth\.uid\(\)', r'token',  # token-gated public helpers
 ]
+
+def verified_tenant_guard_helpers(funcs):
+    latest = {f['name']: f for f in funcs}
+    required = (
+        r'request\.jwt\.claims',
+        r'session_user\s+IN',
+        r'current_setting\s*\(\s*\'role\'',
+        r'v_legacy_role\s+IS\s+NULL',
+        r'v_jwt_role\s*=\s*\'service_role\'',
+        r'RETURN\s+false',
+    )
+    verified = set()
+    for name in TENANT_GUARD_HELPERS:
+        helper = latest.get(name)
+        if helper and all(re.search(p, helper['body'], re.IGNORECASE) for p in required):
+            verified.add(name)
+    return verified
 
 def split_functions(sql):
     funcs = []
@@ -91,8 +108,9 @@ def main():
             latest[key] = f  # later migrations redefine -> keep the last def
 
     funcs = list(latest.values())
+    verified_helpers = verified_tenant_guard_helpers(funcs)
     for f in funcs:
-        f.update(classify(f))
+        f.update(classify(f, verified_helpers))
 
     grants = {}
     revokes = {}
