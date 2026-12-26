@@ -235,7 +235,7 @@ Deno.serve(async (req: Request) => {
     // a session. Rate-limited like a password login.
     // ------------------------------------------------------------------
     if (action === 'generate-authentication-options') {
-      const email = (body.email || '').toLowerCase().trim()
+      const email = typeof body.email === 'string' ? body.email.toLowerCase().trim() : ''
       const limit = await consumePasskeyRateLimit(req.headers, sb, 'passkey_challenge', {
         maxAttempts: 30, windowSeconds: 60, lockoutSeconds: 60,
       })
