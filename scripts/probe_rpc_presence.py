@@ -21,6 +21,7 @@ import re
 import sys
 import urllib.error
 import urllib.request
+from governance.safe_http import safe_urlopen, validate_https_url
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CONTRACT = ROOT / "supabase" / "contract" / "production_contract.json"
@@ -60,7 +61,7 @@ def probe(base: str, key: str, name: str, payload: dict) -> tuple[int, str]:
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=20) as res:
+        with safe_urlopen(req, allowed_hosts=("supabase.co",), timeout=20) as res:
             return res.status, res.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as exc:
         return exc.code, exc.read().decode("utf-8", errors="replace")
@@ -76,6 +77,11 @@ def main() -> int:
     base = (sys.argv[2] if len(sys.argv) > 2 else "").rstrip("/")
     key = sys.argv[3] if len(sys.argv) > 3 else ""
     if not base or not key:
+        print("UNKNOWN")
+        return 2
+    try:
+        validate_https_url(base, ("supabase.co",))
+    except ValueError:
         print("UNKNOWN")
         return 2
 
