@@ -6638,7 +6638,7 @@
     {
       "kind": "function",
       "name": "emit_platform_activity",
-      "defined_in": "20260821150000_riverways_activity_ops.sql",
+      "defined_in": "20261226154700_emit_platform_activity_tenant_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
