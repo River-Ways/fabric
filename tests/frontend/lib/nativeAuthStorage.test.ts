@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createNativeAuthStorage } from '../../../src/lib/nativeAuthStorage'
+import { createNativeAuthStorage, type LegacySessionStore, type NativeSecureStore } from '../../../src/lib/nativeAuthStorage'
 
 describe('native Supabase auth storage', () => {
   const setup = () => {
