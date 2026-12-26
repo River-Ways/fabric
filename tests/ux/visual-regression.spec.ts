@@ -27,7 +27,7 @@ const PUBLIC_PAGES = [
 ]
 
 const AUTH_PAGES = [
-  { name: 'Dashboard', path: '/app/dashboard' },
+  { name: 'Dashboard', path: '/app/home' },
   { name: 'CRM', path: '/app/crm' },
 ]
 
@@ -80,7 +80,7 @@ test.describe('Visual Regression (authenticated)', () => {
   }
 
   test('[Layout] No overlapping elements on dashboard', async ({ page }) => {
-    await page.goto('/app/dashboard')
+    await page.goto('/app/home')
     await page.waitForLoadState('networkidle')
 
     const overlaps = await page.evaluate(() => {
@@ -120,7 +120,7 @@ test.describe('Visual Regression (authenticated)', () => {
   })
 
   test('[Layout] Text is not cut off', async ({ page }) => {
-    await page.goto('/app/dashboard')
+    await page.goto('/app/home')
     await page.waitForLoadState('networkidle')
 
     const issues = await page.evaluate(() => {
@@ -142,6 +142,56 @@ test.describe('Visual Regression (authenticated)', () => {
 
     if (issues.length > 0) console.log('Text overflow issues:', issues)
     expect.soft(issues.length, 'Minimal text overflow issues').toBeLessThan(5)
+  })
+
+  test('[Layout] Dashboard grids adapt to 4/8/12 columns without page overflow', async ({ page }) => {
+    const viewports = [
+      { width: 320, columns: 4 },
+      { width: 768, columns: 8 },
+      { width: 1280, columns: 12 },
+    ]
+
+    for (const viewport of viewports) {
+      await page.setViewportSize({ width: viewport.width, height: 900 })
+      await page.goto('/app/home')
+      await page.waitForLoadState('networkidle')
+
+      const layout = await page.evaluate(() => {
+        const root = document.querySelector<HTMLElement>('[data-avenize-layout="dashboard"]')
+        const metrics = root?.querySelector<HTMLElement>('[data-avenize-grid="metrics"]')
+        const pairs = Array.from(root?.querySelectorAll<HTMLElement>('[data-avenize-grid="decision-pair"]') ?? [])
+        const columns = (element: HTMLElement) => getComputedStyle(element).gridTemplateColumns.split(' ').length
+        return {
+          rootFound: Boolean(root),
+          metricColumns: metrics ? columns(metrics) : 0,
+          pairColumns: pairs.map(columns),
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
+        }
+      })
+
+      expect(layout.rootFound, 'dashboard layout contract is present').toBe(true)
+      expect(layout.metricColumns, `KPI grid uses ${viewport.columns} columns at ${viewport.width}px`).toBe(viewport.columns)
+      expect(layout.pairColumns.length).toBeGreaterThan(0)
+      expect(layout.pairColumns.every(count => count === viewport.columns)).toBe(true)
+      expect(layout.overflow, `no page overflow at ${viewport.width}px`).toBeLessThanOrEqual(1)
+    }
+  })
+
+  test('[Layout] Primary business home reflows without page overflow', async ({ page }) => {
+    for (const width of [320, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto('/app')
+      await page.waitForLoadState('networkidle')
+
+      const dimensions = await page.evaluate(() => ({
+        homeFound: Boolean(document.querySelector('[data-avenize-home="true"]')),
+        viewport: document.documentElement.clientWidth,
+        content: document.documentElement.scrollWidth,
+      }))
+
+      expect(dimensions.homeFound, 'primary business home is rendered').toBe(true)
+      expect(dimensions.content, `no horizontal page overflow at ${width}px`).toBeLessThanOrEqual(dimensions.viewport + 1)
+    }
   })
 })
 
