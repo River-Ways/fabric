@@ -7847,6 +7847,17 @@
     },
     {
       "kind": "function",
+      "name": "guard_staff_self_profile_update",
+      "defined_in": "20261226170000_secure_internal_appointment_booking.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "guard_ticket_sla_timestamps",
       "defined_in": "20261226150000_support_ticket_sla_contract.sql",
       "repairable": false,
@@ -11696,17 +11707,6 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
-    },
-    {
-      "kind": "function",
-      "name": "guard_staff_self_profile_update",
-      "defined_in": "20261226170000_secure_internal_appointment_booking.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
     }
   ],
   "functions": {
@@ -12658,6 +12658,9 @@
       "p_business_id uuid, p_days int4"
     ],
     "guard_handoff_status_transition": [
+      ""
+    ],
+    "guard_staff_self_profile_update": [
       ""
     ],
     "guard_ticket_sla_timestamps": [
@@ -13695,9 +13698,6 @@
     ],
     "workflow_funnel": [
       "p_business_id uuid"
-    ],
-    "guard_staff_self_profile_update": [
-      ""
     ]
   },
   "edge_functions": [
