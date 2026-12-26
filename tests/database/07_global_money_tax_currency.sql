@@ -67,20 +67,20 @@ BEGIN
   END IF;
 
   v_public_tiers := public.get_pricing_tiers();
-  IF jsonb_typeof(v_public_tiers) <> 'array'
-     OR jsonb_array_length(v_public_tiers) <> (SELECT count(*) FROM public.pricing_tiers WHERE is_sellable = true) THEN
+  IF jsonb_typeof(v_public_tiers) IS DISTINCT FROM 'array'
+     OR coalesce(jsonb_array_length(v_public_tiers), -1) <> (SELECT count(*) FROM public.pricing_tiers WHERE is_sellable = true) THEN
     RAISE EXCEPTION 'Public pricing tiers must expose exactly the sellable tier set';
   END IF;
 
   v_public_countries := public.get_public_country_options();
   SELECT count(*) INTO v_public_country_count
   FROM public.avenize_country_localizations WHERE is_active = true;
-  IF jsonb_typeof(v_public_countries) <> 'array'
-     OR jsonb_array_length(v_public_countries) <> v_public_country_count
+  IF jsonb_typeof(v_public_countries) IS DISTINCT FROM 'array'
+     OR coalesce(jsonb_array_length(v_public_countries), -1) <> v_public_country_count
      OR EXISTS (
-       SELECT 1 FROM jsonb_array_elements(v_public_countries) AS item
-       WHERE (SELECT count(*) FROM jsonb_object_keys(item)) <> 3
-          OR NOT (item ? 'country_code' AND item ? 'country_name' AND item ? 'currency_code')
+       SELECT 1 FROM jsonb_array_elements(v_public_countries) AS country(item)
+       WHERE (SELECT count(*) FROM jsonb_object_keys(country.item)) <> 3
+          OR NOT (country.item ? 'country_code' AND country.item ? 'country_name' AND country.item ? 'currency_code')
      ) THEN
     RAISE EXCEPTION 'Public country options must return only active country, name, and currency fields';
   END IF;
@@ -91,8 +91,8 @@ BEGIN
   WHERE country_code = 'NG' AND billing_cycle = 'yearly' AND active = true;
   IF v_public_region->>'country_code' IS DISTINCT FROM 'NG'
      OR v_public_region->>'billing_cycle' IS DISTINCT FROM 'yearly'
-     OR jsonb_typeof(v_public_region->'plans') <> 'array'
-     OR jsonb_array_length(v_public_region->'plans') <> v_public_price_count THEN
+     OR jsonb_typeof(v_public_region->'plans') IS DISTINCT FROM 'array'
+     OR coalesce(jsonb_array_length(v_public_region->'plans'), -1) <> v_public_price_count THEN
     RAISE EXCEPTION 'Public regional pricing did not return the active NG yearly price set';
   END IF;
 
