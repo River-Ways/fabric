@@ -16,8 +16,8 @@ Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant 
 | `audit_property_commission` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `audit_row_change` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `audit_signature_event` |  | **NO** | default | NO_CALLER_GUARD | P1 |
-| `award_xp` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `award_xp_with_streak` |  | **NO** | default | NO_CALLER_GUARD | P1 |
+| `award_xp` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `blocked_work` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
 | `bootstrap_business` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `bootstrap_business` |  | **NO** | default | NO_CALLER_GUARD | P1 |
@@ -47,12 +47,12 @@ Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant 
 | `data_quality_findings` | yes | **NO** | authenticated | BIZID_UNGUARDED | P0 |
 | `decide_timesheet` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `deny_time_off` |  | **NO** | default | NO_CALLER_GUARD | P1 |
-| `detect_contracts_expiring` |  | **NO** | authenticated | NO_CALLER_GUARD | P1 |
 | `detect_contracts_expiring_all` |  | **NO** | authenticated | NO_CALLER_GUARD | P1 |
-| `detect_customer_inactive` | yes | **NO** | authenticated | BIZID_UNGUARDED | P0 |
+| `detect_contracts_expiring` |  | **NO** | authenticated | NO_CALLER_GUARD | P1 |
 | `detect_customer_inactive_all` |  | **NO** | default | NO_CALLER_GUARD | P1 |
-| `detect_payroll_due` |  | **NO** | authenticated | NO_CALLER_GUARD | P1 |
+| `detect_customer_inactive` | yes | **NO** | authenticated | BIZID_UNGUARDED | P0 |
 | `detect_payroll_due_all` |  | **NO** | authenticated | NO_CALLER_GUARD | P1 |
+| `detect_payroll_due` |  | **NO** | authenticated | NO_CALLER_GUARD | P1 |
 | `early_warnings` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
 | `emit_business_event` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
 | `emit_campaign_converted` |  | **NO** | default | NO_CALLER_GUARD | P1 |
@@ -65,8 +65,8 @@ Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant 
 | `emit_staff_event` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `emit_staff_joined` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `emit_task_completed` |  | **NO** | default | NO_CALLER_GUARD | P1 |
-| `enforce_approval` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
 | `enforce_approval_on_status_change` |  | **NO** | default | NO_CALLER_GUARD | P1 |
+| `enforce_approval` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
 | `execute_automation_action` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `execute_due_automations` |  | **NO** | service_role | NO_CALLER_GUARD | P1 |
 | `financial_health_index` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
@@ -125,7 +125,6 @@ Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant 
 | `recalc_po_total` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `recommendation_effectiveness` | yes | **NO** | authenticated | BIZID_UNGUARDED | P0 |
 | `recompute_timesheet_totals` |  | **NO** | default | NO_CALLER_GUARD | P1 |
-| `record_analytics_event` | yes | yes | authenticated | guarded | P2 |
 | `record_audit` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
 | `record_check` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `record_decision_learning` |  | **NO** | default | NO_CALLER_GUARD | P1 |
@@ -195,6 +194,7 @@ Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant 
 | `automation_health_with_dlq` | yes | yes | authenticated | guarded | P2 |
 | `broadcast_notification` | yes | yes | default | guarded | P2 |
 | `capacity_intelligence` | yes | yes | default | guarded | P2 |
+| `capture_ticket_first_response` |  | yes | default | guarded | P2 |
 | `clear_active_role` |  | yes | authenticated | guarded | P2 |
 | `compensation_review_recommendation` | yes | yes | default | guarded | P2 |
 | `compose_business_review` | yes | yes | authenticated | guarded | P2 |
@@ -245,6 +245,7 @@ Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant 
 | `propagate_impact` | yes | yes | authenticated | guarded | P2 |
 | `provision_sso_user` |  | yes | default | guarded | P2 |
 | `recall_similar_problems` | yes | yes | authenticated | guarded | P2 |
+| `record_analytics_event` | yes | yes | authenticated | guarded | P2 |
 | `record_diagnosis` | yes | yes | authenticated | guarded | P2 |
 | `record_signature` |  | yes | anon, authenticated | PUBLIC_BY_DESIGN | documented |
 | `refresh_all_business_metrics` |  | yes | default | guarded | P2 |
