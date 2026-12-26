@@ -23,8 +23,8 @@ Every treatment record must contain risk ID, inherent rating, selected option, a
 
 | Risk ID / theme | Priority | Required treatment outcome | Minimum verification evidence | Owner |
 |---|---|---|---|---|
-| RSK-DATA-001 — tenant isolation | Critical | Establish complete tenant-boundary inventory; enforce server-side authorization; test cross-tenant read/write/export/storage paths | Adversarial negative tests, RLS/policy review, exact-SHA results, independent reviewer | Engineering security owner — unassigned |
-| RSK-IAM-001 — identity and access | Critical | Harden authentication, recovery, privileged access, session lifecycle, abuse throttling and leaver revocation | Configuration review, negative tests, access review and revocation records | IAM owner — unassigned |
+| RSK-IAM-001 — tenant isolation | Critical | Establish complete tenant-boundary inventory; enforce server-side authorization; test cross-tenant read/write/export/storage paths | Adversarial negative tests, RLS/policy review, exact-SHA results, independent reviewer | Engineering security owner — unassigned |
+| RSK-IAM-002 — identity and access | Critical | Harden authentication, recovery, privileged access, session lifecycle, abuse throttling and leaver revocation | Configuration review, negative tests, access review and revocation records | IAM owner — unassigned |
 | RSK-SDLC-001 — source security findings | High | Re-run current scanners; triage every finding; remediate or formally accept with compensating controls | Exact-SHA scanner artifacts, finding dispositions and retests | Engineering owner — unassigned |
 | RSK-SDLC-002 — dependency exposure | High | Reconcile lockfiles and deployed dependency graph; update vulnerable dependencies safely | Reproducible audit, SBOM/dependency report, tests and deployment provenance | Engineering owner — unassigned |
 | RSK-SDLC-003 — input validation / mass assignment | High | Define server-side schemas and authorization for sensitive mutations | Route inventory, negative tests, code review and API test results | Product engineering — unassigned |
@@ -32,14 +32,14 @@ Every treatment record must contain risk ID, inherent rating, selected option, a
 | RSK-PRIV-001 — privacy rights | High | Implement request intake, identity verification, routing, response deadlines and evidence | Tested rights workflow, register and sample synthetic-case audit | Privacy owner — unassigned |
 | RSK-PRIV-002 — consent enforcement | High | Prove consent state governs all applicable tracking and withdrawal stops future collection | Network-level reject/grant/withdrawal tests on exact release | Privacy + engineering — unassigned |
 | RSK-PRIV-003 — processing roles / transfers | High | Map controller/processor roles, subprocessors, data locations and transfer mechanisms | Data-flow map, contracts, transfer assessment and counsel review | Privacy/legal — unassigned |
-| RSK-DATA-002 — retention and deletion | High | Define retention by data class and implement verifiable deletion/expiry | Approved schedule, automated/manual deletion tests and audit logs | Data owner — unassigned |
+| RSK-DATA-001 — retention and deletion | High | Define retention by data class and implement verifiable deletion/expiry | Approved schedule, automated/manual deletion tests and audit logs | Data owner — unassigned |
 | RSK-VND-001 — supplier assurance | High | Inventory critical suppliers; assess security, privacy, resilience and exit dependencies | Due diligence, DPAs/contracts, assurance records and reassessment | Supplier owner — unassigned |
 | RSK-IR-001 — incident response | High | Assign response roles, escalation, evidence preservation and notification assessment | Approved playbook, tabletop exercise and corrective actions | Incident lead — unassigned |
 | RSK-BCP-001 — backup / recovery | High | Establish backup coverage, protection, RPO/RTO and tested restoration | Configuration evidence, restore test and business sign-off | Operations owner — unassigned |
 | RSK-GOV-001 — governance | High | Approve scope, policy, roles, objectives, risk appetite and management review | Signed approvals, appointment register and minutes | Top management |
 | RSK-ADS-001 — advertising/analytics gate | High | Preserve consent gating, event integrity and release hard gates | Exact-SHA automated tests, browser/network evidence and independent review | Product/engineering — unassigned |
 
-Risk IDs above must be reconciled with the authoritative register before treatment tickets are created. If an ID does not match, correct this plan rather than silently creating a duplicate risk.
+Risk IDs in this plan were reconciled against the current ISMS-RISK-REGISTER.md during document verification.
 
 ## 4. Treatment sequencing
 
