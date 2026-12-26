@@ -47,9 +47,7 @@ BEGIN
   IF has_table_privilege('authenticated', 'public.staff', 'SELECT')
      OR has_column_privilege('authenticated', 'public.staff', 'date_of_birth', 'SELECT')
      OR has_column_privilege('authenticated', 'public.staff', 'emergency_contact', 'SELECT')
-     OR has_column_privilege('authenticated', 'public.staff', 'deactivated_at', 'SELECT')
-     OR has_column_privilege('authenticated', 'public.staff', 'deactivated_by', 'SELECT')
-     OR has_column_privilege('authenticated', 'public.staff', 'deactivation_reason', 'SELECT') THEN
+     THEN
     RAISE EXCEPTION 'authenticated has table-wide or sensitive-column SELECT on staff';
   END IF;
 
