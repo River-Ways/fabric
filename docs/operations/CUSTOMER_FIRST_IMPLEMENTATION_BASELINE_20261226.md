@@ -244,3 +244,6 @@ The client event producer no longer stores raw search queries or raw error messa
 
 
 The privacy boundary now applies to all three client analytics producers (`eventTracker`, `analytics.tsx` and `analyticsSafe`) through one recursive sanitizer. It removes sensitive keys, oversized free-form values and email-like strings while retaining safe event dimensions. The RPC independently rejects sensitive keys, email-like values and query-bearing page paths. Unit and database tests cover these behaviors. This still does not certify consent, purpose limitation or every event producer's semantics.
+
+
+The ticket SLA migration now also makes first-response and resolution timestamps database-owned: only a verified, customer-visible staff reply can set the first-response clock; ordinary authenticated updates cannot fabricate or backdate it. Resolution time and the resolving staff member are recorded by the database on status transition, and reopening clears that resolution evidence. Escalation is rejected for resolved tickets or inactive/cross-business escalation targets. These controls have database regression cases; they remain unexecuted pending the latest CI run.
