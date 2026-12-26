@@ -1,11 +1,11 @@
 -- GENERATED FILE - do not edit by hand.
 -- Regenerate with: python3 scripts/generate_contract_manifest.py
 --
--- Refreshes integrity_rules from the current Production Contract without
--- rewriting the already-applied 20260822160000 seed migration.
---
+-- Seeds integrity_rules with one row per Production Contract object so
+-- run_integrity_scan() checks the SAME contract the CI verifier checks.
 -- repairable=false objects are SECURITY-SENSITIVE: a missing/drifted
--- object opens a critical finding and is never silently repaired.
+-- object opens a critical finding (SECURITY_REPAIR_REQUIRED) and is
+-- never silently repaired.
 
 insert into public.integrity_rules(rule_key,name,description,severity,auto_repair,repair_action,contract) values ('contract_table__account_balances','Contract: table account_balances','Production contract object defined in 010_accounting.sql','warning',false,'apply_canonical_migration','{"object_type":"table","object_name":"account_balances","signatures":[],"repairable":true,"defined_in":"010_accounting.sql"}'::jsonb) on conflict(rule_key) do update set contract = excluded.contract, contract_status = 'registered', updated_at = now();
 insert into public.integrity_rules(rule_key,name,description,severity,auto_repair,repair_action,contract) values ('contract_table__account_deletion_requests','Contract: table account_deletion_requests','Production contract object defined in 20260917090000_account_deletion_requests.sql','warning',false,'apply_canonical_migration','{"object_type":"table","object_name":"account_deletion_requests","signatures":[],"repairable":true,"defined_in":"20260917090000_account_deletion_requests.sql"}'::jsonb) on conflict(rule_key) do update set contract = excluded.contract, contract_status = 'registered', updated_at = now();
