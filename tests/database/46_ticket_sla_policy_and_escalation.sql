@@ -165,6 +165,12 @@ SELECT tests.assert_true(
 
 SELECT tests.assert_raises($sql$
   UPDATE public.tickets
+  SET created_at = now() - interval '1 day'
+  WHERE id = 'a9200000-0000-0000-0000-00000000000f'
+$sql$, '42501', 'staff cannot backdate ticket creation time');
+
+SELECT tests.assert_raises($sql$
+  UPDATE public.tickets
   SET first_response_at = now() - interval '1 day'
   WHERE id = 'a9200000-0000-0000-0000-00000000000f'
 $sql$, '42501', 'staff cannot fabricate or backdate first-response time');
