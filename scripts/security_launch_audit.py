@@ -73,7 +73,7 @@ def historical_secret_audit() -> tuple[str, str]:
         if shallow != 'false':
             return 'BLOCKED', 'Git could not establish whether the checkout contains full history.'
 
-        candidate = r'(BEGIN .*PRIVATE KEY|gh[pousr]_|sk_live_|SUPABASE_SERVICE_ROLE_KEY|PAYSTACK_SECRET_KEY|RESEND_API_KEY|postgres(ql)?://')
+        candidate = r'(BEGIN .*PRIVATE KEY|gh[pousr]_|sk_live_|SUPABASE_SERVICE_ROLE_KEY|PAYSTACK_SECRET_KEY|RESEND_API_KEY|postgres(ql)?://)'
         aws_candidate = r'AKIA[0-9A-Z]{16}'
         pathspecs = [
             '*.ts', '*.tsx', '*.js', '*.jsx', '*.mjs', '*.cjs', '*.json',
