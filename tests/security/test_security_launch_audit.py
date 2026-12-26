@@ -32,8 +32,15 @@ def test_other_aws_candidates_in_gitleaks_config_are_not_allowed():
     assert not is_known_synthetic_history_example(".gitleaks.toml", "AWS-access-key", line)
 
 
+def test_exact_historical_self_test_token_is_classified_only_in_scanner_source():
+    line = "example = '" + 'AKIA' + 'TYCACAMLQCQAUEBR' + "'"
+    assert is_known_synthetic_history_example("scripts/security_launch_audit.py", "AWS-access-key", line)
+    assert not is_known_synthetic_history_example("app.py", "AWS-access-key", line)
+
+
 if __name__ == "__main__":
     test_exact_historical_tesseract_scanner_fixture_is_classified()
     test_same_fixture_marker_is_not_allowed_in_another_file()
     test_other_aws_candidates_in_gitleaks_config_are_not_allowed()
+    test_exact_historical_self_test_token_is_classified_only_in_scanner_source()
     print("3 security history-classifier regression tests passed")
