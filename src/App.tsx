@@ -352,13 +352,13 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 // destination remains the authorization authority.
 function RequirePlatformSession({ children }: { children: React.ReactNode }) {
   const { membership, session, refreshStaff } = useAuth()
-  if (membership === 'loading') {
+  if (!session && membership === 'loading') {
     return <AuthLoadingScreen stuck={false} onRetry={() => void refreshStaff()} />
   }
-  if (membership === 'error') {
+  if (!session && membership === 'error') {
     return <AuthLoadingScreen stuck onRetry={() => void refreshStaff()} />
   }
-  if (!session || membership === 'anonymous') {
+  if (!session) {
     return <Navigate to="/login" replace />
   }
   return (
