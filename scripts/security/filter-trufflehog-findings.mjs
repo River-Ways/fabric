@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 
 const input = process.argv[2]
-const selfTest = process.argv[2] === '--self-test'
+const selfTest = input === '--self-test'
 const allowlist = JSON.parse(readFileSync('security/trufflehog-reviewed-findings.json', 'utf8'))
 
 function key(finding) {
@@ -28,15 +28,15 @@ if (selfTest) {
   if (!check(base) || check({ ...base, Verified: true }) || check({ ...base, SourceMetadata: { Data: { Git: { commit: 'other', file: 'tests/fixture.sql', line: 7 } } } })) {
     throw new Error('TruffleHog filter self-test failed')
   }
-  process.stdout.write('TruffleHog exact-match filter self-test passed\\n')
+  process.stdout.write('TruffleHog exact-match filter self-test passed\n')
   process.exit(0)
 }
 
 if (!input) {
-  process.stderr.write('Usage: node scripts/security/filter-trufflehog-findings.mjs <metadata-jsonl>\\n')
+  process.stderr.write('Usage: node scripts/security/filter-trufflehog-findings.mjs <metadata-jsonl>\n')
   process.exit(2)
 }
-const lines = readFileSync(input, 'utf8').split(/\\r?\\n/).filter(Boolean)
+const lines = readFileSync(input, 'utf8').split(/\r?\n/).filter(Boolean)
 const findings = lines.map((line) => JSON.parse(line))
 const suppressed = []
 const unresolved = []
@@ -54,13 +54,13 @@ for (const finding of findings) {
     unresolved.push(finding)
   }
 }
-writeFileSync('security-artifacts/trufflehog-unreviewed.jsonl', unresolved.map((x) => JSON.stringify(x)).join('\\n') + (unresolved.length ? '\\n' : ''))
+writeFileSync('security-artifacts/trufflehog-unreviewed.jsonl', unresolved.map((x) => JSON.stringify(x)).join('\n') + (unresolved.length ? '\n' : ''))
 writeFileSync('security-artifacts/trufflehog-summary.json', JSON.stringify({
   scanned_findings: findings.length,
   reviewed_historical_fixtures: suppressed.length,
   unresolved_findings: unresolved.length,
   policy: 'Only exact detector/commit/file/line matches are suppressed; verified or new findings block.',
   suppressed,
-}, null, 2) + '\\n')
-process.stdout.write(`TruffleHog: ${findings.length} findings; ${suppressed.length} exact reviewed historical fixtures; ${unresolved.length} unresolved.\\n`)
+}, null, 2) + '\n')
+process.stdout.write(\`TruffleHog: \${findings.length} findings; \${suppressed.length} exact reviewed historical fixtures; \${unresolved.length} unresolved.\\n\`)
 if (unresolved.length) process.exit(1)

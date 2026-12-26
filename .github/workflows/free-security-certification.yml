@@ -79,6 +79,8 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Verify exact-match filter
+        run: node scripts/security/filter-trufflehog-findings.mjs --self-test
       - name: Scan Git history
         run: |
           mkdir -p security-artifacts
