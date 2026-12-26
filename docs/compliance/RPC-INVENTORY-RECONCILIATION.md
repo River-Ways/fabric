@@ -30,6 +30,19 @@ The checked-in `scripts/security_inventory.py` uses textual regular expressions:
 
 Therefore the generated report can contain both stale findings and false positives, while also failing to establish whether effective privileges are correct. It should remain a useful triage index, not an authoritative authorization verdict.
 
+
+### 2.1 Analyzer correction committed (execution pending)
+
+The analyzer was updated in source to:
+- recognise `is_business_member(...)`, `has_business_role(...)` and `assert_business_access(...)` only when the helper receives the RPC's declared `business_id` or `p_business_id` parameter;
+- normalise common PostgreSQL argument declarations to their argument types so a function definition and its GRANT/REVOKE signature can be matched;
+- keep GRANT and REVOKE role sets separate and keyed by function name plus normalised argument signature; and
+- display both grants and revokes in the generated SECURITY DEFINER inventory.
+
+Added `tests/security/test_security_inventory.py` with regression cases for matching and mismatched tenant arguments, absent business parameters, parameter-name normalisation and overloaded privilege separation. The tests are wired into `scripts/verify-local-ci.sh`.
+
+**Verification boundary:** the changed source files were fetched back from the branch and their contents checked. The Python tests and inventory regeneration have not yet been run. The helper recognition and type normalisation are still static heuristics; they do not prove fail-closed behavior or PostgreSQL's effective privileges. The privilege parser currently handles a limited set of common argument types and must be tested against the repository's actual migration corpus before relying on generated totals.
+
 ## 3. Representative final-source checks
 
 The following final-source contracts were inspected in the role-authorization closure migration:
