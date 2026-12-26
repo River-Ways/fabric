@@ -35,6 +35,7 @@ Therefore the generated report can contain both stale findings and false positiv
 
 The analyzer was updated in source to:
 - recognise `is_business_member(...)`, `has_business_role(...)` and `assert_business_access(...)` only when the helper receives the RPC's declared `business_id` or `p_business_id` parameter;
+- stop treating an arbitrary occurrence of the word `token` as a caller-authorization guard; token-based public contracts must be individually justified rather than accepted by a generic substring match;
 - normalise common PostgreSQL argument declarations to their argument types so a function definition and its GRANT/REVOKE signature can be matched;
 - keep GRANT and REVOKE role sets separate and keyed by function name plus normalised argument signature; and
 - display both grants and revokes in the generated SECURITY DEFINER inventory.
