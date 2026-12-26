@@ -2,7 +2,7 @@
   "counts": {
     "tables": 546,
     "views": 6,
-    "functions": 649,
+    "functions": 653,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -213,7 +213,7 @@
       "defined_in": "043_signatures_appointments_schema.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": true
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -4593,7 +4593,7 @@
     {
       "kind": "function",
       "name": "apply_payment_refund",
-      "defined_in": "20261225210000_refund_integrity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privileged_rpc_authorization_final.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -4671,6 +4671,17 @@
       "kind": "function",
       "name": "assert_business_access",
       "defined_in": "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "assert_internal_or_business_member",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privileged_rpc_authorization_final.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -4978,7 +4989,7 @@
     {
       "kind": "function",
       "name": "book_appointment_by_slug",
-      "defined_in": "20260822000000_public_booking_rpc.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_rpc_scope_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5430,7 +5441,7 @@
     {
       "kind": "function",
       "name": "claim_purchase_conversion",
-      "defined_in": "20261225190000_conversion_identity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privileged_rpc_authorization_final.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7575,6 +7586,28 @@
     },
     {
       "kind": "function",
+      "name": "get_public_booking_availability",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_rpc_scope_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_slug text, p_service_id uuid, p_day_start timestamptz, p_day_end timestamptz"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "get_public_booking_page",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_booking_rpc_scope_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_slug text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "get_public_profile",
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
@@ -8293,7 +8326,7 @@
     {
       "kind": "function",
       "name": "link_entities",
-      "defined_in": "zzzzzzzzzz_link_entities_internal_callers.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privileged_rpc_authorization_final.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9087,7 +9120,7 @@
     {
       "kind": "function",
       "name": "queue_payment_lifecycle_email",
-      "defined_in": "20261005080000_canonical_email_app_host.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_zz_canonical_email_origin_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9098,7 +9131,7 @@
     {
       "kind": "function",
       "name": "queue_subscription_lifecycle_email",
-      "defined_in": "20261005080000_canonical_email_app_host.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_zz_canonical_email_origin_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9192,6 +9225,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_campaign_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "reconcile_pre_settlement_refunds",
+      "defined_in": "20261225220000_reconcile_pre_settlement_refunds.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -10665,7 +10709,7 @@
     {
       "kind": "function",
       "name": "settle_payment",
-      "defined_in": "20261225200000_settle_payment_atomic.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_privileged_rpc_authorization_final.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -11742,6 +11786,9 @@
     "assert_business_access": [
       "p_business_id uuid"
     ],
+    "assert_internal_or_business_member": [
+      "p_business_id uuid"
+    ],
     "assert_posted_journal_entry_balanced": [
       ""
     ],
@@ -12541,6 +12588,12 @@
     "get_pricing_tiers": [
       ""
     ],
+    "get_public_booking_availability": [
+      "p_business_slug text, p_service_id uuid, p_day_start timestamptz, p_day_end timestamptz"
+    ],
+    "get_public_booking_page": [
+      "p_business_slug text"
+    ],
     "get_public_profile": [
       "p_business_id uuid"
     ],
@@ -12985,6 +13038,9 @@
     ],
     "reconcile_email_campaign": [
       "p_campaign_id uuid"
+    ],
+    "reconcile_pre_settlement_refunds": [
+      ""
     ],
     "reconcile_staff_offboarding_active_configuration": [
       ""
@@ -13697,7 +13753,6 @@
       "announcements",
       "anomaly_events",
       "api_keys",
-      "appointments",
       "approval_actions",
       "approval_decisions",
       "approval_requests",
@@ -14061,6 +14116,8 @@
       "get_organization_consolidation_scope",
       "get_organization_operating_structure",
       "get_pricing_tiers",
+      "get_public_booking_availability",
+      "get_public_booking_page",
       "get_quote_by_token",
       "get_signature_request_by_token",
       "get_staff_roles",
