@@ -4,7 +4,7 @@ import { buildErrorAnalyticsMetadata, buildSearchAnalyticsMetadata, sanitizeAnal
 describe('analytics privacy metadata', () => {
   it('records search length and result count without storing the query', () => {
     const metadata = buildSearchAnalyticsMetadata('private customer name', 4)
-    expect(metadata).toEqual({ queryLength: 22, resultsCount: 4 })
+    expect(metadata).toEqual({ queryLength: 21, resultsCount: 4 })
     expect(metadata).not.toHaveProperty('query')
   })
 
