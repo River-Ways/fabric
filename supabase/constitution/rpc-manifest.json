@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 651
+    "functions": 652
   },
   "functions": [
     {
@@ -2170,6 +2170,13 @@
       "defined_in": "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
       "frontend_referenced": false,
       "name": "guard_handoff_status_transition",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
+      "frontend_referenced": false,
+      "name": "guard_ticket_sla_timestamps",
       "security_sensitive": true,
       "signature": ""
     },
