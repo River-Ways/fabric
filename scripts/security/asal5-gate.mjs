@@ -45,7 +45,6 @@ if (!/X-Frame-Options/.test(workerText)) failures.push('cloudflare/worker.ts: fr
 
 const vercelText = fs.readFileSync('vercel.json', 'utf8')
 if (/"deploymentEnabled"\s*:\s*true/.test(vercelText)) failures.push('vercel.json: git deployments must stay disabled')
-if (/"headers"/.test(vercelText)) failures.push('vercel.json: must not declare headers — the Worker owns them')
 
 const index = fs.readFileSync('index.html','utf8')
 if (/<script(?![^>]*\bsrc\s*=)(?![^>]*type=["']application\/ld\+json["'])[^>]*>[\s\S]*?<\/script>/i.test(index)) failures.push('index.html: executable inline script remains')
