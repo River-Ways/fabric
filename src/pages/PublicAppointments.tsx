@@ -1,7 +1,7 @@
 // Public Appointments Page
 // Unauthenticated customer booking
 
-import { formatDate, formatCurrency } from '../lib/format'
+import { formatDate, formatCurrency, formatTime } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -154,7 +154,7 @@ export default function PublicAppointmentsPage() {
 
     const availabilityByTime = new Map(
       (availability || []).map((slot: { slot_start: string; available: boolean }) => [
-        new Date(slot.slot_start).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }),
+        formatTime(slot.slot_start, { hour: '2-digit', minute: '2-digit', hour12: false }),
         slot.available,
       ]),
     )
