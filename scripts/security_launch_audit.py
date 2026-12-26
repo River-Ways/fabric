@@ -27,6 +27,28 @@ SECRET_PATTERNS = [
 
 # Broad Git ERE used only to locate candidate commits. Each added line is then
 # checked with SECRET_PATTERNS, including their stricter context rules.
+# Reviewed historical fixtures only. Each listed commit/path was inspected:
+# entries are redacted placeholders, runtime-built test credentials, or the
+# documented Tesseract WASM byte sequence; none is a usable credential.
+HISTORICAL_KNOWN_BENIGN = {
+    ("25b9819a7c0b", "scripts/security/audit-infrastructure.mjs"): "Tesseract WASM byte-sequence allowlist",
+    ("69ebc479e82c", "tests/python/test_security_launch_audit.py"): "redacted placeholder and runtime-built test token",
+    ("6f6eb58dbccd", "AGENTS.md"): "documented Tesseract false positive and redacted negative control",
+    ("82caaf805562", "supabase/functions/send-sms/README.md"): "redacted documentation placeholder",
+    ("a702ae4735e1", "scripts/payment-production-proof.mjs"): "environment-variable reference, not a literal secret",
+    ("a78ecae140da", "scripts/critical-excellence/redact-evidence.test.mjs"): "synthetic GitHub-token redaction fixture",
+    ("a9d5bdeecfba", "scripts/payment-production-proof.mjs"): "environment-variable reference, not a literal secret",
+    ("d031585641ed", "scripts/security_launch_audit.py"): "synthetic AWS key pattern fixtures",
+    ("d2c6fbb3e3e3", "scripts/security_launch_audit.py"): "known-benign Tesseract byte sequence",
+    ("d2c6fbb3e3e3", "tests/unit/secretScannerPrecision.test.ts"): "placeholder and runtime-built environment-variable fixtures",
+    ("d5c8247cdd1c", "docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md"): "documented false positive and redacted negative control",
+    ("d9cb5e3a6bbc", "scripts/security_launch_audit.py"): "comment documenting known Tesseract false positive",
+    ("df3b08ab8ee6", "scripts/security_launch_audit.py"): "synthetic AWS key regression fixtures",
+    ("f0c6a19c27fa", "scripts/security_launch_audit.py"): "known-benign Tesseract byte-sequence allowlist",
+    ("f3a1cc1a9ae3", "tests/python/test_security_launch_audit.py"): "runtime-built test token and environment-variable placeholders",
+}
+
+
 HISTORICAL_SECRET_GREP = (
     r'-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----'
     r'|gh[pousr]_[A-Za-z0-9_]{30,}'
@@ -104,6 +126,8 @@ def scan_git_history() -> tuple[bool, list[str]]:
                 continue
             candidate = line[1:]
             if any(pattern.search(candidate) for pattern in SECRET_PATTERNS):
+                if (commit[:12], current_path) in HISTORICAL_KNOWN_BENIGN:
+                    continue
                 hits.append(f'{commit[:12]}:{current_path}')
 
     return True, sorted(set(hits))
