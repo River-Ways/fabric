@@ -45,8 +45,20 @@ if (!/payment_transactions/.test(canonical) || !/status:\s*'pending'/.test(canon
 const claimsPending = (text) =>
   /\.eq\(\s*['"]status['"]\s*,\s*['"]pending['"]\s*\)/.test(text) &&
   /\.select\(\s*['"]id['"]\s*\)/.test(text)
-if (!claimsPending(webhook)) failures.push('paystack-webhook must atomically claim a pending ledger row before settlement side effects')
-if (!claimsPending(verify)) failures.push('paystack-verify must atomically claim a pending ledger row before settlement side effects')
+
+// F-04 moved the claim into `settle_payment`: one transaction that locks the
+// ledger row with `for update`, settles it and writes the subscription and
+// entitlement together. That is strictly stronger than a conditional UPDATE in
+// the edge function — the UPDATE committed before the dependent writes, so a
+// failure between them left a settled payment with no entitlement. Either
+// mechanism satisfies this gate; neither is waived.
+const delegatesAtomicClaim = (text) =>
+  /\.rpc\(\s*['"]settle_payment['"]/.test(text)
+
+const hasAtomicClaim = (text) => delegatesAtomicClaim(text) || claimsPending(text)
+
+if (!hasAtomicClaim(webhook)) failures.push('paystack-webhook must atomically claim a pending ledger row before settlement side effects')
+if (!hasAtomicClaim(verify)) failures.push('paystack-verify must atomically claim a pending ledger row before settlement side effects')
 if (!/provider_reference/.test(webhook) || !/provider_reference/.test(verify)) failures.push('payment settlement must remain tied to the provider reference')
 if (!/AbortController/.test(canonical) || !/signal:\s*controller\.signal/.test(canonical)) failures.push('subscription-management Paystack initialization must have a hard request timeout')
 // Payment-return contract: every hosted checkout must land on the same authenticated Avenize subscription surface.
