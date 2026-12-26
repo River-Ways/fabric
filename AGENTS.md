@@ -6455,3 +6455,50 @@ about one fact is itself the finding; reconcile before believing either.
 CL-12 needs `SUPABASE_DB_URL`; the reviewed 13-migration set is rehearsed and
 fail-closed but unapplied. CL-13 runner outage re-confirmed from allocation
 evidence (`runner=`, `steps=0` — pre-allocation failure, never a test signal).
+
+## Session (2026-12-26): esm.sh is mutable, so a lock that pins it cannot be stable
+
+The Edge Functions Type Check gate fails in CI with an integrity mismatch. I got
+this wrong twice before finding the cause; the corrections are recorded here so
+the next attempt starts from the truth.
+
+**What it actually says** (CI, after my retry had already refetched):
+
+```
+Specifier: https://esm.sh/tslib@2.8.1/denonext/tslib.mjs
+Actual:    ebce3cd5facb654623020337f867b426ba95f71596ba87acc9e6c6f4e55905ca
+Expected:  c38da5dd6da6281964435002ce204cd586634fe3bdfb24a0ee116f48cf3292e9
+```
+
+**Corrections to my earlier reasoning, in order of how wrong I was:**
+
+1. "The lock is stale, so regenerate it" - the lock matched the live file when I
+   checked one deno.land specifier. Checking ONE specifier does not characterise
+   the set; the failing one is esm.sh, not deno.land.
+2. "It is a transient CDN hiccup, retry with --reload" - `--reload` bypasses the
+   download cache but STILL enforces the expected hash in the lock. It cannot
+   succeed by design. The retry in `scripts/check_edge_functions.sh` therefore
+   never fixes this case (it remains useful only for a genuinely truncated
+   fetch).
+3. "Regenerating the lock is the fix" - regenerating resolves the graph afresh
+   and silently moved supabase-js to **2.121.0**. That is a runtime dependency
+   change for every edge function, not a hash correction. Reverted.
+
+**Root cause:** `esm.sh` is a build service, not an immutable registry. It can
+re-emit a module for the same version, so a content hash recorded against an
+esm.sh URL is invalidated whenever they rebuild. The lock is correct; the
+upstream changed.
+
+**Durable fix (not yet done):** migrate the `https://esm.sh/...` imports to
+`npm:` specifiers. npm resolves a version to immutable content with a hash the
+registry guarantees, so the lock becomes stable. That touches the shared
+Supabase client import used by the functions, so it needs its own change with
+edge-function tests - not a lock regeneration folded into a CI fix.
+
+**Narrow alternative:** pin only the tslib entry to the hash CI reports. Cheap,
+but esm.sh may serve different bytes from different edges (my local fresh-cache
+run matched the OLD hash), so it can trade one environment's failure for
+another's. Not applied.
+
+**Lesson:** before regenerating any lock, diff the resolved versions, not just
+the hashes. A regeneration is a dependency upgrade until proven otherwise.
