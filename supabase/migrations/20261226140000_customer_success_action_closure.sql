@@ -59,6 +59,22 @@ AS $function$
 DECLARE
   v_validate_completion BOOLEAN := false;
 BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NEW.owner_id IS NULL OR NEW.due_at IS NULL THEN
+      RAISE EXCEPTION 'New customer success actions require an accountable owner and due date'
+        USING ERRCODE = '23514';
+    END IF;
+  ELSE
+    IF (NEW.status IS DISTINCT FROM OLD.status
+        OR NEW.owner_id IS DISTINCT FROM OLD.owner_id
+        OR NEW.due_at IS DISTINCT FROM OLD.due_at)
+       AND NEW.status IN ('open','in_progress')
+       AND (NEW.owner_id IS NULL OR NEW.due_at IS NULL) THEN
+      RAISE EXCEPTION 'Open customer success actions require an accountable owner and due date'
+        USING ERRCODE = '23514';
+    END IF;
+  END IF;
+
   IF NEW.status = 'done' THEN
     IF TG_OP = 'INSERT' THEN
       v_validate_completion := true;
@@ -74,7 +90,8 @@ BEGIN
   END IF;
 
   IF v_validate_completion THEN
-    IF NEW.completed_at IS NULL
+    IF NEW.owner_id IS NULL OR NEW.due_at IS NULL
+       OR NEW.completed_at IS NULL
        OR NEW.completed_by IS NULL
        OR NULLIF(BTRIM(NEW.completion_note), '') IS NULL
        OR NEW.customer_update_status IS NULL THEN
