@@ -45,8 +45,7 @@ jobs:
             mkdir -p "$RUNNER_TEMP/maestro" "$HOME/.maestro"
             curl --fail --location --silent --show-error "$maestro_release/maestro.zip" --output "$RUNNER_TEMP/maestro.zip"
             curl --fail --location --silent --show-error "$maestro_release/checksums_sha256.txt" --output "$RUNNER_TEMP/maestro-checksums.txt"
-            (cd "$RUNNER_TEMP" && grep -E '(^|[[:space:]])maestro\.zip
- maestro-checksums.txt | sha256sum --check --status)
+            (cd "$RUNNER_TEMP" && awk '$2 == "maestro.zip" { print; count++ } END { if (count != 1) exit 1 }' maestro-checksums.txt > maestro-expected-checksum.txt && sha256sum --check --status maestro-expected-checksum.txt)
             unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP/maestro"
             test -d "$RUNNER_TEMP/maestro/maestro/bin"
             cp -R "$RUNNER_TEMP/maestro/maestro/." "$HOME/.maestro/"
