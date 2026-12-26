@@ -1,8 +1,8 @@
-# Avenize Cloudflare Production (Authoritative)
+# Avenize Cloudflare Production (Current Live Route / Fallback)
 
 ## Platform status
 
-Cloudflare Worker `avenize` is the authoritative production serving path for `avenize.com` and `app.avenize.com`. The active Cloudflare routes attach both custom domains to the Worker and serve the Vite build through its `ASSETS` binding.
+Cloudflare Worker `avenize` remains the current live serving path for `avenize.com` and `app.avenize.com` while Avenize prepares its Vercel migration. Vercel is the owner-selected target for primary production hosting. The active Cloudflare routes still attach both custom domains to this Worker and serve the Vite build through its `ASSETS` binding. Keep this path intact as rollback/fallback until Vercel production is certified and explicitly approved.
 
 Read-only Cloudflare evidence recorded 2026-12-25:
 - Worker: `avenize`.
@@ -11,7 +11,7 @@ Read-only Cloudflare evidence recorded 2026-12-25:
 - Active routes: `avenize.com/*` and `app.avenize.com/*`.
 - The active production Worker predates the current repository candidate. The candidate is not deployed.
 
-No DNS cutover is required for the next Worker release. Preserve the existing proxied DNS records and custom-domain attachments.
+Preserve the existing proxied DNS records and custom-domain attachments during the Vercel migration. Do not promote a new Worker version or change DNS as part of routine Vercel readiness work.
 
 ## Production request routing
 
@@ -24,7 +24,7 @@ No DNS cutover is required for the next Worker release. Preserve the existing pr
 
 ## First-party measurement gateway
 
-The production Google Tag Gateway is implemented in `cloudflare/metricsGateway.ts` and routed by `cloudflare/worker.ts` on both public hosts under `/metrics/*`.
+The current Cloudflare fallback Google Tag Gateway is implemented in `cloudflare/metricsGateway.ts` and routed by `cloudflare/worker.ts` on both public hosts under `/metrics/*`.
 
 The gateway:
 - Pins all upstream traffic to `https://fps.goog`.
@@ -36,7 +36,7 @@ The gateway:
 - Rejects upstream redirects and returns no-store responses.
 - Has unit coverage in `tests/cloudflare/metricsGateway.test.ts`.
 
-The old `api/metrics.js` Vercel function is retained as legacy code only. The production Worker no longer depends on a Vercel rewrite for measurement.
+The Vercel target uses `api/metrics.js` through the `/metrics/*` rewrite and retains the same privacy helper. Keep both gateways aligned and tested until the production cutover is complete.
 
 ## Public Supabase client configuration
 
@@ -46,16 +46,16 @@ Never put service-role, Paystack secret, email-provider secret or other privileg
 
 The build preflight reads `.env.production` and allows explicit environment overrides. The native QA build uses the same public configuration. Signed store releases remain a separate approval gate.
 
-## Controlled production release
+## Fallback release control
 
-Production deployment is manual through `.github/workflows/cloudflare-production.yml`:
+The Cloudflare production workflow is retained only for an explicitly chosen fallback/rollback. It is not the normal Avenize release path while Vercel is the selected target. Any fallback promotion remains manual through `.github/workflows/cloudflare-production.yml`:
 1. The reviewed source must be merged to `main`.
 2. The operator starts the workflow from `main`.
 3. The operator enters the exact confirmation `PROMOTE`.
 4. The deploy guard rechecks `GITHUB_REF` and the confirmation before running build, artifact verification and Wrangler deployment.
 5. The live post-deploy verifier checks the exact public routes and crawl surface.
 
-The generic `npm run deploy` command is intentionally blocked. Do not bypass the guard with a direct local Wrangler deployment. A passing build is not proof of a production release.
+The generic release path targets Vercel. Do not bypass the Cloudflare guard with a direct local Wrangler deployment. A passing build is not proof of a production release.
 
 ## Crawl surface and external Cloudflare controls
 
