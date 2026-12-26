@@ -27,7 +27,7 @@
   --av-success-soft: rgba(15, 122, 85, .10);
   --av-accent: #D9A21B;
   --av-accent-soft: rgba(217, 162, 27, .12);
-  --av-gradient: linear-gradient(135deg, #12372A 0%, #0F7A55 100%);
+  --av-gradient: none;
   --av-primary-contrast: #F5F1E6;
   --av-on-primary: #F5F1E6;
   --av-user-accent: #0F7A55;
@@ -58,7 +58,7 @@ body { background: var(--av-surface); color: var(--av-text); }
   color: var(--av-primary-contrast);
 }
 .av-backdrop > aside,
-.av-backdrop > nav.md\\:hidden {
+.av-backdrop > nav.md\:hidden {
   background: var(--av-surface-elevated) !important;
   color: var(--av-text) !important;
   border-color: var(--av-border) !important;
