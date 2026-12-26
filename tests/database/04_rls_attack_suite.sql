@@ -282,7 +282,16 @@ BEGIN
     RAISE EXCEPTION 'FAIL - malformed JWT claims bypassed tenant guard helpers';
   END IF;
   PERFORM set_config('request.jwt.claims', '', false);
-  RAISE NOTICE 'TEST GROUP 0B PASS: empty, legacy, subjectless and malformed JWT states fail closed';
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_proc p
+    CROSS JOIN LATERAL unnest(p.proconfig) AS setting
+    WHERE p.oid = 'public.cancel_subscription(uuid,boolean)'::regprocedure
+      AND setting LIKE 'search_path=public%'
+  ) THEN
+    RAISE EXCEPTION 'FAIL - cancel_subscription SECURITY DEFINER search_path is not pinned';
+  END IF;
+  RAISE NOTICE 'TEST GROUP 0B PASS: JWT fail-closed guards and SECURITY DEFINER search_path';
 END;
 $no_jwt_guard$;
 
