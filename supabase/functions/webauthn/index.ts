@@ -125,7 +125,10 @@ Deno.serve(async (req: Request) => {
   const allowedFields = actionFields[action]
   if (!allowedFields) return respond({ error: 'Unknown action' }, 400)
   if (rejectUnknownFields(body, allowedFields).length) return respond({ error: 'Unknown request fields' }, 400)
-  if (['verify-registration', 'verify-authentication'].includes(action) && (!body.response || typeof body.response !== 'object' || Array.isArray(body.response))) return respond({ error: 'A valid passkey response is required' }, 400)
+  const passkeyResponse = body.response && typeof body.response === 'object' && !Array.isArray(body.response)
+    ? body.response as Record<string, unknown>
+    : null
+  if (['verify-registration', 'verify-authentication'].includes(action) && !passkeyResponse) return respond({ error: 'A valid passkey response is required' }, 400)
   if (action === 'verify-registration' && body.deviceName !== undefined && (typeof body.deviceName !== 'string' || body.deviceName.length > 100)) return respond({ error: 'deviceName is invalid' }, 400)
   if (action === 'generate-authentication-options' && body.email !== undefined && (typeof body.email !== 'string' || body.email.length > 254)) return respond({ error: 'email is invalid' }, 400)
   if (action === 'generate-authentication-options' && body.turnstileToken !== undefined && (typeof body.turnstileToken !== 'string' || body.turnstileToken.length > 2048)) return respond({ error: 'turnstileToken is invalid' }, 400)
@@ -182,7 +185,7 @@ Deno.serve(async (req: Request) => {
       }
 
       const verification = await verifyRegistrationResponse({
-        response: body.response,
+        response: passkeyResponse as Parameters<typeof verifyRegistrationResponse>[0]["response"],
         expectedChallenge: challenge.challenge,
         expectedOrigin: expectedOrigins(),
         expectedRPID: rpID(),
@@ -270,7 +273,7 @@ Deno.serve(async (req: Request) => {
         return respond({ error: 'Challenge expired or already used. Try again.' }, 400)
       }
 
-      const credentialID = body.response?.id
+      const credentialID = typeof passkeyResponse?.id === 'string' ? passkeyResponse.id : ''
       const { data: cred } = await sb
         .from('webauthn_credentials')
         .select('*')
@@ -285,7 +288,7 @@ Deno.serve(async (req: Request) => {
       let verification
       try {
         verification = await verifyAuthenticationResponse({
-          response: body.response as Parameters<typeof verifyAuthenticationResponse>[0]["response"],
+          response: passkeyResponse as Parameters<typeof verifyAuthenticationResponse>[0]["response"],
           expectedChallenge: challenge.challenge,
           expectedOrigin: expectedOrigins(),
           expectedRPID: rpID(),
