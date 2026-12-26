@@ -57,6 +57,23 @@ BEGIN
     RAISE EXCEPTION 'authenticated cannot read the approved staff directory name column';
   END IF;
 
+  IF NOT has_function_privilege('authenticated', 'public.staff_visible_birthdays()', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.staff_hr_sensitive(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.staff_visible_birthdays()', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.staff_hr_sensitive(uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'staff HR projection RPC grants are not correctly scoped';
+  END IF;
+
+  IF (
+    SELECT count(*) FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.proname IN ('staff_visible_birthdays', 'staff_hr_sensitive')
+      AND p.prosecdef
+  ) <> 2 THEN
+    RAISE EXCEPTION 'staff HR projection RPCs must both be SECURITY DEFINER';
+  END IF;
+
   IF EXISTS (
     SELECT 1
     FROM pg_policies
