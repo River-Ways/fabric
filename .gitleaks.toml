@@ -199,3 +199,25 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 commits = ["7685b88c05df6e2013663b1188ea346de8416d2f"]
 paths = ['''^\.github/workflows/launch-performance\.yml$''']
+
+
+[[allowlists]]
+description = "Reviewed Supabase publishable client key (sb_publishable_ prefix) in the retired production env file; this is a public client identifier, not a service-role secret."
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["bfd02b2e88dd37e136105b11c345a5c00a33bdd4"]
+paths = ['''^\.env\.production$''']
+
+[[allowlists]]
+description = "Reviewed Supabase publishable client key (sb_publishable_ prefix) used as a public mobile build configuration value; not a privileged service key."
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["31798f5ce6db75bd05f30c2e54effcab6c2d9fa1"]
+paths = ['''^\.github/workflows/mobile-signed-release\.yml$''']
+
+[[allowlists]]
+description = "Reviewed Supabase publishable client key (sb_publishable_ prefix) used as public Cloudflare build configuration; not a privileged service key."
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["4f877cc0a368c59f5278bf40cf06e7f63a753841"]
+paths = ['''^\.github/workflows/cloudflare-production\.yml$''']
