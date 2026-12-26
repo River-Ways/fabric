@@ -73,7 +73,7 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
       window.localStorage.setItem(TIMER_SETTINGS_KEY, JSON.stringify(next))
     } catch (error) {
       console.error('attendance.timer.settings.persist', error)
-      showToast('Timer settings changed for this view, but could not be saved in this browser. Check browser storage permissions and try again.', 'warning')
+      showToast('Timer settings changed for this view, but could not be saved in this browser. Check browser storage permissions and try again.', 'info')
     }
   }
 
