@@ -52,16 +52,32 @@ def first_argument(source: str, start: int) -> str:
     return source[start:].strip()
 
 
+def candidate_names(expression: str) -> list[str]:
+    """Accept direct string names or the value branches of a ternary.
+
+    Do not mistake comparison literals (for example 'clock_in' in
+    kind === 'clock_in' ? 'clock_in_staff' : 'clock_out_staff) for RPC names.
+    Other computed expressions remain unresolved.
+    """
+    expression = expression.strip()
+    if re.fullmatch(r"""['"][A-Za-z_][A-Za-z0-9_]*['"]""", expression):
+        return STRING_NAME.findall(expression)
+    question = expression.find("?")
+    if question >= 0 and ":" in expression[question + 1:]:
+        return list(dict.fromkeys(STRING_NAME.findall(expression[question + 1:])))
+    return []
+
+
 def scan_file(path: Path):
     source = path.read_text(encoding="utf-8", errors="replace")
     rel = path.relative_to(ROOT).as_posix()
     variables = {
-        name: STRING_NAME.findall(value)
+        name: candidate_names(value)
         for name, value in VARIABLE_DECL.findall(source)
     }
     for match in RPC_CALL.finditer(source):
         arg = first_argument(source, match.end())
-        names = list(dict.fromkeys(STRING_NAME.findall(arg)))
+        names = candidate_names(arg)
         kind = "literal" if re.fullmatch(r"""['"][A-Za-z_][A-Za-z0-9_]*['"]""", arg) else "expression"
         if not names and re.fullmatch(r"[A-Za-z_$][\w$]*", arg):
             names = list(dict.fromkeys(variables.get(arg, [])))
@@ -79,7 +95,19 @@ def scan_file(path: Path):
         }
 
 
+def parser_self_test() -> None:
+    literal = candidate_names("'record_payment'")
+    conditional = candidate_names("kind === 'clock_in' ? 'clock_in_staff' : 'clock_out_staff'")
+    computed = candidate_names("resolveRpcName('record_payment')")
+    assert literal == ["record_payment"], literal
+    assert conditional == ["clock_in_staff", "clock_out_staff"], conditional
+    assert computed == [], computed
+    nested = first_argument("rpc(buildName('x'), payload)", len("rpc("))
+    assert nested == "buildName('x')", nested
+
+
 def main() -> int:
+    parser_self_test()
     if not MANIFEST.exists():
         print(f"ERROR: RPC manifest not found: {MANIFEST}", file=sys.stderr)
         return 2
