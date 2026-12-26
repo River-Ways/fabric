@@ -86,15 +86,20 @@ jobs:
           docker run --rm \
             -v "$PWD:/repo:ro" \
             trufflesecurity/trufflehog:3.101.0 \
-            git file:///repo --results=verified,unknown --json --no-update --fail --fail-on-scan-errors \
+            git file:///repo --results=verified,unknown --json --no-update --fail-on-scan-errors \
             | jq -c '{DetectorName, Verified, VerificationError, SourceMetadata}' \
             > security-artifacts/trufflehog.jsonl
+      - name: Filter only individually reviewed historical fixtures
+        run: node scripts/security/filter-trufflehog-findings.mjs security-artifacts/trufflehog.jsonl
       - name: Upload TruffleHog evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: avenize-trufflehog-${{ github.run_id }}
-          path: security-artifacts/trufflehog.jsonl
+          path: |
+            security-artifacts/trufflehog.jsonl
+            security-artifacts/trufflehog-unreviewed.jsonl
+            security-artifacts/trufflehog-summary.json
           if-no-files-found: warn
           retention-days: 7
 
