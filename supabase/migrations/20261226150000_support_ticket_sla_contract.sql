@@ -36,6 +36,9 @@ BEGIN
       NEW.resolution_due_at := OLD.resolution_due_at;
       NEW.escalation_due_at := OLD.escalation_due_at;
       NEW.escalation_to := OLD.escalation_to;
+      IF OLD.escalated_at IS NOT NULL THEN
+        NEW.escalated_at := OLD.escalated_at;
+      END IF;
       RETURN NEW;
     END IF;
   END IF;
@@ -227,7 +230,7 @@ BEGIN
         USING ERRCODE = '42501';
     END IF;
 
-    NEW.escalated_at := COALESCE(NEW.escalated_at, now());
+    NEW.escalated_at := now();
   END IF;
   RETURN NEW;
 END;
@@ -373,6 +376,7 @@ BEGIN
   IF TG_OP = 'INSERT' THEN
     -- New tickets cannot arrive with fabricated historical SLA timestamps.
     NEW.first_response_at := NULL;
+    NEW.escalated_at := NULL;
     IF NEW.status IN ('resolved','closed') THEN
       SELECT * INTO v_actor
       FROM public.staff s
