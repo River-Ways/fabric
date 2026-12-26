@@ -98,6 +98,9 @@ GUARD_PATTERNS = [
     #   NOT EXISTS (SELECT 1 FROM staff s WHERE s.id = p_staff_id AND s.business_id = v_bid)
     r"not\s+exists\s*\(\s*select\s+1\s+from\s+(?:public\.)?staff\s+\w*\s*where\s+[^)]*business_id\s*=",
     r"for\s+update[^;]*business_id",
+    # Explicit JWT-subject-to-business membership guard used by the final
+    # link_entities writer. This binds identity to current claims, not auth.uid().
+    r"not\s+exists\s*\(\s*select\s+1\s+from\s+public\.staff\s+s\s+where\s+s\.user_id\s*=\s*v_claim_sub\s+and\s+s\.business_id\s*=\s*p_business_id",
 ]
 GUARD_RE = re.compile("|".join(GUARD_PATTERNS), re.I)
 
