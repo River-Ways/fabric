@@ -56,8 +56,8 @@ def scan_git_history() -> tuple[bool, list[str]]:
     """Scan every reachable commit for added secret-like lines.
 
     Returns (complete, hits). A shallow/unavailable history is never reported
-    as clean. Vendored Tesseract WASM glue is excluded from candidate search;
-    its binary opcode stream contains strings that resemble AWS key IDs.
+    as clean. AWS candidates require a quoted key or an explicit key assignment,
+    avoiding arbitrary bytecode sequences that merely resemble AWS key IDs.
     """
     try:
         shallow = subprocess.check_output(
