@@ -91,7 +91,7 @@ $$;
 -- The SELECT now scopes to viewing clicks for emails in the caller's business..
 -- No client code reads this table; the official attribution path is
 -- increment_email_clicks RPC over emails..
-DO $
+DO $$
 BEGIN
     -- Some deployed databases do not have this optional telemetry table yet.
     -- Do not let its absence block the portal-token and alert-history fixes.
@@ -106,14 +106,14 @@ BEGIN
         END IF;
     END IF;
 END;
-$;
+$$;
 --
 -- Whatsapp opt-ins (UPDATE): "System can update" was USING (TRUE) — any
 -- authenticated user could flip opted_out/consent on another tenant's rows..
 -- The opt-in INSERT policy is deliberately public (a website visitor pre-auth
 -- submits consent);the UPDATE must be business-scoped There is no legit
 -- client write path to update opt-ins → narrow to the own business..
-DO $
+DO $$
 BEGIN
     -- The optional WhatsApp opt-in table is absent from some production
     -- snapshots. Skip only this table-specific hardening when it is absent.
@@ -128,7 +128,7 @@ BEGIN
         END IF;
     END IF;
 END;
-$;
+$$;
 --
 -- Alert history (UPDATE): "Staff can acknowledge" was USING (TRUE) — no
 -- staff check.. alert_history has no business_id; access flows through
