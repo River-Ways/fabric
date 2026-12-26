@@ -84,10 +84,10 @@ const cfPreview = await read('.github/workflows/cloudflare-preview.yml')
 requireText('Production deploy supplies VITE_SUPABASE_URL', cfProduction, /VITE_SUPABASE_URL:/)
 requireText('Production deploy supplies VITE_SUPABASE_ANON_KEY', cfProduction, /VITE_SUPABASE_ANON_KEY:/)
 requireText('Preview deploy intentionally disables Supabase backend', cfPreview, /AVENIZE_PREVIEW_NO_BACKEND:\s*'1'/)
-requireAbsent('Preview deploy does not use production Supabase URL secret', cfPreview, /secrets\\.VITE_SUPABASE_URL/)
-requireAbsent('Preview deploy does not use production Supabase key secret', cfPreview, /secrets\\.VITE_SUPABASE_ANON_KEY/)
+requireAbsent('Preview deploy does not use production Supabase URL secret', cfPreview, /secrets\.VITE_SUPABASE_URL/)
+requireAbsent('Preview deploy does not use production Supabase key secret', cfPreview, /secrets\.VITE_SUPABASE_ANON_KEY/)
 requireText('Preview deploy verifies its backend-free artifact', cfPreview, /verify:cloudflare-build/)
-requireText('Preview deploy uses Workers Previews with base config ignored', cfPreview, /wrangler@4\\.135\\.0 preview[\\s\\S]*--ignore-base-config/)
+requireText('Preview deploy uses Workers Previews with base config ignored', cfPreview, /wrangler@4\.135\.0 preview[\s\S]*--ignore-base-config/)
 requireText('Production deploy verifies its artifact', cfProduction, /deploy:cloudflare/)
 
 // Crawl surface. These files are built into dist/ and served as static assets,
