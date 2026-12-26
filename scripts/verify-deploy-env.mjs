@@ -46,7 +46,7 @@ const fileValues = Object.assign(
   readEnvFile(path.resolve('.env')),
   readEnvFile(path.resolve('.env.local')),
   readEnvFile(path.resolve(`.env.${mode}`)),
-  readEnvFile(path.resolve(`.env.${mode}.local')),
+  readEnvFile(path.resolve(`.env.${mode}.local`)),
 )
 const valueFor = name => (process.env[name] ?? fileValues[name] ?? '').trim()
 
