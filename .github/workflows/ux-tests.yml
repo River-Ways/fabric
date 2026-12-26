@@ -26,8 +26,6 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
-      - name: Reconcile package lock
-        run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium webkit
@@ -62,8 +60,6 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
-      - name: Reconcile package lock
-        run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium webkit
@@ -79,8 +75,6 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
-      - name: Reconcile package lock
-        run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
       - run: npm run build
       - name: Run Lighthouse CI

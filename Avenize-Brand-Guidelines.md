@@ -1,281 +1,80 @@
-# AVENIZE
-## Brand Guidelines v3.0
-### The Avenue for Business
-
-> Business should have a clear way forward.
+# AVENIZE BRAND GUIDELINES
+## Version 3.1 · 26 December 2026
 
 **Governing identity:** `AVENIZE-BRAND-CONSTITUTION.md`
 
----
+## 01. Public brand
 
-## 01. Brand Foundation
+**Public brand line:** Your business, in clear view.
 
-### Brand name
-**Avenize**
+**Brand essence:** Connected progress.
 
-### Meaning
-Avenize is built from the idea of an **avenue**: a clear route, a place where things connect, and a way forward.
+**Brand promise:** See what is happening and know what to do next.
 
-### Primary brand line
-**The Avenue for Business.**
+**Product category:** Business Operating System. Use this as a clear category description, not as a replacement for the public brand line.
 
-### Brand essence
-**Clarity in motion.**
+**Internal ambition:** “The Home of Human Progress” is internal company ambition only. Never use it as public-facing copy, a product slogan, website headline, metadata, onboarding message, campaign line, or customer promise.
 
-### Brand promise
-**A clearer way to run your business.**
-
-### Descriptive category
-**Business Operating System**
-
-The category explains the product. The avenue idea defines the brand.
-
----
+Avenize is derived from the idea of an avenue: a clear route, a place where things connect, and a way forward. Do not use the retired avenue-based slogan as a tagline or public brand line.
 
 ## 02. Brand personality
 
-Avenize is:
+Human · Clear · Calm · Capable · Thoughtful · Confident · Warm · Precise · Progressive.
 
-**Human · Clear · Calm · Capable · Thoughtful · Confident · Warm · Precise · Progressive**
+Never robotic, noisy, needlessly corporate, aggressive, technical when plain language works, salesy, or AI-theatrical.
 
-Avenize is never:
+## 03. Core idea
 
-**Robotic · Noisy · Corporate · Aggressive · Futuristic for decoration · Overly playful · Technical when plain language works · Salesy · AI-theatrical**
-
----
-
-## 03. Brand idea
-
-Businesses have many moving parts.
-
-Avenize gives those parts one clear avenue:
+Businesses contain many moving parts: people, customers, sales, quotes, orders, money, work, and decisions. Avenize brings those parts together so people can understand what matters and move forward together.
 
 **See → Understand → Decide → Act → Move Forward**
 
-The avenue metaphor is expressed through connection, continuity, direction and progress. Do not turn it into literal road illustrations.
+The avenue metaphor should be felt through connection, direction, continuity, and progress—not literal road graphics.
 
----
+## 04. Colour
 
-## 04. Human over AI
+| Token | Value | Role |
+|---|---|---|
+| Forest | `#12372A` | Brand, headers, primary actions |
+| Parchment | `#F5F1E6` | Page background, contrast text on Forest |
+| Obsidian | `#101614` | Primary text |
+| Slate | `#55615C` | Secondary text |
+| Emerald | `#0F7A55` | Success and progress |
+| Solar Gold | `#D9A21B` | Meaningful accent only |
 
-Avenize can use advanced AI, automation and intelligence internally without looking like an AI product.
+Semantic colours communicate state; they are not decorative identities. Purple/violet gradients are not the Avenize identity or an AI treatment.
 
-Avoid:
+## 05. Typography
 
-- purple AI gradients
-- glowing AI blobs
-- robot imagery
-- holographic interfaces
-- excessive glass
-- chat-first product layouts
-- synthetic “AI magic” language
+- **Fraunces Variable:** editorial display.
+- **Plus Jakarta Sans Variable:** product and marketing UI.
+- **JetBrains Mono Variable:** technical and numeric contexts.
 
-The interface should make the user feel:
+All fonts are self-hosted. System fallbacks are permitted for resilience. Hanken Grotesk, Google Sans, and Geist are not Avenize runtime fonts.
 
-> **I understand my business.**
+## 06. Logo and visual language
 
----
+The logo communicates connection, direction, flow, continuity, and movement. Use the approved logo assets consistently. The primary lockup is lowercase text-only `avenize`; the symbol may support app icons and compact surfaces but does not replace the primary lockup.
 
-## 05. Logo
+The identity is neutral, editorial, spacious, human, object-based, and precise. Cards are information objects, not decoration.
 
-The logo communicates:
+## 07. Photography and motion
 
-**Connection · Direction · Flow · Continuity · Movement**
+Prefer real people, real businesses, natural expressions, natural light, and real working environments. Avoid handshake stock photography, staged executive clichés, artificial perfection, and synthetic AI-looking people.
 
-The symbol does not need to depict an avenue literally or depend on the letter A.
+Motion communicates arrival, connection, direction, progress, continuity, completion, or change. Keep product motion subtle and purposeful; respect `prefers-reduced-motion`.
 
-### Primary use
-Avenize Black on light surfaces.
-
-### Reverse use
-White on dark surfaces.
-
-### Motion
-Where animated, the logo may express separation → connection → direction. Keep this restrained and purposeful.
-
----
-
-## 06. Colour
-
-### Core identity
-
-| Token | Value |
-|---|---|
-| Avenize Black | `#111111` |
-| Avenize White | `#FFFFFF` |
-| Avenize Mist | `#F5F5F5` |
-| Avenize Stone | `#E7E7E7` |
-| Avenize Slate | `#71717A` |
-
-### Semantic colours
-
-| Meaning | Use |
-|---|---|
-| Green | healthy / complete / success |
-| Amber | attention / pending / caution |
-| Red | problem / risk / failure |
-| Blue | information / contextual communication |
-
-Semantic colours must communicate meaning. They are not decorative workspace identities.
-
-### Prohibited
-The old blue-to-violet signature gradient is retired as an Avenize identity treatment.
-
----
-
-## 07. Typography
-
-### Primary typeface
-**Hanken Grotesk Variable**
-
-Hanken Grotesk Variable is the only Avenize brand typeface across marketing, product UI, onboarding, Sarah, documents and campaigns.
-
-System fallbacks are allowed for resilience.
-
-### Weight
-
-- 400 body
-- 500 controls and emphasis
-- 600 headings
-- 700 rare display metrics or emphasis
-
-Large headlines should breathe. Avoid overly compressed editorial styling.
-
----
-
-## 08. Photography
-
-Show real people in real business contexts:
-
-- founders
-- operators
-- teams
-- customers
-- work in progress
-- natural light
-- natural expressions
-- real environments
-
-Avoid obvious AI-generated people, handshake stock photography, staged executive clichés and artificial perfection.
-
----
-
-## 09. Product language
-
-Avenize is built around business objects:
-
-**People · Customers · Leads · Requests · Quotes · Orders · Payments · Revenue · Tasks · Meetings · Projects · Documents**
-
-Each important object should communicate its identity, status, relationship, context and next action.
-
----
-
-## 10. The Avenue in product UX
-
-Business objects move through understandable relationships.
-
-Example:
-
-**Lead → Request → Quote → Accepted → Order → Revenue**
-
-The interface should make it easy to understand where something is, where it came from, where it is going and what happens next.
-
----
-
-## 11. Motion
-
-Motion represents:
-
-**Arrival · Connection · Direction · Progress · Continuity · Completion · Change**
-
-Product motion is subtle and fast.
-
-Marketing motion can be more expressive, especially for storytelling, but never becomes visual noise.
-
----
-
-## 12. Voice
-
-Avenize is confident without sounding corporate.
-
-### Prefer
-
-**Know what changed.**
-
-**See what's happening.**
-
-**What needs your attention?**
-
-**Let work move forward.**
-
-**Ask Avenize.**
-
-### Avoid
-
-**AI-powered business intelligence platform.**
-
-**Seamless transformation.**
-
-**Unleash your potential.**
-
-**The future of AI-powered business.**
-
----
-
-## 13. Marketing
-
-The marketing site follows:
-
-**Complexity → Connection → Understanding → Direction → Progress**
-
-The website should demonstrate Avenize through real people, real situations and real product interactions.
-
-The site may be cinematic. It must remain human.
-
----
-
-## 14. Product design
-
-The product should feel like a calm workspace, not a control room.
+## 08. Voice
 
 Prefer:
+- See what's happening.
+- Know what changed.
+- What needs your attention?
+- Let work move forward.
+- Your business, in clear view.
 
-- strong hierarchy
-- generous whitespace
-- simple cards
-- meaningful objects
-- clear next actions
-- subtle elevation
-- restrained colour
-- purposeful motion
+Avoid generic AI-SaaS claims, inflated transformation language, “the retired avenue-based slogan,” and the internal ambition as public copy.
 
-Avoid:
+## 09. One identity everywhere
 
-- generic KPI grids
-- excessive glassmorphism
-- card nesting
-- icon soup
-- decorative animation
-- isolated giant numbers
-
----
-
-## 15. One identity everywhere
-
-The same identity governs:
-
-**avenize.com → pre-signup → app.avenize.com → Sarah → mobile → documents → campaigns**
-
-The surface may change. The brand does not.
-
----
-
-## 16. Final rule
-
-Whenever a design decision is uncertain, choose the option that makes Avenize feel more:
-
-**Human. Clear. Calm. Capable. Connected.**
-
-Avenize does not compete by looking more technological.
-
-**Avenize wins attention by making business feel easier to understand.**
+The same public promise and visual identity govern the website, pre-signup, app, mobile surfaces, documents, campaigns, and social creative. The surface may change; the brand does not.

@@ -9,7 +9,7 @@ on:
   # first signal is a failed production deploy. A default-export regression
   # (TS2613) reached main exactly this way.
   pull_request:
-    branches: [main]
+    branches: [main, fix/semgrep-source-hardening]
   # The full multi-job CI suite runs on pushes, pull requests and manual dispatch.
   # Do not schedule this workflow: parallel jobs can consume the private-repo
   # monthly Actions allowance before the burn-budget job has a chance to run.
@@ -23,10 +23,6 @@ concurrency:
 
 permissions:
   contents: read
-
-env:
-  SUPABASE_TEST_URL: ${{ secrets.SUPABASE_TEST_URL }}
-  SUPABASE_TEST_KEY: ${{ secrets.SUPABASE_TEST_KEY }}
 
 jobs:
   agent-harness:
@@ -51,7 +47,7 @@ jobs:
         run: node scripts/check-ci-burn-budget.mjs
       - name: Upload harness evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02a5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: avenize-agent-harness-evidence-${{ github.run_id }}
           path: .artifacts/agent-harness-evidence.json
@@ -68,7 +64,6 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
-      - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
       - run: npm run typecheck
         name: TypeScript type check
@@ -82,7 +77,6 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: npm
-      - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
       - run: npm run lint
         name: Oxlint
@@ -165,7 +159,6 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: npm
-      - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
       - run: npm run test:ui-contract
         name: Protect Saturday-approved taskbar interface
@@ -179,7 +172,6 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: npm
-      - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
       - run: npm run avenize:localization:gate
         name: Enforce complete catalogs for every exposed language
@@ -195,7 +187,6 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: npm
-      - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
       - name: Run Vitest
         run: npm run test:unit -- --coverage
@@ -270,6 +261,12 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/20_quote_portal_contract.sql
 
+      - name: Public customer portal bearer-token RPC contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/48_public_portal_token_contract.sql
+
       - name: Passkey trusted IP rate-limit RPC regression
         env:
           PGPASSWORD: postgres
@@ -335,6 +332,26 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
+      - name: Privileged RPC caller claims matrix
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/17_privileged_rpc_authorization.sql
+      - name: Durable conversion identity and claim ACL
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_conversion_identity.sql
+      - name: Atomic payment settlement and retry
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/46_settlement_atomicity.sql
+      - name: Refund idempotency and pre-settlement reconciliation
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/47_refund_integrity.sql
 
   edge-functions:
     name: Edge Functions Type Check
@@ -359,7 +376,6 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: npm
-      - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium webkit
@@ -392,7 +408,6 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: npm
-      - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
       - run: npm run build
       - name: Bundle analysis (performance regression signal)
@@ -409,7 +424,6 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: npm
-      - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
       - name: Install Playwright Browsers
         run: npx playwright install --with-deps chromium webkit

@@ -1,6 +1,6 @@
 # AVENIZE DESIGN CONSTITUTION
 
-**Status:** Governing design law. **Version:** 3.0 (2026-09-17)
+**Status:** Governing design law. **Version:** 3.1 (2026-12-26)
 
 The brand identity is governed by `AVENIZE-BRAND-CONSTITUTION.md`. This document governs its product implementation. If an implementation conflicts with the brand constitution, the brand constitution wins.
 
@@ -8,14 +8,14 @@ The brand identity is governed by `AVENIZE-BRAND-CONSTITUTION.md`. This document
 
 ## D1 — Human-first brand expression
 
-1. Avenize is **The Avenue for Business**.
+1. Avenize's public brand line is **Your business, in clear view.** The Home of Human Progress is internal ambition only and must not appear in public-facing surfaces.
 2. The product should feel human, clear, calm, capable, thoughtful, confident, warm and precise.
 3. AI is capability, not visual identity. Avoid AI-themed visual language, terminology and effects.
 4. The desired user feeling is: **I understand my business.**
 
-## D2 — Neutral-first visual system (HARD RULE)
+## D2 — Green-led visual system (HARD RULE)
 
-1. Core identity uses Avenize Black `#111111`, White `#FFFFFF`, Mist `#F5F5F5`, Stone `#E7E7E7`, and Slate `#71717A` through `--av-*` tokens.
+1. Core identity uses Forest `#12372A`, Parchment `#F5F1E6`, Obsidian `#101614`, Slate `#55615C`, Emerald `#0F7A55`, and Solar Gold `#D9A21B` through `--av-*` tokens.
 2. Semantic colours are reserved for meaningful state: success, attention, error and information.
 3. Purple/violet is not the Avenize brand identity or AI treatment.
 4. Cards use subtle elevation; borders are reserved for controls, tables and dividers.
@@ -24,10 +24,10 @@ The brand identity is governed by `AVENIZE-BRAND-CONSTITUTION.md`. This document
 
 ## D3 — Typography (HARD RULE)
 
-1. **Hanken Grotesk Variable is the single Avenize typeface.**
-2. System fallbacks are permitted for resilience.
-3. A second display family is not part of the Avenize identity.
-4. Google Sans is not an Avenize runtime font.
+1. **Fraunces Variable, Plus Jakarta Sans Variable and JetBrains Mono Variable are the approved Avenize type system.**
+2. Fraunces is for editorial display; Plus Jakarta Sans is for product and marketing UI; JetBrains Mono is for technical and numeric contexts. System fallbacks are permitted for resilience.
+3. Fonts are self-hosted; remote font dependencies are not part of the runtime.
+4. Hanken Grotesk, Google Sans and Geist are not Avenize runtime fonts.
 5. Weight guidance: 400 body, 500 controls/emphasis, 600 headings, 700 only for rare high-priority display metrics.
 
 ## D4 — Object-first design
@@ -128,10 +128,10 @@ The existing drift gate remains active, but enforcement now also verifies the br
 
 The gate verifies:
 
-- the canonical font is Hanken Grotesk Variable;
+- the approved self-hosted type system is Fraunces Variable, Plus Jakarta Sans Variable and JetBrains Mono Variable;
 - Google Sans is not used in runtime brand styles;
-- the canonical line **The Avenue for Business** is present in public metadata;
-- core identity styles remain neutral-first;
+- the public brand line **Your business, in clear view.** is present in public metadata, and the internal ambition is absent from public metadata;
+- core identity styles use the approved Forest/Parchment/Obsidian/Slate/Emerald/Solar Gold palette;
 - prohibited purple/violet AI treatments are not reintroduced into the core brand layer;
 - the Cloudflare-controlled release path keeps Vercel Git deployments disabled.
 
@@ -139,7 +139,7 @@ The gate verifies:
 
 A new screen must answer yes to all of the following:
 
-1. Does it feel like **The Avenue for Business**?
+1. Does it express the public promise **Your business, in clear view.**?
 2. Does it feel human rather than AI-styled?
 3. Is its purpose immediately clear?
 4. Are business objects and relationships understandable?

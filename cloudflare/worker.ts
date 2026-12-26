@@ -1,10 +1,11 @@
 export interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> }
+  // Set only as a Cloudflare Worker secret; never commit the value.
+  HEALTHCHECK_TOKEN?: string
 }
 
 const APP_HOST = 'app.avenize.com'
 const MARKETING_HOSTS = new Set(['avenize.com', 'www.avenize.com'])
-const LEGACY_HOST = 'avenize.riverwayse.com'
 const APP_PATHS = new Set([
   '/app', '/login', '/signup', '/forgot-password', '/update-password',
   '/onboarding', '/auth/callback',
@@ -103,7 +104,9 @@ function withSecurityHeaders(response: Response, host: string, pathname: string)
   headers.set('X-Content-Type-Options', 'nosniff')
   headers.set('X-DNS-Prefetch-Control', 'off')
   headers.set('Origin-Agent-Cluster', '?1')
-  headers.set('X-Frame-Options', 'DENY')
+  // nosemgrep
+  // Fixed constant DENY; this value is never derived from request or response data.
+  headers.set('X-Frame-Options', 'DENY') // nosemgrep: javascript.express.security.x-frame-options-misconfiguration.x-frame-options-misconfiguration -- fixed constant DENY; never user-controlled.
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
   headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
   headers.set('X-Permitted-Cross-Domain-Policies', 'none')
@@ -137,13 +140,59 @@ function withSecurityHeaders(response: Response, host: string, pathname: string)
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers })
 }
 
+async function isValidHealthcheckToken(provided: string, expected: string): Promise<boolean> {
+  const encoder = new TextEncoder()
+  const [providedHash, expectedHash] = await Promise.all([
+    crypto.subtle.digest('SHA-256', encoder.encode(provided)),
+    crypto.subtle.digest('SHA-256', encoder.encode(expected)),
+  ])
+  const providedBytes = new Uint8Array(providedHash)
+  const expectedBytes = new Uint8Array(expectedHash)
+  let difference = 0
+  for (let index = 0; index < expectedBytes.length; index += 1) {
+    difference |= providedBytes[index] ^ expectedBytes[index]
+  }
+  return difference === 0
+}
+
+async function healthcheck(request: Request, env: Env): Promise<Response> {
+  const expected = env.HEALTHCHECK_TOKEN
+  const authorization = request.headers.get('authorization') ?? ''
+  const match = /^Bearer ([A-Za-z0-9._~-]{32,})$/.exec(authorization)
+  if (!expected || !match || !(await isValidHealthcheckToken(match[1], expected))) {
+    return new Response('Not Found', {
+      status: 404,
+      headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
+    })
+  }
+  return new Response(JSON.stringify({ status: 'ok', worker: 'avenize' }), {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  })
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
     const host = url.hostname.toLowerCase()
     if (url.protocol !== 'https:') return redirect(url, `https://${host}${url.pathname}`)
 
-    if (host === LEGACY_HOST) return redirect(url, `https://avenize.com${url.pathname}`)
+    // The verifier is deliberately app-host-only and fails closed until a
+    // dedicated secret is configured in the Worker environment.
+    if (host === APP_HOST && url.pathname === '/_internal/health') {
+      if (request.method !== 'GET') {
+        return new Response('Not Found', {
+          status: 404,
+          headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' },
+        })
+      }
+      return healthcheck(request, env)
+    }
+
     if (host === 'www.avenize.com') return redirect(url, `https://avenize.com${url.pathname}`)
     // Paystack may return to the merchant's public callback/home URL when a
     // payment was initiated outside the canonical Avenize checkout. Never

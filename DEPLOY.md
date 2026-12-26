@@ -23,7 +23,7 @@ The standard remains **CODE ≠ LOCAL ≠ LIVE ≠ REAL JOURNEY** until these la
 - Cloudflare Workers — production web origin and edge delivery
 - `assets.avenize.com` — Cloudflare R2 assets, including self-hosted OCR resources
 - Supabase — database, authentication, Edge Functions, Storage and Realtime
-- Vercel — disabled for production deployments
+- Vercel — Preview-only validation path; automatic `main` Production deployments remain disabled
 
 Cloudflare's current Workers Static Assets model supports React/Vite SPAs and `single-page-application` routing directly from the Worker configuration.
 
@@ -114,7 +114,7 @@ Cloudflare Custom Domains are the production origin for the Avenize Worker. The 
 - `app.avenize.com` application traffic
 - root-to-`/app` application redirect
 - application-route redirects from the marketing hostname
-- legacy `www.avenize.com` and `avenize.riverwayse.com` redirects
+- legacy `www.avenize.com` redirect
 
 Do not recreate these routes in Vercel.
 
@@ -141,4 +141,4 @@ Do not recreate these routes in Vercel.
 ### Release discipline
 - Never promote an older deployment simply because it is available.
 - Production must point to the exact SHA that passed the current release gates.
-- Vercel production deployments remain disabled.
+- Vercel Preview deployments may be used for exact-commit validation; automatic `main` Production deployments remain disabled.

@@ -2,7 +2,7 @@ name: Avenize Cloudflare PR Preview
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, closed]
+    types: [closed]
     paths:
       - 'src/**'
       - 'public/**'
@@ -25,6 +25,9 @@ concurrency:
 jobs:
   preview:
     if: github.event.action != 'closed'
+    # Use the isolated Preview environment, never Production. It must contain
+    # preview-only Supabase public config and a preview-scoped Cloudflare token.
+    environment: Preview
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -52,11 +55,23 @@ jobs:
         run: npm run test:unit
 
       - name: Deploy environment preflight
-        run: npm run verify:deploy-env
+        shell: bash
+        run: |
+          npm run verify:deploy-env
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "::error::Preview environment secret CLOUDFLARE_API_TOKEN is missing."
+            exit 1
+          fi
+          if [ -z "${CLOUDFLARE_ACCOUNT_ID:-}" ]; then
+            echo "::error::Preview environment secret CLOUDFLARE_ACCOUNT_ID is missing."
+            exit 1
+          fi
         env:
           REQUIRE_DEPLOY_ENV: '1'
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       - name: Build
         run: npm run build

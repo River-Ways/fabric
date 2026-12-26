@@ -16,7 +16,10 @@ from __future__ import annotations
 
 import json
 import os
-import urllib.request
+try:
+    from safe_http import request_https
+except ModuleNotFoundError:
+    from scripts.governance.safe_http import request_https
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -57,16 +60,17 @@ ADVISOR_LINTERS = {
 
 
 def via_management_api(token: str) -> dict | None:
-    req = urllib.request.Request(
-        f"https://api.supabase.com/v1/projects/{PROJECT_REF}/advisors/security/findings",
-        headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
-    )
     try:
-        with urllib.request.urlopen(req, timeout=30) as res:
-            return json.loads(res.read().decode())
+# nosemgrep
+# The URL is a fixed api.supabase.com endpoint and the transport enforces its host allowlist.
+        _, response_body, _ = request_https(
+            f"https://api.supabase.com/v1/projects/{PROJECT_REF}/advisors/security/findings",
+            headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
+            timeout=30,
+        )
+        return json.loads(response_body)
     except Exception as e:  # noqa: BLE001
         return {"error": str(e)}
-
 
 def via_live_db(db_url: str) -> dict:
     import subprocess

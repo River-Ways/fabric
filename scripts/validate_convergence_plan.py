@@ -110,30 +110,12 @@ def _sha256(path: Path) -> str:
 
 
 def _live_converged() -> tuple[bool, str]:
-    """Independent check that the database is already converged.
-
-    Delegated to the production contract probe (read-only, publishable key).
-    Returns (converged, detail). Never raises — a probe that cannot run is NOT
-    convergence.
-    """
-    import subprocess
-
-    env = {
-        **{k: v for k, v in __import__("os").environ.items()},
-    }
+    """Independently confirm live convergence using the read-only probe."""
     try:
-        proc = subprocess.run(
-            [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],
-            capture_output=True,
-            text=True,
-            timeout=300,
-            env=env,
-        )
-    except Exception as e:  # noqa: BLE001
-        return False, f"live probe could not run: {e}"
-    out = (proc.stdout or "").strip().splitlines()
-    detail = out[-1] if out else (proc.stderr or "").strip()[:200]
-    return proc.returncode == 0, detail
+        return_code, detail = probe_convergence_state()
+        return return_code == 0, detail
+    except Exception as exc:  # noqa: BLE001
+        return False, f"live probe could not run: {exc}"
 
 
 def main() -> int:

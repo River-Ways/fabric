@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: avenize-security-launch-${{ github.ref }}
@@ -18,7 +19,7 @@ jobs:
   security:
     name: 20-point launch security gate
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -31,7 +32,55 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci
+      - name: Full-history Gitleaks scan
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -v "$RUNNER_TEMP:/reports" \
+            zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            detect --config=/repo/.gitleaks.toml --source=/repo --no-banner --redact --report-format=json --report-path=/reports/gitleaks.json --exit-code 1
+      - name: Full-history TruffleHog scan
+        shell: bash
+        run: |
+          set +e
+          docker run --rm -v "$PWD:/repo:ro" -v "$RUNNER_TEMP:/reports" \
+            trufflesecurity/trufflehog@sha256:690ced359cf0dbb746e191ec3e418e0624aeb7af919944128137ce5220e0bdbf \
+            git file:///repo --exclude-paths /repo/.trufflehog-exclude-paths.txt --results=verified,unknown --fail --json | \
+            jq -c '{DetectorName, DetectorType, Verified, SourceMetadata: {Data: {Git: .SourceMetadata.Data.Git}}}' > "$RUNNER_TEMP/trufflehog-findings.json"
+          statuses=("${PIPESTATUS[@]}")
+          docker_status="${statuses[0]}"
+          jq_status="${statuses[1]}"
+          set -e
+          if [[ "$docker_status" -ne 0 ]]; then exit "$docker_status"; fi
+          if [[ "$jq_status" -ne 0 ]]; then exit "$jq_status"; fi
+      - name: Upload redacted full-history secret scan evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: redacted-secret-scan-evidence-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/gitleaks.json
+            ${{ runner.temp }}/trufflehog-findings.json
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Mark full-history secret scans verified
+        run: echo "AVENIZE_GIT_HISTORY_SECRET_SCAN_VERIFIED=1" >> "$GITHUB_ENV"
+      - name: Run route and passkey security audits
+        run: |
+          set -euo pipefail
+          node scripts/security/audit-invitation-entrypoint.mjs
+          node scripts/security/audit-passkey-rate-limit.mjs
+          echo "AVENIZE_PASSKEY_RATE_LIMIT_VERIFIED=1" >> "$GITHUB_ENV"
+      - name: Verify exact-SHA tenant isolation evidence
+        id: tenant_isolation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          node scripts/security/verify-tenant-isolation-evidence.mjs
+          echo "verified=1" >> "$GITHUB_OUTPUT"
       - name: Static 20-point audit
+        env:
+          AVENIZE_TENANT_ISOLATION_VERIFIED: ${{ steps.tenant_isolation.outputs.verified }}
         run: npm run avenize:security-audit
       - name: Dependency vulnerability audit
         run: npm audit --omit=dev --audit-level=high
