@@ -3,6 +3,11 @@
 -- Uses a platform admin and an ordinary authenticated user; no production rows.
 BEGIN;
 
+-- The lightweight CI auth shim does not reproduce Supabase's default auth
+-- schema grants. Mirror the minimum client grants inside this rolled-back test.
+GRANT USAGE ON SCHEMA auth TO authenticated;
+GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated;
+
 DO $privileges$
 BEGIN
   IF has_table_privilege('anon', 'public.platform_growth_campaigns', 'SELECT')
