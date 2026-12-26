@@ -161,6 +161,8 @@ jobs:
       - name: Diagnose Edge Function Deno typecheck
         continue-on-error: true
         run: bash scripts/check_edge_functions.sh
+      - name: Governance severity regression tests
+        run: python3 -m unittest discover -s scripts/governance -p 'test_*.py' -v
       - name: Governance contracts gate
         run: python3 scripts/governance/avenize_governance.py contracts
       - name: Governance meta + security gates
