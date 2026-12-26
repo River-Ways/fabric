@@ -15,9 +15,16 @@ def test_exact_historical_tesseract_scanner_fixture_is_classified():
     assert is_known_synthetic_history_example(".gitleaks.toml", "AWS-access-key", line)
 
 
+def test_legacy_historical_tesseract_fixture_variant_is_classified():
+    line = 'regexes = ["' + 'AKIA' + 'TYCACAMLQCQAUEBR"]'
+    assert is_known_synthetic_history_example(".gitleaks.toml", "AWS-access-key", line)
+
+
 def test_same_fixture_marker_is_not_allowed_in_another_file():
     line = 'regexes = ["[' + 'A' + ']KI' + 'A' + '[' + 'T' + ']YCACAMLQCQAUEBR"]'
     assert not is_known_synthetic_history_example("app.py", "AWS-access-key", line)
+    legacy_line = 'regexes = ["' + 'AKIA' + 'TYCACAMLQCQAUEBR"]'
+    assert not is_known_synthetic_history_example("app.py", "AWS-access-key", legacy_line)
 
 
 def test_other_aws_candidates_in_gitleaks_config_are_not_allowed():
