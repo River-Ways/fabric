@@ -2,9 +2,20 @@ name: Avenize Mobile Signed Release
 
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: Which native platform to build and sign
+        type: choice
+        options:
+          - android
+          - ios
+          - both
+        default: android
+        required: true
 
 jobs:
   android-release:
+    if: ${{ inputs.platform == 'android' || inputs.platform == 'both' }}
     runs-on: ubuntu-latest
     env:
       ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -94,6 +105,7 @@ jobs:
           retention-days: 30
 
   ios-release:
+    if: ${{ inputs.platform == 'ios' || inputs.platform == 'both' }}
     runs-on: macos-latest
     env:
       IOS_CERT_B64: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_BASE64 }}
