@@ -19,6 +19,12 @@ const RAW_DB_ERROR_PATTERNS = [
   /at\s+.*\.(ts|js):\d+:\d+/i, // Stack traces
 ]
 
+function expectNoRawDbErrors(value: string) {
+  for (const pattern of RAW_DB_ERROR_PATTERNS) {
+    expect(value).not.toMatch(pattern)
+  }
+}
+
 const USER_FRIENDLY_PATTERNS = [
   /please/i,
   /required/i,
@@ -124,7 +130,7 @@ test.describe('Error Messages', () => {
       if (errorText) {
         // Should not expose raw network errors
         expect(errorText).not.toMatch(/fetch|network|ECONNREFUSED/i)
-        expect(errorText).not.toMatch(RAW_DB_ERROR_PATTERNS)
+        expectNoRawDbErrors(errorText)
       }
     }
   })
