@@ -18,8 +18,8 @@ create table if not exists public.platform_growth_campaigns (
     check (budget_currency ~ '^[A-Z]{3}$'),
   starts_on date,
   ends_on date,
-  created_by uuid not null references auth.users(id) on delete restrict,
-  updated_by uuid references auth.users(id) on delete set null,
+  created_by uuid not null,
+  updated_by uuid,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (ends_on is null or starts_on is null or ends_on >= starts_on)
