@@ -22,6 +22,7 @@ import {
   verifyAuthenticationResponse,
 } from "npm:@simplewebauthn/server@13"
 import { consumePasskeyRateLimit } from '../_shared/passkey-rate-limit.ts'
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -98,9 +99,32 @@ Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS })
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
-  let body: Record<string, any>
-  try { body = await req.json() } catch { return json({ error: 'Invalid JSON' }, 400) }
+  const parsed = await parseStrictJsonObject(req)
+  if (!parsed.ok) return json({ error: parsed.error }, parsed.status)
+  const body = parsed.value as Record<string, any>
   const action = body.action
+  const allowedFieldsByAction: Record<string, readonly string[]> = {
+    'generate-registration-options': ['action'],
+    'verify-registration': ['action', 'response', 'deviceName'],
+    'generate-authentication-options': ['action', 'email'],
+    'verify-authentication': ['action', 'response'],
+  }
+  const allowedFields = typeof action === 'string' ? allowedFieldsByAction[action] : undefined
+  if (!allowedFields) return json({ error: 'Unknown action' }, 400)
+  if (rejectUnknownFields(body, allowedFields).length) return json({ error: 'Unknown request fields' }, 400)
+  if (action === 'verify-registration' || action === 'verify-authentication') {
+    if (!body.response || typeof body.response !== 'object' || Array.isArray(body.response)) {
+      return json({ error: 'A valid WebAuthn response is required.' }, 400)
+    }
+  }
+  if (action === 'verify-registration' && body.deviceName !== undefined
+    && (typeof body.deviceName !== 'string' || body.deviceName.length > 80)) {
+    return json({ error: 'Invalid device name.' }, 400)
+  }
+  if (action === 'generate-authentication-options' && body.email !== undefined
+    && (typeof body.email !== 'string' || body.email.length > 320)) {
+    return json({ error: 'Invalid email.' }, 400)
+  }
   const sb = adminClient()
 
   try {
