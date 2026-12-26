@@ -347,8 +347,6 @@ begin
   -- trigger or a service-role edge function would present.
   perform set_config('request.jwt.claim.sub', '', false);
   perform set_config('request.jwt.claim.role', '', false);
-  perform set_config('request.jwt.claim.sub', '', false);
-  perform set_config('request.jwt.claim.role', '', false);
   perform set_config('request.jwt.claims', '', false);
 
   perform public.link_entities(
@@ -388,6 +386,8 @@ begin
   end if;
 
   delete from public.entity_relationships where business_id = v_other_biz;
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform set_config('request.jwt.claim.role', '', false);
   perform set_config('request.jwt.claims', '', false);
 
   ---------------------------------------------------------------------------
