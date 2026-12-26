@@ -10,6 +10,7 @@ This register documents narrowly scoped historical scan exceptions. It does not 
 - Stripe live-mode-shaped strings in `.env.example` and security documentation are explicit placeholders / negative-control examples, not payment credentials.
 - Supabase anon-key matches are public client keys; they are not service-role keys.
 - Cloudflare beacon identifiers, marketing-consent storage keys, and synthetic mail-gateway/API-key test values are non-privileged fixtures.
+- The phrase `duplicate/idempotent` in the historical technical-control backlog is ordinary prose, not a credential; its Gitleaks exception is constrained to the exact finding commit, file, rule and matched phrase.
 - Long strings in generated release/convergence JSON are migration filenames or integrity identifiers, not credentials.
 
 The allowlists require both the exact historical commit and exact file path. New commits and new files remain scanned.
