@@ -199,7 +199,7 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
           const browserResult = await probeCloudflareWithBrowser(check.url, { includeBody: Boolean(check.bodyIncludes) })
           if (browserResult) {
             status = browserResult.status
-            headers = browserResult.headers
+            headers = Object.fromEntries(browserResult.headers.entries())
             body = browserResult.body
           }
         } catch (browserError) {

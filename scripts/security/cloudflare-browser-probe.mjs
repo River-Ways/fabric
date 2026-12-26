@@ -40,7 +40,7 @@ export async function probeCloudflareWithBrowser(url, { includeBody = false, wai
   if (!response) return null
   return {
     status: response.status(),
-    headers: await response.allHeaders(),
+    headers: new Headers(await response.allHeaders()),
     body: includeBody ? await response.text().catch(() => '') : '',
   }
 }
