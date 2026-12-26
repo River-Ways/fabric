@@ -11999,6 +11999,9 @@
     "consume_auth_rate_limit": [
       "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
     ],
+    "consume_sarah_daily_quota": [
+      "p_business_id uuid, p_limit int4"
+    ],
     "continuity_status": [
       "p_business_id uuid"
     ],
@@ -13627,9 +13630,6 @@
     ],
     "workflow_funnel": [
       "p_business_id uuid"
-    ],
-    "consume_sarah_daily_quota": [
-      "p_business_id uuid, p_limit int4"
     ]
   },
   "edge_functions": [
