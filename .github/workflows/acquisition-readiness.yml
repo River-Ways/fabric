@@ -6,6 +6,9 @@ on:
       - 'scripts/ads-readiness-gate.mjs'
       - 'scripts/store-readiness.mjs'
       - 'scripts/verify-cloudflare-production.mjs'
+      - 'scripts/security/production-browser-session.mjs'
+      - 'scripts/security/production-probe-classification.mjs'
+      - 'scripts/security/production-security-probe.mjs'
       - 'scripts/localization-*.mjs'
       - 'src/lib/passwordSecurity.ts'
       - 'tests/frontend/lib/passwordSecurity.test.ts'
@@ -46,6 +49,8 @@ jobs:
           node-version-file: '.nvmrc'
           cache: npm
       - run: npm ci --ignore-scripts
+      - name: Install Chromium for Cloudflare's browser challenge
+        run: npx playwright install --with-deps chromium
       - name: Run acquisition readiness gate
         shell: bash
         run: |
