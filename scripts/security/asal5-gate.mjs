@@ -26,6 +26,16 @@ for (const key of ['security:asal5','security:secrets','security:production']) {
 // user approves cutover. This gate checks the current live surface; candidate
 // headers are checked separately before promotion. The former global
 // `Cache-Control: no-store` rule conflicted with immutable hashed assets.
+const vercelConfig = JSON.parse(fs.readFileSync('vercel.json', 'utf8'))
+const vercelRewrite = vercelConfig.rewrites?.some((rule) => rule.source === '/(.*)' && rule.destination === '/index.html')
+if (!vercelRewrite) failures.push('vercel.json: SPA fallback rewrite missing')
+const vercelHeaderRule = vercelConfig.headers?.find((rule) => rule.source === '/(.*)')
+const vercelHeaders = Object.fromEntries((vercelHeaderRule?.headers ?? []).map((header) => [header.key.toLowerCase(), header.value]))
+if (vercelHeaders['x-frame-options'] !== 'DENY') failures.push('vercel.json: candidate frame protection missing')
+if (vercelHeaders['x-content-type-options'] !== 'nosniff') failures.push('vercel.json: candidate nosniff missing')
+if (!/frame-ancestors 'none'/.test(vercelHeaders['content-security-policy'] ?? '')) failures.push('vercel.json: candidate CSP frame protection missing')
+if (!/max-age=63072000/.test(vercelHeaders['strict-transport-security'] ?? '')) failures.push('vercel.json: candidate HSTS missing')
+
 const workerText = fs.readFileSync('cloudflare/worker.ts', 'utf8')
 if (!/Strict-Transport-Security/.test(workerText)) failures.push('cloudflare/worker.ts: HSTS missing')
 if (!/Content-Security-Policy/.test(workerText)) failures.push('cloudflare/worker.ts: CSP missing')

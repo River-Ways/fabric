@@ -38,7 +38,7 @@ describe('deployment contract', () => {
       ]) expect(existsSync(resolve(path)), path).toBe(true)
     })
 
-    it('the deploy script targets Cloudflare, not Vercel', () => {
+    it('the deploy script preserves the current Cloudflare path until approved Vercel cutover', () => {
       const pkg = JSON.parse(read('package.json'))
       expect(pkg.scripts['deploy']).toBe('npm run deploy:cloudflare')
       expect(pkg.scripts['deploy:cloudflare']).toContain('wrangler')
@@ -46,7 +46,7 @@ describe('deployment contract', () => {
     })
   })
 
-  describe('Vercel is disabled and cannot contradict the Worker', () => {
+  describe('Vercel candidate stays gated until cutover and has its own safe SPA surface', () => {
     const vercel = JSON.parse(read('vercel.json'))
 
     it('automatic Vercel Git deployments stay gated pending candidate validation and explicit cutover', () => {
@@ -67,15 +67,16 @@ describe('deployment contract', () => {
       expect(run({})).toBe(0)
     })
 
-    // The old file declared `Cache-Control: no-store` on every route, which
-    // contradicted the Worker's immutable caching for content-hashed assets.
-    // The Worker owns headers; a second policy here is a false lead.
-    it('declares no caching or security-header policy of its own', () => {
-      const raw = read('vercel.json')
-      expect(raw).not.toMatch(/"Cache-Control"/i)
-      expect(raw).not.toMatch(/"Content-Security-Policy"/i)
-      expect(raw).not.toMatch(/"Strict-Transport-Security"/i)
-      expect(vercel.headers).toBeUndefined()
+    it('rewrites client-side routes to the SPA shell and defines candidate security headers', () => {
+      expect(vercel.rewrites).toContainEqual({ source: '/(.*)', destination: '/index.html' })
+      const headerRule = vercel.headers.find((rule: { source: string }) => rule.source === '/(.*)')
+      expect(headerRule).toBeDefined()
+      const headers = Object.fromEntries(headerRule.headers.map((header: { key: string; value: string }) => [header.key, header.value]))
+      expect(headers['X-Content-Type-Options']).toBe('nosniff')
+      expect(headers['X-Frame-Options']).toBe('DENY')
+      expect(headers['Strict-Transport-Security']).toContain('max-age=63072000')
+      expect(headers['Content-Security-Policy']).toContain("frame-ancestors 'none'")
+      expect(headers['Content-Security-Policy']).not.toContain('unsafe-inline')
     })
   })
 
