@@ -133,7 +133,7 @@ The gate verifies:
 - the canonical line **The Avenue for Business** is present in public metadata;
 - core identity styles remain neutral-first;
 - prohibited purple/violet AI treatments are not reintroduced into the core brand layer;
-- the Cloudflare-controlled release path keeps Vercel Git deployments disabled.
+- the Vercel production path carries its own headers, CSP and routing policy; Cloudflare remains a controlled fallback.
 
 ## D15 — Final acceptance test
 

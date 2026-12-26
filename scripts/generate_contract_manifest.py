@@ -15,7 +15,7 @@ contain, derived from the canonical sources:
 
 Outputs:
   supabase/contract/production_contract.json   - the machine-readable contract
-  supabase/migrations/20260822160000_contract_integrity_seed.sql
+  supabase/migrations/20261226130000_contract_integrity_seed_refresh.sql
       - seeds integrity_rules rows (one per contract object) so the DB-side
         scanner (run_integrity_scan) checks the SAME contract server-side.
 
@@ -39,7 +39,7 @@ MIGRATIONS = ROOT / "supabase" / "migrations"
 FUNCTIONS_DIR = ROOT / "supabase" / "functions"
 SRC = ROOT / "src"
 CONTRACT_DIR = ROOT / "supabase" / "contract"
-SEED_MIGRATION = MIGRATIONS / "20260822160000_contract_integrity_seed.sql"
+SEED_MIGRATION = MIGRATIONS / "20261226130000_contract_integrity_seed_refresh.sql"
 
 RE_TABLE = re.compile(
     r"create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
@@ -369,13 +369,11 @@ def main():
         "",
     ]
     seen_keys = set()
-    all_rule_keys = []
     for obj in objects:
         rule_key = f"contract_{obj['kind']}__{obj['name']}"
         if rule_key in seen_keys:
             continue
         seen_keys.add(rule_key)
-        all_rule_keys.append(rule_key)
         contract_json = json.dumps(
             {
                 "object_type": obj["kind"],
@@ -397,16 +395,23 @@ def main():
             + f",{sql_quote(contract_json)}::jsonb) on conflict(rule_key) do update"
             + " set contract = excluded.contract, contract_status = 'registered', updated_at = now();"
         )
-    # The rules table mirrors the contract exactly: remove rules for objects
-    # that left the contract (dropped objects, parser refinements). Only
-    # contract-registered rules are deleted; bespoke + repairable rules stay.
-    keys = ", ".join(sql_quote(k) for k in sorted(all_rule_keys))
-    lines.append(
-        "delete from public.integrity_rules where rule_key like 'contract\\_%' escape '\\'"
-        + f" and rule_key <> all (array[{keys}]::text[]);"
-    )
+    # Preserve existing integrity rules for objects absent from the current
+    # source chain. Production may contain migration-history objects that are
+    # not represented in this checkout; deleting their rules would hide drift.
+    # Removing stale rules requires a separately reviewed forward migration.
     lines.append("")
-    SEED_MIGRATION.write_text("\n".join(lines), encoding="utf-8")
+    seed_sql = "\n".join(lines)
+    if SEED_MIGRATION.exists():
+        existing_seed = SEED_MIGRATION.read_text(encoding="utf-8")
+        if existing_seed != seed_sql:
+            print(
+                f"Generated integrity seed changed after {SEED_MIGRATION.name} was created; "
+                "create a new forward-only migration with a new version.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+    else:
+        SEED_MIGRATION.write_text(seed_sql, encoding="utf-8")
 
     print(f"contract: {len(objects)} objects "
           f"({len(tables)} tables, {len(views)} views, {len(functions)} functions, "

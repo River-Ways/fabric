@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import { cspAllowsOrigin } from '../lib/csp.mjs'
 
 const required = [
   'package-lock.json',
@@ -20,14 +21,9 @@ for (const key of ['security:asal5','security:secrets','security:production']) {
   if (!pkg.scripts?.[key]) failures.push('missing npm script ' + key)
 }
 
-// Security headers are enforced where production is actually served. Avenize
-// production is GitHub -> Cloudflare Worker -> avenize.com / app.avenize.com;
-// Vercel is disabled (git.deploymentEnabled=false) and serves nothing, so a
-// header block there is not an enforcement point and must not be treated as one.
-// Asserting it there previously created a false requirement that both masked the
-// real surface and blocked removing vercel.json's contradictory
-// `Cache-Control: no-store`, which conflicted with the Worker's immutable
-// caching for content-hashed assets.
+// Security headers must be enforced on both the active Vercel target and
+// the retained Cloudflare fallback. The two platforms have separate config
+// surfaces; a Worker-only assertion is insufficient once Vercel is primary.
 const workerText = fs.readFileSync('cloudflare/worker.ts', 'utf8')
 if (!/Strict-Transport-Security/.test(workerText)) failures.push('cloudflare/worker.ts: HSTS missing')
 if (!/Content-Security-Policy/.test(workerText)) failures.push('cloudflare/worker.ts: CSP missing')
@@ -35,9 +31,21 @@ if (/script-src[^;]*unsafe-inline/.test(workerText)) failures.push('cloudflare/w
 if (!/X-Content-Type-Options/.test(workerText)) failures.push('cloudflare/worker.ts: nosniff missing')
 if (!/X-Frame-Options/.test(workerText)) failures.push('cloudflare/worker.ts: frame protection missing')
 
-const vercelText = fs.readFileSync('vercel.json', 'utf8')
-if (/"deploymentEnabled"\s*:\s*true/.test(vercelText)) failures.push('vercel.json: git deployments must stay disabled')
-if (/"headers"/.test(vercelText)) failures.push('vercel.json: must not declare headers — the Worker owns them')
+const vercel = JSON.parse(fs.readFileSync('vercel.json', 'utf8'))
+if (vercel.git?.deploymentEnabled?.main !== true) failures.push('vercel.json: main Git deployment must be enabled')
+if (!Array.isArray(vercel.headers) || !vercel.headers.length) failures.push('vercel.json: production security headers missing')
+const vercelHeaders = vercel.headers?.flatMap(entry => entry.headers ?? []) ?? []
+const getVercelHeader = name => vercelHeaders.find(item => item.key.toLowerCase() === name.toLowerCase())?.value ?? ''
+const vercelCsp = getVercelHeader('Content-Security-Policy')
+for (const [name, value] of [
+  ['Strict-Transport-Security', 'max-age=63072000'],
+  ['X-Content-Type-Options', 'nosniff'],
+  ['X-Frame-Options', 'DENY'],
+]) {
+  if (!getVercelHeader(name).includes(value)) failures.push(`vercel.json: ${name} policy missing or incorrect`)
+}
+if (!cspAllowsOrigin(vercelCsp, 'script-src', 'https://connect.facebook.net')) failures.push('vercel.json: CSP does not permit the consent-gated Meta Pixel script')
+if (/script-src[^;]*unsafe-inline/.test(vercelCsp)) failures.push('vercel.json: script-src still permits unsafe-inline')
 
 const index = fs.readFileSync('index.html','utf8')
 if (/<script(?![^>]*\bsrc\s*=)(?![^>]*type=["']application\/ld\+json["'])[^>]*>[\s\S]*?<\/script>/i.test(index)) failures.push('index.html: executable inline script remains')

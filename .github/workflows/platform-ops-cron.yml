@@ -27,9 +27,9 @@ jobs:
   health-check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # Cloudflare is the production host. Do not retrieve production config from
-    # Vercel or install the Vercel CLI here: read the repository's own Actions
-    # secrets directly.
+    # This workflow invokes Supabase-backed operational health checks; it is
+    # independent of the web hosting platform. Keep privileged cron secrets in
+    # GitHub Actions and Supabase, never in browser-visible Vite variables.
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       PLATFORM_HEALTH_CRON_SECRET: ${{ secrets.PLATFORM_HEALTH_CRON_SECRET }}

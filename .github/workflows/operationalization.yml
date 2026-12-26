@@ -23,7 +23,7 @@ jobs:
         with:
           ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 0
-          persist-credentials: true
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: '.nvmrc'
@@ -50,6 +50,20 @@ jobs:
             git diff --stat
             exit 1
           fi
+      - name: Preserve generated operationalization diff for source-branch repair
+        if: always()
+        run: |
+          mkdir -p artifacts/operationalization
+          git diff --binary > artifacts/operationalization/operationalization.patch
+          git status --short > artifacts/operationalization/operationalization-status.txt
+      - name: Upload operationalization diff
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02a
+        with:
+          name: operationalization-diff-${{ github.run_id }}
+          path: artifacts/operationalization/
+          if-no-files-found: error
+          retention-days: 7
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build

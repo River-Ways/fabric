@@ -16,10 +16,11 @@
  *
  * Usage:
  *   node scripts/verify-deploy-env.mjs            # warn-only (local dev)
- *   REQUIRE_DEPLOY_ENV=1 node scripts/verify-deploy-env.mjs   # fail on problems
+ *   REQUIRE_DEPLOY_ENV=1 node scripts/verify-deploy-env.mjs   # fail on problems (also automatic on Vercel)
  */
 
-const REQUIRE = process.env.REQUIRE_DEPLOY_ENV === '1'
+const REQUIRE = process.env.REQUIRE_DEPLOY_ENV === '1' || process.env.VERCEL === '1'
+const REQUIRE_ADS = process.env.REQUIRE_ADS_TELEMETRY === '1' || process.env.VERCEL === '1'
 
 // name -> { test, why }
 const REQUIRED = {
@@ -34,6 +35,13 @@ const REQUIRED = {
 }
 
 const problems = []
+
+if (REQUIRE_ADS) {
+  const pixelId = (process.env.VITE_META_PIXEL_ID ?? '').trim()
+  if (!/^\d{6,20}$/.test(pixelId)) {
+    problems.push('VITE_META_PIXEL_ID is missing or malformed — Ads Gate requires a numeric Meta Pixel ID in the consent-gated browser funnel')
+  }
+}
 
 for (const [name, rule] of Object.entries(REQUIRED)) {
   const value = (process.env[name] ?? '').trim()
@@ -58,7 +66,7 @@ if (url && /localhost|127\.0\.0\.1|example\.supabase\.co/.test(url)) {
 }
 
 if (problems.length === 0) {
-  console.log('Deploy environment preflight passed (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY).')
+  console.log(`Deploy environment preflight passed (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY${REQUIRE_ADS ? ', VITE_META_PIXEL_ID' : ''}).`)
   process.exit(0)
 }
 
@@ -67,7 +75,7 @@ for (const problem of problems) console.error(`${level}: ${problem}`)
 if (REQUIRE) {
   console.error(
     '\nThe deploy environment is incomplete. Set the variables above on the deploy job, ' +
-      'or the published application will connect to placeholder.supabase.co.'
+      'or the published application will connect to placeholder.supabase.co or omit required Ads Gate measurement.'
   )
   process.exit(1)
 }

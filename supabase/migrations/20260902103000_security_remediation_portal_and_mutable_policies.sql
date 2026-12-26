@@ -14,7 +14,7 @@
 --            NO legitimate staff need to read portal_sessions rows -> zero policy..
 --   P1-5:  emails / email_clicks / whatsapp_optins / alert_history update
 --            policies that were USING (TRUE) on tenant-scoped rows are now
---            business-scoped via the existing get_current_staff()/user_in_business()
+--            business-scoped via the existing get_current_staff()
 --            helpers.. The email_clicks SELECT cuts to viewing clicks for the
 --            caller's own business (the pixel INSERT stays public; nothing in the
 --            repo ever SELECTs email_clicks client-side; the attribution path is
@@ -39,7 +39,7 @@ BEGIN
         WHERE tablename = 'portal_invitations' AND policyname = 'invitations_staff_own_business'
     ) THEN
         CREATE POLICY "invitations_staff_own_business"
-          ON portal_invitations FOR SELECT
+          ON portal_invitations FOR SELECT TO authenticated
           USING (business_id IN (SELECT business_id FROM get_current_staff()));
     END IF;
 END;
@@ -81,8 +81,9 @@ BEGIN
         WHERE tablename = 'emails' AND policyname = 'System can update emails'
     ) THEN
         CREATE POLICY "System can update emails"
-          ON emails FOR UPDATE
-          USING (user_in_business(business_id));
+          ON emails FOR UPDATE TO authenticated
+          USING (business_id IN (SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner', 'manager')))
+          WITH CHECK (business_id IN (SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner', 'manager')));
     END IF;
 END;
 $$;
@@ -91,19 +92,19 @@ $$;
 -- The SELECT now scopes to viewing clicks for emails in the caller's business..
 -- No client code reads this table; the official attribution path is
 -- increment_email_clicks RPC over emails..
-DROP POLICY IF EXISTS "Public can view email clicks" ON email_clicks;
-
 DO $$
 BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_policies
-        WHERE tablename = 'email_clicks' AND policyname = 'Business staff can view email clicks'
-    ) THEN
-        CREATE POLICY "Business staff can view email clicks"
-          ON email_clicks FOR SELECT
-          USING (
-            email_id IN (SELECT id FROM emails WHERE user_in_business(business_id))
-          );
+    -- Some deployed databases do not have this optional telemetry table yet.
+    -- Do not let its absence block the portal-token and alert-history fixes.
+    IF to_regclass('public.email_clicks') IS NOT NULL THEN
+        EXECUTE 'DROP POLICY IF EXISTS "Public can view email clicks" ON public.email_clicks';
+        IF NOT EXISTS (
+            SELECT 1 FROM pg_policies
+            WHERE schemaname = 'public' AND tablename = 'email_clicks'
+              AND policyname = 'Business staff can view email clicks'
+        ) THEN
+            EXECUTE 'CREATE POLICY "Business staff can view email clicks" ON public.email_clicks FOR SELECT TO authenticated USING (email_id IN (SELECT id FROM public.emails WHERE business_id IN (SELECT business_id FROM public.get_current_staff())))';
+        END IF;
     END IF;
 END;
 $$;
@@ -113,17 +114,19 @@ $$;
 -- The opt-in INSERT policy is deliberately public (a website visitor pre-auth
 -- submits consent);the UPDATE must be business-scoped There is no legit
 -- client write path to update opt-ins → narrow to the own business..
-DROP POLICY IF EXISTS "System can update opt-ins" ON whatsapp_optins;
-
 DO $$
 BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_policies
-        WHERE tablename = 'whatsapp_optins' AND policyname = 'System can update opt-ins'
-    ) THEN
-        CREATE POLICY "System can update opt-ins"
-          ON whatsapp_optins FOR UPDATE
-          USING (user_in_business(business_id));
+    -- The optional WhatsApp opt-in table is absent from some production
+    -- snapshots. Skip only this table-specific hardening when it is absent.
+    IF to_regclass('public.whatsapp_optins') IS NOT NULL THEN
+        EXECUTE 'DROP POLICY IF EXISTS "System can update opt-ins" ON public.whatsapp_optins';
+        IF NOT EXISTS (
+            SELECT 1 FROM pg_policies
+            WHERE schemaname = 'public' AND tablename = 'whatsapp_optins'
+              AND policyname = 'System can update opt-ins'
+        ) THEN
+            EXECUTE 'CREATE POLICY "System can update opt-ins" ON public.whatsapp_optins FOR UPDATE TO authenticated USING (business_id IN (SELECT business_id FROM public.get_current_staff())) WITH CHECK (business_id IN (SELECT business_id FROM public.get_current_staff()))';
+        END IF;
     END IF;
 END;
 $$;
@@ -139,8 +142,14 @@ BEGIN
         WHERE tablename = 'alert_history' AND policyname = 'Alert history update'
     ) THEN
         CREATE POLICY "Alert history update"
-          ON alert_history FOR UPDATE
+          ON alert_history FOR UPDATE TO authenticated
           USING (
+            rule_id IN (
+              SELECT id FROM alert_rules
+              WHERE business_id IN (SELECT business_id FROM get_current_staff())
+            )
+          )
+          WITH CHECK (
             rule_id IN (
               SELECT id FROM alert_rules
               WHERE business_id IN (SELECT business_id FROM get_current_staff())

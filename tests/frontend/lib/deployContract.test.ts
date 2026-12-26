@@ -12,7 +12,7 @@ const read = (p: string) => readFileSync(resolve(p), 'utf8')
  * regression fails here rather than in production.
  */
 describe('deployment contract', () => {
-  describe('Cloudflare is the production path', () => {
+  describe('Cloudflare is the controlled fallback path', () => {
     it('wrangler routes both production custom domains', () => {
       const wrangler = read('wrangler.jsonc')
       expect(wrangler).toMatch(/"pattern":\s*"avenize\.com"\s*,\s*"custom_domain":\s*true/)
@@ -37,35 +37,71 @@ describe('deployment contract', () => {
       ]) expect(existsSync(resolve(path)), path).toBe(true)
     })
 
-    it('the deploy script targets Cloudflare, not Vercel', () => {
+    it('the deploy script targets Vercel, with Cloudflare retained as an explicit fallback', () => {
       const pkg = JSON.parse(read('package.json'))
-      expect(pkg.scripts['deploy']).toBe('npm run deploy:cloudflare')
+      expect(pkg.scripts['deploy']).toBe('vercel deploy --prod')
       expect(pkg.scripts['deploy:cloudflare']).toContain('wrangler')
-      expect(JSON.stringify(pkg.scripts)).not.toMatch(/vercel\s+(deploy|--prod)/)
+      expect(pkg.scripts['deploy']).toMatch(/^vercel deploy --prod$/)
     })
   })
 
-  describe('Vercel is disabled and cannot contradict the Worker', () => {
+  describe('Vercel is the primary production path', () => {
     const vercel = JSON.parse(read('vercel.json'))
 
-    it('git deployments stay disabled and the ignore hook skips', () => {
-      expect(vercel.git.deploymentEnabled).toBe(false)
-      expect(vercel.ignoreCommand).toContain('vercel-ignore-command.mjs')
+    it('enables Git deployment from main with the Vite build contract', () => {
+      expect(vercel.git.deploymentEnabled.main).toBe(true)
+      expect(vercel.framework).toBe('vite')
+      expect(vercel.installCommand).toBe('npm ci')
+      expect(vercel.buildCommand).toBe('npm run build')
+      expect(vercel.outputDirectory).toBe('dist')
+      expect(vercel.ignoreCommand).toBeUndefined()
     })
 
-    it('the ignore hook always exits 0 (fail-closed to skip)', () => {
-      expect(read('scripts/vercel-ignore-command.mjs')).toMatch(/process\.exit\(0\)/)
+    it('routes apex homepage to the marketing shell and app host to the SPA', () => {
+      expect(vercel.rewrites).toContainEqual(expect.objectContaining({
+        source: '/', destination: '/marketing/index.html',
+        has: [expect.objectContaining({ type: 'host', value: 'avenize.com' })],
+      }))
+      expect(vercel.rewrites).toContainEqual(expect.objectContaining({
+        source: '/(.*)', destination: '/index.html',
+        has: [expect.objectContaining({ type: 'host', value: 'app.avenize.com' })],
+      }))
     })
 
-    // The old file declared `Cache-Control: no-store` on every route, which
-    // contradicted the Worker's immutable caching for content-hashed assets.
-    // The Worker owns headers; a second policy here is a false lead.
-    it('declares no caching or security-header policy of its own', () => {
-      const raw = read('vercel.json')
-      expect(raw).not.toMatch(/"Cache-Control"/i)
-      expect(raw).not.toMatch(/"Content-Security-Policy"/i)
-      expect(raw).not.toMatch(/"Strict-Transport-Security"/i)
-      expect(vercel.headers).toBeUndefined()
+    it('routes the first-party Google Tag Gateway through a sanitizing Vercel function', () => {
+      expect(vercel.redirects).toContainEqual(expect.objectContaining({
+        source: '/metrics', destination: '/metrics/', permanent: true,
+      }))
+      expect(vercel.rewrites).toContainEqual(expect.objectContaining({
+        source: '/metrics/(.*)', destination: '/api/metrics?path=/metrics/$1',
+      }))
+      const handler = read('api/metrics.js')
+      const privacy = read('api/lib/measurementPrivacy.js')
+      expect(handler).toContain('sanitizeMeasurementBody')
+      expect(handler).toContain('buildGatewayTarget')
+      expect(handler).toContain("['accept', 'content-type', 'user-agent']")
+      expect(privacy).toContain("new URL(targetPath, 'https://fps.goog')")
+      expect(privacy).toContain('DIRECT_IDENTITY_PARAM')
+    })
+
+    it('sets independent security headers and permits the consent-gated Meta script', () => {
+      const headers = vercel.headers.flatMap((entry: { headers: Array<{key:string;value:string}> }) => entry.headers)
+      const values = new Map(headers.map((header: {key:string;value:string}) => [header.key, header.value]))
+      expect(values.get('Strict-Transport-Security')).toContain('max-age=63072000')
+      expect(values.get('X-Content-Type-Options')).toBe('nosniff')
+      expect(values.get('X-Frame-Options')).toBe('DENY')
+      expect(values.get('Content-Security-Policy')).toContain('https://connect.facebook.net')
+    })
+
+    it('keeps hashed assets immutable and app routes private and noindex', () => {
+      expect(vercel.headers).toContainEqual(expect.objectContaining({
+        source: '/assets/(.*)',
+        headers: expect.arrayContaining([expect.objectContaining({ key: 'Cache-Control', value: expect.stringContaining('immutable') })]),
+      }))
+      expect(vercel.headers).toContainEqual(expect.objectContaining({
+        source: '/app(.*)',
+        headers: expect.arrayContaining([expect.objectContaining({ key: 'X-Robots-Tag', value: 'noindex, nofollow' })]),
+      }))
     })
   })
 
@@ -138,6 +174,9 @@ describe('deployment contract', () => {
     it('the env preflight fails on missing and on placeholder values', () => {
       const script = read('scripts/verify-deploy-env.mjs')
       expect(script).toContain('REQUIRE_DEPLOY_ENV')
+      expect(script).toContain("process.env.VERCEL === '1'")
+      expect(script).toContain("process.env.VITE_META_PIXEL_ID")
+      expect(script).toContain('numeric Meta Pixel ID')
       expect(script).toMatch(/placeholder\.supabase\.co/)
       expect(script).toMatch(/YOUR_|REPLACE_/)
     })
@@ -153,6 +192,22 @@ describe('deployment contract', () => {
         .filter((line) => line && !line.startsWith('#'))
       expect(assignments.filter((line) => /SERVICE_ROLE/i.test(line))).toEqual([])
       expect(assignments.filter((line) => /^VITE_.*SECRET/i.test(line))).toEqual([])
+    })
+  })
+
+  describe('Vercel artifact acceptance', () => {
+    it('the build runs a Vercel-only post-build Supabase artifact verifier', () => {
+      const pkg = JSON.parse(read('package.json'))
+      expect(pkg.scripts.build).toContain('verify-vercel-artifact.mjs')
+      const verifier = read('scripts/verify-vercel-artifact.mjs')
+      expect(verifier).toContain("process.env.VERCEL !== '1'")
+      expect(verifier).toContain('placeholderRefs')
+      expect(verifier).toContain('bundleProblems')
+      expect(verifier).toContain('dist/marketing/index.html')
+      const deployEnv = read('scripts/verify-deploy-env.mjs')
+      expect(deployEnv).toContain('REQUIRE_ADS')
+      expect(deployEnv).toContain('VITE_META_PIXEL_ID')
+      expect(verifier).toContain('includes(pixelId)')
     })
   })
 

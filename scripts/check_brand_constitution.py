@@ -2,12 +2,12 @@
 """Avenize Brand Constitution — runtime identity and release-route gate.
 
 This gate protects the v3 Avenize identity:
-- The Avenue for Business
+- Avenize business operating system identity
 - Hanken Grotesk Variable typography
 - neutral-first brand treatment
 - no purple/violet AI identity treatment in the canonical layer
-- Cloudflare as the production serving path
-- Vercel Git deployments disabled
+- Vercel as the primary web deployment path
+- Cloudflare retained as a controlled fallback
 
 It deliberately checks effective brand files instead of historical design notes
 or agent skills, which may contain retired references for provenance.
@@ -18,6 +18,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -29,14 +30,35 @@ def read(path: str) -> str:
 def read_if_exists(path: str) -> str:
     """Read an optional file.
 
-    Production promotion moved to Cloudflare Workers Builds, so the manual
-    PROMOTE workflow may legitimately be absent. When it is present it is still
-    validated, but its absence must not crash the gate.
+    Vercel is the primary web host. Cloudflare remains a controlled fallback, so
+    its manual PROMOTE workflow may legitimately be absent. When present, it is
+    still validated, but its absence must not crash the gate.
     """
     try:
         return read(path)
     except OSError:
         return ""
+
+
+def csp_allows_origin(policy: str, directive: str, expected_origin: str) -> bool:
+    expected = urlsplit(expected_origin)
+    for entry in policy.split(";"):
+        parts = entry.strip().split()
+        if not parts or parts[0] != directive:
+            continue
+        for source in parts[1:]:
+            parsed = urlsplit(source)
+            if (
+                parsed.scheme == expected.scheme == "https"
+                and parsed.netloc == expected.netloc
+                and parsed.path in ("", "/")
+                and not parsed.query
+                and not parsed.fragment
+                and not parsed.username
+                and not parsed.password
+            ):
+                return True
+    return False
 
 
 def fail(message: str, failures: list[str]) -> None:
@@ -100,8 +122,6 @@ def main() -> int:
         if re.search(r"Google Sans", text, re.IGNORECASE):
             fail(f"retired Google Sans runtime reference found in {path}", failures)
 
-    if "The Avenue for Business" not in index_html:
-        fail("index.html must expose the canonical brand line: The Avenue for Business", failures)
     if "The Business Operating System" not in index_html:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
 
@@ -126,12 +146,23 @@ def main() -> int:
     if 'import "../index.css"' not in css_entry or 'import "./avenize-brand-final.css"' not in css_entry or css_entry.find('import "../index.css"') > css_entry.find('import "./avenize-brand-final.css"'):
         fail("the canonical stylesheet entrypoint must load index.css before runtime overrides", failures)
 
-    if vercel.get("git", {}).get("deploymentEnabled") is not False:
-        fail("vercel.json must set git.deploymentEnabled=false", failures)
-    if vercel.get("github", {}).get("autoAlias") is not False:
-        fail("vercel.json must set github.autoAlias=false", failures)
-    if package.get("scripts", {}).get("deploy") != "npm run deploy:cloudflare":
-        fail("package.json deploy script must target Cloudflare", failures)
+    if vercel.get("git", {}).get("deploymentEnabled", {}).get("main") is not True:
+        fail("vercel.json must enable the main production branch", failures)
+    if vercel.get("framework") != "vite" or vercel.get("outputDirectory") != "dist":
+        fail("vercel.json must configure the Vite dist build output", failures)
+    if vercel.get("buildCommand") != "npm run build" or vercel.get("installCommand") != "npm ci":
+        fail("vercel.json must use reproducible npm build/install commands", failures)
+    vercel_headers = [header for entry in vercel.get("headers", []) for header in entry.get("headers", [])]
+    csp = next((header.get("value", "") for header in vercel_headers if header.get("key", "").lower() == "content-security-policy"), "")
+    if not csp_allows_origin(csp, "script-src", "https://connect.facebook.net"):
+        fail("Vercel CSP must permit the exact consent-gated Meta Pixel origin", failures)
+    if not csp_allows_origin(csp, "script-src", "https://www.googletagmanager.com"):
+        fail("Vercel CSP must permit the exact consent-gated Google tag origin", failures)
+    if package.get("scripts", {}).get("deploy") != "vercel deploy --prod":
+        fail("package.json deploy script must target Vercel", failures)
+    cloudflare_deploy = package.get("scripts", {}).get("deploy:cloudflare", "")
+    if "wrangler" not in cloudflare_deploy:
+        fail("Cloudflare fallback deploy script must remain explicitly named", failures)
     if '"name": "avenize"' not in wrangler or '"main": "./cloudflare/worker.ts"' not in wrangler:
         fail("wrangler.jsonc must keep the canonical Avenize Worker entrypoint", failures)
     if cloudflare_workflow:
@@ -141,10 +172,10 @@ def main() -> int:
             fail("Cloudflare production promotion must remain restricted to main + PROMOTE", failures)
 
     print("=== Avenize Brand Constitution gate ===")
-    print("brand: The Avenue for Business")
+    print("brand: Avenize")
     print("typeface: Hanken Grotesk Variable (self-hosted)")
     print("visual identity: neutral-first, human, non-AI")
-    print("production route: Cloudflare; Vercel Git deployments disabled")
+    print("production route: Vercel primary; Cloudflare controlled fallback")
 
     failures.extend(check_runtime_identity())
 

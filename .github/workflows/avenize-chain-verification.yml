@@ -103,6 +103,82 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/04_rls_attack_suite.sql
+      - name: Run portal token and requisition tenant guard suite
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/11_requisition_portal_tenant_guard.sql
+      - name: Run data export authorization regression suite
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/30_export_authorization.sql
+      - name: Run notification email canonical-route regression suite
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/36_notification_email_canonical_route.sql
+      - name: Run notification recipient tenant-isolation regression suite
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/38_notification_recipient_tenant.sql
+      - name: Run notification read-confidentiality regression suite
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/39_notification_read_confidentiality.sql
+      - name: Run export runtime-context regression suite
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/40_export_runtime_context.sql
+      - name: Run timesheet decision authorization regression suite
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/12_timesheet_decision_guard.sql
+      - name: Run internal writer reachability regression suite
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/13_internal_writer_reachability.sql
+      - name: Run staff directory column privacy regression suite
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/31_staff_directory_privacy.sql
+      - name: Run tenant RPC authorization regression suite
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/32_tenant_rpc_authorization.sql
+      - name: Run unprotected table RLS closure regression suite
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/33_unprotected_table_rls.sql
+      - name: Run rLS policy and view closure regression suite
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/34_rls_policy_closure.sql
+      - name: Run reports tenant-scope regression suite
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/35_reports_scope_boundary.sql
+      - name: Run copilot read-confidentiality regression suite
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/43_copilot_read_confidentiality.sql
+      - name: Run offboarding actor business-scope regression suite
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/44_offboard_actor_business_scope.sql
+      - name: Run approval business-scope regression suite
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/47_approval_business_scope.sql
+      - name: Run aI role seed tenant-admin guard regression suite
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/64_seed_ai_roles_tenant_admin_guard.sql
+      - name: Run beta feedback and analytics tenant-scope regression suite
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/19_beta_feedback_analytics_tenant_scope.sql
+      - name: Authenticated RLS policy-bypass closure regression suite
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/48_authenticated_rls_policy_bypass_closure.sql
       - name: Money-table write lockdown (998 blanket-grant regression)
         env:
           PGPASSWORD: postgres

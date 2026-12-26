@@ -1,12 +1,14 @@
-# Avenize Cloudflare Production
+# Avenize Cloudflare Production (Standby)
 
-## Target
+> **Platform status:** Vercel is the intended primary web deployment target. This Cloudflare workflow and Worker configuration are retained as a controlled fallback while the Vercel candidate is built, tested and independently certified. Do not promote this fallback or change DNS as part of routine Vercel work.
+
+## Target (fallback only)
 
 - `avenize.com` — public marketing site
 - `app.avenize.com` — authenticated application
-- `assets.avenize.com` — Cloudflare R2 asset/OCR origin
+- `assets.avenize.com` — legacy Cloudflare asset/OCR origin
 - Supabase — database, auth, edge functions and data services
-- Vercel — not a production serving dependency
+- Vercel — intended primary web serving platform
 
 ## Worker
 
@@ -25,7 +27,7 @@ The deployed Worker name is `avenize`. Keep this name aligned with `wrangler.jso
 
 ## Release process
 
-Production deployment is deliberately manual through `.github/workflows/cloudflare-production.yml`.
+Fallback Cloudflare deployment remains deliberately manual through `.github/workflows/cloudflare-production.yml`.
 The operator must run it from `main` and type `PROMOTE` to start a deployment. This prevents ordinary branch activity from becoming production traffic.
 
 Cloudflare Workers Builds is **not** the current production trigger. Do not enable automatic Git-based production deploys unless the release-control policy is intentionally changed.
@@ -37,7 +39,7 @@ Cloudflare Workers Builds is **not** the current production trigger. Do not enab
 - Marketing `/signup`, `/login`, `/onboarding` and other application paths canonicalize to the app host; the browser-level `/signup` interaction can still open the pre-signup flow before the app transition.
 - Pricing/CTA events remain gated by the configured Meta Pixel ID.
 - `https://assets.avenize.com/tesseract/worker.min.js` and the WASM/language assets return successfully with browser-safe CORS.
-- No production route depends on Vercel.
+- This fallback path must not be treated as proof that the Vercel candidate is production-ready.
 
 ## Crawl surface
 

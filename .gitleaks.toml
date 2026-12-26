@@ -1,0 +1,14 @@
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Exact AWS-key-shaped matches in the base64-encoded Tesseract WASM payloads; reviewed as compiled binary data, not credentials."
+condition = "AND"
+regexTarget = "match"
+regexes = [
+  '''AKIA[0-9A-Z]{16}''',
+]
+paths = [
+  '''^public/tesseract/tesseract-core-lstm\.wasm\.js$''',
+  '''^public/tesseract/tesseract-core-relaxedsimd-lstm\.wasm\.js$''',
+]
