@@ -30,7 +30,7 @@ BEGIN
     ORDER BY s.created_at NULLS LAST, s.id
     LIMIT 1;
 
-    IF NOT FOUND OR v_actor.role NOT IN ('owner', 'admin') THEN
+    IF NOT FOUND OR COALESCE(v_actor.role, '') NOT IN ('owner', 'admin') THEN
       RAISE EXCEPTION
         'Only an active owner or admin of this business may change staff role or member kind.'
         USING ERRCODE = '42501';
@@ -43,7 +43,7 @@ BEGIN
       END IF;
 
       IF OLD.member_kind = 'owner'
-         AND NEW.member_kind <> 'owner'
+         AND NEW.member_kind IS DISTINCT FROM 'owner'
          AND v_actor.role <> 'owner' THEN
         RAISE EXCEPTION 'Only an owner may remove owner member kind.'
           USING ERRCODE = '42501';
@@ -71,7 +71,7 @@ BEGIN
       END IF;
 
       IF OLD.role = 'owner'
-         AND NEW.role <> 'owner'
+         AND NEW.role IS DISTINCT FROM 'owner'
          AND v_actor.role <> 'owner' THEN
         RAISE EXCEPTION 'Only an owner may change an owner role.'
           USING ERRCODE = '42501';
