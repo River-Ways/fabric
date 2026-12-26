@@ -1,7 +1,7 @@
 // Public Appointments Page
 // Unauthenticated customer booking
 
-import { formatDate, formatNumber, formatCurrency } from '../lib/format'
+import { formatDate, formatCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -19,12 +19,6 @@ interface Service {
   color?: string
 }
 
-interface Staff {
-  id: string
-  full_name: string
-  avatar_url?: string
-  bio?: string
-}
 
 interface TimeSlot {
   time: string
@@ -131,7 +125,7 @@ export default function PublicAppointmentsPage() {
   async function loadAvailableSlots() {
     if (!selectedDate || !form.service_id || !business) return
 
-    const dateStr = selectedDate.toISOString().split('T')[0]
+    const dateStr = [selectedDate.getFullYear(), String(selectedDate.getMonth() + 1).padStart(2, '0'), String(selectedDate.getDate()).padStart(2, '0')].join('-')
 
     // Ask a narrow SECURITY DEFINER RPC for availability only. The public
     // client never reads appointment rows, client details, or booking records.
