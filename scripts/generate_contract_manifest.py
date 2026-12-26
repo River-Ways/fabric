@@ -369,13 +369,11 @@ def main():
         "",
     ]
     seen_keys = set()
-    all_rule_keys = []
     for obj in objects:
         rule_key = f"contract_{obj['kind']}__{obj['name']}"
         if rule_key in seen_keys:
             continue
         seen_keys.add(rule_key)
-        all_rule_keys.append(rule_key)
         contract_json = json.dumps(
             {
                 "object_type": obj["kind"],
