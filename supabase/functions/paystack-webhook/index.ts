@@ -246,7 +246,7 @@ serve(async (req) => {
   }
   if (finalLedger?.status === 'refunded') {
     await finish('processed')
-    return json({ status: 'refunded' })
+    return json({ status: finalLedger.status })
   }
 
   const outcome = classifySettlementResult(settlementData)
