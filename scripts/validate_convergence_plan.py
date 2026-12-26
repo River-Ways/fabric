@@ -116,20 +116,23 @@ def _live_converged() -> tuple[bool, str]:
     Returns (converged, detail). Never raises — a probe that cannot run is NOT
     convergence.
     """
-    import subprocess
+    import io
+    import runpy
+    from contextlib import redirect_stderr, redirect_stdout
 
+    stdout = io.StringIO()
+    stderr = io.StringIO()
+    returncode = 0
     try:
-        proc = subprocess.run(
-            [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],
-            capture_output=True,
-            text=True,
-            timeout=300,
-        )
-    except Exception as e:  # noqa: BLE001
-        return False, f"live probe could not run: {e}"
-    out = (proc.stdout or "").strip().splitlines()
-    detail = out[-1] if out else (proc.stderr or "").strip()[:200]
-    return proc.returncode == 0, detail
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            runpy.run_path(str(ROOT / "scripts" / "probe_convergence_state.py"), run_name="__main__")
+    except SystemExit as exc:
+        returncode = exc.code if isinstance(exc.code, int) else 1
+    except Exception as exc:  # noqa: BLE001
+        return False, f"live probe could not run: {exc}"
+    out = stdout.getvalue().strip().splitlines()
+    detail = out[-1] if out else stderr.getvalue().strip()[:200]
+    return returncode == 0, detail
 
 
 def main() -> int:
