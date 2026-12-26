@@ -76,7 +76,7 @@ $function$;
 
 DROP TRIGGER IF EXISTS apply_ticket_sla_policy_trg ON public.tickets;
 CREATE TRIGGER apply_ticket_sla_policy_trg
-  BEFORE INSERT OR UPDATE OF business_id, category, priority, sla_policy_id
+  BEFORE INSERT OR UPDATE
   ON public.tickets
   FOR EACH ROW
   EXECUTE FUNCTION public.apply_ticket_sla_policy();
