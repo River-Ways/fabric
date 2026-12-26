@@ -11,7 +11,7 @@ if (!/MAX_BODY_BYTES\s*=\s*256\s*\*\s*1024/.test(dispatch)) failures.push('dispa
 if (!/req\.text\(\)/.test(dispatch)) failures.push('dispatch-webhooks must measure the actual request body')
 if (!/Object\.keys\(payload\)\.length\s*>\s*MAX_PAYLOAD_KEYS/.test(dispatch)) failures.push('dispatch-webhooks must cap payload field count')
 if (!/MAX_EVENT_LENGTH/.test(dispatch)) failures.push('dispatch-webhooks must bound event names')
-if (!/url\.protocol\s*!==\s*['"]https:/.test(shared)) failures.push('shared webhook URL validator must require HTTPS')
+if (!/target\.protocol\s*!==\s*['"]https:/.test(shared)) failures.push('shared webhook URL validator must require HTTPS')
 if (!/localhost/.test(shared) || !/\.endsWith\(['"]\.local['"]\)/.test(shared) || !/\.endsWith\(['"]\.internal['"]\)/.test(shared)) failures.push('shared webhook URL validator must reject localhost and internal DNS suffixes')
 if (!/isGloballyRoutableAddress/.test(shared) || !/resolveDns\(host, 'A'\)/.test(shared) || !/resolveDns\(host, 'AAAA'\)/.test(shared) || !/Deno\.resolveDns\(host, type\)/.test(dispatch) || !/Deno\.resolveDns\(host, type\)/.test(deliveries)) failures.push('both webhook dispatchers must resolve A/AAAA records and reject non-global addresses')
 if (!/169\.254\.169\.254/.test(tests) || !/127\.0\.0\.1/.test(tests) || !/10\.0\.0\.1/.test(tests) || !/db\.internal/.test(tests)) failures.push('SSRF regression tests must cover metadata, loopback, private and internal DNS targets')
