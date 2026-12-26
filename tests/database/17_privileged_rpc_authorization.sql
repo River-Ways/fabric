@@ -35,6 +35,16 @@ values ('7c000000-0000-4000-8000-000000000002',
         'RPC Auth Inactive Member', 'rpc-auth-inactive@example.invalid', 'owner', false, false)
 on conflict (id) do nothing;
 
+insert into public.payment_transactions
+  (business_id, provider, provider_reference, kind, plan_code, billing_cycle,
+   amount_cents, currency, status, verified_at, paid_at, metadata)
+values
+  ('7b000000-0000-4000-8000-000000000001', 'paystack', 'rpc-auth-settle-denied',
+   'subscription_checkout', 'starter', 'monthly', 10000, 'NGN', 'pending', null, null, '{}'::jsonb),
+  ('7b000000-0000-4000-8000-000000000001', 'paystack', 'rpc-auth-refund-denied',
+   'subscription_checkout', 'starter', 'monthly', 10000, 'NGN', 'success', now(), now(), '{}'::jsonb)
+on conflict (provider, provider_reference) do nothing;
+
 set local role service_role;
 
 do $matrix$
@@ -211,6 +221,36 @@ begin
    where provider = 'paystack' and reference = 'rpc-auth-denied-probe';
   if v_after <> v_before then
     raise exception 'denied conversion call persisted a claim';
+  end if;
+
+  -- The same claims guard must stop settlement before the pending ledger row
+  -- changes to success.
+  begin
+    perform public.settle_payment('paystack', 'rpc-auth-settle-denied', now(), '{}'::jsonb);
+    raise exception 'anon JWT settled a payment';
+  exception when sqlstate '42501' then null;
+  end;
+  if (select status from public.payment_transactions
+       where provider = 'paystack' and provider_reference = 'rpc-auth-settle-denied') <> 'pending' then
+    raise exception 'denied settlement changed the payment ledger';
+  end if;
+
+  -- Refund authorization must run before a refund event is inserted or access
+  -- is changed, even when the underlying payment is already successful.
+  begin
+    perform public.apply_payment_refund(
+      'paystack', 'rpc-auth-refund-denied', 'rpc-auth-refund-denied-1',
+      10000, 'refund.processed', '{}'::jsonb);
+    raise exception 'anon JWT applied a refund';
+  exception when sqlstate '42501' then null;
+  end;
+  if exists (select 1 from public.payment_refund_events
+              where provider = 'paystack' and refund_id = 'rpc-auth-refund-denied-1') then
+    raise exception 'denied refund inserted a refund event';
+  end if;
+  if (select status from public.payment_transactions
+       where provider = 'paystack' and provider_reference = 'rpc-auth-refund-denied') <> 'success' then
+    raise exception 'denied refund changed the payment ledger';
   end if;
 end
 $matrix$;
