@@ -54,7 +54,6 @@ export default function PublicAppointmentsPage() {
 
   const [business, setBusiness] = useState<any>(null)
   const [services, setServices] = useState<Service[]>([])
-  const [,setStaffMembers] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
   const [step, setStep] = useState(1)
 
@@ -93,79 +92,37 @@ export default function PublicAppointmentsPage() {
   async function loadBusinessData() {
     try {
       setLoading(true)
+      setError(null)
 
-      // Get business by slug or default
-      let businessQuery = supabase
-        .from('businesses')
-        .select('*')
-        .limit(1)
-
-      let bizError: { message: string } | null = null
-      let resolvedBusiness: any = null
-
-      if (slug) {
-        const { data: biz, error: slugError } = await supabase
-          .from('businesses')
-          .select('*')
-          .eq('slug', slug)
-          .maybeSingle()
-
-        if (slugError) bizError = slugError
-
-        if (biz) {
-          resolvedBusiness = biz
-          setBusiness(biz)
-          businessQuery = supabase
-            .from('businesses')
-            .select('*')
-            .eq('id', biz.id)
-        }
-      } else {
-        const { data: defaultBiz, error: defaultError } = await businessQuery.maybeSingle()
-        if (defaultError) bizError = defaultError
-        resolvedBusiness = defaultBiz
-        setBusiness(defaultBiz)
-      }
-
-      if (bizError) {
-        setError('We could not load this booking page right now. Please try again shortly.')
-        setLoading(false)
+      // Public pages must be addressed by a business slug. The catalog RPC
+      // returns only that business's public profile and active service list.
+      if (!slug) {
+        setError('This booking page link is incomplete.')
         return
       }
 
-      // Load services
-      const { data: servicesData, error: servicesError } = await supabase
-        .from('services')
-        .select('*')
-        .eq('business_id', resolvedBusiness?.id)
-        .eq('is_active', true)
-        .order('name')
+      const { data: catalog, error: catalogError } = await supabase.rpc(
+        'get_public_booking_catalog',
+        { p_business_slug: slug },
+      )
 
-      if (servicesError) throw servicesError
-
-      if (servicesData) {
-        setServices(servicesData)
+      if (catalogError) throw catalogError
+      if (!catalog?.business?.id || !catalog.business.slug) {
+        setError('This booking page is unavailable.')
+        return
       }
 
-      // Load staff
-      const { data: staffData } = await supabase
-        .from('staff')
-        .select('id, full_name, avatar_url, bio')
-        .eq('business_id', resolvedBusiness?.id)
-        .order('full_name')
+      setBusiness(catalog.business)
+      const catalogServices = Array.isArray(catalog.services) ? catalog.services : []
+      setServices(catalogServices)
 
-      if (staffData) {
-        setStaffMembers(staffData)
-      }
-
-      // Pre-select service from URL
-      const serviceId = searchParams.get('service')
-      if (serviceId) {
-        setForm(prev => ({ ...prev, service_id: serviceId }))
+      const requestedServiceId = searchParams.get('service')
+      if (requestedServiceId && catalogServices.some((service: Service) => service.id === requestedServiceId)) {
+        setForm(prev => ({ ...prev, service_id: requestedServiceId }))
       }
     } catch (err) {
-      console.error('Error loading business data:', err)
-      setError('Failed to load booking information')
+      console.error('Error loading public booking catalog:', err)
+      setError('We could not load this booking page right now. Please try again shortly.')
     } finally {
       setLoading(false)
     }
