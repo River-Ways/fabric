@@ -718,7 +718,7 @@ export default function Dashboard() {
         </div>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-5">
+      <div className="grid gap-5 lg:grid-cols-5" data-avenize-grid="decision-pair">
         <Card kind="workspace" className="p-5 lg:col-span-3">
           <div className="flex items-center justify-between">
             <div>
