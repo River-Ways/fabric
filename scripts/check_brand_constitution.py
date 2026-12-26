@@ -2,9 +2,9 @@
 """Avenize Brand Constitution — runtime identity and release-route gate.
 
 This gate protects the v3 Avenize identity:
-- The Avenue for Business
+- Your business, in clear view.
 - Hanken Grotesk Variable typography
-- neutral-first brand treatment
+- forest and parchment brand treatment
 - no purple/violet AI identity treatment in the canonical layer
 - Cloudflare as the production serving path
 - Vercel Git deployments disabled
@@ -100,15 +100,15 @@ def main() -> int:
         if re.search(r"Google Sans", text, re.IGNORECASE):
             fail(f"retired Google Sans runtime reference found in {path}", failures)
 
-    if "The Avenue for Business" not in index_html:
-        fail("index.html must expose the canonical brand line: The Avenue for Business", failures)
+    if "Your business, in clear view." not in index_html:
+        fail("index.html must expose the canonical public tagline: Your business, in clear view.", failures)
     if "The Business Operating System" not in index_html:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
 
     required_css_fragments = [
-        "--av-primary: #111111",
-        "--av-surface: #FFFFFF",
-        "--av-surface-2: #F5F5F5",
+        "--av-primary: #12372A",
+        "--av-surface: #F5F1E6",
+        "--av-surface-2: #EDE8DC",
         "--av-gradient: none",
         "--av-atmosphere: none",
         "--av-glass-blur: 0px",
@@ -125,6 +125,8 @@ def main() -> int:
         fail("src/main.tsx must use the single canonical stylesheet entrypoint", failures)
     if 'import "../index.css"' not in css_entry or 'import "./avenize-brand-final.css"' not in css_entry or css_entry.find('import "../index.css"') > css_entry.find('import "./avenize-brand-final.css"'):
         fail("the canonical stylesheet entrypoint must load index.css before runtime overrides", failures)
+    if 'import "./avenize-layout-grid.css"' not in css_entry or 'import "./avenize-brand-enforcement.css"' not in css_entry or css_entry.find('import "./avenize-layout-grid.css"') > css_entry.find('import "./avenize-brand-enforcement.css"'):
+        fail("the canonical stylesheet entrypoint must load responsive layout primitives before final brand enforcement", failures)
 
     if vercel.get("git", {}).get("deploymentEnabled") is not False:
         fail("vercel.json must set git.deploymentEnabled=false", failures)
@@ -141,9 +143,9 @@ def main() -> int:
             fail("Cloudflare production promotion must remain restricted to main + PROMOTE", failures)
 
     print("=== Avenize Brand Constitution gate ===")
-    print("brand: The Avenue for Business")
+    print("brand: Your business, in clear view.")
     print("typeface: Hanken Grotesk Variable (self-hosted)")
-    print("visual identity: neutral-first, human, non-AI")
+    print("visual identity: forest + parchment, human, non-AI")
     print("production route: Cloudflare; Vercel Git deployments disabled")
 
     failures.extend(check_runtime_identity())
