@@ -176,6 +176,24 @@ test.describe('Visual Regression (authenticated)', () => {
       expect(layout.overflow, `no page overflow at ${viewport.width}px`).toBeLessThanOrEqual(1)
     }
   })
+
+  test('[Layout] Primary business home reflows without page overflow', async ({ page }) => {
+    for (const width of [320, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto('/app')
+      await page.waitForLoadState('networkidle')
+
+      const dimensions = await page.evaluate(() => ({
+        homeFound: Boolean(document.querySelector('[data-avenize-home="true"]')),
+        viewport: document.documentElement.clientWidth,
+        content: document.documentElement.scrollWidth,
+      }))
+
+      expect(dimensions.homeFound, 'primary business home is rendered').toBe(true)
+      expect(dimensions.content, `no horizontal page overflow at ${width}px`).toBeLessThanOrEqual(dimensions.viewport + 1)
+    }
+  })
+
 })
 
  
