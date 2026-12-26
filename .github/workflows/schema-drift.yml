@@ -159,7 +159,7 @@ jobs:
           python3 scripts/generate_supabase_manifests.py
           git diff --exit-code -- governance/ supabase/constitution/
       - name: Governance contracts gate
-        run: python3 scripts/governance/avenize_governance.py contracts
+        run: python3 scripts/governance/avenize_governance.py contracts --json
       - name: Governance meta + security gates
         run: |
           python3 scripts/governance/avenize_governance.py meta
