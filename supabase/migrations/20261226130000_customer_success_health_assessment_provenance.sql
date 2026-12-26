@@ -15,7 +15,7 @@ ALTER TABLE public.customer_success_accounts
   CHECK (health_status IN ('not_assessed','healthy','watch','at_risk','critical'));
 
 ALTER TABLE public.customer_success_accounts
-  ADD COLUMN IF NOT EXISTS health_assessment_source TEXT NOT NULL DEFAULT 'legacy_unverified'
+  ADD COLUMN IF NOT EXISTS health_assessment_source TEXT NOT NULL DEFAULT 'not_assessed'
     CHECK (health_assessment_source IN ('not_assessed','legacy_unverified','manual','evidence_derived')),
   ADD COLUMN IF NOT EXISTS health_assessed_at TIMESTAMPTZ,
   ADD COLUMN IF NOT EXISTS health_assessed_by UUID REFERENCES public.staff(id) ON DELETE SET NULL,
