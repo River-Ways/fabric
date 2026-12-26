@@ -92,7 +92,7 @@ export default function Join() {
 
     if (!authData.session) {
       // The one-time invite token is carried by the verified auth callback URL.
-      // Do not persist this bearer token in localStorage.
+      // Keep this bearer credential only in the verified callback URL.
       setStep('success')
       setSubmitting(false)
       return
