@@ -109,6 +109,10 @@ GUARD_RE = re.compile("|".join(GUARD_PATTERNS), re.I)
 TENANT_GUARD_HELPERS = ("has_business_role", "is_business_member")
 TENANT_GUARD_REQUIRED = (
     r"request\.jwt\.claims",
+    r"v_claims_text\s*::\s*jsonb",
+    r"EXCEPTION\s+WHEN\s+OTHERS",
+    r"IF\s+v_sub\s+IS\s+NULL\s+THEN[\s\S]{0,160}RETURN\s+false",
+    r"IF\s+v_legacy_sub\s+IS\s+NULL\s+THEN[\s\S]{0,400}RETURN\s+false",
     r"session_user\s+IN",
     r"current_setting\s*\(\s*'role'",
     r"v_legacy_role\s+IS\s+NULL",
