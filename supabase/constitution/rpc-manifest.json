@@ -25,7 +25,7 @@
       "signature": ""
     },
     {
-      "defined_in": "016_customer_portal.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_portal_invitation_expiry_guard.sql",
       "frontend_referenced": false,
       "name": "accept_portal_invitation",
       "security_sensitive": true,
