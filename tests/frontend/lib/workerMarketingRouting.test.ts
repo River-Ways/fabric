@@ -51,7 +51,7 @@ describe('cloudflare worker authenticated healthcheck (executed)', () => {
     const marketing = await (worker as any).fetch(new Request('https://avenize.com/_internal/health', { headers }), env)
     const post = await (worker as any).fetch(new Request('https://app.avenize.com/_internal/health', { method: 'POST', headers }), env)
     expect(marketing.status).toBe(404)
-    expect(post.status).toBe(200) // app SPA fallback, not the health endpoint
+    expect(post.status).toBe(404)
   })
 })
 
