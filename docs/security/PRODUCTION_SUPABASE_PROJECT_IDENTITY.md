@@ -19,7 +19,7 @@ These references conflict. The current repository and Cloudflare build configura
 
 **Do not change the URL or key, merge PR #1105, run production migrations, or promote a deployment until the project identity is reconciled.** Switching the shared production build to another Supabase project could disconnect existing accounts or point the live app at a database that does not own the current customer records.
 
-The Supabase connector returned a permission error when asked to read project metadata/security issues for either reference. Therefore this release process cannot establish which project owns the live auth users, business rows, migration history, Auth configuration, and production API endpoint.
+The Supabase connector can read metadata for `kgsgqvatyleetyquffya`: it is an active, healthy project in `eu-north-1`, named `akinsify00511-cpu's Project`. That proves the project exists and is accessible, not that it owns live production customer records. A metadata read for `bpxxqrrulhvvzjvndhxm` returned a permission error. Therefore this release process still cannot establish which project owns the live auth users, business rows, migration history, Auth configuration, and production API endpoint.
 
 ## Evidence required to close this gate
 
