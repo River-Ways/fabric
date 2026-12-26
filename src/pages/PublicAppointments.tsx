@@ -56,7 +56,7 @@ export default function PublicAppointmentsPage() {
 
   const [business, setBusiness] = useState<any>(null)
   const [services, setServices] = useState<Service[]>([])
-  const [,setStaffMembers] = useState<Staff[]>([])
+  const [staffMembers, setStaffMembers] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
   const [step, setStep] = useState(1)
 
@@ -397,10 +397,12 @@ export default function PublicAppointmentsPage() {
             <h2 className="text-lg font-semibold text-[var(--av-text)] mb-4">Select a Service</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {services.map(service => (
-                <div
+                <button
                   key={service.id}
-                  onClick={() => setForm(prev => ({ ...prev, service_id: service.id }))}
-                  className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${
+                  type="button"
+                  aria-pressed={form.service_id === service.id}
+                  onClick={() => setForm(prev => ({ ...prev, service_id: service.id, time: '' }))}
+                  className={`w-full text-left p-4 rounded-xl border-2 transition-all ${
                     form.service_id === service.id
                       ? 'border-[var(--av-border-strong)] bg-[var(--av-primary-soft)]'
                       : 'border-[var(--av-border)] hover:border-[var(--av-border-strong)]'
@@ -408,15 +410,15 @@ export default function PublicAppointmentsPage() {
                 >
                   <div className="flex items-start justify-between">
                     <div>
-                      <h3 className="font-medium text-[var(--av-text)]">{service.name}</h3>
+                      <span className="font-medium text-[var(--av-text)]">{service.name}</span>
                       {service.description && (
                         <p className="text-sm text-[var(--av-text-muted)] mt-1">{service.description}</p>
                       )}
                     </div>
                     <div className="text-right">
-                      {service.price && (
+                      {service.price !== undefined && (
                         <p className="font-semibold text-[var(--av-text)]">
-                          {formatCurrency(service.price)}
+                          {formatCurrency(service.price, business?.base_currency)}
                         </p>
                       )}
                       <p className="text-xs text-[var(--av-text-muted)]">
@@ -424,7 +426,7 @@ export default function PublicAppointmentsPage() {
                       </p>
                     </div>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
 
@@ -432,6 +434,28 @@ export default function PublicAppointmentsPage() {
               <p role="status" className="mt-4 rounded-xl bg-[var(--av-surface-2)] p-4 text-sm text-[var(--av-text-muted)]">
                 No services are available to book yet. Please contact the business directly, or try again later.
               </p>
+            )}
+
+            {form.service_id && staffMembers.length > 0 && (
+              <div className="mt-6">
+                <label htmlFor="appointment-staff" className="block text-sm font-medium text-[var(--av-text)] mb-2">
+                  Team member
+                </label>
+                <select
+                  id="appointment-staff"
+                  value={form.staff_id || ''}
+                  onChange={event => setForm(prev => ({ ...prev, staff_id: event.target.value, time: '' }))}
+                  className="w-full rounded-lg border border-[var(--av-border)] bg-white px-3 py-2 text-sm text-[var(--av-text)]"
+                >
+                  <option value="">Any available team member</option>
+                  {staffMembers.map(member => (
+                    <option key={member.id} value={member.id}>{member.full_name || 'Team member'}</option>
+                  ))}
+                </select>
+                <p className="mt-1 text-xs text-[var(--av-text-muted)]">
+                  Availability updates when you choose a team member.
+                </p>
+              </div>
             )}
 
             {form.service_id && (
