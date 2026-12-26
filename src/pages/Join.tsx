@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useSupabaseCaptcha } from '../components/auth/SupabaseCaptcha'
 
 type InviteInfo = {
   business_id: string
@@ -18,6 +19,7 @@ export default function Join() {
   const { inviteId } = useParams()
   const navigate = useNavigate()
   const { refreshStaff } = useAuth()
+  const captcha = useSupabaseCaptcha()
   const [info, setInfo] = useState<InviteInfo | null>(null)
   const [loadingInfo, setLoadingInfo] = useState(true)
   const [fullName, setFullName] = useState('')
@@ -65,6 +67,7 @@ export default function Join() {
   const handleSignUp = async (e: FormEvent) => {
     e.preventDefault()
     if (!inviteId || !info) return
+    if (!captcha.ready) { setError('Complete the security check before joining.'); return }
     
     if (!validatePassword()) {
       setSubmitting(false)
@@ -80,9 +83,11 @@ export default function Join() {
       password,
       options: {
         data: { full_name: fullName },
-        emailRedirectTo: `${window.location.origin}/auth/callback?token=${inviteId}`
+        emailRedirectTo: `${window.location.origin}/auth/callback?token=${inviteId}`,
+        captchaToken: captcha.captchaToken,
       },
     })
+    captcha.reset()
 
     if (signUpError) {
       setError(signUpError.message)
@@ -309,9 +314,10 @@ export default function Join() {
                 </p>
               )}
             </div>
+            {captcha.widget}
             <button
               type="submit"
-              disabled={submitting || !fullName || !password || !confirmPassword}
+              disabled={submitting || !captcha.ready || !fullName || !password || !confirmPassword}
               className="w-full rounded-xl avenize-gradient text-white py-3.5 text-sm font-semibold disabled:opacity-50"
             >
               {submitting ? (
