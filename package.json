@@ -15,6 +15,7 @@
     "deploy:preview": "npm run build && npx --yes wrangler@4.133.0 versions upload",
     "test": "playwright test",
     "test:unit": "vitest run",
+    "test:growth-workspace": "node --test tests/scripts/platform-growth-contract.test.mjs",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "npm run avenize:localization:format-gate && playwright test tests/e2e",
@@ -69,7 +70,8 @@
     "avenize:anti-slop": "node scripts/check_anti_slop.mjs",
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs",
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
-    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs"
+    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
+    "preview": "vite preview --host 127.0.0.1"
   },
   "homepage": "https://avenize.com",
   "overrides": {

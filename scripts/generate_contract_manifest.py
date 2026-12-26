@@ -129,7 +129,7 @@ RE_FE_EDGE_URL = re.compile(r"/functions/v1/([a-zA-Z0-9_-]+)\b")
 # Objects whose absence/mutation is a SECURITY event, never a silent repair.
 SECURITY_NAME_PATTERNS = re.compile(
     r"auth|security|rate_limit|password|webauthn|mfa|totp|api_key|secret|"
-    r"platform_admin|riverways|get_current_staff|get_current_accessible|"
+    r"platform_admin|platform_growth|riverways|get_current_staff|get_current_accessible|"
     r"is_platform_admin|is_riverways_admin|rls|permission|tenant_guard|"
     r"member_kind|role_immutability|structural_immutability|audit",
     re.IGNORECASE,
