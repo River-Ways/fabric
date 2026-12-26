@@ -102,6 +102,19 @@ $fn$;
 COMMENT ON FUNCTION public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb) IS
   'Create or update a relationship edge in the context graph. Trusted no-user-identity and signed service_role callers are authorized; user-JWT callers must be members of the target business.';
 
+-- Migration 041 granted ALL table privileges on these four tables to
+-- anon/authenticated. Later CRUD-only grants did not remove those older
+-- TRUNCATE/REFERENCES/TRIGGER privileges. Keep the intended RLS-gated CRUD
+-- grants, but remove the three non-CRUD capabilities from browser roles.
+REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLE public.businesses
+  FROM PUBLIC, anon, authenticated;
+REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLE public.staff
+  FROM PUBLIC, anon, authenticated;
+REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLE public.business_branding
+  FROM PUBLIC, anon, authenticated;
+REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLE public.user_xp
+  FROM PUBLIC, anon, authenticated;
+
 -- The only application caller is handler_derive_relationships(), a
 -- SECURITY DEFINER event-bus handler. There is no frontend caller. Keep the
 -- writer out of the browser RPC surface entirely; the membership guard above
