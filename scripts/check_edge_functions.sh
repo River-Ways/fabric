@@ -27,6 +27,14 @@ fi
 
 FAIL=0
 COUNT=0
+
+# Supabase Edge Functions must use the locked npm SDK. esm.sh has served
+# different bytes for the same tslib URL across CI runners, making Deno's
+# integrity check nondeterministic. Prevent the CDN import from returning.
+if grep -R -n -E 'https://esm\\.sh/@supabase/supabase-js@' supabase/functions --include='*.ts'; then
+  echo "FAIL  Edge Functions must use npm:@supabase/supabase-js, not esm.sh"
+  FAIL=1
+fi
 for f in supabase/functions/*/index.ts; do
   COUNT=$((COUNT+1))
   if "$DENO" check --node-modules-dir=none "$f" > /tmp/edge-check.log 2>&1; then
