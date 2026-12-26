@@ -11,9 +11,9 @@ import json
 import os
 import re
 import sys
-import urllib.error
-import urllib.request
+import urllib.parse
 from pathlib import Path
+from safe_http import request_https, validate_supabase_base
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTRACT_PATH = ROOT / "supabase" / "contract" / "production_contract.json"
@@ -21,16 +21,22 @@ _OPENAPI_CACHE = None
 
 
 def request(url, key, method="GET", body=None, timeout=20):
-    headers = {"apikey": key, "Accept": "application/json"}
-    if body is not None:
-        headers["Content-Type"] = "application/json"
-    req = urllib.request.Request(url, headers=headers, method=method, data=body)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as res:
-            return res.status, res.read().decode("utf-8", errors="replace")
-    except urllib.error.HTTPError as e:
-        return e.code, e.read().decode("utf-8", errors="replace")
-    except OSError:
+        parsed = urllib.parse.urlsplit(url)
+        base, host = validate_supabase_base(f"{parsed.scheme}://{parsed.netloc}")
+        headers = {"apikey": key, "Accept": "application/json"}
+        if body is not None:
+            headers["Content-Type"] = "application/json"
+        status, _, response_body = request_https(
+            base + parsed.path + (f"?{parsed.query}" if parsed.query else ""),
+            allowed_hosts={host},
+            method=method,
+            headers=headers,
+            body=body,
+            timeout=timeout,
+        )
+        return status, response_body
+    except Exception:
         return 0, ""
 
 
@@ -151,19 +157,24 @@ def browser_preflight_ok(base, name, key, origin="https://app.avenize.com"):
     preflight. `edge_exists` cannot see this: it treats any non-404 as deployed,
     and a 405 (no OPTIONS handler) does NOT prove reachability from the app.
     Returns (verdict, http); verdict is True/False or None when unjudgeable."""
-    url = f"{base}/functions/v1/{name}"
-    req = urllib.request.Request(url, method="OPTIONS", headers={
-        "apikey": key,
-        "Origin": origin,
-        "Access-Control-Request-Method": "POST",
-        "Access-Control-Request-Headers": "authorization,content-type,apikey,x-client-info",
-    })
+    if not re.fullmatch(r"[a-z0-9-]{1,80}", name) or origin != "https://app.avenize.com":
+        return None, 0
     try:
-        with urllib.request.urlopen(req, timeout=20) as res:
-            code, acao = res.status, res.headers.get("Access-Control-Allow-Origin")
-    except urllib.error.HTTPError as e:
-        code, acao = e.code, e.headers.get("Access-Control-Allow-Origin")
-    except OSError:
+        safe_base, host = validate_supabase_base(base)
+        code, response_headers, _ = request_https(
+            f"{safe_base}/functions/v1/{name}",
+            allowed_hosts={host},
+            method="OPTIONS",
+            headers={
+                "apikey": key,
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "authorization,content-type,apikey,x-client-info",
+            },
+            timeout=20,
+        )
+        acao = response_headers.get("access-control-allow-origin")
+    except Exception:
         return None, 0
     if code in (0, 404):
         return None, code
@@ -209,6 +220,11 @@ def main():
     key = service_key or os.environ.get("SUPABASE_KEY") or os.environ.get("SUPABASE_ANON_KEY") or os.environ.get("VITE_SUPABASE_ANON_KEY") or ""
     if not base or not key:
         print("ERROR: set SUPABASE_URL and SUPABASE_KEY (or SUPABASE_SERVICE_ROLE_KEY)", file=sys.stderr)
+        return 2
+    try:
+        base, _ = validate_supabase_base(base)
+    except ValueError:
+        print("ERROR: SUPABASE_URL must be an HTTPS Supabase project origin", file=sys.stderr)
         return 2
 
     contract = json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))

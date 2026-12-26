@@ -1,5 +1,5 @@
 import { formatDate, formatDateTime } from '../lib/format'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
@@ -7,7 +7,7 @@ import EntitlementGate from '../components/EntitlementGate'
 import {
   Ticket, Plus, Search, Clock, AlertTriangle, CheckCircle2,
   ArrowLeft, Send, Lock, Inbox,
-  RefreshCw, X
+  RefreshCw, X, Settings, ArrowUpRight
 } from 'lucide-react'
 
 type TicketType = {
@@ -23,6 +23,14 @@ type TicketType = {
   assignee_id: string | null
   assignee_name?: string
   first_response_at: string | null
+  first_response_due_at: string | null
+  resolution_due_at: string | null
+  escalation_due_at: string | null
+  escalation_to: string | null
+  escalated_at: string | null
+  sla_policy_id: string | null
+  resolved_at: string | null
+  resolved_by: string | null
   created_at: string
   updated_at: string
 }
@@ -43,6 +51,19 @@ type StaffMember = {
   name: string
 }
 
+type SlaPolicy = {
+  id: string
+  business_id: string
+  name: string
+  issue_type: string | null
+  priority: string | null
+  response_time_hours: number | null
+  resolution_time_hours: number | null
+  escalation_hours: number | null
+  escalation_to: string | null
+  is_active: boolean | null
+}
+
 const STATUS_CONFIG = {
   open: { label: 'Open', color: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]', icon: Inbox },
   in_progress: { label: 'In Progress', color: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]', icon: RefreshCw },
@@ -58,11 +79,30 @@ const PRIORITY_CONFIG = {
   urgent: { label: 'Urgent', color: 'text-[var(--av-danger)]' },
 }
 
+
+function ticketSlaState(ticket: TicketType, now = Date.now()): { label: string; tone: string } {
+  if (!ticket.sla_policy_id) return { label: 'No SLA configured', tone: 'var(--av-text-muted)' }
+  const responseDue = ticket.first_response_due_at ? new Date(ticket.first_response_due_at).getTime() : null
+  const responseAt = ticket.first_response_at ? new Date(ticket.first_response_at).getTime() : null
+  if (responseDue && responseAt && responseAt > responseDue) return { label: 'Response breached', tone: 'var(--av-danger)' }
+  if (responseDue && !responseAt && now > responseDue) return { label: 'Response overdue', tone: 'var(--av-danger)' }
+  const resolved = ['resolved', 'closed'].includes(ticket.status)
+  const resolutionDue = ticket.resolution_due_at ? new Date(ticket.resolution_due_at).getTime() : null
+  const resolvedAt = ticket.resolved_at ? new Date(ticket.resolved_at).getTime() : null
+  if (resolutionDue && resolvedAt && resolvedAt > resolutionDue) return { label: 'Resolution breached', tone: 'var(--av-danger)' }
+  if (resolutionDue && !resolved && now > resolutionDue) return { label: 'Resolution overdue', tone: 'var(--av-danger)' }
+  if (responseDue || resolutionDue) return { label: 'Within target', tone: 'var(--av-success)' }
+  return { label: 'SLA has no timed target', tone: 'var(--av-text-muted)' }
+}
+
 export default function Tickets() {
   const { staff, session } = useAuth()
+  const businessId = staff?.business_id
   const { showToast } = useToast()
   const [tickets, setTickets] = useState<TicketType[]>([])
-  const [,setTeamMembers] = useState<StaffMember[]>([])
+  const [teamMembers,setTeamMembers] = useState<StaffMember[]>([])
+  const [slaPolicies, setSlaPolicies] = useState<SlaPolicy[]>([])
+  const [showSlaSettings, setShowSlaSettings] = useState(false)
   const [selectedTicket, setSelectedTicket] = useState<TicketType | null>(null)
   const [replies, setReplies] = useState<Reply[]>([])
   const [newReply, setNewReply] = useState('')
@@ -76,48 +116,52 @@ export default function Tickets() {
   const [newPriority, setNewPriority] = useState<TicketType['priority']>('medium')
   const [newCategory, setNewCategory] = useState('')
 
-  const loadTickets = async () => {
+  const loadTickets = useCallback(async () => {
+    if (!businessId) { setTickets([]); setSlaPolicies([]); setLoading(false); return }
     setLoading(true)
-    
     try {
-      const { data } = await supabase
-        .from('tickets')
-        .select('*')
-        .order('created_at', { ascending: false })
-
-      // Enrich with assignee names
-      const { data: staffData } = await supabase.from('staff').select('id, full_name, name')
-      const staffMap = new Map((staffData ?? []).map((s: StaffMember) => [s.id, s.full_name ?? s.name]))
-
-      if (data && data.length > 0) {
-        const enriched = (data as TicketType[]).map((t) => ({
-          ...t,
-          assignee_name: t.assignee_id ? staffMap.get(t.assignee_id) : undefined,
-        }))
-        setTickets(enriched)
-      } else {
-        setTickets([])
-      }
-      setTeamMembers((staffData ?? []) as StaffMember[])
-    } catch {
+      const [{ data, error }, { data: staffData }, { data: policies }] = await Promise.all([
+        supabase.from('tickets').select('*').eq('business_id', businessId).order('created_at', { ascending: false }),
+        supabase.from('staff').select('id, full_name, name').eq('business_id', businessId),
+        supabase.from('sla_policies').select('id,business_id,name,issue_type,priority,response_time_hours,resolution_time_hours,escalation_hours,escalation_to,is_active').eq('business_id', businessId).eq('is_active', true),
+      ])
+      if (error) throw error
+      const staffRows = (staffData ?? []) as StaffMember[]
+      const staffMap = new Map(staffRows.map(s => [s.id, s.full_name ?? s.name]))
+      setTickets(((data ?? []) as TicketType[]).map(t => ({
+        ...t,
+        assignee_name: t.assignee_id ? staffMap.get(t.assignee_id) : undefined,
+      })))
+      setTeamMembers(staffRows)
+      setSlaPolicies((policies ?? []) as SlaPolicy[])
+    } catch (error) {
+      console.error('Ticket load failed:', error)
       setTickets([])
       setTeamMembers([])
+      setSlaPolicies([])
+      showToast('Tickets could not be loaded.', 'error')
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
-  }
-
+  }, [businessId, showToast])
   useEffect(() => {
-    loadTickets()
-  }, [])
+    void loadTickets()
+  }, [loadTickets])
 
   const loadTicketDetails = async (ticket: TicketType) => {
-    setSelectedTicket(ticket)
-    const { data } = await supabase
-      .from('ticket_replies')
-      .select('*')
-      .eq('ticket_id', ticket.id)
-      .order('created_at', { ascending: true })
-    setReplies((data as Reply[]) ?? [])
+    const [{ data: latest }, { data: replyRows }] = await Promise.all([
+      supabase.from('tickets').select('*').eq('id', ticket.id).eq('business_id', businessId).maybeSingle(),
+      supabase.from('ticket_replies').select('*').eq('ticket_id', ticket.id).order('created_at', { ascending: true }),
+    ])
+    const latestTicket = latest ? {
+      ...(ticket as TicketType),
+      ...(latest as TicketType),
+      assignee_name: teamMembers.find(member => member.id === (latest as TicketType).assignee_id)?.full_name
+        ?? teamMembers.find(member => member.id === (latest as TicketType).assignee_id)?.name
+        ?? ticket.assignee_name,
+    } : ticket
+    setSelectedTicket(latestTicket)
+    setReplies((replyRows as Reply[]) ?? [])
   }
 
   const createTicket = async () => {
@@ -125,7 +169,12 @@ export default function Tickets() {
       showToast('Enter a subject', 'error')
       return
     }
+    if (!businessId) { showToast('Your business membership is not ready.', 'error'); return }
+    const matchingPolicy = slaPolicies.find(p => p.priority === newPriority && p.issue_type === 'ticket')
+      || slaPolicies.find(p => p.priority === newPriority && (!p.issue_type || p.issue_type === newCategory))
     const { error } = await supabase.from('tickets').insert({
+      business_id: businessId,
+      sla_policy_id: matchingPolicy?.id ?? null,
       subject: newSubject,
       description: newDescription,
       priority: newPriority,
@@ -137,7 +186,7 @@ export default function Tickets() {
     if (error) {
       showToast('Failed to create ticket', 'error')
     } else {
-      showToast('Ticket created!', 'success')
+      showToast(matchingPolicy ? 'Ticket created with its configured SLA.' : 'Ticket created. No matching SLA policy is configured.', 'success')
       setShowNewTicket(false)
       setNewSubject('')
       setNewDescription('')
@@ -149,47 +198,68 @@ export default function Tickets() {
 
   const sendReply = async () => {
     if (!newReply.trim() || !selectedTicket) return
+    if (!staff?.id) { showToast('Your staff identity is unavailable.', 'error'); return }
     const { error } = await supabase.from('ticket_replies').insert({
       ticket_id: selectedTicket.id,
       sender_type: 'staff',
-      sender_id: staff?.id,
-      sender_name: staff?.full_name ?? staff?.name ?? 'Staff',
+      sender_id: staff.id,
+      sender_name: staff.full_name ?? staff.name ?? 'Staff',
       content: newReply,
       is_internal: isInternal,
     })
     if (error) {
       showToast('Failed to send reply', 'error')
-    } else {
-      setNewReply('')
-      setIsInternal(false)
-      loadTicketDetails(selectedTicket)
-      // Update ticket status to in_progress if open
-      if (selectedTicket.status === 'open') {
-        const { error: statusErr } = await supabase.from('tickets').update({ status: 'in_progress' }).eq('id', selectedTicket.id)
-        if (statusErr) {
-          showToast('Reply sent, but ticket status could not be updated', 'error')
-        } else {
-          setSelectedTicket({ ...selectedTicket, status: 'in_progress' })
-          loadTickets()
-        }
+      return
+    }
+    setNewReply('')
+    setIsInternal(false)
+    let nextTicket = selectedTicket
+    if (selectedTicket.status === 'open' || selectedTicket.status === 'waiting') {
+      const { error: statusErr } = await supabase.from('tickets')
+        .update({ status: 'in_progress' })
+        .eq('id', selectedTicket.id)
+        .eq('business_id', businessId)
+      if (statusErr) {
+        showToast('Reply saved, but ticket status could not be updated.', 'error')
+      } else {
+        nextTicket = { ...selectedTicket, status: 'in_progress' }
       }
     }
+    await loadTicketDetails(nextTicket)
+    void loadTickets()
   }
 
   const updateStatus = async (ticketId: string, status: TicketType['status']) => {
-    const { error } = await supabase.from('tickets').update({ status, resolved_at: status === 'resolved' ? new Date().toISOString() : null }).eq('id', ticketId)
+    const { error } = await supabase.from('tickets').update({ status }).eq('id', ticketId).eq('business_id', businessId)
     if (error) {
       showToast('Failed to update status', 'error')
       return
     }
     showToast(`Status updated to ${STATUS_CONFIG[status].label}`, 'success')
     if (selectedTicket?.id === ticketId) {
-      setSelectedTicket({ ...selectedTicket, status })
+      await loadTicketDetails({ ...selectedTicket, status })
     }
     loadTickets()
   }
 
   
+
+
+  const escalateTicket = async (ticket: TicketType) => {
+    if (!businessId || !ticket.escalation_to || !ticket.escalation_due_at) return
+    if (ticket.escalated_at) { showToast('This ticket has already been escalated.', 'error'); return }
+    if (Date.now() < new Date(ticket.escalation_due_at).getTime()) { showToast('The configured escalation threshold has not been reached.', 'error'); return }
+    const now = new Date().toISOString()
+    const { data, error } = await supabase.from('tickets').update({
+      assignee_id: ticket.escalation_to,
+      escalated_at: now,
+    }).eq('id', ticket.id).eq('business_id', businessId).is('escalated_at', null).select('id').maybeSingle()
+    if (error || !data) { showToast('Escalation failed. Check ticket state and your role.', 'error'); return }
+    const target = teamMembers.find(member => member.id === ticket.escalation_to)
+    setSelectedTicket({ ...ticket, assignee_id: ticket.escalation_to, assignee_name: target?.full_name ?? target?.name ?? 'Escalation owner', escalated_at: now })
+    showToast('Ticket escalated and recorded in its activity history.', 'success')
+    void loadTickets()
+  }
 
   const filteredTickets = tickets.filter((t) => {
     if (statusFilter !== 'all' && t.status !== statusFilter) return false
@@ -213,12 +283,10 @@ export default function Tickets() {
         <div className="p-4 border-b border-[var(--av-border-strong)]/[0.06]">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-sm font-semibold text-[var(--av-text)]">Tickets</h2>
-            <button
-              onClick={() => setShowNewTicket(true)}
-              className="p-2 rounded-lg avenize-gradient text-white"
-            >
-              <Plus size={16} />
-            </button>
+            <div className="flex items-center gap-2">
+              {['owner','admin'].includes(staff?.role || '') && <button onClick={() => setShowSlaSettings(true)} className="p-2 rounded-lg border border-[var(--av-border)]" title="Configure SLA targets"><Settings size={16} /></button>}
+              <button onClick={() => setShowNewTicket(true)} className="p-2 rounded-lg avenize-gradient text-white" title="Create ticket"><Plus size={16} /></button>
+            </div>
           </div>
           <div className="relative mb-3">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text)]" />
@@ -267,7 +335,7 @@ export default function Tickets() {
             </div>
           ) : (
             filteredTickets.map((ticket) => {
-              
+              const sla = ticketSlaState(ticket)
               return (
                 <button
                   key={ticket.id}
@@ -290,6 +358,7 @@ export default function Tickets() {
                   <p className="text-xs text-[var(--av-text)] mt-1">
                     {ticket.customer_name ?? 'Unknown'} · {formatDate(new Date(ticket.created_at))}
                   </p>
+                  <p className="text-xs mt-1" style={{ color: sla.tone }}>{sla.label}</p>
                 </button>
               )
             })
@@ -311,10 +380,16 @@ export default function Tickets() {
             <div className="flex-1 min-w-0">
               <h2 className="font-medium text-[var(--av-text)] truncate">{selectedTicket.subject}</h2>
               <p className="text-xs text-[var(--av-text)]">
-                #{selectedTicket.id.slice(0, 8)} · {selectedTicket.customer_name ?? 'Unknown customer'}
+                #{selectedTicket.id.slice(0, 8)} · {selectedTicket.customer_name ?? 'Unknown customer'} · {ticketSlaState(selectedTicket).label}
               </p>
+              {(selectedTicket.first_response_due_at || selectedTicket.resolution_due_at) && <p className="text-[11px] text-[var(--av-text-muted)] mt-1">{selectedTicket.first_response_due_at ? 'Response by ' + formatDateTime(new Date(selectedTicket.first_response_due_at)) : 'No response target'} · {selectedTicket.resolution_due_at ? 'Resolve by ' + formatDateTime(new Date(selectedTicket.resolution_due_at)) : 'No resolution target'}{selectedTicket.escalation_due_at ? ' · Escalation due ' + formatDateTime(new Date(selectedTicket.escalation_due_at)) : ''}{selectedTicket.escalated_at ? ' · Escalated ' + formatDateTime(new Date(selectedTicket.escalated_at)) : ''}</p>}
+              {selectedTicket.resolved_at && <p className="text-[11px] text-[var(--av-text-muted)] mt-1">
+                Resolved {formatDateTime(new Date(selectedTicket.resolved_at))}
+                {selectedTicket.resolved_by ? ` · By ${teamMembers.find(member => member.id === selectedTicket.resolved_by)?.full_name || teamMembers.find(member => member.id === selectedTicket.resolved_by)?.name || 'Business team'}` : ''}
+              </p>}
             </div>
             <div className="flex items-center gap-2">
+              {!['resolved','closed'].includes(selectedTicket.status) && selectedTicket.escalation_due_at && selectedTicket.escalation_to && !selectedTicket.escalated_at && Date.now() >= new Date(selectedTicket.escalation_due_at).getTime() && ['owner','admin','manager'].includes(staff?.role || '') && <button onClick={() => void escalateTicket(selectedTicket)} className="text-xs flex items-center gap-1 px-2 py-1.5 rounded-lg border border-[var(--av-warning)] text-[var(--av-warning)]"><ArrowUpRight size={13} /> Escalate</button>}
               <select
                 value={selectedTicket.status}
                 onChange={(e) => updateStatus(selectedTicket.id, e.target.value as TicketType['status'])}
@@ -428,6 +503,7 @@ export default function Tickets() {
         </div>
       )}
 
+      {showSlaSettings && businessId && <SlaPolicyModal businessId={businessId} policies={slaPolicies} staffMembers={teamMembers} onClose={() => setShowSlaSettings(false)} onSaved={() => { setShowSlaSettings(false); void loadTickets() }} />}
       {/* New Ticket Modal */}
       {showNewTicket && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
@@ -510,4 +586,74 @@ export default function Tickets() {
     </div>
     </EntitlementGate>
   )
+}
+
+
+function SlaPolicyModal({ businessId, policies, staffMembers, onClose, onSaved }: { businessId: string; policies: SlaPolicy[]; staffMembers: StaffMember[]; onClose: () => void; onSaved: () => void }) {
+  const { showToast } = useToast()
+  const [priority, setPriority] = useState('medium')
+  const [responseHours, setResponseHours] = useState('')
+  const [resolutionHours, setResolutionHours] = useState('')
+  const [escalationHours, setEscalationHours] = useState('')
+  const [escalationTo, setEscalationTo] = useState('')
+  const [saving, setSaving] = useState(false)
+  const existing = policies.find(p => p.issue_type === 'ticket' && p.priority === priority)
+
+  useEffect(() => {
+    setResponseHours(existing?.response_time_hours == null ? '' : String(existing.response_time_hours))
+    setResolutionHours(existing?.resolution_time_hours == null ? '' : String(existing.resolution_time_hours))
+    setEscalationHours(existing?.escalation_hours == null ? '' : String(existing.escalation_hours))
+    setEscalationTo(existing?.escalation_to || '')
+  }, [priority, existing?.id, existing?.response_time_hours, existing?.resolution_time_hours, existing?.escalation_hours, existing?.escalation_to])
+
+  const save = async () => {
+    const response = Number(responseHours)
+    const resolution = Number(resolutionHours)
+    const escalation = escalationHours.trim() === '' ? null : Number(escalationHours)
+    if (!Number.isInteger(response) || response < 1 || !Number.isInteger(resolution) || resolution < response) {
+      showToast('Enter a positive response target and a resolution target no shorter than response.', 'error')
+      return
+    }
+    if (escalation !== null && (!Number.isInteger(escalation) || escalation < 1 || !escalationTo)) {
+      showToast('Choose an escalation owner and a positive escalation threshold.', 'error')
+      return
+    }
+    setSaving(true)
+    const payload = {
+      business_id: businessId,
+      name: 'Ticket ' + priority + ' SLA',
+      issue_type: 'ticket',
+      priority,
+      response_time_hours: response,
+      resolution_time_hours: resolution,
+      escalation_hours: escalation,
+      escalation_to: escalation === null ? null : escalationTo,
+      is_active: true,
+    }
+    const result = existing
+      ? await supabase.from('sla_policies').update(payload).eq('id', existing.id).eq('business_id', businessId).select('id').maybeSingle()
+      : await supabase.from('sla_policies').insert(payload).select('id').maybeSingle()
+    setSaving(false)
+    if (result.error || !result.data) { showToast('Could not save SLA policy. Confirm owner/admin access.', 'error'); return }
+    showToast('Ticket SLA policy saved.', 'success')
+    onSaved()
+  }
+
+  return <div className="fixed inset-0 z-50 bg-black/40 flex items-end md:items-center justify-center p-0 md:p-6"><div className="bg-[var(--av-surface-elevated)] w-full md:max-w-lg md:rounded-2xl rounded-t-2xl max-h-[90vh] overflow-auto shadow-xl">
+    <div className="p-5 border-b border-[var(--av-border)] flex items-center justify-between"><h2 className="font-semibold">Ticket SLA policies</h2><button onClick={onClose} className="p-2 rounded-lg hover:bg-black/[0.05]"><X size={18} /></button></div>
+    <div className="p-5 space-y-4">
+      <p className="text-xs text-[var(--av-text-muted)]">Set internal targets for each priority. Times use calendar hours, not business hours. Escalation is manual when due; it is not an automatic customer promise. No target is applied until your business configures it.</p>
+      <label className="block text-sm">Priority<select className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--av-border)] bg-white" value={priority} onChange={e => setPriority(e.target.value)}>{['low','medium','high','urgent'].map(x => <option key={x} value={x}>{x}</option>)}</select></label>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="block text-sm">First response (hours)<input className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--av-border)]" type="number" min="1" step="1" value={responseHours} onChange={e => setResponseHours(e.target.value)} placeholder="e.g. 8" /></label>
+        <label className="block text-sm">Resolution (hours)<input className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--av-border)]" type="number" min="1" step="1" value={resolutionHours} onChange={e => setResolutionHours(e.target.value)} placeholder="e.g. 48" /></label>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="block text-sm">Escalate after (hours)<input className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--av-border)]" type="number" min="1" step="1" value={escalationHours} onChange={e => setEscalationHours(e.target.value)} placeholder="Optional" /></label>
+        <label className="block text-sm">Escalation owner<select className="mt-1 w-full px-3 py-2 rounded-lg border border-[var(--av-border)] bg-white" value={escalationTo} onChange={e => setEscalationTo(e.target.value)}><option value="">Select owner</option>{staffMembers.map(s => <option key={s.id} value={s.id}>{s.full_name ?? s.name}</option>)}</select></label>
+      </div>
+      {existing && <p className="text-xs text-[var(--av-text-muted)]">An active policy exists for this priority. Saving updates it for future tickets; existing ticket due dates remain unchanged.</p>}
+    </div>
+    <div className="p-5 border-t border-[var(--av-border)] flex justify-end gap-2"><button onClick={onClose} className="px-4 py-2 rounded-lg border border-[var(--av-border)] text-sm">Cancel</button><button onClick={() => void save()} disabled={saving} className="px-4 py-2 rounded-lg avenize-gradient text-white text-sm disabled:opacity-50">{saving ? 'Saving…' : 'Save policy'}</button></div>
+  </div></div>
 }

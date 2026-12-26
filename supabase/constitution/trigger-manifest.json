@@ -1,6 +1,6 @@
 {
   "counts": {
-    "triggers": 249
+    "triggers": 264
   },
   "triggers": [
     {
@@ -244,7 +244,7 @@
       "trigger": "audit_claims"
     },
     {
-      "defined_in": "20261008103000_comment_attachments_and_mention_notifications.sql",
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
       "table": "comments",
       "trigger": "trg_notify_comment_mentions"
     },
@@ -294,6 +294,16 @@
       "trigger": "custom_domains_updated_at"
     },
     {
+      "defined_in": "20261226130000_customer_success_health_assessment_provenance.sql",
+      "table": "customer_success_accounts",
+      "trigger": "enforce_customer_success_health_provenance_trg"
+    },
+    {
+      "defined_in": "20261226140000_customer_success_action_closure.sql",
+      "table": "customer_success_actions",
+      "trigger": "enforce_customer_success_action_completion_trg"
+    },
+    {
       "defined_in": "018_time_tracking.sql",
       "table": "daily_time_summaries",
       "trigger": "daily_time_summaries_updated_at"
@@ -307,6 +317,11 @@
       "defined_in": "019_reports_analytics.sql",
       "table": "dashboards",
       "trigger": "dashboards_updated_at"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "table": "data_exports",
+      "trigger": "data_exports_default_owner"
     },
     {
       "defined_in": "20240101000001_automation_webhook_tables.sql",
@@ -349,6 +364,11 @@
       "trigger": "departments_updated_at"
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_departments_duplicate_column_guard.sql",
+      "table": "departments",
+      "trigger": "sync_department_duplicate_columns_trg"
+    },
+    {
       "defined_in": "039_operations_backbone.sql",
       "table": "departments",
       "trigger": "update_departments_updated_at"
@@ -382,6 +402,11 @@
       "defined_in": "20260822170000_resend_email_subsystem.sql",
       "table": "email_events",
       "trigger": "email_events_updated_at"
+    },
+    {
+      "defined_in": "20261010100000_email_events_processing_claim.sql",
+      "table": "email_events",
+      "trigger": "trg_email_events_touch_updated_at"
     },
     {
       "defined_in": "009_email_campaigns.sql",
@@ -457,6 +482,11 @@
       "defined_in": "045_purchase_vendor_workflow.sql",
       "table": "goods_receipt_lines",
       "trigger": "gr_apply"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
+      "table": "handoffs",
+      "trigger": "trg_handoff_status_transition"
     },
     {
       "defined_in": "021_monitoring.sql",
@@ -714,7 +744,12 @@
       "trigger": "update_notification_templates_updated_at"
     },
     {
-      "defined_in": "052_email_provider_wiring.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_notification_recipient_tenant_guard.sql",
+      "table": "notifications",
+      "trigger": "enforce_notification_recipient_tenant_trg"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_notification_recipient_tenant_guard.sql",
       "table": "notifications",
       "trigger": "notifications_email_fanout"
     },
@@ -1054,6 +1089,11 @@
       "trigger": "evt_staff_joined"
     },
     {
+      "defined_in": "20261226170000_secure_internal_appointment_booking.sql",
+      "table": "staff",
+      "trigger": "guard_staff_self_profile_update"
+    },
+    {
       "defined_in": "007_automations.sql",
       "table": "staff",
       "trigger": "on_staff_created_automation"
@@ -1067,6 +1107,11 @@
       "defined_in": "001_initial_schema.sql",
       "table": "staff",
       "trigger": "staff_updated_at"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzz_staff_active_flag_consistency_closure.sql",
+      "table": "staff",
+      "trigger": "trg_staff_active_flag_sync"
     },
     {
       "defined_in": "20260914192000_harden_insert_system_fields_v1.sql",
@@ -1134,6 +1179,31 @@
       "trigger": "testimonials_updated_at"
     },
     {
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
+      "table": "ticket_replies",
+      "trigger": "capture_ticket_first_response_trg"
+    },
+    {
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
+      "table": "ticket_replies",
+      "trigger": "enforce_ticket_reply_actor_trg"
+    },
+    {
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
+      "table": "tickets",
+      "trigger": "apply_ticket_sla_policy_trg"
+    },
+    {
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
+      "table": "tickets",
+      "trigger": "guard_ticket_sla_timestamps_trg"
+    },
+    {
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
+      "table": "tickets",
+      "trigger": "log_ticket_sla_escalation_trg"
+    },
+    {
       "defined_in": "008_support_tickets.sql",
       "table": "tickets",
       "trigger": "on_ticket_update_first_response"
@@ -1142,6 +1212,11 @@
       "defined_in": "008_support_tickets.sql",
       "table": "tickets",
       "trigger": "tickets_updated_at"
+    },
+    {
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
+      "table": "tickets",
+      "trigger": "validate_ticket_sla_escalation_trg"
     },
     {
       "defined_in": "018_time_tracking.sql",

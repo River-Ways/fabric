@@ -10,9 +10,11 @@ only with a server-side service key and temporarily added to the Riverways
 operator allowlist for the governance probe, then removed before exit.
 """
 from __future__ import annotations
-import json, os, subprocess, time
+import json, os, subprocess, time, sys, re
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+from safe_http import request_https, validate_supabase_base
 ENV_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 ENV_KEY = os.environ.get("SUPABASE_KEY", "") or os.environ.get("SUPABASE_ANON_KEY", "")
 SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
@@ -26,14 +28,24 @@ TEMP_EMAIL = ""
 TEMP_ADMIN = False
 
 def http_probe(base: str, key: str, endpoint: str, method: str = "GET", body: bytes | None = None, bearer: str | None = None):
-    import urllib.error, urllib.request
-    headers = {"apikey": key, "Authorization": f"Bearer {bearer or key}"}
-    if body is not None: headers["Content-Type"] = "application/json"
-    req = urllib.request.Request(base + endpoint, headers=headers, method=method, data=body)
     try:
-        with urllib.request.urlopen(req, timeout=20) as resp: return resp.status, resp.read().decode("utf-8", errors="replace")
-    except urllib.error.HTTPError as e: return e.code, e.read().decode("utf-8", errors="replace")
-    except Exception as e: return None, str(e)
+        safe_base, host = validate_supabase_base(base)
+        if not endpoint.startswith("/") or ".." in endpoint.split("/"):
+            raise ValueError("invalid Supabase API endpoint")
+        headers = {"apikey": key, "Authorization": f"Bearer {bearer or key}"}
+        if body is not None:
+            headers["Content-Type"] = "application/json"
+        status, _, response_body = request_https(
+            safe_base + endpoint,
+            allowed_hosts={host},
+            method=method,
+            headers=headers,
+            body=body,
+            timeout=20,
+        )
+        return status, response_body
+    except Exception as error:
+        return None, str(error)
 
 def ensure_e2e_identity(base: str) -> tuple[str, str, str]:
     global TEMP_USER_ID, TEMP_EMAIL, TEMP_ADMIN
@@ -72,17 +84,29 @@ def authenticate_admin(base: str, key: str) -> tuple[str, str]:
     return token, "authenticated (" + source + ")" if token else "authentication returned no access token"
 
 def self_calibrate() -> tuple[str, str]:
-    if ENV_URL and ENV_KEY: return ENV_URL, ENV_KEY
+    if ENV_URL and ENV_KEY:
+        try:
+            safe_base, _ = validate_supabase_base(ENV_URL)
+            return safe_base, ENV_KEY
+        except ValueError:
+            return "", ""
     try:
-        idx = subprocess.run(["curl", "-fsSL", APP_URL + "/"], capture_output=True, text=True, timeout=20).stdout
-        import re
-        bundle = re.search(r"/assets/[A-Za-z0-9_\-]+\.js", idx)
+        app = __import__("urllib.parse", fromlist=["urlsplit"]).urlsplit(APP_URL)
+        app_host = (app.hostname or "").lower()
+        if app.scheme != "https" or app_host not in {"app.avenize.com", "avenize.com"} or app.port not in (None, 443):
+            return "", ""
+        app_base = f"https://{app_host}"
+        _, _, index = request_https(app_base + "/", allowed_hosts={app_host}, timeout=20)
+        bundle = re.search(r"/assets/[A-Za-z0-9_\-]+\.js", index)
         if bundle:
-            js = subprocess.run(["curl", "-fsSL", APP_URL + bundle.group(0)], capture_output=True, text=True, timeout=20).stdout
-            url_target = (re.search(r"https://[0-9a-z]+\.supabase\.co", js) or [""])[0]
-            key_target = (re.search(r"sb_(?:publishable|anon)_[A-Za-z0-9_\-]+", js) or [""])[0]
-            if url_target and key_target: return url_target.rstrip("/"), key_target
-    except Exception: pass
+            _, _, js = request_https(app_base + bundle.group(0), allowed_hosts={app_host}, timeout=20)
+            url_match = re.search(r"https://[0-9a-z]+\.supabase\.co", js)
+            key_match = re.search(r"sb_(?:publishable|anon)_[A-Za-z0-9_\-]+", js)
+            if url_match and key_match:
+                safe_base, _ = validate_supabase_base(url_match.group(0))
+                return safe_base, key_match.group(0)
+    except Exception:
+        pass
     return "", ""
 
 GOVERNANCE_TARGETS = {"tables": ["governance_events", "governance_incidents", "autonomy_actions", "governance_audit_log", "human_decisions", "governance_reports"], "rpcs": ["governance_overview", "transition_incident", "decide_human_decision"]}

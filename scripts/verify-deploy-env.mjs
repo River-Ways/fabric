@@ -20,6 +20,27 @@
  */
 
 const REQUIRE = process.env.REQUIRE_DEPLOY_ENV === '1'
+const PREVIEW_NO_BACKEND =
+  process.env.AVENIZE_PREVIEW_NO_BACKEND === '1' &&
+  (
+    process.env.AVENIZE_PREVIEW_LOCAL === '1' ||
+    (
+      process.env.GITHUB_ACTIONS === 'true' &&
+      process.env.GITHUB_EVENT_NAME === 'pull_request' &&
+      process.env.GITHUB_WORKFLOW === 'Avenize Cloudflare PR Preview'
+    )
+  )
+
+if (PREVIEW_NO_BACKEND) {
+  const url = (process.env.VITE_SUPABASE_URL ?? '').trim()
+  const key = (process.env.VITE_SUPABASE_ANON_KEY ?? '').trim()
+  if (url || key) {
+    console.error('FAIL: backend-disabled PR preview must not receive Supabase credentials.')
+    process.exit(1)
+  }
+  console.log('Deploy environment preflight passed: PR preview is intentionally backend-disabled.')
+  process.exit(0)
+}
 
 // name -> { test, why }
 const REQUIRED = {

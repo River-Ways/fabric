@@ -5,7 +5,7 @@ import { useAuth } from '../lib/AuthContext'
 import { AvenizeMark } from '../components/AvenizeMark'
 import GoogleMark from '../components/GoogleMark'
 import {
-  getUserMfa, mfaRequired, verifyTotpCode, parseBackupCodeHashes,
+  getUserMfa, mfaRequired, isMfaVerified, verifyTotpCode, parseBackupCodeHashes,
   verifyBackupCode, consumeBackupCode, setMfaVerified,
   type UserMfaRow,
 } from '../lib/mfa'
@@ -46,6 +46,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false)
   const [oauthLoading, setOauthLoading] = useState<string | null>(null)
   const [mfaChallenge, setMfaChallenge] = useState<UserMfaRow | null>(null)
+  const [mfaCheckComplete, setMfaCheckComplete] = useState(false)
   const [mfaCode, setMfaCode] = useState('')
   const [mfaVerifying, setMfaVerifying] = useState(false)
   const [useBackupCode, setUseBackupCode] = useState(false)
@@ -81,33 +82,53 @@ export default function Login() {
   }
 
   const resolveDestination = (state: MembershipState): string => {
+    // A confirmed team invitation may pause for MFA. Return through the
+    // authenticated callback after the challenge so the one-time invite token
+    // is consumed only after the second factor is verified.
+    const inviteToken = searchParams.get('invite')
+    if (inviteToken) return `/auth/callback?token=${encodeURIComponent(inviteToken)}`
     const explicitRedirect = searchParams.get('redirect')
     const pendingRedirect = consumePendingPostLoginDestination()
     return resolvePostLoginDestination(explicitRedirect ?? pendingRedirect, state)
   }
 
   useEffect(() => {
+    let active = true
+    setMfaCheckComplete(false)
     const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (!session) return
-      const mfa = await getUserMfa(session)
-      if (mfaRequired(mfa)) {
-        setMfaChallenge(mfa)
+      try {
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession()
+        if (sessionError) throw sessionError
+        if (!active) return
+        if (session) {
+          const mfa = await getUserMfa(session)
+          if (!active) return
+          if (mfaRequired(mfa) && !isMfaVerified(session.user.id)) {
+            setMfaChallenge(mfa)
+            setLoading(false)
+          }
+        }
+        if (active) setMfaCheckComplete(true)
+      } catch (checkError) {
+        if (!active) return
+        console.error('Could not verify the current session security state:', checkError)
+        setError('We could not verify your session security. Reload this page and try again.')
         setLoading(false)
       }
     }
-    checkSession()
+    void checkSession()
+    return () => { active = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate, searchParams.get('mfa')])
 
   useEffect(() => {
-    if (postLoginNavigationStarted.current || mfaChallenge) return
+    if (!mfaCheckComplete || postLoginNavigationStarted.current || mfaChallenge) return
     if (!ctxSession) return
     if (membership === 'loading' || membership === 'anonymous') return
     postLoginNavigationStarted.current = true
     navigate(resolveDestination(membership), { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ctxSession, membership, mfaChallenge])
+  }, [ctxSession, membership, mfaChallenge, mfaCheckComplete])
 
   const handlePasskeyLogin = async () => {
     setError(null)
@@ -136,9 +157,17 @@ export default function Login() {
       return
     }
     if (data.session) {
-      const mfa = await getUserMfa(data.session)
-      if (mfaRequired(mfa)) {
-        setMfaChallenge(mfa)
+      try {
+        const mfa = await getUserMfa(data.session)
+        if (mfaRequired(mfa)) {
+          setMfaChallenge(mfa)
+          setLoading(false)
+          return
+        }
+      } catch (mfaError) {
+        console.error('Could not verify MFA state after sign in:', mfaError)
+        setError('We could not verify your security settings. Reload this page and try again.')
+        setMfaCheckComplete(false)
         setLoading(false)
         return
       }

@@ -1,8 +1,8 @@
 {
   "counts": {
-    "tables": 543,
+    "tables": 544,
     "views": 6,
-    "functions": 644,
+    "functions": 654,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -3481,6 +3481,14 @@
     },
     {
       "kind": "table",
+      "name": "sarah_daily_usage",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
       "name": "sarah_specialist_runs",
       "defined_in": "20260914145841_sarah_specialist_runs_audit.sql",
       "repairable": true,
@@ -3597,7 +3605,7 @@
       "defined_in": "033_process_workflow_hr.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": false
+      "frontend_referenced": true
     },
     {
       "kind": "table",
@@ -4568,6 +4576,17 @@
     },
     {
       "kind": "function",
+      "name": "apply_ticket_sla_policy",
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "approval_requests_update",
       "defined_in": "046_missing_table_backfill.sql",
       "repairable": false,
@@ -4943,7 +4962,7 @@
     {
       "kind": "function",
       "name": "book_appointment_by_slug",
-      "defined_in": "20260822000000_public_booking_rpc.sql",
+      "defined_in": "20261226170000_secure_internal_appointment_booking.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5225,6 +5244,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "capture_ticket_first_response",
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -5632,6 +5662,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "consume_sarah_daily_quota",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_limit int4"
       ]
     },
     {
@@ -6687,6 +6728,28 @@
     },
     {
       "kind": "function",
+      "name": "enforce_customer_success_action_completion",
+      "defined_in": "20261226140000_customer_success_action_closure.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "enforce_customer_success_health_provenance",
+      "defined_in": "20261226130000_customer_success_health_assessment_provenance.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "enforce_notification_recipient_tenant",
       "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_notification_recipient_tenant_guard.sql",
       "repairable": false,
@@ -6744,6 +6807,17 @@
       "kind": "function",
       "name": "enforce_tenant_insert_ownership",
       "defined_in": "20260914190000_harden_mass_assignment_column_privileges.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "enforce_ticket_reply_actor",
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7773,6 +7847,28 @@
     },
     {
       "kind": "function",
+      "name": "guard_staff_self_profile_update",
+      "defined_in": "20261226170000_secure_internal_appointment_booking.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "guard_ticket_sla_timestamps",
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "handle_new_business_defaults",
       "defined_in": "20260909232000_seed_default_nigeria_vat_configuration.sql",
       "repairable": false,
@@ -8396,6 +8492,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_ticket_id uuid, p_action text, p_details jsonb"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "log_ticket_sla_escalation",
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -9151,7 +9258,7 @@
     {
       "kind": "function",
       "name": "record_analytics_event",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzz_secure_analytics_event_writer.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10355,7 +10462,7 @@
     {
       "kind": "function",
       "name": "seed_ai_roles",
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_seed_ai_roles_admin_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -10509,7 +10616,7 @@
     {
       "kind": "function",
       "name": "set_first_response",
-      "defined_in": "008_support_tickets.sql",
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -11445,6 +11552,17 @@
     },
     {
       "kind": "function",
+      "name": "validate_ticket_sla_escalation",
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "verify_api_key",
       "defined_in": "20260101000014_api_key_gateway.sql",
       "repairable": false,
@@ -11639,6 +11757,9 @@
     "apply_goods_receipt": [
       ""
     ],
+    "apply_ticket_sla_policy": [
+      ""
+    ],
     "approval_requests_update": [
       ""
     ],
@@ -11820,6 +11941,9 @@
     "capacity_intelligence": [
       "p_business_id uuid"
     ],
+    "capture_ticket_first_response": [
+      ""
+    ],
     "cascade_board_objective": [
       "p_resolution_id uuid, p_title text, p_scope text, p_department_id uuid, p_owner_id uuid, p_parent_objective_id uuid, p_period_start date, p_period_end date, p_due_date date"
     ],
@@ -11930,6 +12054,9 @@
     ],
     "consume_auth_rate_limit": [
       "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
+    ],
+    "consume_sarah_daily_quota": [
+      "p_business_id uuid, p_limit int4"
     ],
     "continuity_status": [
       "p_business_id uuid"
@@ -12222,6 +12349,12 @@
     "enforce_content_quality_gate": [
       ""
     ],
+    "enforce_customer_success_action_completion": [
+      ""
+    ],
+    "enforce_customer_success_health_provenance": [
+      ""
+    ],
     "enforce_notification_recipient_tenant": [
       ""
     ],
@@ -12238,6 +12371,9 @@
       ""
     ],
     "enforce_tenant_insert_ownership": [
+      ""
+    ],
+    "enforce_ticket_reply_actor": [
       ""
     ],
     "enqueue_avenize_workflow": [
@@ -12524,6 +12660,12 @@
     "guard_handoff_status_transition": [
       ""
     ],
+    "guard_staff_self_profile_update": [
+      ""
+    ],
+    "guard_ticket_sla_timestamps": [
+      ""
+    ],
     "handle_new_business_defaults": [
       ""
     ],
@@ -12694,6 +12836,9 @@
     ],
     "log_ticket_activity": [
       "p_ticket_id uuid, p_action text, p_details jsonb"
+    ],
+    "log_ticket_sla_escalation": [
+      ""
     ],
     "maintain_task_actual_hours": [
       ""
@@ -13532,6 +13677,9 @@
     "validate_resource_allocation_tenant_links": [
       ""
     ],
+    "validate_ticket_sla_escalation": [
+      ""
+    ],
     "verify_api_key": [
       "p_key text",
       "p_raw_key text, p_ip inet"
@@ -13808,6 +13956,7 @@
       "signature_requests",
       "signature_signers",
       "simulations",
+      "sla_policies",
       "smart_call_list",
       "social_metrics",
       "social_posts",

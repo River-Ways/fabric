@@ -30,7 +30,7 @@ jobs:
         run: node scripts/agent-harness-gate.mjs
       - name: Upload harness evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02a5
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: avenize-agent-harness-evidence-${{ github.run_id }}
           path: .artifacts/agent-harness-evidence.json

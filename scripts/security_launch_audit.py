@@ -12,19 +12,145 @@ EXCLUDE = {'.git', 'node_modules', 'dist', 'coverage', '.next', '.local-audit'}
 SELF_EXCLUDE = {'scripts/security_launch_audit.py', '.github/workflows/security-launch.yml'}
 TEXT_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs','.json','.sql','.md','.yml','.yaml','.env','.toml','.txt'}
 SOURCE_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs'}
+AWS_KEY_PATTERNS = [
+    re.compile(r'(?:AWS_ACCESS_KEY_ID|aws_access_key_id|accessKeyId)\s*[:=]\s*["\']?AKIA[0-9A-Z]{16}', re.I),
+    re.compile(r'["\']AKIA[0-9A-Z]{16}["\']'),
+]
 SECRET_PATTERNS = [
     re.compile(r'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----'),
     re.compile(r'gh[pousr]_[A-Za-z0-9_]{30,}'),
     re.compile(r'sk_live_[A-Za-z0-9]{20,}'),
-    re.compile(r'AKIA[0-9A-Z]{16}'),
+    *AWS_KEY_PATTERNS,
     re.compile(r'SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*["\']?(?!\$|<|your_|replace_|changeme|example)[A-Za-z0-9._-]{20,}', re.I),
     re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*[:=]\s*["\']?(?!\$|<|your_|replace_|changeme|example)[A-Za-z0-9._-]{20,}', re.I),
 ]
 
+# Broad Git ERE used only to locate candidate commits. Each added line is then
+# checked with SECRET_PATTERNS, including their stricter context rules.
+# Reviewed historical fixtures only. Each listed commit/path was inspected:
+# entries are redacted placeholders, runtime-built test credentials, or the
+# documented Tesseract WASM byte sequence; none is a usable credential.
+HISTORICAL_KNOWN_BENIGN = {
+    ("25b9819a7c0b", "scripts/security/audit-infrastructure.mjs"): "Tesseract WASM byte-sequence allowlist",
+    ("69ebc479e82c", "tests/python/test_security_launch_audit.py"): "redacted placeholder and runtime-built test token",
+    ("6f6eb58dbccd", "AGENTS.md"): "documented Tesseract false positive and redacted negative control",
+    ("82caaf805562", "supabase/functions/send-sms/README.md"): "redacted documentation placeholder",
+    ("a702ae4735e1", "scripts/payment-production-proof.mjs"): "environment-variable reference, not a literal secret",
+    ("a78ecae140da", "scripts/critical-excellence/redact-evidence.test.mjs"): "synthetic GitHub-token redaction fixture",
+    ("a9d5bdeecfba", "scripts/payment-production-proof.mjs"): "environment-variable reference, not a literal secret",
+    ("d031585641ed", "scripts/security_launch_audit.py"): "synthetic AWS key pattern fixtures",
+    ("d2c6fbb3e3e3", "scripts/security_launch_audit.py"): "known-benign Tesseract byte sequence",
+    ("d2c6fbb3e3e3", "tests/unit/secretScannerPrecision.test.ts"): "placeholder and runtime-built environment-variable fixtures",
+    ("d5c8247cdd1c", "docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md"): "documented false positive and redacted negative control",
+    ("d9cb5e3a6bbc", "scripts/security_launch_audit.py"): "comment documenting known Tesseract false positive",
+    ("df3b08ab8ee6", "scripts/security_launch_audit.py"): "synthetic AWS key regression fixtures",
+    ("f0c6a19c27fa", "scripts/security_launch_audit.py"): "known-benign Tesseract byte-sequence allowlist",
+    ("f3a1cc1a9ae3", "tests/python/test_security_launch_audit.py"): "runtime-built test token and environment-variable placeholders",
+    ("164d73cda364", ".gitleaks.toml"): "exact Tesseract WASM false-positive matcher; no credential literal",
+    ("206214cfd0b8", "scripts/security_launch_audit.py"): "documented Tesseract byte-sequence fixture; no credential literal",
+    ("3bb2913a1695", ".gitleaks.toml"): "narrow Tesseract WASM false-positive allowlist; no credential literal",
+    ("60940f7173fa", ".gitleaks.toml"): "path-matcher normalization for the exact WASM allowlist",
+    ("95750e8e44b7", "tests/security/test_security_launch_audit.py"): "synthetic AWS detector and Tesseract fixture regression tests",
+    ("d4a87d43470e", ".gitleaks.toml"): "reviewed Tesseract WASM scanner matcher literal; not a credential",
+}
+
+
+HISTORICAL_SECRET_GREP = (
+    r'-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----'
+    r'|gh[pousr]_[A-Za-z0-9_]{30,}'
+    r'|sk_live_[A-Za-z0-9]{20,}'
+    r'|(AWS_ACCESS_KEY_ID|aws_access_key_id|accessKeyId)[[:space:]]*[:=][[:space:]]*AKIA[0-9A-Z]{16}'
+    r'|"AKIA[0-9A-Z]{16}"'
+    r"|'AKIA[0-9A-Z]{16}'"
+    r'|SUPABASE_SERVICE_ROLE_KEY[[:space:]]*[:=]'
+    r'|(PAYSTACK_SECRET_KEY|RESEND_API_KEY)[[:space:]]*[:=]'
+)
+
+
+def verify_secret_pattern_regressions() -> None:
+    """Catch real AWS key assignments without treating arbitrary WASM bytes as credentials."""
+    real_assignment = 'AWS_ACCESS_KEY_ID=AKIA1234567890ABCDEF'
+    real_literal = "'AKIA1234567890ABCDEF'"
+    wasm_opcode_fragment = 'AKIATYCACAMLQCQAUEBR'
+    if not any(pattern.search(real_assignment) for pattern in AWS_KEY_PATTERNS):
+        raise RuntimeError('AWS key assignment regression: a real environment assignment was missed')
+    if not any(pattern.search(real_literal) for pattern in AWS_KEY_PATTERNS):
+        raise RuntimeError('AWS key literal regression: a quoted key was missed')
+    if any(pattern.search(wasm_opcode_fragment) for pattern in AWS_KEY_PATTERNS):
+        raise RuntimeError('AWS key scanner false-positive regression: WASM opcode fragment was matched')
+
+
+def scan_git_history() -> tuple[bool, list[str], list[str]]:
+    """Scan every reachable commit for added secret-like lines.
+
+    Returns (complete, hits). A shallow/unavailable history is never reported
+    as clean. AWS candidates require a quoted key or an explicit key assignment,
+    avoiding arbitrary bytecode sequences that merely resemble AWS key IDs.
+    """
+    try:
+        shallow = subprocess.check_output(
+            ['git', 'rev-parse', '--is-shallow-repository'], cwd=ROOT, text=True
+        ).strip()
+        if shallow != 'false':
+            return False, [], []
+        commits = subprocess.check_output(
+            [
+                'git', 'log', '--all', '--format=%H', '-G', HISTORICAL_SECRET_GREP,
+                '--', '.',
+            ],
+            cwd=ROOT,
+            text=True,
+            stderr=subprocess.DEVNULL,
+        ).splitlines()
+    except (OSError, subprocess.CalledProcessError):
+        return False, [], []
+
+    hits: list[str] = []
+    allowlisted_hits: list[str] = []
+    for commit in dict.fromkeys(commits):
+        try:
+            diff = subprocess.check_output(
+                [
+                    'git', 'show', '--format=', '--no-ext-diff', '--unified=0',
+                    commit, '--', '.',
+                ],
+                cwd=ROOT,
+                text=True,
+                errors='ignore',
+                stderr=subprocess.DEVNULL,
+            )
+        except (OSError, subprocess.CalledProcessError):
+            return False, hits, allowlisted_hits
+
+        current_path = 'unknown'
+        for line in diff.splitlines():
+            if line.startswith('diff --git '):
+                match = re.match(r'^diff --git a/(.*?) b/(.*)$', line)
+                if match:
+                    current_path = match.group(2)
+                continue
+            if not line.startswith('+') or line.startswith('+++'):
+                continue
+            candidate = line[1:]
+            if any(pattern.search(candidate) for pattern in SECRET_PATTERNS):
+                if (commit[:12], current_path) in HISTORICAL_KNOWN_BENIGN:
+                    allowlisted_hits.append(f'{commit[:12]}:{current_path}')
+                    continue
+                hits.append(f'{commit[:12]}:{current_path}')
+
+    return True, sorted(set(hits)), sorted(set(allowlisted_hits))
+
 
 def tracked_files() -> list[Path]:
-    out = subprocess.check_output(['git','ls-files','-co','--exclude-standard'], cwd=ROOT, text=True)
-    return [ROOT / p for p in out.splitlines() if p and Path(p).suffix.lower() in TEXT_EXTS and p not in SELF_EXCLUDE and not any(x in Path(p).parts for x in EXCLUDE)]
+    out = subprocess.check_output(
+        ['git', 'ls-files', '-co', '--exclude-standard'], cwd=ROOT, text=True
+    )
+    return [
+        ROOT / p for p in out.splitlines()
+        if p and Path(p).suffix.lower() in TEXT_EXTS
+        and p not in SELF_EXCLUDE
+        and not any(x in Path(p).parts for x in EXCLUDE)
+    ]
 
 
 def read(path: Path) -> str:
@@ -40,6 +166,7 @@ def source_files(files: list[Path]) -> list[Path]:
 
 
 def main() -> int:
+    verify_secret_pattern_regressions()
     results: list[dict] = []
     files = tracked_files()
     code_files = source_files(files)
@@ -57,8 +184,22 @@ def main() -> int:
         re.I,
     )
     hits = [p.relative_to(ROOT).as_posix() for p in files if any(rx.search(read(p)) for rx in SECRET_PATTERNS)]
+    history_complete, history_hits, allowlisted_history_hits = scan_git_history()
     results.append({'id':1,'name':'Hide API keys','status':'PASS' if not client_secret else 'FAIL','evidence':'No privileged secret exposed through VITE_* client configuration.' if not client_secret else 'Privileged secret-like VITE variable is assigned in tracked content.'})
-    results.append({'id':2,'name':'Purge Git secrets','status':'BLOCKED','evidence':'Current tracked tree scanned; historical Git secret purge/rotation requires repository-history access. Current-tree hits: '+(', '.join(hits) if hits else 'none')})
+    if hits:
+        history_status = 'FAIL'
+        history_evidence = 'Current-tree secret-pattern hits: ' + ', '.join(hits)
+    elif not history_complete:
+        history_status = 'BLOCKED'
+        history_evidence = 'Current tree is clean, but complete Git history was unavailable for secret scanning.'
+    elif history_hits:
+        history_status = 'BLOCKED'
+        history_evidence = 'Historical secret-like additions require rotation and history remediation: ' + ', '.join(history_hits[:20])
+    else:
+        history_status = 'PASS'
+        history_evidence = ('Current tracked tree and all reachable Git history scanned; no unresolved secret-pattern hits found. '
+                            f'{len(allowlisted_history_hits)} reviewed benign historical fixture entries were allowlisted.')
+    results.append({'id':2,'name':'Purge Git secrets','status':history_status,'evidence':history_evidence})
     results.append({'id':3,'name':'Use public DB key','status':'PASS' if 'VITE_SUPABASE_ANON_KEY' in all_text and not client_secret else 'FAIL','evidence':'Frontend uses the publishable/anon Supabase key pattern; service-role key is not a client variable.'})
 
     sql = '\n'.join(read(p) for p in files if p.suffix.lower()=='.sql')

@@ -1,0 +1,263 @@
+title = "Avenize reviewed secret-scanner false positives"
+minVersion = "v8.25.0"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Reviewed non-secret fixture or public client identifier at a specific historical commit: scripts/security_launch_audit.py"
+targetRules = ["aws-access-token"]
+condition = "AND"
+commits = ["f0c6a19c27fa54957ad0d92ae1319c30d9bbfca5", "d9cb5e3a6bbc13f6d8f726cba0cabb3bd1b4076a", "d031585641ed19d59242f2ad2b8f5fef9f2548da", "d2c6fbb3e3e35912a30f16ff832dc060057fcb49"]
+paths = ['''^scripts/security_launch_audit\.py$''']
+
+[[allowlists]]
+description = "Reviewed non-secret fixture or public client identifier at a specific historical commit: scripts/security/audit-infrastructure.mjs"
+targetRules = ["aws-access-token"]
+condition = "AND"
+commits = ["25b9819a7c0bd1e8c3e421a19788aac3c0d092f9"]
+paths = ['''^scripts/security/audit-infrastructure\.mjs$''']
+
+[[allowlists]]
+description = "Reviewed non-secret fixture or public client identifier at a specific historical commit: AGENTS.md"
+targetRules = ["aws-access-token"]
+condition = "AND"
+commits = ["6f6eb58dbccd29802e178f285d27531206c672e1"]
+paths = ['''^AGENTS\.md$''']
+
+[[allowlists]]
+description = "Reviewed non-secret fixture or public client identifier at a specific historical commit: docs/operations/AVZ-29_RELEASE_EVIDENCE.md"
+targetRules = ["aws-access-token"]
+condition = "AND"
+commits = ["b00712f750c95de78f935b4e6effdce6cdbba1cd"]
+paths = ['''^docs/operations/AVZ-29_RELEASE_EVIDENCE\.md$''']
+
+[[allowlists]]
+description = "Reviewed non-secret fixture or public client identifier at a specific historical commit: docs/operations/AVZ-29_REVIEWER_PACKAGE.md"
+targetRules = ["aws-access-token"]
+condition = "AND"
+commits = ["8879956773b64872bf2da8aef8fdf9e2652f47d2"]
+paths = ['''^docs/operations/AVZ-29_REVIEWER_PACKAGE\.md$''']
+
+[[allowlists]]
+description = "Reviewed non-secret fixture or public client identifier at a specific historical commit: docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md"
+targetRules = ["aws-access-token"]
+condition = "AND"
+commits = ["d5c8247cdd1c70f2c438742cd3dd8cde0c94d47b"]
+paths = ['''^docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION\.md$''']
+
+[[allowlists]]
+description = "Reviewed non-secret fixture or public client identifier at a specific historical commit: docs/operations/CLOSURE_LEDGER_2026-10-16.md"
+targetRules = ["aws-access-token"]
+condition = "AND"
+commits = ["1a27daf2e8db335d4ad42d7e4736419897bc1ce2"]
+paths = ['''^docs/operations/CLOSURE_LEDGER_2026-10-16\.md$''']
+
+[[allowlists]]
+description = "Reviewed non-secret fixture or public client identifier at a specific historical commit: .env.example"
+targetRules = ["stripe-access-token"]
+condition = "AND"
+commits = ["be8195722d1f56bb40f62039d065168e8660e235"]
+paths = ['''^\.env\.example$''']
+
+[[allowlists]]
+description = "Reviewed non-secret fixture or public client identifier at a specific historical commit: AGENTS.md"
+targetRules = ["stripe-access-token"]
+condition = "AND"
+commits = ["6f6eb58dbccd29802e178f285d27531206c672e1"]
+paths = ['''^AGENTS\.md$''']
+
+[[allowlists]]
+description = "Reviewed non-secret fixture or public client identifier at a specific historical commit: docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md"
+targetRules = ["stripe-access-token"]
+condition = "AND"
+commits = ["d5c8247cdd1c70f2c438742cd3dd8cde0c94d47b"]
+paths = ['''^docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION\.md$''']
+
+[[allowlists]]
+description = "Reviewed non-secret fixture or public client identifier at a specific historical commit: .artifacts/release-gate.json"
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["3a5fafc5d2ff3130d2415a44bd2e1ffccdc4f140"]
+paths = ['''^\.artifacts/release-gate\.json$''']
+
+[[allowlists]]
+description = "Reviewed non-secret fixture or public client identifier at a specific historical commit: .env.example"
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["342b3df698f8ad5b91a42f084ca55f21422ac876"]
+paths = ['''^\.env\.example$''']
+
+[[allowlists]]
+description = "Reviewed non-secret fixture or public client identifier at a specific historical commit: .github/workflows/cloudflare-preview.yml"
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["cf2bfcc4dc47d8e9735f068da33e3a3c91085ea5", "e4c93035edf655b928209afc4f7b06fd69d1086b", "f6bb4ef2726ba236c0091622dc15dff6d58ea878"]
+paths = ['''^\.github/workflows/cloudflare-preview\.yml$''']
+
+[[allowlists]]
+description = "Reviewed non-secret fixture or public client identifier at a specific historical commit: .github/workflows/cloudflare-production.yml"
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["25b4413d74c887f9045ca30d716994943f83d671", "4a64c88c679faf80a47427fd11240b6b35543df8"]
+paths = ['''^\.github/workflows/cloudflare-production\.yml$''']
+
+[[allowlists]]
+description = "Reviewed non-secret fixture or public client identifier at a specific historical commit: .github/workflows/launch-performance.yml"
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["36c6feaaa22a03f157f903a9d2abbf3610e3acfa"]
+paths = ['''^\.github/workflows/launch-performance\.yml$''']
+
+[[allowlists]]
+description = "Reviewed non-secret fixture or public client identifier at a specific historical commit: .github/workflows/mobile-native-build.yml"
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["44780267880336c017d91bbd31e115f7308afd30"]
+paths = ['''^\.github/workflows/mobile-native-build\.yml$''']
+
+[[allowlists]]
+description = "Reviewed non-secret fixture or public client identifier at a specific historical commit: public/marketing/consent.js"
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["5d79f8dbcac5973d5685141f3b6175e6dfefced0"]
+paths = ['''^public/marketing/consent\.js$''']
+
+[[allowlists]]
+description = "Reviewed non-secret fixture or public client identifier at a specific historical commit: src/components/CookieConsent.tsx"
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["b69797f13a7779e276e5a6a79ca4e3ea9fea672c", "a4355648c04fc3ba0fada13b085609c28be29314"]
+paths = ['''^src/components/CookieConsent\.tsx$''']
+
+[[allowlists]]
+description = "Reviewed non-secret fixture or public client identifier at a specific historical commit: infra/mail/gateway/tests/test_gateway.py"
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["99c79ccfea2e679e8781fae77619bee35fbaab9a"]
+paths = ['''^infra/mail/gateway/tests/test_gateway\.py$''']
+
+[[allowlists]]
+description = "Reviewed non-secret fixture or public client identifier at a specific historical commit: supabase/contract/convergence_plan.approved.json"
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["2c0ad625ad770dccb18d1efc458649f307fc999e", "76d4b76ac9b8dc424c7ef94a167c19a91addb1f5", "6109855601802cd9cc2f1668b1a4f53f2fdad3e8", "c4370df4a3215a5c687c9c3648126fe8070362c8", "a7caa64c5ee9f4cba1c27488081d47e39678e8e3"]
+paths = ['''^supabase/contract/convergence_plan\.approved\.json$''']
+
+[[allowlists]]
+description = "Reviewed non-secret fixture or public client identifier at a specific historical commit: tests/e2e/marketing-consent.spec.ts"
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["0cc7eb313ac3b951bbc1aac50966195232ef7811"]
+paths = ['''^tests/e2e/marketing-consent\.spec\.ts$''']
+
+[[allowlists]]
+description = "Reviewed non-secret fixture or public client identifier at a specific historical commit: tests/frontend/lib/pendingInvite.test.ts"
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["fac09b57acec983f3bf69a4a6d21e1b1885ec660"]
+paths = ['''^tests/frontend/lib/pendingInvite\.test\.ts$''']
+
+[[allowlists]]
+description = "Reviewed non-secret fixture or public client identifier at a specific historical commit: tests/frontend/lib/apiKeyGateway.test.ts"
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["cc889bc7225829db262e0329ab2030f1da405a5e"]
+paths = ['''^tests/frontend/lib/apiKeyGateway\.test\.ts$''']
+
+[[allowlists]]
+description = "Reviewed non-secret fixture or public client identifier at a specific historical commit: .github/workflows/pr-validation.yml"
+targetRules = ["jwt"]
+condition = "AND"
+commits = ["e8ef3235070eaa17f2b5f90b42c43d4f0dc283ea"]
+paths = ['''^\.github/workflows/pr-validation\.yml$''']
+
+[[allowlists]]
+description = "Reviewed non-secret fixture or public client identifier at a specific historical commit: supabase/functions/send-sms/README.md"
+targetRules = ["curl-auth-header"]
+condition = "AND"
+commits = ["82caaf805562faaedd98d79aa1491826a4f34398"]
+paths = ['''^supabase/functions/send-sms/README\.md$''']
+
+[[allowlists]]
+description = "Reviewed example Supabase anon client key in PR validation workflow; not a privileged service-role credential"
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["e8ef3235070eaa17f2b5f90b42c43d4f0dc283ea"]
+paths = ['''^\.github/workflows/pr-validation\.yml$''']
+
+[[allowlists]]
+description = "Reviewed public Supabase anon JWT fixture in PR validation workflow; role claim is anon, not a privileged service key."
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["e8ef3235070eaa17f2b5f90b42c43d4f0dc283ea"]
+paths = ['''^\.github/workflows/pr-validation\.yml$''']
+
+[[allowlists]]
+description = "Reviewed inert CI-only Supabase publishable test key in launch-performance workflow; no project credentials or data access. Runtime key is generated dynamically."
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["7685b88c05df6e2013663b1188ea346de8416d2f"]
+paths = ['''^\.github/workflows/launch-performance\.yml$''']
+
+
+[[allowlists]]
+description = "Reviewed Supabase publishable client key (sb_publishable_ prefix) in the retired production env file; this is a public client identifier, not a service-role secret."
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["bfd02b2e88dd37e136105b11c345a5c00a33bdd4"]
+paths = ['''^\.env\.production$''']
+
+[[allowlists]]
+description = "Reviewed Supabase publishable client key (sb_publishable_ prefix) used as a public mobile build configuration value; not a privileged service key."
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["31798f5ce6db75bd05f30c2e54effcab6c2d9fa1"]
+paths = ['''^\.github/workflows/mobile-signed-release\.yml$''']
+
+[[allowlists]]
+description = "Reviewed Supabase publishable client key (sb_publishable_ prefix) used as public Cloudflare build configuration; not a privileged service key."
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["4f877cc0a368c59f5278bf40cf06e7f63a753841"]
+paths = ['''^\.github/workflows/cloudflare-production\.yml$''']
+
+
+[[allowlists]]
+description = "Reviewed Supabase public anon client key (not a privileged secret) in historical local development environment file"
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["9457f354cb5dcf9d4e830dc6cdda6ebb134997b2"]
+paths = ['''^\.env\.development$''']
+
+[[allowlists]]
+description = "Reviewed Supabase public anon client key (not a privileged secret) in historical local production environment file"
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["0005a68ead472dcbd6094d30b52e85acd2ba7994"]
+paths = ['''^\.env\.production$''']
+
+[[allowlists]]
+description = "Reviewed Supabase public anon client key (not a privileged secret) in historical local preview environment file"
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["120ec9643488cb7f90b84d9e47de93b421a78838"]
+paths = ['''^\.env\.preview$''']
+
+[[allowlists]]
+description = "Reviewed Tesseract WASM opcode fragment in the launch-audit regression test; it is not an AWS credential and is allowlisted only at this historical commit and file."
+targetRules = ["aws-access-token"]
+condition = "AND"
+commits = ["df3b08ab8ee6185eede509f67ba92c057a1e2e6a"]
+paths = ["^scripts/security_launch_audit[.]py$"]
+regexes = ['''AKIA[A-Z0-9]{16}''']
+
+[[allowlists]]
+description = "Reviewed AWS-token-shaped Tesseract WASM matcher in this config file; the value is a pattern, not a credential."
+targetRules = ["aws-access-token"]
+condition = "AND"
+commits = ["d4a87d43470ebb4265cea5f73a139b576562e6a7"]
+paths = ['''^\.gitleaks\.toml
+regexes = ['''AKIA[A-Z0-9]{16}''']
+'']
+regexes = ['''AKIA[A-Z0-9]{16}''']

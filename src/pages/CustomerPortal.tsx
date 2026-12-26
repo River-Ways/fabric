@@ -99,7 +99,7 @@ export default function CustomerPortal() {
       showToast('Failed to create invitation', 'error')
     } else {
       const invitation = data[0]
-      const { error: emailError } = await supabase.functions.invoke('portal-invitation-send', { body: { invitation_id: invitation.id, base_url: window.location.origin } })
+      const { error: emailError } = await supabase.functions.invoke('portal-invitation-send', { body: { invitation_id: invitation.id } })
       setNewInvitation({ token: invitation.token, url: `${window.location.origin}/portal/invite/${invitation.token}` })
       if (emailError) showToast('Invitation created, but email delivery failed. Copy the link and send it manually.', 'error')
       else showToast('Invitation created and email sent.', 'success')
@@ -114,7 +114,7 @@ export default function CustomerPortal() {
   }
 
   const resendInvitation = async (invitation: Invitation) => {
-    const { error } = await supabase.functions.invoke('portal-invitation-send', { body: { invitation_id: invitation.id, base_url: window.location.origin } })
+    const { error } = await supabase.functions.invoke('portal-invitation-send', { body: { invitation_id: invitation.id } })
     if (error) { showToast('Email delivery failed. Copy the invitation link and send it manually.', 'error'); return }
     showToast('Invitation email sent.', 'success')
   }
