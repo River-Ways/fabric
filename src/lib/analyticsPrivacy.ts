@@ -6,5 +6,7 @@ export function buildSearchAnalyticsMetadata(query: string, resultsCount?: numbe
 }
 
 export function buildErrorAnalyticsMetadata(error: Error | string): { errorType: string } {
-  return { errorType: typeof error === 'string' ? 'Error' : (error.name || 'Error') }
+  const allowed = new Set(['Error', 'TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'NetworkError', 'AbortError'])
+  const name = typeof error === 'string' ? 'Error' : error.name
+  return { errorType: allowed.has(name) ? name : 'Error' }
 }
