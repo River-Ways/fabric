@@ -35,11 +35,18 @@ test('rejects non-Avenize hosts and insecure destinations', () => {
   const base = { source: 'linkedin', medium: 'organic-social', campaign: 'launch' }
   assert.throws(() => buildCampaignUrl({ ...base, url: 'https://example.com/pricing' }), /approved Avenize host/)
   assert.throws(() => buildCampaignUrl({ ...base, url: 'http://avenize.com/pricing' }), /HTTPS/)
+  assert.throws(() => buildCampaignUrl({ ...base, url: 'https://avenize.com:8443/pricing' }), /standard HTTPS port/)
 })
 
 test('rejects sensitive destination query parameters', () => {
   assert.throws(() => buildCampaignUrl({
     url: 'https://avenize.com/signup?email=person%40example.com',
+    source: 'linkedin',
+    medium: 'organic-social',
+    campaign: 'launch',
+  }), /sensitive query parameter/)
+  assert.throws(() => buildCampaignUrl({
+    url: 'https://avenize.com/auth/callback?code=temporary',
     source: 'linkedin',
     medium: 'organic-social',
     campaign: 'launch',
