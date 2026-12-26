@@ -17,7 +17,7 @@ on:
         type: boolean
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: security-battery-${{ github.ref }}
@@ -94,7 +94,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
+          persist-credentials: true
       - name: Generate patched dependency lock candidate
         continue-on-error: true
         run: |
@@ -135,3 +136,17 @@ jobs:
           path: security-artifacts/package-lock.patched.json
           if-no-files-found: warn
           retention-days: 7
+      - name: Commit patched lockfile to same-repository PR branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          if git diff --quiet -- package-lock.json; then
+            echo "No package-lock changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "security: commit patched dependency lockfile"
+          git push origin "HEAD:${PR_BRANCH}"
