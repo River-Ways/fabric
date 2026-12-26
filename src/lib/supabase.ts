@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { KeychainAccess, SecureStorage } from '@aparajita/capacitor-secure-storage'
+import { createNativeAuthStorage } from './nativeAuthStorage'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { getCanonicalAuthRedirect } from './productionDomain'
 import { trackSignUp } from './ga4'
@@ -12,66 +13,30 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
 // Web remains on Supabase's normal browser storage; the plugin's web fallback
 // is intentionally never used for production browser sessions.
 const nativeAuthStorage = Capacitor.isNativePlatform()
-  ? (() => {
-      let ready: Promise<void> | undefined
-      const ensureReady = () => {
-        if (!ready) {
-          ready = (async () => {
-            await SecureStorage.setKeyPrefix('avenize.auth.')
-            await SecureStorage.setSynchronize(false)
-            await SecureStorage.setDefaultKeychainAccess(KeychainAccess.whenUnlockedThisDeviceOnly)
-          })().catch(error => {
-            ready = undefined
-            throw error
-          })
-        }
-        return ready
-      }
-      const removeLegacyCopy = (key: string) => {
-        try {
-          if (typeof window !== 'undefined') window.localStorage.removeItem(key)
-        } catch {
-          // Secure storage remains authoritative if legacy cleanup is blocked.
-        }
-      }
-      const readLegacyCopy = (key: string): string | null => {
-        try {
-          return typeof window !== 'undefined' ? window.localStorage.getItem(key) : null
-        } catch {
-          return null
-        }
-      }
-
-      return {
-        async getItem(key: string): Promise<string | null> {
-          await ensureReady()
-          const stored = await SecureStorage.getItem(key)
-          if (stored !== null) {
-            removeLegacyCopy(key)
-            return stored
+  ? createNativeAuthStorage(
+      SecureStorage,
+      {
+        getItem: key => {
+          try {
+            return typeof window !== 'undefined' ? window.localStorage.getItem(key) : null
+          } catch {
+            return null
           }
-
-          // Migrate an existing WebView session once, then erase the plaintext
-          // copy. A secure-storage failure is fail-closed: never fall back.
-          const legacy = readLegacyCopy(key)
-          if (legacy !== null) {
-            await SecureStorage.setItem(key, legacy)
-            removeLegacyCopy(key)
+        },
+        removeItem: key => {
+          try {
+            if (typeof window !== 'undefined') window.localStorage.removeItem(key)
+          } catch {
+            // Secure storage remains authoritative if legacy cleanup is blocked.
           }
-          return legacy
         },
-        async setItem(key: string, value: string): Promise<void> {
-          await ensureReady()
-          await SecureStorage.setItem(key, value)
-          removeLegacyCopy(key)
-        },
-        async removeItem(key: string): Promise<void> {
-          await ensureReady()
-          await SecureStorage.removeItem(key)
-          removeLegacyCopy(key)
-        },
-      }
-    })()
+      },
+      async () => {
+        await SecureStorage.setKeyPrefix('avenize.auth.')
+        await SecureStorage.setSynchronize(false)
+        await SecureStorage.setDefaultKeychainAccess(KeychainAccess.whenUnlockedThisDeviceOnly)
+      },
+    )
   : undefined
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey)
