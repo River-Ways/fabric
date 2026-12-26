@@ -219,14 +219,14 @@ CREATE TRIGGER log_ticket_sla_escalation_trg
 -- SLA commitments are business policy. All members can read the configured
 -- targets; only owners and admins can create or change them.
 DROP POLICY IF EXISTS "Staff access sla_policies" ON public.sla_policies;
-DROP POLICY IF EXISTS "SLA policies tenant read" ON public.sla_policies;
-DROP POLICY IF EXISTS "SLA policies owner manage" ON public.sla_policies;
+DROP POLICY IF EXISTS sla_policies_tenant_read ON public.sla_policies;
+DROP POLICY IF EXISTS sla_policies_owner_manage ON public.sla_policies;
 
-CREATE POLICY "SLA policies tenant read"
+CREATE POLICY sla_policies_tenant_read
   ON public.sla_policies FOR SELECT
   USING (business_id IN (SELECT business_id FROM public.get_current_staff()));
 
-CREATE POLICY "SLA policies owner manage"
+CREATE POLICY sla_policies_owner_manage
   ON public.sla_policies FOR ALL
   USING (
     EXISTS (
