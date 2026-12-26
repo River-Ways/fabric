@@ -104,11 +104,21 @@ const paymentProof = await read('scripts/payment-production-proof.mjs')
 const authFunnel = await read('scripts/run-production-auth-funnel.mjs')
 const runnerSmoke = await read('.github/workflows/runner-smoke.yml')
 
-if (pkg?.includes('"deploy": "npm run deploy:cloudflare"')) pass('Authoritative deploy path is Cloudflare')
-else fail('Authoritative deploy path is Cloudflare')
+if (pkg?.includes('"deploy": "npm run deploy:cloudflare"')) pass('Existing live production delivery remains on Cloudflare until an approved Vercel cutover')
+else fail('Existing production delivery configuration is not explicitly identified')
 
-if (wrangler?.includes('"pattern": "app.avenize.com"') && wrangler?.includes('"custom_domain": true')) pass('app.avenize.com is declared as a Cloudflare custom domain')
-else fail('app.avenize.com Cloudflare route declaration')
+if (wrangler?.includes('"pattern": "app.avenize.com"') && wrangler?.includes('"custom_domain": true')) pass('Current app.avenize.com Cloudflare route is declared for safe transition')
+else fail('Current app.avenize.com Cloudflare route declaration')
+
+let vercelCandidateSafe = false
+try {
+  const parsed = JSON.parse(vercelConfig ?? 'null')
+  vercelCandidateSafe = parsed?.git?.deploymentEnabled?.main === false && parsed?.github?.autoAlias === false
+} catch {
+  vercelCandidateSafe = false
+}
+if (vercelCandidateSafe) pass('Vercel candidate configuration is present and automatic main promotion/aliasing remains disabled pending approved cutover')
+else fail('Vercel candidate configuration must preserve the no-auto-production-promotion safeguard')
 
 note('Native Android/iOS store readiness and signed mobile releases are deferred and are not web paid-acquisition blockers')
 
