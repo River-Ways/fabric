@@ -146,15 +146,17 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - name: Install MobSFscan
-        run: python3 -m pip install --upgrade mobsfscan
-      - name: Scan production mobile and client source
+      - name: Prepare production mobile and client source
         run: |
           set -euo pipefail
           mkdir -p security-artifacts security-scan-input
           cp -R android src security-scan-input/
-          mobsfscan --json --output security-artifacts/mobsfscan.json security-scan-input || true
-          python3 scripts/security/check_mobsf_report.py security-artifacts/mobsfscan.json
+      - name: Scan production mobile and client source
+        uses: MobSF/mobsfscan@e48f780d04c4fdd38ec07c1de3d2210513f48ecd
+        with:
+          args: security-scan-input --json --output security-artifacts/mobsfscan.json --no-fail
+      - name: Enforce MobSFscan report policy
+        run: python3 scripts/security/check_mobsf_report.py security-artifacts/mobsfscan.json
       - name: Upload MobSFscan evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
