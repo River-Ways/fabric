@@ -91,7 +91,7 @@ jobs:
           docker run --rm \
             -v "$PWD:/repo:ro" \
             trufflesecurity/trufflehog:latest \
-            git file:///repo --results=verified,unknown --fail --json \
+            git file:///repo --results=verified,unknown --json \
             | jq -c '{DetectorName, DetectorType, Verified, Redacted, SourceMetadata: {Data: {Git: {commit: .SourceMetadata.Data.Git.commit, file: .SourceMetadata.Data.Git.file, line: .SourceMetadata.Data.Git.line}}}}' \
             > security-artifacts/trufflehog-redacted.jsonl
           statuses=("${PIPESTATUS[@]}")
@@ -102,6 +102,13 @@ jobs:
             exit "$filter_status"
           fi
           exit "$scan_status"
+      - name: Test TruffleHog evidence verifier
+        run: python3 -m unittest scripts/security/test_verify_trufflehog_report.py -v
+      - name: Verify only exact reviewed unverified candidates remain
+        run: |
+          python3 scripts/security/verify_trufflehog_report.py \
+            --report security-artifacts/trufflehog-redacted.jsonl \
+            --allowlist scripts/security/trufflehog-reviewed-findings.json
       - name: Upload redacted TruffleHog evidence
         if: always()
         uses: actions/upload-artifact@v7
