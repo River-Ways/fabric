@@ -2,7 +2,7 @@
   "counts": {
     "tables": 543,
     "views": 6,
-    "functions": 644,
+    "functions": 651,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -4568,6 +4568,17 @@
     },
     {
       "kind": "function",
+      "name": "apply_ticket_sla_policy",
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "approval_requests_update",
       "defined_in": "046_missing_table_backfill.sql",
       "repairable": false,
@@ -5225,6 +5236,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "capture_ticket_first_response",
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -6687,6 +6709,28 @@
     },
     {
       "kind": "function",
+      "name": "enforce_customer_success_action_completion",
+      "defined_in": "20261226140000_customer_success_action_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "enforce_customer_success_health_provenance",
+      "defined_in": "20261226130000_customer_success_health_assessment_provenance.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "enforce_notification_recipient_tenant",
       "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_notification_recipient_tenant_guard.sql",
       "repairable": false,
@@ -6744,6 +6788,17 @@
       "kind": "function",
       "name": "enforce_tenant_insert_ownership",
       "defined_in": "20260914190000_harden_mass_assignment_column_privileges.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "enforce_ticket_reply_actor",
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8400,6 +8455,17 @@
     },
     {
       "kind": "function",
+      "name": "log_ticket_sla_escalation",
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "maintain_task_actual_hours",
       "defined_in": "084_task_management_enhancements.sql",
       "repairable": false,
@@ -9151,14 +9217,12 @@
     {
       "kind": "function",
       "name": "record_analytics_event",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzz_secure_analytics_event_writer.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
-        "p_business_id uuid, p_user_id uuid, p_event_name text, p_category event_category, p_page text, p_component text, p_action text, p_metadata jsonb, p_duration_ms int4, p_session_id text",
-        "p_business_id uuid, p_user_id uuid, p_event_name text, p_category text, p_page text, p_component text, p_action text, p_metadata jsonb, p_duration_ms int4, p_session_id text",
-        "p_user_id uuid, p_business_id uuid, p_event_type text, p_event_name text, p_properties jsonb, p_page text, p_referrer text"
+        "p_business_id uuid, p_user_id uuid, p_event_name text, p_category text, p_page text, p_component text, p_action text, p_metadata jsonb, p_duration_ms int4, p_session_id text"
       ]
     },
     {
@@ -10509,7 +10573,7 @@
     {
       "kind": "function",
       "name": "set_first_response",
-      "defined_in": "008_support_tickets.sql",
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -11445,6 +11509,17 @@
     },
     {
       "kind": "function",
+      "name": "validate_ticket_sla_escalation",
+      "defined_in": "20261226150000_support_ticket_sla_contract.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "verify_api_key",
       "defined_in": "20260101000014_api_key_gateway.sql",
       "repairable": false,
@@ -11639,6 +11714,9 @@
     "apply_goods_receipt": [
       ""
     ],
+    "apply_ticket_sla_policy": [
+      ""
+    ],
     "approval_requests_update": [
       ""
     ],
@@ -11819,6 +11897,9 @@
     ],
     "capacity_intelligence": [
       "p_business_id uuid"
+    ],
+    "capture_ticket_first_response": [
+      ""
     ],
     "cascade_board_objective": [
       "p_resolution_id uuid, p_title text, p_scope text, p_department_id uuid, p_owner_id uuid, p_parent_objective_id uuid, p_period_start date, p_period_end date, p_due_date date"
@@ -12222,6 +12303,12 @@
     "enforce_content_quality_gate": [
       ""
     ],
+    "enforce_customer_success_action_completion": [
+      ""
+    ],
+    "enforce_customer_success_health_provenance": [
+      ""
+    ],
     "enforce_notification_recipient_tenant": [
       ""
     ],
@@ -12238,6 +12325,9 @@
       ""
     ],
     "enforce_tenant_insert_ownership": [
+      ""
+    ],
+    "enforce_ticket_reply_actor": [
       ""
     ],
     "enqueue_avenize_workflow": [
@@ -12695,6 +12785,9 @@
     "log_ticket_activity": [
       "p_ticket_id uuid, p_action text, p_details jsonb"
     ],
+    "log_ticket_sla_escalation": [
+      ""
+    ],
     "maintain_task_actual_hours": [
       ""
     ],
@@ -12902,9 +12995,7 @@
       "p_business_id uuid, p_subject_type text, p_subject_id uuid, p_predicate text, p_object_text text, p_object_id uuid, p_source_type text, p_source_id uuid, p_confidence numeric, p_valid_from timestamptz, p_valid_to timestamptz, p_metadata jsonb"
     ],
     "record_analytics_event": [
-      "p_business_id uuid, p_user_id uuid, p_event_name text, p_category event_category, p_page text, p_component text, p_action text, p_metadata jsonb, p_duration_ms int4, p_session_id text",
-      "p_business_id uuid, p_user_id uuid, p_event_name text, p_category text, p_page text, p_component text, p_action text, p_metadata jsonb, p_duration_ms int4, p_session_id text",
-      "p_user_id uuid, p_business_id uuid, p_event_type text, p_event_name text, p_properties jsonb, p_page text, p_referrer text"
+      "p_business_id uuid, p_user_id uuid, p_event_name text, p_category text, p_page text, p_component text, p_action text, p_metadata jsonb, p_duration_ms int4, p_session_id text"
     ],
     "record_announcement_view": [
       "p_announcement_id uuid"
@@ -13530,6 +13621,9 @@
       "p_token text"
     ],
     "validate_resource_allocation_tenant_links": [
+      ""
+    ],
+    "validate_ticket_sla_escalation": [
       ""
     ],
     "verify_api_key": [
