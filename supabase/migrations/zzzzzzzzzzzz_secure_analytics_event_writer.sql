@@ -75,17 +75,19 @@ BEGIN
   WITH RECURSIVE metadata_nodes(value, key_name) AS (
     SELECT COALESCE(p_metadata, '{}'::jsonb), NULL::text
     UNION ALL
-    SELECT child.value, child.key
+    SELECT child.value, child.key_name
     FROM metadata_nodes node
-    CROSS JOIN LATERAL jsonb_each(
-      CASE WHEN jsonb_typeof(node.value) = 'object' THEN node.value ELSE '{}'::jsonb END
-    ) AS child(key, value)
-    UNION ALL
-    SELECT item.value, NULL::text
-    FROM metadata_nodes node
-    CROSS JOIN LATERAL jsonb_array_elements(
-      CASE WHEN jsonb_typeof(node.value) = 'array' THEN node.value ELSE '[]'::jsonb END
-    ) AS item(value)
+    CROSS JOIN LATERAL (
+      SELECT entry.value, entry.key AS key_name
+      FROM jsonb_each(
+        CASE WHEN jsonb_typeof(node.value) = 'object' THEN node.value ELSE '{}'::jsonb END
+      ) AS entry
+      UNION ALL
+      SELECT item.value, NULL::text AS key_name
+      FROM jsonb_array_elements(
+        CASE WHEN jsonb_typeof(node.value) = 'array' THEN node.value ELSE '[]'::jsonb END
+      ) AS item(value)
+    ) AS child
   )
   SELECT EXISTS (
     SELECT 1 FROM metadata_nodes
