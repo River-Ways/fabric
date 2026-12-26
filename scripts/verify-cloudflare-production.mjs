@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises'
+import { probeCloudflareWithBrowser, closeCloudflareBrowserProbe } from './security/cloudflare-browser-probe.mjs'
 
 const checks = []
 
@@ -127,50 +128,6 @@ if (process.env.WORKERS_CI_COMMIT_SHA) {
   note('Workers Builds commit context is unavailable outside the Cloudflare build environment')
 }
 
-let browserSession = null
-
-async function browserProbe(url, includeBody = false) {
-  if (!browserSession) {
-    const { chromium } = await import('@playwright/test')
-    const browser = await chromium.launch({ headless: true })
-    const context = await browser.newContext()
-    const page = await context.newPage()
-    page.setDefaultNavigationTimeout(45_000)
-    browserSession = { browser, context, page }
-  }
-
-  const expected = new URL(url)
-  const responses = []
-  const onResponse = (response) => {
-    try {
-      const actual = new URL(response.url())
-      if (actual.origin === expected.origin && actual.pathname === expected.pathname) responses.push(response)
-    } catch {
-      // Ignore non-HTTP responses.
-    }
-  }
-
-  const { page } = browserSession
-  page.on('response', onResponse)
-  try {
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45_000 })
-  } catch {
-    // Cloudflare may return the challenge response before its JS completes.
-  }
-  // Allow the normal browser challenge script to run and, if successful,
-  // navigate back to the requested resource. No challenge bypass is used.
-  await page.waitForTimeout(8_000)
-  page.off('response', onResponse)
-
-  const response = responses.at(-1)
-  if (!response) return null
-  return {
-    status: response.status(),
-    headers: await response.allHeaders(),
-    body: includeBody ? await response.text().catch(() => '') : '',
-  }
-}
-
 if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
   const liveChecks = [
     {
@@ -239,7 +196,7 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
       // Bot Fight Mode rather than weakening or bypassing the protection.
       if (status === 403 || headers['cf-mitigated'] === 'challenge') {
         try {
-          const browserResult = await browserProbe(check.url, Boolean(check.bodyIncludes))
+          const browserResult = await probeCloudflareWithBrowser(check.url, { includeBody: Boolean(check.bodyIncludes) })
           if (browserResult) {
             status = browserResult.status
             headers = browserResult.headers
@@ -275,7 +232,7 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
       failCheck(check, `${check.label} (${error instanceof Error ? error.message : 'request failed'})`)
     }
   }
-  if (browserSession) await browserSession.browser.close().catch(() => {})
+  await closeCloudflareBrowserProbe()
 }
 
 const failures = checks.filter((line) => line.startsWith('FAIL:'))
