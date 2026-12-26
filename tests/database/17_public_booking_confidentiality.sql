@@ -1,5 +1,6 @@
 -- Public booking confidentiality and end-to-end RPC regression.
 \set ON_ERROR_STOP on
+BEGIN;
 
 DO $$
 BEGIN
@@ -213,3 +214,4 @@ DELETE FROM public.businesses WHERE id IN (
 DELETE FROM public.organizations WHERE id = 'aa000000-0000-4000-8000-000000000099';
 
 SELECT 'PASS: anonymous booking access is limited to scoped RPCs' AS result;
+ROLLBACK;
