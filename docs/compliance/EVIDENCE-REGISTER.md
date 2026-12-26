@@ -83,6 +83,9 @@ The following are intake records derived from the programme's initial repository
 | EVD-BCP-001 | DATA-04, AV-01 | Backup/restore, BIA, RPO/RTO and recovery exercise evidence not yet established | NOT STARTED | Inventory backup scope/configuration and run an authorized non-production restore exercise |
 | EVD-GOV-001 | GOV-01, GOV-02, GOV-03, GOV-04 | Approved scope, accountable owners, risk methodology, internal audit and management review records not yet established | NOT STARTED | Establish governance approvals and record actual accountable people/roles; do not infer owners |
 
+| EVD-DATA-002 | DATA-01, PRIV-01, PRIV-04 | Source-level integration discovery against baseline commit `ee853666ec98fde08273db0f83dad35f6829b227`: Supabase client/Edge Functions, Paystack and Paddle payment paths, Resend email subsystem, consent-gated GTM/GA4/Clarity/Meta references, optional Sentry and Cloudflare hosting references | EVIDENCE COLLECTED — REVIEW PENDING | Reconcile all references against current branch and deployed production/preview configuration; confirm actual data fields, providers, regions, retention and consent behavior |
+| EVD-VND-002 | VND-01 | Source-level supplier/provider references in baseline commit `ee853666ec98fde08273db0f83dad35f6829b227`; this establishes code/document references only, not an active contract or production deployment | EVIDENCE COLLECTED — REVIEW PENDING | Obtain provider account/configuration exports, contracts/DPAs, subprocessor lists, assurance reports, data-region evidence and owner attestations |
+
 ## 5. Evidence collection workflow
 
 1. Define the control requirement and applicability.
