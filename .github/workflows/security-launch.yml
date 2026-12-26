@@ -101,12 +101,17 @@ jobs:
       - name: Build and validate route-to-RPC call-site inventory
         if: always()
         run: python3 scripts/security_route_rpc_inventory.py
-      - name: Upload route-to-RPC inventory
+      - name: Generate SECURITY DEFINER writer authorization findings
+        if: always()
+        run: python3 scripts/check_rpc_authorization.py --json > rpc-authorization-findings.json
+      - name: Upload route and RPC authorization evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: route-to-rpc-inventory-${{ github.run_id }}
-          path: supabase/security/ROUTE_RPC_INVENTORY.md
+          name: route-rpc-security-evidence-${{ github.run_id }}
+          path: |
+            supabase/security/ROUTE_RPC_INVENTORY.md
+            rpc-authorization-findings.json
           if-no-files-found: warn
           retention-days: 7
       - name: Dependency vulnerability audit
