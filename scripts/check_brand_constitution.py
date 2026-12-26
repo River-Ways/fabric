@@ -61,6 +61,88 @@ def check_runtime_identity() -> list[str]:
     return sorted(set(failures))
 
 
+def check_public_identity() -> list[str]:
+    """Scan public assets for approved self-hosted typography and page wiring."""
+    failures: list[str] = []
+    public_dir = ROOT / "public"
+    fonts_dir = public_dir / "fonts"
+    required_fonts = (
+        "hanken-grotesk-latin-wght-normal.woff2",
+        "hanken-grotesk-latin-ext-wght-normal.woff2",
+        "hanken-grotesk-vietnamese-wght-normal.woff2",
+        "hanken-grotesk-cyrillic-ext-wght-normal.woff2",
+    )
+    for name in required_fonts:
+        path = fonts_dir / name
+        if not path.is_file():
+            failures.append(f"public/fonts/{name} must ship the approved self-hosted Hanken Grotesk Variable font")
+            continue
+        if not path.read_bytes().startswith(b"wOF2"):
+            failures.append(f"public/fonts/{name} must be a valid WOFF2 font file")
+
+    for path in sorted(fonts_dir.rglob("*")):
+        if not path.is_file() or path.suffix.lower() not in {".woff", ".woff2", ".ttf", ".otf"}:
+            continue
+        if path.suffix.lower() == ".woff2" and path.name.startswith("hanken-grotesk-"):
+            continue
+        failures.append(f"unapproved public font file found: {path.relative_to(ROOT).as_posix()}")
+
+    for rel in ("public/discovery.css", "public/avenize-bootstrap.css"):
+        css = read_if_exists(rel)
+        if "Hanken Grotesk Variable" not in css:
+            failures.append(f"{rel} must use the self-hosted Hanken Grotesk Variable font")
+        if "@font-face" not in css:
+            failures.append(f"{rel} must declare self-hosted Hanken Grotesk @font-face rules")
+        for name in required_fonts:
+            if f"/fonts/{name}" not in css:
+                failures.append(f"{rel} must reference the self-hosted font file /fonts/{name}")
+
+    external_font_hosts = (
+        "fonts.googleapis.com",
+        "fonts.gstatic.com",
+        "fonts.bunny.net",
+        "use.typekit.net",
+        "fonts.cdnfonts.com",
+    )
+    font_family_declaration = re.compile(r"(?i)font-family\s*:\s*([^;{}<>]+)")
+    font_shorthand_declaration = re.compile(r"(?i)font\s*:\s*([^;{}<>]+)")
+    retired_font_name = re.compile(r"(?i)\b(?:Inter|Geist(?:\s+(?:Sans|Mono))?|Google Sans)\b")
+    self_hosted_font_url = re.compile(r"url\(\s*[\"']?/fonts/([^\"')]+)[\"']?\s*\)", re.IGNORECASE)
+
+    html_files = sorted(public_dir.rglob("*.html"))
+    asset_files = html_files + sorted(public_dir.rglob("*.css"))
+    for path in asset_files:
+        rel = path.relative_to(ROOT).as_posix()
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        lowered = text.lower()
+        for host in external_font_hosts:
+            if host in lowered:
+                failures.append(f"external font service reference found in {rel}: {host}")
+        for match in font_family_declaration.finditer(text):
+            if "Hanken Grotesk Variable" not in match.group(1):
+                failures.append(f"unapproved font-family declaration found in {rel}")
+        for match in font_shorthand_declaration.finditer(text):
+            if retired_font_name.search(match.group(1)):
+                failures.append(f"retired font reference found in {rel}")
+        if re.search(r"(?i)\bGeist(?:\s+(?:Sans|Mono))?\b|Google Sans", text):
+            failures.append(f"retired Geist/Google Sans reference found in {rel}")
+        if re.search(r"(?i)(?:inter-latin|google-sans-flex|geist)[\w.-]*\.(?:woff2?|ttf|otf)", text):
+            failures.append(f"retired font file reference found in {rel}")
+        for font_url in self_hosted_font_url.findall(text):
+            if not (public_dir / "fonts" / font_url).is_file():
+                failures.append(f"missing self-hosted font file referenced by {rel}: {font_url}")
+
+    for path in html_files:
+        rel = path.relative_to(ROOT).as_posix()
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        uses_shared_css = "/discovery.css" in text or "/avenize-bootstrap.css" in text
+        uses_inline_font = "@font-face" in text and "Hanken Grotesk Variable" in text
+        if not (uses_shared_css or uses_inline_font):
+            failures.append(f"public page must load the approved self-hosted Hanken Grotesk font: {rel}")
+
+    return sorted(set(failures))
+
+
 def main() -> int:
     failures: list[str] = []
 
@@ -147,6 +229,7 @@ def main() -> int:
     print("production route: Cloudflare; Vercel Git deployments disabled")
 
     failures.extend(check_runtime_identity())
+    failures.extend(check_public_identity())
 
     if failures:
         print("\nBRAND CONSTITUTION VIOLATIONS:")

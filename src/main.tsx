@@ -10,7 +10,7 @@ import { initErrorCapture } from './lib/errorCapture'
 import { initSentry } from './lib/sentry'
 import GlobalOrganismRuntime from './components/GlobalOrganismRuntime'
 import PremiumMotion from './components/PremiumMotion'
-import { isNativeHandoffReturn, nativeCheckoutReturnUrl } from './lib/nativeCheckoutReturn'
+import { isNativeHandoffReturn } from './lib/nativeCheckoutReturn'
 
 // Mark the authenticated browser surface so the app-only visual system never
 // changes the public Avenize marketing site.
@@ -54,7 +54,11 @@ if (Capacitor.isNativePlatform()) {
 } else if (isNativeHandoffReturn(window.location.search)) {
   const params = new URLSearchParams(window.location.search)
   const reference = params.get('reference')
-  if (reference) window.location.replace(nativeCheckoutReturnUrl(reference))
+  if (reference) {
+    // Fixed custom scheme/host: only the URL-encoded reference can vary, so the
+    // redirect cannot leave the app's own deep link.
+    window.location.replace('com.avenize.app://checkout/return?reference=' + encodeURIComponent(reference))
+  }
 }
 
 createRoot(document.getElementById('root')!).render(

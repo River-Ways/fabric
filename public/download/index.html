@@ -8,7 +8,40 @@
   <title>Get the Avenize app</title>
   <meta name="description" content="Install Avenize on your phone or open your Avenize workspace on the web.">
   <style>
-    :root { color-scheme: light; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    /* Hanken Grotesk Variable — self-hosted approved public font (SIL OFL 1.1) */
+    @font-face {
+      font-family: "Hanken Grotesk Variable";
+      font-style: normal;
+      font-display: swap;
+      font-weight: 100 900;
+      src: url("/fonts/hanken-grotesk-latin-wght-normal.woff2") format("woff2-variations");
+      unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+    }
+    @font-face {
+      font-family: "Hanken Grotesk Variable";
+      font-style: normal;
+      font-display: swap;
+      font-weight: 100 900;
+      src: url("/fonts/hanken-grotesk-latin-ext-wght-normal.woff2") format("woff2-variations");
+      unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+    }
+    @font-face {
+      font-family: "Hanken Grotesk Variable";
+      font-style: normal;
+      font-display: swap;
+      font-weight: 100 900;
+      src: url("/fonts/hanken-grotesk-vietnamese-wght-normal.woff2") format("woff2-variations");
+      unicode-range: U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB;
+    }
+    @font-face {
+      font-family: "Hanken Grotesk Variable";
+      font-style: normal;
+      font-display: swap;
+      font-weight: 100 900;
+      src: url("/fonts/hanken-grotesk-cyrillic-ext-wght-normal.woff2") format("woff2-variations");
+      unicode-range: U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;
+    }
+    :root { color-scheme: light; font-family: "Hanken Grotesk Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100vh; background: #f7f9fc; color: #122033; }
     main { width: min(720px, calc(100% - 32px)); margin: 0 auto; padding: 56px 0 48px; }
@@ -47,49 +80,6 @@
 
     <p class="note">Native Android and iPhone distribution will be enabled here once the release builds pass the production mobile gates. We will never point customers at an unverified or temporary build.</p>
   </main>
-  <script>
-    // Previously this control linked to the web app while being labelled
-    // "Install Avenize", which promised an install flow it did not start.
-    // It now drives the real install prompt when the browser offers one and
-    // otherwise tells the user exactly which browser menu to use.
-    (function () {
-      var btn = document.getElementById('install-btn')
-      var hint = document.getElementById('install-hint')
-      var promptEvent = null
-
-      function show(text) {
-        hint.textContent = text
-        hint.hidden = false
-      }
-
-      window.addEventListener('beforeinstallprompt', function (e) {
-        e.preventDefault()
-        promptEvent = e
-      })
-
-      window.addEventListener('appinstalled', function () {
-        show('Avenize is installed. Open it from your home screen.')
-        btn.disabled = true
-      })
-
-      btn.addEventListener('click', function () {
-        if (promptEvent) {
-          promptEvent.prompt()
-          promptEvent.userChoice.then(function () { promptEvent = null })
-          return
-        }
-        var ua = navigator.userAgent || ''
-        var isIos = /iPad|iPhone|iPod/.test(ua)
-        var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true
-        if (standalone) {
-          show('Avenize is already installed on this device.')
-          return
-        }
-        show(isIos
-          ? 'In Safari, tap the Share button, then choose Add to Home Screen.'
-          : 'Open your browser menu (⋮) and choose Install app or Add to Home screen.')
-      })
-    })()
-  </script>
+  <script src="/download.js" defer></script>
 </body>
 </html>

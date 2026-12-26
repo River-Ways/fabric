@@ -98,7 +98,7 @@ async function fetchStaticMarketingPage(request: Request, url: URL, env: Env): P
 }
 
 function withSecurityHeaders(response: Response, host: string, pathname: string): Response {
-  const headers = new Headers(response.headers)
+  const headers = new Headers()
   headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains')
   headers.set('X-Content-Type-Options', 'nosniff')
   headers.set('X-DNS-Prefetch-Control', 'off')
@@ -108,8 +108,15 @@ function withSecurityHeaders(response: Response, host: string, pathname: string)
   headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
   headers.set('X-Permitted-Cross-Domain-Policies', 'none')
   headers.set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self), payment=(self)')
-  headers.set('Content-Security-Policy', "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data: https:; connect-src 'self' https: wss:; script-src 'self' https://www.googletagmanager.com; style-src 'self' https:; style-src-attr 'unsafe-inline'; font-src 'self' data: https:; worker-src 'self' blob: https:; media-src 'self' blob: https:; form-action 'self' https:")
+  headers.set('Content-Security-Policy', "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data: https:; connect-src 'self' https: wss:; script-src 'self' https://www.googletagmanager.com https://connect.facebook.net https://www.clarity.ms https://scripts.clarity.ms; style-src 'self' https:; style-src-attr 'unsafe-inline'; font-src 'self' data: https:; worker-src 'self' blob: https:; media-src 'self' blob: https:; form-action 'self' https:")
   headers.set('Cross-Origin-Resource-Policy', host === APP_HOST ? 'same-origin' : 'same-site')
+
+  // Copy origin headers only after the security headers are set. A fresh
+  // Headers object keeps the policy independent of the fetched response, and
+  // the has() guard means the response cannot replace a header set above.
+  for (const [name, value] of response.headers) {
+    if (!headers.has(name)) headers.set(name, value)
+  }
 
   // X-Robots-Tag is a host-level policy and is independent of caching.
   if (host === APP_HOST) headers.set('X-Robots-Tag', 'noindex, nofollow')

@@ -14,6 +14,8 @@
  * /app workspace pages never fire the pixel.
  */
 
+import { CONSENT_STORAGE_KEY } from './consentStorage'
+
 declare global {
   interface Window {
     fbq?: ((...args: unknown[]) => void) & { queue?: unknown[]; loaded?: boolean; version?: string }
@@ -29,7 +31,7 @@ let initDone = false
 function hasMarketingConsent(): boolean {
   if (typeof window === 'undefined') return false
   try {
-    const raw = window.localStorage.getItem('cookie_consent')
+    const raw = window.localStorage.getItem(CONSENT_STORAGE_KEY)
     if (!raw) return false
     const parsed = JSON.parse(raw) as { marketing?: unknown }
     return parsed.marketing === true

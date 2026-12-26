@@ -94,61 +94,22 @@ export default function PublicAppointmentsPage() {
     try {
       setLoading(true)
 
-      // Get business by slug or default
-      let businessQuery = supabase
-        .from('businesses')
-        .select('*')
-        .limit(1)
+      // The booking page is pre-auth. Reads go through a SECURITY DEFINER RPC
+      // that returns only the public business fields, active services and
+      // provider display fields, so anon needs no table privileges.
+      const { data, error: contextError } = await supabase.rpc('get_public_booking_context', {
+        p_business_slug: slug || null,
+      })
 
-      let bizError: { message: string } | null = null
-
-      if (slug) {
-        const { data: biz, error: slugError } = await supabase
-          .from('businesses')
-          .select('*')
-          .eq('slug', slug)
-          .maybeSingle()
-
-        if (slugError) bizError = slugError
-
-        if (biz) {
-          setBusiness(biz)
-          businessQuery = supabase
-            .from('businesses')
-            .select('*')
-            .eq('id', biz.id)
-        }
-      } else {
-        const { data: defaultBiz, error: defaultError } = await businessQuery.maybeSingle()
-        if (defaultError) bizError = defaultError
-        setBusiness(defaultBiz)
-      }
-
-      if (bizError) {
+      if (contextError) {
         setError('We could not load this booking page right now. Please try again shortly.')
-        setLoading(false)
         return
       }
 
-      // Load services
-      const { data: servicesData } = await supabase
-        .from('services')
-        .select('*')
-        .order('name')
-
-      if (servicesData) {
-        setServices(servicesData)
-      }
-
-      // Load staff
-      const { data: staffData } = await supabase
-        .from('staff')
-        .select('id, full_name, avatar_url, bio')
-        .order('full_name')
-
-      if (staffData) {
-        setStaffMembers(staffData)
-      }
+      const context = (data ?? {}) as { business?: Record<string, unknown> | null; services?: Service[]; staff?: Staff[] }
+      setBusiness(context.business ?? null)
+      setServices(Array.isArray(context.services) ? context.services : [])
+      setStaffMembers(Array.isArray(context.staff) ? context.staff : [])
 
       // Pre-select service from URL
       const serviceId = searchParams.get('service')
@@ -176,20 +137,18 @@ export default function PublicAppointmentsPage() {
     const dayStart = new Date(dateStr + 'T00:00:00')
     const dayEnd = new Date(dateStr + 'T23:59:59')
 
-    const query = supabase
-      .from('appointments')
-      .select('start_time, end_time, staff_id, status')
-      .eq('business_id', business.id)
-      .gte('start_time', dayStart.toISOString())
-      .lte('start_time', dayEnd.toISOString())
-      .in('status', ['confirmed', 'pending'])
+    const { data: booked, error: slotsError } = await supabase.rpc('get_public_booking_slots', {
+      p_business_slug: business.slug,
+      p_start_time: dayStart.toISOString(),
+      p_end_time: dayEnd.toISOString(),
+      p_staff_id: form.staff_id || null,
+    })
 
-    if (form.staff_id) query.eq('staff_id', form.staff_id)
-
-    const { data: booked } = await query
+    if (slotsError) console.error('Error loading booking slots:', slotsError)
+    const bookedRows = Array.isArray(booked) ? booked : []
 
     const overlaps = (slotStart: Date, slotEnd: Date) =>
-      (booked || []).some(b => {
+      bookedRows.some((b: { start_time: string; end_time: string; status?: string }) => {
         if (b.status === 'cancelled') return false
         const bs = new Date(b.start_time)
         const be = new Date(b.end_time)

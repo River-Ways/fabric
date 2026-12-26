@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Cookie, X, Settings } from 'lucide-react'
+import { CONSENT_STORAGE_KEY } from '../lib/consentStorage'
 
 type CookiePreferences = {
   essential: boolean
@@ -66,7 +67,7 @@ export default function CookieConsent() {
 
   useEffect(() => {
     // Check if user has already made a choice
-    const stored = localStorage.getItem('cookie_consent')
+    const stored = localStorage.getItem(CONSENT_STORAGE_KEY)
     if (!stored) {
       // Show banner after a short delay
       const timer = setTimeout(() => setShowBanner(true), 1000)
@@ -149,7 +150,7 @@ export default function CookieConsent() {
   }
 
   const saveConsent = (prefs: CookiePreferences) => {
-    localStorage.setItem('cookie_consent', JSON.stringify({
+    localStorage.setItem(CONSENT_STORAGE_KEY, JSON.stringify({
       ...prefs,
       timestamp: new Date().toISOString(),
     }))

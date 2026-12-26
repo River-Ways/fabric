@@ -69,11 +69,8 @@ note('Native Android/iOS store readiness and signed mobile releases are deferred
 if (cloudflareGate?.includes('VERIFY_CLOUDFLARE_LIVE') && cloudflareGate.includes('cf-mitigated=challenge')) pass('Cloudflare live gate is fail-closed and recognizes external challenge blockers')
 else fail('Cloudflare live gate fail-closed behavior')
 
-if (await exists('scripts/localization-catalog-gate.mjs')) pass('Localization catalog gate exists')
-else fail('Localization catalog gate')
-
-if (await exists('scripts/localization-format-gate.mjs')) pass('Localization formatting gate exists')
-else fail('Localization formatting gate')
+await run(process.execPath, ['scripts/localization-catalog-gate.mjs'], 'Localization catalog gate passes')
+await run(process.execPath, ['scripts/localization-format-gate.mjs'], 'Localization formatting gate passes')
 
 if (process.env.CI) {
   note('CI environment detected; run the repository test/build gates through the CI runner')
@@ -102,20 +99,22 @@ if (process.env.ADS_SKIP_LIVE === '1') {
 block('A real production payment transaction lifecycle and revenue attribution must be verified end-to-end')
 note('Android/iOS signed artifacts and real-device acceptance are explicitly deferred from the 2026-10-05 web paid-acquisition closeout gate')
 if (passwordSecurity?.includes('api.pwnedpasswords.com/range/') && passwordSecurity?.includes('Only the first 5 characters') && passwordSecurityTest?.includes('fails closed')) {
-  pass('Compensating compromised-password control is implemented with HIBP k-anonymity and fail-closed tests')
+  pass('Compensating compromised-password control is implemented with HIBP k-anonymity')
+  await run(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', 'tests/frontend/lib/passwordSecurity.test.ts'], 'Compromised-password control tests pass')
   note('Supabase-native leaked-password protection is unavailable on the current plan; the application-layer control is the active compensating control')
 } else {
   block('Avenize must have a verified compromised-password control before acquisition certification')
 }
 const freeCiProof = await read('.github/workflows/free-ci-proof.yml')
 const freeSelfHostedCertification = await read('.github/workflows/free-self-hosted-certification.yml')
+const selfHostedRunnerLabels = 'runs-on: [self-hosted, Windows, X64, avenize-free]'
 const runnerTargetsHostedFallback = runnerSmoke?.includes('runs-on: ubuntu-24.04')
 const runnerProofTargetsHostedFallback = freeCiProof?.includes('runs-on: ubuntu-24.04')
-const runnerTargetsFree = runnerSmoke?.includes('runs-on: [self-hosted, avenize-free]')
-const runnerTargetsFreeProof = freeCiProof?.includes('runs-on: [self-hosted, avenize-free]')
+const runnerTargetsFree = runnerSmoke?.includes(selfHostedRunnerLabels)
+const runnerTargetsFreeProof = freeCiProof?.includes(selfHostedRunnerLabels)
 if ((runnerTargetsHostedFallback && runnerProofTargetsHostedFallback) || (runnerTargetsFree && runnerTargetsFreeProof)) pass('Release-critical CI has an executable runner path (hosted fallback or avenize-free self-hosted)')
 else fail('Release-critical CI runner wiring')
-if (freeSelfHostedCertification?.includes('runs-on: [self-hosted, avenize-free]')) pass('Full free self-hosted certification workflow targets avenize-free')
+if (freeSelfHostedCertification?.includes(selfHostedRunnerLabels)) pass('Full free self-hosted certification workflow targets avenize-free')
 else fail('Full free self-hosted certification workflow wiring')
 note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
 block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
@@ -126,7 +125,7 @@ for (const [path, label] of [
   ['.github/workflows/performance-certification.yml', 'k6 performance certification workflow'],
   ['tests/performance/production-smoke.js', 'k6 production smoke test'],
 ]) {
-  if (await exists(path)) pass(label + ' is installed')
+  if (await exists(path)) note(label + ' is installed; execution evidence is required before certification')
   else fail(label + ' is missing')
 }
 
