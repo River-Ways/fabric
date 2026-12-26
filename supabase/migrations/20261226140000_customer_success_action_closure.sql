@@ -80,6 +80,8 @@ BEGIN
       v_validate_completion := true;
     ELSE
       v_validate_completion := OLD.status IS DISTINCT FROM 'done'
+        OR NEW.owner_id IS DISTINCT FROM OLD.owner_id
+        OR NEW.due_at IS DISTINCT FROM OLD.due_at
         OR NEW.completed_at IS DISTINCT FROM OLD.completed_at
         OR NEW.completed_by IS DISTINCT FROM OLD.completed_by
         OR NEW.completion_note IS DISTINCT FROM OLD.completion_note
