@@ -42,6 +42,17 @@ BEGIN
     RAISE EXCEPTION 'anon retains direct privileges on staff';
   END IF;
 
+  -- Ordinary members can read only the approved staff directory projection.
+  -- HR-sensitive fields remain behind staff_hr_sensitive().
+  IF has_column_privilege('authenticated', 'public.staff', 'date_of_birth', 'SELECT')
+     OR has_column_privilege('authenticated', 'public.staff', 'emergency_contact', 'SELECT') THEN
+    RAISE EXCEPTION 'authenticated has table-level access to staff HR-sensitive columns';
+  END IF;
+
+  IF NOT has_column_privilege('authenticated', 'public.staff', 'name', 'SELECT') THEN
+    RAISE EXCEPTION 'authenticated cannot read the approved staff directory name column';
+  END IF;
+
   IF EXISTS (
     SELECT 1
     FROM pg_policies
