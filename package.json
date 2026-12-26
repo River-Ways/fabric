@@ -71,7 +71,8 @@
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs",
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
     "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
-    "mobile:assets": "npx playwright install --with-deps chromium && node scripts/generate-mobile-assets.mjs && node scripts/validate-brand-assets.mjs"
+    "mobile:assets": "node scripts/validate-brand-assets.mjs",
+    "mobile:assets:generate": "node scripts/generate-mobile-assets.mjs && node scripts/validate-brand-assets.mjs"
   },
   "homepage": "https://avenize.com",
   "overrides": {
