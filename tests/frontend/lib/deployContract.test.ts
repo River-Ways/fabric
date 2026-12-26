@@ -45,16 +45,16 @@ describe('deployment contract', () => {
     })
   })
 
-  describe('Vercel is disabled and cannot contradict the Worker', () => {
+  describe('Vercel is the Preview validation path', () => {
     const vercel = JSON.parse(read('vercel.json'))
 
-    it('git deployments stay disabled and the ignore hook skips', () => {
-      expect(vercel.git.deploymentEnabled).toBe(false)
-      expect(vercel.ignoreCommand).toContain('vercel-ignore-command.mjs')
+    it('Git Preview deployments are enabled while main Production deployments stay disabled', () => {
+      expect(vercel.git.deploymentEnabled).toEqual({ main: false })
+      expect(vercel.ignoreCommand).toBeUndefined()
     })
 
-    it('the ignore hook always exits 0 (fail-closed to skip)', () => {
-      expect(read('scripts/vercel-ignore-command.mjs')).toMatch(/process\.exit\(0\)/)
+    it('does not configure a global ignore hook that suppresses every Preview build', () => {
+      expect(vercel).not.toHaveProperty('ignoreCommand')
     })
 
     // The old file declared `Cache-Control: no-store` on every route, which
