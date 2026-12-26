@@ -474,6 +474,23 @@ begin
   end if;
 
   delete from public.entity_relationships where business_id = v_other_biz;
+
+  -- Malformed claims JSON must fail closed too; a valid stale legacy subject
+  -- must not turn an invalid current JWT context into an internal caller.
+  perform set_config('request.jwt.claims', '{not-json', false);
+  perform set_config('request.jwt.claim.sub', v_user::text, false);
+
+  perform public.link_entities(
+    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+
+  select count(*) into v_edges_after
+  from public.entity_relationships where business_id = v_other_biz;
+
+  if coalesce(v_edges_after, 0) <> 0 then
+    v_fail := v_fail || E'\nJOURNEY 8: malformed JWT claims JSON was treated as an internal writer';
+  end if;
+
+  delete from public.entity_relationships where business_id = v_other_biz;
   perform set_config('request.jwt.claims', '', false);
   perform set_config('request.jwt.claim.sub', '', false);
 
