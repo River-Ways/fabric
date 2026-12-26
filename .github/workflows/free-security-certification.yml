@@ -58,7 +58,7 @@ jobs:
           docker run --rm \
             -v "$PWD:/repo:ro" \
             zricethezav/gitleaks:latest \
-            detect --source=/repo --no-banner --redact --exit-code 1
+            detect --source=/repo --config=/repo/.gitleaks.toml --no-banner --redact --exit-code 1
 
   trufflehog:
     name: TruffleHog verified/unknown secret scan
