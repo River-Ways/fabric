@@ -402,7 +402,7 @@ def main():
     # not represented in this checkout; deleting their rules would hide drift.
     # Removing stale rules requires a separately reviewed forward migration.
     lines.append("")
-    seed_sql = "\\n".join(lines)
+    seed_sql = "\n".join(lines)
     if SEED_MIGRATION.exists():
         existing_seed = SEED_MIGRATION.read_text(encoding="utf-8")
         if existing_seed != seed_sql:
