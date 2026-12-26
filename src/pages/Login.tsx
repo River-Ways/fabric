@@ -9,6 +9,7 @@ import {
   type UserMfaRow,
 } from '../lib/mfa'
 import { loginWithPasskey, passkeysSupported } from '../lib/passkeys'
+import { useSupabaseCaptcha } from '../components/auth/SupabaseCaptcha'
 import { logSecurityEvent } from '../lib/authSecurity'
 import type { MembershipState } from '../lib/AuthContext'
 import { consumePendingPostLoginDestination, persistPendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
@@ -38,6 +39,7 @@ export default function Login() {
   const navigate = useNavigate()
   const postLoginNavigationStarted = useRef(false)
   const { session: ctxSession, membership } = useAuth()
+  const captcha = useSupabaseCaptcha()
   const [searchParams] = useSearchParams()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -109,40 +111,54 @@ export default function Login() {
   }, [ctxSession, membership, mfaChallenge])
 
   const handlePasskeyLogin = async () => {
+    if (!captcha.ready) {
+      setError('Complete the security check before signing in.')
+      return
+    }
     setError(null)
     setLoading(true)
     try {
-      const ok = await loginWithPasskey(email || undefined)
+      const ok = await loginWithPasskey(email || undefined, captcha.captchaToken)
       if (!ok) setError('Passkey sign-in failed. Use your password instead.')
     } catch (e) {
       const msg = (e as Error)?.message || ''
       if (!/cancel|abort|notallowed/i.test(msg)) setError(msg || 'Passkey sign-in failed. Use your password instead.')
     } finally {
+      captcha.reset()
       setLoading(false)
     }
   }
 
   const handleSubmit = async (e: FormEvent | KeyboardEvent<HTMLInputElement>) => {
     e.preventDefault()
+    if (!captcha.ready) {
+      setError('Complete the security check before signing in.')
+      return
+    }
     setLoading(true)
     setError(null)
     const identifier = email.trim().toLowerCase()
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) {
-      logSecurityEvent('login_failed', identifier, false, { reason: error.message })
-      setError(error.message)
-      setLoading(false)
-      return
-    }
-    if (data.session) {
-      const mfa = await getUserMfa(data.session)
-      if (mfaRequired(mfa)) {
-        setMfaChallenge(mfa)
-        setLoading(false)
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+        options: captcha.enabled ? { captchaToken: captcha.captchaToken } : undefined,
+      })
+      if (error) {
+        logSecurityEvent('login_failed', identifier, false, { reason: error.message })
+        setError(error.message)
         return
       }
+      if (data.session) {
+        const mfa = await getUserMfa(data.session)
+        if (mfaRequired(mfa)) setMfaChallenge(mfa)
+      }
+    } catch (err) {
+      setError((err as Error)?.message || 'Sign-in failed. Please try again.')
+    } finally {
+      captcha.reset()
+      setLoading(false)
     }
-    setLoading(false)
   }
 
   const handlePasswordKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -200,7 +216,7 @@ export default function Login() {
         ) : (
           <>
             <div className="space-y-3 mb-6">
-              <button type="button" onClick={() => handleOAuthSignIn('google')} disabled={!!oauthLoading} className="w-full flex items-center justify-center gap-3 rounded-lg py-2.5 text-sm font-medium transition" style={{ border: 'none', backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px', boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04)' }}>
+              <button type="button" onClick={() => handleOAuthSignIn('google')} disabled={!!oauthLoading || captcha.enabled} className="w-full flex items-center justify-center gap-3 rounded-lg py-2.5 text-sm font-medium transition" style={{ border: 'none', backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px', boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 2px 4px rgba(0,0,0,0.04)' }}>
                 {oauthLoading === 'google' ? <div className="w-5 h-5 border-2 rounded-full animate-spin" style={{ borderColor: BRAND.textMuted, borderTopColor: BRAND.text }} /> : <GoogleMark size={20} />}
                 Continue with Google
               </button>
@@ -209,14 +225,16 @@ export default function Login() {
                 Continue with GitHub
               </button>
             </div>
+            {captcha.enabled && <p className="text-xs text-center mb-4" style={{ color: BRAND.textSecondary }}>Social sign-in is paused while CAPTCHA protection is active. Use email and password or a passkey.</p>}
             <div className="relative mb-6"><div className="absolute inset-0 flex items-center"><div className="w-full border-t" style={{ borderColor: BRAND.border }}></div></div><div className="relative flex justify-center text-xs uppercase"><span className="px-2" style={{ backgroundColor: BRAND.surfaceElevated, color: BRAND.textSecondary }}>Or</span></div></div>
             <form onSubmit={handleSubmit} className="space-y-3 mb-4">
               <input type="email" required aria-label="Email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-lg px-3 py-3 text-sm focus:outline-none" style={{ border: `1px solid ${BRAND.border}`, backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px' }} />
               <input type="password" required aria-label="Password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={handlePasswordKeyDown} className="w-full rounded-lg px-3 py-3 text-sm focus:outline-none" style={{ border: `1px solid ${BRAND.border}`, backgroundColor: BRAND.surfaceElevated, color: BRAND.text, minHeight: '48px' }} />
-              <button type="submit" aria-busy={loading} disabled={loading} className="w-full rounded-lg text-[var(--av-surface)] py-2 text-sm font-medium transition" style={{ backgroundColor: BRAND.primary, border: 'none', minHeight: MOBILE_TAP_TARGET }}>{loading ? 'Signing in…' : 'Sign in'}</button>
+              {captcha.widget}
+              <button type="submit" aria-busy={loading} disabled={loading || !captcha.ready} className="w-full rounded-lg text-[var(--av-surface)] py-2 text-sm font-medium transition" style={{ backgroundColor: BRAND.primary, border: 'none', minHeight: MOBILE_TAP_TARGET }}>{loading ? 'Signing in…' : 'Sign in'}</button>
             </form>
             <div className="flex items-center justify-between mb-4"><Link to="/forgot-password" className="text-xs transition inline-flex items-center justify-center" style={{ color: BRAND.primary, minHeight: MOBILE_TAP_TARGET }}>Forgot password?</Link></div>
-            {passkeysSupported && !mfaChallenge && <button type="button" onClick={handlePasskeyLogin} disabled={loading} className="w-full rounded-lg py-2 text-sm font-medium transition mt-2 flex items-center justify-center gap-2" style={{ backgroundColor: 'transparent', border: `1px solid ${BRAND.border}`, color: BRAND.textSecondary, minHeight: MOBILE_TAP_TARGET }}>Sign in with a passkey</button>}
+            {passkeysSupported && !mfaChallenge && <button type="button" onClick={handlePasskeyLogin} disabled={loading || !captcha.ready} className="w-full rounded-lg py-2 text-sm font-medium transition mt-2 flex items-center justify-center gap-2" style={{ backgroundColor: 'transparent', border: `1px solid ${BRAND.border}`, color: BRAND.textSecondary, minHeight: MOBILE_TAP_TARGET }}>Sign in with a passkey</button>}
             <p className="text-xs text-center mt-4" style={{ color: BRAND.textSecondary }}>New to Avenize?{' '}<Link to={searchParams.get('redirect') ? `/signup?redirect=${encodeURIComponent(searchParams.get('redirect')!)}` : '/signup'} className="transition inline-flex items-center justify-center align-middle" style={{ color: BRAND.primary, minHeight: MOBILE_TAP_TARGET }}>Choose your starting point</Link></p>
             <div className="mt-4 rounded-lg px-3 py-3 text-xs leading-5" style={{ color: BRAND.textSecondary, backgroundColor: BRAND.surface2 }}>
               <strong style={{ color: BRAND.text }}>Joining a team?</strong> Open the invitation link from your organization. Your membership determines your workspace and permissions.
