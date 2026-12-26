@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 652
+    "functions": 654
   },
   "functions": [
     {
@@ -354,7 +354,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260822000000_public_booking_rpc.sql",
+      "defined_in": "20261226170000_secure_internal_appointment_booking.sql",
       "frontend_referenced": true,
       "name": "book_appointment_by_slug",
       "security_sensitive": true,
@@ -798,6 +798,13 @@
       "defined_in": "zzzzzzzzzzzzzz_passkey_ip_rate_limit.sql",
       "frontend_referenced": false,
       "name": "consume_auth_rate_limit",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "frontend_referenced": false,
+      "name": "consume_sarah_daily_quota",
       "security_sensitive": true,
       "signature": ""
     },
@@ -1470,14 +1477,14 @@
       "defined_in": "20261226140000_customer_success_action_closure.sql",
       "frontend_referenced": false,
       "name": "enforce_customer_success_action_completion",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
       "defined_in": "20261226130000_customer_success_health_assessment_provenance.sql",
       "frontend_referenced": false,
       "name": "enforce_customer_success_health_provenance",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -2170,6 +2177,13 @@
       "defined_in": "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
       "frontend_referenced": false,
       "name": "guard_handoff_status_transition",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261226170000_secure_internal_appointment_booking.sql",
+      "frontend_referenced": false,
+      "name": "guard_staff_self_profile_update",
       "security_sensitive": true,
       "signature": ""
     },
@@ -3826,7 +3840,7 @@
       "signature": ""
     },
     {
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_seed_ai_roles_admin_guard.sql",
       "frontend_referenced": true,
       "name": "seed_ai_roles",
       "security_sensitive": true,
