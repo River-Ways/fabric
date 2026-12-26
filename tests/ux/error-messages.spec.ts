@@ -176,7 +176,7 @@ test.describe('Form Validation Messages', () => {
                               pageText.toLowerCase().includes('valid')
         
         // Should not be raw validation error
-        expect(pageText).not.toMatch(RAW_DB_ERROR_PATTERNS)
+        expectNoRawDbErrors(pageText)
       }
     }
   })
