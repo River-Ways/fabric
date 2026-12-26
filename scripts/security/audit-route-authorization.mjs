@@ -8,7 +8,7 @@
  * redirect into the protected app tree.
  */
 import { readFileSync } from 'node:fs'
-import ts from 'typescript'
+import * as ts from 'typescript'
 
 const appPath = 'src/App.tsx'
 const testPath = 'tests/ux/auth-matrix.spec.ts'
