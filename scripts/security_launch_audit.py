@@ -12,14 +12,31 @@ EXCLUDE = {'.git', 'node_modules', 'dist', 'coverage', '.next', '.local-audit'}
 SELF_EXCLUDE = {'scripts/security_launch_audit.py', '.github/workflows/security-launch.yml'}
 TEXT_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs','.json','.sql','.md','.yml','.yaml','.env','.toml','.txt'}
 SOURCE_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs'}
+AWS_KEY_PATTERNS = [
+    re.compile(r'(?:AWS_ACCESS_KEY_ID|aws_access_key_id|accessKeyId)\s*[:=]\s*["\']?AKIA[0-9A-Z]{16}', re.I),
+    re.compile(r'["\']AKIA[0-9A-Z]{16}["\']'),
+]
 SECRET_PATTERNS = [
     re.compile(r'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----'),
     re.compile(r'gh[pousr]_[A-Za-z0-9_]{30,}'),
     re.compile(r'sk_live_[A-Za-z0-9]{20,}'),
-    re.compile(r'AKIA[0-9A-Z]{16}'),
+    *AWS_KEY_PATTERNS,
     re.compile(r'SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*["\']?(?!\$|<|your_|replace_|changeme|example)[A-Za-z0-9._-]{20,}', re.I),
     re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*[:=]\s*["\']?(?!\$|<|your_|replace_|changeme|example)[A-Za-z0-9._-]{20,}', re.I),
 ]
+
+
+def verify_secret_pattern_regressions() -> None:
+    """Catch real AWS key assignments without treating arbitrary WASM bytes as credentials."""
+    real_assignment = 'AWS_ACCESS_KEY_ID=AKIA1234567890ABCDEF'
+    real_literal = "'AKIA1234567890ABCDEF'"
+    wasm_opcode_fragment = 'AKIATYCACAMLQCQAUEBR'
+    if not any(pattern.search(real_assignment) for pattern in AWS_KEY_PATTERNS):
+        raise RuntimeError('AWS key assignment regression: a real environment assignment was missed')
+    if not any(pattern.search(real_literal) for pattern in AWS_KEY_PATTERNS):
+        raise RuntimeError('AWS key literal regression: a quoted key was missed')
+    if any(pattern.search(wasm_opcode_fragment) for pattern in AWS_KEY_PATTERNS):
+        raise RuntimeError('AWS key scanner false-positive regression: WASM opcode fragment was matched')
 
 
 def tracked_files() -> list[Path]:
@@ -40,6 +57,7 @@ def source_files(files: list[Path]) -> list[Path]:
 
 
 def main() -> int:
+    verify_secret_pattern_regressions()
     results: list[dict] = []
     files = tracked_files()
     code_files = source_files(files)
