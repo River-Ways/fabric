@@ -19,7 +19,7 @@ It does not store customer tenant records, lead/contact lists, customer email au
 
 ## Authorization
 
-- The route requires an authenticated session.
+- The route requires an authenticated session and MFA, but deliberately does not require a customer-tenant staff row or onboarding completion; Avenize platform operators are a separate principal class.
 - The workspace calls `platform_growth_workspace_access()` to obtain a server-side access decision.
 - The access function delegates to the existing `is_platform_admin()` allowlist boundary.
 - Both corporate tables have RLS enabled.
