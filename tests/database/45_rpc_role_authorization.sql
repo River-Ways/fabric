@@ -123,7 +123,7 @@ SELECT tests.assert_call_denied(
 
 SELECT tests.assert_true(
   NOT EXISTS (
-    SELECT 1 FROM public.staff_invitations
+    SELECT 1 FROM public.invites
     WHERE business_id = 'a4511111-1111-1111-1111-111111111111'
       AND email = 'new-member@role.test'
   ),
