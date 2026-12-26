@@ -294,10 +294,12 @@ export default function PublicAppointmentsPage() {
     today.setHours(0, 0, 0, 0)
     const dayOfWeek = date.getDay()
     
-    // Can't book in the past
-    if (date < today) return false
-    
-    // Can't book on weekends (optional - remove if needed)
+    // Keep the UI aligned with the server-side 90-day booking horizon.
+    const lastBookableDate = new Date(today)
+    lastBookableDate.setDate(lastBookableDate.getDate() + 90)
+    if (date < today || date > lastBookableDate) return false
+
+    // The current booking policy is weekdays only.
     if (dayOfWeek === 0 || dayOfWeek === 6) return false
     
     return true
