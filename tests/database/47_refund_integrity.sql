@@ -205,6 +205,23 @@ BEGIN
   PERFORM tests.assert_eq(
     (SELECT status FROM public.payment_transactions WHERE provider_reference = v_ref),
     'pending', 'the pending payment is untouched — pending -> refunded is not a legal transition');
+
+  -- The provider refund can arrive before the charge-success webhook. When the
+  -- same ledger later settles, the database trigger must reconcile the original
+  -- refund id; a duplicate webhook is not required to restore correct access.
+  PERFORM public.settle_payment('paystack', v_ref, now(), '{}'::jsonb);
+  PERFORM tests.assert_eq(
+    (SELECT status FROM public.payment_transactions WHERE provider_reference = v_ref),
+    'refunded', 'settlement immediately reconciles the earlier full refund');
+  PERFORM tests.assert_eq(
+    (SELECT scope FROM public.payment_refund_events WHERE refund_id = 'refund_pre_1'),
+    'full', 'the pre-settlement refund row is promoted to full');
+  PERFORM tests.assert_eq(
+    (SELECT status FROM public.business_subscriptions WHERE business_id = current_setting('test.pre')::uuid),
+    'cancelled', 'the subscription created by settlement is cancelled by the deferred refund');
+  PERFORM tests.assert_eq(
+    (SELECT plan FROM public.business_entitlements WHERE business_id = current_setting('test.pre')::uuid),
+    'free', 'the entitlement remains free after refund-before-settlement reconciliation');
 END $g5$;
 
 -- ---------------------------------------------------------------------------
