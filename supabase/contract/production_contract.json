@@ -1,8 +1,8 @@
 {
   "counts": {
-    "tables": 543,
+    "tables": 545,
     "views": 6,
-    "functions": 644,
+    "functions": 647,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -2886,6 +2886,22 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "platform_growth_assets",
+      "defined_in": "20261226190000_platform_growth_workspace.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "platform_growth_campaigns",
+      "defined_in": "20261226190000_platform_growth_workspace.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true
     },
     {
       "kind": "table",
@@ -8875,11 +8891,33 @@
     },
     {
       "kind": "function",
+      "name": "platform_growth_workspace_access",
+      "defined_in": "20261226190000_platform_growth_workspace.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "platform_ops",
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "prevent_platform_growth_creator_change",
+      "defined_in": "20261226190000_platform_growth_workspace.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
       "signatures": [
         ""
       ]
@@ -10554,6 +10592,17 @@
       "kind": "function",
       "name": "set_operational_intelligence_cases_updated_at",
       "defined_in": "20260914221000_operational_intelligence_desks.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "set_platform_growth_updated_at",
+      "defined_in": "20261226190000_platform_growth_workspace.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -12826,7 +12875,13 @@
     "plan_price_usd_cents": [
       "p_plan_code text, p_billing_cycle text"
     ],
+    "platform_growth_workspace_access": [
+      ""
+    ],
     "platform_ops": [
+      ""
+    ],
+    "prevent_platform_growth_creator_change": [
       ""
     ],
     "pricing_opportunities": [
@@ -13288,6 +13343,9 @@
       "p_case_id uuid, p_owner_user_id uuid"
     ],
     "set_operational_intelligence_cases_updated_at": [
+      ""
+    ],
+    "set_platform_growth_updated_at": [
       ""
     ],
     "set_recommendation_decision": [
@@ -13763,6 +13821,8 @@
       "persona_need_signals",
       "persona_profiles",
       "plan_pricing",
+      "platform_growth_assets",
+      "platform_growth_campaigns",
       "platform_incident_investigations",
       "poll_votes",
       "polls",
@@ -14012,6 +14072,7 @@
       "offboard_staff",
       "open_recommendations",
       "owner_intelligence",
+      "platform_growth_workspace_access",
       "platform_ops",
       "pricing_opportunities",
       "process_bottleneck_intelligence",
