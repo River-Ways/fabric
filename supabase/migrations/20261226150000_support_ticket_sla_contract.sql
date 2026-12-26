@@ -120,16 +120,31 @@ $function$;
 CREATE OR REPLACE FUNCTION public.capture_ticket_first_response()
 RETURNS TRIGGER
 LANGUAGE plpgsql
+SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $function$
+DECLARE
+  v_business_id UUID;
 BEGIN
   IF NEW.sender_type = 'staff' AND COALESCE(NEW.is_internal, false) = false THEN
-    PERFORM set_config('avenize.ticket_first_response_writer', 'on', true);
+    SELECT t.business_id INTO v_business_id
+    FROM public.tickets t
+    WHERE t.id = NEW.ticket_id;
+
+    IF auth.uid() IS NULL OR NOT EXISTS (
+      SELECT 1 FROM public.staff s
+      WHERE s.user_id = auth.uid()
+        AND s.business_id = v_business_id
+        AND COALESCE(s.is_active, s.active, true) = true
+    ) THEN
+      RAISE EXCEPTION 'First response must be recorded by an active member of the ticket business'
+        USING ERRCODE = '42501';
+    END IF;
+
     UPDATE public.tickets
     SET first_response_at = COALESCE(first_response_at, NEW.created_at)
     WHERE id = NEW.ticket_id
       AND first_response_at IS NULL;
-    PERFORM set_config('avenize.ticket_first_response_writer', 'off', true);
   END IF;
   RETURN NEW;
 END;
@@ -140,6 +155,12 @@ CREATE TRIGGER capture_ticket_first_response_trg
   AFTER INSERT ON public.ticket_replies
   FOR EACH ROW
   EXECUTE FUNCTION public.capture_ticket_first_response();
+
+REVOKE ALL ON FUNCTION public.capture_ticket_first_response() FROM PUBLIC, anon, authenticated;
+
+-- The canonical reply trigger now owns first-response recording. Retire the
+-- legacy ticket-update trigger so clients cannot synthesize a response time.
+DROP TRIGGER IF EXISTS on_ticket_update_first_response ON public.tickets;
 
 COMMENT ON COLUMN public.tickets.sla_policy_id IS
   'Business-owned SLA policy applied when the ticket was created or explicitly reclassified.';
@@ -333,7 +354,7 @@ DECLARE
   v_actor public.staff%ROWTYPE;
 BEGIN
   IF NEW.first_response_at IS DISTINCT FROM OLD.first_response_at
-     AND current_setting('avenize.ticket_first_response_writer', true) IS DISTINCT FROM 'on' THEN
+     AND current_user <> 'postgres' THEN
     RAISE EXCEPTION 'First response timestamp is server-managed from customer-visible staff replies'
       USING ERRCODE = '42501';
   END IF;
