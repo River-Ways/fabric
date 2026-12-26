@@ -9,7 +9,7 @@
     ".github/workflows/cloudflare-production.yml": "Historical production workflow build-time VITE_SUPABASE_ANON_KEY fallback is a Supabase publishable client key, intentionally exposed to the browser client; it is not service_role or another privileged credential. RLS remains the authorization boundary.",
     ".github/workflows/mobile-native-build.yml": "Supabase anon/publishable JWT used by browser builds; public by design, not service_role. RLS remains the authorization boundary.",
     ".github/workflows/launch-performance.yml": "Supabase anon/publishable JWT used by browser builds; public by design, not service_role. RLS remains the authorization boundary.",
-    "scripts/security_launch_audit.py": "AWS access-key-shaped byte sequence in the vendored Tesseract WASM/base64 payload; the repository audit and historical evidence document this exact false positive.",
+    "scripts/security_launch_audit.py": "Synthetic AWS-key-shaped regression-test vectors plus documented Tesseract WASM/base64 false-positive bytes; the test strings are deliberately nonfunctional and are used to prove detector coverage, not credentials.",
     "scripts/security/audit-infrastructure.mjs": "AWS access-key-shaped byte sequence in the vendored Tesseract WASM/base64 payload; exact literal is documented and allowlisted by the repository audit.",
     "src/components/CookieConsent.tsx": "Cloudflare Web Analytics beacon identifier; a public client-side site identifier, not an API credential.",
     "infra/mail/gateway/tests/test_gateway.py": "Synthetic local gateway test key; used only by an in-process unit test against loopback.",
@@ -28,7 +28,8 @@
     ".github/workflows/mobile-signed-release.yml": "Historical workflow build-time VITE_SUPABASE_ANON_KEY fallback is a Supabase publishable client key, intentionally exposed to the browser/native client; it is not service_role or another privileged credential. RLS remains the authorization boundary.",
     ".env.production": "Historical production client configuration contains only the Supabase URL and sb_publishable client key for VITE_* variables. The key is intentionally public in browser/native bundles, not service_role or a privileged secret; RLS and server-side authorization remain the boundary.",
     ".env.preview": "Historical preview client configuration contains only the Supabase project URL and sb_publishable client key in VITE_* variables. Both are intentionally public client configuration; no service_role or privileged credential is present.",
-    ".env.development": "Historical development client configuration contains only the Supabase project URL and sb_publishable client key in VITE_* variables. Both are intentionally public client configuration; no service_role or privileged credential is present."
+    ".env.development": "Historical development client configuration contains only the Supabase project URL and sb_publishable client key in VITE_* variables. Both are intentionally public client configuration; no service_role or privileged credential is present.",
+    "docs/compliance/TECHNICAL-CONTROL-GAP-BACKLOG.md": "Security-control backlog prose and identifiers only; the historical generic-api-key match is a documentation false positive, with no credential or usable token in the reviewed line."
   },
   "entries": [
     {
@@ -343,6 +344,18 @@
       "fingerprint": "0005a68ead472dcbd6094d30b52e85acd2ba7994:.env.production:generic-api-key:3",
       "file": ".env.production",
       "rule_id": "generic-api-key"
+    },
+    {
+      "fingerprint": "7871873efd6c85e26f59389cfc2bd786601a8a87:docs/compliance/TECHNICAL-CONTROL-GAP-BACKLOG.md:generic-api-key:26",
+      "file": "docs/compliance/TECHNICAL-CONTROL-GAP-BACKLOG.md",
+      "rule_id": "generic-api-key",
+      "reason": "Reviewed historical line in the technical-control backlog: prose/function identifiers only; no credential or usable token."
+    },
+    {
+      "fingerprint": "df3b08ab8ee6185eede509f67ba92c057a1e2e6a:scripts/security_launch_audit.py:aws-access-token:33",
+      "file": "scripts/security_launch_audit.py",
+      "rule_id": "aws-access-token",
+      "reason": "Reviewed historical regression-test vector (`AWS_ACCESS_KEY_ID=AKIA...`) deliberately used to prove the detector catches key-shaped input; it is synthetic test data, not a credential."
     }
   ]
 }
