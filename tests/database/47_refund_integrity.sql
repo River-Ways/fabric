@@ -235,6 +235,30 @@ BEGIN
   PERFORM tests.assert_eq(
     (SELECT status FROM public.payment_transactions WHERE provider_reference = v_ref),
     'refunded', 'a duplicate cannot change the refunded ledger state');
+
+  -- A genuinely new successful payment must still be able to reactivate the
+  -- business. The guard is tied to the refunded reference, not a permanent
+  -- business-level cancellation flag.
+  INSERT INTO public.payment_transactions
+    (business_id, provider, provider_reference, kind, plan_code, billing_cycle,
+     amount_cents, currency, status, metadata)
+  VALUES
+    (current_setting('test.pre')::uuid, 'paystack',
+     'rf_pre_retry_' || current_setting('test.tag'),
+     'subscription_checkout', 'starter', 'monthly', 1612500, 'NGN', 'pending', '{}'::jsonb);
+
+  r := public.settle_payment(
+    'paystack', 'rf_pre_retry_' || current_setting('test.tag'), now(), '{}'::jsonb);
+  PERFORM tests.assert_eq(r ->> 'subscription_status', 'active',
+    'a new successful payment can reactivate after an earlier refunded payment');
+  PERFORM tests.assert_eq(
+    (SELECT status FROM public.business_subscriptions
+      WHERE business_id = current_setting('test.pre')::uuid),
+    'active', 'the new payment reference restores an active subscription');
+  PERFORM tests.assert_eq(
+    (SELECT plan FROM public.business_entitlements
+      WHERE business_id = current_setting('test.pre')::uuid),
+    'starter', 'the new successful payment restores its paid entitlement');
 END $g5$;
 
 -- ---------------------------------------------------------------------------
