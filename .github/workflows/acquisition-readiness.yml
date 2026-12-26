@@ -11,6 +11,7 @@ on:
       - 'tests/frontend/lib/passwordSecurity.test.ts'
       - 'package.json'
       - 'wrangler.jsonc'
+      - 'vercel.json'
       - '.github/workflows/acquisition-readiness.yml'
   push:
     branches: [main]
