@@ -8,9 +8,52 @@
 -- chain rather than a partially constructed schema.
 DO $verify$
 DECLARE
+  v_unsafe_tables text;
+  v_truncate_grants text;
   v_unsafe text;
   v_missing text;
 BEGIN
+  SELECT string_agg(c.relname, ', ' ORDER BY c.relname)
+    INTO v_unsafe_tables
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+   WHERE n.nspname = 'public'
+     AND c.relkind IN ('r', 'p')
+     AND (
+       has_table_privilege('anon', c.oid, 'SELECT')
+       OR has_table_privilege('anon', c.oid, 'INSERT')
+       OR has_table_privilege('anon', c.oid, 'UPDATE')
+       OR has_table_privilege('anon', c.oid, 'DELETE')
+       OR has_table_privilege('authenticated', c.oid, 'SELECT')
+       OR has_table_privilege('authenticated', c.oid, 'INSERT')
+       OR has_table_privilege('authenticated', c.oid, 'UPDATE')
+       OR has_table_privilege('authenticated', c.oid, 'DELETE')
+     )
+     AND NOT c.relrowsecurity;
+
+  IF v_unsafe_tables IS NOT NULL THEN
+    RAISE EXCEPTION
+      'Public tables exposed to client roles must enable row-level security: %',
+      v_unsafe_tables;
+  END IF;
+
+  SELECT string_agg(c.relname, ', ' ORDER BY c.relname)
+    INTO v_truncate_grants
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+   WHERE n.nspname = 'public'
+     AND c.relkind IN ('r', 'p')
+     AND (
+       has_table_privilege('anon', c.oid, 'TRUNCATE')
+       OR has_table_privilege('authenticated', c.oid, 'TRUNCATE')
+     );
+
+  IF v_truncate_grants IS NOT NULL THEN
+    RAISE EXCEPTION
+      'Browser roles must never have TRUNCATE on public tables: %',
+      v_truncate_grants;
+  END IF;
+
   SELECT string_agg(c.relname, ', ' ORDER BY c.relname)
     INTO v_unsafe
     FROM pg_class c
