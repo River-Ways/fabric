@@ -1,5 +1,5 @@
 import { formatDate, formatDateTime } from '../lib/format'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
@@ -78,6 +78,22 @@ const PRIORITY_CONFIG = {
   urgent: { label: 'Urgent', color: 'text-[var(--av-danger)]' },
 }
 
+
+function ticketSlaState(ticket: TicketType, now = Date.now()): { label: string; tone: string } {
+  if (!ticket.sla_policy_id) return { label: 'No SLA configured', tone: 'var(--av-text-muted)' }
+  const responseDue = ticket.first_response_due_at ? new Date(ticket.first_response_due_at).getTime() : null
+  const responseAt = ticket.first_response_at ? new Date(ticket.first_response_at).getTime() : null
+  if (responseDue && responseAt && responseAt > responseDue) return { label: 'Response breached', tone: 'var(--av-danger)' }
+  if (responseDue && !responseAt && now > responseDue) return { label: 'Response overdue', tone: 'var(--av-danger)' }
+  const resolved = ['resolved', 'closed'].includes(ticket.status)
+  const resolutionDue = ticket.resolution_due_at ? new Date(ticket.resolution_due_at).getTime() : null
+  const resolvedAt = ticket.resolved_at ? new Date(ticket.resolved_at).getTime() : null
+  if (resolutionDue && resolvedAt && resolvedAt > resolutionDue) return { label: 'Resolution breached', tone: 'var(--av-danger)' }
+  if (resolutionDue && !resolved && now > resolutionDue) return { label: 'Resolution overdue', tone: 'var(--av-danger)' }
+  if (responseDue || resolutionDue) return { label: 'Within target', tone: 'var(--av-success)' }
+  return { label: 'SLA has no timed target', tone: 'var(--av-text-muted)' }
+}
+
 export default function Tickets() {
   const { staff, session } = useAuth()
   const businessId = staff?.business_id
@@ -99,7 +115,7 @@ export default function Tickets() {
   const [newPriority, setNewPriority] = useState<TicketType['priority']>('medium')
   const [newCategory, setNewCategory] = useState('')
 
-  const loadTickets = async () => {
+  const loadTickets = useCallback(async () => {
     if (!businessId) { setTickets([]); setSlaPolicies([]); setLoading(false); return }
     setLoading(true)
     try {
@@ -126,10 +142,10 @@ export default function Tickets() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [businessId, showToast])
   useEffect(() => {
     void loadTickets()
-  }, [businessId])
+  }, [loadTickets])
 
   const loadTicketDetails = async (ticket: TicketType) => {
     setSelectedTicket(ticket)
@@ -163,7 +179,7 @@ export default function Tickets() {
     if (error) {
       showToast('Failed to create ticket', 'error')
     } else {
-      showToast(matchingPolicy ? 'Ticket created with its configured SLA.' : 'Ticket created. No matching SLA policy is configured.', matchingPolicy ? 'success' : 'info')
+      showToast(matchingPolicy ? 'Ticket created with its configured SLA.' : 'Ticket created. No matching SLA policy is configured.', 'success')
       setShowNewTicket(false)
       setNewSubject('')
       setNewDescription('')
