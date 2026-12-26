@@ -5,6 +5,7 @@ on:
     types: [opened, synchronize, reopened, closed]
     paths:
       - 'src/**'
+      - 'scripts/**'
       - 'public/**'
       - 'cloudflare/**'
       - 'index.html'
