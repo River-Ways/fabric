@@ -267,10 +267,22 @@ SELECT tests.assert_true(
   (SELECT count(*) FROM public.list_business_conversions(current_setting('test.conv.biz')::uuid)) > 0,
   'a member reads their own business conversions');
 
-SELECT tests.assert_eq(
-  (SELECT count(*)::int FROM public.list_business_conversions(current_setting('test.conv.biz_b')::uuid)),
-  0,
-  'a member of another business receives no conversion rows even when that tenant has data');
+SELECT tests.assert_true(
+  NOT public.is_business_member(current_setting('test.conv.biz_b')::uuid),
+  'the owner is not a member of the second business');
+
+DO $cross_tenant$
+DECLARE
+  v_count integer;
+BEGIN
+  SELECT count(*)::integer INTO v_count
+    FROM public.list_business_conversions(current_setting('test.conv.biz_b')::uuid);
+  RAISE EXCEPTION 'TEST FAIL: cross-tenant conversion read returned % rows', v_count;
+EXCEPTION
+  WHEN insufficient_privilege THEN
+    RAISE NOTICE 'ok (denied): a member of another business cannot read its conversion history';
+END
+$cross_tenant$;
 
 RESET ROLE;
 
