@@ -336,6 +336,33 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
 
+      # These suites were present in the repository but not wired into CI.
+      # Keep the release gate tied to the real two-tenant and role-authority
+      # regressions, not merely to migration application.
+      - name: Server-side export authority (owner/admin/manager/staff)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/30_export_authorization.sql
+
+      - name: Staff directory field-level privacy
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/31_staff_directory_privacy.sql
+
+      - name: Tenant RPC authorization closure (positive and negative controls)
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/32_tenant_rpc_authorization.sql
+
+      - name: Reports cross-tenant scope boundary
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/35_reports_scope_boundary.sql
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04
