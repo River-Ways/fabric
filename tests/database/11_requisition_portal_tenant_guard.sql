@@ -32,7 +32,49 @@ DECLARE
   v_amount     NUMERIC;
   v_blocked    BOOLEAN;
   v_token      TEXT;
+  v_alert_history_update_qual TEXT;
 BEGIN
+  -- Portal sessions contain bearer tokens and are server-only. No client role
+  -- may read or mutate the table directly; access is through token-checking RPCs.
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'portal_sessions'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: portal_sessions has a client-visible RLS policy';
+  END IF;
+  IF has_table_privilege('anon', 'public.portal_sessions', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.portal_sessions', 'SELECT')
+     OR has_table_privilege('anon', 'public.portal_sessions', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.portal_sessions', 'INSERT')
+     OR has_table_privilege('anon', 'public.portal_sessions', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.portal_sessions', 'UPDATE')
+     OR has_table_privilege('anon', 'public.portal_sessions', 'DELETE')
+     OR has_table_privilege('authenticated', 'public.portal_sessions', 'DELETE') THEN
+    RAISE EXCEPTION 'FAIL: portal_sessions grants direct client access';
+  END IF;
+
+  -- Invitation rows remain listable/deletable by their own business, but
+  -- token/expiry writes must go through the guarded RPCs.
+  IF has_table_privilege('authenticated', 'public.portal_invitations', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.portal_invitations', 'UPDATE')
+     OR NOT has_table_privilege('authenticated', 'public.portal_invitations', 'SELECT')
+     OR NOT has_table_privilege('authenticated', 'public.portal_invitations', 'DELETE') THEN
+    RAISE EXCEPTION 'FAIL: portal_invitations direct grants do not match the least-privilege contract';
+  END IF;
+
+  -- Alert history updates must be scoped through the owning business's alert
+  -- rules, not the former unconditional USING (TRUE) policy.
+  SELECT qual INTO v_alert_history_update_qual
+  FROM pg_policies
+  WHERE schemaname = 'public' AND tablename = 'alert_history'
+    AND policyname = 'Alert history update' AND cmd = 'UPDATE';
+  IF v_alert_history_update_qual IS NULL
+     OR lower(btrim(v_alert_history_update_qual)) = 'true'
+     OR position('alert_rules' in v_alert_history_update_qual) = 0
+     OR position('get_current_staff' in v_alert_history_update_qual) = 0 THEN
+    RAISE EXCEPTION 'FAIL: alert_history UPDATE policy is not business-scoped';
+  END IF;
+
   -- --------------------------------------------------- anon must not reach these
   IF has_function_privilege('anon', 'public.approve_requisition(uuid,numeric,text)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.deny_requisition(uuid,text,text)', 'EXECUTE')
