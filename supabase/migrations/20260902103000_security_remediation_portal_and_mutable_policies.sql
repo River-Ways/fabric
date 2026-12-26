@@ -82,7 +82,8 @@ BEGIN
     ) THEN
         CREATE POLICY "System can update emails"
           ON emails FOR UPDATE
-          USING (business_id IN (SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner', 'manager')));
+          USING (business_id IN (SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner', 'manager')))
+          WITH CHECK (business_id IN (SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner', 'manager')));
     END IF;
 END;
 $$;
@@ -124,7 +125,7 @@ BEGIN
             WHERE schemaname = 'public' AND tablename = 'whatsapp_optins'
               AND policyname = 'System can update opt-ins'
         ) THEN
-            EXECUTE 'CREATE POLICY "System can update opt-ins" ON public.whatsapp_optins FOR UPDATE USING (business_id IN (SELECT business_id FROM public.get_current_staff()))';
+            EXECUTE 'CREATE POLICY "System can update opt-ins" ON public.whatsapp_optins FOR UPDATE USING (business_id IN (SELECT business_id FROM public.get_current_staff())) WITH CHECK (business_id IN (SELECT business_id FROM public.get_current_staff()))';
         END IF;
     END IF;
 END;
@@ -143,6 +144,12 @@ BEGIN
         CREATE POLICY "Alert history update"
           ON alert_history FOR UPDATE
           USING (
+            rule_id IN (
+              SELECT id FROM alert_rules
+              WHERE business_id IN (SELECT business_id FROM get_current_staff())
+            )
+          )
+          WITH CHECK (
             rule_id IN (
               SELECT id FROM alert_rules
               WHERE business_id IN (SELECT business_id FROM get_current_staff())
