@@ -116,7 +116,7 @@ def parser_self_test() -> None:
     assert computed == [], computed
     nested = first_argument("rpc(buildName('x'), payload)", len("rpc("))
     assert nested == "buildName('x')", nested
-    selector = re.findall(r"\\brpc\\s*:\\s*['\\"]([A-Za-z_][A-Za-z0-9_]*)['\\"]", "{ rpc: 'revenue_forecast' }")
+    selector = re.findall(r"""\brpc\s*:\s*['"]([A-Za-z_][A-Za-z0-9_]*)['"]""", "{ rpc: 'revenue_forecast' }")
     assert selector == ["revenue_forecast"], selector
 
 
