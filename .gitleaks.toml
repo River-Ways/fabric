@@ -221,3 +221,25 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 commits = ["4f877cc0a368c59f5278bf40cf06e7f63a753841"]
 paths = ['''^\.github/workflows/cloudflare-production\.yml$''']
+
+
+[[allowlists]]
+description = "Reviewed Supabase public anon client key (not a privileged secret) in historical local development environment file"
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["9457f354cb5dcf9d4e830dc6cdda6ebb134997b2"]
+paths = ['''^\.env\.development$''']
+
+[[allowlists]]
+description = "Reviewed Supabase public anon client key (not a privileged secret) in historical local production environment file"
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["0005a68ead472dcbd6094d30b52e85acd2ba7994"]
+paths = ['''^\.env\.production$''']
+
+[[allowlists]]
+description = "Reviewed Supabase public anon client key (not a privileged secret) in historical local preview environment file"
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = ["120ec9643488cb7f90b84d9e47de93b421a78838"]
+paths = ['''^\.env\.preview$''']
