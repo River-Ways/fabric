@@ -1,8 +1,8 @@
 # AVENIZE
-## Brand Guidelines v3.0
-### The Avenue for Business
+## Brand Guidelines v4.0
+### Your business, in clear view.
 
-> Business should have a clear way forward.
+> See what is happening and know what to do next.
 
 **Governing identity:** `AVENIZE-BRAND-CONSTITUTION.md`
 
@@ -17,13 +17,13 @@
 Avenize is built from the idea of an **avenue**: a clear route, a place where things connect, and a way forward.
 
 ### Primary brand line
-**The Avenue for Business.**
+**Your business, in clear view.**
 
 ### Brand essence
 **Clarity in motion.**
 
 ### Brand promise
-**A clearer way to run your business.**
+**See what is happening and know what to do next.**
 
 ### Descriptive category
 **Business Operating System**
@@ -85,7 +85,7 @@ The logo communicates:
 The symbol does not need to depict an avenue literally or depend on the letter A.
 
 ### Primary use
-Avenize Black on light surfaces.
+Avenize Forest on parchment surfaces; parchment on forest for reverse use.
 
 ### Reverse use
 White on dark surfaces.
@@ -101,11 +101,12 @@ Where animated, the logo may express separation → connection → direction. Ke
 
 | Token | Value |
 |---|---|
-| Avenize Black | `#111111` |
-| Avenize White | `#FFFFFF` |
-| Avenize Mist | `#F5F5F5` |
-| Avenize Stone | `#E7E7E7` |
-| Avenize Slate | `#71717A` |
+| Avenize Forest | `#12372A` |
+| Avenize Parchment | `#F5F1E6` |
+| Avenize Obsidian | `#101614` |
+| Avenize Slate | `#55615C` |
+| Avenize Emerald | `#0F7A55` |
+| Avenize Gold | `#D9A21B` (highlight only) |
 
 ### Semantic colours
 
