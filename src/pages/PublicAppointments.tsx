@@ -101,6 +101,7 @@ export default function PublicAppointmentsPage() {
         .limit(1)
 
       let bizError: { message: string } | null = null
+      let resolvedBusiness: any = null
 
       if (slug) {
         const { data: biz, error: slugError } = await supabase
@@ -112,6 +113,7 @@ export default function PublicAppointmentsPage() {
         if (slugError) bizError = slugError
 
         if (biz) {
+          resolvedBusiness = biz
           setBusiness(biz)
           businessQuery = supabase
             .from('businesses')
@@ -121,6 +123,7 @@ export default function PublicAppointmentsPage() {
       } else {
         const { data: defaultBiz, error: defaultError } = await businessQuery.maybeSingle()
         if (defaultError) bizError = defaultError
+        resolvedBusiness = defaultBiz
         setBusiness(defaultBiz)
       }
 
@@ -131,10 +134,14 @@ export default function PublicAppointmentsPage() {
       }
 
       // Load services
-      const { data: servicesData } = await supabase
+      const { data: servicesData, error: servicesError } = await supabase
         .from('services')
         .select('*')
+        .eq('business_id', resolvedBusiness?.id)
+        .eq('is_active', true)
         .order('name')
+
+      if (servicesError) throw servicesError
 
       if (servicesData) {
         setServices(servicesData)
@@ -144,6 +151,7 @@ export default function PublicAppointmentsPage() {
       const { data: staffData } = await supabase
         .from('staff')
         .select('id, full_name, avatar_url, bio')
+        .eq('business_id', resolvedBusiness?.id)
         .order('full_name')
 
       if (staffData) {
@@ -169,41 +177,41 @@ export default function PublicAppointmentsPage() {
     const dateStr = selectedDate.toISOString().split('T')[0]
     const service = services.find(s => s.id === form.service_id)
 
-    // Real availability: query existing appointments for this business on the
-    // selected date (+ optional staff filter) and mark any slot whose window
-    // overlaps an existing appointment as taken. A booker never sees a slot
-    // they can't actually have.
-    const dayStart = new Date(dateStr + 'T00:00:00')
-    const dayEnd = new Date(dateStr + 'T23:59:59')
-
-    const query = supabase
-      .from('appointments')
-      .select('start_time, end_time, staff_id, status')
-      .eq('business_id', business.id)
-      .gte('start_time', dayStart.toISOString())
-      .lte('start_time', dayEnd.toISOString())
-      .in('status', ['confirmed', 'pending'])
-
-    if (form.staff_id) query.eq('staff_id', form.staff_id)
-
-    const { data: booked } = await query
-
-    const overlaps = (slotStart: Date, slotEnd: Date) =>
-      (booked || []).some(b => {
-        if (b.status === 'cancelled') return false
-        const bs = new Date(b.start_time)
-        const be = new Date(b.end_time)
-        return slotStart < be && bs < slotEnd
-      })
-
-    const duration = service?.duration_minutes || 60
-    const slots: TimeSlot[] = TIME_SLOTS.map(time => {
+    // Ask a narrow SECURITY DEFINER RPC for availability only. The public
+    // client never reads appointment rows, client details, or booking records.
+    const candidates = TIME_SLOTS.map(time => {
       const [h, m] = time.split(':').map(Number)
       const slotStart = new Date(selectedDate)
       slotStart.setHours(h, m, 0, 0)
-      const slotEnd = new Date(slotStart.getTime() + duration * 60000)
-      return { time, available: !overlaps(slotStart, slotEnd) }
+      return { time, startsAt: slotStart.toISOString() }
     })
+
+    const { data: availability, error: availabilityError } = await supabase.rpc(
+      'get_public_booking_slot_availability',
+      {
+        p_business_slug: business.slug,
+        p_service_id: form.service_id,
+        p_staff_id: form.staff_id || null,
+        p_slot_starts: candidates.map(slot => slot.startsAt),
+      },
+    )
+
+    if (availabilityError) {
+      setError('We could not check availability. Please try again.')
+      setAvailableSlots([])
+      return
+    }
+
+    const availabilityByTime = new Map(
+      (availability || []).map((slot: { slot_start: string; available: boolean }) => [
+        new Date(slot.slot_start).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }),
+        slot.available,
+      ]),
+    )
+    const slots: TimeSlot[] = candidates.map(slot => ({
+      time: slot.time,
+      available: availabilityByTime.get(slot.time) === true,
+    }))
 
     setAvailableSlots(slots)
     setForm(prev => ({ ...prev, date: dateStr, time: '', staff_id: prev.staff_id || '' }))
