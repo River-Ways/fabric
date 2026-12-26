@@ -4,7 +4,7 @@
  */
 
 import { supabase } from './supabase'
-import { buildErrorAnalyticsMetadata, buildSearchAnalyticsMetadata } from './analyticsPrivacy'
+import { buildErrorAnalyticsMetadata, buildSearchAnalyticsMetadata, sanitizeAnalyticsMetadata } from './analyticsPrivacy'
 import { aggregateUserActivity, normalizeStoredAnalyticsEvent, type StoredAnalyticsEvent } from './analytics-normalize'
 
 // ============================================
