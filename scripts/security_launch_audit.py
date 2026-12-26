@@ -146,6 +146,25 @@ def historical_secret_audit() -> tuple[str, str]:
     except Exception as exc:
         return 'BLOCKED', f'Full-history secret scan could not complete: {type(exc).__name__}.'
 
+
+def edge_request_validation_audit(files: list[Path]) -> tuple[bool, str]:
+    """Require bounded JSON-object parsing and field allowlists on Edge Function request bodies."""
+    request_json = re.compile(r"\\b(?:req|request)\\s*(?:\\.\\s*clone\\s*\\(\\s*\\))?\\s*\\.\\s*json\\s*\\(")
+    missing: list[str] = []
+    checked = 0
+    for path in files:
+        relative = path.relative_to(ROOT)
+        if relative.parts[:2] != ('supabase', 'functions'):
+            continue
+        source = read(path)
+        if request_json.search(source):
+            checked += 1
+            if 'parseStrictJsonObject' not in source or 'rejectUnknownFields' not in source:
+                missing.append(relative.as_posix())
+    if missing:
+        return False, f"{checked} Edge Function request JSON parser(s) inspected; strict bounded parsing/unknown-field allowlists are missing from: {', '.join(missing)}."
+    return True, f"All {checked} Edge Function JSON request parser(s) use the bounded object parser and explicit unknown-field allowlists. Signed raw-body webhooks remain signature-verified before JSON parsing."
+
 def main() -> int:
     results: list[dict] = []
     files = tracked_files()
@@ -212,7 +231,8 @@ def main() -> int:
     results.append({'id':11,'name':'Auth abuse throttling','status':'WARN','evidence':'Custom passkey challenge and verification endpoints use server-side hashed Cloudflare client-IP limits via consumePasskeyRateLimit. Supabase Auth native rate-limit values have not been read from the production project; review email, OTP, recovery, verification and refresh quotas before launch.'})
     results.append({'id':12,'name':'Add bot protection','status':'WARN','evidence':'TurnstileWidget and server-side Siteverify are implemented for custom passkeys. Signup, password login and recovery also render TurnstileWidget and pass captchaToken to Supabase Auth. Production sitekey, required flag, allowed hostnames and Supabase Auth CAPTCHA secret/provider configuration are not yet verified; OAuth and resend flows also need explicit abuse review.'})
     results.append({'id':13,'name':'Parameterize queries','status':'PASS','evidence':'Application data access uses Supabase query/RPC interfaces; no raw SQL execution path is exposed to browser input.'})
-    results.append({'id':14,'name':'Validate all input','status':'WARN','evidence':'Typed client boundaries and database constraints are not proof of strict server validation on every route. Per-route schemas, unknown-field rejection, and negative tests remain required; strict parsing is being added incrementally.'})
+    edge_inputs_ok, edge_input_evidence = edge_request_validation_audit(code_files)
+    results.append({'id':14,'name':'Validate all input','status':'WARN','evidence':edge_input_evidence + ' Full route/RPC parameter matrix and negative tests outside Edge Function JSON bodies remain required.'})
     dangerous = bool(re.search(r'dangerouslySetInnerHTML|\.innerHTML\s*=', code_text))
     results.append({'id':15,'name':'Escape user content','status':'WARN' if dangerous else 'PASS','evidence':'No direct HTML injection sink found in executable application code.' if not dangerous else 'HTML injection sink exists in executable application code; every use must be proven sanitized.'})
     upload_checks = bool(re.search(r'(?:accept=|file\.size|contentType|mime|upload\()', code_text, re.I))

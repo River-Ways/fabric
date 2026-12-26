@@ -44,3 +44,9 @@ if __name__ == "__main__":
     test_other_aws_candidates_in_gitleaks_config_are_not_allowed()
     test_exact_historical_self_test_token_is_classified_only_in_scanner_source()
     print("3 security history-classifier regression tests passed")
+
+
+def test_edge_function_json_request_bodies_use_strict_allowlists():
+    from security_launch_audit import edge_request_validation_audit
+    ok, evidence = edge_request_validation_audit(__import__('security_launch_audit').tracked_files())
+    assert ok, evidence
