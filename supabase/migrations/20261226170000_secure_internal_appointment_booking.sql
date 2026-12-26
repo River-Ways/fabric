@@ -199,9 +199,9 @@ BEGIN
        OR NEW.created_at IS DISTINCT FROM OLD.created_at
        OR NEW.updated_at IS DISTINCT FROM OLD.updated_at
        OR NEW.is_active IS DISTINCT FROM OLD.is_active
-       OR NEW.deactivated_at IS DISTINCT FROM OLD.deactivated_at
-       OR NEW.deactivated_by IS DISTINCT FROM OLD.deactivated_by
-       OR NEW.deactivation_reason IS DISTINCT FROM OLD.deactivation_reason
+       OR (to_jsonb(NEW) -> 'deactivated_at') IS DISTINCT FROM (to_jsonb(OLD) -> 'deactivated_at')
+       OR (to_jsonb(NEW) -> 'deactivated_by') IS DISTINCT FROM (to_jsonb(OLD) -> 'deactivated_by')
+       OR (to_jsonb(NEW) -> 'deactivation_reason') IS DISTINCT FROM (to_jsonb(OLD) -> 'deactivation_reason')
        OR NEW.active IS DISTINCT FROM OLD.active
        OR NEW.member_kind IS DISTINCT FROM OLD.member_kind
        OR NEW.is_beta_tester IS DISTINCT FROM OLD.is_beta_tester
