@@ -48,7 +48,10 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.appointments TO authenticat
 GRANT SELECT, UPDATE ON TABLE public.businesses TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.clients TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.services TO authenticated;
-GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.staff TO authenticated;
+-- Preserve the existing column-level staff directory SELECT grants.
+-- Never restore table-wide SELECT here: date_of_birth and emergency_contact
+-- remain available only through the role-scoped staff_hr_sensitive RPC.
+GRANT INSERT, UPDATE, DELETE ON TABLE public.staff TO authenticated;
 
 -- Businesses are readable only to the current user's accessible tenants.
 DROP POLICY IF EXISTS "businesses_own_select" ON public.businesses;
