@@ -41,6 +41,22 @@ BEGIN
   END IF;
 
   IF NEW.sla_policy_id IS NULL THEN
+    -- Apply the most specific active policy for every ticket creation path,
+    -- including tickets raised by internal workflows rather than the UI.
+    SELECT p.id INTO NEW.sla_policy_id
+    FROM public.sla_policies p
+    WHERE p.business_id = NEW.business_id
+      AND COALESCE(p.is_active, true) = true
+      AND (p.issue_type IS NULL OR p.issue_type IN ('ticket', NEW.category))
+      AND (p.priority IS NULL OR p.priority = NEW.priority)
+    ORDER BY
+      CASE WHEN p.issue_type = NEW.category THEN 0 WHEN p.issue_type = 'ticket' THEN 1 ELSE 2 END,
+      CASE WHEN p.priority = NEW.priority THEN 0 ELSE 1 END,
+      p.id
+    LIMIT 1;
+  END IF;
+
+  IF NEW.sla_policy_id IS NULL THEN
     NEW.first_response_due_at := NULL;
     NEW.resolution_due_at := NULL;
     NEW.escalation_due_at := NULL;
