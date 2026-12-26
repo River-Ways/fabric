@@ -16,8 +16,9 @@ the ads gate and production evidence workflow wiring).
 
 | Check | Command | Observed result |
 | --- | --- | --- |
-| Ads readiness gate | `npm run avenize:ads-readiness` | 10 PASS, 0 FAIL, 2 BLOCKED, 9 NOTE; exit 2 (`NO-GO: EXTERNAL EVIDENCE REQUIRED`) |
-| Live Cloudflare production verification | `VERIFY_CLOUDFLARE_LIVE=1 node scripts/verify-cloudflare-production.mjs` | 38/38 checks passing, 1 non-blocking note; exit 0 |
+| Ads readiness gate (local) | `npm run avenize:ads-readiness` | 10 PASS, 0 FAIL, 2 BLOCKED, 9 NOTE; exit 2 (`NO-GO: EXTERNAL EVIDENCE REQUIRED`) |
+| Ads readiness gate (GitHub Actions run `51945777010` on `cd54183c`) | `Fail-closed acquisition source gate` | 9 PASS, 0 FAIL, 3 BLOCKED; exit 2 (`NO-GO: EXTERNAL EVIDENCE REQUIRED`) |
+| Live Cloudflare production verification (local connection) | `VERIFY_CLOUDFLARE_LIVE=1 node scripts/verify-cloudflare-production.mjs` | 38/38 checks passing, 1 non-blocking note; exit 0 |
 | Localization catalog | `node scripts/localization-catalog-gate.mjs` | Passed |
 | Localization formatting | `node scripts/localization-format-gate.mjs` | Passed |
 | Compromised-password tests | `npx vitest run tests/frontend/lib/passwordSecurity.test.ts` | 3/3 tests passed |
@@ -39,28 +40,29 @@ production browser certification workflows now use the repository's existing
 
 ## Blocking evidence — not certified
 
-1. **Production payment lifecycle and revenue attribution.** No controlled
+1. **Live Cloudflare verification from the CI runner.** The local connection passed all 38 checks, but the GitHub Actions run `51945777010` reported the live probe as externally blocked by Cloudflare account settings. A local pass does not replace CI-run evidence.
+2. **Production payment lifecycle and revenue attribution.** No controlled
    production payment has been completed through provider verification,
    webhook settlement, payment ledger, active entitlement and attributed
    revenue. `E2E_EMAIL` and `E2E_PASSWORD` are not configured as repository
    secrets, so the init-only lane cannot start with a retained E2E account.
    No payment was initiated during this certification.
-2. **Executed release-critical certification.** The latest observed `main` runs
+3. **Executed release-critical certification.** The latest observed `main` runs
    are not successful evidence: Free CI Proof is cancelled, Runner Smoke failed,
    and the latest Free Security Certification run failed. Production Browser
    Certification, Performance Certification and Production Evidence have no
    successful observed run on `main`.
-3. **Authenticated production funnel.** The signup → business creation → RLS
+4. **Authenticated production funnel.** The signup → business creation → RLS
    journey has not been executed for this certification. The workflow now has
    the correct secret fallback, but running it creates and cleans up disposable
    production test records and requires owner approval.
-4. **Free security certification lane.** The latest `main` run failed. Secret
+5. **Free security certification lane.** The latest `main` run failed. Secret
    history and fixture findings must be resolved or formally reviewed through
    the repository's evidence process; they are not waived here.
 
 ## Certification rule
 
-Certified paid acquisition requires all four blockers to close with raw,
+Certified paid acquisition requires all five blockers to close with raw,
 artifact-backed evidence on the authorized production path. Until then the
 repository must keep `npm run avenize:ads-readiness` at `NO-GO` and must not
 treat source fixes, workflow installation or local tests as a paid-ads launch
