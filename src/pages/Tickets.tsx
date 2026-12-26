@@ -233,6 +233,23 @@ export default function Tickets() {
 
   
 
+
+  const escalateTicket = async (ticket: TicketType) => {
+    if (!businessId || !ticket.escalation_to || !ticket.escalation_due_at) return
+    if (ticket.escalated_at) { showToast('This ticket has already been escalated.', 'error'); return }
+    if (Date.now() < new Date(ticket.escalation_due_at).getTime()) { showToast('The configured escalation threshold has not been reached.', 'error'); return }
+    const now = new Date().toISOString()
+    const { data, error } = await supabase.from('tickets').update({
+      assignee_id: ticket.escalation_to,
+      escalated_at: now,
+    }).eq('id', ticket.id).eq('business_id', businessId).is('escalated_at', null).select('id').maybeSingle()
+    if (error || !data) { showToast('Escalation failed. Check ticket state and your role.', 'error'); return }
+    const target = teamMembers.find(member => member.id === ticket.escalation_to)
+    setSelectedTicket({ ...ticket, assignee_id: ticket.escalation_to, assignee_name: target?.full_name ?? target?.name ?? 'Escalation owner', escalated_at: now })
+    showToast('Ticket escalated and recorded in its activity history.', 'success')
+    void loadTickets()
+  }
+
   const filteredTickets = tickets.filter((t) => {
     if (statusFilter !== 'all' && t.status !== statusFilter) return false
     if (searchQuery && !t.subject.toLowerCase().includes(searchQuery.toLowerCase())) return false
@@ -255,12 +272,10 @@ export default function Tickets() {
         <div className="p-4 border-b border-[var(--av-border-strong)]/[0.06]">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-sm font-semibold text-[var(--av-text)]">Tickets</h2>
-            <button
-              onClick={() => setShowNewTicket(true)}
-              className="p-2 rounded-lg avenize-gradient text-white"
-            >
-              <Plus size={16} />
-            </button>
+            <div className="flex items-center gap-2">
+              {['owner','admin'].includes(staff?.role || '') && <button onClick={() => setShowSlaSettings(true)} className="p-2 rounded-lg border border-[var(--av-border)]" title="Configure SLA targets"><Settings size={16} /></button>}
+              <button onClick={() => setShowNewTicket(true)} className="p-2 rounded-lg avenize-gradient text-white" title="Create ticket"><Plus size={16} /></button>
+            </div>
           </div>
           <div className="relative mb-3">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text)]" />
@@ -309,7 +324,7 @@ export default function Tickets() {
             </div>
           ) : (
             filteredTickets.map((ticket) => {
-              
+              const sla = ticketSlaState(ticket)
               return (
                 <button
                   key={ticket.id}
@@ -332,6 +347,7 @@ export default function Tickets() {
                   <p className="text-xs text-[var(--av-text)] mt-1">
                     {ticket.customer_name ?? 'Unknown'} · {formatDate(new Date(ticket.created_at))}
                   </p>
+                  <p className="text-xs mt-1" style={{ color: sla.tone }}>{sla.label}</p>
                 </button>
               )
             })
@@ -353,10 +369,12 @@ export default function Tickets() {
             <div className="flex-1 min-w-0">
               <h2 className="font-medium text-[var(--av-text)] truncate">{selectedTicket.subject}</h2>
               <p className="text-xs text-[var(--av-text)]">
-                #{selectedTicket.id.slice(0, 8)} · {selectedTicket.customer_name ?? 'Unknown customer'}
+                #{selectedTicket.id.slice(0, 8)} · {selectedTicket.customer_name ?? 'Unknown customer'} · {ticketSlaState(selectedTicket).label}
               </p>
+              {(selectedTicket.first_response_due_at || selectedTicket.resolution_due_at) && <p className="text-[11px] text-[var(--av-text-muted)] mt-1">{selectedTicket.first_response_due_at ? 'Response by ' + formatDateTime(new Date(selectedTicket.first_response_due_at)) : 'No response target'} · {selectedTicket.resolution_due_at ? 'Resolve by ' + formatDateTime(new Date(selectedTicket.resolution_due_at)) : 'No resolution target'}{selectedTicket.escalated_at ? ' · Escalated ' + formatDateTime(new Date(selectedTicket.escalated_at)) : ''}</p>}
             </div>
             <div className="flex items-center gap-2">
+              {selectedTicket.escalation_due_at && selectedTicket.escalation_to && !selectedTicket.escalated_at && Date.now() >= new Date(selectedTicket.escalation_due_at).getTime() && ['owner','admin','manager'].includes(staff?.role || '') && <button onClick={() => void escalateTicket(selectedTicket)} className="text-xs flex items-center gap-1 px-2 py-1.5 rounded-lg border border-[var(--av-warning)] text-[var(--av-warning)]"><ArrowUpRight size={13} /> Escalate</button>}
               <select
                 value={selectedTicket.status}
                 onChange={(e) => updateStatus(selectedTicket.id, e.target.value as TicketType['status'])}
@@ -470,6 +488,7 @@ export default function Tickets() {
         </div>
       )}
 
+      {showSlaSettings && businessId && <SlaPolicyModal businessId={businessId} policies={slaPolicies} staffMembers={teamMembers} onClose={() => setShowSlaSettings(false)} onSaved={() => { setShowSlaSettings(false); void loadTickets() }} />}
       {/* New Ticket Modal */}
       {showNewTicket && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
