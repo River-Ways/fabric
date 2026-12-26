@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "reviewed_at": "2026-12-10",
+  "reviewed_at": "2026-12-26",
   "policy": "Exact Gitleaks fingerprint + file + rule_id matches only. Any new, unmatched, malformed, or unreviewed finding fails. No raw secret values are stored.",
   "reasons": {
     "tests/e2e/marketing-consent.spec.ts": "Synthetic browser-consent storage key in an E2E test; not a credential.",
     "public/marketing/consent.js": "Public Google Analytics measurement identifier; intentionally exposed in browser code.",
     ".github/workflows/cloudflare-preview.yml": "Supabase anon/publishable JWT used by browser builds; public by design, not service_role. RLS remains the authorization boundary.",
-    ".github/workflows/cloudflare-production.yml": "Supabase anon/publishable JWT used by browser builds; public by design, not service_role. RLS remains the authorization boundary.",
+    ".github/workflows/cloudflare-production.yml": "Historical production workflow build-time VITE_SUPABASE_ANON_KEY fallback is a Supabase publishable client key, intentionally exposed to the browser client; it is not service_role or another privileged credential. RLS remains the authorization boundary.",
     ".github/workflows/mobile-native-build.yml": "Supabase anon/publishable JWT used by browser builds; public by design, not service_role. RLS remains the authorization boundary.",
     ".github/workflows/launch-performance.yml": "Supabase anon/publishable JWT used by browser builds; public by design, not service_role. RLS remains the authorization boundary.",
     "scripts/security_launch_audit.py": "AWS access-key-shaped byte sequence in the vendored Tesseract WASM/base64 payload; the repository audit and historical evidence document this exact false positive.",
@@ -24,7 +24,8 @@
     ".github/workflows/pr-validation.yml": "Synthetic JWT paired with example.supabase.co for CI validation; not a real Supabase project credential.",
     "tests/frontend/lib/apiKeyGateway.test.ts": "Synthetic API-key strings used to test hashing and plaintext rejection; not provider credentials.",
     "supabase/functions/send-sms/README.md": "Documentation placeholder YOUR_ANON_KEY and example project URL; not a credential.",
-    ".env.example": "Example-only Supabase anon/publishable key and nonfunctional Paystack placeholder; current branch removes the VITE-prefixed Paystack secret example."
+    ".env.example": "Example-only Supabase anon/publishable key and nonfunctional Paystack placeholder; current branch removes the VITE-prefixed Paystack secret example.",
+    ".github/workflows/mobile-signed-release.yml": "Historical workflow build-time VITE_SUPABASE_ANON_KEY fallback is a Supabase publishable client key, intentionally exposed to the browser/native client; it is not service_role or another privileged credential. RLS remains the authorization boundary."
   },
   "entries": [
     {
@@ -299,6 +300,26 @@
       "file": "scripts/security_launch_audit.py",
       "rule_id": "aws-access-token",
       "reason": "Historical security-audit comment documents exact AWS-shaped byte strings embedded in generated Tesseract WASM glue; these are synthetic false-positive examples, not credentials."
+    },
+    {
+      "fingerprint": "31798f5ce6db75bd05f30c2e54effcab6c2d9fa1:.github/workflows/mobile-signed-release.yml:generic-api-key:29",
+      "file": ".github/workflows/mobile-signed-release.yml",
+      "rule_id": "generic-api-key"
+    },
+    {
+      "fingerprint": "31798f5ce6db75bd05f30c2e54effcab6c2d9fa1:.github/workflows/mobile-signed-release.yml:generic-api-key:93",
+      "file": ".github/workflows/mobile-signed-release.yml",
+      "rule_id": "generic-api-key"
+    },
+    {
+      "fingerprint": "4f877cc0a368c59f5278bf40cf06e7f63a753841:.github/workflows/cloudflare-production.yml:generic-api-key:113",
+      "file": ".github/workflows/cloudflare-production.yml",
+      "rule_id": "generic-api-key"
+    },
+    {
+      "fingerprint": "4f877cc0a368c59f5278bf40cf06e7f63a753841:.github/workflows/cloudflare-production.yml:generic-api-key:141",
+      "file": ".github/workflows/cloudflare-production.yml",
+      "rule_id": "generic-api-key"
     }
   ]
 }
