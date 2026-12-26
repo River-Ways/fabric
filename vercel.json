@@ -1,17 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "//": [
-    "PR PREVIEW ONLY. Current production remains GitHub -> Cloudflare Worker -> avenize.com / app.avenize.com.",
-    "Git deployments are enabled so reviewed pull requests can receive a Vercel Preview on the Hobby plan.",
-    "scripts/vercel-ignore-command.mjs fails closed: it builds only VERCEL_ENV=preview with a non-main branch and a pull-request ID.",
-    "Production/main and builds with missing Git metadata are skipped. GitHub autoAlias stays false, so no custom production domain can move.",
-    "Security headers and production caching remain owned by cloudflare/worker.ts until a separately reviewed production migration."
-  ],
-  "git": {
-    "deploymentEnabled": true
-  },
-  "github": {
-    "autoAlias": false
-  },
+  "git": { "deploymentEnabled": true },
+  "github": { "autoAlias": false },
   "ignoreCommand": "node scripts/vercel-ignore-command.mjs"
 }

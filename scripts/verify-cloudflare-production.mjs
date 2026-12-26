@@ -53,11 +53,16 @@ requireText('App host canonicalization', worker, /APP_HOST = 'app\.avenize\.com'
 requireText('Marketing auth routing', worker, /isAppPath\(url\.pathname\)/)
 requireText('Legacy host redirect', worker, /LEGACY_HOST = 'avenize\.riverwayse\.com'/)
 requireText('App noindex policy', worker, /X-Robots-Tag/)
-requireText('Vercel Git deployments disabled', vercel, /"deploymentEnabled":\s*false/)
-requireText('Vercel ignore hook is fail-closed', vercel, /"ignoreCommand":\s*"node scripts\/vercel-ignore-command\.mjs"/)
+requireText('Vercel PR Preview Git deployments enabled', vercel, /"deploymentEnabled":\s*true/)
+requireText('Vercel auto-alias remains disabled', vercel, /"autoAlias":\s*false/)
+requireText('Vercel PR Preview ignore hook', vercel, /"ignoreCommand":\s*"node scripts\/vercel-ignore-command\.mjs"/)
+const vercelPreviewPolicy = await read('scripts/vercel-preview-policy.mjs')
+requireText('Vercel Preview policy requires the preview environment', vercelPreviewPolicy, /environment === 'preview'/)
+requireText('Vercel Preview policy excludes main', vercelPreviewPolicy, /branch !== 'main'/)
+requireText('Vercel Preview policy requires a PR id', vercelPreviewPolicy, /VERCEL_GIT_PULL_REQUEST_ID/)
 requireText('Deploy script targets Cloudflare', pkg, /"deploy":\s*"npm run deploy:cloudflare"/)
 
-// The Worker owns security headers and caching. Vercel is disabled and must not
+// The Worker owns security headers and caching. Vercel is PR-Preview-only and must not
 // carry a second, contradictory policy: its old header block declared
 // `Cache-Control: no-store` on every route, which directly contradicted the
 // Worker's `max-age=31536000, immutable` for content-hashed assets. Assert the

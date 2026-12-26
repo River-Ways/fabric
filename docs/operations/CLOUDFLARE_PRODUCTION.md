@@ -6,7 +6,7 @@
 - `app.avenize.com` — authenticated application
 - `assets.avenize.com` — Cloudflare R2 asset/OCR origin
 - Supabase — database, auth, edge functions and data services
-- Vercel — not a production serving dependency
+- Vercel — pull-request Preview only; not a production serving dependency
 
 ## Worker
 
@@ -37,7 +37,7 @@ Cloudflare Workers Builds is **not** the current production trigger. Do not enab
 - Marketing `/signup`, `/login`, `/onboarding` and other application paths canonicalize to the app host; the browser-level `/signup` interaction can still open the pre-signup flow before the app transition.
 - Pricing/CTA events remain gated by the configured Meta Pixel ID.
 - `https://assets.avenize.com/tesseract/worker.min.js` and the WASM/language assets return successfully with browser-safe CORS.
-- No production route depends on Vercel.
+- No production route depends on Vercel; its Git integration is restricted to PR Preview builds with automatic aliases disabled.
 
 ## Crawl surface
 

@@ -142,10 +142,15 @@ def main() -> int:
         if re.search(r"Google Sans", source, re.IGNORECASE):
             failures.append(f"retired Google Sans runtime reference found in {path}")
 
-    if vercel.get("git", {}).get("deploymentEnabled") is not False:
-        failures.append("vercel.json must set git.deploymentEnabled=false")
+    if vercel.get("git", {}).get("deploymentEnabled") is not True:
+        failures.append("vercel.json must enable Git deployments for PR Preview validation")
     if vercel.get("github", {}).get("autoAlias") is not False:
-        failures.append("vercel.json must set github.autoAlias=false")
+        failures.append("vercel.json must keep github.autoAlias=false so Preview cannot claim production domains")
+    if vercel.get("ignoreCommand") != "node scripts/vercel-ignore-command.mjs":
+        failures.append("vercel.json must use the fail-closed Vercel PR Preview ignore command")
+    preview_policy = read("scripts/vercel-preview-policy.mjs")
+    if "environment === 'preview'" not in preview_policy or "VERCEL_GIT_PULL_REQUEST_ID" not in preview_policy or "branch !== 'main'" not in preview_policy:
+        failures.append("Vercel Preview policy must require preview environment, non-main branch and PR metadata")
     if package.get("scripts", {}).get("deploy") != "npm run deploy:cloudflare":
         failures.append("package.json deploy script must target Cloudflare")
     if '"name": "avenize"' not in wrangler or '"main": "./cloudflare/worker.ts"' not in wrangler:
@@ -160,7 +165,7 @@ def main() -> int:
     print("=== Avenize Brand Constitution gate ===")
     print("brand: lowercase avenize wordmark + approved mark")
     print("palette: forest / parchment / obsidian; emerald + solar gold semantics")
-    print("production route: Cloudflare; Vercel Git deployments disabled")
+    print("production route: Cloudflare; Vercel PR previews only; auto-alias disabled")
     if failures:
         print("BRAND CONSTITUTION VIOLATIONS:")
         for failure in sorted(set(failures)):
