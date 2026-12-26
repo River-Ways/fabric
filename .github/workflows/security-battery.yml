@@ -17,7 +17,7 @@ on:
         type: boolean
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: security-battery-${{ github.ref }}
@@ -91,6 +91,8 @@ jobs:
   package-audit:
     name: Dependency and repository hygiene
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
