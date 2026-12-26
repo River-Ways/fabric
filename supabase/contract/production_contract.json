@@ -5216,7 +5216,7 @@
     {
       "kind": "function",
       "name": "cancel_subscription",
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_definer_search_path_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7870,7 +7870,7 @@
     {
       "kind": "function",
       "name": "has_business_role",
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_no_jwt_membership_bypass_guard.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_no_jwt_membership_bypass_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8123,7 +8123,7 @@
     {
       "kind": "function",
       "name": "is_business_member",
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_no_jwt_membership_bypass_guard.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_security_no_jwt_membership_bypass_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
