@@ -1,0 +1,30 @@
+"""Regression tests for narrow historical secret-scan fixture classification."""
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from security_launch_audit import is_known_synthetic_history_example  # noqa: E402
+
+
+def test_exact_historical_tesseract_scanner_fixture_is_classified():
+    line = 'regexes = ["[A]KIA[T]YCACAMLQCQAUEBR"]'
+    assert is_known_synthetic_history_example(".gitleaks.toml", "AWS-access-key", line)
+
+
+def test_same_fixture_marker_is_not_allowed_in_another_file():
+    line = 'regexes = ["[A]KIA[T]YCACAMLQCQAUEBR"]'
+    assert not is_known_synthetic_history_example("app.py", "AWS-access-key", line)
+
+
+def test_other_aws_candidates_in_gitleaks_config_are_not_allowed():
+    line = 'example = "AKIA1234567890ABCDEF"'
+    assert not is_known_synthetic_history_example(".gitleaks.toml", "AWS-access-key", line)
+
+
+if __name__ == "__main__":
+    test_exact_historical_tesseract_scanner_fixture_is_classified()
+    test_same_fixture_marker_is_not_allowed_in_another_file()
+    test_other_aws_candidates_in_gitleaks_config_are_not_allowed()
+    print("3 security history-classifier regression tests passed")
