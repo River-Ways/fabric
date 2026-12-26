@@ -231,3 +231,8 @@ The health provenance migration now enforces provenance at the database boundary
 - Added `tests/database/47_customer_health_provenance.sql` for defaults, invalid states and a valid manual assessment.
 
 This remains source-authored test coverage; fresh-chain replay and database test execution are still pending.
+
+
+## 16. CS-03 support reply identity hardening
+
+The support migration also binds authenticated ticket replies to the current active staff member in the ticket's business. An authenticated staff caller cannot impersonate another teammate or forge a customer reply. The server-controlled service-role path remains available for customer-portal messages. Regression cases were added to the ticket SLA database test. First-response timing remains limited to non-internal staff replies.
