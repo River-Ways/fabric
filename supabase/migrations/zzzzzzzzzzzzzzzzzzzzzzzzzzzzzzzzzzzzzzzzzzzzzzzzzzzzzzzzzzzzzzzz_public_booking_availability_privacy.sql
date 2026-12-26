@@ -6,6 +6,7 @@
 -- through the two narrowly scoped RPCs below.
 DROP POLICY IF EXISTS "appointments_public_insert" ON public.appointments;
 DROP POLICY IF EXISTS "clients_public_insert" ON public.clients;
+DROP POLICY IF EXISTS "clients_public_update" ON public.clients;
 REVOKE SELECT ON TABLE public.appointments FROM anon;
 REVOKE SELECT ON TABLE public.appointments FROM PUBLIC;
 REVOKE INSERT ON TABLE public.appointments FROM anon;
