@@ -277,10 +277,12 @@ DECLARE
 BEGIN
   SELECT count(*)::integer INTO v_count
     FROM public.list_business_conversions(current_setting('test.conv.biz_b')::uuid);
-  RAISE EXCEPTION 'TEST FAIL: cross-tenant conversion read returned % rows', v_count;
-EXCEPTION
-  WHEN insufficient_privilege THEN
-    RAISE NOTICE 'ok (denied): a member of another business cannot read its conversion history';
+
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: cross-tenant conversion read returned % rows; expected 0', v_count;
+  END IF;
+
+  RAISE NOTICE 'ok (isolated): a member of another business receives no conversion history';
 END
 $cross_tenant$;
 
