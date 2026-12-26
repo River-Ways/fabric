@@ -31,7 +31,10 @@ async function getJson(url) {
 async function latestRunNamed(name) {
   const data = await getJson(`${api}/actions/runs?head_sha=${sha}&per_page=100`)
   return (data.workflow_runs ?? [])
-    .filter((run) => run.name === name && run.head_sha === sha)
+    .filter((run) => run.name === name
+      && run.head_sha === sha
+      && Number.isSafeInteger(run.id)
+      && run.id > 0)
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0] ?? null
 }
 
@@ -82,23 +85,15 @@ if (!evidence) {
   process.exit(1)
 }
 
-const envPath = process.env.GITHUB_ENV
-if (!envPath) {
-  console.error('GITHUB_ENV is unavailable')
-  process.exit(1)
-}
-const { appendFileSync } = await import('node:fs')
-appendFileSync(envPath, 'AVENIZE_TENANT_ISOLATION_VERIFIED=1\n')
-
 const summary = [
-  '### Exact-SHA security evidence',
-  `- SHA: ${sha}`,
-  `- Avenize Chain Verification: run ${evidence.chainRunId} — database migration chain and security invariants passed.`,
-  `- Schema Drift Check: run ${evidence.schemaRunId} — migration-test (including cross-module journeys) passed.`,
-  '- The schema-drift migration-test job includes the RLS attack suite, cross-module journey suite, and RPC authorization audit.',
-  '- This evidence does not certify every application route or mass-assignment allowlist; those controls remain separate audit requirements.',
-  '- Evidence applies to this exact pull-request head; generated-artifact jobs are evaluated separately.',
-].join('\n') + '\n'
-if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary)
+  'Exact-SHA security evidence',
+  `SHA: ${sha}`,
+  `Avenize Chain Verification: run ${evidence.chainRunId} — database migration chain and security invariants passed.`,
+  `Schema Drift Check: run ${evidence.schemaRunId} — migration-test (including cross-module journeys) passed.`,
+  'The schema-drift migration-test job includes the RLS attack suite, cross-module two-tenant journeys, and RPC authorization audit.',
+  'This evidence does not certify every application route or mass-assignment allowlist; those controls remain separate audit requirements.',
+  'Evidence applies to this exact pull-request head; generated-artifact jobs are evaluated separately.',
+].join('\n')
 
 console.log(summary)
+console.log('TENANT_ISOLATION_EVIDENCE_PASSED')
