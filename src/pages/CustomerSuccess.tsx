@@ -178,12 +178,11 @@ function ActionModal({ businessId, action, accounts, contacts, staffList, onClos
     if (!accountId || !title.trim() || !ownerId || !dueAt) { showToast('Choose a customer, action title, owner and due date.', 'error'); return }
     setSaving(true)
     const payload = { business_id: businessId, success_account_id: accountId, title: title.trim(), action_type: actionType, owner_id: ownerId, due_at: new Date(dueAt).toISOString(), notes: notes.trim() || null, status: action?.status || 'open' }
-    const query = action
-      ? supabase.from('customer_success_actions').update(payload).eq('id', action.id).eq('business_id', businessId).in('status', ['open', 'in_progress'])
-      : supabase.from('customer_success_actions').insert(payload)
-    const { error } = await query
+    const result = action
+      ? await supabase.from('customer_success_actions').update(payload).eq('id', action.id).eq('business_id', businessId).in('status', ['open', 'in_progress']).select('id').maybeSingle()
+      : await supabase.from('customer_success_actions').insert(payload).select('id').maybeSingle()
     setSaving(false)
-    if (error) { showToast('Could not save customer follow-up.', 'error'); return }
+    if (result.error || !result.data) { showToast('Could not save customer follow-up.', 'error'); return }
     showToast(action ? 'Customer follow-up updated.' : 'Customer follow-up assigned.')
     onSaved()
   }
