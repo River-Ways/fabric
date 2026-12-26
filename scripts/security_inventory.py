@@ -46,6 +46,10 @@ def verified_tenant_guard_helpers(funcs):
     latest = {f['name']: f for f in funcs}
     required = (
         r'request\.jwt\.claims',
+        r'v_claims_text\s*::\s*jsonb',
+        r'EXCEPTION\s+WHEN\s+OTHERS',
+        r'IF\s+v_sub\s+IS\s+NULL\s+THEN[\s\S]{0,160}RETURN\s+false',
+        r'IF\s+v_legacy_sub\s+IS\s+NULL\s+THEN[\s\S]{0,400}RETURN\s+false',
         r'session_user\s+IN',
         r'current_setting\s*\(\s*\'role\'',
         r'v_legacy_role\s+IS\s+NULL',
