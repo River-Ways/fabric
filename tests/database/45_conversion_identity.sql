@@ -237,6 +237,12 @@ SELECT tests.assert_eq(
 -- ---------------------------------------------------------------------------
 -- GROUP 5: no browser session can write, and the read is tenant-scoped
 -- ---------------------------------------------------------------------------
+-- Seed a real conversion in the second tenant. Without this positive control,
+-- an empty result could pass simply because the target tenant had no rows.
+SELECT public.claim_purchase_conversion(
+  current_setting('test.conv.biz_b')::uuid, 'paystack', 'conv_other_tenant',
+  'starter', 500, 'NGN', 'fixture');
+
 SET LOCAL ROLE authenticated;
 
 SELECT tests.set_user(current_setting('test.conv.owner')::uuid);
@@ -261,9 +267,10 @@ SELECT tests.assert_true(
   (SELECT count(*) FROM public.list_business_conversions(current_setting('test.conv.biz')::uuid)) > 0,
   'a member reads their own business conversions');
 
-SELECT tests.assert_call_denied(
-  $sql$SELECT count(*) FROM public.list_business_conversions(current_setting('test.conv.biz_b')::uuid)$sql$,
-  'a member of another business is denied the conversion reconciliation read');
+SELECT tests.assert_eq(
+  (SELECT count(*)::int FROM public.list_business_conversions(current_setting('test.conv.biz_b')::uuid)),
+  0,
+  'a member of another business receives no conversion rows even when that tenant has data');
 
 RESET ROLE;
 
