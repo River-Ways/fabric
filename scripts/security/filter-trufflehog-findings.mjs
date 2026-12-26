@@ -62,5 +62,5 @@ writeFileSync('security-artifacts/trufflehog-summary.json', JSON.stringify({
   policy: 'Only exact detector/commit/file/line matches are suppressed; verified or new findings block.',
   suppressed,
 }, null, 2) + '\n')
-process.stdout.write(\`TruffleHog: \${findings.length} findings; \${suppressed.length} exact reviewed historical fixtures; \${unresolved.length} unresolved.\\n\`)
+process.stdout.write('TruffleHog: ' + findings.length + ' findings; ' + suppressed.length + ' exact reviewed historical fixtures; ' + unresolved.length + ' unresolved.\\n')
 if (unresolved.length) process.exit(1)
