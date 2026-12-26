@@ -219,7 +219,7 @@ RESET ROLE;
 SET LOCAL ROLE authenticated;
 SELECT tests.set_user('a9200000-0000-0000-0000-00000000000a');
 UPDATE public.tickets
-SET assignee_id = 'a9200000-0000-0000-0000-00000000000c', escalated_at = now()
+SET assignee_id = 'a9200000-0000-0000-0000-00000000000c', escalated_at = now() - interval '1 day'
 WHERE id = 'a9200000-0000-0000-0000-00000000000f';
 
 RESET ROLE;
