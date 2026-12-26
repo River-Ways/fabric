@@ -42,7 +42,7 @@ async function run(command, args, label) {
 // Cloudflare blocker, distinct from a repository defect).
 async function successfulCiRunEvidence() {
   const repository = process.env.GITHUB_REPOSITORY
-  const sha = process.env.GITHUB_SHA
+  const sha = process.env.GITHUB_PR_HEAD_SHA || process.env.GITHUB_SHA
   const token = process.env.GITHUB_TOKEN
   if (!repository || !sha || !token) return null
 
