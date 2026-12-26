@@ -1,6 +1,6 @@
 // subscription-management — Paystack checkout, server-controlled.
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2.112.3'
 import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 const ALLOWED_ORIGINS=new Set(['https://avenize.com','https://www.avenize.com','https://app.avenize.com','https://avenize.riverwayse.com','https://www.avenize.riverwayse.com'])
 const getCorsHeaders=(origin:string|null=null)=>({'Access-Control-Allow-Origin':origin&&ALLOWED_ORIGINS.has(origin)?origin:'https://app.avenize.com','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'POST, GET, OPTIONS','Vary':'Origin'})
