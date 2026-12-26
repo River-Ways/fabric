@@ -34,6 +34,7 @@ trap 'rm -rf "$TMP"' EXIT
 cp supabase/contract/convergence_plan.json "$TMP/plan.json"
 cp supabase/contract/convergence_plan.approved.json "$TMP/approved.json"
 cp scripts/validate_convergence_plan.py "$TMP/validate.py"
+cp scripts/probe_convergence_state.py "$TMP/probe_convergence_state.py"
 
 run_validator() { # uses $TMP overrides via env
   REPO_ROOT="$PWD" PLAN_FILE="$TMP/plan.json" APPROVED_FILE="$TMP/approved.json" python3 "$TMP/validate.py" "$@" >/dev/null 2>&1
