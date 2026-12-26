@@ -68,11 +68,16 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
   const reminderSentRef = useRef<string | null>(null)
 
   const saveTimerSettings = (next: WorkTimerSettings) => {
-    setTimerSettings(next)
-    try { window.localStorage.setItem(TIMER_SETTINGS_KEY, JSON.stringify(next)) } catch (error) {
-      console.error('attendance.quick.timer-settings.save', error)
-      showToast('Timer settings could not be saved in this browser. Your current settings remain active until you leave this view.', 'error')
+    try {
+      window.localStorage.setItem(TIMER_SETTINGS_KEY, JSON.stringify(next))
+    } catch {
+      // Accepting the change here would be a false success: the control would
+      // show the new value while a reload silently restores the old one. Keep
+      // the previous settings and say so.
+      showToast('Your timer settings could not be saved on this device. The previous settings stay in effect.', 'error')
+      return
     }
+    setTimerSettings(next)
   }
 
   const load = useCallback(async () => {
