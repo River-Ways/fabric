@@ -1,7 +1,7 @@
 import unittest
 
 from scripts.security_inventory import (
-    has_canonical_tenant_guard, normalize_signature, parse_execute_privileges,
+    classify, has_canonical_tenant_guard, normalize_signature, parse_execute_privileges,
 )
 
 
@@ -29,6 +29,19 @@ class CanonicalTenantGuardTests(unittest.TestCase):
             "PERFORM public.is_business_member(business_id);",
             "user_id uuid"
         ))
+
+
+class ConservativeClassificationTests(unittest.TestCase):
+    def test_token_variable_alone_is_not_a_caller_guard(self):
+        result = classify({
+            "name": "read_business_data",
+            "params": "business_id uuid",
+            "body": "token := input_token; RETURN token;",
+            "tail": "LANGUAGE plpgsql SECURITY DEFINER SET search_path = public",
+        })
+        self.assertFalse(result["guarded"])
+        self.assertIn("NO_CALLER_GUARD", result["flags"])
+        self.assertIn("BIZID_UNGUARDED", result["flags"])
 
 
 class ExecutePrivilegeSignatureTests(unittest.TestCase):
