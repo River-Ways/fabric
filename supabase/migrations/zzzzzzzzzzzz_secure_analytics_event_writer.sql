@@ -93,7 +93,8 @@ BEGIN
   )
   SELECT EXISTS (
     SELECT 1 FROM metadata_nodes
-    WHERE key_name ~* '(password|token|secret|email|phone|address|birth|medical|health|bank|account|card|ssn|nin|tax|salary|payroll|message|content|query|stack|note|description|name|cookie|authorization|user_id|staff_id|customer_id|business_id|ip_address)'
+    WHERE (key_name ~* '(password|token|secret|email|phone|address|birth|medical|health|bank|account|card|ssn|nin|tax|salary|payroll|message|content|query|stack|note|description|name|cookie|authorization|user_id|staff_id|customer_id|business_id|ip_address)'
+              AND regexp_replace(lower(key_name), '[^a-z0-9]', '', 'g') <> 'querylength')
        OR (jsonb_typeof(value) = 'string' AND (
          length(value #>> '{}') > 256
          OR value #>> '{}' ~* '[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}'
