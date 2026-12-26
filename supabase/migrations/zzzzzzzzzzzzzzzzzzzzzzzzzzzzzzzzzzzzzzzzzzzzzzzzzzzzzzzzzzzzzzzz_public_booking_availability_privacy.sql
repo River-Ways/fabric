@@ -3,6 +3,74 @@
 -- enumerate appointment rows, booking references, client IDs, or notes.
 \set ON_ERROR_STOP on
 
+-- Remove anonymous table access completely. Public booking is exposed only
+-- through the two narrowly scoped RPCs below.
+DROP POLICY IF EXISTS "appointments_public_insert" ON public.appointments;
+DROP POLICY IF EXISTS "clients_public_insert" ON public.clients;
+REVOKE SELECT ON TABLE public.appointments FROM anon;
+REVOKE SELECT ON TABLE public.appointments FROM PUBLIC;
+REVOKE INSERT ON TABLE public.appointments FROM anon;
+REVOKE INSERT ON TABLE public.appointments FROM PUBLIC;
+REVOKE SELECT ON TABLE public.businesses FROM anon;
+REVOKE SELECT ON TABLE public.services FROM anon;
+REVOKE SELECT ON TABLE public.staff FROM anon;
+REVOKE INSERT ON TABLE public.clients FROM anon;
+REVOKE INSERT ON TABLE public.clients FROM PUBLIC;
+REVOKE UPDATE ON TABLE public.clients FROM anon;
+REVOKE UPDATE ON TABLE public.clients FROM PUBLIC;
+
+CREATE OR REPLACE FUNCTION public.get_public_booking_catalog(p_business_slug text)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, extensions, pg_temp
+AS $$
+DECLARE
+  v_business_id uuid;
+  v_result jsonb;
+BEGIN
+  IF p_business_slug IS NULL OR btrim(p_business_slug) = '' THEN
+    RAISE EXCEPTION 'booking page not found' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT b.id INTO v_business_id
+  FROM public.businesses b
+  WHERE b.slug = p_business_slug;
+
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'booking page not found' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT jsonb_build_object(
+    'business', jsonb_build_object('id', b.id, 'slug', b.slug, 'business_name', b.name),
+    'services', COALESCE((
+      SELECT jsonb_agg(jsonb_build_object(
+        'id', s.id, 'name', s.name, 'description', s.description,
+        'duration_minutes', s.duration_minutes, 'price', s.price, 'color', s.color
+      ) ORDER BY s.name)
+      FROM public.services s
+      WHERE s.business_id = b.id AND s.is_active = true
+    ), '[]'::jsonb)
+  ) INTO v_result
+  FROM public.businesses b
+  WHERE b.id = v_business_id;
+
+  RETURN v_result;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_public_booking_catalog(text) FROM PUBLIC;
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.get_public_booking_catalog(text) TO anon';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.get_public_booking_catalog(text) TO authenticated';
+  END IF;
+END $$;
+
 DROP POLICY IF EXISTS "appointments_public_select_by_ref" ON public.appointments;
 REVOKE SELECT ON public.appointments FROM anon, PUBLIC;
 
