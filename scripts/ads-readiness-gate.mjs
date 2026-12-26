@@ -66,7 +66,7 @@ else fail('Authoritative deploy path is Vercel')
 if (vercelConfig?.includes('"main": true') && vercelContract?.includes('main is enabled for production Git deployment')) pass('Vercel main-branch production deployment contract is installed')
 else fail('Vercel main-branch production deployment contract')
 
-if (vercelGate?.includes('VERIFY_VERCEL_LIVE') && vercelGate.includes('fps.goog')) pass('Vercel live gate verifies the production host and first-party measurement gateway')
+if (vercelGate?.includes('VERIFY_VERCEL_LIVE') && vercelContract?.includes("new URL(targetPath, 'https://fps.goog')") && vercelContract.includes('first-party metrics gateway routes to the Vercel function')) pass('Vercel live gate verifies the production host and first-party measurement gateway')
 else fail('Vercel live gate and measurement gateway verification')
 
 if (cloudflareGate?.includes('VERIFY_CLOUDFLARE_LIVE') && pkg?.includes('"deploy:cloudflare"')) note('Cloudflare remains an explicit, separately verified fallback; it is not the authoritative deploy target')
