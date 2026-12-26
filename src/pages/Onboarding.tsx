@@ -165,20 +165,9 @@ export default function Onboarding() {
   const initialFirstWin = metadataFirstWin || preSignupContext?.firstWin || null
 
   const [businessName, setBusinessName] = useState('')
-  const [fullName, setFullName] = useState(() => {
-    // OAuth signups: AuthCallback stashes the provider profile so the wizard
-    // opens with the person's name already filled. Consumed once here.
-    const metaName = (session?.user.user_metadata?.full_name as string | undefined) ?? ''
-    if (metaName) return metaName
-    try {
-      const pending = sessionStorage.getItem('avenize_oauth_pending')
-      if (!pending) return ''
-      const parsed = JSON.parse(pending) as { fullName?: string }
-      return parsed.fullName ?? ''
-    } catch {
-      return ''
-    }
-  })
+  const [fullName, setFullName] = useState(() =>
+    String(session?.user.user_metadata?.full_name || session?.user.user_metadata?.name || '')
+  )
   const [jobTitle, setJobTitle] = useState('')
   const [industry, setIndustry] = useState(initialIndustry)
   const [teamSize] = useState(initialTeamSize)
