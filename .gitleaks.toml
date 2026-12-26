@@ -258,4 +258,3 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 commits = ["7871873efd6c85e26f59389cfc2bd786601a8a87"]
 paths = ["^docs/compliance/TECHNICAL-CONTROL-GAP-BACKLOG[.]md$"]
-regexes = ["authentication, duplicate/idempotent r"]
