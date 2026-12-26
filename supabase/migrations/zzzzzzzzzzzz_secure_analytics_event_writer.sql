@@ -91,7 +91,7 @@ BEGIN
   )
   SELECT EXISTS (
     SELECT 1 FROM metadata_nodes
-    WHERE key_name ~* '(password|token|secret|email|phone|address|birth|medical|health|bank|account|card|ssn|nin|tax|salary|payroll|message|content)'
+    WHERE key_name ~* '(password|token|secret|email|phone|address|birth|medical|health|bank|account|card|ssn|nin|tax|salary|payroll|message|content|query)'
   ) INTO v_metadata_has_sensitive_key;
 
   IF v_metadata_has_sensitive_key THEN
