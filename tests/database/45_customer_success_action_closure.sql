@@ -125,11 +125,11 @@ $sql$, '42501', 'completion actor must belong to the action business');
 
 UPDATE public.customer_success_actions
 SET status = 'done',
-    completed_at = now(),
+    completed_at = '2000-01-01T00:00:00Z',
     completed_by = 'a9100000-0000-0000-0000-00000000000a',
     completion_note = 'Customer confirmed the onboarding step is complete.',
     customer_update_status = 'updated',
-    customer_updated_at = now(),
+    customer_updated_at = '2000-01-01T00:00:00Z',
     customer_update_channel = 'email'
 WHERE id = 'a9100000-0000-0000-0000-00000000000e'
   AND business_id = 'a9110000-1111-1111-1111-111111111111';
@@ -147,7 +147,8 @@ SELECT tests.assert_true(
           AND completed_by = 'a9100000-0000-0000-0000-00000000000a'
           AND NULLIF(BTRIM(completion_note), '') IS NOT NULL
           AND customer_update_status = 'updated'
-          AND customer_updated_at IS NOT NULL
+          AND customer_updated_at > now() - interval '1 minute'
+          AND completed_at > now() - interval '1 minute'
           AND customer_update_channel = 'email'
    FROM public.customer_success_actions
    WHERE id = 'a9100000-0000-0000-0000-00000000000e'),
