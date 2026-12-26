@@ -11,7 +11,7 @@ export function buildErrorAnalyticsMetadata(error: Error | string): { errorType:
   return { errorType: allowed.has(name) ? name : 'Error' }
 }
 
-const BLOCKED_METADATA_KEY = /password|token|secret|email|phone|address|birth|medical|health|bank|account|card|ssn|nin|tax|salary|payroll|message|content|query|stack|notes|description|name|cookie|authorization|userid|staffid|customerid|businessid|ipaddress|errormessage|errorstack/i
+const BLOCKED_METADATA_KEY = /password|token|secret|email|phone|address|birth|medical|health|bank|account|card|ssn|nin|tax|salary|payroll|message|content|query|stack|note|notes|description|name|cookie|authorization|userid|staffid|customerid|businessid|ipaddress|errormessage|errorstack/i
 const EMAIL_VALUE = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i
 
 function sanitizeValue(value: unknown, depth = 0): unknown {
