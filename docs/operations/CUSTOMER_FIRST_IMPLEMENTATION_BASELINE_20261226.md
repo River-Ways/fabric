@@ -146,3 +146,23 @@ Failures observed on that first head included:
 - Brand and security gates also failed.
 
 Those results predate the CS-01 implementation commits and must not be represented as validation of the latest head. Re-run the required checks on the latest head and separate pre-existing repository debt from regressions introduced by this branch.
+
+
+## 10. CS-04 implementation update — analytics writer hardening
+
+**Branch implementation:** `supabase/migrations/zzzzzzzzzzzz_secure_analytics_event_writer.sql`, `scripts/security_inventory.py`, generated security inventory/matrix, and `tests/database/44_analytics_rpc_actor_tenant_guard.sql`.
+
+Source changes now:
+
+- Remove the obsolete enum-category and legacy analytics RPC overloads, leaving the text-category signature used by `src/lib/eventTracker.ts`.
+- Require a signed-in caller and bind `p_user_id` to `auth.uid()`; a caller cannot forge another actor's activity.
+- Require active staff membership in the exact `p_business_id`.
+- Use a fixed function search path and revoke execution from PUBLIC and anon; authenticated receives the canonical function grant.
+- Bound event dimension lengths, duration and metadata size.
+- Reject sensitive metadata field names recursively (credentials, contact details, financial/health data and message content).
+- Update the security inventory generator to account for dropped RPC overloads, so removed functions do not remain in the generated attack matrix.
+- Add a database regression script for legitimate same-tenant events, actor spoofing, sibling-tenant writes, anonymous execution, nested sensitive metadata, oversized payloads and overload count.
+
+**Not yet verified:** fresh database replay, execution of database regression SQL, real JWT/RLS negative controls, actual production grants/function definition and latest-head security certification. The regression script is authored but has not been run against a database in this session.
+
+**Important boundary:** this hardens event ingestion; it does not certify the entire analytics pipeline or prove retention metrics. Event producers, consent/purpose handling, event completeness, duplicate semantics, data minimization and cohort definitions still require separate validation.
