@@ -74,7 +74,7 @@ def verify_secret_pattern_regressions() -> None:
         raise RuntimeError('AWS key scanner false-positive regression: WASM opcode fragment was matched')
 
 
-def scan_git_history() -> tuple[bool, list[str]]:
+def scan_git_history() -> tuple[bool, list[str], list[str]]:
     """Scan every reachable commit for added secret-like lines.
 
     Returns (complete, hits). A shallow/unavailable history is never reported
@@ -86,7 +86,7 @@ def scan_git_history() -> tuple[bool, list[str]]:
             ['git', 'rev-parse', '--is-shallow-repository'], cwd=ROOT, text=True
         ).strip()
         if shallow != 'false':
-            return False, []
+            return False, [], []
         commits = subprocess.check_output(
             [
                 'git', 'log', '--all', '--format=%H', '-G', HISTORICAL_SECRET_GREP,
@@ -97,9 +97,10 @@ def scan_git_history() -> tuple[bool, list[str]]:
             stderr=subprocess.DEVNULL,
         ).splitlines()
     except (OSError, subprocess.CalledProcessError):
-        return False, []
+        return False, [], []
 
     hits: list[str] = []
+    allowlisted_hits: list[str] = []
     for commit in dict.fromkeys(commits):
         try:
             diff = subprocess.check_output(
@@ -113,7 +114,7 @@ def scan_git_history() -> tuple[bool, list[str]]:
                 stderr=subprocess.DEVNULL,
             )
         except (OSError, subprocess.CalledProcessError):
-            return False, hits
+            return False, hits, allowlisted_hits
 
         current_path = 'unknown'
         for line in diff.splitlines():
@@ -127,10 +128,11 @@ def scan_git_history() -> tuple[bool, list[str]]:
             candidate = line[1:]
             if any(pattern.search(candidate) for pattern in SECRET_PATTERNS):
                 if (commit[:12], current_path) in HISTORICAL_KNOWN_BENIGN:
+                    allowlisted_hits.append(f'{commit[:12]}:{current_path}')
                     continue
                 hits.append(f'{commit[:12]}:{current_path}')
 
-    return True, sorted(set(hits))
+    return True, sorted(set(hits)), sorted(set(allowlisted_hits))
 
 
 def tracked_files() -> list[Path]:
@@ -176,7 +178,7 @@ def main() -> int:
         re.I,
     )
     hits = [p.relative_to(ROOT).as_posix() for p in files if any(rx.search(read(p)) for rx in SECRET_PATTERNS)]
-    history_complete, history_hits = scan_git_history()
+    history_complete, history_hits, allowlisted_history_hits = scan_git_history()
     results.append({'id':1,'name':'Hide API keys','status':'PASS' if not client_secret else 'FAIL','evidence':'No privileged secret exposed through VITE_* client configuration.' if not client_secret else 'Privileged secret-like VITE variable is assigned in tracked content.'})
     if hits:
         history_status = 'FAIL'
@@ -189,7 +191,8 @@ def main() -> int:
         history_evidence = 'Historical secret-like additions require rotation and history remediation: ' + ', '.join(history_hits[:20])
     else:
         history_status = 'PASS'
-        history_evidence = 'Current tracked tree and all reachable Git history scanned; no secret-pattern hits found.'
+        history_evidence = ('Current tracked tree and all reachable Git history scanned; no unresolved secret-pattern hits found. '
+                            f'{len(allowlisted_history_hits)} reviewed benign historical fixture entries were allowlisted.')
     results.append({'id':2,'name':'Purge Git secrets','status':history_status,'evidence':history_evidence})
     results.append({'id':3,'name':'Use public DB key','status':'PASS' if 'VITE_SUPABASE_ANON_KEY' in all_text and not client_secret else 'FAIL','evidence':'Frontend uses the publishable/anon Supabase key pattern; service-role key is not a client variable.'})
 
