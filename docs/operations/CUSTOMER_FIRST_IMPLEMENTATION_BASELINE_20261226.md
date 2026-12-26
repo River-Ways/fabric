@@ -271,3 +271,6 @@ The ticket clock boundary also protects ticket creation and escalation timestamp
 
 
 Customer-success completion attribution is now database-owned as well: the acting authenticated staff member must match the submitted actor, and completion/customer-update timestamps are stamped by the database rather than trusted from the browser. Completed evidence is immutable; further work requires a new follow-up.
+
+
+Because the original contract seed migration may already be applied in existing environments, a separate incremental migration `20261226160000_customer_first_integrity_rules.sql` now upserts the ten new or redefined function rules into `integrity_rules`. Updating the historical seed file alone would not update installations that already recorded it as applied.
