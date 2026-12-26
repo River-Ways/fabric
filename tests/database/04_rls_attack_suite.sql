@@ -249,7 +249,21 @@ BEGIN
      ) THEN
     RAISE EXCEPTION 'FAIL - authenticated role without JWT subject bypassed has_business_role';
   END IF;
-  RAISE NOTICE 'TEST GROUP 0B PASS: no-JWT tenant and role guards fail closed';
+  -- Legacy PostgREST claim GUCs must also fail closed when the subject is absent.
+  PERFORM set_config('request.jwt.claims', '', false);
+  PERFORM set_config('request.jwt.claim.sub', '', false);
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', false);
+  IF public.is_business_member('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa') THEN
+    RAISE EXCEPTION 'FAIL - legacy authenticated role without subject bypassed is_business_member';
+  END IF;
+  IF public.has_business_role(
+       'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+       ARRAY['owner', 'admin']
+     ) THEN
+    RAISE EXCEPTION 'FAIL - legacy authenticated role without subject bypassed has_business_role';
+  END IF;
+  PERFORM set_config('request.jwt.claim.role', '', false);
+  RAISE NOTICE 'TEST GROUP 0B PASS: no-JWT and legacy-subjectless tenant guards fail closed';
 END;
 $no_jwt_guard$;
 
