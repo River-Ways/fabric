@@ -383,6 +383,10 @@ export default function Tickets() {
                 #{selectedTicket.id.slice(0, 8)} · {selectedTicket.customer_name ?? 'Unknown customer'} · {ticketSlaState(selectedTicket).label}
               </p>
               {(selectedTicket.first_response_due_at || selectedTicket.resolution_due_at) && <p className="text-[11px] text-[var(--av-text-muted)] mt-1">{selectedTicket.first_response_due_at ? 'Response by ' + formatDateTime(new Date(selectedTicket.first_response_due_at)) : 'No response target'} · {selectedTicket.resolution_due_at ? 'Resolve by ' + formatDateTime(new Date(selectedTicket.resolution_due_at)) : 'No resolution target'}{selectedTicket.escalation_due_at ? ' · Escalation due ' + formatDateTime(new Date(selectedTicket.escalation_due_at)) : ''}{selectedTicket.escalated_at ? ' · Escalated ' + formatDateTime(new Date(selectedTicket.escalated_at)) : ''}</p>}
+              {selectedTicket.resolved_at && <p className="text-[11px] text-[var(--av-text-muted)] mt-1">
+                Resolved {formatDateTime(new Date(selectedTicket.resolved_at))}
+                {selectedTicket.resolved_by ? ` · By ${teamMembers.find(member => member.id === selectedTicket.resolved_by)?.full_name || teamMembers.find(member => member.id === selectedTicket.resolved_by)?.name || 'Business team'}` : ''}
+              </p>}
             </div>
             <div className="flex items-center gap-2">
               {!['resolved','closed'].includes(selectedTicket.status) && selectedTicket.escalation_due_at && selectedTicket.escalation_to && !selectedTicket.escalated_at && Date.now() >= new Date(selectedTicket.escalation_due_at).getTime() && ['owner','admin','manager'].includes(staff?.role || '') && <button onClick={() => void escalateTicket(selectedTicket)} className="text-xs flex items-center gap-1 px-2 py-1.5 rounded-lg border border-[var(--av-warning)] text-[var(--av-warning)]"><ArrowUpRight size={13} /> Escalate</button>}
