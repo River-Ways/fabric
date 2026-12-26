@@ -42,7 +42,7 @@ The analyzer was updated in source to:
 
 Added `tests/security/test_security_inventory.py` with regression cases for matching and mismatched tenant arguments, absent business parameters, parameter-name normalisation and overloaded privilege separation. The tests are wired into `scripts/verify-local-ci.sh` and a dedicated GitHub Actions job in `.github/workflows/ci.yml`; the compliance branch pattern was added to the workflow push trigger.
 
-**Verification boundary:** the changed source files were fetched back from the branch and their contents checked. The Python tests and inventory regeneration have not yet been run. The helper recognition and type normalisation are still static heuristics; they do not prove fail-closed behavior or PostgreSQL's effective privileges. The privilege parser currently handles a limited set of common argument types and must be tested against the repository's actual migration corpus before relying on generated totals.
+**Verification boundary:** the changed source files were fetched back from the branch and their contents checked. The Python tests and inventory regeneration have not yet been run. The helper recognition and type normalisation are still static heuristics; they do not prove fail-closed behavior or PostgreSQL's effective privileges. The privilege parser handles nested type parentheses and a limited set of common argument types; custom/domain types and uncommon signatures still require coverage against the repository's actual migration corpus before relying on generated totals.
 
 ## 3. Representative final-source checks
 
