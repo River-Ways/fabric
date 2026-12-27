@@ -61,6 +61,16 @@ class SecurityInventoryParserTests(unittest.TestCase):
         unnamed = "uuid, jsonb"
         self.assertEqual(MODULE.normalize_identity_args(named), MODULE.normalize_identity_args(unnamed))
 
+    def test_function_identity_key_deduplicates_parameter_names_and_defaults(self):
+        first = {"schema": "public", "name": "example", "params": "p_business_id uuid, p_limit integer DEFAULT 10"}
+        second = {"schema": "public", "name": "example", "params": "uuid, integer"}
+        self.assertEqual(MODULE.function_identity_key(first), MODULE.function_identity_key(second))
+
+    def test_function_identity_key_preserves_overloads(self):
+        uuid_fn = {"schema": "public", "name": "example", "params": "p_id uuid"}
+        text_fn = {"schema": "public", "name": "example", "params": "p_id text"}
+        self.assertNotEqual(MODULE.function_identity_key(uuid_fn), MODULE.function_identity_key(text_fn))
+
     def test_identity_arguments_preserve_multiword_and_array_types(self):
         params = "double precision, timestamp with time zone, text[], p_amount numeric(10,2)"
         self.assertEqual(
