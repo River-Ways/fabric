@@ -1,7 +1,7 @@
 // Public Appointments Page
 // Unauthenticated customer booking
 
-import { formatDate, formatNumber, formatCurrency } from '../lib/format'
+import { formatDate, formatCurrency } from '../lib/format'
 import { useState, useEffect } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -85,36 +85,38 @@ export default function PublicAppointmentsPage() {
   async function loadBusinessData() {
     try {
       setLoading(true)
+      setError(null)
 
-      // The public page exposes only the booking catalog through a scoped RPC.
       const { data, error: pageError } = await supabase.rpc('get_public_booking_page', {
-        p_business_slug: slug ?? null,
+        p_business_slug: slug || null,
       })
-
       if (pageError) throw pageError
 
-      const page = data as {
-        business: { id: string; slug: string; business_name: string } | null
-        services: Service[]
-      } | null
-
+      const page = data as { business?: Business; services?: Service[] } | null
       if (!page?.business) {
         setBusiness(null)
         setServices([])
-        setError('We could not find this booking page. Please check the link and try again.')
+        setError('We could not find a public booking page for this business.')
         return
       }
 
+      const nextServices = Array.isArray(page.services) ? page.services : []
       setBusiness(page.business)
-      setServices(page.services || [])
+      setServices(nextServices)
 
-      // Pre-select service from URL only when it belongs to this public catalog.
-      const serviceId = searchParams.get('service')
-      if (serviceId && page.services?.some(service => service.id === serviceId)) {
-        setForm(prev => ({ ...prev, service_id: serviceId }))
+      const requestedServiceId = searchParams.get('service')
+      if (requestedServiceId && nextServices.some(service => service.id === requestedServiceId)) {
+        setForm(prev => ({ ...prev, service_id: requestedServiceId }))
+      } else {
+        setForm(prev => ({
+          ...prev,
+          service_id: nextServices.some(service => service.id === prev.service_id) ? prev.service_id : '',
+        }))
       }
     } catch (err) {
       console.error('Error loading public booking data:', err)
+      setBusiness(null)
+      setServices([])
       setError('We could not load this booking page right now. Please try again shortly.')
     } finally {
       setLoading(false)
@@ -126,47 +128,46 @@ export default function PublicAppointmentsPage() {
 
     const dateStr = selectedDate.toISOString().split('T')[0]
     const service = services.find(s => s.id === form.service_id)
-
-    // Real availability: query existing appointments for this business on the
-    // selected date (+ optional staff filter) and mark any slot whose window
-    // overlaps an existing appointment as taken. A booker never sees a slot
-    // they can't actually have.
     const dayStart = new Date(dateStr + 'T00:00:00')
     const dayEnd = new Date(dateStr + 'T23:59:59')
 
-    const { data: booked, error: availabilityError } = await supabase.rpc('get_public_booking_availability', {
-      p_business_slug: business.slug,
-      p_service_id: form.service_id,
-      p_day_start: dayStart.toISOString(),
-      p_day_end: dayEnd.toISOString(),
-      p_staff_id: form.staff_id || null,
-    })
+    try {
+      const { data: booked, error: availabilityError } = await supabase.rpc(
+        'get_public_booking_availability',
+        {
+          p_business_slug: business.slug,
+          p_service_id: form.service_id,
+          p_day_start: dayStart.toISOString(),
+          p_day_end: dayEnd.toISOString(),
+          p_staff_id: form.staff_id || null,
+        }
+      )
+      if (availabilityError) throw availabilityError
 
-    if (availabilityError) {
-      console.error('Error loading public booking availability:', availabilityError)
-      setAvailableSlots([])
-      setError('We could not load available times. Please try again.')
-      return
-    }
+      const overlaps = (slotStart: Date, slotEnd: Date) =>
+        (booked || []).some((appointment: { start_time: string; end_time: string }) => {
+          const bookedStart = new Date(appointment.start_time)
+          const bookedEnd = new Date(appointment.end_time)
+          return slotStart < bookedEnd && bookedStart < slotEnd
+        })
 
-    const overlaps = (slotStart: Date, slotEnd: Date) =>
-      (booked || []).some(b => {
-        const bs = new Date(b.start_time)
-        const be = new Date(b.end_time)
-        return slotStart < be && bs < slotEnd
+      const duration = service?.duration_minutes || 60
+      const slots: TimeSlot[] = TIME_SLOTS.map(time => {
+        const [h, m] = time.split(':').map(Number)
+        const slotStart = new Date(selectedDate)
+        slotStart.setHours(h, m, 0, 0)
+        const slotEnd = new Date(slotStart.getTime() + duration * 60000)
+        return { time, available: !overlaps(slotStart, slotEnd) }
       })
 
-    const duration = service?.duration_minutes || 60
-    const slots: TimeSlot[] = TIME_SLOTS.map(time => {
-      const [h, m] = time.split(':').map(Number)
-      const slotStart = new Date(selectedDate)
-      slotStart.setHours(h, m, 0, 0)
-      const slotEnd = new Date(slotStart.getTime() + duration * 60000)
-      return { time, available: !overlaps(slotStart, slotEnd) }
-    })
-
-    setAvailableSlots(slots)
-    setForm(prev => ({ ...prev, date: dateStr, time: '', staff_id: prev.staff_id || '' }))
+      setAvailableSlots(slots)
+      setForm(prev => ({ ...prev, date: dateStr, time: '' }))
+      setError(null)
+    } catch (err) {
+      console.error('Error loading public availability:', err)
+      setAvailableSlots([])
+      setError('We could not load available times. Please choose another date or try again.')
+    }
   }
 
   async function submitBooking() {
