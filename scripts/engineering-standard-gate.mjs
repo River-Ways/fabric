@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
 
 export const REQUIRED_DISCIPLINES = [
   "systems",
@@ -179,7 +180,7 @@ export function runEngineeringStandardGate(root = process.cwd()) {
   return validateContract(contract, standardDoc);
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const errors = runEngineeringStandardGate();
   if (errors.length) {
     console.error("ACES-001 policy integrity: FAIL");
