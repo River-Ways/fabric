@@ -368,6 +368,13 @@ begin
   perform set_config(
     'request.jwt.claims', json_build_object('role', 'anon')::text, false);
 
+  if public.is_business_member(v_other_biz) then
+    v_fail := v_fail || E'\\nJOURNEY 8: anonymous JWT was treated as a business member';
+  end if;
+  if public.has_business_role(v_other_biz, ARRAY['owner']::text[]) then
+    v_fail := v_fail || E'\\nJOURNEY 8: anonymous JWT was granted a business role';
+  end if;
+
   -- The graph writer itself must also refuse this anonymous browser context,
   -- even when the test harness is running as the database owner.
   perform public.link_entities(
