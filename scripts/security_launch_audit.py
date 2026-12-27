@@ -74,13 +74,13 @@ def historical_secret_scan() -> tuple[list[str], str | None]:
     def consume(size: int) -> bytes:
         """Read exactly one object body and its protocol delimiter."""
         data = proc.stdout.read(size)
-        if len(data) != size or proc.stdout.read(1) != b'\\n':
+        if len(data) != size or proc.stdout.read(1) != b'\n':
             raise EOFError('Git object stream ended before the declared object boundary.')
         return data
 
     try:
         for sha, paths in paths_by_sha.items():
-            proc.stdin.write((sha + '\\n').encode('ascii'))
+            proc.stdin.write((sha + '\n').encode('ascii'))
             proc.stdin.flush()
             raw_header = proc.stdout.readline()
             header = raw_header.decode('ascii', errors='replace').strip().split()
@@ -95,7 +95,7 @@ def historical_secret_scan() -> tuple[list[str], str | None]:
                 consume(size)
                 continue
             data = consume(size)
-            if object_type != 'blob' or b'\\x00' in data:
+            if object_type != 'blob' or b'\x00' in data:
                 continue
             content = data.decode('utf-8', errors='ignore')
             for pattern in SECRET_PATTERNS:
