@@ -145,8 +145,22 @@ export default function AuthCallback() {
       return
     }
 
-    // Accept an invitation only after Supabase establishes an authenticated
-    // session. The server RPC independently verifies the user's email.
+    if (membership === 'error') {
+      setError('We could not load your account. Check your connection and try again.')
+      return
+    }
+
+    // Complete the MFA gate before accepting invitations or routing into the app.
+    if (activeSession) {
+      const mfa = await getUserMfa(activeSession)
+      if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
+        navigate('/login?mfa=1', { replace: true })
+        return
+      }
+    }
+
+    // Accept an invitation only after Supabase establishes an authenticated,
+    // MFA-verified session. The server RPC independently verifies the user's email.
     if (inviteToken && activeSession) {
       const staffName = String(
         activeSession.user.user_metadata?.full_name ||
@@ -170,19 +184,6 @@ export default function AuthCallback() {
       if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
       else navigate('/login', { replace: true })
       return
-    }
-
-    if (membership === 'error') {
-      setError('We could not load your account. Check your connection and try again.')
-      return
-    }
-
-    if (activeSession) {
-      const mfa = await getUserMfa(activeSession)
-      if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
-        navigate('/login?mfa=1', { replace: true })
-        return
-      }
     }
 
     // Consume only after the MFA gate so the selected destination survives a
