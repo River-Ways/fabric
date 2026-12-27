@@ -21,7 +21,7 @@ describe('public signature token contract', () => {
     expect(page).toContain("r.status === 'signed' || s.status === 'signed'")
     expect(page).toContain("r.status === 'pending' || r.status === 'viewed' || r.status === 'partially_signed'")
   })
-})
+
 
   it('does not disclose other signers personal data through a public bearer token', () => {
     const privacyMigration = readFileSync('supabase/migrations/20261227070000_signature_signer_data_minimization.sql', 'utf8')
@@ -31,3 +31,5 @@ describe('public signature token contract', () => {
     expect(privacyMigration).not.toContain("'signature_image_url', s.signature_image_url")
     expect(privacyMigration).not.toContain("'id', s.id")
   })
+
+})
