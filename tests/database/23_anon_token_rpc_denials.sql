@@ -3,6 +3,43 @@
 -- disposable CI database. The transaction is rolled back after assertions.
 
 BEGIN;
+
+-- Deterministic, transaction-scoped bearer fixtures. The test rolls back all
+-- fixture rows; no production data or persistent CI state is changed.
+INSERT INTO public.organizations (id, name)
+VALUES ('00000000-0000-4000-8000-000000000001', 'CI portal security fixture');
+INSERT INTO public.businesses (id, name, organization_id)
+VALUES (
+  '00000000-0000-4000-8000-000000000002',
+  'CI portal security fixture',
+  '00000000-0000-4000-8000-000000000001'
+);
+INSERT INTO public.portal_invitations (
+  id, business_id, email, token, status, can_view_invoices, can_view_quotes,
+  can_view_projects, can_submit_tickets, expires_at
+) VALUES
+  ('00000000-0000-4000-8000-000000000003',
+   '00000000-0000-4000-8000-000000000002',
+   'portal-valid@example.invalid',
+   'ci-portal-invite-valid-token-000000000000000000000000000000',
+   'accepted', true, false, true, false, now() + interval '1 day'),
+  ('00000000-0000-4000-8000-000000000004',
+   '00000000-0000-4000-8000-000000000002',
+   'portal-pending@example.invalid',
+   'ci-portal-invite-pending-token-0000000000000000000000000000',
+   'pending', true, true, false, true, now() + interval '1 day');
+INSERT INTO public.portal_sessions (invitation_id, token, expires_at)
+VALUES
+  ('00000000-0000-4000-8000-000000000003',
+   'ci-portal-session-valid-token-000000000000000000000000000000',
+   now() + interval '1 day'),
+  ('00000000-0000-4000-8000-000000000003',
+   'ci-portal-session-expired-token-0000000000000000000000000000',
+   now() - interval '1 day'),
+  ('00000000-0000-4000-8000-000000000004',
+   'ci-portal-session-pending-token-0000000000000000000000000000',
+   now() + interval '1 day');
+
 SET LOCAL ROLE anon;
 
 DO $test$
@@ -12,7 +49,29 @@ DECLARE
   v_accepted boolean;
   v_amount numeric;
   v_definition text;
+  v_portal record;
 BEGIN
+  SELECT * INTO v_portal
+  FROM public.verify_portal_session('ci-portal-session-valid-token-000000000000000000000000000000');
+  IF NOT FOUND
+     OR v_portal.invitation_id IS DISTINCT FROM '00000000-0000-4000-8000-000000000003'::uuid
+     OR v_portal.business_id IS DISTINCT FROM '00000000-0000-4000-8000-000000000002'::uuid
+     OR v_portal.can_view_invoices IS DISTINCT FROM true
+     OR v_portal.can_view_quotes IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'valid portal session did not return its bounded invitation scope';
+  END IF;
+
+  SELECT * INTO v_portal
+  FROM public.verify_portal_session('ci-portal-session-expired-token-0000000000000000000000000000');
+  IF FOUND THEN
+    RAISE EXCEPTION 'expired portal session unexpectedly authenticated';
+  END IF;
+
+  SELECT * INTO v_portal
+  FROM public.verify_portal_session('ci-portal-session-pending-token-0000000000000000000000000000');
+  IF FOUND THEN
+    RAISE EXCEPTION 'pending invitation unexpectedly authenticated as a portal session';
+  END IF;
   v_id := public.accept_portal_invitation('x');
   IF v_id IS NOT NULL THEN
     RAISE EXCEPTION 'invalid portal invitation token unexpectedly accepted';
