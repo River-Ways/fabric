@@ -5,7 +5,7 @@
 
 Repository: akinsify00511-cpu/fabric
 Product: Avenize — Business Operating System
-Production serving path: Cloudflare
+Current production serving path: Cloudflare (transition state); intended authoritative hosting target: Vercel
 Backend: Supabase
 Payments: Paystack and Paddle integration paths
 Email: Resend
@@ -227,9 +227,9 @@ For Supabase work, follow the migration and contract workflow. Do not invent ad-
 
 ## 13. Deployment
 
-Cloudflare is the intended production serving path.
+Vercel is the intended authoritative hosting/deployment platform. Existing Cloudflare production traffic remains in place during the controlled transition.
 
-Do not re-enable an old deployment path merely because it is easier.
+Do not disable Cloudflare, change DNS, promote Vercel or switch production traffic until the Vercel candidate has passed the required verification gates and the owner explicitly approves the cutover. Keep Vercel on Free/Hobby unless the owner explicitly approves a paid upgrade.
 
 A provider build succeeding does not equal production success.
 
