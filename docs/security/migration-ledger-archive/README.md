@@ -1,6 +1,6 @@
 # Live migration ledger archive — archival only
 
-<badge>Not runnable</badge>
+**ARCHIVAL ONLY — NOT RUNNABLE**
 
 This directory preserves exact SQL payloads recovered from the connected Supabase migration ledger. Each file is named with its applied ledger version and logical migration name. The first lines are an archival-only header; the original SQL payload begins immediately after:
 
