@@ -10,7 +10,7 @@
 - **Repository:** [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)
 - **Avenize PR:** [#1147](https://github.com/River-Ways/fabric/pull/1147)
 - **Branch:** `engineering/addy-agent-skills-20261227`
-- **Candidate SHA:** `df9ba6fa80c1945dffb983e333636a888aa576f8`
+- **Candidate SHA:** `3f0c1b10688ed9d3729b605238f9b39310d34707`
 - **Source state:** Eight upstream skills pinned to an immutable commit; Avenize-native security, interface and delivery skills preserved; Agent Harness passed.
 - **Latest check evidence:** Design Constitution, UI/UX Constitution, Anti-Slop, Lint, UX Gate, Schema Drift, Capability Foundation, CodeQL and Dependency Review passed on the recorded candidate. Build and E2E were skipped. Failures remain in strict repository verification (485 lint warnings / zero errors), Edge Function test integrity (remote Deno dependency hash mismatch), production dependency audit (48 total vulnerabilities, including 3 high in production dependencies), Semgrep (79 blocking findings), Gitleaks/TruffleHog, MobSF and ASAL-5. Treat scan findings as unresolved until each is triaged; do not assume false positives or expose secret values.
 - **Release state:** Draft / NO-GO. These security, dependency, edge-test and repository-verification failures remain blockers. The Brand Constitution gate passed on this candidate; do not misclassify it as a blocker. Do not weaken security or verification gates to force a green result.
@@ -35,8 +35,8 @@
 - **Implementation PR:** [#1151](https://github.com/River-Ways/fabric/pull/1151)
 - **Branch:** `feat/avenize-projects-kaneo-informed-20261227`
 - **Candidate SHA:** `381657522c0f1b90f0dc1bfb77d6442818c21fb2`
-- **Implemented slice:** Global Projects board/list, search and status filters, overview counts, project creation/status updates, and task creation with assignee, due date and priority plus task status updates using canonical `projects` and `tasks` tables. Tenant-scoped status writes require a returned row before local state changes. Existing Nigeria-specific Jobs pipeline is preserved at `/app/projects/jobs`.
-- **Static source contract:** Source readback confirms canonical `assignee_id`, project/task linkage, business-scoped reads and confirmed status writes. The Vitest contract has been added/extended but has not been executed.
+- **Implemented slice:** Global Projects board/list, search and status filters, overview counts, project creation/status updates, and task creation with assignee, due date and priority plus task status updates using canonical `projects` and `tasks` tables. Project detail editing now covers name, description, owner and due date; project/task writes are tenant-scoped and require a returned row before local state changes. Existing Nigeria-specific Jobs pipeline is preserved at `/app/projects/jobs`.
+- **Static source contract:** Source readback confirms canonical `assignee_id`, project/task linkage, business-scoped reads and confirmed status writes. The Vitest contract has been extended to cover project detail editing and task assignment/scheduling, but has not been executed.
 - **Verification state:** No workflow runs were returned for latest head `c056ac5046a619d0c4d90909ab43a01e72701d71`; typecheck, Vitest, browser journey, RLS negative tests, independent review and production verification are not certified. Earlier runs on a prior head had failures; see PR #1151 for exact failure categories and scope.
 - **Next:** Obtain exact-head CI execution, independently review, run a real tenant-scoped preview journey, then continue with detail editing, dependencies/subtasks, comments/files, calendar/Gantt, capacity and governed automation.
 
