@@ -39,6 +39,9 @@ on:
       - 'scripts/verify_live_db.sh'
       - 'scripts/verify-production.sh'
       - 'supabase/functions/**'
+      - 'tests/database/**'
+      - 'tests/security/**'
+      - 'tests/frontend/**'
   push:
     branches: [main, 'fix/continuous-operationalization-*', 'security/zero-cost-supabase-rpc-audit-20261227']
     paths:
@@ -70,6 +73,9 @@ on:
       - 'scripts/verify_live_db.sh'
       - 'scripts/verify-production.sh'
       - 'supabase/functions/**'
+      - 'tests/database/**'
+      - 'tests/security/**'
+      - 'tests/frontend/**'
 
 concurrency:
   group: avenize-schema-drift-${{ github.ref }}
