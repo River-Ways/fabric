@@ -12,18 +12,16 @@ DECLARE
   v_business public.businesses%ROWTYPE;
   v_services jsonb;
 BEGIN
+  -- No tenant is inferred for the generic /book route. A public booking
+  -- link must identify the business explicitly by its published slug.
   IF p_business_slug IS NULL OR btrim(p_business_slug) = '' THEN
-    SELECT b.* INTO v_business
-    FROM public.businesses AS b
-    WHERE b.slug IS NOT NULL
-    ORDER BY b.id
-    LIMIT 1;
-  ELSE
-    SELECT b.* INTO v_business
-    FROM public.businesses AS b
-    WHERE b.slug = p_business_slug
-    LIMIT 1;
+    RETURN jsonb_build_object('business', NULL, 'services', '[]'::jsonb);
   END IF;
+
+  SELECT b.* INTO v_business
+  FROM public.businesses AS b
+  WHERE b.slug = p_business_slug
+  LIMIT 1;
 
   IF v_business.id IS NULL THEN
     RETURN jsonb_build_object('business', NULL, 'services', '[]'::jsonb);
