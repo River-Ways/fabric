@@ -51,7 +51,7 @@ BEGIN
     'business', jsonb_build_object(
       'id', v_business.id,
       'slug', v_business.slug,
-      'business_name', v_business.business_name
+      'business_name', v_business.name
     ),
     'services', v_services
   );
@@ -139,6 +139,9 @@ GRANT EXECUTE ON FUNCTION public.get_public_booking_page(text) TO anon, authenti
 GRANT EXECUTE ON FUNCTION public.get_public_booking_availability(text, uuid, timestamptz, timestamptz, uuid) TO anon, authenticated;
 
 -- Close legacy anonymous table access. Authenticated tenant policies remain intact.
+-- Remove every direct table privilege from anonymous bookers, including any
+-- residual INSERT/UPDATE/DELETE grants not covered by the legacy policies.
+REVOKE ALL ON TABLE public.appointments, public.businesses, public.clients, public.services, public.staff FROM anon;
 DROP POLICY IF EXISTS "clients_public_insert" ON public.clients;
 DROP POLICY IF EXISTS "clients_public_update" ON public.clients;
 DROP POLICY IF EXISTS "appointments_public_insert" ON public.appointments;
