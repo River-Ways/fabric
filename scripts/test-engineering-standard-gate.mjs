@@ -11,8 +11,9 @@ const standard = readFileSync("docs/engineering/AVENIZE_COMPLETE_ENGINEERING_STA
 const workItemTemplate = readFileSync("docs/engineering/ENGINEERING_WORK_ITEM_TEMPLATE.md", "utf8");
 const packageJson = JSON.parse(readFileSync("package.json", "utf8"));
 const ciWorkflow = readFileSync(".github/workflows/ci.yml", "utf8");
-const validate = (value, template = workItemTemplate, pkg = packageJson, workflow = ciWorkflow) =>
-  validateContract(value, standard, template, pkg, workflow);
+const agentInstructions = readFileSync("AGENTS.md", "utf8");
+const validate = (value, template = workItemTemplate, pkg = packageJson, workflow = ciWorkflow, agents = agentInstructions) =>
+  validateContract(value, standard, template, pkg, workflow, agents);
 
 assert.deepEqual(validate(contract), [], "the checked-in ACES contract should be valid");
 
@@ -34,6 +35,7 @@ assert.ok(validate(reorderedExecution).some((error) => error.includes("Mouse →
 
 assert.ok(validate(contract, "", packageJson, ciWorkflow).some((error) => error.includes("work-item template")));
 assert.ok(validate(contract, workItemTemplate, packageJson, ciWorkflow.replace("engineering-standard:", "engineering-standard-disabled:")).some((error) => error.includes("CI must run ACES")));
+assert.ok(validate(contract, workItemTemplate, packageJson, ciWorkflow, "").some((error) => error.includes("AGENTS.md must make ACES-001")));
 
 const validEvidence = {
   requirementId: "D-02",
@@ -69,4 +71,4 @@ const cli = spawnSync(process.execPath, ["scripts/engineering-standard-gate.mjs"
 assert.equal(cli.status, 0, `policy CLI should exit 0; stderr: ${cli.stderr}`);
 assert.match(cli.stdout, /ACES-001 policy integrity: PASS/);
 
-console.log("ACES-001 policy tests: PASS (18 assertions)");
+console.log("ACES-001 policy tests: PASS (19 assertions)");
