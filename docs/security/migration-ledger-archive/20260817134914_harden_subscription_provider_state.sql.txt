@@ -1,0 +1,21 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260817134914
+-- Logical migration name: harden_subscription_provider_state
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+create table if not exists public.subscription_provider_attempts (id uuid primary key default gen_random_uuid(), business_id uuid not null references public.businesses(id) on delete restrict, provider text not null, operation text not null, idempotency_key text not null, status text not null default 'pending', provider_reference text, error_code text, error_message text, amount_cents integer, currency text, attempt_number integer not null default 1, started_at timestamptz not null default now(), completed_at timestamptz, created_at timestamptz not null default now(), updated_at timestamptz not null default now(), unique(provider, operation, idempotency_key));
+create index if not exists subscription_provider_attempts_business_idx on public.subscription_provider_attempts(business_id,created_at desc);
+create index if not exists subscription_provider_attempts_status_idx on public.subscription_provider_attempts(status,created_at desc);
+alter table public.subscription_provider_attempts enable row level security;
+drop policy if exists subscription_provider_attempts_read on public.subscription_provider_attempts;
+create policy subscription_provider_attempts_read on public.subscription_provider_attempts for select to authenticated using (business_id in (select s.business_id from public.staff s where s.user_id=auth.uid() and s.is_active=true and s.role in ('owner','admin')));
+drop policy if exists subscription_provider_attempts_write on public.subscription_provider_attempts;
+create policy subscription_provider_attempts_write on public.subscription_provider_attempts for all to authenticated using (business_id in (select s.business_id from public.staff s where s.user_id=auth.uid() and s.is_active=true and s.role in ('owner','admin'))) with check (business_id in (select s.business_id from public.staff s where s.user_id=auth.uid() and s.is_active=true and s.role in ('owner','admin')));
+create or replace function public.cancel_subscription(p_business_id uuid,p_cancel_at_period_end boolean default true) returns public.business_subscriptions language plpgsql security definer set search_path=public,pg_temp as $$ declare v public.business_subscriptions%rowtype; begin perform public.assert_business_access(p_business_id); update public.business_subscriptions set status=case when p_cancel_at_period_end then status else 'cancelled' end,cancelled_at=now(),updated_at=now() where business_id=p_business_id returning * into v; return v; end; $$;
+create or replace function public.update_subscription_from_webhook(p_business_id uuid,p_provider text,p_provider_subscription_id text,p_status text,p_next_billing_date timestamptz,p_amount_cents integer,p_plan_code text default null,p_plan_name text default null) returns public.business_subscriptions language plpgsql security definer set search_path=public,pg_temp as $$ declare v public.business_subscriptions%rowtype; begin if auth.role() <> 'service_role' then raise exception 'Webhook function requires service role'; end if; update public.business_subscriptions set provider=coalesce(p_provider,provider),provider_subscription_id=coalesce(p_provider_subscription_id,provider_subscription_id),status=coalesce(p_status,status),next_billing_date=coalesce(p_next_billing_date,next_billing_date),amount_cents=coalesce(p_amount_cents,amount_cents),plan_code=coalesce(p_plan_code,plan_code),plan_name=coalesce(p_plan_name,plan_name),updated_at=now() where business_id=p_business_id returning * into v; return v; end; $$;
+revoke execute on function public.update_subscription_from_webhook(uuid,text,text,text,timestamptz,integer,text,text) from anon,authenticated;
+grant execute on function public.update_subscription_from_webhook(uuid,text,text,text,timestamptz,integer,text,text) to service_role;
+revoke execute on function public.cancel_subscription(uuid,boolean) from anon;
+grant execute on function public.cancel_subscription(uuid,boolean) to authenticated;

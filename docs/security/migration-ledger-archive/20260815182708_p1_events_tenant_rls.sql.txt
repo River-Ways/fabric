@@ -1,0 +1,23 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260815182708
+-- Logical migration name: p1_events_tenant_rls
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+BEGIN;
+ALTER TABLE public.events FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS events_select_business ON public.events;
+DROP POLICY IF EXISTS events_insert_business ON public.events;
+DROP POLICY IF EXISTS events_update_business ON public.events;
+DROP POLICY IF EXISTS events_delete_business ON public.events;
+CREATE POLICY events_select_business ON public.events FOR SELECT TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY events_insert_business ON public.events FOR INSERT TO authenticated
+WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1) AND organizer_id=(SELECT id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY events_update_business ON public.events FOR UPDATE TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1))
+WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1));
+CREATE POLICY events_delete_business ON public.events FOR DELETE TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1));
+COMMIT;

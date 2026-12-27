@@ -1,0 +1,11 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260817124120
+-- Logical migration name: lock_down_schema_health_rpcs
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+REVOKE EXECUTE ON FUNCTION public.db_schema_version() FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.db_is_current(bigint) FROM anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.db_schema_version() TO service_role;
+GRANT EXECUTE ON FUNCTION public.db_is_current(bigint) TO service_role;

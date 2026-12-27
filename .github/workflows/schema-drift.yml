@@ -1,6 +1,7 @@
 name: Schema Drift Check
 
 on:
+  workflow_call:
   workflow_dispatch:
   # These are the contract gates. Without a pull_request trigger a contract
   # violation (a frontend reference with no canonical definition, a stale
@@ -9,7 +10,7 @@ on:
   # job here is read-only verification — none deploys or writes — so running
   # them pre-merge is safe.
   pull_request:
-    branches: [main, fix/semgrep-source-hardening]
+    branches: [main, fix/semgrep-source-hardening, ads-gate/final-certification-r4-20261226]
     paths:
       - 'src/**'
       - 'supabase/migrations/**'
@@ -39,6 +40,13 @@ on:
       - 'scripts/verify_live_db.sh'
       - 'scripts/verify-production.sh'
       - 'supabase/functions/**'
+      - 'docs/security/**'
+      - 'scripts/security_inventory.py'
+      - 'scripts/reconcile_supabase_migrations.py'
+      - 'supabase/security/**'
+      - 'tests/database/**'
+      - 'tests/security/**'
+      - 'tests/frontend/**'
   push:
     branches: [main, 'fix/continuous-operationalization-*']
     paths:
@@ -70,6 +78,13 @@ on:
       - 'scripts/verify_live_db.sh'
       - 'scripts/verify-production.sh'
       - 'supabase/functions/**'
+      - 'docs/security/**'
+      - 'scripts/security_inventory.py'
+      - 'scripts/reconcile_supabase_migrations.py'
+      - 'supabase/security/**'
+      - 'tests/database/**'
+      - 'tests/security/**'
+      - 'tests/frontend/**'
 
 concurrency:
   group: avenize-schema-drift-${{ github.ref }}
@@ -89,6 +104,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Verify production contract coverage
         run: python3 scripts/generate_contract_manifest.py
+      - name: Preserve generated contract manifest for review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: avenize-production-contract-${{ github.run_id }}
+          path: supabase/contract/production_contract.json
+          if-no-files-found: error
       - name: Verify generated contract artifacts are committed
         run: |
           # The integrity seed migration is historical/applied state. Normal
@@ -167,6 +189,41 @@ jobs:
         run: |
           python3 scripts/governance/avenize_governance.py meta
           python3 scripts/governance/avenize_governance.py security
+
+  frontend-security-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      - name: Verify signer privacy UI contract
+        run: npx vitest run tests/frontend/lib/signatureFlowContract.test.ts
+
+  migration-cli-skeleton:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, 'generate migration skeleton')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+      - name: Generate migration filename with Supabase CLI
+        run: |
+          npx --yes supabase@latest --version
+          npx --yes supabase@latest migration new restore_public_rpc_clean_install_contracts
+          find supabase/migrations -maxdepth 1 -type f -name '*_restore_public_rpc_clean_install_contracts.sql' -print -quit | tee /tmp/generated-migration-path.txt
+          test -s /tmp/generated-migration-path.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: supabase-migration-skeleton
+          path: supabase/migrations/*_restore_public_rpc_clean_install_contracts.sql
+          if-no-files-found: error
 
   migration-test:
     runs-on: ubuntu-latest
@@ -255,6 +312,35 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/13_internal_writer_reachability.sql
+      - name: Signature token expiry and cross-signer privacy
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/22_signature_token_expiry_state_guard.sql
+      - name: Anonymous bearer RPC invalid-token negative tests
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/23_anon_token_rpc_denials.sql
+      - name: Universal business activity lifecycle contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/24_business_activity_lifecycle_contract.sql
+      - name: Migration reconciliation and RPC parser unit tests
+        run: |
+          python3 -m unittest discover -s tests/security -p 'test_migration_reconciliation.py'
+          python3 -m unittest discover -s tests/security -p 'test_security_inventory_parser.py'
+      - name: Generate SECURITY DEFINER inventory from runnable and archived SQL
+        run: python3 scripts/security_inventory.py
+      - name: Preserve generated RPC inventory evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: avenize-rpc-inventory-${{ github.run_id }}
+          path: |
+            supabase/security/SECURITY_DEFINER_INVENTORY.md
+            supabase/security/RPC_ATTACK_MATRIX.md
       - name: Event bus duplicate-processing guard
         env:
           PGPASSWORD: postgres
@@ -279,3 +365,20 @@ jobs:
         env:
           AVENIZE_AUDIT_DB_URL: postgresql://postgres:postgres@localhost:5432/test_avenize
         run: python3 scripts/check_rpc_authorization.py
+
+  auth-recovery-contract:
+    name: Auth Recovery Contract
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Test password recovery callback signals
+        run: npx vitest run tests/frontend/lib/authRecovery.test.ts tests/frontend/lib/passwordSecurity.test.ts
+
+# Trigger the one-time Supabase CLI migration filename generation job.

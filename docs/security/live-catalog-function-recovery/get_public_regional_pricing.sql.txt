@@ -1,0 +1,39 @@
+-- LIVE CATALOG RECOVERY — EVIDENCE ONLY
+-- Captured 2026-12-27 from pg_get_functiondef on the live Supabase catalogue.
+-- Not a migration. Do not replay directly or move into supabase/migrations.
+-- Live ACL observed: EXECUTE for anon and authenticated; no PUBLIC grant.
+
+CREATE OR REPLACE FUNCTION public.get_public_regional_pricing(p_country_code text DEFAULT 'NG'::text, p_billing_cycle text DEFAULT 'yearly'::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
+AS $function$
+declare
+  v_country text := upper(nullif(trim(p_country_code),''));
+  v_cycle text := lower(coalesce(p_billing_cycle,'yearly'));
+  v_currency text;
+  v_pricing_region text;
+  v_plans jsonb;
+begin
+  if v_cycle not in ('monthly','yearly') then raise exception 'Invalid billing cycle'; end if;
+  if v_country is null or not exists (select 1 from public.avenize_country_localizations where country_code=v_country and is_active=true) then
+    v_country := 'NG';
+  end if;
+  select coalesce(max(currency_code), 'USD'), coalesce(max(pricing_region), 'INTL')
+    into v_currency, v_pricing_region
+  from public.platform_country_pricing p
+  left join public.avenize_country_localizations c on c.country_code=p.country_code
+  where p.country_code=v_country and p.billing_cycle=v_cycle and p.active=true;
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'plan_code',plan_code,
+    'currency_code',currency_code,
+    'amount_minor',amount_minor,
+    'tax_inclusive',tax_inclusive
+  ) order by plan_code),'[]'::jsonb)
+    into v_plans
+  from public.platform_country_pricing
+  where country_code=v_country and billing_cycle=v_cycle and active=true;
+  return jsonb_build_object('country_code',v_country,'pricing_region',v_pricing_region,'currency_code',v_currency,'billing_cycle',v_cycle,'plans',v_plans);
+end;
+$function$;

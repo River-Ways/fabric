@@ -1,0 +1,13 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260913014601
+-- Logical migration name: close_cost_governor_public_grants
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+-- Remove inherited PUBLIC execute on internal cost-governor RPCs, then
+-- explicitly retain the signed-in application role.
+revoke execute on function public.cost_governor() from public;
+revoke execute on function public.cost_governor(uuid) from public;
+grant execute on function public.cost_governor() to authenticated;
+grant execute on function public.cost_governor(uuid) to authenticated;

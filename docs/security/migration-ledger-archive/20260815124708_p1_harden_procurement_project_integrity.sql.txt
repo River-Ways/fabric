@@ -1,0 +1,64 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260815124708
+-- Logical migration name: p1_harden_procurement_project_integrity
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+-- Correct project owner scoping; previous predicate must not permit cross-business owners.
+DROP POLICY IF EXISTS projects_insert_same_business ON public.projects;
+CREATE POLICY projects_insert_same_business ON public.projects FOR INSERT TO authenticated
+WITH CHECK (
+  business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)
+  AND (owner_id IS NULL OR owner_id IN (SELECT id FROM public.staff WHERE business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)))
+);
+
+-- Procurement totals are server-derived, not trusted from the browser.
+CREATE OR REPLACE FUNCTION public.recalc_po_total()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+DECLARE v_po UUID := COALESCE(NEW.po_id,OLD.po_id);
+BEGIN
+  UPDATE public.purchase_orders
+  SET total_amount=COALESCE((SELECT SUM(quantity*unit_price) FROM public.purchase_order_items WHERE po_id=v_po),0)
+  WHERE id=v_po;
+  RETURN NULL;
+END;
+$$;
+DROP TRIGGER IF EXISTS po_total_on_item_change ON public.purchase_order_items;
+CREATE TRIGGER po_total_on_item_change AFTER INSERT OR UPDATE OR DELETE ON public.purchase_order_items FOR EACH ROW EXECUTE FUNCTION public.recalc_po_total();
+
+-- Goods receipt is a controlled stock-in operation. Reject over-receipt and require
+-- the receipt and PO line to belong to the same tenant.
+CREATE OR REPLACE FUNCTION public.apply_goods_receipt()
+RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+DECLARE v_po UUID; v_business UUID; v_product UUID; v_current NUMERIC; v_ordered NUMERIC;
+BEGIN
+  SELECT gr.po_id, gr.business_id INTO v_po,v_business FROM public.goods_receipts gr WHERE gr.id=NEW.goods_receipt_id;
+  SELECT poi.product_id,poi.received_quantity,poi.quantity INTO v_product,v_current,v_ordered FROM public.purchase_order_items poi WHERE poi.id=NEW.po_item_id AND poi.po_id=v_po FOR UPDATE;
+  IF v_ordered IS NULL THEN RAISE EXCEPTION 'PO line does not belong to receipt PO'; END IF;
+  IF v_current + NEW.quantity_received > v_ordered THEN RAISE EXCEPTION 'Receipt exceeds ordered quantity'; END IF;
+  UPDATE public.purchase_order_items SET received_quantity=received_quantity+NEW.quantity_received WHERE id=NEW.po_item_id;
+  IF v_product IS NOT NULL THEN
+    UPDATE public.products SET stock=COALESCE(stock,0)+NEW.quantity_received::INTEGER WHERE id=v_product AND business_id=v_business;
+    INSERT INTO public.stock_movements(business_id,product_id,change,reason,staff_id)
+    SELECT v_business,v_product,NEW.quantity_received::INTEGER,'goods_receipt',gr.received_by
+    FROM public.goods_receipts gr WHERE gr.id=NEW.goods_receipt_id;
+  END IF;
+  UPDATE public.purchase_orders po SET status=CASE WHEN NOT EXISTS (SELECT 1 FROM public.purchase_order_items i WHERE i.po_id=v_po AND i.received_quantity<i.quantity) THEN 'received' ELSE 'partially_received' END WHERE po.id=v_po AND po.status NOT IN ('closed','cancelled');
+  RETURN NEW;
+END;
+$$;
+DROP TRIGGER IF EXISTS gr_apply ON public.goods_receipt_lines;
+CREATE TRIGGER gr_apply AFTER INSERT ON public.goods_receipt_lines FOR EACH ROW EXECUTE FUNCTION public.apply_goods_receipt();
+
+-- Prevent direct stock movement inserts from claiming another staff member.
+DROP POLICY IF EXISTS stock_movements_insert_same_business ON public.stock_movements;
+CREATE POLICY stock_movements_insert_same_business ON public.stock_movements FOR INSERT TO authenticated
+WITH CHECK (
+  business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)
+  AND (staff_id IS NULL OR staff_id=(SELECT id FROM public.get_current_staff() LIMIT 1))
+);
+
+-- No one may edit/delete immutable stock history through the table API.
+DROP POLICY IF EXISTS stock_movements_update_same_business ON public.stock_movements;
+DROP POLICY IF EXISTS stock_movements_delete_same_business ON public.stock_movements;

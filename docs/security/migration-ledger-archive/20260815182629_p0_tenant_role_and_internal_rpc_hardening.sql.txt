@@ -1,0 +1,28 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260815182629
+-- Logical migration name: p0_tenant_role_and_internal_rpc_hardening
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+BEGIN;
+
+-- Align the live staff role domain with the application's enforced role model.
+ALTER TABLE public.staff DROP CONSTRAINT IF EXISTS staff_role_check;
+ALTER TABLE public.staff ADD CONSTRAINT staff_role_check CHECK (role = ANY (ARRAY['owner'::text,'admin'::text,'manager'::text,'team_lead'::text,'staff'::text]));
+
+-- These functions are internal trigger helpers and must never be callable through PostgREST.
+REVOKE EXECUTE ON FUNCTION public.apply_goods_receipt() FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.recalc_po_total() FROM PUBLIC, anon, authenticated;
+
+-- Invite acceptance is authenticated by auth.uid() and must not be exposed to anonymous callers.
+REVOKE EXECUTE ON FUNCTION public.accept_invite(text,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.accept_invite(text,text) TO authenticated;
+
+-- Harden the mutable search path of the timestamp trigger helper.
+ALTER FUNCTION public.update_updated_at() SET search_path = pg_catalog;
+
+-- Restore the analytics RPC grant required by the authenticated application path.
+GRANT EXECUTE ON FUNCTION public.record_analytics_event(uuid,uuid,text,text,text,text,text,jsonb,integer,text) TO authenticated;
+
+COMMIT;

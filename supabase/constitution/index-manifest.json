@@ -1,6 +1,6 @@
 {
   "counts": {
-    "indexes": 686
+    "indexes": 694
   },
   "indexes": [
     {
@@ -532,6 +532,31 @@
       "defined_in": "20260825180000_live_gaps_repair.sql",
       "index": "idx_budgets_fiscal",
       "table": "budgets"
+    },
+    {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "index": "idx_activity_interval_lifecycle",
+      "table": "business_activity_intervals"
+    },
+    {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "index": "idx_activity_lifecycle_actor",
+      "table": "business_activity_lifecycles"
+    },
+    {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "index": "idx_activity_lifecycle_business_state",
+      "table": "business_activity_lifecycles"
+    },
+    {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "index": "idx_activity_lifecycle_entity",
+      "table": "business_activity_lifecycles"
+    },
+    {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "index": "uq_business_activity_open_actor_type",
+      "table": "business_activity_lifecycles"
     },
     {
       "defined_in": "20260818150000_proactive_digest_alerts.sql",
@@ -2327,6 +2352,21 @@
       "defined_in": "20260821150000_riverways_activity_ops.sql",
       "index": "platform_activity_events_type_idx",
       "table": "platform_activity_events"
+    },
+    {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "index": "idx_platform_country_features_country",
+      "table": "platform_country_features"
+    },
+    {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "index": "idx_platform_country_policies_country",
+      "table": "platform_country_policies"
+    },
+    {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "index": "idx_platform_country_pricing_country_plan",
+      "table": "platform_country_pricing"
     },
     {
       "defined_in": "20260818120000_platform_ops_dashboard.sql",

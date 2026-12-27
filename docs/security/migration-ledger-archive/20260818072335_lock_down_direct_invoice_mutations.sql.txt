@@ -1,0 +1,8 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260818072335
+-- Logical migration name: lock_down_direct_invoice_mutations
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+revoke insert, update, delete on table public.invoices from authenticated; revoke insert, update, delete on table public.invoices from anon; revoke all on table public.invoices from public; grant select on table public.invoices to authenticated;

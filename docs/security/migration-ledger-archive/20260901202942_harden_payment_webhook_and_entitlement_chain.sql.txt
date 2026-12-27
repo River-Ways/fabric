@@ -1,0 +1,33 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260901202942
+-- Logical migration name: harden_payment_webhook_and_entitlement_chain
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+CREATE OR REPLACE FUNCTION public.update_subscription_from_webhook(p_business_id uuid, p_provider text, p_provider_subscription_id text, p_status text, p_next_billing_date timestamptz, p_amount_cents integer, p_plan_code text DEFAULT NULL, p_plan_name text DEFAULT NULL) RETURNS public.business_subscriptions LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public','pg_temp' AS $function$
+DECLARE v_subscription public.business_subscriptions%ROWTYPE; v_status text; BEGIN
+ IF p_business_id IS NULL OR p_provider IS NULL OR p_status IS NULL THEN RAISE EXCEPTION 'invalid webhook subscription payload'; END IF;
+ v_status := lower(p_status);
+ IF v_status NOT IN ('active','cancelled','expired','past_due','trialing','pending') THEN RAISE EXCEPTION 'unsupported subscription status'; END IF;
+ UPDATE public.business_subscriptions SET provider=COALESCE(p_provider,provider), provider_subscription_id=COALESCE(p_provider_subscription_id,provider_subscription_id), status=v_status, next_billing_date=COALESCE(p_next_billing_date,next_billing_date), amount_cents=COALESCE(p_amount_cents,amount_cents), plan_code=COALESCE(p_plan_code,plan_code), plan_name=COALESCE(p_plan_name,plan_name), updated_at=now() WHERE business_id=p_business_id RETURNING * INTO v_subscription;
+ IF v_subscription.id IS NULL THEN RAISE EXCEPTION 'subscription not found for business'; END IF;
+ RETURN v_subscription;
+END; $function$;
+REVOKE EXECUTE ON FUNCTION public.update_subscription_from_webhook(uuid,text,text,text,timestamptz,integer,text,text) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.sync_entitlement_from_subscription() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public','pg_temp' AS $function$
+BEGIN
+ IF new.status IN ('active','trialing') AND new.plan_code IS NOT NULL THEN
+   INSERT INTO public.business_entitlements (business_id,plan,features,updated_at) VALUES (new.business_id,new.plan_code,public.get_plan_features(new.plan_code),now())
+   ON CONFLICT (business_id) DO UPDATE SET plan=excluded.plan,features=excluded.features,updated_at=now(),trial_ends_at=CASE WHEN new.status='trialing' THEN new.trial_ends_at ELSE business_entitlements.trial_ends_at END;
+ ELSIF new.status IN ('cancelled','expired') THEN
+   UPDATE public.business_entitlements SET plan='free',features=public.get_plan_features('free'),updated_at=now() WHERE business_id=new.business_id;
+ END IF;
+ RETURN new;
+END; $function$;
+REVOKE EXECUTE ON FUNCTION public.sync_entitlement_from_subscription() FROM PUBLIC, anon, authenticated;
+
+REVOKE EXECUTE ON FUNCTION public.enforce_payment_transaction_transition() FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.set_paystack_transactions_updated_at() FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.sync_payment_aliases() FROM PUBLIC, anon, authenticated;

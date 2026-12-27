@@ -28,12 +28,8 @@ interface RequestInfo {
 }
 
 interface AllSigner {
-  id: string
-  name: string
-  email: string
   order_index: number
   status: string
-  signed_at: string | null
 }
 
 const STATUS_CONFIG: Record<string, { label: string; color: string }> = {
@@ -505,7 +501,7 @@ export default function SignDocument() {
                 <h3 className="font-semibold text-[#202124] mb-3">Signer progress</h3>
                 <ol className="space-y-3">
                   {allSigners.map((s) => (
-                    <li key={s.id} className="flex items-center gap-3">
+                    <li key={s.order_index} className="flex items-center gap-3">
                       <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs ${
                         s.status === 'signed' ? 'bg-[#34A853]/10 text-[#34A853]'
                         : s.status === 'declined' ? 'bg-[#EA4335]/10 text-[#EA4335]'
@@ -514,7 +510,7 @@ export default function SignDocument() {
                         {s.status === 'signed' ? <Check size={14} /> : s.order_index}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-[#202124] truncate">{s.name}</p>
+                        <p className="text-sm font-medium text-[#202124] truncate">Signer {s.order_index}</p>
                         <p className="text-xs text-[#9AA0A6] capitalize">{s.status}</p>
                       </div>
                     </li>

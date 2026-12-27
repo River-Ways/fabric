@@ -1,0 +1,17 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260803005550
+-- Logical migration name: harden_signup_invite_function_grants
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+-- These two require an authenticated session (they raise if auth.uid() is
+-- null), but revoke anon EXECUTE explicitly so unauthenticated calls are
+-- rejected at the API layer rather than inside the function body.
+revoke execute on function public.create_business_and_owner(text, text, text) from public;
+revoke execute on function public.create_business_and_owner(text, text, text) from anon;
+grant execute on function public.create_business_and_owner(text, text, text) to authenticated;
+
+revoke execute on function public.accept_invite(text) from public;
+revoke execute on function public.accept_invite(text) from anon;
+grant execute on function public.accept_invite(text) to authenticated;

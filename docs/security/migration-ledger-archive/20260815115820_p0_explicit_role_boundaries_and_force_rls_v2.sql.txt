@@ -1,0 +1,100 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260815115820
+-- Logical migration name: p0_explicit_role_boundaries_and_force_rls_v2
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+DO $$
+DECLARE r record; polsql text;
+BEGIN
+  FOR r IN
+    SELECT schemaname, tablename, policyname, cmd, qual, with_check
+    FROM pg_policies
+    WHERE schemaname='public' AND roles::text LIKE '%public%'
+      AND tablename NOT IN ('leads','job_applications')
+  LOOP
+    EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', r.policyname, r.tablename);
+    polsql := format('CREATE POLICY %I ON public.%I AS PERMISSIVE FOR %s TO authenticated', r.policyname, r.tablename, r.cmd);
+    IF r.cmd IN ('SELECT','UPDATE','DELETE','ALL') AND r.qual IS NOT NULL THEN polsql := polsql || format(' USING (%s)', r.qual); END IF;
+    IF r.cmd IN ('INSERT','UPDATE','ALL') AND r.with_check IS NOT NULL THEN polsql := polsql || format(' WITH CHECK (%s)', r.with_check); END IF;
+    EXECUTE polsql;
+  END LOOP;
+END $$;
+
+ALTER TABLE public.businesses FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.staff FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.departments FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.teams FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.contacts FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.leads FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.deals FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.tasks FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.transactions FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.transaction_items FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.invoices FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.invoice_items FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.payments FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.expense_claims FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.attendance_records FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.leave_requests FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.leave_balances FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.notifications FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.documents FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.assets FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.products FORCE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS audit_logs_insert_authenticated ON public.audit_logs;
+DROP POLICY IF EXISTS audit_logs_all_authenticated ON public.audit_logs;
+DROP POLICY IF EXISTS audit_logs_select_same_business ON public.audit_logs;
+CREATE POLICY audit_logs_select_same_business ON public.audit_logs FOR SELECT TO authenticated
+  USING (business_id = (SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','manager','admin') LIMIT 1));
+
+DROP POLICY IF EXISTS feature_flags_all_authenticated ON public.feature_flags;
+DROP POLICY IF EXISTS feature_flags_select_authenticated ON public.feature_flags;
+CREATE POLICY feature_flags_select_authenticated ON public.feature_flags FOR SELECT TO authenticated USING (true);
+CREATE POLICY feature_flags_manage_admin ON public.feature_flags FOR ALL TO authenticated
+  USING ((SELECT role FROM public.get_current_staff() LIMIT 1) IN ('owner','admin'))
+  WITH CHECK ((SELECT role FROM public.get_current_staff() LIMIT 1) IN ('owner','admin'));
+
+DROP POLICY IF EXISTS business_subscriptions_all ON public.business_subscriptions;
+DROP POLICY IF EXISTS business_subscriptions_select ON public.business_subscriptions;
+CREATE POLICY business_subscriptions_select ON public.business_subscriptions FOR SELECT TO authenticated
+  USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY business_subscriptions_manage ON public.business_subscriptions FOR ALL TO authenticated
+  USING ((SELECT role FROM public.get_current_staff() LIMIT 1) IN ('owner','admin') AND business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1))
+  WITH CHECK ((SELECT role FROM public.get_current_staff() LIMIT 1) IN ('owner','admin') AND business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+
+DROP POLICY IF EXISTS business_entitlements_all ON public.business_entitlements;
+CREATE POLICY business_entitlements_select ON public.business_entitlements FOR SELECT TO authenticated
+  USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY business_entitlements_manage ON public.business_entitlements FOR ALL TO authenticated
+  USING ((SELECT role FROM public.get_current_staff() LIMIT 1) IN ('owner','admin') AND business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1))
+  WITH CHECK ((SELECT role FROM public.get_current_staff() LIMIT 1) IN ('owner','admin') AND business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+
+DROP POLICY IF EXISTS user_xp_all ON public.user_xp;
+DROP POLICY IF EXISTS user_xp_select ON public.user_xp;
+DROP POLICY IF EXISTS user_xp_update ON public.user_xp;
+CREATE POLICY user_xp_select ON public.user_xp FOR SELECT TO authenticated USING (user_id=auth.uid());
+CREATE POLICY user_xp_insert ON public.user_xp FOR INSERT TO authenticated WITH CHECK (user_id=auth.uid());
+CREATE POLICY user_xp_update ON public.user_xp FOR UPDATE TO authenticated USING (user_id=auth.uid()) WITH CHECK (user_id=auth.uid());
+
+DROP POLICY IF EXISTS invites_all_authenticated ON public.invites;
+DROP POLICY IF EXISTS invites_select_authenticated ON public.invites;
+CREATE POLICY invites_select_manager ON public.invites FOR SELECT TO authenticated
+  USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1) AND (SELECT role FROM public.get_current_staff() LIMIT 1) IN ('owner','admin','manager'));
+CREATE POLICY invites_manage_manager ON public.invites FOR ALL TO authenticated
+  USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1) AND (SELECT role FROM public.get_current_staff() LIMIT 1) IN ('owner','admin','manager'))
+  WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1) AND (SELECT role FROM public.get_current_staff() LIMIT 1) IN ('owner','admin','manager'));
+
+DROP POLICY IF EXISTS business_events_all ON public.business_events;
+DROP POLICY IF EXISTS business_events_insert_authenticated ON public.business_events;
+CREATE POLICY business_events_select_same_business ON public.business_events FOR SELECT TO authenticated
+  USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+
+DROP POLICY IF EXISTS subscription_invoices_all ON public.subscription_invoices;
+DROP POLICY IF EXISTS subscription_payments_all ON public.subscription_payments;
+CREATE POLICY subscription_invoices_select ON public.subscription_invoices FOR SELECT TO authenticated
+  USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY subscription_payments_select ON public.subscription_payments FOR SELECT TO authenticated
+  USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));

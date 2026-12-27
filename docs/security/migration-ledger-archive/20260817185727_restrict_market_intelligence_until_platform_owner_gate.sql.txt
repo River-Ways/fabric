@@ -1,0 +1,8 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260817185727
+-- Logical migration name: restrict_market_intelligence_until_platform_owner_gate
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+revoke execute on function public.market_intelligence(text,text) from anon, authenticated;

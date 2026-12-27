@@ -1,0 +1,25 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260916165144
+-- Logical migration name: security_harden_remaining_business_sql_rpcs_20260916_v2
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+ALTER FUNCTION public.onboarding_funnel(uuid) SECURITY INVOKER;
+ALTER FUNCTION public.copilot_daily_usage(uuid) SECURITY INVOKER;
+ALTER FUNCTION public.ignored_automations(uuid) SECURITY INVOKER;
+ALTER FUNCTION public.said_vs_used(uuid) SECURITY INVOKER;
+ALTER FUNCTION public.feature_activation(uuid) SECURITY INVOKER;
+ALTER FUNCTION public.quick_turnoff(uuid) SECURITY INVOKER;
+ALTER FUNCTION public.workflow_funnel(uuid) SECURITY INVOKER;
+DO $$
+DECLARE oid_ oid; d text; pos integer;
+BEGIN
+  SELECT p.oid INTO oid_ FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.oid='public.get_context_pricing(uuid,text)'::regprocedure;
+  SELECT pg_get_functiondef(oid_) INTO d;
+  pos := strpos(lower(d),'begin');
+  IF pos > 0 AND d NOT ILIKE '%assert_business_access%' THEN
+    d := overlay(d placing 'BEGIN'||E'\n  PERFORM public.assert_business_access(p_business_id);' from pos for 5);
+    EXECUTE d;
+  END IF;
+END $$;

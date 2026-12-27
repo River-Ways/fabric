@@ -1,0 +1,25 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260916164837
+-- Logical migration name: security_log_event_caller_identity_20260916
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+CREATE OR REPLACE FUNCTION public.log_security_event(p_event_type text,p_user_id uuid DEFAULT NULL,p_email text DEFAULT NULL,p_ip_address text DEFAULT NULL,p_user_agent text DEFAULT NULL,p_business_id uuid DEFAULT NULL,p_metadata jsonb DEFAULT '{}'::jsonb,p_success boolean DEFAULT true)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $function$
+DECLARE v_user_id uuid := auth.uid(); v_email text; v_caller_role text := current_setting('request.jwt.claim.role',true);
+BEGIN
+  IF v_caller_role = 'service_role' THEN
+    v_user_id := COALESCE(p_user_id,v_user_id);
+  ELSE
+    IF v_user_id IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
+    IF p_user_id IS NOT NULL AND p_user_id IS DISTINCT FROM v_user_id THEN RAISE EXCEPTION 'Cannot log an event for another user' USING ERRCODE='42501'; END IF;
+    IF p_business_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.staff cs WHERE cs.user_id=v_user_id AND cs.business_id=p_business_id AND COALESCE(cs.is_active,cs.active,true)) THEN RAISE EXCEPTION 'Business access denied' USING ERRCODE='42501'; END IF;
+  END IF;
+  SELECT u.email INTO v_email FROM auth.users u WHERE u.id=v_user_id;
+  INSERT INTO public.security_audit_log(event_type,user_id,email,ip_address,user_agent,business_id,metadata,success)
+  VALUES(p_event_type,v_user_id,COALESCE(v_email,p_email),p_ip_address,p_user_agent,p_business_id,COALESCE(p_metadata,'{}'::jsonb),p_success);
+END;
+$function$;

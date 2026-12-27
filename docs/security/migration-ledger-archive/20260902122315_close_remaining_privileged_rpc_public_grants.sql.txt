@@ -1,0 +1,28 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260902122315
+-- Logical migration name: close_remaining_privileged_rpc_public_grants
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+DO $$
+DECLARE r record;
+BEGIN
+  FOR r IN
+    SELECT p.oid, n.nspname, p.proname
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.proname IN (
+        'can_approve','is_approval_required','check_ai_action_authority','check_separation_of_duties',
+        'enforce_approval','issue_recommendation','link_entities','record_reconciliation',
+        'run_agent_guardrail','run_behavior_recommendation_rules','run_business_health_audit',
+        'run_recommendation_rules','run_reconciliation','run_simulation','scan_data_quality',
+        'scan_exceptions','snapshot_config','start_approval_protocol','trip_circuit_breaker',
+        'run_system_health_audit','track_analytics_event'
+      )
+  LOOP
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s.%I(%s) FROM PUBLIC, authenticated, anon',
+      r.nspname, r.proname, pg_get_function_identity_arguments(r.oid));
+  END LOOP;
+END $$;

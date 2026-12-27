@@ -1,6 +1,6 @@
 {
   "counts": {
-    "tables": 546,
+    "tables": 551,
     "views": 6
   },
   "tables": [
@@ -585,6 +585,18 @@
       "frontend_referenced": true,
       "kind": "table",
       "name": "budgets"
+    },
+    {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "business_activity_intervals"
+    },
+    {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "business_activity_lifecycles"
     },
     {
       "defined_in": "20260818170000_business_approval_config.sql",
@@ -2157,6 +2169,24 @@
       "frontend_referenced": false,
       "kind": "table",
       "name": "platform_alert_thresholds"
+    },
+    {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "platform_country_features"
+    },
+    {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "platform_country_policies"
+    },
+    {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "platform_country_pricing"
     },
     {
       "defined_in": "20260818120000_platform_ops_dashboard.sql",

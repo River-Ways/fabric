@@ -1,0 +1,87 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260817173639
+-- Logical migration name: harden_invoice_tax_configuration
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+create or replace function public.calculate_invoice_tax(p_business_id uuid, p_subtotal numeric)
+returns table(tax_amount numeric, total_amount numeric, tax_rate numeric, tax_type text, tax_configuration_id uuid)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_tax public.tax_configurations%rowtype;
+  v_user uuid := auth.uid();
+begin
+  if v_user is null then
+    raise exception 'Authentication required' using errcode = '42501';
+  end if;
+  if not exists (
+    select 1 from public.staff s
+    where s.user_id = v_user
+      and s.business_id = p_business_id
+      and coalesce(s.status, 'active') <> 'inactive'
+  ) then
+    raise exception 'Business access denied' using errcode = '42501';
+  end if;
+  if p_subtotal is null or p_subtotal < 0 then
+    raise exception 'Invalid subtotal' using errcode = '22023';
+  end if;
+  select * into v_tax
+  from public.tax_configurations
+  where business_id = p_business_id and is_active = true
+  order by created_at desc nulls last
+  limit 1;
+  if not found then
+    raise exception 'No active tax configuration exists for this business' using errcode = 'P0001';
+  end if;
+  tax_amount := round(p_subtotal * v_tax.rate_percentage / 100, 2);
+  total_amount := round(p_subtotal + tax_amount, 2);
+  tax_rate := v_tax.rate_percentage;
+  tax_type := v_tax.tax_type;
+  tax_configuration_id := v_tax.id;
+  return next;
+end;
+$$;
+revoke all on function public.calculate_invoice_tax(uuid,numeric) from public, anon, authenticated;
+grant execute on function public.calculate_invoice_tax(uuid,numeric) to authenticated;
+
+create or replace function public.generate_invoice_from_deal(p_deal_id uuid, p_idempotency_key text, p_due_date date default null)
+returns public.invoices
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_deal record;
+  v_tax record;
+  v_invoice public.invoices%rowtype;
+  v_existing public.invoices%rowtype;
+  v_number text;
+  v_due date := coalesce(p_due_date, current_date + 30);
+begin
+  if v_user is null then raise exception 'Authentication required' using errcode = '42501'; end if;
+  if p_idempotency_key is null or btrim(p_idempotency_key) = '' then raise exception 'Idempotency key required' using errcode = '22023'; end if;
+  select * into v_deal from public.deals where id = p_deal_id;
+  if not found then raise exception 'Deal not found' using errcode = 'P0002'; end if;
+  if not exists (select 1 from public.staff s where s.user_id=v_user and s.business_id=v_deal.business_id and coalesce(s.status,'active') <> 'inactive') then
+    raise exception 'Business access denied' using errcode = '42501';
+  end if;
+  select * into v_existing from public.invoices where business_id=v_deal.business_id and idempotency_key=p_idempotency_key limit 1;
+  if found then return v_existing; end if;
+  if lower(coalesce(v_deal.stage,'')) not in ('won','closed_won','completed','complete') then raise exception 'Deal must be completed before invoicing' using errcode='P0001'; end if;
+  select * into v_tax from public.calculate_invoice_tax(v_deal.business_id, coalesce(v_deal.value,0));
+  v_number := 'INV-' || to_char(current_date,'YYYYMMDD') || '-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,8));
+  insert into public.invoices(business_id,invoice_number,client_name,client_email,subtotal,tax,total,status,due_date,deal_id,created_at,updated_at,issued_at,idempotency_key,source_type,source_id)
+  values(v_deal.business_id,v_number,coalesce(v_deal.contact_name,v_deal.title,'Customer'),v_deal.contact_email,coalesce(v_deal.value,0),v_tax.tax_amount,v_tax.total_amount,'draft',v_due,p_deal_id,now(),now(),null,p_idempotency_key,'deal',p_deal_id)
+  returning * into v_invoice;
+  insert into public.invoice_items(invoice_id,description,quantity,unit_price,total,created_at)
+  values(v_invoice.id,coalesce(v_deal.title,'Completed deal'),1,coalesce(v_deal.value,0),coalesce(v_deal.value,0),now());
+  return v_invoice;
+end;
+$$;
+revoke all on function public.generate_invoice_from_deal(uuid,text,date) from public, anon, authenticated;
+grant execute on function public.generate_invoice_from_deal(uuid,text,date) to authenticated;

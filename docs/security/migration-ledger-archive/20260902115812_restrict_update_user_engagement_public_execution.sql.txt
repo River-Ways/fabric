@@ -1,0 +1,9 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260902115812
+-- Logical migration name: restrict_update_user_engagement_public_execution
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+REVOKE EXECUTE ON FUNCTION public.update_user_engagement(uuid,text,text,integer) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.update_user_engagement(uuid,text,text,integer) TO authenticated;

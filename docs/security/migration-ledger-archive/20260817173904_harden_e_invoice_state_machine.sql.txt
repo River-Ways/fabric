@@ -1,0 +1,8 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260817173904
+-- Logical migration name: harden_e_invoice_state_machine
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+alter table public.e_invoices drop constraint if exists e_invoices_itcmn_status_check; alter table public.e_invoices add constraint e_invoices_itcmn_status_check check (itcmn_status in ('pending','submitted','accepted','rejected','failed')); alter table public.e_invoices drop constraint if exists e_invoices_icr_status_check; alter table public.e_invoices add constraint e_invoices_icr_status_check check (icr_status is null or icr_status in ('pending','accepted','rejected')); alter table public.e_invoices add constraint e_invoices_attempt_count_nonnegative check (attempt_count >= 0); create unique index if not exists e_invoices_business_idempotency_key_uq on public.e_invoices (business_id, idempotency_key) where idempotency_key is not null; create index if not exists e_invoices_business_status_idx on public.e_invoices (business_id, itcmn_status); create index if not exists e_invoices_invoice_id_idx on public.e_invoices (invoice_id) where invoice_id is not null;

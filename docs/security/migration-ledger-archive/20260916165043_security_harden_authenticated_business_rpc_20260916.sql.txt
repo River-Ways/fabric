@@ -1,0 +1,28 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260916165043
+-- Logical migration name: security_harden_authenticated_business_rpc_20260916
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+DO $$
+DECLARE r record; d text; changed integer:=0;
+BEGIN
+  FOR r IN
+    SELECT p.oid, p.oid::regprocedure AS sig
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname='public'
+      AND p.prosecdef
+      AND has_function_privilege('authenticated',p.oid,'EXECUTE')
+      AND p.proargnames @> ARRAY['p_business_id']::text[]
+      AND p.prosrc NOT ILIKE '%auth.uid()%'
+      AND p.prosrc NOT ILIKE '%assert_business_access%'
+      AND p.proname NOT IN ('get_public_profile','get_invite_info')
+  LOOP
+    SELECT pg_get_functiondef(r.oid) INTO d;
+    d := regexp_replace(d,'(\\mBEGIN\\M)',E'BEGIN\n  PERFORM public.assert_business_access(p_business_id);',1);
+    IF d IS DISTINCT FROM pg_get_functiondef(r.oid) THEN EXECUTE d; changed:=changed+1; END IF;
+  END LOOP;
+  RAISE NOTICE 'Hardened % authenticated business-scoped SECURITY DEFINER functions',changed;
+END $$;

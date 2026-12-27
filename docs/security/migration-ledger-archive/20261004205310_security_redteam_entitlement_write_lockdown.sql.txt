@@ -1,0 +1,12 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20261004205310
+-- Logical migration name: security_redteam_entitlement_write_lockdown
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+REVOKE INSERT, UPDATE, DELETE ON TABLE public.business_entitlements FROM authenticated;
+REVOKE ALL ON TABLE public.business_entitlements FROM anon;
+GRANT SELECT ON TABLE public.business_entitlements TO authenticated;
+GRANT ALL ON TABLE public.business_entitlements TO service_role;
+COMMENT ON TABLE public.business_entitlements IS 'Derived access state. Authenticated clients are read-only; changes originate from trusted subscription/payment workflows.';

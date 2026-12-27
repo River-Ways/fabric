@@ -1,5 +1,10 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { checkPasswordCompromised, parsePwnedPasswordResponse } from '../../../src/lib/passwordSecurity'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
 
 describe('password security / HIBP k-anonymity contract', () => {
   it('matches a returned hash suffix and parses its prevalence count', () => {
@@ -27,6 +32,45 @@ describe('password security / HIBP k-anonymity contract', () => {
 
   it('fails closed when the password screening service is unavailable', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')))
+
+    await expect(checkPasswordCompromised('some-new-password')).resolves.toEqual({
+      ok: false,
+      compromised: false,
+      unavailable: true,
+    })
+  })
+
+  it('fails closed when Web Crypto is unavailable', async () => {
+    vi.stubGlobal('crypto', undefined)
+
+    await expect(checkPasswordCompromised('some-new-password')).resolves.toEqual({
+      ok: false,
+      compromised: false,
+      unavailable: true,
+    })
+  })
+
+  it('fails closed on a non-success HTTP response', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 503 }))
+
+    await expect(checkPasswordCompromised('some-new-password')).resolves.toEqual({
+      ok: false,
+      compromised: false,
+      unavailable: true,
+    })
+  })
+
+  it('aborts a stalled HIBP request and fails closed', async () => {
+    vi.stubGlobal('setTimeout', ((callback: () => void) => {
+      callback()
+      return 1
+    }) as typeof setTimeout)
+    vi.stubGlobal('clearTimeout', vi.fn())
+    vi.stubGlobal('fetch', vi.fn((_url: RequestInfo | URL, options?: RequestInit) => new Promise<Response>((_resolve, reject) => {
+      if (!options?.signal) return reject(new Error('missing abort signal'))
+      if (options.signal.aborted) return reject(new Error('aborted'))
+      options.signal.addEventListener('abort', () => reject(new Error('aborted')))
+    })))
 
     await expect(checkPasswordCompromised('some-new-password')).resolves.toEqual({
       ok: false,

@@ -1,0 +1,56 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260902121354
+-- Logical migration name: harden_financial_meeting_rpc_boundaries
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+CREATE OR REPLACE FUNCTION public.calculate_invoice_balance(p_invoice_id uuid)
+RETURNS numeric LANGUAGE plpgsql SECURITY DEFINER SET search_path='public','pg_temp'
+AS $$
+DECLARE v_total numeric; v_paid numeric; v_business_id uuid;
+BEGIN
+  SELECT i.total, i.business_id INTO v_total, v_business_id FROM public.invoices i WHERE i.id=p_invoice_id;
+  IF v_business_id IS NULL THEN RETURN 0; END IF;
+  PERFORM public.assert_business_access(v_business_id);
+  SELECT COALESCE(sum(p.amount),0) INTO v_paid FROM public.payments p WHERE p.invoice_id=p_invoice_id AND lower(COALESCE(p.status,'pending')) IN ('paid','successful','completed');
+  RETURN COALESCE(v_total,0)-v_paid;
+END; $$;
+
+CREATE OR REPLACE FUNCTION public.generate_meeting_token(p_meeting_id uuid, p_guest_email text, p_guest_name text DEFAULT NULL)
+RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path='public','pg_temp'
+AS $$
+DECLARE v_business_id uuid; v_staff record; v_token text; v_name text;
+BEGIN
+  SELECT business_id INTO v_business_id FROM public.meetings WHERE id=p_meeting_id;
+  IF v_business_id IS NULL THEN RAISE EXCEPTION 'Meeting not found'; END IF;
+  SELECT * INTO v_staff FROM public.get_current_staff() s WHERE s.business_id=v_business_id LIMIT 1;
+  IF v_staff.id IS NULL OR v_staff.role NOT IN ('owner','admin','manager') THEN RAISE EXCEPTION 'Not authorized to invite guests'; END IF;
+  IF NULLIF(trim(p_guest_email),'') IS NULL THEN RAISE EXCEPTION 'Guest email is required'; END IF;
+  v_name:=COALESCE(NULLIF(trim(p_guest_name),''),trim(p_guest_email));
+  v_token:=encode(gen_random_bytes(24),'hex');
+  INSERT INTO public.meeting_participants(meeting_id,guest_name,guest_email,guest_token,role,status) VALUES(p_meeting_id,v_name,trim(p_guest_email),v_token,'guest','invited');
+  INSERT INTO public.meeting_participant_events(meeting_id,participant_id,event_type) SELECT p_meeting_id,id,'invited' FROM public.meeting_participants WHERE meeting_id=p_meeting_id AND guest_token=v_token;
+  RETURN v_token;
+END; $$;
+
+CREATE OR REPLACE FUNCTION public.leave_meeting(p_meeting_id uuid, p_participant_id uuid)
+RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path='public','pg_temp'
+AS $$
+DECLARE v_business_id uuid; v_part record; v_staff record;
+BEGIN
+  SELECT business_id INTO v_business_id FROM public.meetings WHERE id=p_meeting_id;
+  IF v_business_id IS NULL THEN RETURN false; END IF;
+  SELECT * INTO v_part FROM public.meeting_participants WHERE id=p_participant_id AND meeting_id=p_meeting_id;
+  IF v_part.id IS NULL OR v_part.joined_at IS NULL THEN RETURN false; END IF;
+  SELECT * INTO v_staff FROM public.get_current_staff() s WHERE s.business_id=v_business_id LIMIT 1;
+  IF v_staff.id IS NULL THEN RETURN false; END IF;
+  IF v_part.user_id IS DISTINCT FROM auth.uid() AND v_staff.role NOT IN ('owner','admin','manager') THEN RAISE EXCEPTION 'Not authorized'; END IF;
+  IF v_part.left_at IS NOT NULL THEN RETURN true; END IF;
+  UPDATE public.meeting_participants SET status='left',left_at=NOW(),total_seconds=GREATEST(0,EXTRACT(EPOCH FROM (NOW()-joined_at))::INT) WHERE id=p_participant_id AND meeting_id=p_meeting_id;
+  INSERT INTO public.meeting_participant_events(meeting_id,participant_id,event_type) VALUES(p_meeting_id,p_participant_id,'left');
+  RETURN true;
+END; $$;
+
+REVOKE EXECUTE ON FUNCTION public.record_check(uuid,text,integer,integer,text,text) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.record_check(uuid,text,integer,integer,text,text) FROM authenticated;

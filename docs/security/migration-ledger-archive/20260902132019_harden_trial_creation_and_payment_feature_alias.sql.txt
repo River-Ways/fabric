@@ -1,0 +1,78 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260902132019
+-- Logical migration name: harden_trial_creation_and_payment_feature_alias
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+create or replace function public.start_trial_on_new_entitlement()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_business_created_at timestamptz;
+begin
+  if new.plan = 'free' and new.trial_ends_at is null then
+    select b.created_at into v_business_created_at
+    from public.businesses b
+    where b.id = new.business_id;
+
+    new.trial_started_at = coalesce(new.trial_started_at, v_business_created_at, now());
+    new.trial_ends_at = coalesce(new.trial_ends_at, new.trial_started_at + interval '7 days');
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function public.has_feature(p_business_id uuid, p_feature text)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_plan text;
+  v_features jsonb;
+  v_trial_end timestamptz;
+  v_user_business uuid;
+  v_feature text := case when p_feature = 'payments' then 'paystack' else p_feature end;
+begin
+  select s.business_id into v_user_business
+  from public.staff s
+  where s.user_id = auth.uid()
+    and s.business_id = p_business_id
+  limit 1;
+
+  if v_user_business is null then
+    return false;
+  end if;
+
+  select e.plan, e.features, e.trial_ends_at
+    into v_plan, v_features, v_trial_end
+  from public.business_entitlements e
+  where e.business_id = p_business_id;
+
+  if coalesce(v_plan, 'free') = 'free' and v_trial_end is not null and v_trial_end > now() then
+    return true;
+  end if;
+
+  v_plan := coalesce(v_plan, 'free');
+
+  if v_plan = 'free' then
+    return coalesce((public.get_plan_features('free')->>v_feature)::boolean, false);
+  end if;
+
+  if v_features ? v_feature and (v_features->>v_feature)::boolean then
+    return true;
+  end if;
+
+  return coalesce((public.get_plan_features(v_plan)->>v_feature)::boolean, false);
+end;
+$$;
+
+revoke execute on function public.start_trial_on_new_entitlement() from public, anon, authenticated;
+revoke execute on function public.has_feature(uuid,text) from public, anon;
+grant execute on function public.has_feature(uuid,text) to authenticated;

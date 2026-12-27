@@ -1,8 +1,8 @@
 {
   "counts": {
-    "tables": 546,
+    "tables": 551,
     "views": 6,
-    "functions": 654,
+    "functions": 669,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -782,6 +782,22 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "business_activity_intervals",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "business_activity_lifecycles",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -2875,6 +2891,30 @@
       "kind": "table",
       "name": "platform_alert_thresholds",
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "platform_country_features",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "platform_country_policies",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "platform_country_pricing",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": false
@@ -5539,6 +5579,17 @@
     },
     {
       "kind": "function",
+      "name": "close_business_activity",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_lifecycle_id uuid, p_metadata jsonb"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "col_text",
       "defined_in": "059_event_emitter_triggers.sql",
       "repairable": false,
@@ -7252,6 +7303,17 @@
     },
     {
       "kind": "function",
+      "name": "get_business_regional_context",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "get_business_subscription",
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
@@ -7281,6 +7343,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_tags text[]"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "get_context_pricing",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_billing_cycle text"
       ]
     },
     {
@@ -7608,6 +7681,17 @@
     },
     {
       "kind": "function",
+      "name": "get_public_country_options",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "get_public_profile",
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
@@ -7615,6 +7699,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "get_public_regional_pricing",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_country_code text, p_billing_cycle text"
       ]
     },
     {
@@ -7631,7 +7726,7 @@
     {
       "kind": "function",
       "name": "get_signature_request_by_token",
-      "defined_in": "20261011130000_signature_token_expiry_state_guard.sql",
+      "defined_in": "20261227070000_signature_signer_data_minimization.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -8811,6 +8906,17 @@
     },
     {
       "kind": "function",
+      "name": "open_business_activity",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_entity_type text, p_entity_id uuid, p_lifecycle_type text, p_metadata jsonb"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "open_recommendations",
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
@@ -8862,6 +8968,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_incident_id uuid, p_severity text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "pause_business_activity",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_lifecycle_id uuid, p_reason text"
       ]
     },
     {
@@ -9662,6 +9779,17 @@
     },
     {
       "kind": "function",
+      "name": "resolve_business_context",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "resolve_canonical",
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
@@ -9780,6 +9908,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_requisition_id uuid, p_changes jsonb"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "resume_business_activity",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_lifecycle_id uuid"
       ]
     },
     {
@@ -10631,6 +10770,17 @@
     },
     {
       "kind": "function",
+      "name": "set_business_country",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_country_code text, p_source text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "set_first_response",
       "defined_in": "008_support_tickets.sql",
       "repairable": false,
@@ -10715,6 +10865,17 @@
       "frontend_referenced": false,
       "signatures": [
         ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "set_user_localization",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_language text, p_timezone text, p_locale text, p_country_code text, p_country_confirmed boolean, p_country_source text"
       ]
     },
     {
@@ -10906,6 +11067,17 @@
     },
     {
       "kind": "function",
+      "name": "sync_attendance_activity_lifecycle",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "sync_business_location_point",
       "defined_in": "20260817110000_presence_field_schema.sql",
       "repairable": false,
@@ -10983,6 +11155,17 @@
     },
     {
       "kind": "function",
+      "name": "sync_meeting_activity_lifecycle",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "sync_notification_message",
       "defined_in": "20260822030000_notifications_message_body_sync.sql",
       "repairable": true,
@@ -11018,6 +11201,28 @@
       "kind": "function",
       "name": "sync_staff_active_flag",
       "defined_in": "zzzzzzzzzzzzzzzz_staff_active_flag_consistency_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "sync_task_activity_lifecycle",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "sync_time_entry_activity_lifecycle",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -11614,7 +11819,7 @@
     {
       "kind": "function",
       "name": "verify_portal_session",
-      "defined_in": "016_customer_portal.sql",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -12031,6 +12236,9 @@
     ],
     "clock_out_staff": [
       "p_lat numeric, p_lng numeric, p_accuracy_meters numeric, p_device text, p_network_state text, p_client_event_id uuid"
+    ],
+    "close_business_activity": [
+      "p_lifecycle_id uuid, p_metadata jsonb"
     ],
     "col_text": [
       "r record, c text"
@@ -12505,6 +12713,9 @@
     "get_business_branding": [
       "p_business_id uuid"
     ],
+    "get_business_regional_context": [
+      "p_business_id uuid"
+    ],
     "get_business_subscription": [
       "p_business_id uuid"
     ],
@@ -12513,6 +12724,9 @@
     ],
     "get_contact_count_by_tags": [
       "p_tags text[]"
+    ],
+    "get_context_pricing": [
+      "p_business_id uuid, p_billing_cycle text"
     ],
     "get_current_accessible_businesses": [
       ""
@@ -12605,8 +12819,14 @@
     "get_public_booking_page": [
       "p_business_slug text"
     ],
+    "get_public_country_options": [
+      ""
+    ],
     "get_public_profile": [
       "p_business_id uuid"
+    ],
+    "get_public_regional_pricing": [
+      "p_country_code text, p_billing_cycle text"
     ],
     "get_quote_by_token": [
       "p_token text"
@@ -12936,6 +13156,9 @@
     "onboarding_funnel": [
       "p_business_id uuid"
     ],
+    "open_business_activity": [
+      "p_business_id uuid, p_entity_type text, p_entity_id uuid, p_lifecycle_type text, p_metadata jsonb"
+    ],
     "open_recommendations": [
       "p_business_id uuid, p_limit int4"
     ],
@@ -12950,6 +13173,9 @@
     ],
     "page_platform_oncall": [
       "p_incident_id uuid, p_severity text"
+    ],
+    "pause_business_activity": [
+      "p_lifecycle_id uuid, p_reason text"
     ],
     "payment_closeout_report": [
       "p_days int4"
@@ -13171,6 +13397,9 @@
     "reset_auth_rate_limit": [
       "p_identifier text, p_action text"
     ],
+    "resolve_business_context": [
+      "p_business_id uuid"
+    ],
     "resolve_canonical": [
       "p_business_id uuid, p_alias text"
     ],
@@ -13204,6 +13433,9 @@
     ],
     "resubmit_requisition": [
       "p_requisition_id uuid, p_changes jsonb"
+    ],
+    "resume_business_activity": [
+      "p_lifecycle_id uuid"
     ],
     "retry_failed_workflows": [
       ""
@@ -13436,6 +13668,9 @@
     "set_avenize_meeting_room": [
       ""
     ],
+    "set_business_country": [
+      "p_business_id uuid, p_country_code text, p_source text"
+    ],
     "set_first_response": [
       ""
     ],
@@ -13459,6 +13694,9 @@
     ],
     "set_updated_at": [
       ""
+    ],
+    "set_user_localization": [
+      "p_language text, p_timezone text, p_locale text, p_country_code text, p_country_confirmed boolean, p_country_source text"
     ],
     "settle_payment": [
       "p_provider text, p_reference text, p_paid_at timestamptz, p_provider_metadata jsonb"
@@ -13511,6 +13749,9 @@
     "supersede_abandoned_attendance_sessions": [
       "p_staff_id uuid, p_except_record_id uuid"
     ],
+    "sync_attendance_activity_lifecycle": [
+      ""
+    ],
     "sync_business_location_point": [
       ""
     ],
@@ -13532,6 +13773,9 @@
     "sync_legacy_attendance_writer": [
       ""
     ],
+    "sync_meeting_activity_lifecycle": [
+      ""
+    ],
     "sync_notification_message": [
       ""
     ],
@@ -13542,6 +13786,12 @@
       ""
     ],
     "sync_staff_active_flag": [
+      ""
+    ],
+    "sync_task_activity_lifecycle": [
+      ""
+    ],
+    "sync_time_entry_activity_lifecycle": [
       ""
     ],
     "timesheet_recompute_on_entry_change": [

@@ -1,0 +1,11 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260902114117
+-- Logical migration name: restrict_global_authenticated_stats_and_objective_rpc
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+REVOKE EXECUTE ON FUNCTION public.get_campaign_stats() FROM authenticated;
+REVOKE EXECUTE ON FUNCTION public.get_ticket_stats() FROM authenticated;
+REVOKE EXECUTE ON FUNCTION public.onboarding_conversion() FROM authenticated;
+REVOKE EXECUTE ON FUNCTION public.objective_progress(uuid) FROM authenticated;

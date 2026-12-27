@@ -1,0 +1,29 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260916164643
+-- Logical migration name: security_redteam_hardening_20260916_v2
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+DO $$
+BEGIN
+  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.verify_business_os_transaction_chains(uuid) FROM PUBLIC, anon, authenticated';
+  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.verify_business_os_journeys(uuid) FROM PUBLIC, anon, authenticated';
+  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.verify_business_os_downstream_effects(uuid) FROM PUBLIC, anon, authenticated';
+  EXECUTE 'GRANT EXECUTE ON FUNCTION public.verify_business_os_transaction_chains(uuid) TO service_role';
+  EXECUTE 'GRANT EXECUTE ON FUNCTION public.verify_business_os_journeys(uuid) TO service_role';
+  EXECUTE 'GRANT EXECUTE ON FUNCTION public.verify_business_os_downstream_effects(uuid) TO service_role';
+  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.ensure_business_default_accounts(uuid,text) FROM anon';
+  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.log_security_event(text,uuid,text,text,text,uuid,jsonb,boolean) FROM anon';
+  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.derive_canonical_graph_links() FROM PUBLIC, anon, authenticated';
+  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.emit_canonical_transaction_event() FROM PUBLIC, anon, authenticated';
+  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.enforce_demand_state_transition() FROM PUBLIC, anon, authenticated';
+  EXECUTE 'REVOKE EXECUTE ON FUNCTION public.post_invoice_to_ledger() FROM PUBLIC, anon, authenticated';
+END $$;
+DROP POLICY IF EXISTS "clients_public_update" ON public.clients;
+DROP POLICY IF EXISTS "clients_public_insert" ON public.clients;
+DROP POLICY IF EXISTS "clients_public_create" ON public.clients;
+DROP POLICY IF EXISTS "clients_public_upsert" ON public.clients;
+DROP POLICY IF EXISTS "clients_business_modify" ON public.clients;
+CREATE POLICY "clients_business_modify" ON public.clients FOR ALL TO authenticated USING (business_id = (SELECT business_id FROM public.get_current_staff())) WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));
+REVOKE INSERT, UPDATE, DELETE ON public.clients FROM anon;

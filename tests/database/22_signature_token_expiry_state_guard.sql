@@ -72,6 +72,14 @@ BEGIN
     (v_multi_signer_one, v_multi_request, v_biz, 'Multi signer one', 'multi-one-token-guard@example.invalid', 'pending', v_multi_token_one),
     (v_multi_signer_two, v_multi_request, v_biz, 'Multi signer two', 'multi-two-token-guard@example.invalid', 'pending', v_multi_token_two);
 
+  UPDATE public.signature_signers
+  SET order_index = 1, signature_image_url = 'https://example.invalid/multi-one-signature.png'
+  WHERE id = v_multi_signer_one;
+  UPDATE public.signature_signers
+  SET order_index = 2, status = 'signed', signed_at = now(),
+      signature_image_url = 'https://example.invalid/multi-two-signature.png'
+  WHERE id = v_multi_signer_two;
+
   -- The public lookup must be callable for real signers but hide expired/draft requests.
   v_result := public.get_signature_request_by_token(v_expired_token);
   IF v_result->>'error' IS DISTINCT FROM 'not_found' THEN
@@ -93,6 +101,50 @@ BEGIN
   v_result := public.get_signature_request_by_token(v_terminal_token);
   IF v_result->'request'->>'status' IS DISTINCT FROM 'signed' THEN
     RAISE EXCEPTION 'signed request lookup must preserve terminal status: %', v_result;
+  END IF;
+
+  -- One signer's bearer token must not disclose another signer's identity or
+  -- signature artifact. The roster is reduced to order/status for progress UI.
+  v_result := public.get_signature_request_by_token(v_multi_token_one);
+  IF jsonb_array_length(v_result->'all_signers') <> 2 THEN
+    RAISE EXCEPTION 'multi-signer progress roster must preserve both signer states: %', v_result;
+  END IF;
+  IF jsonb_path_exists(v_result, '$.all_signers[*].email')
+     OR jsonb_path_exists(v_result, '$.all_signers[*].id')
+     OR jsonb_path_exists(v_result, '$.all_signers[*].name')
+     OR jsonb_path_exists(v_result, '$.all_signers[*].signed_at')
+     OR jsonb_path_exists(v_result, '$.all_signers[*].viewed_at')
+     OR jsonb_path_exists(v_result, '$.all_signers[*].signature_image_url') THEN
+    RAISE EXCEPTION 'public signer roster disclosed other signers personal data: %', v_result;
+  END IF;
+  IF EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(v_result->'all_signers') AS signer(value)
+    WHERE (SELECT count(*) FROM jsonb_object_keys(signer.value)) <> 2
+       OR NOT (signer.value ? 'order_index')
+       OR NOT (signer.value ? 'status')
+  ) THEN
+    RAISE EXCEPTION 'public signer roster must contain only order_index/status: %', v_result;
+  END IF;
+  IF v_result->'signer'->>'email' IS DISTINCT FROM 'multi-one-token-guard@example.invalid'
+     OR position('multi-two-token-guard@example.invalid' IN v_result::text) > 0
+     OR position('multi-two-signature.png' IN v_result::text) > 0 THEN
+    RAISE EXCEPTION 'signer one token must see only their own details: %', v_result;
+  END IF;
+
+  v_result := public.get_signature_request_by_token(v_multi_token_two);
+  IF v_result->'signer'->>'email' IS DISTINCT FROM 'multi-two-token-guard@example.invalid'
+     OR position('multi-one-token-guard@example.invalid' IN v_result::text) > 0
+     OR position('multi-one-signature.png' IN v_result::text) > 0 THEN
+    RAISE EXCEPTION 'signer two token must see only their own details: %', v_result;
+  END IF;
+  IF jsonb_path_exists(v_result, '$.all_signers[*].email')
+     OR jsonb_path_exists(v_result, '$.all_signers[*].id')
+     OR jsonb_path_exists(v_result, '$.all_signers[*].name')
+     OR jsonb_path_exists(v_result, '$.all_signers[*].signed_at')
+     OR jsonb_path_exists(v_result, '$.all_signers[*].viewed_at')
+     OR jsonb_path_exists(v_result, '$.all_signers[*].signature_image_url') THEN
+    RAISE EXCEPTION 'signer two progress roster disclosed other signers personal data: %', v_result;
   END IF;
 
   -- Expired bearer tokens must not mutate signer or request state.
@@ -173,6 +225,11 @@ BEGIN
   IF v_status <> 'draft' THEN
     RAISE EXCEPTION 'draft request state changed: %', v_status;
   END IF;
+
+  -- Restore the second signer to pending for the mutation-state journey below.
+  UPDATE public.signature_signers
+  SET status = 'pending', signed_at = NULL
+  WHERE id = v_multi_signer_two;
 
   -- The status constraint and function must support a real multi-signer journey.
   v_result := public.record_signature(v_multi_token_one, 'https://example.invalid/one.png', NULL, 'test-agent');

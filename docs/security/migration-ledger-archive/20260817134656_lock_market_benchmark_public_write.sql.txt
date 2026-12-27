@@ -1,0 +1,8 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260817134656
+-- Logical migration name: lock_market_benchmark_public_write
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+drop policy if exists market_benchmarks_read on public.market_benchmarks; drop policy if exists market_benchmarks_write on public.market_benchmarks;

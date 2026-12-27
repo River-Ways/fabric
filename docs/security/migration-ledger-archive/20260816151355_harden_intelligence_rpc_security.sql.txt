@@ -1,0 +1,59 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260816151355
+-- Logical migration name: harden_intelligence_rpc_security
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+-- Intelligence RPCs are authenticated-only. Never expose SECURITY DEFINER functions to anon.
+REVOKE EXECUTE ON FUNCTION public.capacity_intelligence(UUID) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.process_bottleneck_intelligence(UUID) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.risk_anomaly_intelligence(UUID) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.revenue_forecast(UUID,INTEGER) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.early_warnings(UUID) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.opportunity_intelligence(UUID) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.strategic_alignment(UUID) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.market_intelligence(TEXT,TEXT) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.sales_performance_intelligence(UUID) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.cashflow_forecast_intelligence(UUID,INT) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.salary_affordability(UUID) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.compensation_review_recommendation(UUID,UUID) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.refresh_business_metrics(UUID) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.scan_data_quality(UUID) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.compute_business_health(UUID) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.current_business_health(UUID) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.run_recommendation_rules(UUID) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.trust_health(UUID) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.monthly_review(UUID) FROM anon;
+REVOKE EXECUTE ON FUNCTION public.db_schema_version() FROM anon;
+REVOKE EXECUTE ON FUNCTION public.db_is_current(INTEGER) FROM anon;
+ALTER FUNCTION public.capacity_intelligence(UUID) SET search_path = public, pg_temp;
+ALTER FUNCTION public.process_bottleneck_intelligence(UUID) SET search_path = public, pg_temp;
+ALTER FUNCTION public.risk_anomaly_intelligence(UUID) SET search_path = public, pg_temp;
+ALTER FUNCTION public.revenue_forecast(UUID,INTEGER) SET search_path = public, pg_temp;
+ALTER FUNCTION public.early_warnings(UUID) SET search_path = public, pg_temp;
+ALTER FUNCTION public.opportunity_intelligence(UUID) SET search_path = public, pg_temp;
+ALTER FUNCTION public.strategic_alignment(UUID) SET search_path = public, pg_temp;
+ALTER FUNCTION public.market_intelligence(TEXT,TEXT) SET search_path = public, pg_temp;
+ALTER FUNCTION public.sales_performance_intelligence(UUID) SET search_path = public, pg_temp;
+ALTER FUNCTION public.cashflow_forecast_intelligence(UUID,INT) SET search_path = public, pg_temp;
+ALTER FUNCTION public.salary_affordability(UUID) SET search_path = public, pg_temp;
+ALTER FUNCTION public.compensation_review_recommendation(UUID,UUID) SET search_path = public, pg_temp;
+ALTER FUNCTION public.refresh_business_metrics(UUID) SET search_path = public, pg_temp;
+ALTER FUNCTION public.scan_data_quality(UUID) SET search_path = public, pg_temp;
+ALTER FUNCTION public.compute_business_health(UUID) SET search_path = public, pg_temp;
+ALTER FUNCTION public.current_business_health(UUID) SET search_path = public, pg_temp;
+ALTER FUNCTION public.run_recommendation_rules(UUID) SET search_path = public, pg_temp;
+ALTER FUNCTION public.trust_health(UUID) SET search_path = public, pg_temp;
+ALTER FUNCTION public.monthly_review(UUID) SET search_path = public, pg_temp;
+ALTER FUNCTION public.db_schema_version() SET search_path = public, pg_temp;
+ALTER FUNCTION public.db_is_current(INTEGER) SET search_path = public, pg_temp;
+DROP POLICY IF EXISTS strategic_objectives_read ON public.strategic_objectives;
+DROP POLICY IF EXISTS strategic_objectives_write ON public.strategic_objectives;
+CREATE POLICY strategic_objectives_read ON public.strategic_objectives FOR SELECT TO authenticated USING (business_id IN (SELECT business_id FROM staff WHERE user_id=auth.uid()));
+CREATE POLICY strategic_objectives_write ON public.strategic_objectives FOR ALL TO authenticated USING (business_id IN (SELECT business_id FROM staff WHERE user_id=auth.uid())) WITH CHECK (business_id IN (SELECT business_id FROM staff WHERE user_id=auth.uid()));
+DROP POLICY IF EXISTS market_benchmarks_read ON public.market_benchmarks;
+DROP POLICY IF EXISTS market_benchmarks_write ON public.market_benchmarks;
+CREATE POLICY market_benchmarks_read ON public.market_benchmarks FOR SELECT TO authenticated USING (business_id IS NULL OR business_id IN (SELECT business_id FROM staff WHERE user_id=auth.uid()));
+CREATE POLICY market_benchmarks_write ON public.market_benchmarks FOR ALL TO authenticated USING (business_id IN (SELECT business_id FROM staff WHERE user_id=auth.uid())) WITH CHECK (business_id IN (SELECT business_id FROM staff WHERE user_id=auth.uid()));
+NOTIFY pgrst,'reload schema';

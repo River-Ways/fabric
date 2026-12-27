@@ -1,0 +1,59 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260815130103
+-- Logical migration name: p1_auth_onboarding_policy_deduplication
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+ALTER TABLE public.onboarding_progress FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.notification_preferences FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.push_tokens FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.user_locale FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.user_mfa FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.user_preferences FORCE ROW LEVEL SECURITY;
+
+-- Remove duplicate invite ALL policies; retain one canonical manager policy.
+DROP POLICY IF EXISTS "Owners/managers manage invites" ON public.invites;
+DROP POLICY IF EXISTS invites_manage_manager ON public.invites;
+CREATE POLICY invites_manage_manager ON public.invites
+FOR ALL TO authenticated
+USING (
+  business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1)
+)
+WITH CHECK (
+  business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1)
+);
+
+-- User-owned state is strictly self-owned. No cross-user onboarding/preferences/MFA/token writes.
+DROP POLICY IF EXISTS onboarding_progress_own_row ON public.onboarding_progress;
+CREATE POLICY onboarding_progress_own_row ON public.onboarding_progress
+FOR ALL TO authenticated USING (user_id=auth.uid()) WITH CHECK (user_id=auth.uid());
+
+DROP POLICY IF EXISTS notification_preferences_own ON public.notification_preferences;
+CREATE POLICY notification_preferences_own ON public.notification_preferences
+FOR ALL TO authenticated USING (user_id=auth.uid()) WITH CHECK (user_id=auth.uid());
+
+DROP POLICY IF EXISTS user_locale_own_row ON public.user_locale;
+CREATE POLICY user_locale_own_row ON public.user_locale
+FOR ALL TO authenticated USING (user_id=auth.uid()) WITH CHECK (user_id=auth.uid());
+
+DROP POLICY IF EXISTS user_mfa_own ON public.user_mfa;
+CREATE POLICY user_mfa_own ON public.user_mfa
+FOR ALL TO authenticated USING (user_id=auth.uid()) WITH CHECK (user_id=auth.uid());
+
+DROP POLICY IF EXISTS user_preferences_own ON public.user_preferences;
+CREATE POLICY user_preferences_own ON public.user_preferences
+FOR ALL TO authenticated USING (user_id=auth.uid()) WITH CHECK (user_id=auth.uid());
+
+DROP POLICY IF EXISTS push_tokens_own ON public.push_tokens;
+CREATE POLICY push_tokens_own ON public.push_tokens
+FOR ALL TO authenticated
+USING (staff_id=(SELECT id FROM public.get_current_staff() LIMIT 1))
+WITH CHECK (
+  staff_id=(SELECT id FROM public.get_current_staff() LIMIT 1)
+  AND business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)
+);
+
+CREATE INDEX IF NOT EXISTS onboarding_progress_user_idx ON public.onboarding_progress(user_id);
+CREATE INDEX IF NOT EXISTS notification_preferences_user_idx ON public.notification_preferences(user_id);
+CREATE INDEX IF NOT EXISTS push_tokens_staff_business_idx ON public.push_tokens(staff_id,business_id);

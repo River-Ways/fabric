@@ -1,0 +1,82 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260902091956
+-- Logical migration name: harden_business_mutation_rpc_authorization_v3
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+CREATE OR REPLACE FUNCTION public.create_requisition(p_title text, p_category_id uuid DEFAULT NULL::uuid, p_description text DEFAULT NULL::text, p_amount numeric DEFAULT NULL::numeric, p_items jsonb DEFAULT '[]'::jsonb, p_priority text DEFAULT 'normal'::text, p_needed_by date DEFAULT NULL::date, p_reason text DEFAULT NULL::text)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'pg_catalog','public','pg_temp' AS $function$
+DECLARE v_req_id uuid; v_staff public.staff%ROWTYPE;
+BEGIN
+ IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
+ SELECT * INTO v_staff FROM public.staff WHERE user_id=auth.uid() AND coalesce(is_active,active,true) LIMIT 1;
+ IF v_staff.id IS NULL THEN RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501'; END IF;
+ INSERT INTO public.requisitions(id,business_id,category_id,requester_id,title,description,amount,items,priority,needed_by,reason,status)
+ VALUES(gen_random_uuid(),v_staff.business_id,p_category_id,v_staff.id,p_title,p_description,p_amount,p_items,p_priority,p_needed_by,p_reason,'draft') RETURNING id INTO v_req_id;
+ RETURN v_req_id;
+END; $function$;
+
+CREATE OR REPLACE FUNCTION public.request_time_off(p_leave_type text,p_start_date date,p_end_date date,p_reason text DEFAULT NULL::text)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'pg_catalog','public','pg_temp' AS $function$
+DECLARE v_request_id uuid; v_staff public.staff%ROWTYPE;
+BEGIN
+ IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
+ SELECT * INTO v_staff FROM public.staff WHERE user_id=auth.uid() AND coalesce(is_active,active,true) LIMIT 1;
+ IF v_staff.id IS NULL THEN RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501'; END IF;
+ IF p_start_date IS NULL OR p_end_date IS NULL OR p_end_date < p_start_date THEN RAISE EXCEPTION 'Invalid leave dates' USING ERRCODE='22023'; END IF;
+ INSERT INTO public.time_off_requests(business_id,staff_id,leave_type,start_date,end_date,total_days,reason)
+ VALUES(v_staff.business_id,v_staff.id,p_leave_type,p_start_date,p_end_date,p_end_date-p_start_date+1,p_reason) RETURNING id INTO v_request_id;
+ RETURN v_request_id;
+END; $function$;
+
+CREATE OR REPLACE FUNCTION public.create_journal_entry(p_date date,p_description text,p_lines jsonb)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'pg_catalog','public','pg_temp' AS $function$
+DECLARE v_entry_id uuid; v_staff public.staff%ROWTYPE; v_total_debit numeric(14,2):=0; v_total_credit numeric(14,2):=0; v_line jsonb;
+BEGIN
+ IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
+ SELECT * INTO v_staff FROM public.staff WHERE user_id=auth.uid() AND coalesce(is_active,active,true) LIMIT 1;
+ IF v_staff.id IS NULL OR v_staff.role NOT IN ('owner','admin','manager') THEN RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501'; END IF;
+ IF p_lines IS NULL OR jsonb_typeof(p_lines) <> 'array' OR jsonb_array_length(p_lines)=0 THEN RAISE EXCEPTION 'Journal lines are required' USING ERRCODE='22023'; END IF;
+ FOR v_line IN SELECT * FROM jsonb_array_elements(p_lines) LOOP
+   v_total_debit:=v_total_debit+coalesce((v_line->>'debit')::numeric,0);
+   v_total_credit:=v_total_credit+coalesce((v_line->>'credit')::numeric,0);
+ END LOOP;
+ IF abs(v_total_debit-v_total_credit)>0.01 THEN RAISE EXCEPTION 'Debits must equal credits'; END IF;
+ INSERT INTO public.journal_entries(business_id,entry_number,date,description,posted_by,posted_at)
+ VALUES(v_staff.business_id,public.get_next_entry_number(),p_date,p_description,v_staff.id,now()) RETURNING id INTO v_entry_id;
+ FOR v_line IN SELECT * FROM jsonb_array_elements(p_lines) LOOP
+   IF NOT EXISTS (SELECT 1 FROM public.accounts a WHERE a.id=(v_line->>'account_id')::uuid AND a.business_id=v_staff.business_id) THEN RAISE EXCEPTION 'Account is not in your business' USING ERRCODE='42501'; END IF;
+   INSERT INTO public.journal_lines(business_id,journal_entry_id,account_id,debit,credit,description)
+   VALUES(v_staff.business_id,v_entry_id,(v_line->>'account_id')::uuid,coalesce((v_line->>'debit')::numeric,0),coalesce((v_line->>'credit')::numeric,0),v_line->>'description');
+ END LOOP;
+ PERFORM public.update_account_balances(v_entry_id);
+ RETURN v_entry_id;
+END; $function$;
+
+CREATE OR REPLACE FUNCTION public.submit_timesheet(p_timesheet_id uuid,p_submitter_id uuid)
+RETURNS TABLE(id uuid,status text,approval_id uuid) LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'pg_catalog','public','pg_temp' AS $function$
+DECLARE ts record; v_staff public.staff%ROWTYPE; appr_id uuid;
+BEGIN
+ IF auth.uid() IS NULL OR p_submitter_id IS DISTINCT FROM auth.uid() THEN RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501'; END IF;
+ SELECT * INTO v_staff FROM public.staff WHERE user_id=auth.uid() AND coalesce(is_active,active,true) LIMIT 1;
+ IF v_staff.id IS NULL THEN RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501'; END IF;
+ SELECT * INTO ts FROM public.timesheets WHERE id=p_timesheet_id FOR UPDATE;
+ IF NOT FOUND OR ts.business_id IS DISTINCT FROM v_staff.business_id OR ts.staff_id IS DISTINCT FROM v_staff.id THEN RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501'; END IF;
+ IF ts.status NOT IN ('draft','reopened') THEN RAISE EXCEPTION 'Timesheet is not in a submittable state'; END IF;
+ PERFORM public.recompute_timesheet_totals(p_timesheet_id);
+ INSERT INTO public.approvals(business_id,entity_type,entity_id,requester_id,current_step,total_steps,status,description)
+ VALUES(ts.business_id,'timesheet',ts.id,v_staff.id,1,1,'pending','Timesheet '||ts.week_start||' to '||ts.week_end) RETURNING id INTO appr_id;
+ UPDATE public.timesheets SET status='submitted',submitted_at=now(),approval_id=appr_id WHERE id=p_timesheet_id;
+ UPDATE public.time_entries SET status='stopped' WHERE timesheet_id=p_timesheet_id;
+ RETURN QUERY SELECT t.id,t.status,t.approval_id FROM public.timesheets t WHERE t.id=p_timesheet_id;
+END; $function$;
+
+REVOKE EXECUTE ON FUNCTION public.create_requisition(text,uuid,text,numeric,jsonb,text,date,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.create_requisition(text,uuid,text,numeric,jsonb,text,date,text) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.request_time_off(text,date,date,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.request_time_off(text,date,date,text) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.create_journal_entry(date,text,jsonb) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.create_journal_entry(date,text,jsonb) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.submit_timesheet(uuid,uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.submit_timesheet(uuid,uuid) TO authenticated;

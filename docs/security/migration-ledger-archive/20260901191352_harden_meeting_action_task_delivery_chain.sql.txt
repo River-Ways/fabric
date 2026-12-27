@@ -1,0 +1,160 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260901191352
+-- Logical migration name: harden_meeting_action_task_delivery_chain
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+-- Close privileged RPC execution exposure and enforce tenant ownership in the meeting->action->task delivery path.
+REVOKE EXECUTE ON FUNCTION public.save_meeting_decisions(uuid,jsonb,jsonb) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.save_meeting_decisions(uuid,jsonb,jsonb) TO authenticated;
+
+REVOKE EXECUTE ON FUNCTION public.create_action_task(uuid,text,uuid,date,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_action_task(uuid,text,uuid,date,text) TO authenticated;
+
+REVOKE EXECUTE ON FUNCTION public.emit_task_completed() FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.save_meeting_decisions(
+  p_meeting_id uuid,
+  p_decisions jsonb DEFAULT NULL::jsonb,
+  p_actions jsonb DEFAULT NULL::jsonb
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $function$
+DECLARE
+  v_business_id UUID;
+  v_staff_business_id UUID;
+  v_dec_count INT := 0;
+  v_act_count INT := 0;
+  v_dec JSONB;
+  v_act JSONB;
+BEGIN
+  SELECT business_id INTO v_staff_business_id
+  FROM public.get_current_staff()
+  LIMIT 1;
+
+  IF v_staff_business_id IS NULL THEN
+    RETURN jsonb_build_object('error', 'Unauthorized');
+  END IF;
+
+  SELECT business_id INTO v_business_id
+  FROM public.meetings
+  WHERE id = p_meeting_id;
+
+  IF v_business_id IS NULL THEN
+    RETURN jsonb_build_object('error', 'Meeting not found');
+  END IF;
+
+  IF v_business_id <> v_staff_business_id THEN
+    RETURN jsonb_build_object('error', 'Forbidden');
+  END IF;
+
+  IF p_decisions IS NOT NULL THEN
+    FOR v_dec IN SELECT * FROM jsonb_array_elements(p_decisions) LOOP
+      INSERT INTO public.meeting_decisions
+        (business_id, meeting_id, decision_text, rationale, timestamp_ms, status)
+      VALUES
+        (v_business_id, p_meeting_id,
+         v_dec->>'text',
+         v_dec->>'rationale',
+         NULLIF(v_dec->>'timestamp_ms', '')::bigint,
+         COALESCE(v_dec->>'status', 'decided'));
+      v_dec_count := v_dec_count + 1;
+    END LOOP;
+  END IF;
+
+  IF p_actions IS NOT NULL THEN
+    FOR v_act IN SELECT * FROM jsonb_array_elements(p_actions) LOOP
+      IF NULLIF(v_act->>'assignee_id', '') IS NOT NULL
+         AND NOT EXISTS (
+           SELECT 1 FROM public.staff s
+           WHERE s.id = (v_act->>'assignee_id')::uuid
+             AND s.business_id = v_business_id
+         ) THEN
+        RETURN jsonb_build_object('error', 'Invalid assignee for business');
+      END IF;
+
+      INSERT INTO public.meeting_actions
+        (business_id, meeting_id, action_text, assignee_id, due_date, priority, status, timestamp_ms)
+      VALUES
+        (v_business_id, p_meeting_id,
+         v_act->>'text',
+         NULLIF(v_act->>'assignee_id', '')::uuid,
+         NULLIF(v_act->>'due_date', '')::date,
+         COALESCE(v_act->>'priority', 'medium'),
+         COALESCE(v_act->>'status', 'open'),
+         NULLIF(v_act->>'timestamp_ms', '')::bigint);
+      v_act_count := v_act_count + 1;
+    END LOOP;
+  END IF;
+
+  RETURN jsonb_build_object('decisions_saved', v_dec_count, 'actions_saved', v_act_count);
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.create_action_task(
+  p_action_id uuid,
+  p_title text,
+  p_assignee_id uuid DEFAULT NULL::uuid,
+  p_due_date date DEFAULT NULL::date,
+  p_priority text DEFAULT 'medium'::text
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $function$
+DECLARE
+  v_staff RECORD;
+  v_action RECORD;
+  v_task_id UUID;
+BEGIN
+  SELECT * INTO v_staff FROM public.get_current_staff() LIMIT 1;
+  IF v_staff.business_id IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  SELECT * INTO v_action
+  FROM public.meeting_actions
+  WHERE id = p_action_id
+    AND business_id = v_staff.business_id;
+  IF v_action.id IS NULL THEN
+    RETURN NULL;
+  END IF;
+
+  IF p_assignee_id IS NOT NULL
+     AND NOT EXISTS (
+       SELECT 1 FROM public.staff s
+       WHERE s.id = p_assignee_id
+         AND s.business_id = v_staff.business_id
+     ) THEN
+    RETURN NULL;
+  END IF;
+
+  INSERT INTO public.tasks
+    (business_id, title, assignee_id, due_date, priority, status, created_by)
+  VALUES
+    (v_action.business_id, p_title, p_assignee_id, p_due_date, p_priority, 'todo', v_staff.id)
+  RETURNING id INTO v_task_id;
+
+  UPDATE public.meeting_actions
+  SET task_id = v_task_id, status = 'in_progress'
+  WHERE id = p_action_id
+    AND business_id = v_staff.business_id;
+
+  BEGIN
+    PERFORM public.emit_business_event(
+      v_staff.business_id,
+      'meeting_action_to_task',
+      v_task_id,
+      jsonb_build_object('action_id', p_action_id, 'meeting_id', v_action.meeting_id)
+    );
+  EXCEPTION WHEN OTHERS THEN NULL;
+  END;
+
+  RETURN v_task_id;
+END;
+$function$;

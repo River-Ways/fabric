@@ -1,0 +1,15 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260924193504
+-- Logical migration name: harden_attendance_max_session_hours
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+create or replace function public.attendance_max_session_hours()
+returns integer
+language sql
+immutable
+set search_path=''
+as $$ select 24 $$;
+revoke all on function public.attendance_max_session_hours() from public, anon;
+grant execute on function public.attendance_max_session_hours() to authenticated;

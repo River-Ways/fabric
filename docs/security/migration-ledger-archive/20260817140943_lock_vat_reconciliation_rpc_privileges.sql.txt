@@ -1,0 +1,11 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260817140943
+-- Logical migration name: lock_vat_reconciliation_rpc_privileges
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+revoke execute on function public.reconcile_invoice_vat(uuid) from public,anon;
+grant execute on function public.reconcile_invoice_vat(uuid) to authenticated;
+revoke execute on function public.vat_reconciliation_summary(uuid,date,date) from public,anon;
+grant execute on function public.vat_reconciliation_summary(uuid,date,date) to authenticated;
