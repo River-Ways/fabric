@@ -148,6 +148,21 @@ describe('Meta Pixel consent transitions', () => {
     expect(fbq).toHaveBeenCalledWith('track', 'PageView', undefined)
   })
 
+
+  it('uses the Meta loader queue and discards unsent events when consent is withdrawn', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, marketing: true }))
+    const mod = await loadModule()
+
+    mod.setMarketingConsent(true)
+    const fbq = window.fbq as NonNullable<Window['fbq']>
+    expect(fbq.queue?.some((call) => Array.isArray(call) && call[0] === 'track' && call[1] === 'PageView')).toBe(true)
+
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, marketing: false }))
+    mod.setMarketingConsent(false)
+    expect(fbq.queue).toEqual([['consent', 'revoke']])
+  })
+
   it('does not double-count the current page when consent and the route both request PageView', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
     window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, marketing: true }))
