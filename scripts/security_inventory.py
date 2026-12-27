@@ -18,53 +18,114 @@ Definitions:
 import re
 import glob
 
-OPTION_TAIL_LIMIT = 600
-
 PUBLIC_BY_DESIGN = {
-    # These RPCs are intentionally reachable without a signed-in user because
-    # they back tokenized portal/signature/quote flows or
-    # public pricing/discovery. Only actively used, least-data public contracts belong here.
-    'accept_portal_invitation',
-    'convert_currency', 'decline_signature',
-    'get_enabled_sso_providers', 'get_exchange_rate',
-    'get_pricing_tiers', 'get_public_country_options',
-    'get_public_regional_pricing', 'get_quote_by_token', 'mark_signature_viewed',
-    'respond_to_quote', 'verify_portal_session',
+    'accept_portal_invitation', 'convert_currency', 'decline_signature',
+    'get_enabled_sso_providers', 'get_exchange_rate', 'get_pricing_tiers',
+    'get_public_country_options', 'get_public_regional_pricing',
+    'get_quote_by_token', 'mark_signature_viewed', 'respond_to_quote',
+    'verify_portal_session',
 }
 
 GUARD_PATTERNS = [
-    r'get_current_staff', r'auth\.uid\(\)', r'is_platform_admin',
-    r'FROM\s+(public\.)?staff', r'auth\.jwt\(\)',
-    r'user_id\s*=\s*auth\.uid\(\)', r'token',  # token-gated public helpers
+    r'get_current_staff', r'auth\\.uid\\(\\)', r'is_platform_admin',
+    r'FROM\\s+(public\\.)?staff', r'auth\\.jwt\\(\\)',
+    r'user_id\\s*=\\s*auth\\.uid\\(\\)', r'token',
 ]
 
+_FUNCTION_START = re.compile(
+    r'\\bCREATE\\s+(?:OR\\s+REPLACE\\s+)?FUNCTION\\s+'
+    r'((?:"[^"]+"|[a-zA-Z_][\\w$]*)(?:\\s*\\.\\s*(?:"[^"]+"|[a-zA-Z_][\\w$]*))?)\\s*\\(',
+    re.IGNORECASE,
+)
+_DOLLAR_TAG = re.compile(r'\\$[a-zA-Z_0-9]*\\$')
+
+def _matching_paren(sql, opening):
+    depth, i = 1, opening + 1
+    quote = None
+    while i < len(sql):
+        ch = sql[i]
+        if quote == "'":
+            if ch == "'" and i + 1 < len(sql) and sql[i + 1] == "'":
+                i += 2
+                continue
+            if ch == "'":
+                quote = None
+            i += 1
+            continue
+        if quote == '"':
+            if ch == '"' and i + 1 < len(sql) and sql[i + 1] == '"':
+                i += 2
+                continue
+            if ch == '"':
+                quote = None
+            i += 1
+            continue
+        if sql.startswith("--", i):
+            nl = sql.find("\\n", i + 2)
+            i = len(sql) if nl < 0 else nl + 1
+            continue
+        if sql.startswith("/*", i):
+            close = sql.find("*/", i + 2)
+            i = len(sql) if close < 0 else close + 2
+            continue
+        if ch in ("'", '"'):
+            quote = ch
+            i += 1
+            continue
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0:
+                return i
+        i += 1
+    return -1
+
 def split_functions(sql):
+    """Extract dollar-quoted CREATE FUNCTION definitions, including both
+    CREATE FUNCTION and CREATE OR REPLACE FUNCTION syntax. Function options
+    are collected from both sides of AS because PostgreSQL permits either.
+    """
     funcs = []
-    for m in re.finditer(
-        r'CREATE\s+OR\s+REPLACE\s+FUNCTION\s+(?:public\.)?([a-zA-Z_][\w]*)\s*\(([^)]*)\)',
-        sql, re.IGNORECASE,
-    ):
-        name, params = m.group(1), m.group(2)
-        rest = sql[m.end():]
-        as_m = re.search(r'\bAS\s+(\$[\w$]*\$)', rest, re.IGNORECASE)
-        if not as_m:
+    for match in _FUNCTION_START.finditer(sql):
+        qualified = match.group(1).strip()
+        parts = [p.strip().strip('"') for p in qualified.split(".")]
+        schema, name = (parts[0].lower(), parts[1]) if len(parts) == 2 else ("public", parts[0])
+        if schema != "public":
             continue
-        tag = as_m.group(1)
-        body_start = sql.find(tag, m.end()) + len(tag)
+        opening = match.end() - 1
+        closing = _matching_paren(sql, opening)
+        if closing < 0:
+            continue
+        as_match = re.search(r'\\bAS\\s+(\\$[a-zA-Z_0-9]*\\$)', sql[closing + 1:], re.IGNORECASE)
+        if not as_match:
+            continue
+        as_start = closing + 1 + as_match.start()
+        tag = as_match.group(1)
+        body_start = closing + 1 + as_match.end()
         body_end = sql.find(tag, body_start)
-        if body_end == -1:
+        if body_end < 0:
             continue
-        body = sql[body_start:body_end]
-        tail = sql[body_end + len(tag): body_end + len(tag) + OPTION_TAIL_LIMIT].split(';')[0]
-        funcs.append({'name': name, 'params': params, 'body': body, 'tail': tail,
-                      'migration': ''})
+        statement_end = sql.find(";", body_end + len(tag))
+        if statement_end < 0:
+            statement_end = len(sql)
+        header = sql[match.start():as_start]
+        tail = sql[body_end + len(tag):statement_end]
+        funcs.append({
+            "schema": schema,
+            "name": name,
+            "params": sql[opening + 1:closing],
+            "body": sql[body_start:body_end],
+            "options": header + "\\n" + tail,
+            "migration": "",
+        })
     return funcs
 
 def classify(f):
     secdef = bool(re.search(r'SECURITY\s+DEFINER', f['tail'], re.IGNORECASE))
     guarded = any(re.search(p, f['body'], re.IGNORECASE) for p in GUARD_PATTERNS)
     has_bizid = 'business_id' in f['params'].lower()
-    sp_safe = bool(re.search(r'search_path', f['tail'], re.IGNORECASE))
+    sp_safe = bool(re.search(r'\\bsearch_path\\b', f['options'], re.IGNORECASE))
     public_ok = f['name'] in PUBLIC_BY_DESIGN
     flags = []
     if secdef and not guarded and not public_ok:
@@ -82,7 +143,7 @@ def main():
     for path in filelist:
         sql = open(path, encoding='utf-8', errors='replace').read()
         for f in split_functions(sql):
-            key = (f['name'], f['params'])
+            key = (f['schema'], f['name'], f['params'])
             f['migration'] = path.split('/')[-1]
             latest[key] = f  # later migrations redefine -> keep the last def
 
