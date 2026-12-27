@@ -255,6 +255,15 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/13_internal_writer_reachability.sql
+      - name: Signature token expiry and cross-signer privacy
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/22_signature_token_expiry_state_guard.sql
+      - name: Migration reconciliation and RPC parser unit tests
+        run: |
+          python3 -m unittest discover -s tests/security -p 'test_migration_reconciliation.py'
+          python3 -m unittest discover -s tests/security -p 'test_security_inventory_parser.py'
       - name: Event bus duplicate-processing guard
         env:
           PGPASSWORD: postgres
