@@ -39,6 +39,10 @@ jobs:
           path: supabase/migrations/*_restore_public_rpc_clean_install_contracts.sql
           if-no-files-found: error
 
+  schema-drift-contracts:
+    uses: ./.github/workflows/schema-drift.yml
+    secrets: inherit
+
   performance:
     runs-on: ubuntu-latest
     timeout-minutes: 20
