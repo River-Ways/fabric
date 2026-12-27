@@ -70,6 +70,7 @@ describe('deployment contract', () => {
     })
   })
 
+  // This lane validates only isolated previews; production remains blocked until explicit cutover approval.
   describe('Vercel Preview-only validation lane', () => {
     const vercel = JSON.parse(read('vercel.json'))
 
