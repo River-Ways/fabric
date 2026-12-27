@@ -37,6 +37,9 @@ const REQUIRED_GUARDRAILS = [
   "policy-gate-does-not-certify-product-readiness",
 ];
 
+const REQUIRED_EXECUTION_CYCLE = ["MOUSE", "MAIZE", "CHEESE"];
+const REQUIRED_WORK_ITEM_SEQUENCE = ["CHEESE", "MOUSE", "SHORTEST PATH", "MAIZE", "PROVE", "INTEGRATE", "CERTIFY", "LEARN"];
+
 const REQUIRED_LIFECYCLE = [
   "NOT STARTED",
   "IN PROGRESS",
@@ -78,7 +81,7 @@ function addMissing(errors, values, required, label) {
   }
 }
 
-export function validateContract(contract, standardDoc) {
+export function validateContract(contract, standardDoc, workItemTemplate, packageJson, ciWorkflow) {
   const errors = [];
   if (!contract || typeof contract !== "object" || Array.isArray(contract)) {
     return ["Contract must be a JSON object"];
@@ -116,8 +119,12 @@ export function validateContract(contract, standardDoc) {
   addMissing(errors, evidence.requiredFields ?? [], REQUIRED_EVIDENCE_FIELDS, "evidence fields");
   addMissing(errors, evidence.shaRequiredFor ?? [], ["CI EXACT-SHA", "PREVIEW"], "SHA-required evidence classes");
 
-  const cycle = Array.isArray(contract.executionCycle) ? contract.executionCycle : [];
-  addMissing(errors, cycle, ["MOUSE", "CHEESE", "SHORTEST PATH", "MAIZE", "PROVE", "INTEGRATE", "CERTIFY", "LEARN"], "execution cycle");
+  if (JSON.stringify(contract.executionCycle) !== JSON.stringify(REQUIRED_EXECUTION_CYCLE)) {
+    errors.push("executionCycle must preserve Mouse → Maize → Cheese order");
+  }
+  if (JSON.stringify(contract.workItemSequence) !== JSON.stringify(REQUIRED_WORK_ITEM_SEQUENCE)) {
+    errors.push("workItemSequence must preserve the canonical outcome-to-certification order");
+  }
 
   if (typeof standardDoc !== "string" || standardDoc.trim().length < 500) {
     errors.push("engineering standard document is missing or unexpectedly short");
@@ -134,6 +141,27 @@ export function validateContract(contract, standardDoc) {
     ]) {
       if (!standardDoc.includes(heading)) errors.push(`engineering standard is missing section: ${heading}`);
     }
+  }
+
+  if (typeof workItemTemplate !== "string" || workItemTemplate.trim().length < 300) {
+    errors.push("engineering work-item template is missing or unexpectedly short");
+  } else {
+    for (const marker of ["CHEESE", "MOUSE", "MAIZE", "PROVE", "INTEGRATE", "RELEASE", "OPERATE", "CERTIFY"]) {
+      if (!workItemTemplate.includes(marker)) errors.push(`work-item template is missing required marker: ${marker}`);
+    }
+  }
+
+  if (packageJson?.scripts?.["avenize:engineering:standard"] !== "node scripts/engineering-standard-gate.mjs") {
+    errors.push("package.json must expose the ACES policy gate script");
+  }
+  if (packageJson?.scripts?.["test:engineering:standard"] !== "node scripts/test-engineering-standard-gate.mjs") {
+    errors.push("package.json must expose the ACES policy test script");
+  }
+  if (typeof ciWorkflow !== "string" || !ciWorkflow.includes("engineering-standard:") ||
+      !ciWorkflow.includes("run: npm run test:engineering:standard") ||
+      !ciWorkflow.includes("run: npm run avenize:engineering:standard") ||
+      !ciWorkflow.includes("ux-tests, engineering-standard]")) {
+    errors.push("CI must run ACES tests and policy gate, and require the job before build");
   }
 
   return errors;
@@ -177,7 +205,10 @@ export function isAllowedTransition(current, next) {
 export function runEngineeringStandardGate(root = process.cwd()) {
   const contract = JSON.parse(readFileSync(`${root}/docs/engineering/engineering-standard.contract.json`, "utf8"));
   const standardDoc = readFileSync(`${root}/docs/engineering/AVENIZE_COMPLETE_ENGINEERING_STANDARD.md`, "utf8");
-  return validateContract(contract, standardDoc);
+  const workItemTemplate = readFileSync(`${root}/docs/engineering/ENGINEERING_WORK_ITEM_TEMPLATE.md`, "utf8");
+  const packageJson = JSON.parse(readFileSync(`${root}/package.json`, "utf8"));
+  const ciWorkflow = readFileSync(`${root}/.github/workflows/ci.yml`, "utf8");
+  return validateContract(contract, standardDoc, workItemTemplate, packageJson, ciWorkflow);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
