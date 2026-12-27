@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest'
 
 // Builder / Board Dashboard authorization + privacy contract (#19/#34).
-// Locks: (1) the platform-admin gate (NOT a business role — a business owner is
+// Locks: (1) the River Ways administrator gate (NOT a business role — a business owner is
 // NOT a platform admin), (2) the aggregate-only privacy boundary (#21 — no
 // business PII), (3) the §22 anti-fabrication boundary.
 
-// Mirrors the builder_dashboard RPC gate: is_platform_admin() checks the
-// platform_admins email allowlist via auth.uid() — NOT the business staff.role.
-function platformAdminGate(isInAllowlist: boolean): boolean {
+// Mirrors the builder_dashboard RPC gate: is_riverways_admin() checks the
+// River Ways administrator email allowlist via auth.uid() — NOT the business staff.role.
+function riverwaysAdminGate(isInAllowlist: boolean): boolean {
   return isInAllowlist
 }
 
@@ -19,8 +19,8 @@ function businessRoleIsPlatformAdmin(role: string | undefined): boolean {
   return false
 }
 
-describe('Builder Dashboard — platform-admin gate (#19, NOT a business role)', () => {
-  it('authorizes an email in the platform_admins allowlist', () => {
+describe('Builder Dashboard — River Ways admin gate (#19, NOT a business role)', () => {
+  it('authorizes an email in the River Ways administrator allowlist', () => {
     expect(platformAdminGate(true)).toBe(true)
   })
   it('denies an email NOT in the allowlist', () => {
