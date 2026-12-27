@@ -103,6 +103,9 @@ export default function ProjectsWorkspace() {
   const [projectDescription, setProjectDescription] = useState('')
   const [projectDueDate, setProjectDueDate] = useState('')
   const [taskTitle, setTaskTitle] = useState('')
+  const [taskAssigneeId, setTaskAssigneeId] = useState('')
+  const [taskDueDate, setTaskDueDate] = useState('')
+  const [taskPriority, setTaskPriority] = useState<ProjectTask['priority']>('medium')
   const [creatingTask, setCreatingTask] = useState(false)
 
   const load = useCallback(async () => {
@@ -251,7 +254,9 @@ export default function ProjectsWorkspace() {
         project_id: selectedProject.id,
         title: taskTitle.trim(),
         status: 'todo',
-        priority: 'medium',
+        priority: taskPriority,
+        assignee_id: taskAssigneeId || null,
+        due_date: taskDueDate || null,
         created_by: staff.id,
       })
       .select('id,title,status,priority,due_date,project_id,assignee_id')
@@ -266,6 +271,9 @@ export default function ProjectsWorkspace() {
 
     setTasks((current) => [data as ProjectTask, ...current])
     setTaskTitle('')
+    setTaskAssigneeId('')
+    setTaskDueDate('')
+    setTaskPriority('medium')
     showToast('Task added to project', 'success')
   }
 
@@ -438,9 +446,17 @@ export default function ProjectsWorkspace() {
                   <h3 className="text-sm font-semibold text-[var(--av-text)]">Tasks</h3>
                   <span className="text-xs text-[var(--av-text-muted)]">{selectedTasks.filter((task) => task.status === 'done').length}/{selectedTasks.length} complete</span>
                 </div>
-                <form onSubmit={(event) => { event.preventDefault(); void createTask() }} className="mb-3 flex gap-2">
-                  <input value={taskTitle} onChange={(event) => setTaskTitle(event.target.value)} maxLength={180} placeholder="Add a task to this project…" aria-label="New project task" className="min-w-0 flex-1 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2.5 text-sm" />
-                  <button type="submit" disabled={creatingTask || !taskTitle.trim()} className="inline-flex items-center gap-1 rounded-xl bg-[var(--av-primary)] px-3 py-2 text-sm font-semibold text-[var(--av-primary-contrast)] disabled:opacity-50"><Plus size={15} /> Add</button>
+                <form onSubmit={(event) => { event.preventDefault(); void createTask() }} className="mb-3 grid gap-2 sm:grid-cols-2">
+                  <input value={taskTitle} onChange={(event) => setTaskTitle(event.target.value)} maxLength={180} placeholder="Add a task to this project…" aria-label="New project task" className="min-w-0 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2.5 text-sm sm:col-span-2" />
+                  <select value={taskAssigneeId} onChange={(event) => setTaskAssigneeId(event.target.value)} aria-label="Assign project task" className="min-w-0 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2.5 text-sm">
+                    <option value="">Unassigned</option>
+                    {team.map((member) => <option key={member.id} value={member.id}>{memberLabel(member)}</option>)}
+                  </select>
+                  <input type="date" value={taskDueDate} onChange={(event) => setTaskDueDate(event.target.value)} aria-label="Project task due date" className="min-w-0 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2.5 text-sm" />
+                  <select value={taskPriority} onChange={(event) => setTaskPriority(event.target.value as ProjectTask['priority'])} aria-label="Project task priority" className="min-w-0 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2.5 text-sm">
+                    <option value="low">Low priority</option><option value="medium">Medium priority</option><option value="high">High priority</option><option value="urgent">Urgent priority</option>
+                  </select>
+                  <button type="submit" disabled={creatingTask || !taskTitle.trim()} className="inline-flex items-center justify-center gap-1 rounded-xl bg-[var(--av-primary)] px-3 py-2 text-sm font-semibold text-[var(--av-primary-contrast)] disabled:opacity-50"><Plus size={15} /> Add task</button>
                 </form>
                 <div className="space-y-2">
                   {selectedTasks.map((task) => (
@@ -448,7 +464,7 @@ export default function ProjectsWorkspace() {
                       {task.status === 'done' ? <CheckCircle2 size={17} className="shrink-0 text-[var(--av-success)]" /> : <Circle size={17} className="shrink-0 text-[var(--av-text-muted)]" />}
                       <div className="min-w-0 flex-1">
                         <p className={`truncate text-sm font-medium ${task.status === 'done' ? 'text-[var(--av-text-muted)] line-through' : 'text-[var(--av-text)]'}`}>{task.title}</p>
-                        <p className="text-xs text-[var(--av-text-muted)]">{task.due_date ? formatDate(task.due_date) : 'No due date'} · {task.priority} priority</p>
+                        <p className="text-xs text-[var(--av-text-muted)]">{task.assignee_id ? memberLabel(memberById.get(task.assignee_id)) : 'Unassigned'} · {task.due_date ? formatDate(task.due_date) : 'No due date'} · {task.priority} priority</p>
                       </div>
                       <select aria-label={`Status for ${task.title}`} value={task.status} onChange={(event) => void updateTaskStatus(task, event.target.value as TaskStatus)} className="max-w-32 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-2 py-1.5 text-xs">
                         {TASK_STATUSES.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}
