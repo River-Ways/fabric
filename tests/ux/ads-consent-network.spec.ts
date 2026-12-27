@@ -46,6 +46,7 @@ test.describe('Meta Pixel consent network boundary', () => {
     await page.getByRole('button', { name: /customize/i }).click()
     await page.getByRole('switch', { name: /analytics cookies/i }).click()
     await page.getByRole('button', { name: /save preferences/i }).click()
+    await page.waitForTimeout(400)
     expect(pixelRequests).toHaveLength(0)
 
     // Marketing opt-in is the only action that may request fbevents.js.
