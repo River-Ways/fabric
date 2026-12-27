@@ -1,5 +1,9 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { checkPasswordCompromised, parsePwnedPasswordResponse } from '../../../src/lib/passwordSecurity'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 describe('password security / HIBP k-anonymity contract', () => {
   it('matches a returned hash suffix and parses its prevalence count', () => {
@@ -33,5 +37,18 @@ describe('password security / HIBP k-anonymity contract', () => {
       compromised: false,
       unavailable: true,
     })
+  })
+
+  it('fails closed with a typed result when Web Crypto is unavailable', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    vi.stubGlobal('crypto', { subtle: undefined })
+
+    await expect(checkPasswordCompromised('some-new-password')).resolves.toEqual({
+      ok: false,
+      compromised: false,
+      unavailable: true,
+    })
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })
