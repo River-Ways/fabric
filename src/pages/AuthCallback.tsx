@@ -16,6 +16,7 @@ import { trackLogin, trackSignUp } from '../lib/ga4'
 import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
 import { acceptInviteFromCallback } from '../lib/inviteCallback'
 import { clearLegacyOnboardingState } from '../lib/attribution'
+import { callbackCanProceed } from '../lib/authCallbackRouting'
 
 type PreSignupContext = {
   industry?: string | null
@@ -123,7 +124,10 @@ export default function AuthCallback() {
 
   useEffect(() => {
     if (!callbackReady || routeStartedRef.current) return
-    if (membership === 'loading') return
+    // Recovery only needs the authenticated recovery session. Waiting for the
+    // business-membership resolver can strand a valid reset link when that
+    // unrelated lookup is slow or unavailable.
+    if (!callbackCanProceed(searchParams.get('type'), membership)) return
     routeStartedRef.current = true
     void routeAfterCallback(exchangedSession || session)
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -24,6 +24,10 @@ export default function UpdatePassword() {
         setError('This password reset link is expired or invalid. Please request a new reset link.')
       }
       setSessionReady(true)
+    }).catch(() => {
+      if (!mounted) return
+      setError('We could not verify this password reset link. Please request a new one.')
+      setSessionReady(true)
     })
     return () => {
       mounted = false
@@ -52,23 +56,27 @@ export default function UpdatePassword() {
     setLoading(true)
     setError(null)
 
-    const passwordCheck = await checkPasswordCompromised(password)
-    const passwordSecurityError = passwordSecurityMessage(passwordCheck)
-    if (passwordSecurityError) {
-      setError(passwordSecurityError)
-      setLoading(false)
-      return
-    }
+    try {
+      const passwordCheck = await checkPasswordCompromised(password)
+      const passwordSecurityError = passwordSecurityMessage(passwordCheck)
+      if (passwordSecurityError) {
+        setError(passwordSecurityError)
+        return
+      }
 
-    const { error } = await supabase.auth.updateUser({
-      password,
-    })
-
-    if (error) {
-      setError(error.message)
-      setLoading(false)
-    } else {
-      setSuccess(true)
+      const { error } = await supabase.auth.updateUser({ password })
+      if (error) {
+        setError(error.message)
+      } else {
+        setSuccess(true)
+      }
+    } catch (updateError) {
+      setError(
+        updateError instanceof Error && updateError.message
+          ? updateError.message
+          : 'We could not update your password. Please try again.',
+      )
+    } finally {
       setLoading(false)
     }
   }

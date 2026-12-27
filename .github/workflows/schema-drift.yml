@@ -9,7 +9,7 @@ on:
   # job here is read-only verification — none deploys or writes — so running
   # them pre-merge is safe.
   pull_request:
-    branches: [main, fix/semgrep-source-hardening]
+    branches: [main, fix/semgrep-source-hardening, 'ads-gate/final-certification-r4-20261226']
     paths:
       - 'src/**'
       - 'supabase/migrations/**'
@@ -39,8 +39,10 @@ on:
       - 'scripts/verify_live_db.sh'
       - 'scripts/verify-production.sh'
       - 'supabase/functions/**'
+      - 'tests/frontend/**'
+      - 'tests/security/**'
   push:
-    branches: [main, 'fix/continuous-operationalization-*']
+    branches: [main, 'fix/**', 'security/**']
     paths:
       - 'src/**'
       - 'supabase/migrations/**'
@@ -70,6 +72,8 @@ on:
       - 'scripts/verify_live_db.sh'
       - 'scripts/verify-production.sh'
       - 'supabase/functions/**'
+      - 'tests/frontend/**'
+      - 'tests/security/**'
 
 concurrency:
   group: avenize-schema-drift-${{ github.ref }}
@@ -167,6 +171,19 @@ jobs:
         run: |
           python3 scripts/governance/avenize_governance.py meta
           python3 scripts/governance/avenize_governance.py security
+
+  auth-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      - name: Verify password recovery and HIBP contracts
+        run: npx vitest run tests/frontend/lib/authProtocol.test.ts tests/frontend/lib/passwordSecurity.test.ts
 
   migration-test:
     runs-on: ubuntu-latest
