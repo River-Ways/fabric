@@ -57,36 +57,58 @@ jobs:
         run: |
           set -euo pipefail
           api="${GITHUB_API_URL:-https://api.github.com}"
-          endpoint="$api/repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$TARGET_SHA&per_page=100"
+          runs_endpoint="$api/repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$TARGET_SHA&per_page=100"
           deadline=$((SECONDS + 900))
           while (( SECONDS < deadline )); do
             if ! runs="$(curl -fsSL \
               -H "Accept: application/vnd.github+json" \
               -H "Authorization: Bearer $GH_TOKEN" \
               -H "X-GitHub-Api-Version: 2022-11-28" \
-              "$endpoint")"; then
-              echo "::warning::Unable to read exact-head CI status; retrying."
+              "$runs_endpoint")"; then
+              echo "::warning::Unable to read exact-head operationalization status; retrying."
               sleep 15
               continue
             fi
 
-            success="$(jq -r --arg sha "$TARGET_SHA" \
-              '[.workflow_runs[] | select(.name == "CI" and .head_sha == $sha and .conclusion == "success")] | length' <<< "$runs")"
-            if [ "$success" -gt 0 ]; then
-              echo "status=PASS" >> "$GITHUB_OUTPUT"
-              echo "Exact-head CI workflow passed for $TARGET_SHA."
-              exit 0
-            fi
-
+            completed_ids="$(jq -r --arg sha "$TARGET_SHA" \
+              '.workflow_runs[] | select(.name == "Avenize Operationalization" and .head_sha == $sha and .status == "completed") | .id' <<< "$runs")"
             active="$(jq -r --arg sha "$TARGET_SHA" \
-              '[.workflow_runs[] | select(.name == "CI" and .head_sha == $sha and .status != "completed")] | length' <<< "$runs")"
-            failures="$(jq -r --arg sha "$TARGET_SHA" \
-              '[.workflow_runs[] | select(.name == "CI" and .head_sha == $sha and .conclusion == "failure")] | length' <<< "$runs")"
+              '[.workflow_runs[] | select(.name == "Avenize Operationalization" and .head_sha == $sha and .status != "completed")] | length' <<< "$runs")"
 
-            if [ "$active" -eq 0 ] && [ "$failures" -gt 0 ]; then
-              echo "status=FAIL" >> "$GITHUB_OUTPUT"
-              echo "::error::All exact-head CI attempts failed for $TARGET_SHA."
-              exit 0
+            for run_id in $completed_ids; do
+              jobs_endpoint="$api/repos/$GITHUB_REPOSITORY/actions/runs/$run_id/jobs?per_page=100"
+              if ! jobs="$(curl -fsSL \
+                -H "Accept: application/vnd.github+json" \
+                -H "Authorization: Bearer $GH_TOKEN" \
+                -H "X-GitHub-Api-Version: 2022-11-28" \
+                "$jobs_endpoint")"; then
+                echo "::warning::Unable to inspect operationalization job $run_id; retrying."
+                continue
+              fi
+
+              required='["Run npm run typecheck","Run npm run lint","Run npm run build","Run npm run test:unit"]'
+              results="$(jq -c --argjson required "$required" '
+                [.jobs[].steps[]? | select(.name as $n | $required | index($n)) | {name, conclusion}]' <<< "$jobs")"
+              passed="$(jq -n --argjson required "$required" --argjson results "$results" '
+                ($required | length) == ($results | length) and
+                all($results[]; .conclusion == "success")')"
+              if [ "$passed" = "true" ]; then
+                echo "status=PASS" >> "$GITHUB_OUTPUT"
+                echo "Exact-head operationalization typecheck, lint, build, and unit tests passed for $TARGET_SHA (run $run_id)."
+                exit 0
+              fi
+
+              failed="$(jq -n --argjson results "$results" '
+                any($results[]; .conclusion == "failure")')"
+              if [ "$failed" = "true" ]; then
+                echo "status=FAIL" >> "$GITHUB_OUTPUT"
+                echo "::error::An exact-head operationalization build/test gate failed for $TARGET_SHA (run $run_id)."
+                exit 0
+              fi
+            done
+
+            if [ "$active" -eq 0 ] && [ -z "$completed_ids" ]; then
+              echo "::warning::No exact-head Avenize Operationalization run has completed yet."
             fi
             sleep 15
           done
