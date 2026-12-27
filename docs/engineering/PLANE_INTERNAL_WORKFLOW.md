@@ -76,6 +76,12 @@ Import/reconcile the active Ads Gate work from current GitHub PRs and evidence. 
 
 After Ads Gate, use the same workflow for product delivery, reliability, support, integrations, security and customer-value improvements. The backlog should be ordered by customer risk, business impact and dependency—not by which feature is most visually interesting.
 
+## Adoption status and connector boundary
+
+The operating workflow is documented, but no Plane workspace, account connection, API integration or self-hosted instance has been verified as operational. A Plane-specific ChatGPT connector did not surface in the current plugin-catalog search, so direct in-chat Plane issue creation and updates are not currently available through a connected Plane app.
+
+Until the workspace is set up, GitHub PRs and repository workstream records remain the active source for engineering work. Do not describe Plane as adopted or operational before the acceptance criteria above are evidenced.
+
 ## Security and cost controls
 
 - Internal workspace only; never invite customers into the engineering workspace.
