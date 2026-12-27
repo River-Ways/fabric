@@ -1,11 +1,18 @@
 # Live-catalog function recovery evidence
 
-These files preserve the current live PostgreSQL definitions of two anonymous-executable public functions that were found in the production catalogue but were absent from both the runnable migration source and the recovered applied-ledger archive during the 2026-12-27 audit.
+These files preserve two anonymous-executable public function definitions that were present in the live Supabase catalogue but had no runnable source file in the repository during the 2026-12-27 audit.
 
-**These are forensic evidence only. They are not migrations and must not be replayed directly.** The functions need to be re-authored as a new migration using the Supabase CLI, reviewed for dependencies and ACL parity, then verified against a disposable clean database before any production change.
+**The `*.sql.txt` file in this directory is a live-catalog snapshot only. It is evidence, not a migration, and must not be replayed directly.**
+
+The exact applied migration payload for these two functions was subsequently recovered read-only from `supabase_migrations.schema_migrations`:
+- Ledger version: `20260915234628`
+- Ledger name: `20260916000400_public_regional_pricing_contract`
+- Archived evidence: `docs/security/migration-ledger-archive/20260915234628_20260916000400_public_regional_pricing_contract.sql.txt`
+
+The archive file preserves the exact ledger payload and remains non-runnable. It does not repair the clean-install chain. The functions still need to be restored through a properly generated, reviewed migration using the Supabase CLI, with dependency, behavior and ACL parity verified in a disposable clean database before any production change.
 
 Read-only live catalogue facts:
 - `public.get_public_country_options()`: SECURITY DEFINER; result `jsonb`; `search_path = public, extensions, pg_temp`; EXECUTE granted to `anon` and `authenticated`.
 - `public.get_public_regional_pricing(text,text)`: SECURITY DEFINER; result `jsonb`; `search_path = public, extensions, pg_temp`; EXECUTE granted to `anon` and `authenticated`.
 
-No migration-ledger payload or source-control provenance was found for these definitions. Do not describe them as recovered applied migrations.
+The ledger provenance for these two definitions is now recovered. Their original runnable source-control provenance remains absent.
