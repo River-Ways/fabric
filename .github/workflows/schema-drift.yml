@@ -322,6 +322,11 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/23_anon_token_rpc_denials.sql
+      - name: Universal business activity lifecycle contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/24_business_activity_lifecycle_contract.sql
       - name: Migration reconciliation and RPC parser unit tests
         run: |
           python3 -m unittest discover -s tests/security -p 'test_migration_reconciliation.py'
