@@ -18,13 +18,17 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.ref_name }}
-      - name: Generate canonical production contract
+      - name: Regenerate governance enforcement registry
+        run: python3 scripts/governance/emit_enforcement_registry.py
+      - name: Regenerate Supabase governance manifests
+        run: python3 scripts/generate_supabase_manifests.py
+      - name: Regenerate canonical production contract
         run: python3 scripts/generate_contract_manifest.py
       - name: Commit generated contract to this PR branch
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add supabase/contract/production_contract.json
+          git add governance/ supabase/constitution/ supabase/contract/production_contract.json
           if git diff --cached --quiet; then
             echo "Production contract already current."
           else
@@ -36,5 +40,8 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: avenize-production-contract-refresh-${{ github.run_id }}
-          path: supabase/contract/production_contract.json
+          path: |
+            governance/
+            supabase/constitution/
+            supabase/contract/production_contract.json
           if-no-files-found: error
