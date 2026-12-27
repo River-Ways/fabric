@@ -137,6 +137,13 @@ REVOKE ALL ON FUNCTION public.get_public_booking_availability(text, uuid, timest
 REVOKE ALL ON FUNCTION public.get_public_booking_availability(text, uuid, timestamptz, timestamptz, uuid) FROM anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.get_public_booking_page(text) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.get_public_booking_availability(text, uuid, timestamptz, timestamptz, uuid) TO anon, authenticated;
+-- The existing atomic booking writer is also a public SECURITY DEFINER endpoint;
+-- restrict its EXECUTE grant to the API roles and pin its search path.
+ALTER FUNCTION public.book_appointment_by_slug(text, uuid, text, text, timestamptz, text, text, uuid)
+  SET search_path = '';
+REVOKE ALL ON FUNCTION public.book_appointment_by_slug(text, uuid, text, text, timestamptz, text, text, uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.book_appointment_by_slug(text, uuid, text, text, timestamptz, text, text, uuid) FROM anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.book_appointment_by_slug(text, uuid, text, text, timestamptz, text, text, uuid) TO anon, authenticated;
 
 -- Close legacy anonymous table access. Authenticated tenant policies remain intact.
 -- Remove every direct table privilege from anonymous bookers, including any
