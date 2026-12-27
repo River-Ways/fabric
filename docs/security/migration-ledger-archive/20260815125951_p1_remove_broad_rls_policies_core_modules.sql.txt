@@ -1,0 +1,60 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260815125951
+-- Logical migration name: p1_remove_broad_rls_policies_core_modules
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+-- Remove legacy permissive policies that would OR together with the newer role-scoped policies.
+DROP POLICY IF EXISTS "Products same business" ON public.products;
+DROP POLICY IF EXISTS "maintenance_records_managing" ON public.maintenance_records;
+DROP POLICY IF EXISTS "approvals_managing" ON public.approvals;
+DROP POLICY IF EXISTS "Invoice items via invoice" ON public.invoice_items;
+DROP POLICY IF EXISTS "Transaction items via transaction" ON public.transaction_items;
+DROP POLICY IF EXISTS "Document folders same business" ON public.document_folders;
+DROP POLICY IF EXISTS "Documents same business" ON public.documents;
+DROP POLICY IF EXISTS "Settings same business" ON public.settings;
+DROP POLICY IF EXISTS "Events same business" ON public.events;
+DROP POLICY IF EXISTS "Business events same business" ON public.business_events;
+DROP POLICY IF EXISTS "Feature overrides same business" ON public.business_feature_overrides;
+DROP POLICY IF EXISTS "Functional roles same business" ON public.functional_roles;
+DROP POLICY IF EXISTS "Functional role tools via role's business" ON public.functional_role_tools;
+DROP POLICY IF EXISTS "Merit entries same business" ON public.merit_entries;
+DROP POLICY IF EXISTS "Tenants business" ON public.tenants;
+DROP POLICY IF EXISTS "property_owners_business" ON public.property_owners;
+DROP POLICY IF EXISTS "staff functional roles same business" ON public.staff_functional_roles;
+DROP POLICY IF EXISTS "Staff functional roles same business" ON public.staff_functional_roles;
+DROP POLICY IF EXISTS "business_subscriptions_manage" ON public.business_subscriptions;
+DROP POLICY IF EXISTS "business_events_select_same_business" ON public.business_events;
+DROP POLICY IF EXISTS "business_entitlements_manage" ON public.business_entitlements;
+DROP POLICY IF EXISTS "business_feature_overrides" ON public.business_feature_overrides;
+
+-- Force isolation on the tables above where they hold tenant-owned operational data.
+ALTER TABLE public.products FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.maintenance_records FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.approvals FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.invoice_items FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.transaction_items FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.document_folders FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.documents FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.settings FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.events FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.business_events FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.business_feature_overrides FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.functional_roles FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.functional_role_tools FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.merit_entries FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.tenants FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.property_owners FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.staff_functional_roles FORCE ROW LEVEL SECURITY;
+
+-- Duplicate self-write policies on XP are harmless but confusing; retain one canonical policy set.
+DROP POLICY IF EXISTS user_xp_insert ON public.user_xp;
+DROP POLICY IF EXISTS user_xp_insert_own ON public.user_xp;
+DROP POLICY IF EXISTS user_xp_select ON public.user_xp;
+DROP POLICY IF EXISTS user_xp_select_own ON public.user_xp;
+DROP POLICY IF EXISTS user_xp_update ON public.user_xp;
+DROP POLICY IF EXISTS user_xp_update_own ON public.user_xp;
+DROP POLICY IF EXISTS user_xp_own ON public.user_xp;
+DROP POLICY IF EXISTS user_xp_own_row ON public.user_xp;
+CREATE POLICY user_xp_own ON public.user_xp FOR ALL TO authenticated USING (user_id=auth.uid()) WITH CHECK (user_id=auth.uid());
