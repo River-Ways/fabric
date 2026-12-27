@@ -178,7 +178,7 @@ BEGIN
     SELECT pg_get_functiondef('public.verify_portal_session(text)'::regprocedure)
       INTO v_definition;
     IF position('length(btrim(p_token)) < 32' IN v_definition) = 0
-       OR position('SET search_path TO' IN upper(v_definition)) = 0 THEN
+       OR position('SET SEARCH_PATH TO' IN upper(v_definition)) = 0 THEN
       RAISE EXCEPTION 'CLEAN-INSTALL DRIFT: verify_portal_session(text) exists but lacks the archived token-length and fixed-search_path hardening';
     END IF;
     PERFORM * FROM public.verify_portal_session('x');
