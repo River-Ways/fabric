@@ -86,12 +86,11 @@ DECLARE
 BEGIN
   -- Tenant owner and legacy platform allowlist members must both be denied.
   FOR v_user IN
-    SELECT id, email
-    FROM auth.users
-    WHERE id IN (
-      '45450000-0000-0000-0000-000000000001',
-      '45450000-0000-0000-0000-000000000002'
-    )
+    SELECT *
+    FROM (VALUES
+      ('45450000-0000-0000-0000-000000000001'::uuid, 'owner@tenant-admin-test.invalid'::text),
+      ('45450000-0000-0000-0000-000000000002'::uuid, 'legacy-platform@tenant-admin-test.invalid'::text)
+    ) AS denied_users(id, email)
   LOOP
     PERFORM set_config(
       'request.jwt.claims',
