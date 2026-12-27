@@ -75,17 +75,20 @@ def historical_secret_scan() -> tuple[list[str], str | None]:
             proc.stdin.write((sha + '\n').encode('ascii'))
             proc.stdin.flush()
             header = proc.stdout.readline().decode('ascii', errors='replace').strip().split()
-            if len(header) != 3 or header[1] != 'blob':
-                continue
+            if len(header) != 3:
+                blocked.append(f'Invalid Git object response for {sha}.')
+                break
+            object_type = header[1]
             size = int(header[2])
             if size > max_blob_bytes:
-                blocked.append(f'oversized blob ({size} bytes): {", ".join(sorted(paths)[:3])}')
+                if object_type == 'blob':
+                    blocked.append(f'oversized blob ({size} bytes): {", ".join(sorted(paths)[:3])}')
                 proc.stdout.read(size)
                 proc.stdout.read(1)
                 continue
             data = proc.stdout.read(size)
             proc.stdout.read(1)
-            if b'\x00' in data:
+            if object_type != 'blob' or b'\x00' in data:
                 continue
             content = data.decode('utf-8', errors='ignore')
             for pattern in SECRET_PATTERNS:
