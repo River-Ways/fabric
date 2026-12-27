@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { checkPasswordCompromised, parsePwnedPasswordResponse } from '../../../src/lib/passwordSecurity'
 
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.useRealTimers()
 })
-import { checkPasswordCompromised, parsePwnedPasswordResponse } from '../../../src/lib/passwordSecurity'
 
 describe('password security / HIBP k-anonymity contract', () => {
   it('matches a returned hash suffix and parses its prevalence count', () => {
