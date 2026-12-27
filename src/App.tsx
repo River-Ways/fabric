@@ -112,7 +112,6 @@ const TrustRecovery = lazy(() => import('./pages/TrustRecovery'))
 const OwnerIntelligence = lazy(() => import('./pages/OwnerIntelligence'))
 const DiscoveryIntelligence = lazy(() => import('./pages/DiscoveryIntelligence'))
 const BuilderDashboard = lazy(() => import('./pages/BuilderDashboard'))
-const PlatformOpsDashboard = lazy(() => import('./pages/PlatformOpsDashboard'))
 const RiverwaysAdmin = lazy(() => import('./pages/RiverwaysAdmin'))
 const MonthlyReview = lazy(() => import('./pages/MonthlyReview'))
 const Meetings = lazy(() => import('./pages/Meetings'))
@@ -436,11 +435,11 @@ function AppRoutes() {
             Gated by the builder_dashboard RPC (platform_admins allowlist), NOT
             a business role. Requires a session to call the RPC. */}
         <Route path="/builder" element={guarded(<RequireAuth><BuilderDashboard /></RequireAuth>)} />
-        {/* Riverwayse platform operations dashboard — separate system from
-            Owner Intelligence. "Is the platform working, right now, for
-            everyone." Gated by is_platform_admin() (same allowlist as
-            /builder). Not a business-owner surface. */}
-        <Route path="/platform-ops" element={guarded(<RequireAuth><PlatformOpsDashboard /></RequireAuth>)} />
+        {/* Legacy platform-ops URL: consolidate operator work under the
+            River Ways Admin Control Plane. Its is_riverways_admin() gate and
+            server-side RPC checks remain authoritative; customer/business
+            roles never gain platform-admin access from this redirect. */}
+        <Route path="/platform-ops" element={<Navigate to="/riverways-admin?section=operations" replace />} />
         {/* Riverways platform command center — backend gate
             (is_riverways_admin()) is the final authority. */}
         <Route path="/riverways-admin" element={guarded(<RequireAuth><RiverwaysAdmin /></RequireAuth>)} />
