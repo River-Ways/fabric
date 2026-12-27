@@ -17,6 +17,17 @@ BEGIN
     EXECUTE format('ALTER TABLE public.businesses DISABLE TRIGGER %I',trigger_row.tgname);
   END LOOP;
 
+  FOR trigger_row IN
+    SELECT t.tgname
+    FROM pg_trigger t
+    JOIN pg_class c ON c.oid=t.tgrelid
+    JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public' AND c.relname='tasks'
+      AND NOT t.tgisinternal AND t.tgname <> 'trg_task_activity_lifecycle'
+  LOOP
+    EXECUTE format('ALTER TABLE public.tasks DISABLE TRIGGER %I',trigger_row.tgname);
+  END LOOP;
+
   INSERT INTO auth.users(id,email) VALUES
     ('11111111-1111-4111-8111-111111111111','lifecycle-a@example.invalid'),
     ('22222222-2222-4222-8222-222222222222','lifecycle-b@example.invalid')
@@ -42,8 +53,19 @@ BEGIN
     ('7a5c0002-0000-4000-8000-000000000022','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb22','Lifecycle task B','in_progress','bb000000-0000-4000-8000-000000000022','bb000000-0000-4000-8000-000000000022')
   ON CONFLICT(id) DO NOTHING;
 
-  UPDATE public.tasks SET status='completed'
+  UPDATE public.tasks SET status='done'
   WHERE id='7a5c0001-0000-4000-8000-000000000011';
+
+  FOR trigger_row IN
+    SELECT t.tgname
+    FROM pg_trigger t
+    JOIN pg_class c ON c.oid=t.tgrelid
+    JOIN pg_namespace n ON n.oid=c.relnamespace
+    WHERE n.nspname='public' AND c.relname='tasks'
+      AND NOT t.tgisinternal AND t.tgname <> 'trg_task_activity_lifecycle'
+  LOOP
+    EXECUTE format('ALTER TABLE public.tasks ENABLE TRIGGER %I',trigger_row.tgname);
+  END LOOP;
 
   FOR trigger_row IN
     SELECT t.tgname
