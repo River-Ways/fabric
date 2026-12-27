@@ -1,0 +1,9 @@
+# Generated contract refresh trigger
+
+This file is a deliberate, one-shot trigger for the `Contract Manifest Refresh`
+workflow on the Avenize security-audit branch. The workflow regenerates only
+`supabase/contract/production_contract.json`, commits the deterministic output
+to this branch, and preserves an artifact for review.
+
+It does not apply migrations, access the production database, or change runtime
+infrastructure.
