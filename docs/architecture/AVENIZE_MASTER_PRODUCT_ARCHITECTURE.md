@@ -66,10 +66,12 @@ The product is one organism: a Brain coordinating a body of modules.
 ## 4. Platform vs Business Surfaces
 
 - `/app/*` — tenant surfaces, business-scoped, RLS-bounded.
-- `/builder`, `/platform-ops`, `/riverways-admin` — platform-operator surfaces gated by
-  `is_platform_admin()` / `is_riverways_admin()` (email-allowlist tables that are
-  RLS-denied to all clients; service role only). These return `{authorized:false}` with
-  NO payload to non-admins. A business owner is NOT a platform admin.
+- `/riverways-admin` — the unified River Ways platform-operator centre. Its
+  River Ways Admin, Platform Operations, and Product Insights sections are gated
+  server-side by `is_riverways_admin()` (the `riverways_admins` email allowlist,
+  RLS-denied to clients and service-role managed). Legacy `/builder` and
+  `/platform-ops` URLs redirect into this centre. Customer/business roles and the
+  separate legacy `is_platform_admin()` allowlist do not grant access.
 - Public surfaces: `/`, `/pricing`, `/signup`, `/book`, `/quote/:token`, `/sign/:token`.
   Everything else is private (robots + RouteMeta enforce the boundary for crawlers).
 
