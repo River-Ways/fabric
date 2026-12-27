@@ -42,15 +42,25 @@ jobs:
         run: npm run build
       - name: Build flamegraph
         run: npx vite build --config vite.flamegraph.config.mjs
-      - name: Start preview server
+      - name: Preview, marketing smoke, and Lighthouse
+        env:
+          MARKETING_URL: http://127.0.0.1:4173/
+          PLAYWRIGHT_BROWSERS_PATH: 0
         run: |
+          set -euo pipefail
           mkdir -p artifacts/perf
           npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/avenize-preview.log 2>&1 &
           preview_pid=$!
+          cleanup() {
+            kill "$preview_pid" 2>/dev/null || true
+            wait "$preview_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          ready=0
           for i in $(seq 1 30); do
             if curl -fsS http://127.0.0.1:4173/ >/dev/null; then
-              echo "Vite preview is serving the production build."
-              exit 0
+              ready=1
+              break
             fi
             if ! kill -0 "$preview_pid" 2>/dev/null; then
               cat /tmp/avenize-preview.log
@@ -58,16 +68,15 @@ jobs:
             fi
             sleep 1
           done
-          cat /tmp/avenize-preview.log
-          ps -fp "$preview_pid" || true
-          exit 1
-      - name: Marketing smoke test
-        env:
-          MARKETING_URL: http://127.0.0.1:4173/
-          PLAYWRIGHT_BROWSERS_PATH: 0
-        run: npx playwright install --with-deps chromium && node scripts/marketing-smoke.mjs
-      - name: Lighthouse smoke
-        run: npx lhci collect --url=http://127.0.0.1:4173/ --numberOfRuns=2
+          if [ "$ready" -ne 1 ]; then
+            cat /tmp/avenize-preview.log
+            ps -fp "$preview_pid" || true
+            exit 1
+          fi
+          echo "Vite preview is serving the production build."
+          npx playwright install --with-deps chromium
+          node scripts/marketing-smoke.mjs
+          npx lhci collect --url=http://127.0.0.1:4173/ --numberOfRuns=2
       - name: Upload performance artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
