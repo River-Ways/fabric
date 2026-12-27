@@ -387,6 +387,13 @@
   letter-spacing: -0.035em;
 }
 
+.av-home-excellence .av-perspective-display__headline.av-type-h3 {
+  font-family: var(--av-font-product);
+  font-size: var(--av-type-h3-size);
+  line-height: var(--av-type-h3-leading);
+  letter-spacing: -0.02em;
+}
+
 .av-home-excellence .av-home-copy.av-type-body,
 .av-home-excellence .av-home-section-copy.av-type-body {
   font-size: var(--av-type-body-size);
