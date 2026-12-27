@@ -104,6 +104,13 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Verify production contract coverage
         run: python3 scripts/generate_contract_manifest.py
+      - name: Preserve generated contract manifest for review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: avenize-production-contract-${{ github.run_id }}
+          path: supabase/contract/production_contract.json
+          if-no-files-found: error
       - name: Verify generated contract artifacts are committed
         run: |
           # The integrity seed migration is historical/applied state. Normal
