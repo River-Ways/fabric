@@ -368,10 +368,10 @@ begin
   perform set_config(
     'request.jwt.claims', json_build_object('role', 'service_role')::text, false);
   if not public.is_business_member(v_other_biz) then
-    v_fail := v_fail || E'\\nJOURNEY 8: service_role lost internal membership access';
+    v_fail := v_fail || E'\nJOURNEY 8: service_role lost internal membership access';
   end if;
   if not public.has_business_role(v_other_biz, ARRAY['owner']::text[]) then
-    v_fail := v_fail || E'\\nJOURNEY 8: service_role lost internal role access';
+    v_fail := v_fail || E'\nJOURNEY 8: service_role lost internal role access';
   end if;
 
   -- Anonymous browser JWTs are not internal callers and must not inherit the no-JWT bypass.
