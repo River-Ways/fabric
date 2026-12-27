@@ -2,7 +2,7 @@
 """Avenize Brand Constitution — runtime identity and release-route gate.
 
 This gate protects the v3 Avenize identity:
-- The Avenue for Business
+- Your business, in clear view.
 - Hanken Grotesk Variable typography
 - neutral-first brand treatment
 - no purple/violet AI identity treatment in the canonical layer
@@ -141,7 +141,7 @@ def main() -> int:
             fail("Cloudflare production promotion must remain restricted to main + PROMOTE", failures)
 
     print("=== Avenize Brand Constitution gate ===")
-    print("brand: The Avenue for Business")
+    print("brand: Your business, in clear view.")
     print("typeface: Hanken Grotesk Variable (self-hosted)")
     print("visual identity: neutral-first, human, non-AI")
     print("production route: Cloudflare; Vercel Git deployments disabled")
