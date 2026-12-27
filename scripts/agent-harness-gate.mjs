@@ -21,6 +21,9 @@ function read(path) {
 
 const requiredFiles = [
   '.agents/AGENT_ENGINEERING_HARNESS.md',
+  'AGENTS.md',
+  'CLAUDE.md',
+  '.cursor/rules/avenize.mdc',
   '.agents/skills/codebase-memory-skill/SKILL.md',
   'docs/OPEN_SOURCE_CAPABILITY_CONSTITUTION.md',
   'governance/AVENIZE-INTELLIGENCE-CONSTITUTION.md',
@@ -32,6 +35,58 @@ const requiredFiles = [
 
 for (const path of requiredFiles) {
   check(`file:${path}`, existsSync(resolve(root, path)), 'required harness control exists')
+}
+
+const adoptedSkills = [
+  'context-engineering',
+  'code-review-and-quality',
+  'debugging-and-error-recovery',
+  'doubt-driven-development',
+  'test-driven-development',
+  'git-workflow-and-versioning',
+  'planning-and-task-breakdown',
+  'incremental-implementation',
+  'avenize-security',
+  'avenize-interface',
+]
+for (const skill of adoptedSkills) {
+  const path = `.agents/skills/${skill}/SKILL.md`
+  const content = read(path)
+  check(`agent-skill:${skill}`, !!content, 'adopted upstream skill is present')
+  if (content) {
+    const frontmatterEnd = content.indexOf('\n---', 4)
+    const hasFrontmatter = content.startsWith('---\n') && frontmatterEnd > 0
+    const metadataLines = hasFrontmatter ? content.slice(4, frontmatterEnd).split('\n') : []
+    const nameLine = metadataLines.find(line => /^name:\s*/.test(line))
+    const declaredName = nameLine?.slice(nameLine.indexOf(':') + 1).trim().replace(/^['"]|['"]$/g, '')
+    const descriptionLine = metadataLines.find(line => /^description:\s*\S/.test(line))
+    check(`agent-skill-frontmatter:${skill}`, hasFrontmatter && declaredName === skill, 'skill frontmatter declares its canonical name')
+    check(`agent-skill-description:${skill}`, !!descriptionLine, 'skill frontmatter includes a description')
+  }
+}
+for (const path of [
+  '.agents/skills/README.md',
+  '.agents/skills/UPSTREAM-REFERENCES.md',
+  '.agents/skills/ADDY-AGENT-SKILLS-LICENSE.txt',
+  '.agents/skills/avenize-delivery/SKILL.md',
+  '.agents/skills/avenize-security/SKILL.md',
+  '.agents/skills/avenize-interface/SKILL.md',
+]) {
+  check(`agent-skill-governance:${path}`, !!read(path), 'adoption provenance, license and Avenize delivery overlay exist')
+}
+const skillReferences = read('.agents/skills/UPSTREAM-REFERENCES.md') || ''
+check('agent-skills:pinned-upstream', /702dac3bb2282d8c88c003acb15070e21331cd08/.test(skillReferences), 'upstream skill source is pinned to an immutable commit')
+const deliveryOverlay = read('.agents/skills/avenize-delivery/SKILL.md') || ''
+check('agent-skills:avenize-release-sequence', /fix → verify → independently validate → certify → close/.test(deliveryOverlay), 'Avenize release evidence sequence is preserved')
+
+const hostActivation = [
+  ['AGENTS.md', '## Agent skill activation'],
+  ['CLAUDE.md', '## 15. Agent skill activation'],
+  ['.cursor/rules/avenize.mdc', '## Skill activation'],
+]
+for (const [path, heading] of hostActivation) {
+  const content = read(path) || ''
+  check(`host-skill-activation:${path}`, content.includes(heading) && content.includes('.agents/skills/'), 'agent host instructions explicitly require relevant skill loading')
 }
 
 const pkgText = read('package.json')

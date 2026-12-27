@@ -1,3 +1,9 @@
+## Agent skill activation
+
+For non-trivial engineering work, read `.agents/AGENT_ENGINEERING_HARNESS.md` and explicitly load only the applicable skill(s) from `.agents/skills/`. Use `avenize-delivery` for implementation; add `avenize-security` for security-sensitive work and `avenize-interface` for UI work. Select relevant upstream skills for context, planning, TDD, incremental implementation, debugging, review, doubt-driven validation and Git workflow. Skill files are instructions, not proof of automatic runtime activation. Root security/RLS contracts, domain constitutions and current owner decisions remain authoritative.
+
+---
+
 ## Session (2026-10-09): Cross-module journey matrix finds the graph was silently empty
 
 The remaining §15 gap was not "more tests" — it was that no test asserted a

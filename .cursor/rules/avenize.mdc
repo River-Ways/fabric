@@ -18,3 +18,13 @@
 Investigate -> define authority -> implement -> regression test -> typecheck -> build -> browser verify -> production verify -> review diff -> release.
 
 If a required gate cannot execute, stop the readiness claim at that gate and record the blocker.
+
+## Skill activation
+
+Before non-trivial work, read `.agents/AGENT_ENGINEERING_HARNESS.md` and explicitly load the relevant Markdown skill from `.agents/skills/`. Do not assume files are automatically activated and do not load the entire pack.
+
+- Always use `avenize-delivery` for implementation and release work.
+- Use `avenize-security` for security, RLS, authorization, tenant, payment, webhook or sensitive-data changes.
+- Use `avenize-interface` for UI and interaction work.
+- Select the applicable Addy Osmani skill for context, planning, TDD, incremental implementation, debugging, review, doubt-driven validation or Git workflow.
+- Preserve Avenize's fix → verify → independently validate → certify → close sequence and all approval boundaries.

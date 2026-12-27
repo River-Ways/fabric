@@ -10,6 +10,29 @@ Orient → Trace → Plan → Implement → Test → Browser Verify → Security
 
 AI output is never proof of success.
 
+
+## Selective engineering skills
+
+Use the curated skills under `.agents/skills/` as executable workflows, not as passive reference material. Load only the skill relevant to the current task and combine it with this Avenize harness and the governing domain constitution.
+
+| Work phase | Skill |
+|---|---|
+| Orient and trace existing behavior | `context-engineering` |
+| Apply Avenize-specific security controls | `avenize-security` |
+| Design and verify product interfaces | `avenize-interface` |
+| Deliver within Avenize release boundaries | `avenize-delivery` |
+| Plan an approved change | `planning-and-task-breakdown` |
+| Change legacy behavior safely | `test-driven-development` |
+| Implement a narrow vertical slice | `incremental-implementation` |
+| Diagnose a defect | `debugging-and-error-recovery` |
+| Review a non-trivial change | `code-review-and-quality` |
+| Challenge evidence and assumptions | `doubt-driven-development` |
+| Keep changes atomic and auditable | `git-workflow-and-versioning` |
+
+The project-specific `.agents/skills/avenize-delivery/SKILL.md` is the delivery overlay. It preserves the Avenize sequence: **fix → verify → independently validate → certify → close**. Root project instructions, security/RLS contracts, domain constitutions and current owner decisions take precedence over generic upstream examples.
+
+Do not load every skill into every task. Do not treat the presence of a skill file as proof that an agent runtime has automatically activated it. The deterministic harness validates that the curated pack and provenance remain present; runtime skill discovery is a separate host-specific concern.
+
 ## Capability contract
 Each specialist capability declares:
 - objective;

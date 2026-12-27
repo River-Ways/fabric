@@ -5,7 +5,7 @@
 
 Repository: akinsify00511-cpu/fabric
 Product: Avenize — Business Operating System
-Production serving path: Cloudflare
+Current production serving path: Cloudflare (transition state); intended authoritative hosting target: Vercel
 Backend: Supabase
 Payments: Paystack and Paddle integration paths
 Email: Resend
@@ -227,9 +227,9 @@ For Supabase work, follow the migration and contract workflow. Do not invent ad-
 
 ## 13. Deployment
 
-Cloudflare is the intended production serving path.
+Vercel is the intended authoritative hosting/deployment platform. Existing Cloudflare production traffic remains in place during the controlled transition.
 
-Do not re-enable an old deployment path merely because it is easier.
+Do not disable Cloudflare, change DNS, promote Vercel or switch production traffic until the Vercel candidate has passed the required verification gates and the owner explicitly approves the cutover. Keep Vercel on Free/Hobby unless the owner explicitly approves a paid upgrade.
 
 A provider build succeeding does not equal production success.
 
@@ -321,3 +321,22 @@ Start with:
 - DEPLOY.md
 
 Detailed domain documents remain authoritative for their domains.
+
+
+## 15. Agent skill activation
+
+Before non-trivial engineering work, read `.agents/AGENT_ENGINEERING_HARNESS.md` and the relevant skill under `.agents/skills/`. Load only the skills that apply to the current task; do not preload the full pack.
+
+- All implementation and release-blocker work: `avenize-delivery`.
+- Authentication, authorization, RLS, tenant isolation, payments, webhooks, secrets or sensitive data: `avenize-security`.
+- UI, interaction, accessibility, responsive layout or motion: `avenize-interface`.
+- Repository orientation and caller tracing: `context-engineering`.
+- Approved work breakdown: `planning-and-task-breakdown`.
+- Legacy behavior changes and regression coverage: `test-driven-development`.
+- Thin vertical slices: `incremental-implementation`.
+- Defect diagnosis: `debugging-and-error-recovery`.
+- Non-trivial change review: `code-review-and-quality`.
+- Independent challenge of assumptions and evidence: `doubt-driven-development`.
+- Atomic commits and branch hygiene: `git-workflow-and-versioning`.
+
+These Markdown skills are instructions, not proof of automatic activation. The agent must explicitly read the relevant file. The Avenize security/RLS contracts, domain constitutions and current owner decisions remain authoritative over generic examples.
