@@ -104,7 +104,7 @@ export default function BuilderDashboardPage() {
         <div>
           <h1 className="text-2xl font-semibold text-gray-900 flex items-center gap-2">
             <BarChart3 className="w-6 h-6 text-[var(--av-primary)]" />
-            Builder Dashboard
+            Product Insights
           </h1>
           <p className="text-sm text-gray-500 mt-1">
             Platform-wide patterns across all businesses — aggregate only, for product decisions.
