@@ -64,7 +64,7 @@ BEGIN
     END IF;
 
     SELECT * INTO v_function FROM pg_proc WHERE oid = v_oid;
-    IF NOT COALESCE(v_function.proconfig, ARRAY[]::text[]) @> ARRAY['search_path=""'] THEN
+    IF NOT (COALESCE(v_function.proconfig, ARRAY[]::text[]) @> ARRAY['search_path=""']::text[]) THEN
       RAISE EXCEPTION 'public booking RPC does not pin an empty search_path: %', v_signature;
     END IF;
   END LOOP;
