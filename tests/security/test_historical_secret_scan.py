@@ -52,7 +52,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
 
     def test_binary_blob_is_not_scanned_as_text(self) -> None:
         token = b"ghp_" + (b"A" * 36)
-        self.commit_file(b"binary\\x00payload:" + token)
+        self.commit_file(b"binary\x00payload:" + token)
         findings, blocker = AUDIT.historical_secret_scan(self.repo)
         self.assertEqual(findings, [])
         self.assertIsNone(blocker)
