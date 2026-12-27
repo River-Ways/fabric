@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { readFileSync, existsSync, readdirSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { readFileSync, existsSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { resolve, join } from 'node:path'
+import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
 
 const read = (p: string) => readFileSync(resolve(p), 'utf8')
@@ -46,38 +47,16 @@ describe('deployment contract', () => {
     })
   })
 
-  describe('Vercel is disabled and cannot contradict the Worker', () => {
+  describe('Vercel production guard and Preview lane', () => {
     const vercel = JSON.parse(read('vercel.json'))
 
-    it('git deployments stay disabled and the ignore hook skips', () => {
-      expect(vercel.git.deploymentEnabled).toBe(false)
-      expect(vercel.ignoreCommand).toContain('vercel-ignore-command.mjs')
-    })
-
-    it('the ignore hook always exits 0 (fail-closed to skip)', () => {
-      expect(read('scripts/vercel-ignore-command.mjs')).toMatch(/process\.exit\(0\)/)
-    })
-
-    // The old file declared `Cache-Control: no-store` on every route, which
-    // contradicted the Worker's immutable caching for content-hashed assets.
-    // The Worker owns headers; a second policy here is a false lead.
-    it('declares no caching or security-header policy of its own', () => {
-      const raw = read('vercel.json')
-      expect(raw).not.toMatch(/"Cache-Control"/i)
-      expect(raw).not.toMatch(/"Content-Security-Policy"/i)
-      expect(raw).not.toMatch(/"Strict-Transport-Security"/i)
-      expect(vercel.headers).toBeUndefined()
-    })
-  })
-
-  // This lane validates only isolated previews; production remains blocked until explicit cutover approval.
-  describe('Vercel Preview-only validation lane', () => {
-    const vercel = JSON.parse(read('vercel.json'))
-
-    it('allows Preview branches but skips main and unknown Git contexts', () => {
+    it('keeps main disabled and auto-aliasing off while enabling Preview branches', () => {
       expect(vercel.git.deploymentEnabled).toEqual({ main: false })
+      expect(vercel.github.autoAlias).toBe(false)
       expect(vercel.ignoreCommand).toContain('vercel-ignore-command.mjs')
+    })
 
+    it('skips main and unknown Git contexts but permits non-main Preview branches', () => {
       const script = resolve('scripts/vercel-ignore-command.mjs')
       const run = (ref?: string) => {
         const env = { ...process.env }
@@ -85,7 +64,6 @@ describe('deployment contract', () => {
         if (ref !== undefined) env.VERCEL_GIT_COMMIT_REF = ref
         return spawnSync(process.execPath, [script], { env, encoding: 'utf8' })
       }
-
       expect(run('feature/auth-recovery').status).toBe(1)
       expect(run('main').status).toBe(0)
       expect(run().status).toBe(0)
@@ -95,6 +73,48 @@ describe('deployment contract', () => {
       expect(vercel.buildCommand).toContain('REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env')
       expect(vercel.buildCommand).toContain('npm run build')
       expect(vercel.buildCommand).toContain('npm run verify:vercel-build')
+    })
+
+    // The Worker owns caching and security headers; a second policy here would conflict.
+    it('declares no caching or security-header policy of its own', () => {
+      const raw = read('vercel.json')
+      expect(raw).not.toMatch(/"Cache-Control"/i)
+      expect(raw).not.toMatch(/"Content-Security-Policy"/i)
+      expect(raw).not.toMatch(/"Strict-Transport-Security"/i)
+      expect(vercel.headers).toBeUndefined()
+    })
+  })
+
+  describe('Vercel Preview artifact integrity', () => {
+    const pixelId = '1406504881658302'
+    const validBundle = `const url="https://kgsgqvatyleetyquffya.supabase.co"; const key="sb_publishable_123456789012"; const pixel="${pixelId}";`
+
+    const runVerifier = (bundle: string, id = pixelId) => {
+      const root = mkdtempSync(join(tmpdir(), 'avenize-vercel-artifact-'))
+      const assets = join(root, 'assets')
+      mkdirSync(assets, { recursive: true })
+      writeFileSync(join(assets, 'main.js'), bundle)
+      try {
+        return spawnSync(process.execPath, [resolve('scripts/verify-vercel-build.mjs')], {
+          env: { ...process.env, VERCEL_ASSETS_DIR: assets, VITE_META_PIXEL_ID: id },
+          encoding: 'utf8',
+        })
+      } finally {
+        rmSync(root, { recursive: true, force: true })
+      }
+    }
+
+    it('accepts one real Supabase project, a publishable key and the configured Pixel ID', () => {
+      expect(runVerifier(validBundle).status).toBe(0)
+    })
+
+    it('rejects the placeholder Supabase endpoint', () => {
+      const invalid = validBundle.replace('https://kgsgqvatyleetyquffya.supabase.co', 'https://placeholder.supabase.co')
+      expect(runVerifier(invalid).status).toBe(1)
+    })
+
+    it('rejects a Pixel ID that was not embedded in the artifact', () => {
+      expect(runVerifier(validBundle.replace(pixelId, '9999999999999999')).status).toBe(1)
     })
   })
 
