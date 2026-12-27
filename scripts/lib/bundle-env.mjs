@@ -21,6 +21,22 @@ export const PLACEHOLDER = 'placeholder.supabase.co'
 export const PROJECT_URL = /https:\/\/[a-z0-9]{15,}\.supabase\.co/g
 export const PUBLISHABLE_KEY = /sb_(?:publishable|anon)_[A-Za-z0-9_-]{10,}/
 
+/** Accept current publishable keys or legacy Supabase JWTs with role=anon only. */
+export function isPublishableKey(value) {
+  if (PUBLISHABLE_KEY.test(value)) return true
+
+  const legacyJwt = /eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g
+  for (const match of value.matchAll(legacyJwt)) {
+    try {
+      const payload = JSON.parse(Buffer.from(match[0].split('.')[1], 'base64url').toString('utf8'))
+      if (payload?.role === 'anon') return true
+    } catch {
+      // A malformed JWT-shaped string is not a publishable credential.
+    }
+  }
+  return false
+}
+
 /** Every JavaScript file under a directory, recursively. */
 export function walkJs(dir) {
   const out = []
@@ -53,7 +69,7 @@ export function inspectBundle(assetsDir) {
   for (const file of files) {
     const code = readFileSync(file, 'utf8')
     for (const match of code.match(PROJECT_URL) ?? []) projectUrls.add(match)
-    if (PUBLISHABLE_KEY.test(code)) sawKey = true
+    if (isPublishableKey(code)) sawKey = true
     placeholderRefs += code.split(PLACEHOLDER).length - 1
   }
 
