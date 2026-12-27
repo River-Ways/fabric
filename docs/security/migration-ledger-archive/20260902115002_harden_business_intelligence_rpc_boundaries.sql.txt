@@ -1,0 +1,8 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260902115002
+-- Logical migration name: harden_business_intelligence_rpc_boundaries
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+create or replace function public.business_value_ledger(p_business_id uuid) returns jsonb language plpgsql security definer set search_path='public','pg_temp' as $$ begin perform public.assert_business_access(p_business_id); return public.business_value_ledger_core(p_business_id); end; $$;
