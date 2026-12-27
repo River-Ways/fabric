@@ -198,6 +198,10 @@ export default function ProjectsWorkspace() {
       showToast('A project name is required', 'error')
       return
     }
+    if (projectOwnerId && !team.some((member) => member.id === projectOwnerId)) {
+      showToast('Choose an active team member as project owner', 'error')
+      return
+    }
 
     setSavingProjectDetails(true)
     const { data, error } = await supabase
@@ -298,6 +302,10 @@ export default function ProjectsWorkspace() {
 
   const createTask = async () => {
     if (!businessId || !staff?.id || !selectedProject || !taskTitle.trim()) return
+    if (taskAssigneeId && !team.some((member) => member.id === taskAssigneeId)) {
+      showToast('Choose an active team member as task assignee', 'error')
+      return
+    }
     setCreatingTask(true)
     const { data, error } = await supabase
       .from('tasks')
