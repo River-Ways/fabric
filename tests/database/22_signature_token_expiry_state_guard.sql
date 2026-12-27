@@ -120,7 +120,7 @@ BEGIN
   IF EXISTS (
     SELECT 1
     FROM jsonb_array_elements(v_result->'all_signers') AS signer(value)
-    WHERE jsonb_object_length(signer.value) <> 2
+    WHERE (SELECT count(*) FROM jsonb_object_keys(signer.value)) <> 2
        OR NOT (signer.value ? 'order_index')
        OR NOT (signer.value ? 'status')
   ) THEN
