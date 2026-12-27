@@ -28,6 +28,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: avenize-acquisition-readiness-${{ github.ref }}
@@ -37,6 +38,7 @@ jobs:
   source-gate:
     name: Acquisition source evidence (external blockers reported separately)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,8 +48,54 @@ jobs:
           node-version-file: '.nvmrc'
           cache: npm
       - run: npm ci --ignore-scripts
+      - name: Wait for exact-head CI evidence
+        id: ci-evidence
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="${GITHUB_API_URL:-https://api.github.com}"
+          endpoint="$api/repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&per_page=100"
+          deadline=$((SECONDS + 900))
+          while (( SECONDS < deadline )); do
+            if ! runs="$(curl -fsSL \
+              -H "Accept: application/vnd.github+json" \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "X-GitHub-Api-Version: 2022-11-28" \
+              "$endpoint")"; then
+              echo "::warning::Unable to read exact-head CI status; retrying."
+              sleep 15
+              continue
+            fi
+
+            success="$(jq -r --arg sha "$GITHUB_SHA" \
+              '[.workflow_runs[] | select(.name == "CI" and .head_sha == $sha and .conclusion == "success")] | length' <<< "$runs")"
+            if [ "$success" -gt 0 ]; then
+              echo "status=PASS" >> "$GITHUB_OUTPUT"
+              echo "Exact-head CI workflow passed for $GITHUB_SHA."
+              exit 0
+            fi
+
+            active="$(jq -r --arg sha "$GITHUB_SHA" \
+              '[.workflow_runs[] | select(.name == "CI" and .head_sha == $sha and .status != "completed")] | length' <<< "$runs")"
+            failures="$(jq -r --arg sha "$GITHUB_SHA" \
+              '[.workflow_runs[] | select(.name == "CI" and .head_sha == $sha and .conclusion == "failure")] | length' <<< "$runs")"
+
+            if [ "$active" -eq 0 ] && [ "$failures" -gt 0 ]; then
+              echo "status=FAIL" >> "$GITHUB_OUTPUT"
+              echo "::error::All exact-head CI attempts failed for $GITHUB_SHA."
+              exit 0
+            fi
+            sleep 15
+          done
+
+          echo "status=BLOCKED" >> "$GITHUB_OUTPUT"
+          echo "::warning::No successful exact-head CI run was observed within 15 minutes."
       - name: Run acquisition readiness gate
         shell: bash
+        env:
+          ADS_CI_EVIDENCE: ${{ steps.ci-evidence.outputs.status }}
         run: |
           set +e
           set -o pipefail
