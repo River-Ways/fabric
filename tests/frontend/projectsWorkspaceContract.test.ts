@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+const read = (path: string) => readFileSync(resolve(__dirname, '../../', path), 'utf8')
+
+describe('Avenize Projects workspace contract', () => {
+  const page = read('src/pages/ProjectsWorkspace.tsx')
+  const routes = read('src/App.tsx')
+
+  it('uses the canonical projects and tasks entities, not a second jobs-backed project store', () => {
+    expect(page).toContain(".from('projects')")
+    expect(page).toContain(".from('tasks')")
+    expect(page).not.toContain(".from('jobs')")
+  })
+
+  it('scopes project, task and team reads to the active business', () => {
+    expect(page).toMatch(/\.from\('projects'\)[\s\S]*?\.eq\('business_id', businessId\)/)
+    expect(page).toMatch(/\.from\('tasks'\)[\s\S]*?\.eq\('business_id', businessId\)/)
+    expect(page).toMatch(/\.from\('staff'\)[\s\S]*?\.eq\('business_id', businessId\)/)
+  })
+
+  it('scopes project and task status writes to the active business', () => {
+    expect(page).toMatch(/\.from\('projects'\)[\s\S]*?\.update\(\{ status \}\)[\s\S]*?\.eq\('business_id', businessId\)/)
+    expect(page).toMatch(/\.from\('tasks'\)[\s\S]*?\.update\(\{ status \}\)[\s\S]*?\.eq\('business_id', businessId\)/)
+  })
+
+  it('creates tasks through the canonical task table and links them to the selected project', () => {
+    expect(page).toContain('project_id: selectedProject.id')
+    expect(page).toContain("status: 'todo'")
+    expect(page).toContain("priority: 'medium'")
+  })
+
+  it('uses the unified workspace as Projects and preserves the specialist jobs pipeline', () => {
+    expect(routes).toContain("import('./pages/ProjectsWorkspace')")
+    expect(routes).toContain('path="projects" element={mg(\'projects\', <ProjectsWorkspace />)}')
+    expect(routes).toContain('path="projects/jobs" element={mg(\'projects\', <ProjectsNigeria />)}')
+  })
+})
