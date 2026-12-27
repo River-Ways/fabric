@@ -13,7 +13,7 @@ function riverwaysAdminGate(isInAllowlist: boolean): boolean {
 
 // Mirrors the role confusion the gate MUST prevent: a business owner/admin
 // is NOT a platform admin. They get authorized=false (empty payload).
-function businessRoleIsPlatformAdmin(role: string | undefined): boolean {
+function businessRoleIsRiverwaysAdmin(role: string | undefined): boolean {
   // The RPC does NOT check staff.role at all — it checks the email allowlist.
   // A business owner passing their own role must NOT gain platform access.
   return false
@@ -21,19 +21,19 @@ function businessRoleIsPlatformAdmin(role: string | undefined): boolean {
 
 describe('Builder Dashboard — River Ways admin gate (#19, NOT a business role)', () => {
   it('authorizes an email in the River Ways administrator allowlist', () => {
-    expect(platformAdminGate(true)).toBe(true)
+    expect(riverwaysAdminGate(true)).toBe(true)
   })
   it('denies an email NOT in the allowlist', () => {
-    expect(platformAdminGate(false)).toBe(false)
+    expect(riverwaysAdminGate(false)).toBe(false)
   })
-  it('a business owner is NOT a platform admin (role is irrelevant)', () => {
-    expect(businessRoleIsPlatformAdmin('owner')).toBe(false)
+  it('a business owner is NOT a River Ways platform admin (role is irrelevant)', () => {
+    expect(businessRoleIsRiverwaysAdmin('owner')).toBe(false)
   })
-  it('a business admin is NOT a platform admin', () => {
-    expect(businessRoleIsPlatformAdmin('admin')).toBe(false)
+  it('a business admin is NOT a River Ways platform admin', () => {
+    expect(businessRoleIsRiverwaysAdmin('admin')).toBe(false)
   })
   it('undefined role (no staff record) is not a platform admin', () => {
-    expect(businessRoleIsPlatformAdmin(undefined)).toBe(false)
+    expect(businessRoleIsRiverwaysAdmin(undefined)).toBe(false)
   })
 })
 
