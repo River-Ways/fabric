@@ -1,0 +1,98 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260815115322
+-- Logical migration name: p0_rls_fail_closed_tables_and_function_hardening_v3
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+-- P0 security baseline. Idempotent replacement for the failed v2 attempt.
+DO $$
+DECLARE r record; t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY[
+    'announcement_views','announcements','assets','attendance_records','bank_accounts','branches',
+    'commission_rules','commissions','company_documents','company_leads','company_profiles',
+    'compliance_items','creditors','debtors','departments','email_templates','emails','equipment',
+    'expense_claims','issues','job_applications','job_postings','lab_samples','leave_balances',
+    'leave_requests','leave_types','liabilities','loans','media_wall','notification_preferences',
+    'notifications','payment_gateways','payments','payroll_runs','performance_reviews','poll_votes',
+    'polls','positions','process_workflows','recurring_expenses','reports','resource_bookings',
+    'resources','sales_targets','staff_commissions','staff_contracts','standard_procedures',
+    'tax_configurations','teams','time_entries','user_preferences','vat_records','whatsapp_messages',
+    'wht_records'
+  ] LOOP
+    FOR r IN SELECT policyname FROM pg_policies WHERE schemaname='public' AND tablename=t LOOP
+      EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', r.policyname, t);
+    END LOOP;
+  END LOOP;
+
+  FOREACH t IN ARRAY ARRAY[
+    'announcements','assets','bank_accounts','branches','commission_rules','commissions',
+    'company_documents','company_leads','company_profiles','compliance_items','creditors','debtors',
+    'departments','email_templates','emails','equipment','expense_claims','issues','job_postings',
+    'lab_samples','leave_types','liabilities','loans','media_wall','payment_gateways','payments',
+    'payroll_runs','polls','positions','process_workflows','recurring_expenses','reports','resources',
+    'sales_targets','standard_procedures','tax_configurations','teams','vat_records','whatsapp_messages',
+    'wht_records'
+  ] LOOP
+    EXECUTE format('CREATE POLICY %I ON public.%I FOR SELECT TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1))', t||'_tenant_read',t);
+    EXECUTE format('CREATE POLICY %I ON public.%I FOR INSERT TO authenticated WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN (''owner'',''manager'') LIMIT 1))', t||'_manager_insert',t);
+    EXECUTE format('CREATE POLICY %I ON public.%I FOR UPDATE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN (''owner'',''manager'') LIMIT 1)) WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN (''owner'',''manager'') LIMIT 1))', t||'_manager_update',t);
+    EXECUTE format('CREATE POLICY %I ON public.%I FOR DELETE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN (''owner'',''manager'') LIMIT 1))', t||'_manager_delete',t);
+  END LOOP;
+
+  FOREACH t IN ARRAY ARRAY['attendance_records','leave_balances','leave_requests','time_entries'] LOOP
+    EXECUTE format('CREATE POLICY %I ON public.%I FOR SELECT TO authenticated USING (EXISTS (SELECT 1 FROM public.staff s WHERE s.id=staff_id AND s.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)))', t||'_tenant_read',t);
+    EXECUTE format('CREATE POLICY %I ON public.%I FOR INSERT TO authenticated WITH CHECK (staff_id=(SELECT id FROM public.get_current_staff() LIMIT 1))', t||'_self_insert',t);
+    EXECUTE format('CREATE POLICY %I ON public.%I FOR UPDATE TO authenticated USING (staff_id=(SELECT id FROM public.get_current_staff() LIMIT 1)) WITH CHECK (staff_id=(SELECT id FROM public.get_current_staff() LIMIT 1))', t||'_self_update',t);
+    EXECUTE format('CREATE POLICY %I ON public.%I FOR ALL TO authenticated USING (EXISTS (SELECT 1 FROM public.staff s WHERE s.id=staff_id AND s.business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN (''owner'',''manager'') LIMIT 1))) WITH CHECK (EXISTS (SELECT 1 FROM public.staff s WHERE s.id=staff_id AND s.business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN (''owner'',''manager'') LIMIT 1)))', t||'_manager_all',t);
+  END LOOP;
+
+  FOREACH t IN ARRAY ARRAY['performance_reviews','staff_commissions','staff_contracts'] LOOP
+    EXECUTE format('CREATE POLICY %I ON public.%I FOR SELECT TO authenticated USING (EXISTS (SELECT 1 FROM public.staff s WHERE s.id=staff_id AND s.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)))', t||'_tenant_read',t);
+    EXECUTE format('CREATE POLICY %I ON public.%I FOR ALL TO authenticated USING (EXISTS (SELECT 1 FROM public.staff s WHERE s.id=staff_id AND s.business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN (''owner'',''manager'') LIMIT 1))) WITH CHECK (EXISTS (SELECT 1 FROM public.staff s WHERE s.id=staff_id AND s.business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN (''owner'',''manager'') LIMIT 1)))', t||'_manager_all',t);
+  END LOOP;
+
+  EXECUTE 'CREATE POLICY notification_preferences_own ON public.notification_preferences FOR ALL TO authenticated USING (user_id=auth.uid()) WITH CHECK (user_id=auth.uid())';
+  EXECUTE 'CREATE POLICY user_preferences_own ON public.user_preferences FOR ALL TO authenticated USING (user_id=auth.uid()) WITH CHECK (user_id=auth.uid())';
+  EXECUTE 'CREATE POLICY notifications_own_read ON public.notifications FOR SELECT TO authenticated USING (user_id=auth.uid())';
+  EXECUTE 'CREATE POLICY notifications_own_update ON public.notifications FOR UPDATE TO authenticated USING (user_id=auth.uid()) WITH CHECK (user_id=auth.uid())';
+
+  EXECUTE 'CREATE POLICY announcement_views_own_read ON public.announcement_views FOR SELECT TO authenticated USING (staff_id=(SELECT id FROM public.get_current_staff() LIMIT 1) AND EXISTS (SELECT 1 FROM public.announcements a WHERE a.id=announcement_id AND a.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)))';
+  EXECUTE 'CREATE POLICY announcement_views_own_insert ON public.announcement_views FOR INSERT TO authenticated WITH CHECK (staff_id=(SELECT id FROM public.get_current_staff() LIMIT 1) AND EXISTS (SELECT 1 FROM public.announcements a WHERE a.id=announcement_id AND a.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)))';
+
+  EXECUTE 'CREATE POLICY job_applications_public_insert ON public.job_applications FOR INSERT TO anon,authenticated WITH CHECK (EXISTS (SELECT 1 FROM public.job_postings jp WHERE jp.id=job_id))';
+  EXECUTE 'CREATE POLICY job_applications_manager_read ON public.job_applications FOR SELECT TO authenticated USING (EXISTS (SELECT 1 FROM public.job_postings jp WHERE jp.id=job_id AND jp.business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN (''owner'',''manager'') LIMIT 1)))';
+  EXECUTE 'CREATE POLICY job_applications_manager_update ON public.job_applications FOR UPDATE TO authenticated USING (EXISTS (SELECT 1 FROM public.job_postings jp WHERE jp.id=job_id AND jp.business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN (''owner'',''manager'') LIMIT 1))) WITH CHECK (EXISTS (SELECT 1 FROM public.job_postings jp WHERE jp.id=job_id AND jp.business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN (''owner'',''manager'') LIMIT 1)))';
+  EXECUTE 'CREATE POLICY job_applications_manager_delete ON public.job_applications FOR DELETE TO authenticated USING (EXISTS (SELECT 1 FROM public.job_postings jp WHERE jp.id=job_id AND jp.business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN (''owner'',''manager'') LIMIT 1)))';
+
+  EXECUTE 'CREATE POLICY resource_bookings_tenant_read ON public.resource_bookings FOR SELECT TO authenticated USING (EXISTS (SELECT 1 FROM public.resources r WHERE r.id=resource_id AND r.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)))';
+  EXECUTE 'CREATE POLICY resource_bookings_self_insert ON public.resource_bookings FOR INSERT TO authenticated WITH CHECK (booked_by=(SELECT id FROM public.get_current_staff() LIMIT 1) AND EXISTS (SELECT 1 FROM public.resources r WHERE r.id=resource_id AND r.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)))';
+  EXECUTE 'CREATE POLICY resource_bookings_self_update ON public.resource_bookings FOR UPDATE TO authenticated USING (booked_by=(SELECT id FROM public.get_current_staff() LIMIT 1)) WITH CHECK (booked_by=(SELECT id FROM public.get_current_staff() LIMIT 1))';
+  EXECUTE 'CREATE POLICY resource_bookings_manager_all ON public.resource_bookings FOR ALL TO authenticated USING (EXISTS (SELECT 1 FROM public.resources r WHERE r.id=resource_id AND r.business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN (''owner'',''manager'') LIMIT 1))) WITH CHECK (EXISTS (SELECT 1 FROM public.resources r WHERE r.id=resource_id AND r.business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN (''owner'',''manager'') LIMIT 1)))';
+
+  EXECUTE 'CREATE POLICY poll_votes_tenant_read ON public.poll_votes FOR SELECT TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1))';
+  EXECUTE 'CREATE POLICY poll_votes_tenant_insert ON public.poll_votes FOR INSERT TO authenticated WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1))';
+  EXECUTE 'CREATE POLICY poll_votes_tenant_update ON public.poll_votes FOR UPDATE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)) WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1))';
+
+  FOR r IN SELECT p.oid::regprocedure AS sig FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.prosecdef=true LOOP
+    EXECUTE format('ALTER FUNCTION %s SET search_path = public, pg_temp', r.sig);
+    EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon', r.sig);
+    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', r.sig);
+  END LOOP;
+END $$;
+
+GRANT EXECUTE ON FUNCTION public.accept_invite(text,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.add_xp(uuid,integer,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.can_access_module(uuid,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.check_in(numeric,numeric,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.check_out(numeric,numeric,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.create_invite(text,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_current_staff() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_my_channels() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_my_channels(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.list_accessible_modules(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.start_time_tracking(text,uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_active_time_entry(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.get_invite_info(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.create_business_and_owner(text,text,text) TO anon, authenticated;
