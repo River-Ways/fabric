@@ -344,4 +344,4 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Test password recovery callback signals
-        run: npx vitest run tests/frontend/lib/authRecovery.test.ts
+        run: npx vitest run tests/frontend/lib/authRecovery.test.ts tests/frontend/lib/passwordSecurity.test.ts
