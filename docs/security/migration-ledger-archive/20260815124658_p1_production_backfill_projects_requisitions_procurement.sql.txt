@@ -1,0 +1,208 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260815124658
+-- Logical migration name: p1_production_backfill_projects_requisitions_procurement
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+-- Production forward reconciliation: only create objects proven absent from live.
+-- No destructive changes; existing production data is preserved.
+
+CREATE TABLE IF NOT EXISTS public.projects (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  description TEXT,
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','done','on_hold','cancelled')),
+  owner_id UUID REFERENCES public.staff(id) ON DELETE SET NULL,
+  due_date DATE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE public.projects ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.projects FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS projects_select_same_business ON public.projects;
+DROP POLICY IF EXISTS projects_insert_same_business ON public.projects;
+DROP POLICY IF EXISTS projects_update_same_business ON public.projects;
+DROP POLICY IF EXISTS projects_delete_manager ON public.projects;
+CREATE POLICY projects_select_same_business ON public.projects FOR SELECT TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY projects_insert_same_business ON public.projects FOR INSERT TO authenticated WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1) AND owner_id IS NULL OR owner_id IN (SELECT id FROM public.get_current_staff()));
+CREATE POLICY projects_update_same_business ON public.projects FOR UPDATE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)) WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1) AND (owner_id IS NULL OR owner_id IN (SELECT id FROM public.staff WHERE business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1))));
+CREATE POLICY projects_delete_manager ON public.projects FOR DELETE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1));
+CREATE INDEX IF NOT EXISTS projects_business_status_idx ON public.projects(business_id,status);
+CREATE INDEX IF NOT EXISTS projects_business_due_date_idx ON public.projects(business_id,due_date);
+
+CREATE TABLE IF NOT EXISTS public.stock_movements (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
+  product_id UUID NOT NULL REFERENCES public.products(id) ON DELETE RESTRICT,
+  change INTEGER NOT NULL CHECK (change <> 0),
+  reason TEXT,
+  staff_id UUID REFERENCES public.staff(id) ON DELETE SET NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE public.stock_movements ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.stock_movements FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS stock_movements_select_same_business ON public.stock_movements;
+DROP POLICY IF EXISTS stock_movements_insert_same_business ON public.stock_movements;
+CREATE POLICY stock_movements_select_same_business ON public.stock_movements FOR SELECT TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY stock_movements_insert_same_business ON public.stock_movements FOR INSERT TO authenticated WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1) AND (staff_id IS NULL OR staff_id=(SELECT id FROM public.get_current_staff() LIMIT 1)));
+CREATE INDEX IF NOT EXISTS stock_movements_business_product_idx ON public.stock_movements(business_id,product_id,created_at);
+
+CREATE TABLE IF NOT EXISTS public.requisition_categories (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
+  name TEXT NOT NULL, description TEXT, icon TEXT DEFAULT 'FileText', color TEXT DEFAULT '#6366F1',
+  requires_approval BOOLEAN DEFAULT TRUE, min_amount NUMERIC DEFAULT 0, max_amount NUMERIC,
+  auto_approve_below NUMERIC, approver_role TEXT DEFAULT 'manager', escalation_days INTEGER DEFAULT 3,
+  created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS public.requisitions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
+  category_id UUID REFERENCES public.requisition_categories(id) ON DELETE SET NULL, requester_id UUID REFERENCES public.staff(id) ON DELETE SET NULL,
+  title TEXT NOT NULL, description TEXT, amount NUMERIC, currency TEXT DEFAULT 'USD',
+  priority TEXT DEFAULT 'normal' CHECK (priority IN ('low','normal','high','urgent')), items JSONB DEFAULT '[]'::jsonb,
+  needed_by DATE, reason TEXT, status TEXT DEFAULT 'draft' CHECK (status IN ('draft','pending_approval','approved','denied','partially_approved','cancelled','expired')),
+  current_approval_level INTEGER DEFAULT 0, max_approval_levels INTEGER DEFAULT 1, approved_amount NUMERIC,
+  denial_reason TEXT, denial_notes TEXT, denied_by UUID REFERENCES public.staff(id), denied_at TIMESTAMPTZ,
+  follow_up_sent BOOLEAN DEFAULT FALSE, follow_up_count INTEGER DEFAULT 0, last_follow_up_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW(), submitted_at TIMESTAMPTZ, resolved_at TIMESTAMPTZ
+);
+CREATE TABLE IF NOT EXISTS public.approval_levels (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
+  category_id UUID REFERENCES public.requisition_categories(id) ON DELETE CASCADE, level INTEGER NOT NULL, name TEXT NOT NULL,
+  role TEXT CHECK (role IN ('manager','director','finance','owner')), approver_staff_ids UUID[], auto_approve_below NUMERIC, require_all BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS public.approval_decisions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), requisition_id UUID NOT NULL REFERENCES public.requisitions(id) ON DELETE CASCADE,
+  approval_level_id UUID REFERENCES public.approval_levels(id) ON DELETE SET NULL, approver_id UUID NOT NULL REFERENCES public.staff(id) ON DELETE RESTRICT,
+  level INTEGER NOT NULL, decision TEXT NOT NULL CHECK (decision IN ('approved','denied','delegated','skipped')),
+  amount_approved NUMERIC, comments TEXT, delegation_to UUID REFERENCES public.staff(id), delegation_reason TEXT,
+  decided_at TIMESTAMPTZ DEFAULT NOW(), created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS public.requisition_follow_ups (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), requisition_id UUID NOT NULL REFERENCES public.requisitions(id) ON DELETE CASCADE,
+  target_id UUID NOT NULL, target_type TEXT NOT NULL CHECK (target_type IN ('requester','approver','escalation')),
+  type TEXT NOT NULL CHECK (type IN ('reminder','approval_request','denial_notification','approval_notification','escalation','status_update','deadline_warning')),
+  subject TEXT NOT NULL, message TEXT, scheduled_for TIMESTAMPTZ DEFAULT NOW(), sent_at TIMESTAMPTZ,
+  follow_up_number INTEGER DEFAULT 1, is_active BOOLEAN DEFAULT TRUE, created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS public.escalation_rules (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
+  category_id UUID REFERENCES public.requisition_categories(id) ON DELETE SET NULL, condition_type TEXT NOT NULL,
+  condition_value TEXT NOT NULL, action_type TEXT NOT NULL, action_value TEXT, delay_days INTEGER DEFAULT 0, is_active BOOLEAN DEFAULT TRUE, created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS public.approval_workflow_log (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), requisition_id UUID NOT NULL REFERENCES public.requisitions(id) ON DELETE CASCADE,
+  action TEXT NOT NULL, actor_id UUID REFERENCES public.staff(id) ON DELETE SET NULL, actor_type TEXT DEFAULT 'staff', details JSONB DEFAULT '{}'::jsonb, created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+DO $$ DECLARE t TEXT; BEGIN
+  FOREACH t IN ARRAY ARRAY['requisition_categories','requisitions','approval_levels','approval_decisions','requisition_follow_ups','escalation_rules','approval_workflow_log'] LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY',t);
+    EXECUTE format('ALTER TABLE public.%I FORCE ROW LEVEL SECURITY',t);
+  END LOOP;
+END $$;
+
+DROP POLICY IF EXISTS requisition_categories_select ON public.requisition_categories;
+DROP POLICY IF EXISTS requisition_categories_manage ON public.requisition_categories;
+CREATE POLICY requisition_categories_select ON public.requisition_categories FOR SELECT TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY requisition_categories_manage ON public.requisition_categories FOR ALL TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1)) WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1));
+
+DROP POLICY IF EXISTS requisitions_select ON public.requisitions;
+DROP POLICY IF EXISTS requisitions_insert ON public.requisitions;
+DROP POLICY IF EXISTS requisitions_update ON public.requisitions;
+CREATE POLICY requisitions_select ON public.requisitions FOR SELECT TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1) AND (requester_id=(SELECT id FROM public.get_current_staff() LIMIT 1) OR EXISTS (SELECT 1 FROM public.get_current_staff() WHERE role IN ('owner','admin','manager'))));
+CREATE POLICY requisitions_insert ON public.requisitions FOR INSERT TO authenticated WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1) AND requester_id=(SELECT id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY requisitions_update ON public.requisitions FOR UPDATE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1) AND ((status='draft' AND requester_id=(SELECT id FROM public.get_current_staff() LIMIT 1)) OR EXISTS (SELECT 1 FROM public.get_current_staff() WHERE role IN ('owner','admin','manager')))) WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+
+DROP POLICY IF EXISTS approval_decisions_select ON public.approval_decisions;
+DROP POLICY IF EXISTS approval_decisions_insert ON public.approval_decisions;
+CREATE POLICY approval_decisions_select ON public.approval_decisions FOR SELECT TO authenticated USING (EXISTS (SELECT 1 FROM public.requisitions r WHERE r.id=requisition_id AND r.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)));
+CREATE POLICY approval_decisions_insert ON public.approval_decisions FOR INSERT TO authenticated WITH CHECK (approver_id=(SELECT id FROM public.get_current_staff() LIMIT 1) AND EXISTS (SELECT 1 FROM public.requisitions r WHERE r.id=requisition_id AND r.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)));
+
+DROP POLICY IF EXISTS requisition_followups_select ON public.requisition_follow_ups;
+CREATE POLICY requisition_followups_select ON public.requisition_follow_ups FOR SELECT TO authenticated USING (EXISTS (SELECT 1 FROM public.requisitions r WHERE r.id=requisition_id AND r.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)));
+DROP POLICY IF EXISTS escalation_rules_select ON public.escalation_rules;
+DROP POLICY IF EXISTS escalation_rules_manage ON public.escalation_rules;
+CREATE POLICY escalation_rules_select ON public.escalation_rules FOR SELECT TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY escalation_rules_manage ON public.escalation_rules FOR ALL TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1)) WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1));
+DROP POLICY IF EXISTS approval_workflow_log_select ON public.approval_workflow_log;
+DROP POLICY IF EXISTS approval_workflow_log_insert ON public.approval_workflow_log;
+CREATE POLICY approval_workflow_log_select ON public.approval_workflow_log FOR SELECT TO authenticated USING (EXISTS (SELECT 1 FROM public.requisitions r WHERE r.id=requisition_id AND r.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)));
+CREATE POLICY approval_workflow_log_insert ON public.approval_workflow_log FOR INSERT TO authenticated WITH CHECK (EXISTS (SELECT 1 FROM public.requisitions r WHERE r.id=requisition_id AND r.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)) AND actor_id=(SELECT id FROM public.get_current_staff() LIMIT 1));
+
+CREATE TABLE IF NOT EXISTS public.vendors (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
+  name TEXT NOT NULL, email TEXT, phone TEXT, address TEXT, payment_terms TEXT, bank_details JSONB DEFAULT '{}'::jsonb,
+  is_active BOOLEAN DEFAULT TRUE, metadata JSONB DEFAULT '{}'::jsonb, created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS public.purchase_orders (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
+  vendor_id UUID NOT NULL REFERENCES public.vendors(id) ON DELETE RESTRICT, requisition_id UUID REFERENCES public.requisitions(id) ON DELETE SET NULL,
+  approval_id UUID REFERENCES public.approvals(id) ON DELETE SET NULL, po_number TEXT UNIQUE NOT NULL,
+  status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','sent','acknowledged','partially_received','received','closed','cancelled')),
+  total_amount NUMERIC(15,2) NOT NULL DEFAULT 0, currency TEXT DEFAULT 'NGN', expected_date DATE, created_by UUID REFERENCES public.staff(id) ON DELETE SET NULL,
+  notes TEXT, created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS public.purchase_order_items (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), po_id UUID NOT NULL REFERENCES public.purchase_orders(id) ON DELETE CASCADE,
+  product_id UUID REFERENCES public.products(id) ON DELETE SET NULL, description TEXT NOT NULL, quantity NUMERIC(15,3) NOT NULL CHECK(quantity>0),
+  unit_price NUMERIC(15,2) NOT NULL CHECK(unit_price>=0), received_quantity NUMERIC(15,3) NOT NULL DEFAULT 0, created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS public.goods_receipts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), po_id UUID NOT NULL REFERENCES public.purchase_orders(id) ON DELETE CASCADE,
+  business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE, received_by UUID REFERENCES public.staff(id) ON DELETE SET NULL,
+  received_at TIMESTAMPTZ DEFAULT NOW(), notes TEXT, created_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS public.goods_receipt_lines (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), goods_receipt_id UUID NOT NULL REFERENCES public.goods_receipts(id) ON DELETE CASCADE,
+  po_item_id UUID NOT NULL REFERENCES public.purchase_order_items(id) ON DELETE CASCADE, quantity_received NUMERIC(15,3) NOT NULL CHECK(quantity_received>0), created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+DO $$ DECLARE t TEXT; BEGIN
+  FOREACH t IN ARRAY ARRAY['vendors','purchase_orders','purchase_order_items','goods_receipts','goods_receipt_lines'] LOOP
+    EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY',t);
+    EXECUTE format('ALTER TABLE public.%I FORCE ROW LEVEL SECURITY',t);
+  END LOOP;
+END $$;
+
+DROP POLICY IF EXISTS vendors_business_all ON public.vendors;
+CREATE POLICY vendors_select_same_business ON public.vendors FOR SELECT TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY vendors_insert_same_business ON public.vendors FOR INSERT TO authenticated WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY vendors_update_same_business ON public.vendors FOR UPDATE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)) WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY vendors_delete_manager ON public.vendors FOR DELETE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1));
+
+CREATE POLICY po_select_same_business ON public.purchase_orders FOR SELECT TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY po_insert_same_business ON public.purchase_orders FOR INSERT TO authenticated WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1) AND created_by=(SELECT id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY po_update_same_business ON public.purchase_orders FOR UPDATE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)) WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY po_delete_manager ON public.purchase_orders FOR DELETE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1));
+CREATE POLICY po_items_select_same_business ON public.purchase_order_items FOR SELECT TO authenticated USING (EXISTS (SELECT 1 FROM public.purchase_orders po WHERE po.id=po_id AND po.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)));
+CREATE POLICY po_items_insert_same_business ON public.purchase_order_items FOR INSERT TO authenticated WITH CHECK (EXISTS (SELECT 1 FROM public.purchase_orders po WHERE po.id=po_id AND po.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)));
+CREATE POLICY po_items_update_same_business ON public.purchase_order_items FOR UPDATE TO authenticated USING (EXISTS (SELECT 1 FROM public.purchase_orders po WHERE po.id=po_id AND po.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1))) WITH CHECK (EXISTS (SELECT 1 FROM public.purchase_orders po WHERE po.id=po_id AND po.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)));
+CREATE POLICY po_items_delete_manager ON public.purchase_order_items FOR DELETE TO authenticated USING (EXISTS (SELECT 1 FROM public.purchase_orders po WHERE po.id=po_id AND po.business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1)));
+CREATE POLICY goods_receipts_select_same_business ON public.goods_receipts FOR SELECT TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY goods_receipts_insert_same_business ON public.goods_receipts FOR INSERT TO authenticated WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1) AND received_by=(SELECT id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY goods_receipts_update_same_business ON public.goods_receipts FOR UPDATE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)) WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY goods_receipts_delete_manager ON public.goods_receipts FOR DELETE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1));
+CREATE POLICY goods_receipt_lines_select_same_business ON public.goods_receipt_lines FOR SELECT TO authenticated USING (EXISTS (SELECT 1 FROM public.goods_receipts gr WHERE gr.id=goods_receipt_id AND gr.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)));
+CREATE POLICY goods_receipt_lines_insert_same_business ON public.goods_receipt_lines FOR INSERT TO authenticated WITH CHECK (EXISTS (SELECT 1 FROM public.goods_receipts gr WHERE gr.id=goods_receipt_id AND gr.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)));
+
+CREATE INDEX IF NOT EXISTS requisitions_business_status_idx ON public.requisitions(business_id,status);
+CREATE INDEX IF NOT EXISTS requisitions_business_requester_idx ON public.requisitions(business_id,requester_id);
+CREATE INDEX IF NOT EXISTS approval_decisions_requisition_idx ON public.approval_decisions(requisition_id,decided_at);
+CREATE INDEX IF NOT EXISTS vendors_business_name_idx ON public.vendors(business_id,name);
+CREATE INDEX IF NOT EXISTS purchase_orders_business_status_idx ON public.purchase_orders(business_id,status);
+CREATE INDEX IF NOT EXISTS purchase_orders_business_vendor_idx ON public.purchase_orders(business_id,vendor_id);
+CREATE INDEX IF NOT EXISTS purchase_order_items_po_idx ON public.purchase_order_items(po_id);
+CREATE INDEX IF NOT EXISTS goods_receipts_business_date_idx ON public.goods_receipts(business_id,received_at);
+CREATE INDEX IF NOT EXISTS goods_receipt_lines_receipt_idx ON public.goods_receipt_lines(goods_receipt_id);
+
+CREATE OR REPLACE FUNCTION public.update_updated_at()
+RETURNS TRIGGER LANGUAGE plpgsql AS $$ BEGIN NEW.updated_at=NOW(); RETURN NEW; END; $$;
+DROP TRIGGER IF EXISTS projects_updated_at ON public.projects;
+CREATE TRIGGER projects_updated_at BEFORE UPDATE ON public.projects FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
+DROP TRIGGER IF EXISTS vendors_updated_at ON public.vendors;
+CREATE TRIGGER vendors_updated_at BEFORE UPDATE ON public.vendors FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
+DROP TRIGGER IF EXISTS purchase_orders_updated_at ON public.purchase_orders;
+CREATE TRIGGER purchase_orders_updated_at BEFORE UPDATE ON public.purchase_orders FOR EACH ROW EXECUTE FUNCTION public.update_updated_at();
