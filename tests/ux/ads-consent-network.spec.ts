@@ -54,8 +54,10 @@ test.describe('Meta Pixel consent network boundary', () => {
     await page.getByRole('button', { name: /save preferences/i }).click()
     await expect.poll(() => pixelRequests.length).toBe(1)
 
-    const grantedCalls = await page.evaluate(() => (window as any).__avenizeFbqCalls as unknown[][])
-    expect(grantedCalls.some(([command, event]) => command === 'track' && event === 'PageView')).toBe(true)
+    await expect.poll(async () => {
+      const calls = await page.evaluate(() => (window as any).__avenizeFbqCalls as unknown[][])
+      return calls.some(([command, event]) => command === 'track' && event === 'PageView')
+    }).toBe(true)
 
     // Withdrawal must place revoke after the last track call.
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('avenize:open-cookie-preferences')))
@@ -77,6 +79,7 @@ test.describe('Meta Pixel consent network boundary', () => {
 
     // A fresh route load with marketing withdrawn must not re-inject the Pixel.
     await page.goto('/pricing')
+    await page.waitForTimeout(500)
     expect(pixelRequests).toHaveLength(1)
     const reloadedCalls = await page.evaluate(() => (window as any).__avenizeFbqCalls as unknown[][])
     expect(reloadedCalls.some(([command]) => command === 'track')).toBe(false)
