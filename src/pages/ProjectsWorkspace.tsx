@@ -283,7 +283,7 @@ export default function ProjectsWorkspace() {
   }
 
   if (loadError) {
-    return <AvenizeState kind="error" title="Projects could not be loaded" description="Your existing project and task records have not been changed." actionLabel="Try again" onAction={() => void load()} />
+    return <AvenizeState kind="error" title="Projects could not be loaded" description="Your existing project and task records have not been changed." action={{ label: 'Try again', onClick: () => void load() }} />
   }
 
   return (
@@ -357,7 +357,7 @@ export default function ProjectsWorkspace() {
       </section>
 
       {filteredProjects.length === 0 ? (
-        <AvenizeState kind="first-use" title={projects.length ? 'No matching projects' : 'Your projects start here'} description={projects.length ? 'Try another search or status filter.' : 'Create a project, add its first tasks and keep the outcome in view.'} actionLabel={projects.length ? undefined : 'Create a project'} onAction={projects.length ? undefined : () => setShowCreate(true)} />
+        <AvenizeState kind={projects.length ? 'no-results' : 'first-use'} title={projects.length ? 'No matching projects' : 'Your projects start here'} description={projects.length ? 'Try another search or status filter.' : 'Create a project, add its first tasks and keep the outcome in view.'} action={projects.length ? undefined : { label: 'Create a project', onClick: () => setShowCreate(true) }} />
       ) : view === 'board' ? (
         <div className="grid gap-4 xl:grid-cols-4">
           {PROJECT_STATUSES.filter((status) => statusFilter === 'all' || status.value === statusFilter).map((status) => {
