@@ -289,9 +289,12 @@ Canonical foundations:
 - Avenize tokens;
 - editorial display, product sans-serif and data monospace typography;
 - semantic color;
-- 4px spacing grid;
+- 8px spacing grid with a 4px half-step reserved for optical alignment and compact controls;
 - controlled radius scale;
 - restrained elevation;
+- selective layered glass on floating/focal surfaces, with opaque fallbacks;
+- full-bleed hero compositions for marketing storytelling and selected major overviews;
+- restrained forest/emerald ambient light with gold used only as a supporting highlight;
 - canonical controls;
 - canonical states;
 - canonical navigation.
@@ -324,6 +327,8 @@ Prefer:
 Avoid:
 - purple/violet AI gradients;
 - excessive glass;
+- ambient light used as decoration rather than to support hierarchy;
+- full-bleed layouts applied indiscriminately to operational screens;
 - glowing blobs;
 - futuristic holographic UI;
 - excessive pills;
