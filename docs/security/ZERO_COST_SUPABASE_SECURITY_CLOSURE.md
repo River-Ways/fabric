@@ -65,6 +65,23 @@ This proves the old filename timestamp comparison was wrong, but also proves the
 
 The safe resolution is a semantic migration archive/reconciliation, not changing the live ledger: retrieve the exact historical payload for every unmatched row, classify each as (a) exact current file, (b) same SQL after comment/whitespace normalization, (c) renamed/edited migration with a reviewed semantic diff, or (d) historical migration no longer present in the repository. For (c) and (d), preserve the original applied payload in an immutable archive or add a documented historical baseline in source control; do not rewrite already-applied migrations or mark versions applied/unapplied. The 161 byte-different same-name pairs and 312 unmatched names remain open until that classification is complete.
 
+### Confirmed historical security-migration payload loss and archival recovery
+
+A focused review of the security migration family found six current migration files that are **provenance markers**, not the SQL that was applied in the live ledger. For these six entries, the ledger stores substantive SQL (function definitions and/or EXECUTE privilege changes), while the current same-name repository files contain only short contract-existence checks:
+
+- 20260914165225 — `harden_security_and_sso_privileged_functions`
+- 20260914165608 — `security_privileged_identifier_binding_v1`
+- 20260914165656 — `security_sarah_server_side_intent_v1`
+- 20260914165734 — `security_cross_entity_reference_binding_v1`
+- 20260914165822 — `security_auth_rate_limit_reset_boundary_v1`
+- 20260914165845 — `security_internal_rpc_boundary_v1`
+
+Git history shows these marker files were added on 14 September as “restore … migration provenance” commits; they were not content-preserving edits of the earlier applied SQL. The live ledger retains the original payloads. This is a concrete example of the 161 same-name byte-different pairs and demonstrates why a filename-only inventory is inadequate.
+
+**Recovery performed:** exact ledger payload copies for all six versions have been added under `docs/security/migration-ledger-archive/` as `.sql.txt` archival artifacts. They are explicitly labelled archival-only and must not be placed in `supabase/migrations` or replayed. This restores source-control evidence without mutating the migration chain or production database.
+
+**Remaining release blocker:** a provenance marker only checks that selected objects exist; it does not recreate the historical function bodies or ACL changes on a clean database. The migration chain must be evaluated to determine whether later migrations independently recreate every required security contract. Until that is proven by a fresh-database schema/ACL/function-definition comparison, clean-install equivalence is **not certified**. Do not replace markers with historical executable SQL blindly: doing so could replay overlapping privilege changes or function definitions in a new baseline. First produce a dependency/order-aware diff and test it on a disposable database.
+
 ### SECURITY DEFINER inventory parser correction
 
 The previous generator only recognised CREATE OR REPLACE FUNCTION and inspected the option tail after the dollar-quoted body. PostgreSQL also accepts CREATE FUNCTION, and function options such as SECURITY DEFINER and SET search_path may appear before AS. The previous parser could therefore omit valid definitions and misclassify valid function options.
