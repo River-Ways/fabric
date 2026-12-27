@@ -100,6 +100,7 @@ def main() -> int:
         if re.search(r"Google Sans", text, re.IGNORECASE):
             fail(f"retired Google Sans runtime reference found in {path}", failures)
 
+    # Public brand line approved for current Avenize positioning.
     if "Your business, in clear view." not in index_html:
         fail("index.html must expose the canonical brand line: Your business, in clear view.", failures)
     if "The Business Operating System" not in index_html:
