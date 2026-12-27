@@ -11,7 +11,7 @@ page.on('console', (message) => { if (message.type() === 'error') consoleErrors.
 page.on('pageerror', (error) => pageErrors.push(error.message))
 try {
   const response = await page.goto(baseUrl, { waitUntil: 'networkidle' })
-  if (!response || !response.ok()) throw new Error(`Marketing page returned ${response?.status() ?? 'no response'}`)
+  if (!response || !response.ok()) throw new Error(\`Marketing page returned \${response?.status() ?? 'no response'}\`)
 
   // Assert the current canonical landing page, not the retired pre-signup
   // modal/hero copy. This keeps the smoke test coupled to the public journey.
@@ -25,9 +25,9 @@ try {
 
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
   await page.getByRole('link', { name: /Start with Avenize/i }).click()
-  await page.waitForURL(/\\/signup(?:\\?|$)/)
+  await page.waitForURL(/\/signup(?:\?|$)/)
 
   const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
-  if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\\n${blockingErrors.join('\\n')}`)
-  console.log(`Marketing smoke passed for ${baseUrl}`)
+  if (blockingErrors.length) throw new Error(\`Marketing smoke found runtime errors:\\n\${blockingErrors.join('\\n')}\`)
+  console.log(\`Marketing smoke passed for \${baseUrl}\`)
 } finally { await browser.close() }
