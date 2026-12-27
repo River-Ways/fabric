@@ -103,23 +103,31 @@ BEGIN
     END IF;
 
     v_payload := public.platform_ops();
-    IF COALESCE((v_payload->>'authorized')::boolean, false) THEN
-      RAISE EXCEPTION 'FAIL: non-River-Ways identity % read platform_ops', v_user.email;
+    IF COALESCE((v_payload->>'authorized')::boolean, false)
+       OR v_payload ? 'systems'
+       OR v_payload ? 'integrations'
+       OR v_payload ? 'incidents' THEN
+      RAISE EXCEPTION 'FAIL: non-River-Ways identity % received platform_ops data', v_user.email;
     END IF;
 
     v_payload := public.builder_dashboard();
-    IF COALESCE((v_payload->>'authorized')::boolean, false) THEN
-      RAISE EXCEPTION 'FAIL: non-River-Ways identity % read builder_dashboard', v_user.email;
+    IF COALESCE((v_payload->>'authorized')::boolean, false)
+       OR v_payload->'onboarding_conversion' <> 'null'::jsonb
+       OR v_payload->'cross_business_adoption' <> '[]'::jsonb
+       OR v_payload->'sector_module_usage' <> '[]'::jsonb THEN
+      RAISE EXCEPTION 'FAIL: non-River-Ways identity % received Product Insights data', v_user.email;
     END IF;
 
     v_payload := public.list_platform_oncall();
-    IF COALESCE((v_payload->>'authorized')::boolean, false) THEN
-      RAISE EXCEPTION 'FAIL: non-River-Ways identity % read platform on-call contacts', v_user.email;
+    IF COALESCE((v_payload->>'authorized')::boolean, false)
+       OR v_payload->'contacts' <> '[]'::jsonb THEN
+      RAISE EXCEPTION 'FAIL: non-River-Ways identity % received platform on-call contacts', v_user.email;
     END IF;
 
     v_payload := public.list_platform_thresholds();
-    IF COALESCE((v_payload->>'authorized')::boolean, false) THEN
-      RAISE EXCEPTION 'FAIL: non-River-Ways identity % read platform thresholds', v_user.email;
+    IF COALESCE((v_payload->>'authorized')::boolean, false)
+       OR v_payload->'thresholds' <> '[]'::jsonb THEN
+      RAISE EXCEPTION 'FAIL: non-River-Ways identity % received platform thresholds', v_user.email;
     END IF;
 
     -- Mutation RPCs must raise the authorization SQLSTATE, not silently write.
