@@ -7,7 +7,7 @@
 // NOT a business-owner feature. The RPC gates on the River Ways administrator
 // allowlist through is_riverways_admin() (verified server-side via auth.uid),
 // NOT a business role. Customer accounts cannot receive this access.
-// payload. This is the real boundary — the client check is UX-only.
+// This is the real boundary — the client check is UX-only.
 //
 // #21 boundary: aggregate only. Never business names, owner emails, customer
 // data, or walled content (legal, disciplinary, payroll, litigation). The
