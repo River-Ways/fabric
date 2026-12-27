@@ -68,11 +68,17 @@ const statusTone: Record<ProjectStatus, string> = {
   cancelled: 'bg-[var(--av-surface-3)] text-[var(--av-text-secondary)]',
 }
 
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const TODAY = (() => {
+  const now = new Date()
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+})()
+
 const formatDate = (value: string | null) => {
   if (!value) return 'No due date'
-  const date = new Date(`${value}T00:00:00`)
-  if (Number.isNaN(date.getTime())) return 'No due date'
-  return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' }).format(date)
+  const [year, month, day] = value.split('-').map(Number)
+  if (!year || !month || !day || month > 12 || day > 31) return 'No due date'
+  return `${day} ${MONTHS[month - 1]} ${year}`
 }
 
 const memberLabel = (member?: TeamMember) => member?.full_name || member?.name || 'Unassigned'
@@ -178,7 +184,7 @@ export default function ProjectsWorkspace() {
     total: projects.length,
     active: projects.filter((project) => project.status === 'active').length,
     completed: projects.filter((project) => project.status === 'done').length,
-    overdue: projects.filter((project) => project.due_date && project.due_date < new Date().toISOString().slice(0, 10) && project.status === 'active').length,
+    overdue: projects.filter((project) => project.due_date && project.due_date < TODAY && project.status === 'active').length,
   }
 
   const createProject = async () => {
