@@ -1,39 +1,35 @@
 # Avenize agent skills
 
-This directory uses Addy Osmani's Agent Skills as a selectively adopted workflow toolkit for this established codebase.
+This directory combines Avenize-authored specialist skills with a selectively adopted, pinned subset of Addy Osmani's Agent Skills.
 
-## Current rollout: brownfield Phases 1–3
+## Avenize-native skills
 
-**Phase 1 — understand and protect existing behavior**
-- `context-engineering`: load verified project context and preserve task handoffs.
-- `code-review-and-quality`: review non-trivial changes across correctness, readability, architecture, security and performance.
-- `debugging-and-error-recovery`: reproduce, localize, reduce, fix and guard defects.
-- `doubt-driven-development`: independently challenge important claims and risky changes before acceptance.
+- [avenize-delivery](./avenize-delivery/SKILL.md) — smallest complete safe change, regression proof, release boundaries and exact-SHA evidence.
+- [avenize-security](./avenize-security/SKILL.md) — tenant-aware threat modeling, least privilege, regression tests and safe staging validation.
+- [avenize-interface](./avenize-interface/SKILL.md) — Avenize UI quality, responsive states, accessibility and purposeful motion.
+- [codebase-memory-skill](./codebase-memory-skill/SKILL.md) — repository orientation and code-intelligence workflow (pre-existing on main).
 
-**Phase 2 — create safety nets before changing legacy surfaces**
-- `test-driven-development`: add focused regression/characterization tests before implementation.
-- `git-workflow-and-versioning`: keep changes atomic, reviewable and easy to bisect.
+## Curated upstream skills (Addy Osmani)
 
-**Phase 3 — apply the full lifecycle to new work**
-- `planning-and-task-breakdown`: turn approved specifications into small, verifiable tasks.
-- `incremental-implementation`: build thin vertical slices with checks and rollback-friendly boundaries.
+Pinned to `702dac3bb2282d8c88c003acb15070e21331cd08`.
 
-The rollout remains selective and verification-first. Load only the skill(s) relevant to the current task; do not preload the entire upstream pack into every session.
+- [context-engineering](./context-engineering/SKILL.md) — orient and trace existing behavior.
+- [planning-and-task-breakdown](./planning-and-task-breakdown/SKILL.md) — break approved work into verifiable tasks.
+- [test-driven-development](./test-driven-development/SKILL.md) — regression-first implementation.
+- [incremental-implementation](./incremental-implementation/SKILL.md) — thin vertical slices.
+- [debugging-and-error-recovery](./debugging-and-error-recovery/SKILL.md) — reproduce and fix root causes.
+- [code-review-and-quality](./code-review-and-quality/SKILL.md) — systematic quality review.
+- [doubt-driven-development](./doubt-driven-development/SKILL.md) — challenge assumptions and evidence.
+- [git-workflow-and-versioning](./git-workflow-and-versioning/SKILL.md) — atomic, auditable change management.
 
-## Avenize authority and safety overlay
+## Activation
 
-The upstream skills are generic. Avenize's root `AGENTS.md`, `CLAUDE.md`, domain constitutions, security contracts and current owner decisions remain authoritative where project-specific details differ.
+Load only the skill(s) relevant to the task. Combine them with the Avenize engineering harness, root project instructions, governing domain constitution and current owner decisions. Do not assume repository presence proves automatic activation in every agent runtime.
 
-- Avenize's release sequence is **fix → verify → independently validate → certify → close**.
-- A changed implementation is not verified, integrated or released merely because code exists or a build passes.
-- Preserve tenant isolation, RLS, server-side payment truth, webhook verification and auditability.
-- Vercel is the intended authoritative hosting/deployment platform; do not cut production traffic over or change DNS without explicit approval and verified readiness.
-- Keep Vercel on Free/Hobby unless the owner explicitly approves a paid upgrade.
-- Do not merge, deploy, apply production migrations, modify customer data, execute live payments or disclose secrets without the required authorization.
-- A failed job before runner allocation or with zero executed steps is infrastructure-blocked, not a code failure and not a pass.
+## Safety
+
+These are Markdown instructions only. This package adds no executable hooks, runtime dependencies, network calls, secrets or automatic production access. It does not grant merge, deployment, production-data, billing, DNS or payment authority.
 
 ## Provenance
 
-Upstream: https://github.com/addyosmani/agent-skills
-Pinned upstream commit: 702dac3bb2282d8c88c003acb15070e21331cd08
-License: MIT; see `ADDY-AGENT-SKILLS-LICENSE.txt`.
+See [UPSTREAM-REFERENCES.md](./UPSTREAM-REFERENCES.md) for immutable upstream commits and license evidence. Addy's MIT license is included as `ADDY-AGENT-SKILLS-LICENSE.txt`.
