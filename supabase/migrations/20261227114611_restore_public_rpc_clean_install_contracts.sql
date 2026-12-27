@@ -686,6 +686,513 @@ REVOKE ALL ON FUNCTION public.verify_portal_session(text) FROM PUBLIC, anon, aut
 GRANT EXECUTE ON FUNCTION public.verify_portal_session(text) TO anon, authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
+-- 6. Restore the universal business activity lifecycle and event bridges.
+-- ---------------------------------------------------------------------------
+
+CREATE TABLE IF NOT EXISTS public.business_activity_lifecycles (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  business_id uuid NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
+  actor_staff_id uuid REFERENCES public.staff(id) ON DELETE SET NULL,
+  entity_type text NOT NULL,
+  entity_id uuid,
+  lifecycle_type text NOT NULL,
+  state text NOT NULL CHECK (state IN ('open','active','paused','closed','cancelled')),
+  started_at timestamptz NOT NULL DEFAULT now(),
+  closed_at timestamptz,
+  timezone text,
+  evidence jsonb NOT NULL DEFAULT '{}'::jsonb,
+  metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CHECK ((state IN ('closed','cancelled')) = (closed_at IS NOT NULL))
+);
+
+CREATE TABLE IF NOT EXISTS public.business_activity_intervals (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  lifecycle_id uuid NOT NULL REFERENCES public.business_activity_lifecycles(id) ON DELETE CASCADE,
+  interval_type text NOT NULL CHECK (interval_type IN ('active','break','pause')),
+  started_at timestamptz NOT NULL,
+  ended_at timestamptz,
+  reason text,
+  metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (ended_at IS NULL OR ended_at >= started_at)
+);
+
+ALTER TABLE public.business_activity_lifecycles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.business_activity_intervals ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "business activity lifecycles accessible to members"
+  ON public.business_activity_lifecycles;
+CREATE POLICY "business activity lifecycles accessible to members"
+  ON public.business_activity_lifecycles FOR ALL TO authenticated
+  USING (EXISTS (
+    SELECT 1 FROM public.staff s
+    WHERE s.business_id=business_activity_lifecycles.business_id
+      AND s.user_id=(SELECT auth.uid())
+      AND coalesce(s.is_active,s.active,true)
+  ))
+  WITH CHECK (EXISTS (
+    SELECT 1 FROM public.staff s
+    WHERE s.business_id=business_activity_lifecycles.business_id
+      AND s.user_id=(SELECT auth.uid())
+      AND coalesce(s.is_active,s.active,true)
+  ));
+
+DROP POLICY IF EXISTS "business activity intervals accessible to lifecycle members"
+  ON public.business_activity_intervals;
+CREATE POLICY "business activity intervals accessible to lifecycle members"
+  ON public.business_activity_intervals FOR ALL TO authenticated
+  USING (EXISTS (
+    SELECT 1
+    FROM public.business_activity_lifecycles l
+    JOIN public.staff s ON s.business_id=l.business_id
+    WHERE l.id=business_activity_intervals.lifecycle_id
+      AND s.user_id=(SELECT auth.uid())
+      AND coalesce(s.is_active,s.active,true)
+  ))
+  WITH CHECK (EXISTS (
+    SELECT 1
+    FROM public.business_activity_lifecycles l
+    JOIN public.staff s ON s.business_id=l.business_id
+    WHERE l.id=business_activity_intervals.lifecycle_id
+      AND s.user_id=(SELECT auth.uid())
+      AND coalesce(s.is_active,s.active,true)
+  ));
+
+CREATE INDEX IF NOT EXISTS idx_activity_lifecycle_business_state
+  ON public.business_activity_lifecycles(business_id,state);
+CREATE INDEX IF NOT EXISTS idx_activity_lifecycle_entity
+  ON public.business_activity_lifecycles(entity_type,entity_id);
+CREATE INDEX IF NOT EXISTS idx_activity_lifecycle_actor
+  ON public.business_activity_lifecycles(actor_staff_id,started_at DESC);
+CREATE INDEX IF NOT EXISTS idx_activity_interval_lifecycle
+  ON public.business_activity_intervals(lifecycle_id,started_at);
+
+CREATE OR REPLACE FUNCTION public.open_business_activity(
+  p_business_id uuid,
+  p_entity_type text,
+  p_entity_id uuid,
+  p_lifecycle_type text,
+  p_metadata jsonb DEFAULT '{}'::jsonb
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=public,extensions,pg_temp
+AS $
+DECLARE
+  v_user uuid := auth.uid();
+  v_staff uuid;
+  v_id uuid;
+  v_tz text;
+BEGIN
+  IF v_user IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
+  SELECT s.id INTO v_staff
+  FROM public.staff s
+  WHERE s.business_id=p_business_id AND s.user_id=v_user
+    AND coalesce(s.is_active,s.active,true)
+  LIMIT 1;
+  IF v_staff IS NULL THEN RAISE EXCEPTION 'Business access denied'; END IF;
+  SELECT timezone INTO v_tz FROM public.businesses WHERE id=p_business_id;
+  IF EXISTS (
+    SELECT 1 FROM public.business_activity_lifecycles
+    WHERE business_id=p_business_id AND actor_staff_id=v_staff
+      AND lifecycle_type=p_lifecycle_type AND state IN ('open','active','paused')
+  ) THEN
+    RAISE EXCEPTION 'An open lifecycle already exists for this activity type';
+  END IF;
+  INSERT INTO public.business_activity_lifecycles(
+    business_id,actor_staff_id,entity_type,entity_id,lifecycle_type,state,timezone,metadata
+  )
+  VALUES(
+    p_business_id,v_staff,lower(trim(p_entity_type)),p_entity_id,
+    lower(trim(p_lifecycle_type)),'active',v_tz,coalesce(p_metadata,'{}'::jsonb)
+  )
+  RETURNING id INTO v_id;
+  INSERT INTO public.business_activity_intervals(lifecycle_id,interval_type,started_at)
+  VALUES(v_id,'active',now());
+  RETURN v_id;
+END;
+$;
+
+CREATE OR REPLACE FUNCTION public.pause_business_activity(p_lifecycle_id uuid,p_reason text DEFAULT NULL)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=public,extensions,pg_temp
+AS $
+DECLARE
+  v_user uuid:=auth.uid();
+  v_id uuid;
+BEGIN
+  IF v_user IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.business_activity_lifecycles l
+    JOIN public.staff s ON s.business_id=l.business_id
+    WHERE l.id=p_lifecycle_id AND s.user_id=v_user
+      AND coalesce(s.is_active,s.active,true) AND l.state IN ('active','open')
+  ) THEN RAISE EXCEPTION 'Lifecycle access or state invalid'; END IF;
+  UPDATE public.business_activity_intervals
+  SET ended_at=now()
+  WHERE lifecycle_id=p_lifecycle_id AND interval_type='active' AND ended_at IS NULL;
+  UPDATE public.business_activity_lifecycles
+  SET state='paused',updated_at=now()
+  WHERE id=p_lifecycle_id RETURNING id INTO v_id;
+  INSERT INTO public.business_activity_intervals(lifecycle_id,interval_type,started_at,reason)
+  VALUES(p_lifecycle_id,'break',now(),p_reason);
+  RETURN v_id;
+END;
+$;
+
+CREATE OR REPLACE FUNCTION public.resume_business_activity(p_lifecycle_id uuid)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=public,extensions,pg_temp
+AS $
+DECLARE
+  v_user uuid:=auth.uid();
+  v_id uuid;
+BEGIN
+  IF v_user IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.business_activity_lifecycles l
+    JOIN public.staff s ON s.business_id=l.business_id
+    WHERE l.id=p_lifecycle_id AND s.user_id=v_user
+      AND coalesce(s.is_active,s.active,true) AND l.state='paused'
+  ) THEN RAISE EXCEPTION 'Lifecycle access or state invalid'; END IF;
+  UPDATE public.business_activity_intervals
+  SET ended_at=now()
+  WHERE lifecycle_id=p_lifecycle_id AND interval_type='break' AND ended_at IS NULL;
+  UPDATE public.business_activity_lifecycles
+  SET state='active',updated_at=now()
+  WHERE id=p_lifecycle_id RETURNING id INTO v_id;
+  INSERT INTO public.business_activity_intervals(lifecycle_id,interval_type,started_at)
+  VALUES(p_lifecycle_id,'active',now());
+  RETURN v_id;
+END;
+$;
+
+CREATE OR REPLACE FUNCTION public.close_business_activity(p_lifecycle_id uuid,p_metadata jsonb DEFAULT '{}'::jsonb)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=public,extensions,pg_temp
+AS $
+DECLARE
+  v_user uuid:=auth.uid();
+  v_id uuid;
+BEGIN
+  IF v_user IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.business_activity_lifecycles l
+    JOIN public.staff s ON s.business_id=l.business_id
+    WHERE l.id=p_lifecycle_id AND s.user_id=v_user
+      AND coalesce(s.is_active,s.active,true) AND l.state IN ('active','paused','open')
+  ) THEN RAISE EXCEPTION 'Lifecycle access or state invalid'; END IF;
+  UPDATE public.business_activity_intervals
+  SET ended_at=now()
+  WHERE lifecycle_id=p_lifecycle_id AND ended_at IS NULL;
+  UPDATE public.business_activity_lifecycles
+  SET state='closed',closed_at=now(),
+      metadata=coalesce(metadata,'{}'::jsonb)||coalesce(p_metadata,'{}'::jsonb),
+      updated_at=now()
+  WHERE id=p_lifecycle_id RETURNING id INTO v_id;
+  RETURN v_id;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.open_business_activity(uuid,text,uuid,text,jsonb) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.pause_business_activity(uuid,text) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.resume_business_activity(uuid) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.close_business_activity(uuid,jsonb) FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.open_business_activity(uuid,text,uuid,text,jsonb) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.pause_business_activity(uuid,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.resume_business_activity(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.close_business_activity(uuid,jsonb) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.sync_attendance_activity_lifecycle()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=public,extensions,pg_temp
+AS $
+DECLARE
+  v_lifecycle uuid;
+BEGIN
+  IF TG_OP='INSERT' AND NEW.check_in_at IS NOT NULL THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM public.business_activity_lifecycles
+      WHERE business_id=NEW.business_id AND actor_staff_id=NEW.staff_id
+        AND lifecycle_type='attendance' AND state IN ('open','active','paused')
+    ) THEN
+      INSERT INTO public.business_activity_lifecycles(
+        business_id,actor_staff_id,entity_type,entity_id,lifecycle_type,state,started_at,timezone,metadata
+      )
+      VALUES(
+        NEW.business_id,NEW.staff_id,'attendance_record',NEW.id,'attendance','active',NEW.check_in_at,
+        coalesce((SELECT timezone FROM public.attendance_policies WHERE business_id=NEW.business_id LIMIT 1),'UTC'),
+        jsonb_build_object('attendance_id',NEW.id,'source','attendance_clock_in')
+      ) RETURNING id INTO v_lifecycle;
+      INSERT INTO public.business_activity_intervals(lifecycle_id,interval_type,started_at,metadata)
+      VALUES(v_lifecycle,'active',NEW.check_in_at,jsonb_build_object('attendance_id',NEW.id));
+    END IF;
+  ELSIF TG_OP='UPDATE' AND OLD.check_out_at IS NULL AND NEW.check_out_at IS NOT NULL THEN
+    UPDATE public.business_activity_intervals i
+    SET ended_at=NEW.check_out_at
+    WHERE i.lifecycle_id IN (
+      SELECT l.id FROM public.business_activity_lifecycles l
+      WHERE l.business_id=NEW.business_id AND l.actor_staff_id=NEW.staff_id
+        AND l.lifecycle_type='attendance' AND l.state IN ('open','active','paused')
+    ) AND i.ended_at IS NULL;
+    UPDATE public.business_activity_lifecycles l
+    SET state='closed',closed_at=NEW.check_out_at,updated_at=now(),
+        metadata=coalesce(l.metadata,'{}'::jsonb)||jsonb_build_object('attendance_id',NEW.id,'source','attendance_clock_out')
+    WHERE l.business_id=NEW.business_id AND l.actor_staff_id=NEW.staff_id
+      AND l.lifecycle_type='attendance' AND l.state IN ('open','active','paused');
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+CREATE OR REPLACE FUNCTION public.sync_time_entry_activity_lifecycle()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=public,extensions,pg_temp
+AS $
+DECLARE
+  v_lifecycle_id uuid;
+BEGIN
+  IF TG_OP='INSERT' AND NEW.status='active' AND NEW.start_time IS NOT NULL THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM public.business_activity_lifecycles l
+      WHERE l.business_id=NEW.business_id AND l.actor_staff_id=NEW.staff_id
+        AND l.lifecycle_type='time_tracking' AND l.state IN ('open','active','paused')
+    ) THEN
+      INSERT INTO public.business_activity_lifecycles(
+        business_id,actor_staff_id,entity_type,entity_id,lifecycle_type,state,timezone,metadata
+      )
+      SELECT NEW.business_id,NEW.staff_id,'time_entry',NEW.id,'time_tracking','active',b.timezone,
+             jsonb_build_object('source','time_entry','time_entry_id',NEW.id)
+      FROM public.businesses b WHERE b.id=NEW.business_id
+      RETURNING id INTO v_lifecycle_id;
+      IF v_lifecycle_id IS NOT NULL THEN
+        INSERT INTO public.business_activity_intervals(lifecycle_id,interval_type,started_at)
+        VALUES(v_lifecycle_id,'active',coalesce(NEW.start_time,now()));
+      END IF;
+    END IF;
+  ELSIF TG_OP='UPDATE' AND OLD.status='active' AND NEW.status<>'active' THEN
+    UPDATE public.business_activity_intervals i
+    SET ended_at=coalesce(NEW.end_time,now())
+    WHERE i.lifecycle_id IN (
+      SELECT l.id FROM public.business_activity_lifecycles l
+      WHERE l.entity_type='time_entry' AND l.entity_id=NEW.id
+        AND l.lifecycle_type='time_tracking' AND l.state IN ('open','active','paused')
+    ) AND i.ended_at IS NULL;
+    UPDATE public.business_activity_lifecycles l
+    SET state='closed',closed_at=coalesce(NEW.end_time,now()),updated_at=now(),
+        metadata=coalesce(l.metadata,'{}'::jsonb)||jsonb_build_object('close_source','time_entry','status',NEW.status)
+    WHERE l.entity_type='time_entry' AND l.entity_id=NEW.id
+      AND l.lifecycle_type='time_tracking' AND l.state IN ('open','active','paused');
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+CREATE OR REPLACE FUNCTION public.sync_meeting_activity_lifecycle()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=public,extensions,pg_temp
+AS $
+DECLARE
+  v_staff uuid;
+  v_lifecycle uuid;
+BEGIN
+  SELECT coalesce(NEW.staff_id,s.id) INTO v_staff
+  FROM public.staff s
+  WHERE s.business_id=NEW.business_id
+    AND (s.id=NEW.staff_id OR s.user_id=NEW.created_by)
+    AND coalesce(s.is_active,s.active,true)
+  ORDER BY (s.id=NEW.staff_id) DESC
+  LIMIT 1;
+
+  IF TG_OP='INSERT' THEN
+    IF NEW.actual_start IS NOT NULL AND v_staff IS NOT NULL THEN
+      IF NOT EXISTS (
+        SELECT 1 FROM public.business_activity_lifecycles l
+        WHERE l.entity_type='meeting' AND l.entity_id=NEW.id
+          AND l.lifecycle_type='meeting' AND l.state IN ('open','active','paused')
+      ) THEN
+        INSERT INTO public.business_activity_lifecycles(
+          business_id,actor_staff_id,entity_type,entity_id,lifecycle_type,state,timezone,metadata
+        )
+        SELECT NEW.business_id,v_staff,'meeting',NEW.id,'meeting','active',b.timezone,
+               jsonb_build_object('source','meeting')
+        FROM public.businesses b WHERE b.id=NEW.business_id
+        RETURNING id INTO v_lifecycle;
+        IF v_lifecycle IS NOT NULL THEN
+          INSERT INTO public.business_activity_intervals(lifecycle_id,interval_type,started_at)
+          VALUES(v_lifecycle,'active',NEW.actual_start);
+        END IF;
+      END IF;
+    END IF;
+  ELSIF TG_OP='UPDATE' THEN
+    IF NEW.actual_start IS NOT NULL AND OLD.actual_start IS NULL AND v_staff IS NOT NULL THEN
+      IF NOT EXISTS (
+        SELECT 1 FROM public.business_activity_lifecycles l
+        WHERE l.entity_type='meeting' AND l.entity_id=NEW.id
+          AND l.lifecycle_type='meeting' AND l.state IN ('open','active','paused')
+      ) THEN
+        INSERT INTO public.business_activity_lifecycles(
+          business_id,actor_staff_id,entity_type,entity_id,lifecycle_type,state,timezone,metadata
+        )
+        SELECT NEW.business_id,v_staff,'meeting',NEW.id,'meeting','active',b.timezone,
+               jsonb_build_object('source','meeting')
+        FROM public.businesses b WHERE b.id=NEW.business_id
+        RETURNING id INTO v_lifecycle;
+        IF v_lifecycle IS NOT NULL THEN
+          INSERT INTO public.business_activity_intervals(lifecycle_id,interval_type,started_at)
+          VALUES(v_lifecycle,'active',NEW.actual_start);
+        END IF;
+      END IF;
+    END IF;
+    IF NEW.actual_end IS NOT NULL AND OLD.actual_end IS NULL THEN
+      UPDATE public.business_activity_intervals i
+      SET ended_at=NEW.actual_end
+      WHERE i.lifecycle_id IN (
+        SELECT l.id FROM public.business_activity_lifecycles l
+        WHERE l.entity_type='meeting' AND l.entity_id=NEW.id
+          AND l.lifecycle_type='meeting' AND l.state IN ('open','active','paused')
+      ) AND i.ended_at IS NULL;
+      UPDATE public.business_activity_lifecycles l
+      SET state='closed',closed_at=NEW.actual_end,updated_at=now(),
+          metadata=coalesce(l.metadata,'{}'::jsonb)||jsonb_build_object('close_source','meeting')
+      WHERE l.entity_type='meeting' AND l.entity_id=NEW.id
+        AND l.lifecycle_type='meeting' AND l.state IN ('open','active','paused');
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+CREATE OR REPLACE FUNCTION public.sync_task_activity_lifecycle()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path=public,extensions,pg_temp
+AS $
+DECLARE
+  v_lifecycle uuid;
+  v_staff uuid;
+BEGIN
+  IF TG_OP='INSERT' THEN
+    IF NEW.status IN ('in_progress','active','started') THEN
+      v_staff := NEW.assignee_id;
+      IF v_staff IS NULL THEN
+        SELECT s.id INTO v_staff FROM public.staff s
+        WHERE s.business_id=NEW.business_id AND s.user_id=NEW.created_by
+          AND coalesce(s.is_active,s.active,true) LIMIT 1;
+      END IF;
+      IF v_staff IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM public.business_activity_lifecycles l
+        WHERE l.entity_type='task' AND l.entity_id=NEW.id
+          AND l.lifecycle_type='task' AND l.state IN ('open','active','paused')
+      ) THEN
+        INSERT INTO public.business_activity_lifecycles(
+          business_id,actor_staff_id,entity_type,entity_id,lifecycle_type,state,timezone,metadata
+        )
+        SELECT NEW.business_id,v_staff,'task',NEW.id,'task','active',b.timezone,
+               jsonb_build_object('source','task')
+        FROM public.businesses b WHERE b.id=NEW.business_id
+        RETURNING id INTO v_lifecycle;
+        IF v_lifecycle IS NOT NULL THEN
+          INSERT INTO public.business_activity_intervals(lifecycle_id,interval_type,started_at)
+          VALUES(v_lifecycle,'active',now());
+        END IF;
+      END IF;
+    END IF;
+  ELSIF TG_OP='UPDATE' THEN
+    IF NEW.status IN ('in_progress','active','started')
+       AND OLD.status NOT IN ('in_progress','active','started') THEN
+      v_staff := NEW.assignee_id;
+      IF v_staff IS NULL THEN
+        SELECT s.id INTO v_staff FROM public.staff s
+        WHERE s.business_id=NEW.business_id AND s.user_id=NEW.created_by
+          AND coalesce(s.is_active,s.active,true) LIMIT 1;
+      END IF;
+      IF v_staff IS NOT NULL AND NOT EXISTS (
+        SELECT 1 FROM public.business_activity_lifecycles l
+        WHERE l.entity_type='task' AND l.entity_id=NEW.id
+          AND l.lifecycle_type='task' AND l.state IN ('open','active','paused')
+      ) THEN
+        INSERT INTO public.business_activity_lifecycles(
+          business_id,actor_staff_id,entity_type,entity_id,lifecycle_type,state,timezone,metadata
+        )
+        SELECT NEW.business_id,v_staff,'task',NEW.id,'task','active',b.timezone,
+               jsonb_build_object('source','task')
+        FROM public.businesses b WHERE b.id=NEW.business_id
+        RETURNING id INTO v_lifecycle;
+        IF v_lifecycle IS NOT NULL THEN
+          INSERT INTO public.business_activity_intervals(lifecycle_id,interval_type,started_at)
+          VALUES(v_lifecycle,'active',now());
+        END IF;
+      END IF;
+    ELSIF NEW.status IN ('completed','done','closed','cancelled')
+       AND OLD.status NOT IN ('completed','done','closed','cancelled') THEN
+      UPDATE public.business_activity_intervals i
+      SET ended_at=now()
+      WHERE i.lifecycle_id IN (
+        SELECT l.id FROM public.business_activity_lifecycles l
+        WHERE l.entity_type='task' AND l.entity_id=NEW.id
+          AND l.lifecycle_type='task' AND l.state IN ('open','active','paused')
+      ) AND i.ended_at IS NULL;
+      UPDATE public.business_activity_lifecycles l
+      SET state='closed',closed_at=now(),updated_at=now(),
+          metadata=coalesce(l.metadata,'{}'::jsonb)||jsonb_build_object('close_source','task','status',NEW.status)
+      WHERE l.entity_type='task' AND l.entity_id=NEW.id
+        AND l.lifecycle_type='task' AND l.state IN ('open','active','paused');
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.sync_attendance_activity_lifecycle() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.sync_time_entry_activity_lifecycle() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.sync_meeting_activity_lifecycle() FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION public.sync_task_activity_lifecycle() FROM PUBLIC, anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.sync_attendance_activity_lifecycle() TO postgres;
+GRANT EXECUTE ON FUNCTION public.sync_time_entry_activity_lifecycle() TO postgres;
+GRANT EXECUTE ON FUNCTION public.sync_meeting_activity_lifecycle() TO postgres;
+GRANT EXECUTE ON FUNCTION public.sync_task_activity_lifecycle() TO postgres;
+
+DROP TRIGGER IF EXISTS trg_attendance_activity_lifecycle ON public.attendance_records;
+CREATE TRIGGER trg_attendance_activity_lifecycle
+AFTER INSERT OR UPDATE OF check_in_at,check_out_at ON public.attendance_records
+FOR EACH ROW EXECUTE FUNCTION public.sync_attendance_activity_lifecycle();
+
+DROP TRIGGER IF EXISTS trg_time_entry_activity_lifecycle ON public.time_entries;
+CREATE TRIGGER trg_time_entry_activity_lifecycle
+AFTER INSERT OR UPDATE OF status,end_time ON public.time_entries
+FOR EACH ROW EXECUTE FUNCTION public.sync_time_entry_activity_lifecycle();
+
+DROP TRIGGER IF EXISTS trg_meeting_activity_lifecycle ON public.meetings;
+CREATE TRIGGER trg_meeting_activity_lifecycle
+AFTER INSERT OR UPDATE OF actual_start,actual_end ON public.meetings
+FOR EACH ROW EXECUTE FUNCTION public.sync_meeting_activity_lifecycle();
+
+DROP TRIGGER IF EXISTS trg_task_activity_lifecycle ON public.tasks;
+CREATE TRIGGER trg_task_activity_lifecycle
+AFTER INSERT OR UPDATE OF status ON public.tasks
+FOR EACH ROW EXECUTE FUNCTION public.sync_task_activity_lifecycle();
+
+COMMENT ON TABLE public.business_activity_lifecycles IS
+  'Universal Avenize lifecycle protocol: every open/start must have an explicit close/end; pauses and breaks are first-class intervals.';
+
+-- ---------------------------------------------------------------------------
 -- 6. Restore lifecycle write lockdown and invoker-mode business RPCs.
 -- ---------------------------------------------------------------------------
 
