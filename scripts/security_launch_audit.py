@@ -72,7 +72,7 @@ def historical_secret_scan() -> tuple[list[str], str | None]:
     max_blob_bytes = 25 * 1024 * 1024
     try:
         for sha, paths in paths_by_sha.items():
-            proc.stdin.write((sha + '\\n').encode('ascii'))
+            proc.stdin.write((sha + '\n').encode('ascii'))
             proc.stdin.flush()
             header = proc.stdout.readline().decode('ascii', errors='replace').strip().split()
             if len(header) != 3 or header[1] != 'blob':
@@ -85,7 +85,7 @@ def historical_secret_scan() -> tuple[list[str], str | None]:
                 continue
             data = proc.stdout.read(size)
             proc.stdout.read(1)
-            if b'\\x00' in data:
+            if b'\x00' in data:
                 continue
             content = data.decode('utf-8', errors='ignore')
             for pattern in SECRET_PATTERNS:
