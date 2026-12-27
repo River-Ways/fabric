@@ -184,8 +184,13 @@ export default function AuthCallback() {
     }
 
     if (membership === 'anonymous') {
-      if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
-      else navigate('/login', { replace: true })
+      if (hadCode) {
+        setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
+      } else if (inviteToken) {
+        navigate(`/login?invite=${encodeURIComponent(inviteToken)}`, { replace: true })
+      } else {
+        navigate('/login', { replace: true })
+      }
       return
     }
 
