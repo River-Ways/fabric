@@ -123,7 +123,7 @@ export default function LandingCanonical() {
           <div className="av-home-hero__grid" data-home-reveal>
             <p className="av-home-kicker">The Business Operating System</p>
             <h1 className="av-home-title av-type-display">Your business is connected.<br /><em>Now make it clear.</em></h1>
-            <p className="av-home-copy">Avenize brings customers, money, people and work into one operating picture — so you can see what matters, understand why, decide faster and move the business forward.</p>
+            <p className="av-home-copy av-type-body">Avenize brings customers, money, people and work into one operating picture — so you can see what matters, understand why, decide faster and move the business forward.</p>
             <div className="av-home-actions">
               <Link to="/signup" className="av-home-primary">Start with Avenize <ArrowRight size={18} /></Link>
               <a href="#business" className="av-home-secondary">See the business in motion <ArrowRight size={17} /></a>
@@ -161,8 +161,8 @@ export default function LandingCanonical() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div data-home-reveal>
             <p className="av-home-eyebrow">The Avenize difference</p>
-            <h2 className="av-home-section-title">Stop managing systems.<br />Start understanding the business.</h2>
-            <p className="av-home-section-copy">Most business software gives you places to put information. Avenize gives you the relationships between that information — and makes the next meaningful move visible.</p>
+            <h2 className="av-home-section-title av-type-h2">Stop managing systems.<br />Start understanding the business.</h2>
+            <p className="av-home-section-copy av-type-body">Most business software gives you places to put information. Avenize gives you the relationships between that information — and makes the next meaningful move visible.</p>
           </div>
 
           <div className="av-perspective-loop" data-home-reveal>
@@ -180,7 +180,7 @@ export default function LandingCanonical() {
               <div className="av-perspective-display__bar"><span>Avenize perspective</span><span>{activePerspective.name}</span></div>
               <div className="av-perspective-display__body">
                 <p className="av-home-eyebrow">{activePerspective.name}</p>
-                <h3 className="av-perspective-display__headline">{activePerspective.headline}</h3>
+                <h3 className="av-perspective-display__headline av-type-h3">{activePerspective.headline}</h3>
                 <p className="mt-5 max-w-2xl text-sm leading-relaxed text-[var(--av-text-muted)]">{activePerspective.copy}</p>
                 <div className="av-perspective-display__cards">
                   {activePerspective.cards.map((card) => <div className="av-perspective-mini" key={card}><strong>{card}</strong><span>Context stays attached to the action.</span></div>)}
@@ -195,8 +195,8 @@ export default function LandingCanonical() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div data-home-reveal>
             <p className="av-home-eyebrow">The business in motion</p>
-            <h2 className="av-home-section-title">Customer → Work → People → Money → Decision → Result.</h2>
-            <p className="av-home-section-copy">Avenize does not put your business into disconnected boxes. It shows the chain of cause and effect that makes the business move.</p>
+            <h2 className="av-home-section-title av-type-h2">Customer → Work → People → Money → Decision → Result.</h2>
+            <p className="av-home-section-copy av-type-body">Avenize does not put your business into disconnected boxes. It shows the chain of cause and effect that makes the business move.</p>
           </div>
 
           <div className="av-business-map" data-home-reveal aria-label="Connected business map">
@@ -227,8 +227,8 @@ export default function LandingCanonical() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div data-home-reveal>
             <p className="av-home-eyebrow">One business. Different perspectives.</p>
-            <h2 className="av-home-section-title">Everyone sees what matters to them.<br />Nobody loses the bigger picture.</h2>
-            <p className="av-home-section-copy">A founder, finance lead and operations lead should not have identical screens. They should have the same truth, shaped around the decisions they own.</p>
+            <h2 className="av-home-section-title av-type-h2">Everyone sees what matters to them.<br />Nobody loses the bigger picture.</h2>
+            <p className="av-home-section-copy av-type-body">A founder, finance lead and operations lead should not have identical screens. They should have the same truth, shaped around the decisions they own.</p>
           </div>
           <div className="av-role-grid" data-home-reveal>
             {roles.map(([role, title, copy]) => <article className="av-role-card" key={role}><span>{role}</span><h3>{title}</h3><p>{copy}</p></article>)}
@@ -240,8 +240,8 @@ export default function LandingCanonical() {
       <section className="av-home-section av-home-section--soft" aria-labelledby="real-businesses-title">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="grid gap-4 lg:grid-cols-[.8fr_1.2fr] lg:items-end" data-home-reveal>
-            <div><p className="av-home-eyebrow">Built around real work</p><h2 id="real-businesses-title" className="av-home-section-title">For the people moving business forward.</h2></div>
-            <p className="av-home-section-copy">Behind every customer, project and financial decision are people doing the work. Avenize gives them a clearer way to work together.</p>
+            <div><p className="av-home-eyebrow">Built around real work</p><h2 id="real-businesses-title" className="av-home-section-title av-type-h2">For the people moving business forward.</h2></div>
+            <p className="av-home-section-copy av-type-body">Behind every customer, project and financial decision are people doing the work. Avenize gives them a clearer way to work together.</p>
           </div>
           <div className="mt-8 grid gap-5 md:grid-cols-3" data-home-reveal>
             <figure className="overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm"><img src="https://images.pexels.com/photos/30688591/pexels-photo-30688591.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="Two professionals discussing work in a modern Lagos office" loading="lazy" decoding="async" width="1000" height="667" className="h-56 w-full object-cover" /><figcaption className="p-4"><p className="font-semibold text-[var(--av-text)]">See the whole business</p><p className="mt-1 text-sm leading-6 text-black/60">Bring people, customers, work and money into one operating picture.</p><a className="mt-2 inline-block text-xs text-black/45 underline underline-offset-2" href="https://www.pexels.com/photo/professional-interview-in-modern-lagos-office-30688591/" target="_blank" rel="noreferrer">Photo by Ninthgrid on Pexels</a></figcaption></figure>
@@ -256,9 +256,9 @@ export default function LandingCanonical() {
           <div className="grid gap-12 lg:grid-cols-[.8fr_1.2fr] lg:items-end" data-home-reveal>
             <div>
               <p className="av-home-eyebrow">Built for action</p>
-              <h2 className="av-home-section-title">Powerful underneath.<br />Simple on top.</h2>
+              <h2 className="av-home-section-title av-type-h2">Powerful underneath.<br />Simple on top.</h2>
             </div>
-            <p className="av-home-section-copy">No technical language required. Avenize progressively reveals the detail you need, when you need it — without making you learn how the system is built.</p>
+            <p className="av-home-section-copy av-type-body">No technical language required. Avenize progressively reveals the detail you need, when you need it — without making you learn how the system is built.</p>
           </div>
           <div className="mt-12 grid gap-5 md:grid-cols-3" data-home-reveal>
             {[
