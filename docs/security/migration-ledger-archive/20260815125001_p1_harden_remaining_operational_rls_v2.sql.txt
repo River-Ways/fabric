@@ -1,0 +1,33 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260815125001
+-- Logical migration name: p1_harden_remaining_operational_rls_v2
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+ALTER TABLE public.e_invoices FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.property_sales FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.training_records FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.jobs FORCE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS e_invoices_business ON public.e_invoices;
+CREATE POLICY e_invoices_select_business ON public.e_invoices FOR SELECT TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY e_invoices_manage ON public.e_invoices FOR ALL TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1)) WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1));
+
+DROP POLICY IF EXISTS property_sales_business ON public.property_sales;
+CREATE POLICY property_sales_select_business ON public.property_sales FOR SELECT TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY property_sales_manage ON public.property_sales FOR ALL TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1)) WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1));
+
+DROP POLICY IF EXISTS training_business ON public.training_records;
+CREATE POLICY training_select_business ON public.training_records FOR SELECT TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY training_manage ON public.training_records FOR ALL TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1)) WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1));
+
+DROP POLICY IF EXISTS "Users can CRUD own business jobs" ON public.jobs;
+DROP POLICY IF EXISTS jobs_business ON public.jobs;
+CREATE POLICY jobs_select_business ON public.jobs FOR SELECT TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY jobs_manage ON public.jobs FOR ALL TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1)) WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1));
+
+CREATE INDEX IF NOT EXISTS e_invoices_business_itcmn_status_idx ON public.e_invoices(business_id,itcmn_status);
+CREATE INDEX IF NOT EXISTS property_sales_business_status_idx ON public.property_sales(business_id,status);
+CREATE INDEX IF NOT EXISTS training_records_business_staff_idx ON public.training_records(business_id,staff_id);
+CREATE INDEX IF NOT EXISTS jobs_business_stage_idx ON public.jobs(business_id,stage);
