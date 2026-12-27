@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import {
   ShieldCheck, Activity, AlertTriangle, RefreshCw, Search, Radio, Users,
   Building2, Bot, CreditCard, ShieldAlert, Wrench, BarChart3, HeartPulse,
-  Sliders,
+  Sliders, Server, Blocks,
 } from 'lucide-react'
 import { getRiverwaysAdminOverview, isRiverwaysAdmin, type RiverwaysAdminOverview } from '../lib/riverwaysAdmin'
 import { globalSearch, type GlobalSearchResult } from '../lib/riverwaysActivity'
@@ -14,8 +14,10 @@ import {
 import RiverwaysAdminAccounts from './RiverwaysAdminAccounts'
 import PaymentInvestigationPanel from '../components/riverways/PaymentInvestigationPanel'
 import SystemGovernanceSection from '../components/riverways/SystemGovernanceSection'
+import PlatformOpsDashboard from './PlatformOpsDashboard'
+import BuilderDashboard from './BuilderDashboard'
 
-type TabKey = 'activity' | 'accounts' | 'users' | 'orgs' | 'ai' | 'billing' | 'payments' | 'security' | 'errors' | 'healing' | 'analytics' | 'governance'
+type TabKey = 'activity' | 'accounts' | 'users' | 'orgs' | 'ai' | 'billing' | 'payments' | 'security' | 'errors' | 'healing' | 'analytics' | 'platform-ops' | 'builder' | 'governance'
 type Section = 'operations' | 'governance'
 
 const TABS: Array<{ key: TabKey; label: string; icon: typeof Activity }> = [
@@ -30,6 +32,8 @@ const TABS: Array<{ key: TabKey; label: string; icon: typeof Activity }> = [
   { key: 'errors', label: 'Errors', icon: AlertTriangle },
   { key: 'healing', label: 'Self-Healing', icon: Wrench },
   { key: 'analytics', label: 'Analytics', icon: BarChart3 },
+  { key: 'platform-ops', label: 'Platform Operations', icon: Server },
+  { key: 'builder', label: 'Product Insights', icon: Blocks },
   { key: 'governance', label: 'System Governance', icon: Sliders },
 ]
 
@@ -92,7 +96,16 @@ export default function RiverwaysAdmin() {
   const [overview, setOverview] = useState<RiverwaysAdminOverview | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
-  const [tab, setTab] = useState<TabKey>('activity')
+  const initialView = params.get('view')
+  const [tab, setTab] = useState<TabKey>(initialView === 'platform-ops' || initialView === 'builder' ? initialView : 'activity')
+  const selectTab = (next: TabKey) => {
+    setTab(next)
+    setParams(prev => {
+      if (next === 'platform-ops' || next === 'builder') prev.set('view', next)
+      else prev.delete('view')
+      return prev
+    }, { replace: true })
+  }
 
   const load = async () => {
     setLoading(true); setError('')
@@ -129,7 +142,7 @@ export default function RiverwaysAdmin() {
               {(['operations','governance'] as Section[]).map(s => (
                 <button
                   key={s}
-                  onClick={() => { setSection(s); if (s === 'governance') setTab('governance'); if (s === 'operations') setTab('activity') }}
+                  onClick={() => { setSection(s); if (s === 'governance') selectTab('governance'); if (s === 'operations') selectTab('activity') }}
                   className={`px-3 py-1 rounded-full capitalize ${section === s ? 'bg-white text-slate-950 font-medium' : 'text-slate-400'}`}
                 >
                   {s}
@@ -149,7 +162,7 @@ export default function RiverwaysAdmin() {
         <nav className="border-b border-white/10 px-6">
           <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto py-2">
             {TABS.map(({ key, label, icon: Icon }) => (
-              <button key={key} onClick={() => setTab(key)}
+              <button key={key} onClick={() => selectTab(key)}
                 className={`flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-sm ${tab === key ? 'bg-white text-slate-950 font-medium' : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'}`}>
                 <Icon size={15} /> {label}
               </button>
@@ -173,6 +186,8 @@ export default function RiverwaysAdmin() {
             {tab === 'errors' && <ErrorsPanel />}
             {tab === 'healing' && <HealingPanel />}
             {tab === 'analytics' && <AnalyticsPanel />}
+            {tab === 'platform-ops' && <PlatformOpsDashboard />}
+            {tab === 'builder' && <BuilderDashboard />}
 
             <section className="mt-10 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
               <h2 className="text-lg font-medium">Privacy boundary</h2>
