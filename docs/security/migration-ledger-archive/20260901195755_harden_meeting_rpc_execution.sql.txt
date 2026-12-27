@@ -1,0 +1,23 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260901195755
+-- Logical migration name: harden_meeting_rpc_execution
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+REVOKE EXECUTE ON FUNCTION public.create_meeting(uuid,text,timestamptz,timestamptz,text,text,text,uuid) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.create_meeting(uuid,text,timestamptz,timestamptz,text,text,text,uuid,uuid) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.start_meeting(uuid) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.join_meeting(uuid,text) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.leave_meeting(uuid,uuid) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.end_meeting(uuid) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.save_meeting_decision(uuid,text,text) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.save_meeting_action(uuid,text,uuid,date,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.create_meeting(uuid,text,timestamptz,timestamptz,text,text,text,uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.create_meeting(uuid,text,timestamptz,timestamptz,text,text,text,uuid,uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.start_meeting(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.join_meeting(uuid,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.leave_meeting(uuid,uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.end_meeting(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.save_meeting_decision(uuid,text,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.save_meeting_action(uuid,text,uuid,date,text) TO authenticated;
