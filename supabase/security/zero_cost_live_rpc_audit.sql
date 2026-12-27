@@ -91,6 +91,13 @@ SELECT
   version,
   name,
   coalesce(array_length(statements, 1), 0) AS statement_count,
-  md5(coalesce(array_to_string(statements, E'\n'), '')) AS statements_md5
+  md5(coalesce(array_to_string(statements, E'\n'), '')) AS statements_md5,
+  CASE WHEN coalesce(array_length(statements, 1), 0) = 1 THEN
+    encode(digest(
+      convert_to('blob ' || octet_length(statements[1])::text, 'UTF8') ||
+      decode('00', 'hex') || convert_to(statements[1], 'UTF8'),
+      'sha1'
+    ), 'hex')
+  END AS git_blob_sha
 FROM supabase_migrations.schema_migrations
 ORDER BY version;
