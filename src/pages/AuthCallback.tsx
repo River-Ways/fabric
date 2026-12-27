@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { isPasswordRecoverySignal } from '../lib/authRecovery'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
@@ -65,6 +66,22 @@ export default function AuthCallback() {
   const [exchangedSession, setExchangedSession] = useState<typeof session>(null)
   const exchangeStartedRef = useRef(false)
   const routeStartedRef = useRef(false)
+  const initialHashRef = useRef(typeof window === 'undefined' ? '' : window.location.hash)
+  const authEventRef = useRef<string | null>(null)
+  const [recoveryEventSeen, setRecoveryEventSeen] = useState(false)
+
+  // Subscribe before exchanging a PKCE code. Supabase documents
+  // PASSWORD_RECOVERY as the recovery signal; do not rely only on a
+  // type=recovery query parameter being preserved by every redirect.
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        authEventRef.current = event
+        setRecoveryEventSeen(true)
+      }
+    })
+    return () => subscription.unsubscribe()
+  }, [])
 
   useEffect(() => {
     if (exchangeStartedRef.current) return
@@ -127,13 +144,17 @@ export default function AuthCallback() {
     routeStartedRef.current = true
     void routeAfterCallback(exchangedSession || session)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [callbackReady, membership, exchangedSession])
+  }, [callbackReady, membership, exchangedSession, recoveryEventSeen])
 
   const routeAfterCallback = async (activeSession: typeof session) => {
-    const type = searchParams.get('type')
+    const recoveryRequested = isPasswordRecoverySignal({
+      search: searchParams.toString(),
+      hash: initialHashRef.current,
+      authEvent: authEventRef.current,
+    })
     const hadCode = !!searchParams.get('code') || !!exchangedSession
 
-    if (type === 'recovery') {
+    if (recoveryRequested) {
       if (activeSession) navigate('/update-password', { replace: true })
       else setError('This password reset link has expired or was already used. Please request a new one.')
       return
