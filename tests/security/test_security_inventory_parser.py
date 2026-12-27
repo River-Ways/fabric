@@ -71,6 +71,20 @@ class SecurityInventoryParserTests(unittest.TestCase):
         text_fn = {"schema": "public", "name": "example", "params": "p_id text"}
         self.assertNotEqual(MODULE.function_identity_key(uuid_fn), MODULE.function_identity_key(text_fn))
 
+    def test_definition_normalization_ignores_sql_whitespace_but_preserves_literals(self):
+        compact = "SELECT a,b FROM t WHERE x=y;"
+        spaced = "SELECT a, b FROM t WHERE x = y;"
+        self.assertEqual(
+            MODULE._normalize_definition_fragment(compact),
+            MODULE._normalize_definition_fragment(spaced),
+        )
+        literal_a = "SELECT 'a, b'::text"
+        literal_b = "SELECT 'a,b'::text"
+        self.assertNotEqual(
+            MODULE._normalize_definition_fragment(literal_a),
+            MODULE._normalize_definition_fragment(literal_b),
+        )
+
     def test_compare_install_definitions_reports_missing_stale_and_extra(self):
         latest = {
             ("public", "missing", "uuid"): {
