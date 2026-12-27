@@ -1,0 +1,205 @@
+{
+  "standardId": "ACES-001",
+  "title": "Avenize Complete Engineering Standard",
+  "version": "1.0",
+  "governingBlueprint": "AMDCB-001",
+  "orchestration": "ACE-001",
+  "executionCycle": [
+    "MOUSE",
+    "MAIZE",
+    "CHEESE"
+  ],
+  "disciplines": [
+    {
+      "id": "systems",
+      "name": "Systems engineering",
+      "mandate": "Whole-system behavior and interfaces",
+      "controls": [
+        "system-boundary",
+        "component-map",
+        "interface-contracts",
+        "dependency-impact-analysis"
+      ]
+    },
+    {
+      "id": "requirements",
+      "name": "Requirements engineering",
+      "mandate": "Measurable outcomes and traceability",
+      "controls": [
+        "stable-requirement-id",
+        "acceptance-criteria",
+        "scope-and-non-goals",
+        "traceability"
+      ]
+    },
+    {
+      "id": "reliability",
+      "name": "Reliability engineering",
+      "mandate": "Failure prevention and recovery",
+      "controls": [
+        "risk-weighted-failure-review",
+        "fault-isolation",
+        "recovery-plan",
+        "regression-protection"
+      ]
+    },
+    {
+      "id": "verification-validation",
+      "name": "Verification and validation",
+      "mandate": "Correctness and fitness for purpose",
+      "controls": [
+        "targeted-tests",
+        "integration-validation",
+        "independent-review",
+        "exact-sha-evidence"
+      ]
+    },
+    {
+      "id": "release",
+      "name": "Release engineering",
+      "mandate": "Safe artifact delivery",
+      "controls": [
+        "reproducible-build",
+        "environment-check",
+        "release-gates",
+        "rollback-plan"
+      ]
+    },
+    {
+      "id": "operations",
+      "name": "Operations engineering",
+      "mandate": "Sustained service outcomes",
+      "controls": [
+        "service-owner",
+        "monitoring",
+        "incident-runbook",
+        "operational-handover"
+      ]
+    },
+    {
+      "id": "security",
+      "name": "Security engineering",
+      "mandate": "Identity, tenant, data and infrastructure protection",
+      "controls": [
+        "threat-review",
+        "least-privilege",
+        "authorization-tests",
+        "secret-hygiene"
+      ]
+    },
+    {
+      "id": "performance",
+      "name": "Performance engineering",
+      "mandate": "User experience and resource efficiency",
+      "controls": [
+        "baseline",
+        "critical-path-measurement",
+        "regression-budget",
+        "cost-awareness"
+      ]
+    },
+    {
+      "id": "configuration-change",
+      "name": "Configuration and change engineering",
+      "mandate": "Controlled configuration, migration and change",
+      "controls": [
+        "versioned-config",
+        "change-plan",
+        "compatibility-check",
+        "rollback-boundary"
+      ]
+    },
+    {
+      "id": "risk",
+      "name": "Risk engineering",
+      "mandate": "Explicit uncertainty and residual risk",
+      "controls": [
+        "impact-assessment",
+        "blast-radius",
+        "mitigation",
+        "risk-owner"
+      ]
+    },
+    {
+      "id": "evidence",
+      "name": "Evidence engineering (ACE-001)",
+      "mandate": "Auditable completion claims",
+      "controls": [
+        "evidence-class",
+        "sha-and-environment",
+        "timestamp-and-artifact",
+        "limitations-and-reviewer"
+      ]
+    }
+  ],
+  "lifecycle": [
+    "NOT STARTED",
+    "IN PROGRESS",
+    "IMPLEMENTED",
+    "VERIFIED",
+    "INTEGRATED",
+    "RELEASED",
+    "CERTIFIED"
+  ],
+  "evidence": {
+    "types": [
+      "SOURCE",
+      "AUTOMATED TEST",
+      "CI EXACT-SHA",
+      "PREVIEW",
+      "PRODUCTION",
+      "HUMAN / CUSTOMER",
+      "LEGAL REVIEW"
+    ],
+    "results": [
+      "PASS",
+      "FAIL",
+      "BLOCKED",
+      "NOT RUN"
+    ],
+    "requiredFields": [
+      "requirementId",
+      "evidenceType",
+      "environment",
+      "observation",
+      "result",
+      "timestamp",
+      "artifact",
+      "limitations",
+      "reviewer"
+    ],
+    "shaRequiredFor": [
+      "CI EXACT-SHA",
+      "PREVIEW"
+    ]
+  },
+  "approvals": [
+    "production-cutover",
+    "production-promotion",
+    "production-migration",
+    "destructive-data-operation",
+    "customer-data-mutation",
+    "live-payment-or-refund",
+    "secret-disclosure-or-permission-expansion",
+    "paid-plan-or-recurring-cost",
+    "disable-production-fallback"
+  ],
+  "guardrails": [
+    "blocked-is-not-pass",
+    "historical-pass-is-not-current-pass",
+    "same-sha-for-release-gates",
+    "no-production-action-without-approval",
+    "reuse-existing-controls-before-adding-new-ones",
+    "policy-gate-does-not-certify-product-readiness"
+  ],
+  "workItemSequence": [
+    "CHEESE",
+    "MOUSE",
+    "SHORTEST PATH",
+    "MAIZE",
+    "PROVE",
+    "INTEGRATE",
+    "CERTIFY",
+    "LEARN"
+  ]
+}
