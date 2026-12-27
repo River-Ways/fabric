@@ -35,7 +35,7 @@ describe('Avenize Projects workspace contract', () => {
   it('creates tasks through the canonical task table and links them to the selected project', () => {
     expect(page).toContain('project_id: selectedProject.id')
     expect(page).toContain("status: 'todo'")
-    expect(page).toContain("priority: 'medium'")
+    expect(page).toContain("useState<ProjectTask['priority']>('medium')")
     expect(page).toContain('assignee_id: taskAssigneeId || null')
     expect(page).toContain('due_date: taskDueDate || null')
     expect(page).toContain('priority: taskPriority')
