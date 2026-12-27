@@ -1,0 +1,16 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260819000329
+-- Logical migration name: lock_down_platform_admin_rpc_execute
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+revoke execute on function public.is_platform_admin() from anon;
+revoke execute on function public.platform_admin_access_overview() from anon;
+revoke execute on function public.platform_admin_business_overview() from anon;
+revoke execute on function public.platform_admin_business_data_breakdown() from anon;
+revoke execute on function public.platform_admin_feature_adoption(integer) from anon;
+revoke execute on function public.platform_admin_feature_usage(integer) from anon;
+revoke execute on function public.platform_admin_industry_adoption(integer) from anon;
+revoke execute on function public.platform_admin_lead_source_breakdown(integer) from anon;
+revoke execute on function public.platform_admin_marketing_overview(integer) from anon;
