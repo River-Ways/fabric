@@ -55,6 +55,56 @@ All records below state the strongest evidence class available in this assessmen
 - `SYS-DELIVERY-01` and `SYS-DELIVERY-02` represent a decision conflict to resolve through the separately authorised hosting migration process. Do not promote Vercel, disable Cloudflare, or alter DNS under this assessment.
 - `SYS-ADS-01` is not scored by this programme and must continue under its own acceptance criteria and release workflow.
 
+## 3.1 Reproduced source inventories (repository baseline only)
+
+### Web route declarations
+
+A fresh extraction of `src/App.tsx` at the pinned repository baseline found:
+
+| Measure | Reproduced result | Counting rule |
+|---|---:|---|
+| Literal JSX `<Route>` elements | 180 | Includes the single `appRoutes.map(...)` template element |
+| Expanded route elements | 213 | Replaces that one map template with its 34 concrete legacy-path entries |
+| Absolute-path route elements | 39 | Literal `path="/..."` declarations |
+| Nested-path route elements | 140 | Literal relative child paths, including the `/app` index/children structure |
+| Module-gated route elements | 74 | Elements wrapped by the `mg(module, ...)` helper |
+| Explicitly `guarded(...)` route elements | 86 | Elements wrapped by the route error-boundary helper; this is not an independent authorization class |
+| Explicit redirect elements | 20 | Literal route elements whose JSX includes `Navigate`; the 34 mapped legacy paths add 34 more redirects |
+
+**Interpretation:** the historical summary of 139 routes / 74 module-gated / 53 member-guarded / 12 redirects is not reproduced by a simple source-declaration count. The 74 module-gated count does reproduce. The old 139 total and 53/12 classifications must therefore be treated as a different or stale counting model until its generator and semantics are reproduced. The 86 `guarded` count must not be called “member-guarded”: `guarded` supplies a route error boundary, while the parent `/app` route wraps its nested content in `RequireAuth`; module authorization is separately enforced through `RequireModule` and its server-side access check. The `/builder`, `/platform-ops`, and `/riverways-admin` routes also add an explicit `RequireAuth` wrapper and document platform-admin backend gates.
+
+This is source inventory only. It does not test route resolution, actual user membership, module entitlements, RLS, platform-admin denial, or deployed route parity. No routes were changed.
+
+### Edge Function manifest and deployment-plan limitations
+
+The checked-in `supabase/constitution/edge-function-manifest.json` declares **36** function directory names and **14** frontend-referenced names. These are manifest counts, not a verified count of source directories or deployed functions.
+
+The existing `scripts/governance/edge_function_deploy_plan.py`:
+- reads the manifest and the generated `governance/edge_inventory.json` snapshot;
+- carries a manually maintained `SECRET_HINTS` map for only 12 named functions, not the full 36-function manifest;
+- reads the path `supabase/contract/verification_report.json` into `VERIFY` but does not use it in the shown planning logic;
+- writes `governance/edge_deployment_plan.json` when executed; and
+- emits a hard-coded dashboard cross-check narrative.
+
+Accordingly, executing this script is not a read-only provider inventory operation and its output cannot independently establish current deployment state. It was not run. The manifest and plan need a source-directory reconciliation and a fresh, read-only provider inventory before “deployed”, “missing”, “unused” or “safe to retire” can be asserted. No function was deployed, disabled or deleted.
+
+### Scheduled database work found in selected migration sources
+
+The following schedules were identified by source inspection. This is a lower bound from selected migrations, not a complete schedule inventory and not evidence that the jobs currently exist in the provider database.
+
+| Migration source | Named schedule(s) | Intended cadence | Intended work |
+|---|---|---|---|
+| `092_intelligence_cron_schedules.sql` | `avenize-refresh-metrics` | Every 15 minutes | Refresh governed business metrics |
+| Same | `avenize-business-health` | At minutes 2, 17, 32, 47 hourly | Compute business health after metrics |
+| Same | `avenize-data-quality-scan` | Hourly | Scan business data quality |
+| Same | `avenize-recommendation-rules` | 5 minutes past each hour | Run recommendation rules after DQ scan |
+| Same | `avenize-detect-customer-inactive` | Daily at 02:00 | Detect inactive customers |
+| `20260925003000_due_event_automation.sql` | `avenize-reusable-processes` | Every minute | Emit overdue task events, run scheduled workflows, retry failed workflows |
+| `20260928203000_webhook_delivery_dispatch.sql` | `avenize-webhook-delivery-dispatch` | Every minute | Dispatch pending webhook deliveries through Edge Function |
+| `20261011140000_email_service_recovery_schedule.sql` | `avenize-email-service-recovery` | Every 5 minutes | Recover stale/ambiguous email event claims |
+
+A separate source search also found a Paystack reconciliation schedule named `avenize-paystack-reconcile` in the September 2026 migration family; it is an additional source lead, not included in the eight-row table above. Several migrations guard scheduling on extension/Vault availability and some use `EXCEPTION WHEN OTHERS THEN NULL`; therefore source presence does not prove successful registration. Current `cron.job` rows, last-run history, failure state, secret readiness and target-function deployment remain NOT TESTED. No SQL was executed.
+
 ## 4. Critical journey inventory
 
 The following journeys are derived from the existing Launch Gate and product architecture. This is a journey discovery list, not a claim that each currently passes in production.
