@@ -14,13 +14,21 @@ BEGIN
     RAISE EXCEPTION 'anon role is required for public booking security test';
   END IF;
 
+  IF (public.get_public_booking_page(NULL)->'business') IS DISTINCT FROM 'null'::jsonb
+     OR (public.get_public_booking_page('')->'business') IS DISTINCT FROM 'null'::jsonb THEN
+    RAISE EXCEPTION 'generic /book route inferred a tenant without an explicit slug';
+  END IF;
+
   FOREACH v_table IN ARRAY ARRAY[
     'appointments', 'businesses', 'clients', 'services', 'staff'
   ] LOOP
     IF has_table_privilege('anon', format('public.%I', v_table), 'SELECT')
        OR has_table_privilege('anon', format('public.%I', v_table), 'INSERT')
        OR has_table_privilege('anon', format('public.%I', v_table), 'UPDATE')
-       OR has_table_privilege('anon', format('public.%I', v_table), 'DELETE') THEN
+       OR has_table_privilege('anon', format('public.%I', v_table), 'DELETE')
+       OR has_table_privilege('anon', format('public.%I', v_table), 'TRUNCATE')
+       OR has_table_privilege('anon', format('public.%I', v_table), 'REFERENCES')
+       OR has_table_privilege('anon', format('public.%I', v_table), 'TRIGGER') THEN
       RAISE EXCEPTION 'anon retains direct table privileges on public.%', v_table;
     END IF;
   END LOOP;
