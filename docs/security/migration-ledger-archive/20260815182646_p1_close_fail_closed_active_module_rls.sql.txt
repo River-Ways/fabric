@@ -1,0 +1,114 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260815182646
+-- Logical migration name: p1_close_fail_closed_active_module_rls
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+BEGIN;
+
+-- Close fail-closed gaps on active modules without weakening tenant isolation.
+ALTER TABLE public.approval_levels FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS approval_levels_select_business ON public.approval_levels;
+DROP POLICY IF EXISTS approval_levels_manage_business ON public.approval_levels;
+CREATE POLICY approval_levels_select_business ON public.approval_levels FOR SELECT TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY approval_levels_manage_business ON public.approval_levels FOR ALL TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1))
+WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1));
+
+ALTER TABLE public.business_events FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS business_events_select_business ON public.business_events;
+CREATE POLICY business_events_select_business ON public.business_events FOR SELECT TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+
+ALTER TABLE public.business_feature_overrides FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS business_feature_overrides_select_business ON public.business_feature_overrides;
+DROP POLICY IF EXISTS business_feature_overrides_manage_business ON public.business_feature_overrides;
+CREATE POLICY business_feature_overrides_select_business ON public.business_feature_overrides FOR SELECT TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY business_feature_overrides_manage_business ON public.business_feature_overrides FOR ALL TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin') LIMIT 1))
+WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin') LIMIT 1));
+
+ALTER TABLE public.document_folders FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS document_folders_select_business ON public.document_folders;
+DROP POLICY IF EXISTS document_folders_manage_business ON public.document_folders;
+CREATE POLICY document_folders_select_business ON public.document_folders FOR SELECT TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY document_folders_manage_business ON public.document_folders FOR ALL TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1))
+WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1));
+
+ALTER TABLE public.documents FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS documents_select_business ON public.documents;
+DROP POLICY IF EXISTS documents_manage_business ON public.documents;
+CREATE POLICY documents_select_business ON public.documents FOR SELECT TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY documents_manage_business ON public.documents FOR ALL TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1))
+WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1));
+
+ALTER TABLE public.invoice_items FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS invoice_items_select_business ON public.invoice_items;
+DROP POLICY IF EXISTS invoice_items_manage_business ON public.invoice_items;
+CREATE POLICY invoice_items_select_business ON public.invoice_items FOR SELECT TO authenticated
+USING (EXISTS (SELECT 1 FROM public.invoices i WHERE i.id=invoice_id AND i.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)));
+CREATE POLICY invoice_items_manage_business ON public.invoice_items FOR ALL TO authenticated
+USING (EXISTS (SELECT 1 FROM public.invoices i WHERE i.id=invoice_id AND i.business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1)))
+WITH CHECK (EXISTS (SELECT 1 FROM public.invoices i WHERE i.id=invoice_id AND i.business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1)));
+
+ALTER TABLE public.transaction_items FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS transaction_items_select_business ON public.transaction_items;
+DROP POLICY IF EXISTS transaction_items_manage_business ON public.transaction_items;
+CREATE POLICY transaction_items_select_business ON public.transaction_items FOR SELECT TO authenticated
+USING (EXISTS (SELECT 1 FROM public.transactions t WHERE t.id=transaction_id AND t.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)));
+CREATE POLICY transaction_items_manage_business ON public.transaction_items FOR ALL TO authenticated
+USING (EXISTS (SELECT 1 FROM public.transactions t WHERE t.id=transaction_id AND t.business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1)))
+WITH CHECK (EXISTS (SELECT 1 FROM public.transactions t WHERE t.id=transaction_id AND t.business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1)));
+
+ALTER TABLE public.merit_entries FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS merit_entries_select_business ON public.merit_entries;
+DROP POLICY IF EXISTS merit_entries_insert_business ON public.merit_entries;
+CREATE POLICY merit_entries_select_business ON public.merit_entries FOR SELECT TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY merit_entries_insert_business ON public.merit_entries FOR INSERT TO authenticated
+WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1) AND awarded_by=(SELECT id FROM public.get_current_staff() LIMIT 1));
+
+ALTER TABLE public.settings FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS settings_select_business ON public.settings;
+DROP POLICY IF EXISTS settings_manage_business ON public.settings;
+CREATE POLICY settings_select_business ON public.settings FOR SELECT TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY settings_manage_business ON public.settings FOR ALL TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin') LIMIT 1))
+WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin') LIMIT 1));
+
+ALTER TABLE public.functional_roles FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS functional_roles_select_business ON public.functional_roles;
+DROP POLICY IF EXISTS functional_roles_manage_business ON public.functional_roles;
+CREATE POLICY functional_roles_select_business ON public.functional_roles FOR SELECT TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY functional_roles_manage_business ON public.functional_roles FOR ALL TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1))
+WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1));
+
+ALTER TABLE public.functional_role_tools FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS functional_role_tools_select_business ON public.functional_role_tools;
+DROP POLICY IF EXISTS functional_role_tools_manage_business ON public.functional_role_tools;
+CREATE POLICY functional_role_tools_select_business ON public.functional_role_tools FOR SELECT TO authenticated
+USING (EXISTS (SELECT 1 FROM public.functional_roles fr WHERE fr.id=functional_role_id AND fr.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)));
+CREATE POLICY functional_role_tools_manage_business ON public.functional_role_tools FOR ALL TO authenticated
+USING (EXISTS (SELECT 1 FROM public.functional_roles fr WHERE fr.id=functional_role_id AND fr.business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1)))
+WITH CHECK (EXISTS (SELECT 1 FROM public.functional_roles fr WHERE fr.id=functional_role_id AND fr.business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1)));
+
+ALTER TABLE public.staff_functional_roles FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS staff_functional_roles_select_business ON public.staff_functional_roles;
+DROP POLICY IF EXISTS staff_functional_roles_manage_business ON public.staff_functional_roles;
+CREATE POLICY staff_functional_roles_select_business ON public.staff_functional_roles FOR SELECT TO authenticated
+USING (EXISTS (SELECT 1 FROM public.staff s WHERE s.id=staff_id AND s.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)));
+CREATE POLICY staff_functional_roles_manage_business ON public.staff_functional_roles FOR ALL TO authenticated
+USING (EXISTS (SELECT 1 FROM public.staff s WHERE s.id=staff_id AND s.business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1)))
+WITH CHECK (EXISTS (SELECT 1 FROM public.staff s WHERE s.id=staff_id AND s.business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1)));
+
+COMMIT;
