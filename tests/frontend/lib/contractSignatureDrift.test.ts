@@ -111,4 +111,27 @@ describe('contract signature drift detection', () => {
     expect(gen).toMatch(/if signature is None:[\s\S]{0,160}functions\.pop\(name, None\)/)
     expect(gen).toMatch(/signature is not None|else:/)
   })
+  it('classifies security controls per function instead of per migration file', () => {
+    const generator = resolve(root, 'scripts/generate_contract_manifest.py')
+    const script = [
+      'import importlib.util, json',
+      `spec = importlib.util.spec_from_file_location("generator", ${JSON.stringify(generator)})`,
+      'm = importlib.util.module_from_spec(spec)',
+      'spec.loader.exec_module(m)',
+      'migration = """',
+      'CREATE OR REPLACE FUNCTION public.safe_helper() RETURNS void LANGUAGE plpgsql AS $$ BEGIN NULL; END; $$;',
+      'CREATE OR REPLACE FUNCTION public.protected_helper() RETURNS void LANGUAGE plpgsql SECURITY DEFINER AS $$ BEGIN NULL; END; $$;',
+      'REVOKE EXECUTE ON FUNCTION public.revoked_helper() FROM PUBLIC;',
+      'CREATE OR REPLACE FUNCTION public.revoked_helper() RETURNS void LANGUAGE sql AS $$ SELECT; $$;',
+      '"""',
+      'print(json.dumps({',
+      '  "safe": m.is_security_sensitive("safe_helper", "function", migration),',
+      '  "protected": m.is_security_sensitive("protected_helper", "function", migration),',
+      '  "revoked": m.is_security_sensitive("revoked_helper", "function", migration),',
+      '}))',
+    ].join('\\n')
+    const result = JSON.parse(execFileSync('python3', ['-c', script], { encoding: 'utf8' }))
+    expect(result).toEqual({ safe: false, protected: true, revoked: true })
+  })
+
 })
