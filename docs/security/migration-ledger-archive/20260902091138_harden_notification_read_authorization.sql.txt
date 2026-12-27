@@ -1,0 +1,29 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260902091138
+-- Logical migration name: harden_notification_read_authorization
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+CREATE OR REPLACE FUNCTION public.mark_notification_read(p_notification_id uuid, p_user_id uuid)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'pg_catalog', 'public', 'pg_temp'
+AS $function$
+BEGIN
+  IF auth.uid() IS NULL OR p_user_id IS DISTINCT FROM auth.uid() THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501';
+  END IF;
+
+  UPDATE public.notifications
+  SET read = TRUE, read_at = NOW()
+  WHERE id = p_notification_id
+    AND user_id = auth.uid();
+
+  RETURN FOUND;
+END;
+$function$;
+
+REVOKE EXECUTE ON FUNCTION public.mark_notification_read(uuid,uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.mark_notification_read(uuid,uuid) TO authenticated;
