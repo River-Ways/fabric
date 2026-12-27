@@ -239,3 +239,211 @@
 @media (prefers-reduced-motion: reduce) {
   .av-relationship-flow__node { transition: none; }
 }
+
+
+/* --------------------------------------------------------------------------
+   AVENIZE VISUAL SYSTEM v1.1 — hierarchy, 8px grid and expressive surfaces
+   New grid tokens coexist with the legacy 4px spacing aliases above. New
+   design work uses --av-grid-*; the 4px half-step is reserved for optical
+   alignment and compact control details.
+   -------------------------------------------------------------------------- */
+:root {
+  --av-grid-unit: 8px;
+  --av-grid-half: 4px;
+  --av-grid-1: 8px;
+  --av-grid-2: 16px;
+  --av-grid-3: 24px;
+  --av-grid-4: 32px;
+  --av-grid-5: 40px;
+  --av-grid-6: 48px;
+  --av-grid-7: 56px;
+  --av-grid-8: 64px;
+  --av-grid-12: 96px;
+  --av-grid-16: 128px;
+
+  --av-type-display-size: clamp(2.5rem, 3.9vw, 3.5rem);
+  --av-type-display-leading: 0.98;
+  --av-type-h1-size: clamp(2rem, 2.8vw, 2.5rem);
+  --av-type-h1-leading: 1.05;
+  --av-type-h2-size: clamp(1.5rem, 2.25vw, 2rem);
+  --av-type-h2-leading: 1.12;
+  --av-type-h3-size: 1.5rem;
+  --av-type-h3-leading: 1.2;
+  --av-type-h4-size: 1.25rem;
+  --av-type-h4-leading: 1.25;
+  --av-type-body-size: 1rem;
+  --av-type-body-leading: 1.5;
+  --av-type-supporting-size: 0.875rem;
+  --av-type-supporting-leading: 1.45;
+  --av-type-caption-size: 0.75rem;
+  --av-type-caption-leading: 1.35;
+}
+
+.av-type-display,
+.av-type-h1 {
+  font-family: var(--av-font-editorial);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+
+.av-type-display {
+  font-size: var(--av-type-display-size);
+  line-height: var(--av-type-display-leading);
+}
+
+.av-type-h1 {
+  font-size: var(--av-type-h1-size);
+  line-height: var(--av-type-h1-leading);
+}
+
+.av-type-h2 {
+  font-family: var(--av-font-product);
+  font-size: var(--av-type-h2-size);
+  line-height: var(--av-type-h2-leading);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.av-type-h3 {
+  font-family: var(--av-font-product);
+  font-size: var(--av-type-h3-size);
+  line-height: var(--av-type-h3-leading);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.av-type-h4 {
+  font-family: var(--av-font-product);
+  font-size: var(--av-type-h4-size);
+  line-height: var(--av-type-h4-leading);
+  font-weight: 600;
+}
+
+.av-type-body {
+  font-family: var(--av-font-product);
+  font-size: var(--av-type-body-size);
+  line-height: var(--av-type-body-leading);
+  font-weight: 400;
+}
+
+.av-type-supporting {
+  font-family: var(--av-font-product);
+  font-size: var(--av-type-supporting-size);
+  line-height: var(--av-type-supporting-leading);
+  font-weight: 400;
+}
+
+.av-type-caption {
+  font-family: var(--av-font-product);
+  font-size: var(--av-type-caption-size);
+  line-height: var(--av-type-caption-leading);
+  font-weight: 500;
+}
+
+/* Full-bleed is an opt-in composition for storytelling and major overviews.
+   The page itself stays parchment/obsidian; the light is a restrained brand cue. */
+html[data-avenize-surface="public"] .av-home-hero.av-full-bleed-hero {
+  box-sizing: border-box;
+  position: relative;
+  isolation: isolate;
+  inline-size: 100vw;
+  max-inline-size: 100vw;
+  margin-inline: calc(50% - 50vw);
+  overflow: clip;
+  padding-block: var(--av-grid-16) var(--av-grid-12);
+  background: linear-gradient(180deg, var(--av-surface) 0%, var(--av-surface-2) 100%);
+  color: var(--av-text);
+}
+
+html[data-avenize-surface="public"] .av-home-hero.av-full-bleed-hero.av-ambient-light::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(ellipse at 80% 26%, rgba(15, 122, 85, 0.15) 0%, transparent 44%),
+    radial-gradient(ellipse at 12% 12%, rgba(217, 162, 27, 0.11) 0%, transparent 38%);
+}
+
+html[data-avenize-surface="public"] .av-home-hero.av-full-bleed-hero > .mx-auto,
+html[data-avenize-surface="public"] .av-home-hero.av-full-bleed-hero .av-scroll-cue {
+  position: relative;
+  z-index: 1;
+}
+
+html[data-avenize-surface="public"] .av-home-hero.av-full-bleed-hero .av-home-title {
+  font-family: var(--av-font-editorial);
+  font-size: var(--av-type-display-size);
+  line-height: var(--av-type-display-leading);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+
+html[data-avenize-surface="public"] .av-home-excellence .av-home-section-title {
+  font-size: var(--av-type-h2-size);
+  line-height: var(--av-type-h2-leading);
+  letter-spacing: -0.035em;
+}
+
+html[data-avenize-surface="public"] .av-home-excellence .av-home-copy,
+html[data-avenize-surface="public"] .av-home-excellence .av-home-section-copy {
+  font-size: var(--av-type-body-size);
+  line-height: var(--av-type-body-leading);
+}
+
+/* Glass is a deliberate focal layer, never the default card treatment. */
+.av-glass-surface {
+  position: relative;
+  isolation: isolate;
+  background: rgba(245, 241, 230, 0.76);
+  border: 1px solid rgba(18, 55, 42, 0.16);
+  box-shadow:
+    0 18px 44px rgba(16, 22, 20, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.56);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
+}
+
+html[data-avenize-surface="public"] .av-business-core.av-glass-surface--dark {
+  background: rgba(18, 55, 42, 0.82);
+  border: 1px solid rgba(245, 241, 230, 0.22);
+  box-shadow:
+    0 20px 48px rgba(16, 22, 20, 0.18),
+    inset 0 1px 0 rgba(245, 241, 230, 0.14);
+  color: var(--av-surface);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  backdrop-filter: blur(18px) saturate(1.25);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .av-glass-surface {
+    background: var(--av-surface-elevated);
+  }
+
+  html[data-avenize-surface="public"] .av-business-core.av-glass-surface--dark {
+    background: var(--av-primary);
+  }
+}
+
+@media (max-width: 767px) {
+  html[data-avenize-surface="public"] .av-home-hero.av-full-bleed-hero {
+    padding-block: var(--av-grid-12) var(--av-grid-8);
+  }
+
+  html[data-avenize-surface="public"] .av-home-hero.av-full-bleed-hero .av-home-title {
+    font-size: clamp(2.5rem, 10.5vw, 3rem);
+  }
+
+  .av-glass-surface {
+    -webkit-backdrop-filter: blur(12px) saturate(1.12);
+    backdrop-filter: blur(12px) saturate(1.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-avenize-surface="public"] .av-home-hero.av-full-bleed-hero::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
