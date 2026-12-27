@@ -26,6 +26,15 @@ describe('Avenize Projects workspace contract', () => {
     expect(page.match(/\.select\('id'\)\s*\.maybeSingle\(\)/g)?.length).toBe(2)
   })
 
+  it('edits project details with tenant-scoped writes and confirmed row results', () => {
+    expect(page).toContain('owner_id: projectOwnerId || null')
+    expect(page).toContain('description: projectDescription.trim() || null')
+    expect(page).toContain('due_date: projectDueDate || null')
+    expect(page).toMatch(/\.from\('projects'\)[\s\S]*?\.update\(\{[\s\S]*?owner_id: projectOwnerId \|\| null[\s\S]*?\.eq\('id', selectedProject\.id\)[\s\S]*?\.eq\('business_id', businessId\)[\s\S]*?\.select\('id'\)[\s\S]*?\.maybeSingle\(\)/)
+    expect(page).toContain('Edit project details')
+    expect(page).toContain('Save details')
+  })
+
   it('uses the canonical accessible sheet for project details', () => {
     expect(page).toContain("import { AvenizeOverlay } from '../components/ui'")
     expect(page).toContain('kind="sheet" side="right"')
