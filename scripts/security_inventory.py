@@ -212,10 +212,10 @@ def normalize_identity_args(params):
     for argument in split_sql_arguments(params):
         argument = strip_argument_default(argument)
         argument = re.sub(r'^(?:INOUT|IN|OUT|VARIADIC)\s+', '', argument, flags=re.IGNORECASE).strip()
-        named = re.match(r'^("(?:[^"]|"")+"|[a-zA-Z_][\w$]*)\s+(.+)
+        named = re.match(r'^("(?:[^"]|"")+"|[a-zA-Z_][\w$]*)\s+(.+)$', argument)
         if named:
             first = named.group(1).strip('"').lower()
-            first_base = re.sub(r'\[\]
+            first_base = re.sub(r'\[\]$', '', first)
             if first_base not in _TYPE_START_WORDS:
                 argument = named.group(2).strip()
         normalized.append(re.sub(r'\s+', ' ', argument).strip().lower())
