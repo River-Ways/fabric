@@ -1,0 +1,17 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260912231035
+-- Logical migration name: security_storage_upload_hardening_v1
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+update storage.buckets set file_size_limit=5242880, allowed_mime_types=array['image/png','image/jpeg','image/webp']::text[] where id='brand-assets';
+update storage.buckets set file_size_limit=5242880, allowed_mime_types=array['image/jpeg','image/png','image/webp','application/pdf','text/plain']::text[] where id='capture-attachments';
+update storage.buckets set file_size_limit=52428800, allowed_mime_types=array['audio/mpeg','audio/mp4','audio/wav','audio/webm','video/mp4','video/webm']::text[] where id='meeting-recordings';
+update storage.buckets set file_size_limit=10485760, allowed_mime_types=array['application/pdf','image/jpeg','image/png','image/webp']::text[] where id='documents';
+update storage.buckets set file_size_limit=5242880, allowed_mime_types=array['image/jpeg','image/png','image/webp','application/pdf']::text[] where id='receipts';
+update storage.buckets set file_size_limit=5242880, allowed_mime_types=array['image/jpeg','image/png','image/webp','application/pdf']::text[] where id='expense-receipts';
+update storage.buckets set file_size_limit=5242880, allowed_mime_types=array['image/png','image/jpeg','image/webp']::text[] where id='announcements';
+update storage.buckets set file_size_limit=5242880, allowed_mime_types=array['image/png','image/jpeg','image/webp']::text[] where id='signatures';
+update storage.buckets set file_size_limit=5242880, allowed_mime_types=array['image/png','image/jpeg','image/webp']::text[] where id='avatars';
+update storage.buckets set file_size_limit=5242880, allowed_mime_types=array['image/png','image/jpeg','image/webp']::text[] where id='Avatar';
