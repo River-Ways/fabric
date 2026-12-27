@@ -43,13 +43,19 @@ SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $fn$
 DECLARE
-  v_has_claims boolean;
+  v_claims jsonb;
+  v_role text;
+  v_has_user_claims boolean;
 BEGIN
-  v_has_claims :=
-    (coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb->>'sub')
-    IS NOT NULL;
+  v_claims := coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb;
+  v_role := v_claims->>'role';
 
-  IF v_has_claims THEN
+  -- Only an empty claim set or an explicit service_role token is an internal
+  -- caller. An anon JWT has no sub, but it is still a browser identity and
+  -- must never inherit the no-JWT internal bypass.
+  v_has_user_claims := v_claims <> '{}'::jsonb AND v_role IS DISTINCT FROM 'service_role';
+
+  IF v_has_user_claims THEN
     IF NOT EXISTS (
       SELECT 1
       FROM public.get_current_staff() cs
