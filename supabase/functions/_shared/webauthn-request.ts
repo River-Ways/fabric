@@ -25,14 +25,47 @@ const ALLOWED_KEYS: Record<WebAuthnAction, ReadonlySet<string>> = {
   'verify-authentication': new Set(['action', 'response']),
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0
+}
+
+function isAuthenticatorResponse(
+  value: unknown,
+  action: 'verify-registration' | 'verify-authentication',
+): value is Record<string, unknown> {
+  if (!isRecord(value) ||
+    !isNonEmptyString(value.id) ||
+    !isNonEmptyString(value.rawId) ||
+    value.type !== 'public-key' ||
+    !isRecord(value.response) ||
+    !isRecord(value.clientExtensionResults)) {
+    return false
+  }
+
+  const payload = value.response
+  if (!isNonEmptyString(payload.clientDataJSON)) return false
+
+  if (action === 'verify-registration') {
+    return isNonEmptyString(payload.attestationObject)
+  }
+
+  return isNonEmptyString(payload.authenticatorData) &&
+    isNonEmptyString(payload.signature) &&
+    (payload.userHandle === undefined || payload.userHandle === null || typeof payload.userHandle === 'string')
+}
+
 export function parseWebAuthnRequest(value: unknown):
   | { ok: true; value: WebAuthnRequest }
   | { ok: false; error: string } {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+  if (!isRecord(value)) {
     return { ok: false, error: 'Request body must be a JSON object.' }
   }
 
-  const body = value as Record<string, unknown>
+  const body = value
   if (typeof body.action !== 'string' || !ACTIONS.has(body.action as WebAuthnAction)) {
     return { ok: false, error: 'Unsupported passkey action.' }
   }
@@ -43,13 +76,8 @@ export function parseWebAuthnRequest(value: unknown):
   }
 
   if (action === 'verify-registration' || action === 'verify-authentication') {
-    if (!body.response || typeof body.response !== 'object' || Array.isArray(body.response)) {
+    if (!isAuthenticatorResponse(body.response, action)) {
       return { ok: false, error: 'A valid authenticator response is required.' }
-    }
-    if (action === 'verify-authentication' &&
-      (typeof (body.response as Record<string, unknown>).id !== 'string' ||
-       !(body.response as Record<string, unknown>).id)) {
-      return { ok: false, error: 'Authenticator credential ID is required.' }
     }
   }
 
@@ -60,7 +88,7 @@ export function parseWebAuthnRequest(value: unknown):
 
   if (action === 'generate-authentication-options' && body.email !== undefined &&
     (typeof body.email !== 'string' || body.email.length > 254 ||
-     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email))) {
+     !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(body.email))) {
     return { ok: false, error: 'A valid email address is required.' }
   }
 
