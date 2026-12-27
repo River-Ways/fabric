@@ -34,6 +34,38 @@ for (const path of requiredFiles) {
   check(`file:${path}`, existsSync(resolve(root, path)), 'required harness control exists')
 }
 
+const adoptedSkills = [
+  'context-engineering',
+  'code-review-and-quality',
+  'debugging-and-error-recovery',
+  'doubt-driven-development',
+  'test-driven-development',
+  'git-workflow-and-versioning',
+  'planning-and-task-breakdown',
+  'incremental-implementation',
+]
+for (const skill of adoptedSkills) {
+  const path = `.agents/skills/${skill}/SKILL.md`
+  const content = read(path)
+  check(`agent-skill:${skill}`, !!content, 'adopted upstream skill is present')
+  if (content) {
+    check(`agent-skill-frontmatter:${skill}`, /^---\\s*\\nname:\\s*['"]?${skill}['"]?\\s*\\n/m.test(content), 'skill frontmatter declares its canonical name')
+    check(`agent-skill-description:${skill}`, /^description:\\s*\\S/m.test(content), 'skill frontmatter includes a description')
+  }
+}
+for (const path of [
+  '.agents/skills/README.md',
+  '.agents/skills/UPSTREAM-REFERENCES.md',
+  '.agents/skills/ADDY-AGENT-SKILLS-LICENSE.txt',
+  '.agents/skills/avenize-delivery/SKILL.md',
+]) {
+  check(`agent-skill-governance:${path}`, !!read(path), 'adoption provenance, license and Avenize delivery overlay exist')
+}
+const skillReferences = read('.agents/skills/UPSTREAM-REFERENCES.md') || ''
+check('agent-skills:pinned-upstream', /702dac3bb2282d8c88c003acb15070e21331cd08/.test(skillReferences), 'upstream skill source is pinned to an immutable commit')
+const deliveryOverlay = read('.agents/skills/avenize-delivery/SKILL.md') || ''
+check('agent-skills:avenize-release-sequence', /fix → verify → independently validate → certify → close/.test(deliveryOverlay), 'Avenize release evidence sequence is preserved')
+
 const pkgText = read('package.json')
 let pkg = null
 try { pkg = pkgText ? JSON.parse(pkgText) : null } catch { pkg = null }
