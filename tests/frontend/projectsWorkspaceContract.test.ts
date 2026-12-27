@@ -35,6 +35,9 @@ describe('Avenize Projects workspace contract', () => {
     expect(page).toContain('project_id: selectedProject.id')
     expect(page).toContain("status: 'todo'")
     expect(page).toContain("priority: 'medium'")
+    expect(page).toContain('assignee_id: taskAssigneeId || null')
+    expect(page).toContain('due_date: taskDueDate || null')
+    expect(page).toContain('priority: taskPriority')
   })
 
   it('uses the unified workspace as Projects and preserves the specialist jobs pipeline', () => {
