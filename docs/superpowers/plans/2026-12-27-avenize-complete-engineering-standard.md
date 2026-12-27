@@ -36,10 +36,12 @@
 - Create: `docs/engineering/engineering-standard.contract.json`
 - Create: `docs/engineering/ENGINEERING_WORK_ITEM_TEMPLATE.md`
 - Create: `docs/superpowers/specs/2026-12-27-avenize-complete-engineering-standard-design.md`
+- Modify: `AGENTS.md`
 
 - [ ] Document the authority hierarchy and all integrated disciplines.
 - [ ] Define lifecycle, evidence, risk and approval boundaries.
 - [ ] Define a reusable work-item record.
+- [ ] Make ACES-001 mandatory in repository agent instructions.
 - [ ] Verify all mandatory discipline IDs and control fields in the contract.
 
 ### Task 2: Add a testable policy validator
@@ -47,6 +49,7 @@
 **Files:**
 - Create: `scripts/engineering-standard-gate.mjs`
 - Create: `scripts/test-engineering-standard-gate.mjs`
+- Modify: `AGENTS.md` (validator confirms the mandatory policy is present)
 
 **Interfaces:**
 - `validateContract(contract, standardDoc) -> string[]`
