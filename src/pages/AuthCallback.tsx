@@ -136,12 +136,6 @@ export default function AuthCallback() {
       return
     }
 
-    if (membership === 'anonymous') {
-      if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
-      else navigate('/login', { replace: true })
-      return
-    }
-
     if (membership === 'error') {
       setError('We could not load your account. Check your connection and try again.')
       return
@@ -153,6 +147,35 @@ export default function AuthCallback() {
         navigate('/login?mfa=1', { replace: true })
         return
       }
+    }
+
+    // Invite acceptance happens only after the email callback has established
+    // an authenticated session and the MFA gate has passed. The one-time
+    // invite token is carried by the callback URL, never persisted in storage.
+    const inviteToken = searchParams.get('token')
+    if (inviteToken && activeSession) {
+      const inviteName = String(
+        activeSession.user.user_metadata?.full_name ||
+        activeSession.user.user_metadata?.name ||
+        '',
+      )
+      const { error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: inviteToken,
+        p_staff_name: inviteName,
+      })
+      if (inviteError) {
+        setError(inviteError.message || 'We could not accept this invitation. Ask the business owner to send a new invite.')
+        return
+      }
+      await refreshStaff()
+      navigate('/app', { replace: true })
+      return
+    }
+
+    if (membership === 'anonymous') {
+      if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
+      else navigate('/login', { replace: true })
+      return
     }
 
     // Consume only after the MFA gate so the selected destination survives a
