@@ -90,7 +90,7 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
             if not chunk:
                 raise EOFError('Git object stream ended while discarding a large object.')
             remaining -= len(chunk)
-        if proc.stdout.read(1) != b'\\n':
+        if proc.stdout.read(1) != b'\n':
             raise EOFError('Git object stream is missing its object delimiter.')
 
     try:
