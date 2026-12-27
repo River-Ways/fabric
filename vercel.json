@@ -1,28 +1,21 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "//": [
-    "LEGACY / DISABLED. Vercel is not Avenize's production host.",
-    "Production is GitHub -> Cloudflare Worker -> avenize.com / app.avenize.com",
-    "-> Supabase (see wrangler.jsonc, cloudflare/worker.ts,",
-    "docs/operations/CLOUDFLARE_PRODUCTION.md).",
-    "",
-    "This file exists only to keep the connection fail-closed. deploymentEnabled is",
-    "false and ignoreCommand always exits 0 (skip), so a stale Vercel project can",
-    "never publish a competing production surface.",
-    "",
-    "The previous header block was removed deliberately. It declared",
-    "Cache-Control: no-store on every route, plus a second copy of the security",
-    "headers. Neither is served in production, and the no-store rule directly",
-    "contradicted the Worker, which deliberately serves content-hashed assets as",
-    "max-age=31536000, immutable. A second, contradictory policy here is how an",
-    "operator ends up debugging a cache problem that does not exist.",
-    "Security headers and caching are owned by cloudflare/worker.ts."
+    "Vercel is the isolated Preview validation lane; it is not yet the production traffic origin.",
+    "Only non-main branches may create Preview deployments. The main branch stays disabled until a separately approved production cutover.",
+    "Auto-aliasing stays disabled. app.avenize.com and avenize.com remain on the existing Cloudflare Worker until Preview evidence is complete and the authorised owner approves the cutover.",
+    "Preview builds use Vercel Preview-scoped staging Supabase configuration and VITE_META_PIXEL_ID.",
+    "The build command rejects missing Supabase variables and verifies the final JavaScript artifact contains the expected Supabase project and Ads Pixel configuration.",
+    "The previous global no-store and duplicate security-header policies remain intentionally absent; the current production Worker owns those headers and immutable asset caching."
   ],
   "git": {
-    "deploymentEnabled": false
+    "deploymentEnabled": {
+      "main": false
+    }
   },
   "github": {
     "autoAlias": false
   },
-  "ignoreCommand": "node scripts/vercel-ignore-command.mjs"
+  "ignoreCommand": "node scripts/vercel-ignore-command.mjs",
+  "buildCommand": "REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env && npm run build && npm run verify:vercel-build"
 }

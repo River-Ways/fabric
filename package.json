@@ -71,7 +71,8 @@
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
     "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
     "avenize:engineering:standard": "node scripts/engineering-standard-gate.mjs",
-    "test:engineering:standard": "node scripts/test-engineering-standard-gate.mjs"
+    "test:engineering:standard": "node scripts/test-engineering-standard-gate.mjs",
+    "verify:vercel-build": "node scripts/verify-vercel-build.mjs"
   },
   "homepage": "https://avenize.com",
   "overrides": {
