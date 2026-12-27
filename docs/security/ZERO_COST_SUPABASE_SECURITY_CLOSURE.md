@@ -28,15 +28,23 @@ A direct `pg_proc` catalog query on the larger project returned:
 These are current live observations at 2026-12-27 and are not migration-chain or fresh-database proof. Table RLS being enabled does not by itself prove correct policies, grants, views, storage rules or RPC authorization.
 
 
-### Migration-ledger reconciliation warning
+### Migration-ledger identity and reconciliation
 
-A read-only query against `supabase_migrations.schema_migrations` on the larger project returned **498 applied migration versions**, latest `20261225210000`. The candidate repository directory contains 484 SQL migration files, of which 321 use timestamp-style version prefixes. Comparing the timestamp-style repository versions with the live ledger found **432 applied versions not present in the candidate repository** and **255 timestamped repository migrations not recorded as applied**.
+A read-only query returned **498 applied migration-ledger rows**, latest version 20261225210000. The candidate branch contains **484 SQL migration files**, of which **321** have a 14-digit timestamp prefix.
 
-This comparison is an initial version-string reconciliation, not a proof that every unmatched version represents a missing migration file: legacy filename conventions and version normalization still need review. However, the size of the mismatch is consistent with the previously known migration-history divergence and is sufficient to block any assumption that the candidate repository is a faithful replay of the live database.
+The earlier comparison of schema_migrations.version directly against timestamp prefixes produced 432 apparent missing versions and 255 apparent unapplied files. **Those figures are withdrawn as a migration-drift finding.** The two values are not the same identifier: the live ledger stores an applied version separately from a logical name and the recorded statements array. For example, live version 20260730195832 is named fabric_layer1_core_schema; its version is not the repository filename prefix. Legacy numeric and zzz… migration filenames make filename-only matching especially unreliable.
 
-The generated candidate `SECURITY_DEFINER_INVENTORY.md` reports 271 SECURITY DEFINER entries, while the live catalog reports 563 SECURITY DEFINER function signatures. The inventory generator and migration history must be reconciled against exact function signatures before the static inventory can be treated as complete. This may reflect unapplied/applied migration divergence, parser limitations, or both; no cause is asserted until signature-level comparison is complete.
+The live ledger therefore contains the evidence needed for a proper comparison: logical name, statement count and a content fingerprint. The read-only SQL inventory now emits those fields. Exact reconciliation must compare each recorded statement payload with repository migration contents (including normalized SQL comparison where formatting/comments differ), and explicitly account for the three latest ledger entries whose stored statement arrays are empty. Until that comparison is completed, **neither “432 migrations missing” nor “255 migrations unapplied” is a valid conclusion**, and no migration should be replayed or repaired based on those counts.
 
-**Consequence:** no migration replay, migration repair, permission sweep, or production schema change is authorized by this audit. First produce a version-normalized migration ledger diff and exact-signature function-definition diff. Rehearse any proposed repair against a disposable database only.
+### SECURITY DEFINER inventory parser correction
+
+The previous generator only recognised CREATE OR REPLACE FUNCTION and inspected the option tail after the dollar-quoted body. PostgreSQL also accepts CREATE FUNCTION, and function options such as SECURITY DEFINER and SET search_path may appear before AS. The previous parser could therefore omit valid definitions and misclassify valid function options.
+
+The generator has been corrected to recognise both creation forms, collect options from both sides of the body, preserve overloads by schema/name/argument declaration, and handle nested parentheses/quoted defaults in the argument list. Focused regression tests now cover both option placements and non-public schema exclusion.
+
+The generated inventory has **not yet been regenerated and compared** against the live catalog. The live catalog remains **665 public functions / 563 SECURITY DEFINER functions**. The previous generated values (417 scanned / 271 SECURITY DEFINER) are stale and must not be used as a complete inventory. After regeneration, any remaining live-vs-repository difference must be explained through exact signature and migration-content comparison—not inferred from aggregate counts.
+
+**Consequence:** no migration replay, migration repair, permission sweep, or production schema change is part of this work. The audit remains read-only.
 
 ## 3. Anonymous SECURITY DEFINER inventory
 
