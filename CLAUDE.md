@@ -321,3 +321,22 @@ Start with:
 - DEPLOY.md
 
 Detailed domain documents remain authoritative for their domains.
+
+
+## 15. Agent skill activation
+
+Before non-trivial engineering work, read `.agents/AGENT_ENGINEERING_HARNESS.md` and the relevant skill under `.agents/skills/`. Load only the skills that apply to the current task; do not preload the full pack.
+
+- All implementation and release-blocker work: `avenize-delivery`.
+- Authentication, authorization, RLS, tenant isolation, payments, webhooks, secrets or sensitive data: `avenize-security`.
+- UI, interaction, accessibility, responsive layout or motion: `avenize-interface`.
+- Repository orientation and caller tracing: `context-engineering`.
+- Approved work breakdown: `planning-and-task-breakdown`.
+- Legacy behavior changes and regression coverage: `test-driven-development`.
+- Thin vertical slices: `incremental-implementation`.
+- Defect diagnosis: `debugging-and-error-recovery`.
+- Non-trivial change review: `code-review-and-quality`.
+- Independent challenge of assumptions and evidence: `doubt-driven-development`.
+- Atomic commits and branch hygiene: `git-workflow-and-versioning`.
+
+These Markdown skills are instructions, not proof of automatic activation. The agent must explicitly read the relevant file. The Avenize security/RLS contracts, domain constitutions and current owner decisions remain authoritative over generic examples.
