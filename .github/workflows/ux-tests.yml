@@ -43,6 +43,8 @@ jobs:
         run: npx playwright test tests/ux/empty-states.spec.ts
       - name: Run visual regression tests
         run: npx playwright test tests/ux/visual-regression.spec.ts
+      - name: Run visual system foundation tests
+        run: npx playwright test tests/ux/visual-system.spec.ts
       - name: Run gap-fill module tests
         run: npx playwright test tests/ux/gap-fill-modules.spec.ts
       - name: Run module gate tests
