@@ -7,7 +7,7 @@ DECLARE
   v_table text;
   v_signature text;
   v_oid oid;
-  v_function public.pg_proc%ROWTYPE;
+  v_function pg_catalog.pg_proc%ROWTYPE;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
     RAISE EXCEPTION 'anon role is required for public booking security test';
