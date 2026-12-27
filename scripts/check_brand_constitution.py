@@ -119,7 +119,7 @@ def main() -> int:
     ]
     for fragment in required_css_fragments:
         if fragment not in brand_css:
-            fail(f"canonical brand CSS missing required neutral-first rule: {fragment}", failures)
+            fail(f"canonical brand CSS missing required constitutional brand token: {fragment}", failures)
     for retired in ("#8B5CF6", "#6366F1", "from-purple-", "via-purple-", "to-purple-"):
         if retired.lower() in brand_css.lower() or retired.lower() in app_css.lower():
             fail(f"retired AI/gradient identity token remains in canonical app brand CSS: {retired}", failures)
@@ -147,7 +147,7 @@ def main() -> int:
     print("=== Avenize Brand Constitution gate ===")
     print("brand: Your business, in clear view.")
     print("typeface: Hanken Grotesk Variable (self-hosted)")
-    print("visual identity: neutral-first, human, non-AI")
+    print("visual identity: forest and parchment, human, non-AI")
     print("production route: Cloudflare pending approved cutover; Vercel Preview-only")
 
     failures.extend(check_runtime_identity())
