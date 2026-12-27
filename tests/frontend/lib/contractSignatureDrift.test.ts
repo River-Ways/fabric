@@ -134,4 +134,16 @@ describe('contract signature drift detection', () => {
     expect(result).toEqual({ safe: false, protected: true, revoked: true })
   })
 
+  it('refreshes rule severity and repair classification on contract upsert', () => {
+    const gen = readFileSync(
+      resolve(root, 'scripts/generate_contract_manifest.py'),
+      'utf8',
+    )
+    expect(gen).toContain('name = excluded.name')
+    expect(gen).toContain('description = excluded.description')
+    expect(gen).toContain('severity = excluded.severity')
+    expect(gen).toContain('auto_repair = excluded.auto_repair')
+    expect(gen).toContain('repair_action = excluded.repair_action')
+  })
+
 })

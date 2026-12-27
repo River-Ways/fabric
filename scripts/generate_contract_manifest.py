@@ -431,7 +431,9 @@ def main():
             f"{sql_quote(severity)},{auto_repair},"
             + sql_quote("apply_canonical_migration" if obj["repairable"] else "security_repair_required")
             + f",{sql_quote(contract_json)}::jsonb) on conflict(rule_key) do update"
-            + " set contract = excluded.contract, contract_status = 'registered', updated_at = now();"
+            + " set name = excluded.name, description = excluded.description, severity = excluded.severity, "
+            + "auto_repair = excluded.auto_repair, repair_action = excluded.repair_action, "
+            + "contract = excluded.contract, contract_status = 'registered', updated_at = now();"
         )
     # Do not delete stale contract_* rows from this generated migration.
     # Production may contain contract rules that are not represented in the
