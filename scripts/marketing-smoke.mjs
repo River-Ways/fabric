@@ -21,7 +21,7 @@ try {
   if (await page.getByRole('link', { name: /pricing/i }).count() < 1) {
     throw new Error('Expected the canonical pricing navigation link')
   }
-  if (await page.getByRole('link', { name: /Start with Avenize/i }).getAttribute('href') !== '/signup') {
+  if (await page.locator('a[href="/signup"]').filter({ hasText: /Start with Avenize/i }).count() < 1) {
     throw new Error('The primary marketing CTA must lead to /signup')
   }
   if (await page.getByRole('link', { name: /Sign in/i }).getAttribute('href') !== '/login') {
