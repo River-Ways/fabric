@@ -639,29 +639,41 @@ RETURNS TABLE(
 )
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path TO 'public','extensions','auth','storage','pg_temp'
-AS $$
+SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
 BEGIN
-  IF p_token IS NULL OR length(btrim(p_token)) < 32 THEN RETURN; END IF;
+  IF p_token IS NULL OR length(btrim(p_token)) < 32 THEN
+    RETURN;
+  END IF;
 
-  UPDATE public.portal_sessions
-  SET last_active_at=now()
-  WHERE token=p_token AND expires_at>now();
+  -- Only accepted, unexpired sessions refresh their activity timestamp.
+  UPDATE public.portal_sessions ps
+  SET last_active_at = now()
+  FROM public.portal_invitations pi
+  WHERE ps.token = p_token
+    AND ps.expires_at > now()
+    AND pi.id = ps.invitation_id
+    AND pi.status = 'accepted';
 
   RETURN QUERY
-  SELECT pi.id,pi.business_id,pi.email,pi.can_view_invoices,pi.can_view_quotes,
-         pi.can_view_projects,pi.can_submit_tickets
+  SELECT
+    pi.id,
+    pi.business_id,
+    pi.email,
+    pi.can_view_invoices,
+    pi.can_view_quotes,
+    pi.can_view_projects,
+    pi.can_submit_tickets
   FROM public.portal_sessions ps
-  JOIN public.portal_invitations pi ON pi.id=ps.invitation_id
-  WHERE ps.token=p_token AND ps.expires_at>now() AND pi.status='accepted'
+  JOIN public.portal_invitations pi
+    ON pi.id = ps.invitation_id
+  WHERE ps.token = p_token
+    AND ps.expires_at > now()
+    AND pi.status = 'accepted'
   LIMIT 1;
 END;
-$$;
+$function$;
 
-REVOKE ALL ON FUNCTION public.get_public_regional_pricing(text,text) FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.get_public_regional_pricing(text,text) TO anon, authenticated;
-REVOKE ALL ON FUNCTION public.get_public_country_options() FROM PUBLIC, anon, authenticated, service_role;
-GRANT EXECUTE ON FUNCTION public.get_public_country_options() TO anon, authenticated;
 REVOKE ALL ON FUNCTION public.verify_portal_session(text) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.verify_portal_session(text) TO anon, authenticated, service_role;
 
