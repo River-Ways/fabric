@@ -369,10 +369,10 @@ begin
     'request.jwt.claims', json_build_object('role', 'anon')::text, false);
 
   if public.is_business_member(v_other_biz) then
-    v_fail := v_fail || E'\\nJOURNEY 8: anonymous JWT was treated as a business member';
+    v_fail := v_fail || E'\nJOURNEY 8: anonymous JWT was treated as a business member';
   end if;
   if public.has_business_role(v_other_biz, ARRAY['owner']::text[]) then
-    v_fail := v_fail || E'\\nJOURNEY 8: anonymous JWT was granted a business role';
+    v_fail := v_fail || E'\nJOURNEY 8: anonymous JWT was granted a business role';
   end if;
 
   -- The graph writer itself must also refuse this anonymous browser context,
@@ -382,7 +382,7 @@ begin
   select count(*) into v_edges_after
   from public.entity_relationships where business_id = v_other_biz;
   if coalesce(v_edges_after, 0) <> 0 then
-    v_fail := v_fail || E'\\nJOURNEY 8: anonymous browser JWT used the internal graph-writer bypass';
+    v_fail := v_fail || E'\nJOURNEY 8: anonymous browser JWT used the internal graph-writer bypass';
   end if;
 
   begin
