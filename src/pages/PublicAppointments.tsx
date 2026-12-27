@@ -105,7 +105,9 @@ export default function PublicAppointmentsPage() {
       if (!page?.business) {
         setBusiness(null)
         setServices([])
-        setError('We could not find a public booking page for this business.')
+        setError(slug
+          ? 'We could not find a public booking page for this business.'
+          : 'This booking link is incomplete. Please use the booking link provided by the business.')
         return
       }
 
