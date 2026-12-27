@@ -88,7 +88,7 @@ export function parseWebAuthnRequest(value: unknown):
 
   if (action === 'generate-authentication-options' && body.email !== undefined &&
     (typeof body.email !== 'string' || body.email.length > 254 ||
-     !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(body.email))) {
+     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email))) {
     return { ok: false, error: 'A valid email address is required.' }
   }
 
