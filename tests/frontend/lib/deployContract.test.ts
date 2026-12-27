@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { spawnSync } from 'node:child_process'
 
 const read = (p: string) => readFileSync(resolve(p), 'utf8')
 
@@ -66,6 +67,33 @@ describe('deployment contract', () => {
       expect(raw).not.toMatch(/"Content-Security-Policy"/i)
       expect(raw).not.toMatch(/"Strict-Transport-Security"/i)
       expect(vercel.headers).toBeUndefined()
+    })
+  })
+
+  describe('Vercel Preview-only validation lane', () => {
+    const vercel = JSON.parse(read('vercel.json'))
+
+    it('allows Preview branches but skips main and unknown Git contexts', () => {
+      expect(vercel.git.deploymentEnabled).toEqual({ main: false })
+      expect(vercel.ignoreCommand).toContain('vercel-ignore-command.mjs')
+
+      const script = resolve('scripts/vercel-ignore-command.mjs')
+      const run = (ref?: string) => {
+        const env = { ...process.env }
+        delete env.VERCEL_GIT_COMMIT_REF
+        if (ref !== undefined) env.VERCEL_GIT_COMMIT_REF = ref
+        return spawnSync(process.execPath, [script], { env, encoding: 'utf8' })
+      }
+
+      expect(run('feature/auth-recovery').status).toBe(1)
+      expect(run('main').status).toBe(0)
+      expect(run().status).toBe(0)
+    })
+
+    it('preflights Supabase and verifies the Ads bundle before a Preview is accepted', () => {
+      expect(vercel.buildCommand).toContain('REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env')
+      expect(vercel.buildCommand).toContain('npm run build')
+      expect(vercel.buildCommand).toContain('npm run verify:vercel-build')
     })
   })
 
