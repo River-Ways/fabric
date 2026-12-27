@@ -472,7 +472,7 @@ export async function runBehaviorRecommendationRules(businessId: string): Promis
 // The PLATFORM-OPERATOR surface (distinct from per-business owner intelligence
 // #18). Aggregate cross-business patterns: module adoption/abandonment
 // platform-wide, onboarding conversion, sector×module adoption. Gated by a
-// platform_admins email allowlist (NOT a business role) — verified server-side.
+// River Ways administrator allowlist via is_riverways_admin() (NOT a business role) — verified server-side.
 // #21: aggregate only, never business PII or walled content. Best-effort §24.
 
 export interface BuilderOnboardingConversion {
@@ -811,7 +811,7 @@ export async function composeBusinessReview(
 // Riverwayse Platform Operations Dashboard
 // Separate system from Owner Intelligence. Answers "is the platform working
 // right now, for everyone" — NOT "is this business healthy". Sits behind the
-// is_platform_admin() boundary. Aggregate + structural only by default;
+// is_riverways_admin() boundary. Aggregate + structural only by default;
 // tenant drill-down is a separate audit-logged RPC. Best-effort/non-blocking.
 // ============================================================================
 
