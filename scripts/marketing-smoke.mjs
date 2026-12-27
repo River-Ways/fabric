@@ -33,11 +33,11 @@ try {
   // This workflow intentionally builds without Auth credentials: it checks the
   // public marketing experience, not live authentication. The separate Vercel
   // Preview artifact gate requires real staging Supabase configuration.
-  const expectedPublicBuildWarning = /^\\[Avenize\\] Missing VITE_SUPABASE_URL \/ VITE_SUPABASE_ANON_KEY\\./
+  const expectedPublicBuildWarning = '[Avenize] Missing VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY.'
   const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) =>
-    !/favicon/i.test(message) && !expectedPublicBuildWarning.test(message),
+    !/favicon/i.test(message) && !message.startsWith(expectedPublicBuildWarning),
   )
-  if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\\n${blockingErrors.join('\\n')}`)
+  if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors: ${blockingErrors.join(' | ')}`)
   console.log(`Marketing smoke passed for ${baseUrl}`)
 } finally {
   await browser.close()
