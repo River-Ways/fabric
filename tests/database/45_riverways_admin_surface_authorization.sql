@@ -112,21 +112,21 @@ BEGIN
 
     v_payload := public.builder_dashboard();
     IF COALESCE((v_payload->>'authorized')::boolean, false)
-       OR v_payload->'onboarding_conversion' <> 'null'::jsonb
-       OR v_payload->'cross_business_adoption' <> '[]'::jsonb
-       OR v_payload->'sector_module_usage' <> '[]'::jsonb THEN
+       OR v_payload->'onboarding_conversion' IS DISTINCT FROM 'null'::jsonb
+       OR v_payload->'cross_business_adoption' IS DISTINCT FROM '[]'::jsonb
+       OR v_payload->'sector_module_usage' IS DISTINCT FROM '[]'::jsonb THEN
       RAISE EXCEPTION 'FAIL: non-River-Ways identity % received Product Insights data', v_user.email;
     END IF;
 
     v_payload := public.list_platform_oncall();
     IF COALESCE((v_payload->>'authorized')::boolean, false)
-       OR v_payload->'contacts' <> '[]'::jsonb THEN
+       OR v_payload->'contacts' IS DISTINCT FROM '[]'::jsonb THEN
       RAISE EXCEPTION 'FAIL: non-River-Ways identity % received platform on-call contacts', v_user.email;
     END IF;
 
     v_payload := public.list_platform_thresholds();
     IF COALESCE((v_payload->>'authorized')::boolean, false)
-       OR v_payload->'thresholds' <> '[]'::jsonb THEN
+       OR v_payload->'thresholds' IS DISTINCT FROM '[]'::jsonb THEN
       RAISE EXCEPTION 'FAIL: non-River-Ways identity % received platform thresholds', v_user.email;
     END IF;
 
