@@ -46,14 +46,23 @@ test.describe('Avenize visual-system foundation', () => {
       document.body.append(probe)
       for (const element of Array.from(probe.children)) typeSizes.push(getComputedStyle(element).fontSize)
       probe.remove()
+      const sectionTitle = document.querySelector('.av-home-section-title')
+      const bodyCopy = document.querySelector('.av-home-copy')
+      const perspectiveHeadline = document.querySelector('.av-perspective-display__headline')
       return {
         grid: gridTokens.map((token) => root.getPropertyValue(token).trim()),
         typeSizes,
+        appliedHierarchy: {
+          sectionTitle: sectionTitle ? getComputedStyle(sectionTitle).fontSize : null,
+          bodyCopy: bodyCopy ? getComputedStyle(bodyCopy).fontSize : null,
+          perspectiveHeadline: perspectiveHeadline ? getComputedStyle(perspectiveHeadline).fontSize : null,
+        },
       }
     })
 
     expect(result.grid).toEqual(['8px', '4px', '8px', '16px', '24px', '32px', '40px', '48px', '56px', '64px', '96px', '128px'])
     expect(result.typeSizes).toEqual(['56px', '40px', '32px', '24px', '20px', '16px', '14px', '12px'])
+    expect(result.appliedHierarchy).toEqual({ sectionTitle: '32px', bodyCopy: '16px', perspectiveHeadline: '24px' })
   })
 
   test('renders a full-bleed ambient hero with a selective glass focal surface', async ({ page }) => {
