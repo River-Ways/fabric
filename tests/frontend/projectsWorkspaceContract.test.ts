@@ -23,6 +23,7 @@ describe('Avenize Projects workspace contract', () => {
   it('scopes project and task status writes to the active business', () => {
     expect(page).toMatch(/\.from\('projects'\)[\s\S]*?\.update\(\{ status \}\)[\s\S]*?\.eq\('business_id', businessId\)/)
     expect(page).toMatch(/\.from\('tasks'\)[\s\S]*?\.update\(\{ status \}\)[\s\S]*?\.eq\('business_id', businessId\)/)
+    expect(page.match(/\.select\('id'\)\s*\.maybeSingle\(\)/g)?.length).toBe(2)
   })
 
   it('uses the canonical accessible sheet for project details', () => {
