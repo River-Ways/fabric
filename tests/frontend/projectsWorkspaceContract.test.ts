@@ -33,6 +33,8 @@ describe('Avenize Projects workspace contract', () => {
     expect(page).toMatch(/\.from\('projects'\)[\s\S]*?\.update\(\{[\s\S]*?owner_id: projectOwnerId \|\| null[\s\S]*?\.eq\('id', selectedProject\.id\)[\s\S]*?\.eq\('business_id', businessId\)[\s\S]*?\.select\('id'\)[\s\S]*?\.maybeSingle\(\)/)
     expect(page).toContain('Edit project details')
     expect(page).toContain('Save details')
+    expect(page).toContain('Choose an active team member as project owner')
+    expect(page).toContain('team.some((member) => member.id === projectOwnerId)')
   })
 
   it('uses the canonical accessible sheet for project details', () => {
@@ -48,6 +50,8 @@ describe('Avenize Projects workspace contract', () => {
     expect(page).toContain('assignee_id: taskAssigneeId || null')
     expect(page).toContain('due_date: taskDueDate || null')
     expect(page).toContain('priority: taskPriority')
+    expect(page).toContain('Choose an active team member as task assignee')
+    expect(page).toContain('team.some((member) => member.id === taskAssigneeId)')
   })
 
   it('uses the unified workspace as Projects and preserves the specialist jobs pipeline', () => {
