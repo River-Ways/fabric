@@ -2,14 +2,23 @@
 
 This directory uses Addy Osmani's Agent Skills as a selectively adopted workflow toolkit for this established codebase.
 
-## Current rollout: brownfield Phase 1
+## Current rollout: brownfield Phases 1–3
 
+**Phase 1 — understand and protect existing behavior**
 - `context-engineering`: load verified project context and preserve task handoffs.
-- `code-review-and-quality`: review every non-trivial change across correctness, readability, architecture, security and performance.
+- `code-review-and-quality`: review non-trivial changes across correctness, readability, architecture, security and performance.
 - `debugging-and-error-recovery`: reproduce, localize, reduce, fix and guard defects.
 - `doubt-driven-development`: independently challenge important claims and risky changes before acceptance.
 
-The rollout is incremental and verification-first. Add later skills only when the corresponding phase is ready; do not preload the entire upstream pack into every task.
+**Phase 2 — create safety nets before changing legacy surfaces**
+- `test-driven-development`: add focused regression/characterization tests before implementation.
+- `git-workflow-and-versioning`: keep changes atomic, reviewable and easy to bisect.
+
+**Phase 3 — apply the full lifecycle to new work**
+- `planning-and-task-breakdown`: turn approved specifications into small, verifiable tasks.
+- `incremental-implementation`: build thin vertical slices with checks and rollback-friendly boundaries.
+
+The rollout remains selective and verification-first. Load only the skill(s) relevant to the current task; do not preload the entire upstream pack into every session.
 
 ## Avenize authority and safety overlay
 
