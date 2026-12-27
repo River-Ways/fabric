@@ -118,3 +118,50 @@ describe('Purchase dedupe (fires once per verified payment)', () => {
     expect(fbq.mock.calls.filter((c) => c[1] === 'Purchase')).toHaveLength(2)
   })
 })
+
+describe('Meta Pixel consent transitions', () => {
+  it('grants only after opt-in, revokes on withdrawal, and grants again on re-consent', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, marketing: true }))
+    const fbq = vi.fn()
+    // @ts-expect-error test stub
+    window.fbq = fbq
+    const mod = await loadModule()
+
+    mod.setMarketingConsent(true)
+    expect(fbq).toHaveBeenCalledWith('consent', 'revoke')
+    expect(fbq).toHaveBeenCalledWith('init', 'px_123')
+    expect(fbq).toHaveBeenCalledWith('consent', 'grant')
+    expect(fbq).toHaveBeenCalledWith('track', 'PageView', undefined)
+
+    fbq.mockClear()
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, marketing: false }))
+    mod.setMarketingConsent(false)
+    mod.trackViewContent('pricing')
+    expect(fbq).toHaveBeenCalledWith('consent', 'revoke')
+    expect(fbq.mock.calls.some((call) => call[0] === 'track')).toBe(false)
+
+    fbq.mockClear()
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, marketing: true }))
+    mod.setMarketingConsent(true)
+    expect(fbq).toHaveBeenCalledWith('consent', 'grant')
+    expect(fbq).toHaveBeenCalledWith('track', 'PageView', undefined)
+  })
+
+  it('does not double-count the current page when consent and the route both request PageView', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, marketing: true }))
+    const fbq = vi.fn()
+    // @ts-expect-error test stub
+    window.fbq = fbq
+    const mod = await loadModule()
+
+    mod.setMarketingConsent(true)
+    mod.trackPageView()
+    expect(fbq.mock.calls.filter((call) => call[0] === 'track' && call[1] === 'PageView')).toHaveLength(1)
+
+    window.history.pushState({}, '', '/pricing')
+    mod.trackPageView()
+    expect(fbq.mock.calls.filter((call) => call[0] === 'track' && call[1] === 'PageView')).toHaveLength(2)
+  })
+})
