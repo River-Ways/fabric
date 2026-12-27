@@ -168,7 +168,7 @@ Deno.serve(async (req: Request) => {
       }
 
       const verification = await verifyRegistrationResponse({
-        response: body.response as Parameters<typeof verifyRegistrationResponse>[0]['response'],
+        response: body.response as unknown as Parameters<typeof verifyRegistrationResponse>[0]['response'],
         expectedChallenge: challenge.challenge,
         expectedOrigin: expectedOrigins(),
         expectedRPID: rpID(),
@@ -258,7 +258,7 @@ Deno.serve(async (req: Request) => {
       let verification
       try {
         verification = await verifyAuthenticationResponse({
-          response: body.response as Parameters<typeof verifyAuthenticationResponse>[0]['response'],
+          response: body.response as unknown as Parameters<typeof verifyAuthenticationResponse>[0]['response'],
           expectedChallenge: challenge.challenge,
           expectedOrigin: expectedOrigins(),
           expectedRPID: rpID(),
