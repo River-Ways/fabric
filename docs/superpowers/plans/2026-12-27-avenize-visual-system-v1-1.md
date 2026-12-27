@@ -87,7 +87,7 @@
 
 - Implementation branch: `design/avenize-visual-system-v1`, based on `akinsify00511-cpu-patch-1`.
 - Completed source changes: 8px grid tokens, 4px half-step exception, eight type roles, opt-in full-bleed hero, restrained ambient light, selective glass with opaque fallback, public landing hero integration, constitution updates and UX workflow wiring.
-- Static source contract check: 13/13 assertions passed.
+- Static source contract check: 24/24 assertions passed (tokens, applied hierarchy, responsive surfaces, accessibility fallback, tests, workflow wiring and constitution alignment).
 - Not run: Playwright focused/full UX tests, typecheck, production build, design constitution gate and UI constitution gate. The available workspace has no checked-out repository or local Node runtime; GitHub Actions has no run for this feature-branch commit because the repository workflow is configured for PRs targeting `main` and pushes to `main`/approved long-lived branches.
 - Preview status: Vercel reported `build-rate-limit` for the feature-branch commit; this is a provider build quota status, not a successful application build.
 - Production: no production deployment, DNS, customer data or secrets changed.
