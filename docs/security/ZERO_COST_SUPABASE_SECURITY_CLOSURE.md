@@ -28,13 +28,27 @@ A direct `pg_proc` catalog query on the larger project returned:
 These are current live observations at 2026-12-27 and are not migration-chain or fresh-database proof. Table RLS being enabled does not by itself prove correct policies, grants, views, storage rules or RPC authorization.
 
 
-### Migration-ledger identity and reconciliation
+### Migration-ledger identity and exact content comparison
 
 A read-only query returned **498 applied migration-ledger rows**, latest version 20261225210000. The candidate branch contains **484 SQL migration files**, of which **321** have a 14-digit timestamp prefix.
 
-The earlier comparison of schema_migrations.version directly against timestamp prefixes produced 432 apparent missing versions and 255 apparent unapplied files. **Those figures are withdrawn as a migration-drift finding.** The two values are not the same identifier: the live ledger stores an applied version separately from a logical name and the recorded statements array. For example, live version 20260730195832 is named fabric_layer1_core_schema; its version is not the repository filename prefix. Legacy numeric and zzz… migration filenames make filename-only matching especially unreliable.
+The earlier comparison of schema_migrations.version directly against timestamp prefixes produced 432 apparent missing versions and 255 apparent unapplied files. **Those figures are withdrawn as a migration-drift finding.** The applied version, logical name and repository filename prefix are separate identifiers.
 
-The live ledger therefore contains the evidence needed for a proper comparison: logical name, statement count and a content fingerprint. It has 498 rows but only 494 distinct names (four logical names are duplicated), and five entries have empty statement arrays: 20260912112000, 20260912112500, 20261225190000, 20261225200000 and 20261225210000. The read-only SQL inventory now emits the available identity/fingerprint fields. Exact reconciliation must compare each recorded statement payload with repository migration contents (including normalized SQL comparison where formatting/comments differ), while handling duplicate names and empty payloads explicitly. Until that comparison is completed, **neither “432 migrations missing” nor “255 migrations unapplied” is a valid conclusion**, and no migration should be replayed or repaired based on those counts.
+We then performed a byte-exact comparison. For every single-statement ledger row, PostgreSQL computed the Git blob SHA-1 of the stored SQL payload using Git's `blob <length> NUL <content>` format. Those hashes were compared against GitHub's blob SHA for all 484 candidate-branch migration files. Results:
+
+- **498** live ledger rows: **493** contain one SQL statement and **5** have empty statement arrays.
+- **30 ledger rows** match repository SQL byte-for-byte, representing **29 unique repository files**. One exact file is represented by two ledger rows.
+- **183** ledger rows have a normalized logical-name candidate in the repository. Only **25** of those candidates are byte-identical; **158** have the same normalized name but different SQL content.
+- **310** single-statement ledger rows have no normalized filename candidate.
+- **455 of 484 repository files** are not byte-identical to any stored live ledger payload.
+
+These are source-history reconciliation results, **not a count of migrations that must be applied**. A byte mismatch can mean the repository file was edited after application, a historical migration was applied from another source, a migration was renamed, or the live ledger contains an out-of-band SQL payload. A repository file without an exact ledger match may be new or may have been applied under a different name. None of these counts authorizes a replay.
+
+The difference is concrete even in the oldest migration set: the current `001_initial_schema.sql` and `004_tasks_merit_cashflow.sql` files do not match their similarly named live ledger payloads. We also checked the available historical Git revisions for those files; those revisions did not match the stored ledger payloads either. This is evidence of divergent migration provenance, not proof that the current database schema is wrong.
+
+The read-only SQL inventory now emits the ledger's exact Git blob SHA-1 (`git_blob_sha`) alongside the version, logical name, statement count and MD5. The repository now includes `scripts/reconcile_supabase_migrations.py`, which consumes that export and compares it with the local migration directory. It reports exact content matches separately from normalized-name candidates and explicitly warns against replaying mismatches.
+
+**Next closure requirement:** identify the origin or historical source for the 463 single-statement ledger rows without an exact current-file match, prioritizing migrations that define or alter security boundaries, payment writes, tenant isolation and SECURITY DEFINER functions. Preserve their SQL as an archive outside `supabase/migrations/` if recovery is needed; do not reintroduce them into the runnable migration directory. Do not mutate the live ledger or replay any migration as part of reconciliation.
 
 ### SECURITY DEFINER inventory parser correction
 
