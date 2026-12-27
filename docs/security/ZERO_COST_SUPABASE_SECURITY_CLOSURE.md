@@ -210,7 +210,7 @@ Regression coverage added:
 - Frontend contract test checks the new migration excludes other-signer personal fields.
 - Disposable-database SQL test checks that the roster still includes both signers' progress states, contains no other-signer identifiers or personal data, and preserves the token holder's own email.
 
-**Not yet verified:** these tests have been added but have not yet run in CI or against a disposable database. Do not treat the issue as closed until both pass and the ordered migration chain is validated.
+**Not yet verified:** these tests have been added but have not yet completed in CI or against a disposable database. A branch-targeted `Schema Drift Check` workflow has now been enabled for this audit branch; it applies the full candidate migration chain, runs the signature expiry/privacy SQL regression, and runs both new Python reconciliation/parser test files. Latest run `52067576440` is pending; no pass is claimed. Do not treat the issue as closed until the run completes successfully and the ordered migration chain is validated.
 - Signer A's token cannot retrieve Signer B's email or signature image URL.
 - A token for a different request returns not-found and cannot mutate either request.
 - Expired request and completed/declined signer states reveal no document or personal data.
