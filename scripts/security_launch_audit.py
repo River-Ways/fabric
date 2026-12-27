@@ -40,18 +40,19 @@ def source_files(files: list[Path]) -> list[Path]:
 
 
 
-def historical_secret_scan() -> tuple[list[str], str | None]:
+def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | None]:
     """Scan every reachable Git blob, not just the checked-out tree.
 
     The security workflow uses checkout fetch-depth: 0. A shallow checkout or
     unreadable/oversized text candidate is reported as BLOCKED, never PASS.
     """
-    if (ROOT / '.git' / 'shallow').exists():
+    root = root or ROOT
+    if (root / '.git' / 'shallow').exists():
         return [], 'Git checkout is shallow; complete history is unavailable.'
     try:
         listing = subprocess.run(
             ['git', 'rev-list', '--objects', '--all'],
-            cwd=ROOT, check=True, capture_output=True, text=True, timeout=120,
+            cwd=root, check=True, capture_output=True, text=True, timeout=120,
         )
     except Exception as exc:
         return [], f'Unable to enumerate Git history: {type(exc).__name__}.'
@@ -62,10 +63,13 @@ def historical_secret_scan() -> tuple[list[str], str | None]:
         if len(parts) == 2:
             paths_by_sha.setdefault(parts[0], set()).add(parts[1])
 
-    proc = subprocess.Popen(
-        ['git', 'cat-file', '--batch'], cwd=ROOT,
-        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-    )
+    try:
+        proc = subprocess.Popen(
+            ['git', 'cat-file', '--batch'], cwd=root,
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        )
+    except Exception as exc:
+        return [], f'Unable to start Git object scan: {type(exc).__name__}.'
     assert proc.stdin is not None and proc.stdout is not None
     findings: list[str] = []
     blocked: list[str] = []
