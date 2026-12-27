@@ -7,6 +7,7 @@ DECLARE
   v_table text;
   v_signature text;
   v_oid oid;
+  v_definition text;
   v_function pg_catalog.pg_proc%ROWTYPE;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
@@ -68,6 +69,14 @@ BEGIN
       RAISE EXCEPTION 'public booking RPC does not pin an empty search_path: %', v_signature;
     END IF;
   END LOOP;
+
+  SELECT pg_get_functiondef(
+    'public.book_appointment_by_slug(text,uuid,text,text,timestamptz,text,text,uuid)'::regprocedure
+  ) INTO v_definition;
+  IF v_definition NOT ILIKE '%staff member not available%'
+     OR v_definition NOT ILIKE '%pg_advisory_xact_lock%' THEN
+    RAISE EXCEPTION 'booking writer does not enforce staff tenant ownership and serialize slot checks';
+  END IF;
 
   IF pg_get_function_result(
     'public.get_public_booking_availability(text,uuid,timestamptz,timestamptz,uuid)'::regprocedure
