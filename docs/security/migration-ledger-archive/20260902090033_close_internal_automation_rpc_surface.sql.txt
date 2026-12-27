@@ -1,0 +1,45 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260902090033
+-- Logical migration name: close_internal_automation_rpc_surface
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+DO $$
+DECLARE r record;
+BEGIN
+ FOR r IN
+   SELECT p.oid, p.proname, pg_get_function_identity_arguments(p.oid) AS args
+   FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+   WHERE n.nspname='public' AND p.prosecdef
+     AND (p.proname,p.oid) IN (
+       SELECT p2.proname,p2.oid FROM pg_proc p2 JOIN pg_namespace n2 ON n2.oid=p2.pronamespace
+       WHERE n2.nspname='public' AND p2.proname IN (
+         'cleanup_golden_datasets','compute_all_business_health','refresh_all_business_metrics',
+         'run_integrity_dependency_scan','run_integrity_repairs_internal','scan_all_business_data_quality',
+         'detect_customer_inactive_all','reprocess_failed_automations','run_all_recommendation_rules',
+         'increment_automation_stats','mark_automation_run_failed','mark_automation_run_success',
+         'record_heartbeat','record_otp_verification','update_account_balances','recompute_timesheet_totals',
+         'timesheet_recompute_on_entry_change','advance_action_step','advance_incident','advance_migration',
+         'handler_derive_relationships','handler_propagate_capture','handler_update_entity_freshness',
+         'maintain_task_actual_hours','notify_critical_recommendation','notify_email_channel',
+         'ensure_business_organization','enforce_business_structural_immutability','enforce_staff_role_immutability',
+         'run_integrity_scan','run_integrity_repairs','repair_known_integrity_action','seed_golden_dataset',
+         'seed_ai_roles','seed_discovery_defaults','sync_kr_from_metric','refresh_business_metrics'
+       )
+     )
+ LOOP
+   EXECUTE format('REVOKE EXECUTE ON FUNCTION public.%I(%s) FROM PUBLIC, anon, authenticated', r.proname, r.args);
+ END LOOP;
+END $$;
+
+-- Keep only explicitly intended client-facing authenticated RPCs executable;
+-- token/public portal/signature endpoints remain separately governed.
+REVOKE EXECUTE ON FUNCTION public.get_account_balance(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_account_balance(uuid) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.get_business_branding(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_business_branding(uuid) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.get_email_template(uuid,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_email_template(uuid,text) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.get_events_in_range(uuid,timestamptz,timestamptz) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_events_in_range(uuid,timestamptz,timestamptz) TO authenticated;
