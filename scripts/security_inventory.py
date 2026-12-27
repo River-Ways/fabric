@@ -6,14 +6,16 @@ Outputs:
     privilege model, caller guard, grants, flags.
   supabase/security/RPC_ATTACK_MATRIX.md — the prioritized adversarial list.
 
-Definitions:
-  - SECURITY DEFINER is detected in the function OPTION TAIL (after the body):
-      AS $$ ... $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path ...
-  - GUARDED: the body references the caller's identity/tenant membership
-    (get_current_staff / auth.uid() / is_platform_admin / raw staff check /
-    a *_id = auth.uid() comparison / token-based public access by design).
-  - Public/token-gated helpers (signing, invites, rate limits, api verify,
-    SSO options) are an intentional exception class, tagged PUBLIC_BY_DESIGN.
+Definitions and limits:
+  - Scans dollar-quoted CREATE FUNCTION and CREATE OR REPLACE FUNCTION bodies
+    in public schema migrations; it is a static source inventory, not a live
+    database catalog export.
+  - SECURITY DEFINER and search_path options are collected from both the
+    declaration header and the option tail around the dollar-quoted body.
+  - GUARDED is a heuristic: the body references a known caller/tenant marker.
+    It does not prove authorization; adversarial tests are still required.
+  - Public/token-gated helpers are an explicit exception class. Review the
+    exception list against the live RPC contract; it is not proof of safety.
 """
 import re
 import glob
