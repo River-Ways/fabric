@@ -204,9 +204,13 @@ A read-only definition review of the 14 anon-executable SECURITY DEFINER RPCs id
 
 The function validates a token of at least 32 characters and checks that the associated request is not expired. However, its response includes the current signer's name/email and signature image URL **and** an `all_signers` array containing every signer's name, email, status, timestamps and IDs. A token issued to one signer therefore discloses other signers' personal data and signing activity. This is more data than is clearly necessary for an individual signer to complete their own signing step.
 
-**Disposition: open security/privacy release blocker; not yet confirmed exploitable beyond the intended token-holder model.** Before changing the function, establish the product contract for sequential and parallel signing. Preferred least-privilege response: return only the token holder's signer record and the minimum request/document metadata needed to sign; if workflow progress requires a roster, return only non-identifying status/order information for other signers. Do not expose other signers' email addresses, signature image URLs or unnecessary identifiers.
+**Disposition: remediation implemented in the candidate branch; runtime verification remains open.** Added `supabase/migrations/20261227070000_signature_signer_data_minimization.sql`. The token holder retains their own signer details and required request/document metadata. The progress roster now returns only `order_index` and `status` for each signer; it no longer returns other signers' names, email addresses, IDs, timestamps or signature-image URLs. The UI only uses the roster to count remaining signers, so the reduced contract preserves that behavior. EXECUTE remains explicitly granted to the intended bearer-token roles; no broader grant was introduced.
 
-Required regression coverage on a disposable database:
+Regression coverage added:
+- Frontend contract test checks the new migration excludes other-signer personal fields.
+- Disposable-database SQL test checks that the roster still includes both signers' progress states, contains no other-signer identifiers or personal data, and preserves the token holder's own email.
+
+**Not yet verified:** these tests have been added but have not yet run in CI or against a disposable database. Do not treat the issue as closed until both pass and the ordered migration chain is validated.
 - Signer A's token cannot retrieve Signer B's email or signature image URL.
 - A token for a different request returns not-found and cannot mutate either request.
 - Expired request and completed/declined signer states reveal no document or personal data.
