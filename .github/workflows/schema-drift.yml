@@ -40,7 +40,7 @@ on:
       - 'scripts/verify-production.sh'
       - 'supabase/functions/**'
   push:
-    branches: [main, 'fix/continuous-operationalization-*']
+    branches: [main, 'fix/continuous-operationalization-*', 'security/zero-cost-supabase-rpc-audit-20261227']
     paths:
       - 'src/**'
       - 'supabase/migrations/**'
