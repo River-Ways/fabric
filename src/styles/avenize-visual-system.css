@@ -342,7 +342,7 @@
 
 /* Full-bleed is an opt-in composition for storytelling and major overviews.
    The page itself stays parchment/obsidian; the light is a restrained brand cue. */
-html[data-avenize-surface="public"] .av-home-hero.av-full-bleed-hero {
+.av-home-excellence .av-home-hero.av-full-bleed-hero {
   box-sizing: border-box;
   position: relative;
   isolation: isolate;
@@ -355,7 +355,7 @@ html[data-avenize-surface="public"] .av-home-hero.av-full-bleed-hero {
   color: var(--av-text);
 }
 
-html[data-avenize-surface="public"] .av-home-hero.av-full-bleed-hero.av-ambient-light::before {
+.av-home-excellence .av-home-hero.av-full-bleed-hero.av-ambient-light::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -366,13 +366,13 @@ html[data-avenize-surface="public"] .av-home-hero.av-full-bleed-hero.av-ambient-
     radial-gradient(ellipse at 12% 12%, rgba(217, 162, 27, 0.11) 0%, transparent 38%);
 }
 
-html[data-avenize-surface="public"] .av-home-hero.av-full-bleed-hero > .mx-auto,
-html[data-avenize-surface="public"] .av-home-hero.av-full-bleed-hero .av-scroll-cue {
+.av-home-excellence .av-home-hero.av-full-bleed-hero > .mx-auto,
+.av-home-excellence .av-home-hero.av-full-bleed-hero .av-scroll-cue {
   position: relative;
   z-index: 1;
 }
 
-html[data-avenize-surface="public"] .av-home-hero.av-full-bleed-hero .av-home-title {
+.av-home-excellence .av-home-hero.av-full-bleed-hero .av-home-title {
   font-family: var(--av-font-editorial);
   font-size: var(--av-type-display-size);
   line-height: var(--av-type-display-leading);
@@ -380,14 +380,14 @@ html[data-avenize-surface="public"] .av-home-hero.av-full-bleed-hero .av-home-ti
   letter-spacing: -0.045em;
 }
 
-html[data-avenize-surface="public"] .av-home-excellence .av-home-section-title {
+.av-home-excellence .av-home-section-title {
   font-size: var(--av-type-h2-size);
   line-height: var(--av-type-h2-leading);
   letter-spacing: -0.035em;
 }
 
-html[data-avenize-surface="public"] .av-home-excellence .av-home-copy,
-html[data-avenize-surface="public"] .av-home-excellence .av-home-section-copy {
+.av-home-excellence .av-home-copy,
+.av-home-excellence .av-home-section-copy {
   font-size: var(--av-type-body-size);
   line-height: var(--av-type-body-leading);
 }
@@ -405,7 +405,7 @@ html[data-avenize-surface="public"] .av-home-excellence .av-home-section-copy {
   backdrop-filter: blur(16px) saturate(1.2);
 }
 
-html[data-avenize-surface="public"] .av-business-core.av-glass-surface--dark {
+.av-home-excellence .av-business-core.av-glass-surface--dark {
   background: rgba(18, 55, 42, 0.82);
   border: 1px solid rgba(245, 241, 230, 0.22);
   box-shadow:
@@ -421,17 +421,17 @@ html[data-avenize-surface="public"] .av-business-core.av-glass-surface--dark {
     background: var(--av-surface-elevated);
   }
 
-  html[data-avenize-surface="public"] .av-business-core.av-glass-surface--dark {
+  .av-home-excellence .av-business-core.av-glass-surface--dark {
     background: var(--av-primary);
   }
 }
 
 @media (max-width: 767px) {
-  html[data-avenize-surface="public"] .av-home-hero.av-full-bleed-hero {
+  .av-home-excellence .av-home-hero.av-full-bleed-hero {
     padding-block: var(--av-grid-12) var(--av-grid-8);
   }
 
-  html[data-avenize-surface="public"] .av-home-hero.av-full-bleed-hero .av-home-title {
+  .av-home-excellence .av-home-hero.av-full-bleed-hero .av-home-title {
     font-size: clamp(2.5rem, 10.5vw, 3rem);
   }
 
@@ -442,7 +442,7 @@ html[data-avenize-surface="public"] .av-business-core.av-glass-surface--dark {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-avenize-surface="public"] .av-home-hero.av-full-bleed-hero::before {
+  .av-home-excellence .av-home-hero.av-full-bleed-hero::before {
     animation: none !important;
     transition: none !important;
   }
