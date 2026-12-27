@@ -294,14 +294,14 @@ def function_definition_has_security_controls(name, migration_text):
         args = extract_balanced_args(text, match.end())
         after_args = match.end() + len(args) + 1
         header = text[after_args:after_args + 1200]
-        as_match = re.search(r"\\bas\\s+\\$[a-zA-Z_0-9]*\\$", header, re.IGNORECASE)
-        if as_match and re.search(r"\\bsecurity\\s+definer\\b", header[:as_match.start()], re.IGNORECASE):
+        as_match = re.search(r"\bas\s+\$[a-zA-Z_0-9]*\$", header, re.IGNORECASE)
+        if as_match and re.search(r"\bsecurity\s+definer\b", header[:as_match.start()], re.IGNORECASE):
             return True
 
     # ACL statements are function-scoped. A migration-wide REVOKE is not
     # evidence that every function defined in that file is security-sensitive.
     revoke = re.compile(
-        rf"\\brevoke\\s+(?:all|execute)\\s+on\\s+function\\s+(?:public\\.)?{re.escape(name)}\\s*\\(",
+        rf"\brevoke\s+(?:all|execute)\s+on\s+function\s+(?:public\.)?{re.escape(name)}\s*\(",
         re.IGNORECASE,
     )
     return bool(revoke.search(text))
