@@ -4,9 +4,9 @@
 // patterns: which modules get adopted/abandoned platform-wide, onboarding
 // conversion, sector×module adoption — for sprint/product decisions.
 //
-// NOT a business-owner feature. The RPC gates on a platform_admins email
-// allowlist (verified server-side via auth.uid), NOT a business role. A
-// business owner/admin is NOT a platform admin and gets an "unauthorized"
+// NOT a business-owner feature. The RPC gates on the River Ways administrator
+// allowlist through is_riverways_admin() (verified server-side via auth.uid),
+// NOT a business role. Customer accounts cannot receive this access.
 // payload. This is the real boundary — the client check is UX-only.
 //
 // #21 boundary: aggregate only. Never business names, owner emails, customer
@@ -83,7 +83,7 @@ export default function BuilderDashboardPage() {
           <p className="text-sm text-amber-800">
             This is the platform-operator dashboard for the Avenize team. It is
             not available to business accounts. Access is controlled by a
-            platform-admin allowlist, verified server-side.
+            River Ways administrator allowlist, verified server-side.
           </p>
           {userEmail && (
             <p className="text-xs text-[var(--av-warning)] mt-3">Signed in as {userEmail}.</p>
