@@ -52,9 +52,8 @@ export default function PublicAppointmentsPage() {
   const { slug } = useParams<{ slug?: string }>()
   const [searchParams] = useSearchParams()
 
-  const [business, setBusiness] = useState<any>(null)
+  const [business, setBusiness] = useState<{ id: string; slug: string; business_name: string } | null>(null)
   const [services, setServices] = useState<Service[]>([])
-  const [,setStaffMembers] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
   const [step, setStep] = useState(1)
 
@@ -94,70 +93,36 @@ export default function PublicAppointmentsPage() {
     try {
       setLoading(true)
 
-      // Get business by slug or default
-      let businessQuery = supabase
-        .from('businesses')
-        .select('*')
-        .limit(1)
+      // The public page exposes only the booking catalog through a scoped RPC.
+      const { data, error: pageError } = await supabase.rpc('get_public_booking_page', {
+        p_business_slug: slug ?? null,
+      })
 
-      let bizError: { message: string } | null = null
+      if (pageError) throw pageError
 
-      if (slug) {
-        const { data: biz, error: slugError } = await supabase
-          .from('businesses')
-          .select('*')
-          .eq('slug', slug)
-          .maybeSingle()
+      const page = data as {
+        business: { id: string; slug: string; business_name: string } | null
+        services: Service[]
+      } | null
 
-        if (slugError) bizError = slugError
-
-        if (biz) {
-          setBusiness(biz)
-          businessQuery = supabase
-            .from('businesses')
-            .select('*')
-            .eq('id', biz.id)
-        }
-      } else {
-        const { data: defaultBiz, error: defaultError } = await businessQuery.maybeSingle()
-        if (defaultError) bizError = defaultError
-        setBusiness(defaultBiz)
-      }
-
-      if (bizError) {
-        setError('We could not load this booking page right now. Please try again shortly.')
-        setLoading(false)
+      if (!page?.business) {
+        setBusiness(null)
+        setServices([])
+        setError('We could not find this booking page. Please check the link and try again.')
         return
       }
 
-      // Load services
-      const { data: servicesData } = await supabase
-        .from('services')
-        .select('*')
-        .order('name')
+      setBusiness(page.business)
+      setServices(page.services || [])
 
-      if (servicesData) {
-        setServices(servicesData)
-      }
-
-      // Load staff
-      const { data: staffData } = await supabase
-        .from('staff')
-        .select('id, full_name, avatar_url, bio')
-        .order('full_name')
-
-      if (staffData) {
-        setStaffMembers(staffData)
-      }
-
-      // Pre-select service from URL
+      // Pre-select service from URL only when it belongs to this public catalog.
       const serviceId = searchParams.get('service')
-      if (serviceId) {
+      if (serviceId && page.services?.some(service => service.id === serviceId)) {
         setForm(prev => ({ ...prev, service_id: serviceId }))
       }
     } catch (err) {
-      console.error('Error loading business data:', err)
-      setError('Failed to load booking information')
+      console.error('Error loading public booking data:', err)
+      setError('We could not load this booking page right now. Please try again shortly.')
     } finally {
       setLoading(false)
     }
@@ -176,21 +141,23 @@ export default function PublicAppointmentsPage() {
     const dayStart = new Date(dateStr + 'T00:00:00')
     const dayEnd = new Date(dateStr + 'T23:59:59')
 
-    const query = supabase
-      .from('appointments')
-      .select('start_time, end_time, staff_id, status')
-      .eq('business_id', business.id)
-      .gte('start_time', dayStart.toISOString())
-      .lte('start_time', dayEnd.toISOString())
-      .in('status', ['confirmed', 'pending'])
+    const { data: booked, error: availabilityError } = await supabase.rpc('get_public_booking_availability', {
+      p_business_slug: business.slug,
+      p_service_id: form.service_id,
+      p_day_start: dayStart.toISOString(),
+      p_day_end: dayEnd.toISOString(),
+      p_staff_id: form.staff_id || null,
+    })
 
-    if (form.staff_id) query.eq('staff_id', form.staff_id)
-
-    const { data: booked } = await query
+    if (availabilityError) {
+      console.error('Error loading public booking availability:', availabilityError)
+      setAvailableSlots([])
+      setError('We could not load available times. Please try again.')
+      return
+    }
 
     const overlaps = (slotStart: Date, slotEnd: Date) =>
       (booked || []).some(b => {
-        if (b.status === 'cancelled') return false
         const bs = new Date(b.start_time)
         const be = new Date(b.end_time)
         return slotStart < be && bs < slotEnd
