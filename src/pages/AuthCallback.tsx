@@ -154,7 +154,10 @@ export default function AuthCallback() {
     if (activeSession) {
       const mfa = await getUserMfa(activeSession)
       if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
-        navigate('/login?mfa=1', { replace: true })
+        const loginPath = inviteToken
+          ? `/login?mfa=1&invite=${encodeURIComponent(inviteToken)}`
+          : '/login?mfa=1'
+        navigate(loginPath, { replace: true })
         return
       }
     }
