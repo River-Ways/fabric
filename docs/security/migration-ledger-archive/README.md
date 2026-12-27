@@ -16,7 +16,7 @@ This directory preserves exact SQL payloads recovered from the connected Supabas
 
 ## Verification
 
-There are currently **127 archived payloads**. Each was independently compared with its matching live ledger row using Git blob SHA-1 after removing the archival-only header; **127/127 matched exactly**.
+There are currently **133 archived payloads**. Each was independently compared with its matching live ledger row using Git blob SHA-1 after removing the archival-only header; **133/133 matched exactly**.
 
 The archive is focused on P0/P1 tenant, RLS, RPC, payment, invoice, subscription, staff, signature, internal-table and red-team hardening migrations. Other ledger rows remain under reconciliation.
 
