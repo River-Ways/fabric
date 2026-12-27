@@ -40,7 +40,14 @@ export function parsePwnedPasswordResponse(body: string, suffix: string): number
 export async function checkPasswordCompromised(password: string): Promise<PasswordSecurityResult> {
   if (!password) return { ok: true, compromised: false, count: 0 }
 
-  const hash = await sha1Hex(password)
+  let hash: string
+  try {
+    hash = await sha1Hex(password)
+  } catch {
+    // Missing Web Crypto is a security-check outage, not an exception that
+    // signup/recovery UI should leak or leave in a loading state.
+    return { ok: false, compromised: false, unavailable: true }
+  }
   const prefix = hash.slice(0, 5)
   const suffix = hash.slice(5)
 
