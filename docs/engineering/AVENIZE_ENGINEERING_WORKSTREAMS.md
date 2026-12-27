@@ -1,0 +1,66 @@
+# Avenize engineering and product workstream register
+
+**Last reconciled:** 2026-12-27
+**Repository:** `River-Ways/fabric`
+**Rule:** Preserve these workstreams independently. A design task must not displace engineering infrastructure, security, Ads Gate or post-Ads product delivery.
+
+## 1. Engineering intelligence — Addy Osmani Agent Skills
+
+- **Purpose:** Improve how Avenize is planned, coded, debugged, tested, reviewed and delivered.
+- **Repository:** [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)
+- **Avenize PR:** [#1147](https://github.com/River-Ways/fabric/pull/1147)
+- **Branch:** `engineering/addy-agent-skills-20261227`
+- **Candidate SHA:** `df9ba6fa80c1945dffb983e333636a888aa576f8`
+- **Source state:** Eight upstream skills pinned to an immutable commit; Avenize-native security, interface and delivery skills preserved; Agent Harness passed.
+- **Release state:** Draft / NO-GO. Existing repository-wide brand-gate drift, dependency advisories, launch-security evidence and governance failures remain separate blockers. Do not weaken the brand or security gates to force a green result.
+- **Next:** Resolve blockers in their owning workstreams, rerun checks against the exact candidate SHA and obtain independent review. Do not merge solely because the skill harness passed.
+
+## 2. Internal engineering management — Plane
+
+- **Purpose:** Manage River Ways/Avenize engineering backlog, ownership, priorities, blockers, dependencies and delivery state.
+- **Reference:** [makeplane/plane](https://github.com/makeplane/plane)
+- **Classification:** Internal tool integration, not an Avenize customer feature.
+- **Operating contract:** [PLANE_INTERNAL_WORKFLOW.md](./PLANE_INTERNAL_WORKFLOW.md)
+- **Current state:** Adoption workflow documented; no Plane workspace, account connection, API integration or self-hosted instance has been verified as operational.
+- **Authority:** Plane owns work coordination. GitHub owns code, PRs, CI, commits and exact-SHA evidence. Avenize/Supabase owns customer records and permissions.
+- **Next:** Configure a restricted internal workspace, reconcile active Ads Gate work from GitHub (do not bulk-import history), and complete one work item through review → verify → integrate → certify. Do not enable paid infrastructure or expose customer data.
+
+## 3. Customer product — Native Avenize Projects (Kaneo-informed)
+
+- **Purpose:** Give Avenize customers a clear, global project-and-work experience.
+- **Reference:** [usekaneo/kaneo](https://github.com/usekaneo/kaneo)
+- **Classification:** Reference patterns only; no Kaneo code/schema transplant.
+- **Architecture:** [AVENIZE_PROJECTS_KANEO_BENCHMARK.md](../product/AVENIZE_PROJECTS_KANEO_BENCHMARK.md)
+- **Implementation PR:** [#1151](https://github.com/River-Ways/fabric/pull/1151)
+- **Branch:** `feat/avenize-projects-kaneo-informed-20261227`
+- **Candidate SHA:** `1444e8c715b9e6eccd5bb8add6fce7a1ba48559d`
+- **Implemented slice:** Global Projects board/list, search and status filters, project creation, task creation and task/project status updates using canonical `projects` and `tasks` tables. Existing Nigeria-specific Jobs pipeline is preserved at `/app/projects/jobs`.
+- **Static source contract:** 12/12 checks passed.
+- **Verification state:** PR checks were queued at last observation; typecheck, Vitest, browser journey, RLS negative tests, independent review and production verification are not yet certified.
+- **Next:** Complete CI, independently review, run a real tenant-scoped preview journey, then continue with detail editing, dependencies/subtasks, comments/files, calendar/Gantt, capacity and governed automation.
+
+## 4. Post-Ads development continuity
+
+Plane should receive active Ads Gate and post-Ads work by reconciling current GitHub PRs and evidence, not by inventing duplicate tickets.
+
+Keep these states distinct:
+- implemented;
+- reviewed;
+- locally verified;
+- CI verified;
+- integrated;
+- certified;
+- release ready;
+- released and live-verified.
+
+The current Ads Gate candidate and its open remediation PRs remain the evidence source until Plane is operational. A Plane status never authorizes production deployment, migration, DNS change, billing, payment action or customer-data mutation.
+
+## 5. Cross-workstream invariants
+
+- Preserve current Avenize architecture, tenant isolation, RLS and server-side authorization.
+- Do not expose River Ways platform administration to customer accounts.
+- Keep customer Projects separate from internal engineering management.
+- Keep Vercel Free/Hobby; no paid upgrade without explicit approval.
+- Do not change production traffic, DNS, production data, payments or secrets as part of these workstreams.
+- A source change is not a verified feature; a passing static check is not runtime certification.
+- Every closeout must name the exact branch/SHA, checks actually run, independent reviewer, remaining blockers and release boundary.
