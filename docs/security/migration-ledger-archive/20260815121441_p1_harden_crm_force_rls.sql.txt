@@ -1,0 +1,48 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260815121441
+-- Logical migration name: p1_harden_crm_force_rls
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+ALTER TABLE public.commissions FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.sales_targets FORCE ROW LEVEL SECURITY;
+
+-- Contacts and deals currently use tenant-wide ALL policies. Make INSERT/UPDATE explicitly tenant-bound,
+-- and prevent clients from moving records between businesses.
+DROP POLICY IF EXISTS "Contacts same business" ON public.contacts;
+CREATE POLICY contacts_select_same_business ON public.contacts FOR SELECT TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY contacts_insert_same_business ON public.contacts FOR INSERT TO authenticated
+WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY contacts_update_same_business ON public.contacts FOR UPDATE TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1))
+WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY contacts_delete_same_business ON public.contacts FOR DELETE TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+
+DROP POLICY IF EXISTS "Deals same business" ON public.deals;
+CREATE POLICY deals_select_same_business ON public.deals FOR SELECT TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY deals_insert_same_business ON public.deals FOR INSERT TO authenticated
+WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY deals_update_same_business ON public.deals FOR UPDATE TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1))
+WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY deals_delete_same_business ON public.deals FOR DELETE TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+
+-- Leads: public intake stays intentionally public, but authenticated updates/deletes cannot cross tenants.
+CREATE POLICY leads_delete_same_business ON public.leads FOR DELETE TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+
+-- Ensure sales targets and commissions cannot be bypassed by table-owner application paths.
+-- Existing manager policies remain the write authority.
+
+-- Basic uniqueness/indexes supporting CRM scale and tenant-safe lookups.
+CREATE INDEX IF NOT EXISTS contacts_business_email_idx ON public.contacts(business_id,email);
+CREATE INDEX IF NOT EXISTS leads_business_status_idx ON public.leads(business_id,status);
+CREATE INDEX IF NOT EXISTS leads_business_assigned_idx ON public.leads(business_id,assigned_to);
+CREATE INDEX IF NOT EXISTS deals_business_stage_idx ON public.deals(business_id,stage);
+CREATE INDEX IF NOT EXISTS sales_targets_business_staff_period_idx ON public.sales_targets(business_id,staff_id,period_start,period_end);
+CREATE INDEX IF NOT EXISTS commissions_business_staff_idx ON public.commissions(business_id,staff_id);
