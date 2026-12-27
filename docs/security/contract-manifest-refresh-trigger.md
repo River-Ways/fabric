@@ -15,3 +15,5 @@ The lifecycle protocol and event-bridge RPCs were added to the forward migration
 Lifecycle and regional contracts have been regenerated; this commit requests exact-head CI verification of the committed manifest and clean-install chain.
 
 The lifecycle repair changes the generated governance and Supabase registries as well as the production contract; regenerate all committed registries before certification.
+
+Generated governance registries and production contract are committed; this follow-up requests exact-head verification.
