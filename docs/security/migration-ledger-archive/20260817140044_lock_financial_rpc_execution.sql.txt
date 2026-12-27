@@ -1,0 +1,14 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260817140044
+-- Logical migration name: lock_financial_rpc_execution
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+create or replace function public.calculate_invoice_balance(p_invoice_id uuid) returns numeric language plpgsql security definer set search_path=public,pg_temp as $$ declare v_business_id uuid; v_balance numeric; begin select business_id into v_business_id from public.invoices where id=p_invoice_id; if v_business_id is null then raise exception 'Invoice not found'; end if; perform public.assert_business_access(v_business_id); select coalesce(i.total,0) - coalesce((select sum(p.amount) from public.payments p where p.invoice_id=i.id and lower(coalesce(p.category,'')) in ('income','sales','payment') and lower(coalesce(p.type,'')) in ('income','payment','receipt')),0) into v_balance from public.invoices i where i.id=p_invoice_id; return v_balance; end; $$;
+revoke execute on function public.calculate_invoice_balance(uuid) from anon;
+revoke execute on function public.reconcile_invoice_payment(uuid) from anon;
+revoke execute on function public.record_financial_audit(uuid,text,uuid,text,jsonb,jsonb,jsonb) from anon;
+grant execute on function public.calculate_invoice_balance(uuid) to authenticated;
+grant execute on function public.reconcile_invoice_payment(uuid) to authenticated;
+grant execute on function public.record_financial_audit(uuid,text,uuid,text,jsonb,jsonb,jsonb) to authenticated;
