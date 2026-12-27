@@ -7,7 +7,7 @@
 // Audience: Riverwayse on-call, NOT business owners. Sits behind the
 // is_riverways_admin() boundary (River Ways admin allowlist). Customer and
 // business roles do not grant platform access. The RPC gate is the real boundary;
-// screen. The RPC gate is the real boundary; the client check is UX-only.
+// the client check is UX-only.
 //
 // Privacy boundary (critical): ops visibility is NOT data access. Defaults to
 // aggregate + structural (error counts, which endpoint, which integration) —
