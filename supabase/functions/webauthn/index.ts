@@ -22,6 +22,7 @@ import {
   verifyAuthenticationResponse,
 } from "npm:@simplewebauthn/server@13"
 import { consumePasskeyRateLimit } from '../_shared/passkey-rate-limit.ts'
+import { parseWebAuthnRequest } from '../_shared/webauthn-request.ts'
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -98,8 +99,21 @@ Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS_HEADERS })
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
 
-  let body: Record<string, any>
-  try { body = await req.json() } catch { return json({ error: 'Invalid JSON' }, 400) }
+  const contentLength = Number(req.headers.get('content-length') || 0)
+  if (contentLength > 64 * 1024) return json({ error: 'Request body is too large.' }, 413)
+
+  let rawBody: unknown
+  try {
+    const raw = await req.text()
+    if (new TextEncoder().encode(raw).byteLength > 64 * 1024) {
+      return json({ error: 'Request body is too large.' }, 413)
+    }
+    rawBody = JSON.parse(raw)
+  } catch { return json({ error: 'Invalid JSON' }, 400) }
+
+  const parsed = parseWebAuthnRequest(rawBody)
+  if (!parsed.ok) return json({ error: parsed.error }, 400)
+  const body = parsed.value
   const action = body.action
   const sb = adminClient()
 
