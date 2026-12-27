@@ -1,0 +1,46 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260815121652
+-- Logical migration name: p1_harden_hr_force_rls_and_employee_mutation_v3
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+ALTER TABLE public.staff FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.attendance_records FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.leave_requests FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.leave_balances FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.performance_reviews FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.time_entries FORCE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS staff_owner_manager_update ON public.staff;
+CREATE POLICY staff_owner_manager_update ON public.staff FOR UPDATE TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','manager','admin') LIMIT 1))
+WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','manager','admin') LIMIT 1));
+
+DROP POLICY IF EXISTS leave_requests_manager_all ON public.leave_requests;
+CREATE POLICY leave_requests_manager_all ON public.leave_requests FOR ALL TO authenticated
+USING (EXISTS (SELECT 1 FROM public.staff s WHERE s.id=leave_requests.staff_id AND s.business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','manager','admin') LIMIT 1)))
+WITH CHECK (EXISTS (SELECT 1 FROM public.staff s WHERE s.id=leave_requests.staff_id AND s.business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','manager','admin') LIMIT 1)));
+
+DROP POLICY IF EXISTS leave_balances_self_insert ON public.leave_balances;
+DROP POLICY IF EXISTS leave_balances_self_update ON public.leave_balances;
+DROP POLICY IF EXISTS leave_balances_self_read ON public.leave_balances;
+CREATE POLICY leave_balances_self_read ON public.leave_balances FOR SELECT TO authenticated USING (staff_id=(SELECT id FROM public.get_current_staff() LIMIT 1));
+DROP POLICY IF EXISTS leave_balances_manager_all ON public.leave_balances;
+CREATE POLICY leave_balances_manager_all ON public.leave_balances FOR ALL TO authenticated
+USING (EXISTS (SELECT 1 FROM public.staff s WHERE s.id=leave_balances.staff_id AND s.business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','manager','admin') LIMIT 1)))
+WITH CHECK (EXISTS (SELECT 1 FROM public.staff s WHERE s.id=leave_balances.staff_id AND s.business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','manager','admin') LIMIT 1)));
+
+DROP POLICY IF EXISTS performance_reviews_manager_all ON public.performance_reviews;
+CREATE POLICY performance_reviews_manager_all ON public.performance_reviews FOR ALL TO authenticated
+USING (EXISTS (SELECT 1 FROM public.staff s WHERE s.id=performance_reviews.staff_id AND s.business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','manager','admin') LIMIT 1)))
+WITH CHECK (EXISTS (SELECT 1 FROM public.staff s WHERE s.id=performance_reviews.staff_id AND s.business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','manager','admin') LIMIT 1)));
+
+ALTER TABLE public.time_entries ADD CONSTRAINT time_entries_nonnegative_hours CHECK (hours >= 0) NOT VALID;
+ALTER TABLE public.attendance_records ADD CONSTRAINT attendance_end_after_start CHECK (check_out IS NULL OR check_in IS NULL OR check_out >= check_in) NOT VALID;
+
+CREATE INDEX IF NOT EXISTS staff_business_user_idx ON public.staff(business_id,user_id);
+CREATE INDEX IF NOT EXISTS attendance_staff_date_idx ON public.attendance_records(staff_id,date);
+CREATE INDEX IF NOT EXISTS leave_requests_staff_status_idx ON public.leave_requests(staff_id,status);
+CREATE INDEX IF NOT EXISTS performance_reviews_staff_period_idx ON public.performance_reviews(staff_id,review_period);
+CREATE INDEX IF NOT EXISTS time_entries_staff_date_idx ON public.time_entries(staff_id,date);
