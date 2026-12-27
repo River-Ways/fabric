@@ -19,6 +19,7 @@ Definitions and limits:
 """
 import re
 import glob
+import os
 
 PUBLIC_BY_DESIGN = {
     'accept_portal_invitation', 'convert_currency', 'decline_signature',
@@ -140,15 +141,43 @@ def classify(f):
     return {'secdef': secdef, 'guarded': guarded, 'has_bizid': has_bizid,
             'sp_safe': sp_safe, 'public_ok': public_ok, 'flags': flags}
 
+def migration_order(path):
+    name = os.path.basename(path)
+    timestamp = re.match(r'^(\d{14})', name)
+    if timestamp:
+        archive_priority = 1 if '/migration-ledger-archive/' in path else 0
+        return (1, int(timestamp.group(1)), archive_priority, name)
+    ordinal = re.match(r'^(?:m)?(\d{3,4})_', name, re.IGNORECASE)
+    if ordinal:
+        return (0, int(ordinal.group(1)), 0, name)
+    if name.lower().startswith('zzzz'):
+        return (2, 0, 0, name)
+    return (0, 0, 0, name)
+
+
+def read_sql_source(path):
+    sql = open(path, encoding='utf-8', errors='replace').read()
+    if path.endswith('.sql.txt'):
+        marker = '-- Do not move into supabase/migrations or replay against any database.\n\n'
+        if marker not in sql:
+            raise ValueError(f'Archive file missing archival-only header: {path}')
+        sql = sql.split(marker, 1)[1]
+    return sql
+
+
 def main():
+    runnable_files = sorted(glob.glob('supabase/migrations/*.sql'), key=migration_order)
+    archive_files = sorted(glob.glob('docs/security/migration-ledger-archive/*.sql.txt'), key=migration_order)
+    filelist = sorted(runnable_files + archive_files, key=migration_order)
+
     latest = {}
-    filelist = sorted(glob.glob('supabase/migrations/*.sql'))
     for path in filelist:
-        sql = open(path, encoding='utf-8', errors='replace').read()
+        sql = read_sql_source(path)
         for f in split_functions(sql):
             key = (f['schema'], f['name'], f['params'])
-            f['migration'] = path.split('/')[-1]
-            latest[key] = f  # later migrations redefine -> keep the last def
+            f['migration'] = os.path.basename(path)
+            f['source_kind'] = 'ledger_archive' if path.endswith('.sql.txt') else 'runnable_migration'
+            latest[key] = f
 
     funcs = list(latest.values())
     for f in funcs:
@@ -157,10 +186,10 @@ def main():
     grants = {}
     revokes = {}
     for path in filelist:
-        sql = open(path, encoding='utf-8', errors='replace').read()
+        sql = read_sql_source(path)
         for gm in re.finditer(r'GRANT\s+EXECUTE\s+ON\s+FUNCTION\s+(?:public\.)?([a-zA-Z_][\w]*)\s*\([^)]*\)\s+TO\s+([^;]+);', sql, re.IGNORECASE):
             grants.setdefault(gm.group(1), set()).update(r.strip() for r in gm.group(2).split(','))
-        for rm in re.finditer(r'REVOKE\s+EXECUTE\s+ON\s+FUNCTION\s+(?:public\.)?([a-zA-Z_][\w]*)\s*\([^)]*\)\s+FROM\s+([^;]+);', sql, re.IGNORECASE):
+        for rm in re.finditer(r'REVOKE\s+(?:ALL|EXECUTE)\s+ON\s+FUNCTION\s+(?:public\.)?([a-zA-Z_][\w]*)\s*\([^)]*\)\s+FROM\s+([^;]+);', sql, re.IGNORECASE):
             revokes.setdefault(rm.group(1), set()).update(r.strip() for r in rm.group(2).split(','))
 
     secdef = [f for f in funcs if f['secdef']]
@@ -168,20 +197,28 @@ def main():
     bizid_unguarded = [f for f in funcs if 'BIZID_UNGUARDED' in f['flags']]
 
     lines = ['# SECURITY DEFINER Inventory (generated — scripts/security_inventory.py)', '']
+    lines.append('> Static source inventory, not a live catalog. Includes runnable migration files plus exact SQL payloads recovered from the live migration ledger. Archived .sql.txt files are evidence only and must never be replayed.')
+    lines.append('')
+    lines.append(f'- Runnable migration files: **{len(runnable_files)}**')
+    lines.append(f'- Exact archived ledger payloads: **{len(archive_files)}**')
     lines.append(f'- Functions scanned (latest definition): **{len(funcs)}**')
     lines.append(f'- SECURITY DEFINER: **{len(secdef)}**')
     lines.append(f'- Public/token-gated by design: **{len(PUBLIC_BY_DESIGN & {f["name"] for f in funcs})}**')
     lines.append(f'- Flagged: **{len(flagged)}** (BIZID_UNGUARDED: **{len(bizid_unguarded)}**)')
     lines.append('')
-    lines.append('| Function | Params | DEFINER | Guarded | biz_id | search_path | Grants | Flags |')
-    lines.append('|---|---|---|---|---|---|---|---|')
+    lines.append('| Function | Params | DEFINER | Guarded | biz_id | search_path | Grants | Source | Flags |')
+    lines.append('|---|---|---|---|---|---|---|---|---|')
     for f in sorted(funcs, key=lambda x: (x['name'], x['params'])):
         g = sorted(grants.get(f['name'], set()))
+        r = sorted(revokes.get(f['name'], set()))
+        grant_text = ', '.join(g) or 'default'
+        if r:
+            grant_text += ' (revoked from ' + ', '.join(r) + ')'
         lines.append(
-            f"| `{f['name']}` | {f['params'].strip()[:60]} | "
+            f"| {f['name']} | {f['params'].strip()[:60]} | "
             f"{'YES' if f['secdef'] else ''} | {'yes' if f['guarded'] else 'no'} | "
             f"{'yes' if f['has_bizid'] else ''} | {'yes' if f['sp_safe'] else 'NO'} | "
-            f"{', '.join(g) or 'default'} | {', '.join(f['flags']) if f['flags'] else ''} |"
+            f"{grant_text} | {f['source_kind']} | {', '.join(f['flags']) if f['flags'] else ''} |"
         )
     open('supabase/security/SECURITY_DEFINER_INVENTORY.md', 'w').write('\n'.join(lines) + '\n')
 
@@ -191,8 +228,10 @@ def main():
              'duplicate calls / replay / extreme input. P0 = SECURITY DEFINER + business_id param + '
              'no caller guard (real cross-tenant leak class). P1 = SECURITY DEFINER + no guard.')
     m.append('')
-    m.append('| RPC | biz_id param | caller guard | grants | class | priority |')
-    m.append('|---|---|---|---|---|---|')
+    m.append(f'Source: {len(runnable_files)} runnable migrations plus {len(archive_files)} archival-only applied payloads.')
+    m.append('')
+    m.append('| RPC | biz_id param | caller guard | grants | class | priority | source |')
+    m.append('|---|---|---|---|---|---|---|')
     for f in sorted(secdef, key=lambda x: (x['guarded'], x['name'])):
         g = sorted(grants.get(f['name'], set()))
         if f['public_ok']:
@@ -203,14 +242,16 @@ def main():
             cls, pri = 'NO_CALLER_GUARD', 'P1'
         else:
             cls, pri = 'guarded', 'P2'
-        m.append(f"| `{f['name']}` | {'yes' if f['has_bizid'] else ''} | "
-                 f"{'yes' if f['guarded'] else '**NO**'} | {', '.join(g) or 'default'} | {cls} | {pri} |")
+        m.append(f"| {f['name']} | {'yes' if f['has_bizid'] else ''} | "
+                 f"{'yes' if f['guarded'] else '**NO**'} | {', '.join(g) or 'default'} | {cls} | {pri} | {f['source_kind']} |")
     open('supabase/security/RPC_ATTACK_MATRIX.md', 'w').write('\n'.join(m) + '\n')
 
-    print(f'scanned={len(funcs)} secdef={len(secdef)} flagged={len(flagged)} bizid_unguarded={len(bizid_unguarded)}')
+    print(f'runnable={len(runnable_files)} archived={len(archive_files)} scanned={len(funcs)} secdef={len(secdef)} flagged={len(flagged)} bizid_unguarded={len(bizid_unguarded)}')
     for f in sorted(flagged, key=lambda x: x['name'])[:40]:
         if f['flags'] != ['NO_SEARCH_PATH']:
             print(f"  {','.join(f['flags'])}: {f['name']}")
+
+
 
 if __name__ == '__main__':
     main()
