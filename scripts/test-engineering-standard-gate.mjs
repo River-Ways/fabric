@@ -52,4 +52,9 @@ assert.equal(isAllowedTransition("NOT STARTED", "VERIFIED"), false);
 assert.equal(isAllowedTransition("CERTIFIED", "RELEASED"), false);
 assert.equal(isAllowedTransition("UNKNOWN", "IN PROGRESS"), false);
 
-console.log("ACES-001 policy tests: PASS (10 assertions)");
+import { spawnSync } from "node:child_process";
+const cli = spawnSync(process.execPath, ["scripts/engineering-standard-gate.mjs"], { encoding: "utf8" });
+assert.equal(cli.status, 0, `policy CLI should exit 0; stderr: ${cli.stderr}`);
+assert.match(cli.stdout, /ACES-001 policy integrity: PASS/);
+
+console.log("ACES-001 policy tests: PASS (15 assertions)");
