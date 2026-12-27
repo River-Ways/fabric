@@ -139,6 +139,16 @@ SECURITY_MIGRATION_HINTS = re.compile(
     r"revoke|create\s+policy|drop\s+policy|security\s+definer", re.IGNORECASE
 )
 
+# Authorization RPCs are security boundaries even when their defining
+# migration does not contain an explicit GRANT/REVOKE or SECURITY DEFINER
+# statement. Never classify them as repairable from name heuristics alone.
+SECURITY_CRITICAL_FUNCTIONS = {
+    "is_business_member",
+    "has_business_role",
+    "assert_business_access",
+    "link_entities",
+}
+
 SKIP_TABLE_PREFIXES = ("pg_", "sql_")
 
 
@@ -273,6 +283,8 @@ def parse_edge_functions():
 
 
 def is_security_sensitive(name, kind, defining_migration_text):
+    if kind == "function" and name.lower() in SECURITY_CRITICAL_FUNCTIONS:
+        return True
     if SECURITY_NAME_PATTERNS.search(name):
         return True
     if kind == "function" and defining_migration_text and SECURITY_MIGRATION_HINTS.search(
