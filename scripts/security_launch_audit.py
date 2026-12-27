@@ -64,18 +64,27 @@ def historical_secret_scan() -> tuple[list[str], str | None]:
 
     proc = subprocess.Popen(
         ['git', 'cat-file', '--batch'], cwd=ROOT,
-        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
     )
     assert proc.stdin is not None and proc.stdout is not None
     findings: list[str] = []
     blocked: list[str] = []
     max_blob_bytes = 25 * 1024 * 1024
+
+    def consume(size: int) -> bytes:
+        """Read exactly one object body and its protocol delimiter."""
+        data = proc.stdout.read(size)
+        if len(data) != size or proc.stdout.read(1) != b'\\n':
+            raise EOFError('Git object stream ended before the declared object boundary.')
+        return data
+
     try:
         for sha, paths in paths_by_sha.items():
-            proc.stdin.write((sha + '\n').encode('ascii'))
+            proc.stdin.write((sha + '\\n').encode('ascii'))
             proc.stdin.flush()
-            header = proc.stdout.readline().decode('ascii', errors='replace').strip().split()
-            if len(header) != 3:
+            raw_header = proc.stdout.readline()
+            header = raw_header.decode('ascii', errors='replace').strip().split()
+            if len(header) != 3 or header[0] != sha or not header[2].isdigit():
                 blocked.append(f'Invalid Git object response for {sha}.')
                 break
             object_type = header[1]
@@ -83,24 +92,29 @@ def historical_secret_scan() -> tuple[list[str], str | None]:
             if size > max_blob_bytes:
                 if object_type == 'blob':
                     blocked.append(f'oversized blob ({size} bytes): {", ".join(sorted(paths)[:3])}')
-                proc.stdout.read(size)
-                proc.stdout.read(1)
+                consume(size)
                 continue
-            data = proc.stdout.read(size)
-            proc.stdout.read(1)
-            if object_type != 'blob' or b'\x00' in data:
+            data = consume(size)
+            if object_type != 'blob' or b'\\x00' in data:
                 continue
             content = data.decode('utf-8', errors='ignore')
             for pattern in SECRET_PATTERNS:
-                match = pattern.search(content)
-                if match:
+                if pattern.search(content):
                     findings.append(f'{", ".join(sorted(paths)[:3])}: {pattern.pattern}')
                     break
     except Exception as exc:
         blocked.append(f'Git object scan incomplete: {type(exc).__name__}.')
     finally:
-        proc.stdin.close()
-        proc.wait(timeout=30)
+        try:
+            proc.stdin.close()
+        except Exception:
+            blocked.append('Unable to close Git object scan input cleanly.')
+        try:
+            proc.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+            blocked.append('Git object scan process exceeded its shutdown timeout.')
     if proc.returncode != 0:
         blocked.append('git cat-file could not read every reachable object.')
     return sorted(set(findings)), '; '.join(blocked) if blocked else None
