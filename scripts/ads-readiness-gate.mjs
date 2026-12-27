@@ -119,7 +119,13 @@ const freeSelfHostedRunnerConfigured = /runs-on:\s*\[(?=[^\]]*\bself-hosted\b)(?
 if (freeSelfHostedRunnerConfigured) pass('Full free self-hosted certification workflow targets avenize-free')
 else fail('Full free self-hosted certification workflow wiring')
 note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
-block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
+if (process.env.ADS_CI_EVIDENCE === 'PASS') {
+  pass('Exact-head GitHub Actions CI workflow completed successfully')
+} else if (process.env.ADS_CI_EVIDENCE === 'FAIL') {
+  fail('Exact-head GitHub Actions CI workflow failed')
+} else {
+  block('Exact-head GitHub Actions CI workflow success was not observed')
+}
 
 for (const [path, label] of [
   ['.github/workflows/free-security-certification.yml', 'Free security certification workflow'],
