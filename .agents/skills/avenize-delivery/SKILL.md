@@ -1,42 +1,85 @@
 ---
 name: avenize-delivery
-description: Deliver Avenize engineering changes end-to-end with narrow scope, verified behavior, independent evidence and explicit release boundaries.
+description: Execute Avenize engineering work end-to-end with the smallest complete safe change, regression proof, independent validation and exact-SHA release evidence.
 ---
 
-# Avenize delivery overlay
+# Avenize delivery
 
-Use this with the upstream context, debugging and review skills. This project-specific overlay takes precedence over generic examples where Avenize's architecture or owner decisions differ.
+Use for implementation, bug fixes, refactors, dependency changes, migration work and release-blocker closure.
 
-## Required sequence
+## Operating rule
 
-1. **Understand:** read root `AGENTS.md`, `CLAUDE.md`, relevant domain constitution, current branch, exact base SHA and working diff.
-2. **Specify:** state the defect, root-cause hypothesis, affected paths, acceptance criteria and protected boundaries before editing.
-3. **Reproduce:** establish a failing regression test or a concrete observable failure. Use negative controls when they make the test trustworthy.
-4. **Implement:** fix the shared root cause with the smallest complete change. Preserve existing architecture and tenant boundaries.
-5. **Verify:** run focused checks, then all required checks for the changed surface. Record exact commands, exit codes and exact commit SHA.
-6. **Independently validate:** challenge the implementation and its evidence from a fresh perspective; inspect the diff, tests, failure paths and blast radius.
+Deliver a verified change, not an audit report. Convert each actionable finding into a patch, regression check and evidence record. Continue through all independently actionable items in scope. Report blockers only when they require unavailable access, a decision or an authorization boundary.
+
+## Before editing
+
+1. Read the relevant Avenize constitution and domain contract. At minimum, read `CLAUDE.md`; for architecture changes read `AVENIZE_CONTRACT_REGISTRY.md` and `AVENIZE_INTELLIGENCE_ARCHITECTURE.md`; for the affected domain read its constitution.
+2. Inspect the actual implementation, tests, callers, migrations, generated contracts and workflow. Do not infer current state from an old report.
+3. Trace the full call/data path and tenant boundary. Identify the smallest complete blast radius.
+4. Check Git status, branch, base SHA and current diff. Never mix unrelated candidate SHAs.
+5. State the acceptance condition before coding. Keep the scope narrow.
+
+## Required delivery sequence
+
+1. **Understand:** load verified project context and identify the governing contract.
+2. **Specify:** define root-cause hypothesis, affected paths, acceptance criteria and protected boundaries.
+3. **Reproduce:** establish the failing behavior or missing outcome; use negative controls when useful.
+4. **Implement:** fix the shared root cause with the smallest complete change.
+5. **Verify:** run focused checks, then all required checks for the changed surface.
+6. **Independently validate:** challenge the diff, tests, failure paths, blast radius and evidence.
 7. **Certify:** distinguish source changed, local checks passed, CI actually executed, independent review passed, staging verified and production verified.
-8. **Close:** state delivered work, evidence, remaining blockers, next action and whether release is authorized.
+8. **Close:** record exact branch/SHA, delivered outcome, blockers and release authorization.
 
-## Non-negotiable constraints
+The closeout order is **fix → verify → independently validate → certify → close**.
 
-- Never weaken RLS, authorization, webhook signatures, idempotency, approval checks or audit logging to make tests pass.
-- Use disposable databases and synthetic tenants for destructive or adversarial tests.
-- Never infer production readiness from a local build, preview URL, or a green job that did not execute steps.
-- Avenize's intended production host is Vercel. Existing production traffic remains untouched until candidate verification and explicit cutover approval.
-- No paid Vercel upgrade without explicit owner approval.
-- No production release, DNS switch, production migration, customer-data mutation, live payment or secret disclosure without explicit authorization.
-- Continue all safe, independent work when a protected action is blocked.
+## Implementation loop
 
-## Evidence record
+1. Reproduce the defect or demonstrate the missing behavior.
+2. Add the smallest useful failing regression test where practical.
+3. Fix the root cause once at the correct shared boundary.
+4. Update callers, fixtures, generated artifacts and docs that the change actually affects.
+5. Run the fastest relevant checks, then the full required checks for the affected surface.
+6. Inspect the final diff for accidental changes, secrets, weakened authorization, generated-file drift and unnecessary abstractions.
+7. Record exact branch, commit SHA, tree SHA, commands, exit codes and concise results.
 
-For each completed task record:
-- branch and exact commit SHA;
-- files changed and root cause addressed;
-- commands, exit codes and meaningful results;
-- independent review findings and their disposition;
-- CI run links and whether runners actually executed;
-- staging/production evidence, or the precise reason it is unavailable;
-- release state: **NO-GO** unless every required gate is proven.
+Prefer existing Avenize patterns, helpers and dependencies. Do not add a dependency for a small utility. Avoid speculative abstractions and feature creep.
 
-Do not label a task complete when required verification is missing.
+## Avenize invariants
+
+- Tenant isolation and database-enforced authorization are non-negotiable. Client-side checks are UX, never security.
+- Fail closed for unknown capabilities and unauthorized access.
+- Never weaken RLS, SECURITY DEFINER grants, webhook verification, approval checks, idempotency or auditability to make a test pass.
+- Financial, payment, subscription, entitlement and payroll truth must come from canonical server-side records.
+- Intelligence is evidence-backed, best-effort and non-blocking; never invent business facts.
+- Preserve accessibility, reduced-motion behavior, localization and mobile usability.
+- Vercel is the intended authoritative hosting/deployment target. Cloudflare may continue serving existing production traffic during the controlled transition. Do not disable Cloudflare, change DNS, promote Vercel or cut production over until the Vercel candidate is verified and the owner explicitly approves the cutover.
+- Keep Vercel on Free/Hobby unless the owner explicitly approves a paid upgrade.
+
+## Release evidence
+
+Distinguish these states explicitly:
+
+- **Changed:** source diff exists.
+- **Locally verified:** named checks ran successfully on the exact SHA.
+- **CI verified:** GitHub Actions jobs actually allocated runners and executed steps on that SHA.
+- **Independently reviewed:** a reviewer other than the author examined the exact diff and evidence.
+- **Staging verified:** the real journey passed in a disposable, scoped staging environment.
+- **Production verified:** an authorized production check passed. Never infer this from local tests.
+
+A job that fails before runner allocation or has zero executed steps is infrastructure-blocked, not a source-code failure and not a pass. Never label an unexecuted check as green.
+
+## Authority boundaries
+
+This skill does not grant permission to merge, deploy, write production data, apply production migrations, change billing, spend money, send live communications or execute live payment transactions. Use isolated candidate branches and draft PRs. Ask for explicit authorization before any protected action.
+
+Do not claim completion when a dependency, runner, reviewer, credential, external approval or required environment is missing. Finish all work that does not depend on that blocker.
+
+## Response format
+
+Keep reports short and decision-useful:
+- delivered change and exact SHA;
+- tests actually run and results;
+- remaining blocker and why it blocks;
+- skipped checks and material risk.
+
+Do not repeat generic progress narration.
