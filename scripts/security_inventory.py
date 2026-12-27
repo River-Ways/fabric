@@ -297,7 +297,16 @@ def main():
     latest = {}
     for path in filelist:
         sql = read_sql_source(path)
+        events = []
         for f in split_functions(sql):
+            events.append((f['position'], 1, 'create', f))
+        for position, key in split_dropped_function_identities(sql):
+            events.append((position, 0, 'drop', key))
+        for _, _, event_type, payload in sorted(events, key=lambda event: (event[0], event[1])):
+            if event_type == 'drop':
+                latest.pop(payload, None)
+                continue
+            f = payload
             key = function_identity_key(f)
             f['migration'] = os.path.basename(path)
             f['source_kind'] = 'ledger_archive' if path.endswith('.sql.txt') else 'runnable_migration'
