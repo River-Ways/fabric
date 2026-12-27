@@ -182,6 +182,19 @@ jobs:
           python3 scripts/governance/avenize_governance.py meta
           python3 scripts/governance/avenize_governance.py security
 
+  frontend-security-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+      - name: Verify signer privacy UI contract
+        run: npx vitest run tests/frontend/lib/signatureFlowContract.test.ts
+
   migration-test:
     runs-on: ubuntu-latest
     services:
