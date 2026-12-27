@@ -18,18 +18,25 @@ export default function ForgotPassword() {
     setLoading(true)
     setError(null)
 
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
-      captchaToken,
-    })
-    setCaptchaToken(null)
-    setCaptchaReset(value => value + 1)
-
-    if (error) {
-      setError(error.message)
-      setLoading(false)
-    } else {
-      setSuccess(true)
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/auth/callback?type=recovery`,
+        captchaToken,
+      })
+      if (error) {
+        setError(error.message)
+      } else {
+        setSuccess(true)
+      }
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error && requestError.message
+          ? requestError.message
+          : 'We could not send the reset link. Please try again.',
+      )
+    } finally {
+      setCaptchaToken(null)
+      setCaptchaReset(value => value + 1)
       setLoading(false)
     }
   }
