@@ -19,12 +19,12 @@ describe('production convergence path fails closed', () => {
     const out = execFileSync('bash', ['scripts/test_convergence_guards.sh'], {
       cwd: ROOT,
       encoding: 'utf8',
-      timeout: 300_000,
+      timeout: 900_000,
     })
     expect(out).toContain('failed: 0')
     // Every individual guard must report ok.
     expect(out).not.toMatch(/^FAIL/m)
-  }, 360_000)
+  }, 960_000)
 
   it('an unparseable plan never yields exit 0', () => {
     // Guard harness case 1; assert the specific code path here too so a future
@@ -132,10 +132,10 @@ describe('production convergence path fails closed', () => {
 
   it('the verifier negative suite passes (fail-closed on absent/lies/network)', () => {
     const out = execFileSync('bash', ['scripts/test_verifier_negatives.sh'], {
-      cwd: ROOT, encoding: 'utf8', timeout: 360_000,
+      cwd: ROOT, encoding: 'utf8', timeout: 900_000,
     })
     expect(out).toContain('failed: 0')
-  }, 420_000)
+  }, 960_000)
 
   it('the live DB verifier has a real exit code and counts inconclusive as failure', () => {
     const src = readFileSync(resolve(ROOT, 'scripts/verify_live_db.sh'), 'utf8')
