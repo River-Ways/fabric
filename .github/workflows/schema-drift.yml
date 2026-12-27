@@ -48,7 +48,7 @@ on:
       - 'tests/security/**'
       - 'tests/frontend/**'
   push:
-    branches: [main, 'fix/continuous-operationalization-*', 'security/zero-cost-supabase-rpc-audit-20261227']
+    branches: [main, 'fix/continuous-operationalization-*']
     paths:
       - 'src/**'
       - 'supabase/migrations/**'
