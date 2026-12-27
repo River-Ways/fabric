@@ -45,6 +45,9 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
+      - name: Capture accessible-name debt inventory
+        if: always()
+        run: node scripts/check-accessible-button-names.mjs --list || true
       - run: npm run test:unit
       - name: Capture operationalization patch
         id: capture
