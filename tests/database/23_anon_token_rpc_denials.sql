@@ -10,6 +10,7 @@ DECLARE
   v_id uuid;
   v_payload jsonb;
   v_accepted boolean;
+  v_amount numeric;
 BEGIN
   v_id := public.accept_portal_invitation('x');
   IF v_id IS NOT NULL THEN
@@ -42,6 +43,38 @@ BEGIN
   v_accepted := public.respond_to_quote('x', true);
   IF v_accepted IS DISTINCT FROM false THEN
     RAISE EXCEPTION 'invalid quote response token unexpectedly accepted';
+  END IF;
+
+  -- Public-by-design lookup and pricing RPCs must return bounded public shapes.
+  v_payload := public.get_enabled_sso_providers('avenize-audit-nonexistent-business');
+  IF v_payload IS DISTINCT FROM '[]'::jsonb THEN
+    RAISE EXCEPTION 'unknown business slug returned SSO provider data';
+  END IF;
+
+  v_amount := public.get_exchange_rate('USD', 'USD');
+  IF v_amount IS DISTINCT FROM 1::numeric THEN
+    RAISE EXCEPTION 'same-currency exchange rate must be 1';
+  END IF;
+
+  v_amount := public.convert_currency(10, 'USD', 'USD');
+  IF v_amount IS DISTINCT FROM 10::numeric THEN
+    RAISE EXCEPTION 'same-currency conversion must preserve the amount';
+  END IF;
+
+  v_payload := public.get_public_country_options();
+  IF jsonb_typeof(v_payload) IS DISTINCT FROM 'array' THEN
+    RAISE EXCEPTION 'public country options must return an array';
+  END IF;
+
+  v_payload := public.get_pricing_tiers();
+  IF v_payload IS NOT NULL AND jsonb_typeof(v_payload) IS DISTINCT FROM 'array' THEN
+    RAISE EXCEPTION 'public pricing tiers must be an array when present';
+  END IF;
+
+  v_payload := public.get_public_regional_pricing('NG', 'monthly');
+  IF jsonb_typeof(v_payload) IS DISTINCT FROM 'object'
+     OR v_payload->>'billing_cycle' IS DISTINCT FROM 'monthly' THEN
+    RAISE EXCEPTION 'public regional pricing returned an unexpected shape';
   END IF;
 END;
 $test$;
