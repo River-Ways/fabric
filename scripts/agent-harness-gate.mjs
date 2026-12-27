@@ -50,7 +50,7 @@ for (const skill of adoptedSkills) {
   check(`agent-skill:${skill}`, !!content, 'adopted upstream skill is present')
   if (content) {
     check(`agent-skill-frontmatter:${skill}`, /^---\s*\nname:\s*['"]?${skill}['"]?\s*\n/m.test(content), 'skill frontmatter declares its canonical name')
-    check(`agent-skill-description:${skill}`, /^description:\s*\\S/m.test(content), 'skill frontmatter includes a description')
+    check(`agent-skill-description:${skill}`, /^description:\s*\S/m.test(content), 'skill frontmatter includes a description')
   }
 }
 for (const path of [
