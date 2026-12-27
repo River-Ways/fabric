@@ -45,15 +45,15 @@ jobs:
       - name: Capture generated operationalization diff for review
         if: always()
         run: |
-          mkdir -p operationalization-artifacts
-          git diff --binary > operationalization-artifacts/operationalization.patch
-          git status --short > operationalization-artifacts/status.txt
+          mkdir -p "$RUNNER_TEMP/avenize-operationalization-artifacts"
+          git diff --binary > "$RUNNER_TEMP/avenize-operationalization-artifacts/operationalization.patch"
+          git status --short > "$RUNNER_TEMP/avenize-operationalization-artifacts/status.txt"
       - name: Upload generated operationalization diff
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: avenize-operationalization-diff
-          path: operationalization-artifacts/
+          path: ${{ runner.temp }}/avenize-operationalization-artifacts/
           if-no-files-found: ignore
           retention-days: 1
       - name: Reject uncommitted automated changes
