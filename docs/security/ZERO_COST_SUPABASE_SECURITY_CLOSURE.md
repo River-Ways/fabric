@@ -50,20 +50,21 @@ The read-only SQL inventory now emits the ledger's exact Git blob SHA-1 (`git_bl
 
 **Next closure requirement:** identify the origin or historical source for the 463 single-statement ledger rows without an exact current-file match, prioritizing migrations that define or alter security boundaries, payment writes, tenant isolation and SECURITY DEFINER functions. Preserve their SQL as an archive outside `supabase/migrations/` if recovery is needed; do not reintroduce them into the runnable migration directory. Do not mutate the live ledger or replay any migration as part of reconciliation. A read-only content scan of all 493 stored SQL payloads found no obvious credential-assignment or common token-format literals. It did find 164 INSERT/seed candidates and three email-literal candidates (domains: gmail.com, avenize.com and example.com). Therefore, exporting the full SQL history into the repository is deliberately gated on reviewing seed statements and the Gmail-address occurrence; the current work records hashes and provenance only and does not copy potentially personal seed content into Git.
 
-### Migration payload comparison — first exact pass
+### Migration payload comparison — reproducible report
 
-A content-level pass was run using Git blob SHA-1 over the ledger's stored statement payload (concatenated in order) and the current repository SQL file blobs. This is a strict byte-for-byte test, not a semantic SQL comparison.
+The repository now includes `scripts/reconcile_supabase_migrations.py` and focused tests. Its exact identity check uses Git's blob SHA-1 over the stored SQL text. Filename normalization is a diagnostic hint only; it is never proof that a migration was applied or missing.
 
-- 498 live ledger rows; 493 contain one stored statement and five are empty.
-- 484 current repository SQL files.
-- 186 ledger rows have a logical name that maps to a current repository filename after removing the filename timestamp prefix and normalizing separators/case.
-- Only 25 of those same-name pairs are byte-identical.
-- 30 ledger payloads are byte-identical to some repository SQL file overall (five are content matches under a different logical filename).
-- 161 same-name pairs are not byte-identical; 312 ledger rows have no normalized logical-name match in the current migration directory.
+Using the script's normalization rules on the current 498-row live ledger and 484-file candidate directory:
 
-This proves the old filename timestamp comparison was wrong, but also proves the current repository snapshot is not yet a byte-identical archive of the live migration payloads. It does **not** by itself prove the SQL differs semantically: comments, whitespace, file edits after application, migration renames, and historic migrations retained only in the live ledger can all cause byte-hash differences. Two distinct early ledger entries illustrate the historic-rebuild sequence: `drop_old_schema_before_rebuild` and `m001_initial_schema` are recorded before the later `fabric_layer1_core_schema` migration. The ledger preserves these historical applications even though the current directory does not contain files with those logical names.
+- **498** ledger rows: **493** have one stored statement and **5** have empty statement arrays.
+- **30** ledger rows match repository SQL byte-for-byte, representing **29 unique repository files** (one exact file is represented by two ledger rows).
+- **183** ledger rows have a normalized logical-name candidate in the repository; **25** are byte-identical and **158** have the same normalized name but different content.
+- **310** ledger rows have no normalized filename candidate.
+- **455 of 484** repository files are not byte-identical to any stored live ledger payload.
 
-The safe resolution is a semantic migration archive/reconciliation, not changing the live ledger: retrieve the exact historical payload for every unmatched row, classify each as (a) exact current file, (b) same SQL after comment/whitespace normalization, (c) renamed/edited migration with a reviewed semantic diff, or (d) historical migration no longer present in the repository. For (c) and (d), preserve the original applied payload in an immutable archive or add a documented historical baseline in source control; do not rewrite already-applied migrations or mark versions applied/unapplied. The 161 byte-different same-name pairs and 312 unmatched names remain open until that classification is complete.
+A separate exploratory normalization that strips broader punctuation/timestamp forms produced 186/161/312. Those broader counts are not the canonical report; use the checked-in script's stable normalization and its output for repeatable reporting. Neither set of filename counts is a list of migrations to replay.
+
+The exact-hash results establish a provenance gap, not semantic schema drift. For each same-name mismatch, a reviewed semantic diff is still required. For no-name matches, retrieve the historic payload, identify its origin, and classify whether it was a legacy pre-rebuild migration, renamed/edited migration, or an out-of-band application. Preserve source evidence outside the runnable migration directory. Do not rewrite live ledger rows, mark versions applied/unapplied, or replay any historical payload.
 
 ### Confirmed historical security-migration payload loss and archival recovery
 
@@ -76,7 +77,7 @@ A focused review of the security migration family found six current migration fi
 - 20260914165822 — `security_auth_rate_limit_reset_boundary_v1`
 - 20260914165845 — `security_internal_rpc_boundary_v1`
 
-Git history shows these marker files were added on 14 September as “restore … migration provenance” commits; they were not content-preserving edits of the earlier applied SQL. The live ledger retains the original payloads. This is a concrete example of the 161 same-name byte-different pairs and demonstrates why a filename-only inventory is inadequate.
+Git history shows these marker files were added on 14 September as “restore … migration provenance” commits; they were not content-preserving edits of the earlier applied SQL. The live ledger retains the original payloads. This is a concrete example of the 158 same-name byte-different pairs and demonstrates why a filename-only inventory is inadequate.
 
 **Recovery performed:** exact ledger payload copies for all six versions have been added under `docs/security/migration-ledger-archive/` as `.sql.txt` archival artifacts. They are explicitly labelled archival-only and must not be placed in `supabase/migrations` or replayed. This restores source-control evidence without mutating the migration chain or production database.
 
