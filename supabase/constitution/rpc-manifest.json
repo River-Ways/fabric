@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 654
+    "functions": 669
   },
   "functions": [
     {
@@ -707,6 +707,13 @@
       "defined_in": "20261008170000_attendance_single_open_session_invariant.sql",
       "frontend_referenced": true,
       "name": "clock_out_staff",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "frontend_referenced": false,
+      "name": "close_business_activity",
       "security_sensitive": true,
       "signature": ""
     },
@@ -1796,6 +1803,13 @@
       "signature": ""
     },
     {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "frontend_referenced": false,
+      "name": "get_business_regional_context",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "frontend_referenced": false,
       "name": "get_business_subscription",
@@ -1813,6 +1827,13 @@
       "defined_in": "009_email_campaigns.sql",
       "frontend_referenced": false,
       "name": "get_contact_count_by_tags",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "frontend_referenced": false,
+      "name": "get_context_pricing",
       "security_sensitive": true,
       "signature": ""
     },
@@ -2020,9 +2041,23 @@
       "signature": ""
     },
     {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "frontend_referenced": false,
+      "name": "get_public_country_options",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "frontend_referenced": false,
       "name": "get_public_profile",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "frontend_referenced": false,
+      "name": "get_public_regional_pricing",
       "security_sensitive": true,
       "signature": ""
     },
@@ -2783,6 +2818,13 @@
       "signature": ""
     },
     {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "frontend_referenced": false,
+      "name": "open_business_activity",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "frontend_referenced": true,
       "name": "open_recommendations",
@@ -2814,6 +2856,13 @@
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
       "frontend_referenced": false,
       "name": "page_platform_oncall",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "frontend_referenced": false,
+      "name": "pause_business_activity",
       "security_sensitive": true,
       "signature": ""
     },
@@ -3322,6 +3371,13 @@
       "signature": ""
     },
     {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "frontend_referenced": false,
+      "name": "resolve_business_context",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "frontend_referenced": false,
       "name": "resolve_canonical",
@@ -3395,6 +3451,13 @@
       "defined_in": "017_requisitions_approvals.sql",
       "frontend_referenced": true,
       "name": "resubmit_requisition",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "frontend_referenced": false,
+      "name": "resume_business_activity",
       "security_sensitive": true,
       "signature": ""
     },
@@ -3938,6 +4001,13 @@
       "signature": ""
     },
     {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "frontend_referenced": false,
+      "name": "set_business_country",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "008_support_tickets.sql",
       "frontend_referenced": false,
       "name": "set_first_response",
@@ -3990,6 +4060,13 @@
       "defined_in": "20260101000004_gap_fill_modules.sql",
       "frontend_referenced": false,
       "name": "set_updated_at",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "frontend_referenced": false,
+      "name": "set_user_localization",
       "security_sensitive": true,
       "signature": ""
     },
@@ -4113,6 +4190,13 @@
       "signature": ""
     },
     {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "frontend_referenced": false,
+      "name": "sync_attendance_activity_lifecycle",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "20260817110000_presence_field_schema.sql",
       "frontend_referenced": false,
       "name": "sync_business_location_point",
@@ -4162,6 +4246,13 @@
       "signature": ""
     },
     {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "frontend_referenced": false,
+      "name": "sync_meeting_activity_lifecycle",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "20260822030000_notifications_message_body_sync.sql",
       "frontend_referenced": false,
       "name": "sync_notification_message",
@@ -4186,6 +4277,20 @@
       "defined_in": "zzzzzzzzzzzzzzzz_staff_active_flag_consistency_closure.sql",
       "frontend_referenced": false,
       "name": "sync_staff_active_flag",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "frontend_referenced": false,
+      "name": "sync_task_activity_lifecycle",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "frontend_referenced": false,
+      "name": "sync_time_entry_activity_lifecycle",
       "security_sensitive": true,
       "signature": ""
     },
@@ -4561,7 +4666,7 @@
       "signature": ""
     },
     {
-      "defined_in": "016_customer_portal.sql",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
       "frontend_referenced": false,
       "name": "verify_portal_session",
       "security_sensitive": true,
