@@ -34,16 +34,17 @@
 
 **Files:**
 - Modify: `tests/ux/visual-system.spec.ts`
+- Modify: `.github/workflows/ux-tests.yml`
 
 **Interfaces:**
 - Consumes: current public landing route and CSS entrypoint.
 - Produces: Playwright coverage for the 8px grid, type scale, full-bleed hero, ambient layer and selective glass focal surface.
 
-- [ ] **Step 1: Add failing tests** named:
+- [x] **Step 1: Add failing tests** named:
   - `uses the canonical 8px grid and eight-level type scale`
   - `renders a full-bleed ambient hero with a selective glass focal surface`
 - [ ] **Step 2: Run** `npm run test:ux -- --grep "canonical 8px grid|full-bleed ambient hero"`; expected: the new assertions fail because the tokens and opt-in classes are not implemented yet.
-- [ ] **Step 3: Implement the minimum CSS and markup changes in Task 2.**
+- [x] **Step 3: Implement the minimum CSS and markup changes in Task 2.**
 - [ ] **Step 4: Re-run the focused tests and the full `npm run test:ux` suite.** Expected: pass with no horizontal overflow at 390px.
 
 ### Task 2: Implement the visual foundations and landing hero
@@ -56,9 +57,9 @@
 - Consumes: existing semantic brand tokens and existing LandingCanonical hero/business-core elements.
 - Produces: `--av-grid-*` spacing tokens; display/H1/H2/H3/H4/body/supporting/caption type roles; `.av-full-bleed-hero`, `.av-ambient-light`, `.av-glass-surface` and dark glass variant.
 
-- [ ] **Step 1: Add the 8px grid tokens**, retaining 4px as the only half-step exception and leaving legacy `--av-space-*` tokens unchanged.
-- [ ] **Step 2: Add the eight-level responsive type scale** (desktop maxima: 56/40/32/24/20/16/14/12px) using the existing bundled font roles.
-- [ ] **Step 3: Add opt-in hero, ambient-light and glass primitives** with opaque fallback and no perpetual animation.
+- [x] **Step 1: Add the 8px grid tokens**, retaining 4px as the only half-step exception and leaving legacy `--av-space-*` tokens unchanged.
+- [x] **Step 2: Add the eight-level responsive type scale** (desktop maxima: 56/40/32/24/20/16/14/12px) using the existing bundled font roles.
+- [x] **Step 3: Add opt-in hero, ambient-light and glass primitives** with opaque fallback and no perpetual animation.
 - [ ] **Step 4: Apply the full-bleed/ambient treatment to the existing public hero and glass to its central business focal surface.**
 - [ ] **Step 5: Run focused tests, full UX tests, typecheck and production build.**
 
@@ -68,9 +69,9 @@
 - Modify: `docs/constitution/AVENIZE_VISUAL_SYSTEM_V1.md`
 - Modify: `docs/constitution/AVENIZE_DESIGN_CONSTITUTION.md`
 
-- [ ] **Step 1: Document the 8px grid and 4px micro-alignment exception.**
-- [ ] **Step 2: Document the eight-level type scale and selective surface/hero rules.**
-- [ ] **Step 3: Check that the docs preserve accessibility, responsiveness, readability and legacy compatibility.**
+- [x] **Step 1: Document the 8px grid and 4px micro-alignment exception.**
+- [x] **Step 2: Document the eight-level type scale and selective surface/hero rules.**
+- [x] **Step 3: Check that the docs preserve accessibility, responsiveness, readability and legacy compatibility.**
 - [ ] **Step 4: Run design constitution and UI constitution gates.**
 
 ## Completion Contract
@@ -80,3 +81,13 @@
 - Design/UI constitution gates run with fresh output.
 - No production deployment, DNS mutation, or changes to customer data.
 - Report implementation, verification, deferred work and exact branch/commit evidence separately.
+
+
+## Current Execution Ledger
+
+- Implementation branch: `design/avenize-visual-system-v1`, based on `akinsify00511-cpu-patch-1`.
+- Completed source changes: 8px grid tokens, 4px half-step exception, eight type roles, opt-in full-bleed hero, restrained ambient light, selective glass with opaque fallback, public landing hero integration, constitution updates and UX workflow wiring.
+- Static source contract check: 13/13 assertions passed.
+- Not run: Playwright focused/full UX tests, typecheck, production build, design constitution gate and UI constitution gate. The available workspace has no checked-out repository or local Node runtime; GitHub Actions has no run for this feature-branch commit because the repository workflow is configured for PRs targeting `main` and pushes to `main`/approved long-lived branches.
+- Preview status: Vercel reported `build-rate-limit` for the feature-branch commit; this is a provider build quota status, not a successful application build.
+- Production: no production deployment, DNS, customer data or secrets changed.
