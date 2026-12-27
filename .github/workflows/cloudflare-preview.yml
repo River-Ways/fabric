@@ -55,6 +55,9 @@ jobs:
         run: npm run verify:deploy-env
         env:
           REQUIRE_DEPLOY_ENV: '1'
+          REQUIRE_PREVIEW_ISOLATION: '1'
+          PREVIEW_SUPABASE_PROJECT_REF: ${{ vars.PREVIEW_SUPABASE_PROJECT_REF }}
+          PRODUCTION_SUPABASE_PROJECT_REF: ${{ vars.PRODUCTION_SUPABASE_PROJECT_REF }}
           # Dedicated non-production Supabase project only. Never pass production
           # Supabase credentials into pull-request preview deployments.
           VITE_SUPABASE_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
@@ -63,10 +66,9 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          # Same build-time contract as production. A preview built without these
-          # is a dead artifact, so fail here rather than publishing one.
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          # Reuse only the dedicated, isolated preview backend validated above.
+          VITE_SUPABASE_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.PREVIEW_SUPABASE_ANON_KEY }}
           VITE_SITE_URL: https://avenize.com
           VITE_GIT_SHA: ${{ github.event.pull_request.head.sha }}
 
