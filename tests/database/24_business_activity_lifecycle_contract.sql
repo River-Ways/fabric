@@ -118,13 +118,23 @@ DECLARE
   v_state text;
   v_closed timestamptz;
 BEGIN
-  IF has_table_privilege('authenticated','public.business_activity_lifecycles','INSERT')
-     OR has_table_privilege('authenticated','public.business_activity_lifecycles','UPDATE')
-     OR has_table_privilege('authenticated','public.business_activity_intervals','INSERT')
-     OR has_table_privilege('authenticated','public.business_activity_intervals','UPDATE')
-     OR has_table_privilege('anon','public.business_activity_lifecycles','SELECT')
-     OR has_table_privilege('anon','public.business_activity_intervals','SELECT') THEN
-    RAISE EXCEPTION 'lifecycle tables must be member-readable only, with direct writes revoked';
+  IF has_table_privilege('authenticated','public.business_activity_lifecycles','INSERT') THEN
+    RAISE EXCEPTION 'authenticated can directly INSERT lifecycle rows';
+  END IF;
+  IF has_table_privilege('authenticated','public.business_activity_lifecycles','UPDATE') THEN
+    RAISE EXCEPTION 'authenticated can directly UPDATE lifecycle rows';
+  END IF;
+  IF has_table_privilege('authenticated','public.business_activity_intervals','INSERT') THEN
+    RAISE EXCEPTION 'authenticated can directly INSERT lifecycle intervals';
+  END IF;
+  IF has_table_privilege('authenticated','public.business_activity_intervals','UPDATE') THEN
+    RAISE EXCEPTION 'authenticated can directly UPDATE lifecycle intervals';
+  END IF;
+  IF has_table_privilege('anon','public.business_activity_lifecycles','SELECT') THEN
+    RAISE EXCEPTION 'anon can directly SELECT lifecycle rows';
+  END IF;
+  IF has_table_privilege('anon','public.business_activity_intervals','SELECT') THEN
+    RAISE EXCEPTION 'anon can directly SELECT lifecycle intervals';
   END IF;
 
   IF NOT has_function_privilege('authenticated','public.open_business_activity(uuid,text,uuid,text,jsonb)','EXECUTE')
