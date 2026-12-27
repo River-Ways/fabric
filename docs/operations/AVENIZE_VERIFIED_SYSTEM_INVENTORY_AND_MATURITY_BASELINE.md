@@ -222,3 +222,37 @@ The following existing controls should be reused rather than duplicated:
 - The branch itself contains only additive governance documentation. No production system, customer data, provider setting, workflow or Ads Gate asset was changed.
 
 **Current conclusion:** Avenize has substantial source-level architecture and governance foundations, but no honest programme-wide L3/L4/L5 certification can be assigned from this repository-only pass. The next maturity gain comes from reproducing the inventories and linking existing automated controls to real runtime evidence—not adding another constitution or another dashboard.
+
+
+## 10. Live authorization reconciliation — 2026-12-27
+
+Read-only catalog and migration-ledger inspection was performed against Supabase project `kgsgqvatyleetyquffya`. No user rows, roster entries, secrets or production data were read, and no database writes were performed.
+
+### 10.1 River Ways admin identity gate
+
+- The live catalog exposes `public.is_riverways_admin(p_user_id uuid DEFAULT auth.uid())` as a `SECURITY DEFINER` function.
+- `authenticated` and `service_role` can execute it; `anon` cannot.
+- Its body checks whether the supplied UUID is present and active in `platform.riverways_admins`. It does not constrain a non-null `p_user_id` to `auth.uid()`.
+- Therefore an authenticated user who knows another user's UUID can query that user's River Ways administrator membership. This is an identity/membership oracle. It is not, by itself, proof of a privilege-escalation path.
+- The tracked source migration `20260821000000_riverways_admin.sql` defines a no-argument `is_riverways_admin()` function and grants it to authenticated users. The live migration ledger additionally contains `20260821101911`, `20260821105920` and `20260821110438` entries, but matching source files were not retrievable from the pinned repository revision. This is a source/ledger reconciliation gap, not permission to patch production from the observed definition.
+- The live catalog also confirms the canonical `platform.riverways_admins` roster has RLS enabled and no direct browser-role SELECT/INSERT privilege. Its self-read policy is restricted to the caller's own active row.
+- The client-facing no-argument gate is the intended contract in tracked source. New regression `tests/database/45_riverways_admin_identity_oracle.sql` now asserts exactly one no-argument overload, authenticated-only execution, SECURITY DEFINER and an explicit safe search path. It has not been run.
+
+**Required remediation:** recover and reconcile the missing migration source, then create a tracked forward migration that removes the caller-supplied UUID oracle while preserving the no-argument authenticated self-check and the separately controlled service-role provisioning path. Before applying anything, enumerate every live dependency and validate the complete migration chain in a disposable local database.
+
+### 10.2 Platform operations dashboard RPC
+
+- Live `public.platform_ops()` remains defined as `SECURITY DEFINER` and checks `is_platform_admin()` internally before returning aggregate platform health.
+- Its live ACL grants execution only to the database owner; neither `authenticated` nor `anon` can execute it.
+- The tracked migration `20260909235900_production_security_surface_followup.sql` explicitly revokes execution from `anon` and `authenticated` for a protected RPC list that includes `platform_ops`. The live migration ledger has a corresponding production security-surface follow-up entry.
+- The tracked SPA still exposes `/platform-ops` and calls `supabase.rpc('platform_ops')`. This is a frontend/backend contract mismatch: the UI cannot successfully load this RPC with the current browser grants.
+- The RPC's internal `is_platform_admin()` gate is not a substitute for the River Ways roster boundary. The exact intended operator allowlist and whether this legacy page should be consolidated into the River Ways Admin Control Plane must be decided before changing its route or permissions.
+
+**Required remediation:** treat `/platform-ops` as a known inaccessible legacy surface until the control-plane decision is made. Do not restore browser execution with a broad grant. Prefer consolidating the required aggregate operational view into the River Ways-only console through a new, explicitly River Ways-gated contract, or retire the legacy route after route and navigation impact analysis.
+
+### 10.3 Verification and change boundary
+
+- Catalog and migration-ledger queries were read-only.
+- No production SQL, grants, migrations, allowlist changes, data mutations or deployment changes were made.
+- The new identity-oracle regression is wired into `scripts/verify-local-ci.sh` as suite 45. It is NOT TESTED pending a disposable Postgres:15 run with the full tracked migration chain.
+- This work did not modify Ads Gate source, tests, criteria, evidence, consent/tracking, payment proof paths, Ads-specific workflows, hosting, DNS or production traffic.
