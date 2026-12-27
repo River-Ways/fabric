@@ -76,12 +76,12 @@ BEGIN
 END;
 $fn$;
 
-COMMENT ON FUNCTION public.link_entities(uuid, text, uuid, text, text, text, uuid, text, numeric, jsonb) IS
+COMMENT ON FUNCTION public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb) IS
   'Relationship graph writer. Internal no-JWT callers are allowed; JWT-bearing callers must belong to the target business. PUBLIC and anon execution are revoked.';
 
-REVOKE ALL ON FUNCTION public.link_entities(uuid, text, uuid, text, text, text, uuid, text, numeric, jsonb)
+REVOKE ALL ON FUNCTION public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb)
   FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.link_entities(uuid, text, uuid, text, text, text, uuid, text, numeric, jsonb)
+GRANT EXECUTE ON FUNCTION public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb)
   TO authenticated, service_role;
 
 DO $assert$
