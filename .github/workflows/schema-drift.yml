@@ -270,6 +270,16 @@ jobs:
         run: |
           python3 -m unittest discover -s tests/security -p 'test_migration_reconciliation.py'
           python3 -m unittest discover -s tests/security -p 'test_security_inventory_parser.py'
+      - name: Generate SECURITY DEFINER inventory from runnable and archived SQL
+        run: python3 scripts/security_inventory.py
+      - name: Preserve generated RPC inventory evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: avenize-rpc-inventory-${{ github.run_id }}
+          path: |
+            supabase/security/SECURITY_DEFINER_INVENTORY.md
+            supabase/security/RPC_ATTACK_MATRIX.md
       - name: Event bus duplicate-processing guard
         env:
           PGPASSWORD: postgres
