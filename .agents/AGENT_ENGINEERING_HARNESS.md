@@ -18,6 +18,9 @@ Use the curated skills under `.agents/skills/` as executable workflows, not as p
 | Work phase | Skill |
 |---|---|
 | Orient and trace existing behavior | `context-engineering` |
+| Apply Avenize-specific security controls | `avenize-security` |
+| Design and verify product interfaces | `avenize-interface` |
+| Deliver within Avenize release boundaries | `avenize-delivery` |
 | Plan an approved change | `planning-and-task-breakdown` |
 | Change legacy behavior safely | `test-driven-development` |
 | Implement a narrow vertical slice | `incremental-implementation` |
