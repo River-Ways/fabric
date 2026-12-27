@@ -1,0 +1,13 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260903140546
+-- Logical migration name: lock_direct_payment_mutations
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.payment_transactions FROM authenticated;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.payment_webhook_events FROM authenticated;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.subscription_payments FROM authenticated;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.business_subscriptions FROM authenticated;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.business_entitlements FROM authenticated;
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON public.payments FROM authenticated;
