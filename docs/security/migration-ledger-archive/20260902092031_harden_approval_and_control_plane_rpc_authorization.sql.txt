@@ -1,0 +1,51 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260902092031
+-- Logical migration name: harden_approval_and_control_plane_rpc_authorization
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+CREATE OR REPLACE FUNCTION public.decide_timesheet(p_timesheet_id uuid,p_decision text,p_approver_id uuid,p_reason text DEFAULT NULL::text)
+RETURNS TABLE(id uuid,status text) LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'pg_catalog','public','pg_temp' AS $function$
+DECLARE ts record; v_staff public.staff%ROWTYPE;
+BEGIN
+ IF auth.uid() IS NULL OR p_decision NOT IN ('approved','rejected') THEN RAISE EXCEPTION 'Invalid request' USING ERRCODE='22023'; END IF;
+ SELECT * INTO v_staff FROM public.staff WHERE user_id=auth.uid() AND coalesce(is_active,active,true) LIMIT 1;
+ IF v_staff.id IS NULL OR p_approver_id IS DISTINCT FROM v_staff.id OR v_staff.role NOT IN ('owner','admin','manager') THEN RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501'; END IF;
+ SELECT * INTO ts FROM public.timesheets WHERE id=p_timesheet_id FOR UPDATE;
+ IF NOT FOUND OR ts.business_id IS DISTINCT FROM v_staff.business_id THEN RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501'; END IF;
+ IF ts.status <> 'submitted' THEN RAISE EXCEPTION 'Only submitted timesheets can be decided'; END IF;
+ UPDATE public.timesheets SET status=p_decision,approved_by=v_staff.id,approved_at=CASE WHEN p_decision='approved' THEN now() ELSE approved_at END,rejection_reason=p_reason WHERE id=p_timesheet_id;
+ UPDATE public.approvals SET status=p_decision,updated_at=now() WHERE id=ts.approval_id AND business_id=v_staff.business_id;
+ IF p_decision='rejected' THEN UPDATE public.timesheets SET status='reopened' WHERE id=p_timesheet_id; END IF;
+ RETURN QUERY SELECT t.id,t.status FROM public.timesheets t WHERE t.id=p_timesheet_id;
+END; $function$;
+
+CREATE OR REPLACE FUNCTION public.update_email_template(p_business_id uuid,p_template_type text,p_subject text,p_heading text,p_body text,p_cta_text text,p_cta_url text)
+RETURNS public.email_templates LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'pg_catalog','public','pg_temp' AS $function$
+DECLARE v_staff public.staff%ROWTYPE; v_template public.email_templates;
+BEGIN
+ IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
+ SELECT * INTO v_staff FROM public.staff WHERE user_id=auth.uid() AND coalesce(is_active,active,true) LIMIT 1;
+ IF v_staff.id IS NULL OR v_staff.business_id IS DISTINCT FROM p_business_id OR v_staff.role NOT IN ('owner','admin','manager') THEN RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501'; END IF;
+ UPDATE public.email_templates SET subject=coalesce(p_subject,subject),heading=coalesce(p_heading,heading),body=coalesce(p_body,body),cta_text=coalesce(p_cta_text,cta_text),cta_url=coalesce(p_cta_url,cta_url),updated_at=now() WHERE business_id=p_business_id AND template_type=p_template_type RETURNING * INTO v_template;
+ IF v_template IS NULL THEN INSERT INTO public.email_templates(business_id,template_type,subject,heading,body,cta_text,cta_url) VALUES(p_business_id,p_template_type,p_subject,p_heading,p_body,p_cta_text,p_cta_url) RETURNING * INTO v_template; END IF;
+ RETURN v_template;
+END; $function$;
+
+CREATE OR REPLACE FUNCTION public.clear_active_role(p_staff_id uuid)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'pg_catalog','public','pg_temp' AS $function$
+DECLARE v_caller public.staff%ROWTYPE; v_target public.staff%ROWTYPE;
+BEGIN
+ SELECT * INTO v_caller FROM public.staff WHERE user_id=auth.uid() AND coalesce(is_active,active,true) LIMIT 1;
+ SELECT * INTO v_target FROM public.staff WHERE id=p_staff_id;
+ IF v_caller.id IS NULL OR v_target.id IS NULL OR v_target.business_id IS DISTINCT FROM v_caller.business_id OR NOT (v_caller.id=p_staff_id OR v_caller.role IN ('owner','admin')) THEN RETURN; END IF;
+ UPDATE public.staff SET active_role=NULL WHERE id=p_staff_id AND business_id=v_caller.business_id;
+END; $function$;
+
+REVOKE EXECUTE ON FUNCTION public.decide_timesheet(uuid,text,uuid,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.decide_timesheet(uuid,text,uuid,text) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.update_email_template(uuid,text,text,text,text,text,text) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.update_email_template(uuid,text,text,text,text,text,text) TO authenticated;
+REVOKE EXECUTE ON FUNCTION public.clear_active_role(uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.clear_active_role(uuid) TO authenticated;
