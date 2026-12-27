@@ -7631,7 +7631,7 @@
     {
       "kind": "function",
       "name": "get_signature_request_by_token",
-      "defined_in": "20261011130000_signature_token_expiry_state_guard.sql",
+      "defined_in": "20261227070000_signature_signer_data_minimization.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
