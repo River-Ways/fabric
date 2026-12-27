@@ -71,6 +71,35 @@ class SecurityInventoryParserTests(unittest.TestCase):
         text_fn = {"schema": "public", "name": "example", "params": "p_id text"}
         self.assertNotEqual(MODULE.function_identity_key(uuid_fn), MODULE.function_identity_key(text_fn))
 
+    def test_compare_install_definitions_reports_missing_stale_and_extra(self):
+        latest = {
+            ("public", "missing", "uuid"): {
+                "params": "p_id uuid", "body": "SELECT 1", "options": "SECURITY DEFINER"
+            },
+            ("public", "stale", "text"): {
+                "params": "p_id text", "body": "SELECT 2", "options": "SECURITY DEFINER"
+            },
+            ("public", "current", "uuid"): {
+                "params": "p_id uuid", "body": "SELECT 3", "options": "SECURITY DEFINER"
+            },
+        }
+        runnable = {
+            ("public", "stale", "text"): {
+                "params": "p_id text", "body": "SELECT 1", "options": "SECURITY DEFINER"
+            },
+            ("public", "current", "uuid"): {
+                "params": "p_id uuid", "body": "SELECT 3", "options": "SECURITY DEFINER"
+            },
+            ("public", "extra", "uuid"): {
+                "params": "p_id uuid", "body": "SELECT 4", "options": "SECURITY DEFINER"
+            },
+        }
+        drift = MODULE.compare_install_definitions(latest, runnable)
+        self.assertEqual(drift[("public", "missing", "uuid")]["state"], "missing")
+        self.assertEqual(drift[("public", "stale", "text")]["state"], "stale")
+        self.assertEqual(drift[("public", "extra", "uuid")]["state"], "extra")
+        self.assertNotIn(("public", "current", "uuid"), drift)
+
     def test_identity_arguments_preserve_multiword_and_array_types(self):
         params = "double precision, timestamp with time zone, text[], p_amount numeric(10,2)"
         self.assertEqual(
