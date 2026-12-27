@@ -53,10 +53,11 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
           api="${GITHUB_API_URL:-https://api.github.com}"
-          endpoint="$api/repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&per_page=100"
+          endpoint="$api/repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$TARGET_SHA&per_page=100"
           deadline=$((SECONDS + 900))
           while (( SECONDS < deadline )); do
             if ! runs="$(curl -fsSL \
@@ -69,22 +70,22 @@ jobs:
               continue
             fi
 
-            success="$(jq -r --arg sha "$GITHUB_SHA" \
+            success="$(jq -r --arg sha "$TARGET_SHA" \
               '[.workflow_runs[] | select(.name == "CI" and .head_sha == $sha and .conclusion == "success")] | length' <<< "$runs")"
             if [ "$success" -gt 0 ]; then
               echo "status=PASS" >> "$GITHUB_OUTPUT"
-              echo "Exact-head CI workflow passed for $GITHUB_SHA."
+              echo "Exact-head CI workflow passed for $TARGET_SHA."
               exit 0
             fi
 
-            active="$(jq -r --arg sha "$GITHUB_SHA" \
+            active="$(jq -r --arg sha "$TARGET_SHA" \
               '[.workflow_runs[] | select(.name == "CI" and .head_sha == $sha and .status != "completed")] | length' <<< "$runs")"
-            failures="$(jq -r --arg sha "$GITHUB_SHA" \
+            failures="$(jq -r --arg sha "$TARGET_SHA" \
               '[.workflow_runs[] | select(.name == "CI" and .head_sha == $sha and .conclusion == "failure")] | length' <<< "$runs")"
 
             if [ "$active" -eq 0 ] && [ "$failures" -gt 0 ]; then
               echo "status=FAIL" >> "$GITHUB_OUTPUT"
-              echo "::error::All exact-head CI attempts failed for $GITHUB_SHA."
+              echo "::error::All exact-head CI attempts failed for $TARGET_SHA."
               exit 0
             fi
             sleep 15
