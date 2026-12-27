@@ -9,3 +9,5 @@ It does not apply migrations, access the production database, or change runtime
 infrastructure.
 
 Generated contract manifest was committed by the one-shot refresh workflow; this follow-up change requests a fresh read-only verification run.
+
+The lifecycle protocol and event-bridge RPCs were added to the forward migration; regenerate the canonical contract manifest for this updated schema.
