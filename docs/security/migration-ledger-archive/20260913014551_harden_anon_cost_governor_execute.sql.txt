@@ -1,0 +1,12 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260913014551
+-- Logical migration name: harden_anon_cost_governor_execute
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+-- Internal cost-governor endpoints must never be callable anonymously.
+-- Keep authenticated execution available because the function performs its own
+-- current-staff/business authorization checks.
+revoke execute on function public.cost_governor() from anon;
+revoke execute on function public.cost_governor(uuid) from anon;
