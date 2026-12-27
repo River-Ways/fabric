@@ -8,20 +8,32 @@ import {
 
 const contract = JSON.parse(readFileSync("docs/engineering/engineering-standard.contract.json", "utf8"));
 const standard = readFileSync("docs/engineering/AVENIZE_COMPLETE_ENGINEERING_STANDARD.md", "utf8");
+const workItemTemplate = readFileSync("docs/engineering/ENGINEERING_WORK_ITEM_TEMPLATE.md", "utf8");
+const packageJson = JSON.parse(readFileSync("package.json", "utf8"));
+const ciWorkflow = readFileSync(".github/workflows/ci.yml", "utf8");
+const validate = (value, template = workItemTemplate, pkg = packageJson, workflow = ciWorkflow) =>
+  validateContract(value, standard, template, pkg, workflow);
 
-assert.deepEqual(validateContract(contract, standard), [], "the checked-in ACES contract should be valid");
+assert.deepEqual(validate(contract), [], "the checked-in ACES contract should be valid");
 
 const duplicateDiscipline = structuredClone(contract);
 duplicateDiscipline.disciplines.push(structuredClone(duplicateDiscipline.disciplines[0]));
-assert.ok(validateContract(duplicateDiscipline, standard).some((error) => error.includes("unique")));
+assert.ok(validate(duplicateDiscipline).some((error) => error.includes("unique")));
 
 const missingDiscipline = structuredClone(contract);
 missingDiscipline.disciplines = missingDiscipline.disciplines.filter((item) => item.id !== "security");
-assert.ok(validateContract(missingDiscipline, standard).some((error) => error.includes("security")));
+assert.ok(validate(missingDiscipline).some((error) => error.includes("security")));
 
 const reorderedLifecycle = structuredClone(contract);
 reorderedLifecycle.lifecycle.reverse();
-assert.ok(validateContract(reorderedLifecycle, standard).some((error) => error.includes("canonical ordered")));
+assert.ok(validate(reorderedLifecycle).some((error) => error.includes("canonical ordered")));
+
+const reorderedExecution = structuredClone(contract);
+reorderedExecution.executionCycle.reverse();
+assert.ok(validate(reorderedExecution).some((error) => error.includes("Mouse → Maize → Cheese")));
+
+assert.ok(validate(contract, "", packageJson, ciWorkflow).some((error) => error.includes("work-item template")));
+assert.ok(validate(contract, workItemTemplate, packageJson, ciWorkflow.replace("engineering-standard:", "engineering-standard-disabled:")).some((error) => error.includes("CI must run ACES")));
 
 const validEvidence = {
   requirementId: "D-02",
@@ -57,4 +69,4 @@ const cli = spawnSync(process.execPath, ["scripts/engineering-standard-gate.mjs"
 assert.equal(cli.status, 0, `policy CLI should exit 0; stderr: ${cli.stderr}`);
 assert.match(cli.stdout, /ACES-001 policy integrity: PASS/);
 
-console.log("ACES-001 policy tests: PASS (15 assertions)");
+console.log("ACES-001 policy tests: PASS (18 assertions)");
