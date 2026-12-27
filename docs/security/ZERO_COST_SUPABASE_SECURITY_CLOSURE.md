@@ -24,6 +24,9 @@ A direct `pg_proc` catalog query on the larger project returned:
 - 14 executable by `anon`.
 - 323 executable by `authenticated`.
 - 0 SECURITY DEFINER functions missing a function-level `search_path` setting.
+- 3 SECURITY DEFINER functions deliberately set an **empty** `search_path` (`apply_payment_refund`, `validate_finance_global_dimensions`, `validate_global_business_structure_links`).
+
+An empty function-level `search_path` is not automatically unsafe: it removes ambient schema lookup and requires object references to be schema-qualified. The three live definitions were inspected; their table references are explicitly qualified with `public.`. This is a distinct, intentional hardening mode and must be reported separately from a missing setting. The SQL inventory now reports both conditions separately.
 
 These are current live observations at 2026-12-27 and are not migration-chain or fresh-database proof. Table RLS being enabled does not by itself prove correct policies, grants, views, storage rules or RPC authorization.
 
