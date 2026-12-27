@@ -1,13 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "//": [
-    "Vercel is the isolated Preview validation lane; it is not yet the production traffic origin.",
-    "Only non-main branches may create Preview deployments. The main branch stays disabled until a separately approved production cutover.",
-    "Auto-aliasing stays disabled. app.avenize.com and avenize.com remain on the existing Cloudflare Worker until Preview evidence is complete and the authorised owner approves the cutover.",
-    "Preview builds use Vercel Preview-scoped staging Supabase configuration and VITE_META_PIXEL_ID.",
-    "The build command rejects missing Supabase variables and verifies the final JavaScript artifact contains the expected Supabase project and Ads Pixel configuration.",
-    "The previous global no-store and duplicate security-header policies remain intentionally absent; the current production Worker owns those headers and immutable asset caching."
-  ],
   "git": {
     "deploymentEnabled": {
       "main": false
