@@ -6,13 +6,8 @@
   "orchestration": "ACE-001",
   "executionCycle": [
     "MOUSE",
-    "CHEESE",
-    "SHORTEST PATH",
     "MAIZE",
-    "PROVE",
-    "INTEGRATE",
-    "CERTIFY",
-    "LEARN"
+    "CHEESE"
   ],
   "disciplines": [
     {
@@ -196,5 +191,15 @@
     "no-production-action-without-approval",
     "reuse-existing-controls-before-adding-new-ones",
     "policy-gate-does-not-certify-product-readiness"
+  ],
+  "workItemSequence": [
+    "CHEESE",
+    "MOUSE",
+    "SHORTEST PATH",
+    "MAIZE",
+    "PROVE",
+    "INTEGRATE",
+    "CERTIFY",
+    "LEARN"
   ]
 }
