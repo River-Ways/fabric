@@ -2034,7 +2034,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20261011130000_signature_token_expiry_state_guard.sql",
+      "defined_in": "20261227070000_signature_signer_data_minimization.sql",
       "frontend_referenced": true,
       "name": "get_signature_request_by_token",
       "security_sensitive": true,
