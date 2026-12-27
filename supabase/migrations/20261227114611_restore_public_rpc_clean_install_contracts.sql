@@ -785,7 +785,7 @@ RETURNS uuid
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path=public,extensions,pg_temp
-AS $
+AS $function$
 DECLARE
   v_user uuid := auth.uid();
   v_staff uuid;
@@ -819,14 +819,14 @@ BEGIN
   VALUES(v_id,'active',now());
   RETURN v_id;
 END;
-$;
+$function$;
 
 CREATE OR REPLACE FUNCTION public.pause_business_activity(p_lifecycle_id uuid,p_reason text DEFAULT NULL)
 RETURNS uuid
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path=public,extensions,pg_temp
-AS $
+AS $function$
 DECLARE
   v_user uuid:=auth.uid();
   v_id uuid;
@@ -848,14 +848,14 @@ BEGIN
   VALUES(p_lifecycle_id,'break',now(),p_reason);
   RETURN v_id;
 END;
-$;
+$function$;
 
 CREATE OR REPLACE FUNCTION public.resume_business_activity(p_lifecycle_id uuid)
 RETURNS uuid
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path=public,extensions,pg_temp
-AS $
+AS $function$
 DECLARE
   v_user uuid:=auth.uid();
   v_id uuid;
@@ -877,14 +877,14 @@ BEGIN
   VALUES(p_lifecycle_id,'active',now());
   RETURN v_id;
 END;
-$;
+$function$;
 
 CREATE OR REPLACE FUNCTION public.close_business_activity(p_lifecycle_id uuid,p_metadata jsonb DEFAULT '{}'::jsonb)
 RETURNS uuid
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path=public,extensions,pg_temp
-AS $
+AS $function$
 DECLARE
   v_user uuid:=auth.uid();
   v_id uuid;
@@ -906,7 +906,7 @@ BEGIN
   WHERE id=p_lifecycle_id RETURNING id INTO v_id;
   RETURN v_id;
 END;
-$;
+$function$;
 
 REVOKE ALL ON FUNCTION public.open_business_activity(uuid,text,uuid,text,jsonb) FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.pause_business_activity(uuid,text) FROM PUBLIC, anon, authenticated, service_role;
@@ -922,7 +922,7 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path=public,extensions,pg_temp
-AS $
+AS $function$
 DECLARE
   v_lifecycle uuid;
 BEGIN
@@ -959,14 +959,14 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$function$;
 
 CREATE OR REPLACE FUNCTION public.sync_time_entry_activity_lifecycle()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path=public,extensions,pg_temp
-AS $
+AS $function$
 DECLARE
   v_lifecycle_id uuid;
 BEGIN
@@ -1004,14 +1004,14 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$function$;
 
 CREATE OR REPLACE FUNCTION public.sync_meeting_activity_lifecycle()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path=public,extensions,pg_temp
-AS $
+AS $function$
 DECLARE
   v_staff uuid;
   v_lifecycle uuid;
@@ -1081,14 +1081,14 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$function$;
 
 CREATE OR REPLACE FUNCTION public.sync_task_activity_lifecycle()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path=public,extensions,pg_temp
-AS $
+AS $function$
 DECLARE
   v_lifecycle uuid;
   v_staff uuid;
@@ -1163,7 +1163,7 @@ BEGIN
   END IF;
   RETURN NEW;
 END;
-$;
+$function$;
 
 REVOKE ALL ON FUNCTION public.sync_attendance_activity_lifecycle() FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.sync_time_entry_activity_lifecycle() FROM PUBLIC, anon, authenticated, service_role;
