@@ -40,7 +40,7 @@ try {
   // bootstrap diagnostic is expected here; all other console/page errors block.
   const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) =>
     !/favicon/i.test(message) &&
-    !/^\\[Avenize\\] Missing VITE_SUPABASE_URL \/ VITE_SUPABASE_ANON_KEY\\./.test(message),
+    !/^\[Avenize\] Missing VITE_SUPABASE_URL \/ VITE_SUPABASE_ANON_KEY\./.test(message),
   )
   if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\n${blockingErrors.join('\n')}`)
   console.log(`Marketing smoke passed for ${baseUrl}`)
