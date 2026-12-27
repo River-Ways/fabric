@@ -1,0 +1,86 @@
+\set ON_ERROR_STOP on
+
+-- Public booking's only anonymous entry points are three narrow SECURITY
+-- DEFINER RPCs. Anonymous table privileges and legacy policies stay closed.
+DO $$
+DECLARE
+  v_table text;
+  v_signature text;
+  v_oid oid;
+  v_function public.pg_proc%ROWTYPE;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    RAISE EXCEPTION 'anon role is required for public booking security test';
+  END IF;
+
+  FOREACH v_table IN ARRAY ARRAY[
+    'appointments', 'businesses', 'clients', 'services', 'staff'
+  ] LOOP
+    IF has_table_privilege('anon', format('public.%I', v_table), 'SELECT')
+       OR has_table_privilege('anon', format('public.%I', v_table), 'INSERT')
+       OR has_table_privilege('anon', format('public.%I', v_table), 'UPDATE')
+       OR has_table_privilege('anon', format('public.%I', v_table), 'DELETE') THEN
+      RAISE EXCEPTION 'anon retains direct table privileges on public.%', v_table;
+    END IF;
+  END LOOP;
+
+  IF EXISTS (
+    SELECT 1 FROM pg_policy
+    WHERE polname IN (
+      'clients_public_insert',
+      'clients_public_update',
+      'appointments_public_insert',
+      'appointments_public_select_by_ref'
+    )
+  ) THEN
+    RAISE EXCEPTION 'legacy anonymous public-booking policy remains installed';
+  END IF;
+
+  FOREACH v_signature IN ARRAY ARRAY[
+    'public.get_public_booking_page(text)',
+    'public.get_public_booking_availability(text,uuid,timestamptz,timestamptz,uuid)',
+    'public.book_appointment_by_slug(text,uuid,text,text,timestamptz,text,text,uuid)'
+  ] LOOP
+    v_oid := to_regprocedure(v_signature);
+    IF v_oid IS NULL THEN
+      RAISE EXCEPTION 'required public booking RPC is missing: %', v_signature;
+    END IF;
+
+    IF NOT has_function_privilege('anon', v_oid, 'EXECUTE') THEN
+      RAISE EXCEPTION 'anon cannot execute intended public booking RPC: %', v_signature;
+    END IF;
+
+    IF EXISTS (
+      SELECT 1
+      FROM pg_proc p
+      CROSS JOIN LATERAL aclexplode(
+        COALESCE(p.proacl, acldefault('f', p.proowner))
+      ) acl
+      WHERE p.oid = v_oid
+        AND acl.grantee = 0
+        AND acl.privilege_type = 'EXECUTE'
+    ) THEN
+      RAISE EXCEPTION 'PUBLIC retains EXECUTE on public booking RPC: %', v_signature;
+    END IF;
+
+    SELECT * INTO v_function FROM pg_proc WHERE oid = v_oid;
+    IF NOT COALESCE(v_function.proconfig, ARRAY[]::text[]) @> ARRAY['search_path=""'] THEN
+      RAISE EXCEPTION 'public booking RPC does not pin an empty search_path: %', v_signature;
+    END IF;
+  END LOOP;
+
+  IF pg_get_function_result(
+    'public.get_public_booking_availability(text,uuid,timestamptz,timestamptz,uuid)'::regprocedure
+  ) NOT ILIKE '%start_time%end_time%'
+  OR pg_get_function_result(
+    'public.get_public_booking_availability(text,uuid,timestamptz,timestamptz,uuid)'::regprocedure
+  ) ILIKE '%client_id%'
+  OR pg_get_function_result(
+    'public.get_public_booking_availability(text,uuid,timestamptz,timestamptz,uuid)'::regprocedure
+  ) ILIKE '%booking_reference%' THEN
+    RAISE EXCEPTION 'availability RPC result is not a minimal time-window projection';
+  END IF;
+END;
+$$;
+
+SELECT 'PASS: public booking anonymous access is RPC-scoped; table privileges, legacy policies, PUBLIC execute, and search paths are verified.' AS result;
