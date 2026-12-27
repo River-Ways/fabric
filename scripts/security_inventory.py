@@ -27,19 +27,19 @@ PUBLIC_BY_DESIGN = {
 }
 
 GUARD_PATTERNS = [
-    r'get_current_staff', r'auth\\.uid\\(\\)', r'is_platform_admin',
-    r'FROM\\s+(public\\.)?staff', r'auth\\.jwt\\(\\)',
-    r'user_id\\s*=\\s*auth\\.uid\\(\\)', r'token',
+    r'get_current_staff', r'auth\.uid\(\)', r'is_platform_admin',
+    r'FROM\s+(public\.)?staff', r'auth\.jwt\(\)',
+    r'user_id\s*=\s*auth\.uid\(\)', r'token',
 ]
 
 _FUNCTION_START = re.compile(
-    r'\\bCREATE\\s+(?:OR\\s+REPLACE\\s+)?FUNCTION\\s+'
-    r'((?:"[^"]+"|[a-zA-Z_][\\w$]*)(?:\\s*\\.\\s*(?:"[^"]+"|[a-zA-Z_][\\w$]*))?)\\s*\\(',
+    r'\bCREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+'
+    r'((?:"[^"]+"|[a-zA-Z_][\w$]*)(?:\s*\.\s*(?:"[^"]+"|[a-zA-Z_][\w$]*))?)\s*\(',
     re.IGNORECASE,
 )
-_DOLLAR_TAG = re.compile(r'\\$[a-zA-Z_0-9]*\\$')
 
 def _matching_paren(sql, opening):
+    """Find the closing argument-list parenthesis without counting quoted/comment text."""
     depth, i = 1, opening + 1
     quote = None
     while i < len(sql):
@@ -61,7 +61,7 @@ def _matching_paren(sql, opening):
             i += 1
             continue
         if sql.startswith("--", i):
-            nl = sql.find("\\n", i + 2)
+            nl = sql.find("\n", i + 2)
             i = len(sql) if nl < 0 else nl + 1
             continue
         if sql.startswith("/*", i):
@@ -82,9 +82,10 @@ def _matching_paren(sql, opening):
     return -1
 
 def split_functions(sql):
-    """Extract dollar-quoted CREATE FUNCTION definitions, including both
-    CREATE FUNCTION and CREATE OR REPLACE FUNCTION syntax. Function options
-    are collected from both sides of AS because PostgreSQL permits either.
+    """Extract dollar-quoted public functions in either CREATE syntax.
+
+    SECURITY DEFINER and SET search_path can appear before or after AS, so
+    classification receives both the declaration header and option tail.
     """
     funcs = []
     for match in _FUNCTION_START.finditer(sql):
@@ -97,7 +98,7 @@ def split_functions(sql):
         closing = _matching_paren(sql, opening)
         if closing < 0:
             continue
-        as_match = re.search(r'\\bAS\\s+(\\$[a-zA-Z_0-9]*\\$)', sql[closing + 1:], re.IGNORECASE)
+        as_match = re.search(r'\bAS\s+(\$[a-zA-Z_0-9]*\$)', sql[closing + 1:], re.IGNORECASE)
         if not as_match:
             continue
         as_start = closing + 1 + as_match.start()
@@ -116,16 +117,16 @@ def split_functions(sql):
             "name": name,
             "params": sql[opening + 1:closing],
             "body": sql[body_start:body_end],
-            "options": header + "\\n" + tail,
+            "options": header + "\n" + tail,
             "migration": "",
         })
     return funcs
 
 def classify(f):
-    secdef = bool(re.search(r'SECURITY\s+DEFINER', f['tail'], re.IGNORECASE))
+    secdef = bool(re.search(r'SECURITY\s+DEFINER', f['options'], re.IGNORECASE))
     guarded = any(re.search(p, f['body'], re.IGNORECASE) for p in GUARD_PATTERNS)
     has_bizid = 'business_id' in f['params'].lower()
-    sp_safe = bool(re.search(r'\\bsearch_path\\b', f['options'], re.IGNORECASE))
+    sp_safe = bool(re.search(r'\bsearch_path\b', f['options'], re.IGNORECASE))
     public_ok = f['name'] in PUBLIC_BY_DESIGN
     flags = []
     if secdef and not guarded and not public_ok:
