@@ -369,7 +369,7 @@ begin
     'request.jwt.claims', json_build_object('role', 'anon')::text, false);
   begin
     perform public.assert_business_access(v_other_biz);
-    v_fail := v_fail || E'\\nJOURNEY 8: anonymous browser JWT passed the internal authorization bypass';
+    v_fail := v_fail || E'\nJOURNEY 8: anonymous browser JWT passed the internal authorization bypass';
   exception when insufficient_privilege then
     null;
   end;
