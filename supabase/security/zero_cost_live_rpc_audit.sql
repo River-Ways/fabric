@@ -81,3 +81,16 @@ WHERE n.nspname = 'public'
 GROUP BY c.oid, c.relrowsecurity
 HAVING count(pol.oid) = 0
 ORDER BY table_name;
+
+-- 5. Migration ledger identity and content fingerprints.
+-- IMPORTANT: schema_migrations.version is the applied ledger version, not
+-- necessarily the filename prefix in supabase/migrations. Use name and the
+-- recorded statements payload for reconciliation; do not compare timestamps
+-- to filename prefixes as if they were the same identifier.
+SELECT
+  version,
+  name,
+  coalesce(array_length(statements, 1), 0) AS statement_count,
+  md5(coalesce(array_to_string(statements, E'\\n'), '')) AS statements_md5
+FROM supabase_migrations.schema_migrations
+ORDER BY version;
