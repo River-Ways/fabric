@@ -289,32 +289,68 @@ def read_sql_source(path):
     return sql
 
 
-def main():
-    runnable_files = sorted(glob.glob('supabase/migrations/*.sql'), key=migration_order)
-    archive_files = sorted(glob.glob('docs/security/migration-ledger-archive/*.sql.txt'), key=migration_order)
-    filelist = sorted(runnable_files + archive_files, key=migration_order)
-
+def build_latest(paths):
     latest = {}
-    for path in filelist:
+    for path in sorted(paths, key=migration_order):
         sql = read_sql_source(path)
         events = []
-        for f in split_functions(sql):
-            events.append((f['position'], 1, 'create', f))
+        for function in split_functions(sql):
+            events.append((function['position'], 1, 'create', function))
         for position, key in split_dropped_function_identities(sql):
             events.append((position, 0, 'drop', key))
         for _, _, event_type, payload in sorted(events, key=lambda event: (event[0], event[1])):
             if event_type == 'drop':
                 latest.pop(payload, None)
                 continue
-            f = payload
-            key = function_identity_key(f)
-            f['migration'] = os.path.basename(path)
-            f['source_kind'] = 'ledger_archive' if path.endswith('.sql.txt') else 'runnable_migration'
-            latest[key] = f
+            function = payload.copy()
+            key = function_identity_key(function)
+            function['migration'] = os.path.basename(path)
+            function['source_kind'] = 'ledger_archive' if path.endswith('.sql.txt') else 'runnable_migration'
+            latest[key] = function
+    return latest
+
+
+def _normalize_definition_fragment(value):
+    return re.sub(r'\s+', ' ', (value or '')).strip()
+
+
+def compare_install_definitions(latest_all, latest_runnable):
+    """Compare the all-source latest contract with what a clean runnable install creates."""
+    drift = {}
+    for key in set(latest_all) | set(latest_runnable):
+        latest = latest_all.get(key)
+        runnable = latest_runnable.get(key)
+        if latest is None:
+            state = 'extra'
+        elif runnable is None:
+            state = 'missing'
+        elif any(
+            _normalize_definition_fragment(latest.get(field)) !=
+            _normalize_definition_fragment(runnable.get(field))
+            for field in ('params', 'body', 'options')
+        ):
+            state = 'stale'
+        else:
+            continue
+        drift[key] = {'state': state, 'latest': latest, 'runnable': runnable}
+    return drift
+
+
+def main():
+    runnable_files = sorted(glob.glob('supabase/migrations/*.sql'), key=migration_order)
+    archive_files = sorted(glob.glob('docs/security/migration-ledger-archive/*.sql.txt'), key=migration_order)
+    filelist = runnable_files + archive_files
+
+    latest = build_latest(filelist)
+    latest_runnable = build_latest(runnable_files)
+    install_drift = compare_install_definitions(latest, latest_runnable)
 
     funcs = list(latest.values())
     for f in funcs:
         f.update(classify(f))
+        f['clean_install_state'] = install_drift.get(
+            function_identity_key(f), {}
+        ).get('state', 'current')
 
     grants = {}
     revokes = {}
@@ -328,19 +364,22 @@ def main():
     secdef = [f for f in funcs if f['secdef']]
     flagged = [f for f in funcs if f['flags']]
     bizid_unguarded = [f for f in funcs if 'BIZID_UNGUARDED' in f['flags']]
+    drift_counts = {state: sum(1 for item in install_drift.values() if item['state'] == state)
+                    for state in ('missing', 'stale', 'extra')}
 
     lines = ['# SECURITY DEFINER Inventory (generated — scripts/security_inventory.py)', '']
     lines.append('> Static source inventory, not a live catalog. Includes runnable migration files plus exact SQL payloads recovered from the live migration ledger. Archived .sql.txt files are evidence only and must never be replayed.')
     lines.append('')
     lines.append(f'- Runnable migration files: **{len(runnable_files)}**')
     lines.append(f'- Exact archived ledger payloads: **{len(archive_files)}**')
-    lines.append(f'- Functions scanned (latest definition): **{len(funcs)}**')
+    lines.append(f'- Functions scanned (latest all-source definition): **{len(funcs)}**')
     lines.append(f'- SECURITY DEFINER: **{len(secdef)}**')
     lines.append(f'- Public/token-gated by design: **{len(PUBLIC_BY_DESIGN & {f["name"] for f in funcs})}**')
     lines.append(f'- Flagged: **{len(flagged)}** (BIZID_UNGUARDED: **{len(bizid_unguarded)}**)')
+    lines.append(f'- Clean-install drift: **{len(install_drift)}** (missing: **{drift_counts["missing"]}**, stale: **{drift_counts["stale"]}**, extra: **{drift_counts["extra"]}**)')
     lines.append('')
-    lines.append('| Function | Params | DEFINER | Guarded | biz_id | search_path | Grants | Source | Flags |')
-    lines.append('|---|---|---|---|---|---|---|---|---|')
+    lines.append('| Function | Params | DEFINER | Guarded | biz_id | search_path | Grants | Latest source | Clean-install | Flags |')
+    lines.append('|---|---|---|---|---|---|---|---|---|---|')
     for f in sorted(funcs, key=lambda x: (x['name'], x['params'])):
         g = sorted(grants.get(f['name'], set()))
         r = sorted(revokes.get(f['name'], set()))
@@ -351,8 +390,20 @@ def main():
             f"| {f['name']} | {f['params'].strip()[:60]} | "
             f"{'YES' if f['secdef'] else ''} | {'yes' if f['guarded'] else 'no'} | "
             f"{'yes' if f['has_bizid'] else ''} | {'yes' if f['sp_safe'] else 'NO'} | "
-            f"{grant_text} | {f['source_kind']} | {', '.join(f['flags']) if f['flags'] else ''} |"
+            f"{grant_text} | {f['source_kind']} | {f['clean_install_state']} | "
+            f"{', '.join(f['flags']) if f['flags'] else ''} |"
         )
+
+    lines.extend(['', '## Clean-install drift', '',
+                  'These are source-contract differences between the latest recovered applied-ledger definition and a fresh install built only from runnable migrations. They are migration/provenance defects, not automatically exploitable vulnerabilities.', '',
+                  '| Function | Params | State | Latest source | Runnable source |',
+                  '|---|---|---|---|---|'])
+    for key, item in sorted(install_drift.items(), key=lambda pair: ((pair[1]['latest'] or pair[1]['runnable'])['name'], (pair[1]['latest'] or pair[1]['runnable'])['params'])):
+        latest_fn, runnable_fn = item['latest'], item['runnable']
+        ref_fn = latest_fn or runnable_fn
+        latest_source = latest_fn['migration'] if latest_fn else 'dropped in latest source'
+        runnable_source = runnable_fn['migration'] if runnable_fn else 'missing'
+        lines.append(f"| {ref_fn['name']} | {ref_fn['params'].strip()[:60]} | {item['state']} | {latest_source} | {runnable_source} |")
     open('supabase/security/SECURITY_DEFINER_INVENTORY.md', 'w').write('\n'.join(lines) + '\n')
 
     m = ['# RPC Attack Matrix (generated — scripts/security_inventory.py)', '']
@@ -363,8 +414,8 @@ def main():
     m.append('')
     m.append(f'Source: {len(runnable_files)} runnable migrations plus {len(archive_files)} archival-only applied payloads.')
     m.append('')
-    m.append('| RPC | biz_id param | caller guard | grants | class | priority | source |')
-    m.append('|---|---|---|---|---|---|---|')
+    m.append('| RPC | biz_id param | caller guard | grants | class | priority | source | clean-install |')
+    m.append('|---|---|---|---|---|---|---|---|')
     for f in sorted(secdef, key=lambda x: (x['guarded'], x['name'])):
         g = sorted(grants.get(f['name'], set()))
         if f['public_ok']:
@@ -376,13 +427,14 @@ def main():
         else:
             cls, pri = 'guarded', 'P2'
         m.append(f"| {f['name']} | {'yes' if f['has_bizid'] else ''} | "
-                 f"{'yes' if f['guarded'] else '**NO**'} | {', '.join(g) or 'default'} | {cls} | {pri} | {f['source_kind']} |")
+                 f"{'yes' if f['guarded'] else '**NO**'} | {', '.join(g) or 'default'} | {cls} | {pri} | {f['source_kind']} | {f['clean_install_state']} |")
     open('supabase/security/RPC_ATTACK_MATRIX.md', 'w').write('\n'.join(m) + '\n')
 
-    print(f'runnable={len(runnable_files)} archived={len(archive_files)} scanned={len(funcs)} secdef={len(secdef)} flagged={len(flagged)} bizid_unguarded={len(bizid_unguarded)}')
+    print(f'runnable={len(runnable_files)} archived={len(archive_files)} scanned={len(funcs)} secdef={len(secdef)} flagged={len(flagged)} bizid_unguarded={len(bizid_unguarded)} clean_install_drift={len(install_drift)}')
     for f in sorted(flagged, key=lambda x: x['name'])[:40]:
         if f['flags'] != ['NO_SEARCH_PATH']:
             print(f"  {','.join(f['flags'])}: {f['name']}")
+
 
 
 
