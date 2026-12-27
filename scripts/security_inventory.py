@@ -32,6 +32,7 @@ PUBLIC_BY_DESIGN = {
 GUARD_PATTERNS = [
     r'get_current_staff', r'auth\.uid\(\)', r'is_platform_admin',
     r'FROM\s+(public\.)?staff', r'auth\.jwt\(\)',
+    r'(?:public\.)?assert_business_access\s*\(',
     r'user_id\s*=\s*auth\.uid\(\)', r'token',
 ]
 
