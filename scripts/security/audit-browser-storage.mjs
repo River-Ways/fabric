@@ -21,13 +21,13 @@ for (const file of files) {
       const [, storage, , key] = match
       const lineNo = index + 1
       if (sensitiveKey.test(key)) {
-        findings.push(\`\${file}:\${lineNo}: sensitive storage key "\${key}" in \${storage}\`)
+        findings.push(file + ':' + lineNo + ': sensitive storage key "' + key + '" in ' + storage)
       }
       if (storage === 'localStorage' && legacyPersistentKey.test(key)) {
-        findings.push(\`\${file}:\${lineNo}: legacy onboarding/invite state must not use localStorage\`)
+        findings.push(file + ':' + lineNo + ': legacy onboarding/invite state must not use localStorage')
       }
       if (storage === 'localStorage' && sensitiveValue.test(key)) {
-        findings.push(\`\${file}:\${lineNo}: likely PII persisted under localStorage key "\${key}"\`)
+        findings.push(file + ':' + lineNo + ': likely PII persisted under localStorage key "' + key + '"')
       }
     }
   })
@@ -35,7 +35,7 @@ for (const file of files) {
 
 if (findings.length) {
   console.error('SECURITY: insecure browser-storage findings detected:')
-  for (const finding of findings) console.error(\`- \${finding}\`)
+  for (const finding of findings) console.error('- ' + finding)
   process.exit(1)
 }
 console.log('SECURITY: browser-storage audit passed — no obvious sensitive storage keys or legacy persistent onboarding/invite state found.')
