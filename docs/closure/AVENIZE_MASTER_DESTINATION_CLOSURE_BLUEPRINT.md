@@ -345,3 +345,16 @@ This blueprint is a working baseline, not an immutable scope freeze. Changes req
 - acceptance test and approver.
 
 **The destination is stable; implementation choices may change.** The shortest safe route may change as evidence reveals root causes, but the acceptance standard must not be weakened to make progress appear faster.
+
+
+## 13. Integrated engineering standard — ACES-001
+
+ACES-001 (Avenize Complete Engineering Standard) is the integrated engineering discipline standard for this blueprint. It preserves this document as the business-destination authority, ACE-001 as evidence-driven orchestration, and Mouse → Maize → Cheese as the execution method.
+
+The standard combines systems, requirements, reliability, verification/validation, release, operations, security, performance, configuration/change, risk and evidence engineering. It reuses existing domain CI controls and adds a narrow policy-integrity check; that check does not certify product or production readiness.
+
+- Standard: [ACES-001](../engineering/AVENIZE_COMPLETE_ENGINEERING_STANDARD.md)
+- Machine-readable contract: [engineering-standard.contract.json](../engineering/engineering-standard.contract.json)
+- Work-item template: [ENGINEERING_WORK_ITEM_TEMPLATE.md](../engineering/ENGINEERING_WORK_ITEM_TEMPLATE.md)
+
+All high-risk actions retain their existing explicit-approval boundaries. The standard does not authorise production cutover, DNS changes, production migrations, customer-data mutations, live payments, secret disclosure or paid platform upgrades.
