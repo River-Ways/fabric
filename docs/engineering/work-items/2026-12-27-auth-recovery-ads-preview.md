@@ -3,7 +3,7 @@
 **Work IDs:** AUTH-RECOVERY-001, ADS-NETWORK-001  
 **Governing standard:** ACES-001  
 **Orchestration:** ACE-001  
-**Status:** IN PROGRESS  
+**Status:** IN PROGRESS — implementation and automated Preview verification complete; live staging recovery remains blocked  
 **Release state:** NOT RELEASED
 
 ## CHEESE — business outcome
@@ -64,12 +64,12 @@ Production traffic, DNS, customer data, payments and the existing Cloudflare Wor
 
 | Check | Required evidence | Current state |
 |---|---|---|
-| Password reset redirect | Unit test asserting exact same-origin callback | Added; CI pending |
-| Supabase Preview artifact | Post-build verifier on exact Preview SHA | Pending Preview deployment |
-| Preview redirect allowlist | Read-only staging Auth config inspection | Pending |
-| Staging password recovery | Test mailbox receives link; PKCE exchange and password update observed | Pending |
-| Meta Pixel unit contract | Grant, revoke, re-grant, queue clearing and deduplication tests | Added; CI pending |
-| Meta Pixel network behavior | Browser request capture before consent, after grant and after withdrawal | Pending Preview deployment |
+| Password reset redirect | Unit test asserting exact same-origin callback | PASS — main CI unit tests green |
+| Supabase Preview artifact | Post-build verifier on exact Preview SHA | PASS — 195 JS assets, staging endpoint/key and Pixel ID present; no placeholder |
+| Preview redirect allowlist | Read-only staging Auth config inspection | BLOCKED — management connector exposes no Auth URL configuration read/write action |
+| Staging password recovery | Test mailbox receives link; PKCE exchange and password update observed | NOT RUN — must first allowlist the exact Preview callback and use a disposable mailbox/account |
+| Meta Pixel unit contract | Grant, revoke, re-grant, queue clearing and deduplication tests | PASS — main CI unit tests green |
+| Meta Pixel network behavior | Browser request capture before consent, after grant and after withdrawal | PASS — real GTM HTTP 200; Pixel absent before opt-in/analytics-only; grant loads Pixel; withdrawal halts further activity; outbound test beacons blocked |
 | Production isolation | Confirm no DNS, alias, Worker or production mutation | No production action taken |
 
 ## INTEGRATE / RELEASE
@@ -82,6 +82,6 @@ Production traffic, DNS, customer data, payments and the existing Cloudflare Wor
 
 ## CERTIFY / LEARN
 
-**Highest justified state:** IN PROGRESS  
-**Residual risks:** staging Supabase redirect allowlist and actual end-to-end recovery email delivery remain unverified until a Preview exists.  
+**Highest justified state:** INTEGRATED IN PREVIEW — NOT RELEASED  
+**Residual risks:** staging Supabase redirect allowlist and actual end-to-end recovery email delivery remain unverified. Preview is isolated; no production cutover has occurred.  
 **Independent reviewer:** pending.

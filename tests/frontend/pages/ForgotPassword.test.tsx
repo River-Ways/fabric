@@ -18,6 +18,23 @@ describe('password recovery request', () => {
     resetPasswordForEmail.mockResolvedValue({ data: {}, error: null })
   })
 
+  it('shows a recoverable error and clears loading when the request rejects', async () => {
+    resetPasswordForEmail.mockRejectedValueOnce(new Error('Network request failed'))
+    render(
+      <MemoryRouter>
+        <ForgotPassword />
+      </MemoryRouter>,
+    )
+
+    fireEvent.change(screen.getByPlaceholderText(/enter your email/i), {
+      target: { value: 'owner@example.test' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: /send reset link/i }))
+
+    expect(await screen.findByText('Network request failed')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /send reset link/i })).toBeEnabled()
+  })
+
   it('returns the recovery email to the same origin that started the request', async () => {
     const origin = window.location.origin
     render(
