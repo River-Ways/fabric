@@ -16,6 +16,17 @@ for (const file of migrations) {
   if (/CREATE POLICY\s+["']appointments_public_insert["']\s+ON\s+public\.appointments[\s\S]{0,500}?FOR\s+INSERT/i.test(text)) appointmentsPublicInsert = true
   for (const table of ['appointments','businesses','clients','services','staff']) for (const verb of ['SELECT','INSERT','UPDATE','DELETE']) if (new RegExp(`REVOKE\\s+${verb}\\s+ON\\s+TABLE\\s+public\\.${table}\\s+FROM\\s+anon`, 'i').test(text)) revoked.add(`${table}:${verb}`)
 }
+const publicBookingPage = readFileSync('src/pages/PublicAppointments.tsx', 'utf8')
+if (/\.from\(\s*['"](?:businesses|services|staff|appointments|clients)['"]\s*\)/i.test(publicBookingPage)) {
+  console.error('SECURITY: public booking page still performs direct tenant-table access')
+  process.exit(1)
+}
+for (const rpc of ['get_public_booking_page', 'get_public_booking_availability', 'book_appointment_by_slug']) {
+  if (!publicBookingPage.includes(rpc)) {
+    console.error('SECURITY: public booking page is missing scoped RPC: ' + rpc)
+    process.exit(1)
+  }
+}
 const failures = []
 if (clientsPublicUpdate) failures.push('clients: anonymous UPDATE policy remains active')
 if (clientsPublicInsert) failures.push('clients: anonymous INSERT policy remains active')
