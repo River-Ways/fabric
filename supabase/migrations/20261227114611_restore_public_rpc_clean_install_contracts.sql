@@ -594,7 +594,7 @@ BEGIN
     v_country := 'NG';
   END IF;
 
-  SELECT coalesce(max(currency_code),'USD'),coalesce(max(pricing_region),'INTL')
+  SELECT coalesce(max(p.currency_code),'USD'),coalesce(max(c.pricing_region),'INTL')
   INTO v_currency,v_pricing_region
   FROM public.platform_country_pricing p
   LEFT JOIN public.avenize_country_localizations c ON c.country_code=p.country_code
