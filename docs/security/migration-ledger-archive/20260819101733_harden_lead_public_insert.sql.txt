@@ -1,0 +1,14 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260819101733
+-- Logical migration name: harden_lead_public_insert
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+DROP POLICY IF EXISTS "Anyone can submit a lead" ON public.leads;
+CREATE POLICY "leads_public_submit_scoped" ON public.leads
+  FOR INSERT TO anon, authenticated
+  WITH CHECK (
+    business_id IS NOT NULL
+    AND EXISTS (SELECT 1 FROM public.businesses b WHERE b.id = leads.business_id)
+  );
