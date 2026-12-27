@@ -1,0 +1,9 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260924230329
+-- Logical migration name: close_authenticated_internal_rpc_exposure
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+REVOKE EXECUTE ON FUNCTION public.reset_auth_rate_limit(text,text) FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.handler_global_business_event(uuid) FROM PUBLIC, anon, authenticated;
