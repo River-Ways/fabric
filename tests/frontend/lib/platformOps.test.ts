@@ -129,14 +129,14 @@ function nextFailureCount(prev: number, status: string): number {
 
 describe('Platform Ops — platform-admin gate (NOT a business role)', () => {
   it('authorizes an email in the platform_admins allowlist', () => {
-    expect(platformAdminGate(true)).toBe(true)
+    expect(riverwaysAdminGate(true)).toBe(true)
   })
   it('denies an email NOT in the allowlist', () => {
-    expect(platformAdminGate(false)).toBe(false)
+    expect(riverwaysAdminGate(false)).toBe(false)
   })
   it('a business owner role does NOT confer platform access', () => {
     // The RPC checks the email allowlist, never staff.role.
-    expect(platformAdminGate(false)).toBe(false)
+    expect(riverwaysAdminGate(false)).toBe(false)
   })
 })
 
