@@ -1,4 +1,9 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
 import { checkPasswordCompromised, parsePwnedPasswordResponse } from '../../../src/lib/passwordSecurity'
 
 describe('password security / HIBP k-anonymity contract', () => {
@@ -57,7 +62,8 @@ describe('password security / HIBP k-anonymity contract', () => {
 
   it('aborts a stalled HIBP request and fails closed', async () => {
     vi.useFakeTimers()
-    vi.stubGlobal('fetch', vi.fn((_url, options) => new Promise((_resolve, reject) => {
+    vi.stubGlobal('fetch', vi.fn((_url: RequestInfo | URL, options?: RequestInit) => new Promise<Response>((_resolve, reject) => {
+      if (!options?.signal) return reject(new Error('missing abort signal'))
       options.signal.addEventListener('abort', () => reject(new Error('aborted')))
     })))
 
