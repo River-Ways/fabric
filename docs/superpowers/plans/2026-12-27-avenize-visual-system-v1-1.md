@@ -91,3 +91,4 @@
 - Not run: Playwright focused/full UX tests, typecheck, production build, design constitution gate and UI constitution gate. The available workspace has no checked-out repository or local Node runtime; GitHub Actions has no run for this feature-branch commit because the repository workflow is configured for PRs targeting `main` and pushes to `main`/approved long-lived branches.
 - Preview status: Vercel reported `build-rate-limit` for the feature-branch commit; this is a provider build quota status, not a successful application build.
 - Production: no production deployment, DNS, customer data or secrets changed.
+- Final review: self-review only (no reviewer subagent is available); no independent code review or browser-rendered visual review has been performed.
