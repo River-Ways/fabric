@@ -78,6 +78,12 @@ BEGIN
     END IF;
   END LOOP;
 
+  IF v_definition ILIKE '%DO UPDATE SET business_name%'
+     OR v_definition NOT ILIKE '%ON CONFLICT (business_id, email) DO NOTHING%'
+     OR v_definition NOT ILIKE '%appointment start time must be in the future%' THEN
+    RAISE EXCEPTION 'public booking writer can overwrite client profile data or accept a past appointment';
+  END IF;
+
   SELECT pg_get_functiondef(
     'public.book_appointment_by_slug(text,uuid,text,text,timestamptz,text,text,uuid)'::regprocedure
   ) INTO v_definition;
