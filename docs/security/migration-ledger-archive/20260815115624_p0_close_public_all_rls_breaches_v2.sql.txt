@@ -1,0 +1,71 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260815115624
+-- Logical migration name: p0_close_public_all_rls_breaches_v2
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+DROP POLICY IF EXISTS "Allow all on businesses" ON public.businesses;
+DROP POLICY IF EXISTS "Allow insert businesses" ON public.businesses;
+DROP POLICY IF EXISTS businesses_staff_read ON public.businesses;
+DROP POLICY IF EXISTS businesses_owner_manager_update ON public.businesses;
+CREATE POLICY businesses_staff_read ON public.businesses FOR SELECT TO authenticated USING (id = (SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY businesses_owner_manager_update ON public.businesses FOR UPDATE TO authenticated USING (id = (SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','manager') LIMIT 1)) WITH CHECK (id = (SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','manager') LIMIT 1));
+
+DROP POLICY IF EXISTS "Allow all on staff" ON public.staff;
+DROP POLICY IF EXISTS staff_self_read ON public.staff;
+DROP POLICY IF EXISTS staff_tenant_read ON public.staff;
+DROP POLICY IF EXISTS staff_owner_manager_insert ON public.staff;
+DROP POLICY IF EXISTS staff_owner_manager_update ON public.staff;
+DROP POLICY IF EXISTS staff_owner_manager_delete ON public.staff;
+CREATE POLICY staff_self_read ON public.staff FOR SELECT TO authenticated USING (user_id = auth.uid());
+CREATE POLICY staff_tenant_read ON public.staff FOR SELECT TO authenticated USING (business_id = (SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY staff_owner_manager_insert ON public.staff FOR INSERT TO authenticated WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','manager') LIMIT 1));
+CREATE POLICY staff_owner_manager_update ON public.staff FOR UPDATE TO authenticated USING (business_id = (SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','manager') LIMIT 1)) WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','manager') LIMIT 1));
+CREATE POLICY staff_owner_manager_delete ON public.staff FOR DELETE TO authenticated USING (business_id = (SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','manager') LIMIT 1));
+
+DROP POLICY IF EXISTS "Allow all on branding" ON public.business_branding;
+DROP POLICY IF EXISTS branding_select_staff ON public.business_branding;
+DROP POLICY IF EXISTS branding_update_staff ON public.business_branding;
+DROP POLICY IF EXISTS business_branding_staff_read ON public.business_branding;
+DROP POLICY IF EXISTS business_branding_owner_manager_write ON public.business_branding;
+CREATE POLICY business_branding_staff_read ON public.business_branding FOR SELECT TO authenticated USING (business_id = (SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY business_branding_owner_manager_write ON public.business_branding FOR ALL TO authenticated USING (business_id = (SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','manager') LIMIT 1)) WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','manager') LIMIT 1));
+
+DROP POLICY IF EXISTS "Allow all on user_xp" ON public.user_xp;
+DROP POLICY IF EXISTS "Users can manage own XP" ON public.user_xp;
+DROP POLICY IF EXISTS user_xp_own ON public.user_xp;
+CREATE POLICY user_xp_own ON public.user_xp FOR ALL TO authenticated USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
+
+DROP POLICY IF EXISTS "Invites viewable by token or business" ON public.invites;
+DROP POLICY IF EXISTS invites_owner_manager_read ON public.invites;
+CREATE POLICY invites_owner_manager_read ON public.invites FOR SELECT TO authenticated USING (business_id = (SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','manager') LIMIT 1));
+
+DROP POLICY IF EXISTS analytics_events_insert_own ON public.analytics_events;
+DROP POLICY IF EXISTS analytics_events_select_own ON public.analytics_events;
+CREATE POLICY analytics_events_insert_own ON public.analytics_events FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id);
+CREATE POLICY analytics_events_select_own ON public.analytics_events FOR SELECT TO authenticated USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "Users can manage own achievements" ON public.user_achievements;
+DROP POLICY IF EXISTS user_achievements_own ON public.user_achievements;
+CREATE POLICY user_achievements_own ON public.user_achievements FOR ALL TO authenticated USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
+DROP POLICY IF EXISTS "Users can manage own learning" ON public.user_learning;
+DROP POLICY IF EXISTS user_learning_insert_own ON public.user_learning;
+DROP POLICY IF EXISTS user_learning_select_own ON public.user_learning;
+DROP POLICY IF EXISTS user_learning_update_own ON public.user_learning;
+DROP POLICY IF EXISTS user_learning_own ON public.user_learning;
+CREATE POLICY user_learning_own ON public.user_learning FOR ALL TO authenticated USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
+DROP POLICY IF EXISTS user_locale_own_row ON public.user_locale;
+CREATE POLICY user_locale_own_row ON public.user_locale FOR ALL TO authenticated USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
+DROP POLICY IF EXISTS "Users manage own MFA" ON public.user_mfa;
+DROP POLICY IF EXISTS user_mfa_own ON public.user_mfa;
+CREATE POLICY user_mfa_own ON public.user_mfa FOR ALL TO authenticated USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
+
+DROP POLICY IF EXISTS xp_transactions_own_row_insert ON public.xp_transactions;
+DROP POLICY IF EXISTS xp_transactions_own_row_select ON public.xp_transactions;
+DROP POLICY IF EXISTS xp_transactions_own ON public.xp_transactions;
+CREATE POLICY xp_transactions_own ON public.xp_transactions FOR ALL TO authenticated USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
+
+DROP POLICY IF EXISTS "Push tokens same business" ON public.push_tokens;
+DROP POLICY IF EXISTS push_tokens_own ON public.push_tokens;
+CREATE POLICY push_tokens_own ON public.push_tokens FOR ALL TO authenticated USING (staff_id = (SELECT id FROM public.get_current_staff() LIMIT 1)) WITH CHECK (staff_id = (SELECT id FROM public.get_current_staff() LIMIT 1) AND business_id = (SELECT business_id FROM public.get_current_staff() LIMIT 1));
