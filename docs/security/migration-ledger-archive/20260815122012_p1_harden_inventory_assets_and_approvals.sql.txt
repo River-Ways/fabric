@@ -1,0 +1,58 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260815122012
+-- Logical migration name: p1_harden_inventory_assets_and_approvals
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+ALTER TABLE public.approvals FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.maintenance_records FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.products FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.assets FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.transactions FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.transaction_items FORCE ROW LEVEL SECURITY;
+
+-- Products: tenant-bound CRUD. Prevent cross-business reassignment.
+DROP POLICY IF EXISTS products_all_authenticated ON public.products;
+DROP POLICY IF EXISTS products_select_same_business ON public.products;
+DROP POLICY IF EXISTS products_insert_same_business ON public.products;
+DROP POLICY IF EXISTS products_update_same_business ON public.products;
+DROP POLICY IF EXISTS products_delete_same_business ON public.products;
+CREATE POLICY products_select_same_business ON public.products FOR SELECT TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY products_insert_same_business ON public.products FOR INSERT TO authenticated WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY products_update_same_business ON public.products FOR UPDATE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)) WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY products_delete_same_business ON public.products FOR DELETE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1));
+
+-- Inventory values must not be negative. Existing rows are preserved; constraint is NOT VALID for safe rollout.
+ALTER TABLE public.products ADD CONSTRAINT products_nonnegative_stock CHECK (stock >= 0) NOT VALID;
+ALTER TABLE public.products ADD CONSTRAINT products_nonnegative_price CHECK (price >= 0) NOT VALID;
+ALTER TABLE public.products ADD CONSTRAINT products_nonnegative_cost CHECK (cost >= 0) NOT VALID;
+ALTER TABLE public.transaction_items ADD CONSTRAINT transaction_items_positive_quantity CHECK (quantity > 0) NOT VALID;
+ALTER TABLE public.transaction_items ADD CONSTRAINT transaction_items_nonnegative_price CHECK (unit_price >= 0) NOT VALID;
+
+-- Assets: tenant-bound access.
+DROP POLICY IF EXISTS assets_all_authenticated ON public.assets;
+CREATE POLICY assets_select_same_business ON public.assets FOR SELECT TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY assets_insert_same_business ON public.assets FOR INSERT TO authenticated WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY assets_update_same_business ON public.assets FOR UPDATE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)) WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY assets_delete_admin ON public.assets FOR DELETE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1));
+
+-- Maintenance is scoped through the owning asset; clients cannot attach maintenance to another tenant's asset.
+DROP POLICY IF EXISTS maintenance_records_all_authenticated ON public.maintenance_records;
+CREATE POLICY maintenance_select_same_business ON public.maintenance_records FOR SELECT TO authenticated USING (EXISTS (SELECT 1 FROM public.assets a WHERE a.id=maintenance_records.asset_id AND a.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)));
+CREATE POLICY maintenance_insert_same_business ON public.maintenance_records FOR INSERT TO authenticated WITH CHECK (EXISTS (SELECT 1 FROM public.assets a WHERE a.id=maintenance_records.asset_id AND a.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)));
+CREATE POLICY maintenance_update_same_business ON public.maintenance_records FOR UPDATE TO authenticated USING (EXISTS (SELECT 1 FROM public.assets a WHERE a.id=maintenance_records.asset_id AND a.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1))) WITH CHECK (EXISTS (SELECT 1 FROM public.assets a WHERE a.id=maintenance_records.asset_id AND a.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)));
+CREATE POLICY maintenance_delete_manager ON public.maintenance_records FOR DELETE TO authenticated USING (EXISTS (SELECT 1 FROM public.assets a WHERE a.id=maintenance_records.asset_id AND a.business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1)));
+
+-- Approvals: requester can see their own requests; managers/admins can administer requests in their tenant.
+DROP POLICY IF EXISTS approvals_all_authenticated ON public.approvals;
+CREATE POLICY approvals_select_same_business ON public.approvals FOR SELECT TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY approvals_insert_same_business ON public.approvals FOR INSERT TO authenticated WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1) AND requester_id=(SELECT id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY approvals_update_manager ON public.approvals FOR UPDATE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1)) WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1));
+CREATE POLICY approvals_delete_manager ON public.approvals FOR DELETE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1));
+
+CREATE INDEX IF NOT EXISTS products_business_sku_idx ON public.products(business_id,sku);
+CREATE INDEX IF NOT EXISTS products_business_stock_idx ON public.products(business_id,stock);
+CREATE INDEX IF NOT EXISTS assets_business_type_idx ON public.assets(business_id,asset_type);
+CREATE INDEX IF NOT EXISTS maintenance_asset_date_idx ON public.maintenance_records(asset_id,scheduled_date);
+CREATE INDEX IF NOT EXISTS approvals_business_status_idx ON public.approvals(business_id,status);
