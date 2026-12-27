@@ -228,14 +228,16 @@ export default function ProjectsWorkspace() {
 
   const updateProjectStatus = async (project: Project, status: ProjectStatus) => {
     if (!businessId || project.status === status) return
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('projects')
       .update({ status })
       .eq('id', project.id)
       .eq('business_id', businessId)
+      .select('id')
+      .maybeSingle()
 
-    if (error) {
-      console.error('Project status update failed:', error)
+    if (error || !data) {
+      console.error('Project status update failed:', error ?? 'No tenant-scoped project row was updated')
       showToast('Project status could not be updated', 'error')
       return
     }
@@ -279,14 +281,16 @@ export default function ProjectsWorkspace() {
 
   const updateTaskStatus = async (task: ProjectTask, status: TaskStatus) => {
     if (!businessId || task.status === status) return
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from('tasks')
       .update({ status })
       .eq('id', task.id)
       .eq('business_id', businessId)
+      .select('id')
+      .maybeSingle()
 
-    if (error) {
-      console.error('Project task update failed:', error)
+    if (error || !data) {
+      console.error('Project task update failed:', error ?? 'No tenant-scoped task row was updated')
       showToast('Task status could not be updated', 'error')
       return
     }
