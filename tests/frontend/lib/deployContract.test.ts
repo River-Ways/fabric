@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { shouldBuildPreview } from '../../../scripts/vercel-ignore-command.mjs'
 import { readFileSync, existsSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -55,6 +56,14 @@ describe('deployment contract', () => {
       expect(vercel.github.autoAlias).toBe(false)
       expect(vercel.rewrites).toEqual([{ source: '/(.*)', destination: '/index.html' }])
       expect(vercel.ignoreCommand).toContain('vercel-ignore-command.mjs')
+    })
+
+    it('skips documentation/test-only commits to preserve free Preview build capacity', () => {
+      expect(shouldBuildPreview('feature/docs', ['docs/plan.md', 'tests/unit.test.ts', '.github/workflows/ci.yml'])).toBe(false)
+      expect(shouldBuildPreview('feature/code', ['src/App.tsx', 'docs/plan.md'])).toBe(true)
+      expect(shouldBuildPreview('feature/unknown-history', null)).toBe(true)
+      expect(shouldBuildPreview('feature/empty-diff', [])).toBe(false)
+      expect(shouldBuildPreview('main', ['src/App.tsx'])).toBe(false)
     })
 
     it('skips main and unknown Git contexts but permits non-main Preview branches', () => {

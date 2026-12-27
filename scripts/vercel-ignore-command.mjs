@@ -1,20 +1,58 @@
 #!/usr/bin/env node
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { resolve } from 'node:path'
 
-// Vercel is a Preview-only validation lane until a separately approved
-// production cutover. The production branch must never auto-deploy or alias.
-//
-// Vercel ignoreCommand contract: exit 0 = skip; exit 1 = continue deployment.
-const branch = (process.env.VERCEL_GIT_COMMIT_REF ?? "").trim();
+/**
+ * Preview-only Vercel deployment policy.
+ *
+ * Vercel ignoreCommand contract: exit 0 = skip; exit 1 = continue.
+ * Documentation, tests and workflow-only commits do not need a new Preview
+ * artifact. Compare against the last successful Preview deployment so a
+ * code change followed by a docs-only commit is still built if it was not
+ * deployed successfully.
+ */
+const NON_RUNTIME_PATHS = [/^docs\//, /^tests\//, /^\.github\//, /^[^/]+\.md$/]
 
-if (!branch) {
-  console.log("Skipping Vercel deployment: Git branch context is missing.");
-  process.exit(0);
+export function shouldBuildPreview(branch, changedFiles) {
+  if (!branch || branch === 'main') return false
+  // If Git history/environment is unavailable, fail open and build Preview.
+  if (!Array.isArray(changedFiles)) return true
+  if (changedFiles.length === 0) return false
+  return changedFiles.some((file) => !NON_RUNTIME_PATHS.some((pattern) => pattern.test(file)))
 }
 
-if (branch === "main") {
-  console.log("Skipping Vercel production deployment: main remains disabled pending explicit cutover approval.");
-  process.exit(0);
+function getChangedFiles() {
+  const previous = process.env.VERCEL_GIT_PREVIOUS_SHA
+  const current = process.env.VERCEL_GIT_COMMIT_SHA
+  if (!previous || !current) return null
+  try {
+    const output = execFileSync('git', ['diff', '--name-only', previous, current], { encoding: 'utf8' })
+    return output.split('\n').map((file) => file.trim()).filter(Boolean)
+  } catch {
+    // Missing shallow-clone history must not suppress a potentially required build.
+    return null
+  }
 }
 
-console.log(`Allowing isolated Vercel Preview deployment for branch: ${branch}`);
-process.exit(1);
+function run() {
+  const branch = (process.env.VERCEL_GIT_COMMIT_REF ?? '').trim()
+  const changedFiles = getChangedFiles()
+
+  if (!branch || branch === 'main') {
+    console.log('Skipping Vercel deployment: main remains disabled and Git branch context is required.')
+    process.exit(0)
+  }
+
+  if (!shouldBuildPreview(branch, changedFiles)) {
+    console.log('Skipping Vercel Preview: this commit changes only documentation, tests or GitHub workflows.')
+    process.exit(0)
+  }
+
+  console.log(`Allowing isolated Vercel Preview deployment for branch: ${branch}`)
+  process.exit(1)
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+  run()
+}
