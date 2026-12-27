@@ -107,6 +107,9 @@ DROP POLICY IF EXISTS "platform country pricing readable by authenticated users"
 CREATE POLICY "platform country pricing readable by authenticated users"
   ON public.platform_country_pricing FOR SELECT TO authenticated USING (active = true);
 
+REVOKE ALL ON public.platform_country_features FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.platform_country_policies FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.platform_country_pricing FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.platform_country_features TO authenticated;
 GRANT SELECT ON public.platform_country_policies TO authenticated;
 GRANT SELECT ON public.platform_country_pricing TO authenticated;
