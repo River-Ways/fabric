@@ -43,9 +43,9 @@ Cloudflare's current Workers Static Assets model supports React/Vite SPAs and `s
 
 ---
 
-## Step 1: Cloudflare configuration
+## Step 1: Existing Cloudflare serving configuration (preserve)
 
-The repository contains `wrangler.jsonc` with:
+The repository contains `wrangler.jsonc` for the existing Worker:
 
 - Worker name `avenize`
 - static assets served from `dist`
@@ -53,9 +53,9 @@ The repository contains `wrangler.jsonc` with:
 - custom domains for `avenize.com` and `app.avenize.com`
 - `workers_dev` disabled for production
 
-Production should be connected to Cloudflare using Workers Builds or a tightly scoped Wrangler API token. Do not put Cloudflare credentials in the repository or chat.
+Keep this configuration and its current production behavior available during the Vercel candidate validation. Do not change Worker routes, disable the Worker, alter DNS, or deploy a new production Worker as part of routine Vercel Preview work. Any emergency maintenance of the existing serving path must be treated separately from the planned Vercel cutover.
 
-For CI/CD, Cloudflare documents the required `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` secret pattern; scope the token to the smallest account/zone permissions needed.
+Where Cloudflare credentials are required for read-only verification or explicitly approved maintenance, keep them in the provider's secret store and scope access to the smallest account/zone permissions needed. Never put Cloudflare credentials in the repository or chat.
 
 ---
 
