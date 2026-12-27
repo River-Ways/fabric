@@ -40,10 +40,11 @@ export function parsePwnedPasswordResponse(body: string, suffix: string): number
 export async function checkPasswordCompromised(password: string): Promise<PasswordSecurityResult> {
   if (!password) return { ok: true, compromised: false, count: 0 }
 
-  const controller = new AbortController()
+  let controller: AbortController
   let timeout: ReturnType<typeof setTimeout> | undefined
 
   try {
+    controller = new AbortController()
     // Hash generation is part of the security check too. If Web Crypto is
     // unavailable, fail closed with a user-facing result rather than reject
     // out of the caller and bypass the normal password-security message.
