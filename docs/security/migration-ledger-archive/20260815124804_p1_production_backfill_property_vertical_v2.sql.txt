@@ -1,0 +1,86 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260815124804
+-- Logical migration name: p1_production_backfill_property_vertical_v2
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+CREATE TABLE IF NOT EXISTS public.clients (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
+  name TEXT NOT NULL, email TEXT, phone TEXT, company TEXT, address TEXT, portal_user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE, metadata JSONB NOT NULL DEFAULT '{}'::jsonb, created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS public.properties (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
+  title TEXT NOT NULL, description TEXT, property_type TEXT NOT NULL CHECK(property_type IN ('residential','commercial','land','industrial','mixed_use')),
+  listing_type TEXT NOT NULL CHECK(listing_type IN ('sale','rent','both')), address TEXT NOT NULL, city TEXT NOT NULL, state TEXT,
+  bedrooms INTEGER, bathrooms INTEGER, parking_spaces INTEGER, total_area_sqm NUMERIC, furnished BOOLEAN NOT NULL DEFAULT FALSE,
+  price NUMERIC, rent_amount NUMERIC, status TEXT NOT NULL DEFAULT 'available' CHECK(status IN ('available','under_offer','sold','rented','withdrawn','pending')),
+  images TEXT[] NOT NULL DEFAULT '{}', listed_at TIMESTAMPTZ DEFAULT NOW(), created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS public.property_owners (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
+  name TEXT NOT NULL, email TEXT, phone TEXT, payout_bank_details JSONB DEFAULT '{}'::jsonb, portal_user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  is_active BOOLEAN DEFAULT TRUE, metadata JSONB DEFAULT '{}'::jsonb, created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS public.tenants (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
+  name TEXT NOT NULL, email TEXT, phone TEXT, emergency_contact JSONB DEFAULT '{}'::jsonb, portal_user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  is_active BOOLEAN DEFAULT TRUE, metadata JSONB DEFAULT '{}'::jsonb, created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS public.lease_agreements (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
+  property_id UUID NOT NULL REFERENCES public.properties(id) ON DELETE RESTRICT, landlord_id UUID REFERENCES public.staff(id) ON DELETE SET NULL,
+  tenant_id UUID REFERENCES public.clients(id) ON DELETE SET NULL, lease_type TEXT NOT NULL CHECK(lease_type IN ('residential','commercial','land','short_term')),
+  start_date DATE NOT NULL, end_date DATE NOT NULL, duration_months INTEGER, monthly_rent NUMERIC NOT NULL DEFAULT 0, rent_due_day INTEGER NOT NULL DEFAULT 1 CHECK(rent_due_day BETWEEN 1 AND 31),
+  security_deposit NUMERIC NOT NULL DEFAULT 0, advance_months NUMERIC NOT NULL DEFAULT 1, terms_conditions TEXT, renewal_option BOOLEAN NOT NULL DEFAULT FALSE,
+  status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','pending_signature','active','renewed','terminated','expired')), next_rent_due DATE, signed_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW(), CHECK(end_date >= start_date)
+);
+CREATE TABLE IF NOT EXISTS public.rent_payments (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), lease_id UUID NOT NULL REFERENCES public.lease_agreements(id) ON DELETE CASCADE, amount NUMERIC NOT NULL CHECK(amount>=0),
+  period_start DATE NOT NULL, period_end DATE NOT NULL, due_date DATE NOT NULL, paid_date DATE, payment_method TEXT,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','paid','partial','overdue','waived')), created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW(), CHECK(period_end>=period_start)
+);
+CREATE TABLE IF NOT EXISTS public.property_sales (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), property_id UUID NOT NULL REFERENCES public.properties(id) ON DELETE RESTRICT, business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
+  buyer_contact_id UUID REFERENCES public.contacts(id) ON DELETE SET NULL, agent_id UUID REFERENCES public.staff(id) ON DELETE SET NULL, offer_amount NUMERIC NOT NULL CHECK(offer_amount>=0), currency TEXT DEFAULT 'NGN',
+  status TEXT NOT NULL DEFAULT 'offer' CHECK(status IN ('offer','accepted','contract','completed','fell_through')), sale_date DATE, completion_date DATE, notes TEXT, created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS public.property_commissions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(), business_id UUID NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE, property_sale_id UUID REFERENCES public.property_sales(id) ON DELETE CASCADE,
+  lease_id UUID REFERENCES public.lease_agreements(id) ON DELETE CASCADE, agent_id UUID REFERENCES public.staff(id) ON DELETE SET NULL, agency_split_pct NUMERIC(5,2) NOT NULL DEFAULT 0 CHECK(agency_split_pct>=0),
+  agent_split_pct NUMERIC(5,2) NOT NULL DEFAULT 100 CHECK(agent_split_pct>=0), referral_split_pct NUMERIC(5,2) NOT NULL DEFAULT 0 CHECK(referral_split_pct>=0), gross_amount NUMERIC(15,2) NOT NULL CHECK(gross_amount>=0), currency TEXT DEFAULT 'NGN',
+  status TEXT NOT NULL DEFAULT 'pending_approval' CHECK(status IN ('pending_approval','approved','paid','disputed','voided')), approval_id UUID REFERENCES public.approvals(id) ON DELETE SET NULL, paid_at TIMESTAMPTZ, notes TEXT, created_at TIMESTAMPTZ DEFAULT NOW(), updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+DO $$ DECLARE t TEXT; BEGIN FOREACH t IN ARRAY ARRAY['clients','properties','property_owners','tenants','lease_agreements','rent_payments','property_sales','property_commissions'] LOOP EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY',t); EXECUTE format('ALTER TABLE public.%I FORCE ROW LEVEL SECURITY',t); END LOOP; END $$;
+CREATE POLICY clients_select_same_business ON public.clients FOR SELECT TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY clients_insert_same_business ON public.clients FOR INSERT TO authenticated WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY clients_update_same_business ON public.clients FOR UPDATE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)) WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY clients_delete_manager ON public.clients FOR DELETE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1));
+CREATE POLICY properties_select_same_business ON public.properties FOR SELECT TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY properties_insert_same_business ON public.properties FOR INSERT TO authenticated WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY properties_update_same_business ON public.properties FOR UPDATE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)) WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY properties_delete_manager ON public.properties FOR DELETE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1));
+CREATE POLICY property_owners_business ON public.property_owners FOR ALL TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)) WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY property_owners_portal_read ON public.property_owners FOR SELECT TO authenticated USING (portal_user_id=auth.uid());
+CREATE POLICY tenants_business ON public.tenants FOR ALL TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)) WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY tenants_portal_read ON public.tenants FOR SELECT TO authenticated USING (portal_user_id=auth.uid());
+CREATE POLICY leases_select_same_business ON public.lease_agreements FOR SELECT TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY leases_insert_same_business ON public.lease_agreements FOR INSERT TO authenticated WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1) AND landlord_id=(SELECT id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY leases_update_same_business ON public.lease_agreements FOR UPDATE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)) WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY leases_delete_manager ON public.lease_agreements FOR DELETE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1));
+CREATE POLICY rent_select_same_business ON public.rent_payments FOR SELECT TO authenticated USING (EXISTS(SELECT 1 FROM public.lease_agreements l WHERE l.id=lease_id AND l.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)));
+CREATE POLICY rent_insert_same_business ON public.rent_payments FOR INSERT TO authenticated WITH CHECK (EXISTS(SELECT 1 FROM public.lease_agreements l WHERE l.id=lease_id AND l.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)));
+CREATE POLICY rent_update_same_business ON public.rent_payments FOR UPDATE TO authenticated USING (EXISTS(SELECT 1 FROM public.lease_agreements l WHERE l.id=lease_id AND l.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1))) WITH CHECK (EXISTS(SELECT 1 FROM public.lease_agreements l WHERE l.id=lease_id AND l.business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)));
+CREATE POLICY property_sales_business ON public.property_sales FOR ALL TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)) WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY property_commissions_select ON public.property_commissions FOR SELECT TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY property_commissions_insert ON public.property_commissions FOR INSERT TO authenticated WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY property_commissions_update_manager ON public.property_commissions FOR UPDATE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1)) WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1));
+CREATE INDEX IF NOT EXISTS clients_business_email_idx ON public.clients(business_id,email);
+CREATE INDEX IF NOT EXISTS properties_business_status_idx ON public.properties(business_id,status);
+CREATE INDEX IF NOT EXISTS properties_business_type_idx ON public.properties(business_id,property_type);
+CREATE INDEX IF NOT EXISTS property_sales_business_status_idx ON public.property_sales(business_id,status);
+CREATE INDEX IF NOT EXISTS leases_business_status_idx ON public.lease_agreements(business_id,status);
+CREATE INDEX IF NOT EXISTS rent_payments_lease_due_idx ON public.rent_payments(lease_id,due_date);
+CREATE INDEX IF NOT EXISTS property_commissions_business_status_idx ON public.property_commissions(business_id,status);
