@@ -77,7 +77,23 @@ SELECT tests.platform_assert_true(
   'customer cannot read platform-admin allowlist');
 SELECT tests.platform_assert_true(
   (SELECT count(*) FROM public.riverways_admins) = 0,
-  'customer cannot read River Ways admin allowlist');
+  'customer cannot read legacy public River Ways admin allowlist');
+
+DO $canonical_roster$
+BEGIN
+  -- The deployed schema uses platform.riverways_admins, while earlier local
+  -- migrations also retain the legacy public table. Test the canonical roster
+  -- whenever that schema is present; never assume the two are interchangeable.
+  IF to_regclass('platform.riverways_admins') IS NOT NULL THEN
+    PERFORM tests.platform_assert_true(
+      (SELECT count(*) FROM platform.riverways_admins) = 0,
+      'ordinary customer cannot read canonical platform River Ways roster');
+    PERFORM tests.platform_assert_denied(
+      $q$INSERT INTO platform.riverways_admins(user_id, active, mfa_required)
+         VALUES ('a4400000-0000-0000-0000-000000000001', true, false)$q$,
+      'ordinary customer cannot add themselves to canonical platform roster');
+  END IF;
+END $canonical_roster$;
 
 SELECT tests.platform_assert_denied(
   $q$INSERT INTO public.platform_admins(email) VALUES ('customer-owner@platform-boundary.test')$q$,
@@ -96,9 +112,19 @@ SELECT tests.platform_assert_true(
 SELECT tests.platform_assert_true(
   (public.builder_dashboard()->>'authorized')::boolean = false,
   'builder dashboard RPC denies an ordinary customer owner');
-SELECT tests.platform_assert_true(
-  (public.platform_ops()->>'authorized')::boolean = false,
-  'platform operations RPC denies an ordinary customer owner');
+DO $platform_ops$
+BEGIN
+  -- Some production snapshots revoke direct EXECUTE from authenticated users.
+  -- Revocation is secure but makes the current SPA caller unable to load this
+  -- dashboard; if callable, the RPC must still return unauthorized.
+  IF has_function_privilege('authenticated', 'public.platform_ops()', 'EXECUTE') THEN
+    PERFORM tests.platform_assert_true(
+      (public.platform_ops()->>'authorized')::boolean = false,
+      'platform operations RPC denies an ordinary customer owner');
+  ELSE
+    RAISE NOTICE 'platform_ops EXECUTE is revoked from authenticated (secure; dashboard usability requires separate review)';
+  END IF;
+END $platform_ops$;
 SELECT tests.platform_assert_true(
   (public.riverways_admin_overview()->>'authorized')::boolean = false,
   'River Ways admin overview RPC denies an ordinary customer owner');
