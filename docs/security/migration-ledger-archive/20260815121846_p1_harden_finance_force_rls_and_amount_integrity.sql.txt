@@ -1,0 +1,51 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260815121846
+-- Logical migration name: p1_harden_finance_force_rls_and_amount_integrity
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+ALTER TABLE public.bank_accounts FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.liabilities FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.loans FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.invoices FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.payments FORCE ROW LEVEL SECURITY;
+ALTER TABLE public.transactions FORCE ROW LEVEL SECURITY;
+
+-- Replace broad financial ALL policies with explicit tenant-bound operations.
+DROP POLICY IF EXISTS "Invoices same business" ON public.invoices;
+CREATE POLICY invoices_select_same_business ON public.invoices FOR SELECT TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY invoices_insert_same_business ON public.invoices FOR INSERT TO authenticated
+WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY invoices_update_same_business ON public.invoices FOR UPDATE TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1))
+WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY invoices_delete_manager ON public.invoices FOR DELETE TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','manager','admin') LIMIT 1));
+
+DROP POLICY IF EXISTS "Transactions same business" ON public.transactions;
+CREATE POLICY transactions_select_same_business ON public.transactions FOR SELECT TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY transactions_insert_same_business ON public.transactions FOR INSERT TO authenticated
+WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY transactions_update_manager ON public.transactions FOR UPDATE TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','manager','admin') LIMIT 1))
+WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','manager','admin') LIMIT 1));
+CREATE POLICY transactions_delete_manager ON public.transactions FOR DELETE TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','manager','admin') LIMIT 1));
+
+-- Financial amount integrity. NOT VALID lets existing production rows remain untouched while blocking new bad data.
+ALTER TABLE public.invoices ADD CONSTRAINT invoices_nonnegative_amounts CHECK (subtotal >= 0 AND tax >= 0 AND total >= 0) NOT VALID;
+ALTER TABLE public.payments ADD CONSTRAINT payments_nonnegative_amount CHECK (amount >= 0) NOT VALID;
+ALTER TABLE public.bank_accounts ADD CONSTRAINT bank_accounts_nonnegative_balance CHECK (balance >= 0) NOT VALID;
+ALTER TABLE public.liabilities ADD CONSTRAINT liabilities_nonnegative_amounts CHECK (original_amount >= 0 AND current_balance >= 0) NOT VALID;
+ALTER TABLE public.loans ADD CONSTRAINT loans_nonnegative_amounts CHECK (principal_amount >= 0 AND outstanding_balance >= 0 AND interest_rate >= 0 AND tenure_months >= 0) NOT VALID;
+ALTER TABLE public.invoice_items ADD CONSTRAINT invoice_items_nonnegative_amounts CHECK (quantity >= 0 AND unit_price >= 0 AND total >= 0) NOT VALID;
+ALTER TABLE public.transaction_items ADD CONSTRAINT transaction_items_nonnegative_amounts CHECK (quantity >= 0 AND unit_price >= 0) NOT VALID;
+
+CREATE INDEX IF NOT EXISTS invoices_business_status_idx ON public.invoices(business_id,status);
+CREATE INDEX IF NOT EXISTS invoices_business_due_date_idx ON public.invoices(business_id,due_date);
+CREATE INDEX IF NOT EXISTS payments_business_date_idx ON public.payments(business_id,date);
+CREATE INDEX IF NOT EXISTS transactions_business_created_idx ON public.transactions(business_id,created_at);
+CREATE INDEX IF NOT EXISTS bank_accounts_business_active_idx ON public.bank_accounts(business_id,is_active);
