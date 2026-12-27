@@ -330,3 +330,18 @@ jobs:
         env:
           AVENIZE_AUDIT_DB_URL: postgresql://postgres:postgres@localhost:5432/test_avenize
         run: python3 scripts/check_rpc_authorization.py
+
+  auth-recovery-contract:
+    name: Auth Recovery Contract
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
+      - name: Test password recovery callback signals
+        run: npx vitest run tests/frontend/lib/authRecovery.test.ts
