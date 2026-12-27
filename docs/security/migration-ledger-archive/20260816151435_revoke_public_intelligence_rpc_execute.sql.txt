@@ -1,0 +1,50 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260816151435
+-- Logical migration name: revoke_public_intelligence_rpc_execute
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+REVOKE EXECUTE ON FUNCTION public.capacity_intelligence(UUID) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.process_bottleneck_intelligence(UUID) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.risk_anomaly_intelligence(UUID) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.revenue_forecast(UUID,INTEGER) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.early_warnings(UUID) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.opportunity_intelligence(UUID) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.strategic_alignment(UUID) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.market_intelligence(TEXT,TEXT) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.sales_performance_intelligence(UUID) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.cashflow_forecast_intelligence(UUID,INT) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.salary_affordability(UUID) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.compensation_review_recommendation(UUID,UUID) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.refresh_business_metrics(UUID) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.scan_data_quality(UUID) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.compute_business_health(UUID) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.current_business_health(UUID) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.run_recommendation_rules(UUID) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.trust_health(UUID) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.monthly_review(UUID) FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.db_schema_version() FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.db_is_current(INTEGER) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.capacity_intelligence(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.process_bottleneck_intelligence(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.risk_anomaly_intelligence(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.revenue_forecast(UUID,INTEGER) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.early_warnings(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.opportunity_intelligence(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.strategic_alignment(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.market_intelligence(TEXT,TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.sales_performance_intelligence(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.cashflow_forecast_intelligence(UUID,INT) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.salary_affordability(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.compensation_review_recommendation(UUID,UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.refresh_business_metrics(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.scan_data_quality(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.compute_business_health(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.current_business_health(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.run_recommendation_rules(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.trust_health(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.monthly_review(UUID) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.db_schema_version() TO authenticated;
+GRANT EXECUTE ON FUNCTION public.db_is_current(INTEGER) TO authenticated;
+NOTIFY pgrst,'reload config';
