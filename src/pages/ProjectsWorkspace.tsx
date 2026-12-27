@@ -16,6 +16,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useToast } from '../components/Toast'
 import AvenizeState from '../components/AvenizeState'
+import { AvenizeOverlay } from '../components/ui'
 
 type ProjectStatus = 'active' | 'on_hold' | 'done' | 'cancelled'
 type TaskStatus = 'todo' | 'in_progress' | 'done'
@@ -405,8 +406,8 @@ export default function ProjectsWorkspace() {
       )}
 
       {selectedProject && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/40" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedProjectId(null) }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="project-detail-title" className="flex h-full w-full max-w-xl flex-col overflow-hidden bg-[var(--av-surface-elevated)] shadow-2xl">
+        <AvenizeOverlay open onOpenChange={(open) => { if (!open) setSelectedProjectId(null) }} kind="sheet" side="right" ariaLabel={`${selectedProject.name} project details`}>
+          <section className="flex h-full w-full flex-col overflow-hidden bg-[var(--av-surface-elevated)] shadow-2xl">
             <header className="flex items-start justify-between gap-3 border-b border-[var(--av-border)] p-5">
               <div className="min-w-0">
                 <p className="text-xs font-semibold uppercase tracking-wide text-[var(--av-text-muted)]">Project overview</p>
@@ -457,7 +458,7 @@ export default function ProjectsWorkspace() {
               <button type="button" onClick={() => setSelectedProjectId(null)} className="rounded-xl bg-[var(--av-primary)] px-4 py-2 text-sm font-semibold text-[var(--av-primary-contrast)]">Done</button>
             </footer>
           </section>
-        </div>
+        </AvenizeOverlay>
       )}
     </div>
   )
