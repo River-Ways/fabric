@@ -282,13 +282,38 @@ def parse_edge_functions():
     return out
 
 
+def function_definition_has_security_controls(name, migration_text):
+    """Inspect only this function's DDL/ACL, never unrelated statements in its migration."""
+    if not migration_text:
+        return False
+
+    text = strip_sql_comments(migration_text)
+    for match in RE_FUNCTION_HEAD.finditer(text):
+        if match.group(1).lower() != name.lower():
+            continue
+        args = extract_balanced_args(text, match.end())
+        after_args = match.end() + len(args) + 1
+        header = text[after_args:after_args + 1200]
+        as_match = re.search(r"\\bas\\s+\\$[a-zA-Z_0-9]*\\$", header, re.IGNORECASE)
+        if as_match and re.search(r"\\bsecurity\\s+definer\\b", header[:as_match.start()], re.IGNORECASE):
+            return True
+
+    # ACL statements are function-scoped. A migration-wide REVOKE is not
+    # evidence that every function defined in that file is security-sensitive.
+    revoke = re.compile(
+        rf"\\brevoke\\s+(?:all|execute)\\s+on\\s+function\\s+(?:public\\.)?{re.escape(name)}\\s*\\(",
+        re.IGNORECASE,
+    )
+    return bool(revoke.search(text))
+
+
 def is_security_sensitive(name, kind, defining_migration_text):
     if kind == "function" and name.lower() in SECURITY_CRITICAL_FUNCTIONS:
         return True
     if SECURITY_NAME_PATTERNS.search(name):
         return True
-    if kind == "function" and defining_migration_text and SECURITY_MIGRATION_HINTS.search(
-        defining_migration_text
+    if kind == "function" and function_definition_has_security_controls(
+        name, defining_migration_text
     ):
         return True
     return False
