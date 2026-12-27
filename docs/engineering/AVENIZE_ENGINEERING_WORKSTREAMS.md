@@ -12,7 +12,8 @@
 - **Branch:** `engineering/addy-agent-skills-20261227`
 - **Candidate SHA:** `df9ba6fa80c1945dffb983e333636a888aa576f8`
 - **Source state:** Eight upstream skills pinned to an immutable commit; Avenize-native security, interface and delivery skills preserved; Agent Harness passed.
-- **Release state:** Draft / NO-GO. Existing repository-wide brand-gate drift, dependency advisories, launch-security evidence and governance failures remain separate blockers. Do not weaken the brand or security gates to force a green result.
+- **Latest check evidence:** Design Constitution, UI/UX Constitution, Anti-Slop, Lint, UX Gate, Schema Drift, Capability Foundation, CodeQL and Dependency Review passed on the recorded candidate. Build and E2E were skipped. Failures remain in strict repository verification (485 lint warnings / zero errors), Edge Function test integrity (remote Deno dependency hash mismatch), production dependency audit (48 total vulnerabilities, including 3 high in production dependencies), Semgrep (79 blocking findings), Gitleaks/TruffleHog, MobSF and ASAL-5. Treat scan findings as unresolved until each is triaged; do not assume false positives or expose secret values.
+- **Release state:** Draft / NO-GO. These security, dependency, edge-test and repository-verification failures remain blockers. The Brand Constitution gate passed on this candidate; do not misclassify it as a blocker. Do not weaken security or verification gates to force a green result.
 - **Next:** Resolve blockers in their owning workstreams, rerun checks against the exact candidate SHA and obtain independent review. Do not merge solely because the skill harness passed.
 
 ## 2. Internal engineering management — Plane
