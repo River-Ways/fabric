@@ -95,6 +95,22 @@ BEGIN
     RAISE EXCEPTION 'signed request lookup must preserve terminal status: %', v_result;
   END IF;
 
+  -- One signer's bearer token must not disclose another signer's identity or
+  -- signature artifact. The roster is reduced to order/status for progress UI.
+  v_result := public.get_signature_request_by_token(v_multi_token_one);
+  IF jsonb_array_length(v_result->'all_signers') <> 2 THEN
+    RAISE EXCEPTION 'multi-signer progress roster must preserve both signer states: %', v_result;
+  END IF;
+  IF jsonb_path_exists(v_result, '$.all_signers[*].email')
+     OR jsonb_path_exists(v_result, '$.all_signers[*].id')
+     OR jsonb_path_exists(v_result, '$.all_signers[*].name')
+     OR jsonb_path_exists(v_result, '$.all_signers[*].signature_image_url') THEN
+    RAISE EXCEPTION 'public signer roster disclosed other signers personal data: %', v_result;
+  END IF;
+  IF v_result->'signer'->>'email' IS DISTINCT FROM 'multi-one-token-guard@example.invalid' THEN
+    RAISE EXCEPTION 'token holder must retain access to their own signer details: %', v_result;
+  END IF;
+
   -- Expired bearer tokens must not mutate signer or request state.
   PERFORM public.mark_signature_viewed(v_expired_token);
   PERFORM public.decline_signature(v_expired_token);
