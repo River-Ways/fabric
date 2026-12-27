@@ -1,0 +1,22 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260815124823
+-- Logical migration name: p1_harden_operational_gap_identity_and_tenant_links
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+DROP POLICY IF EXISTS chat_messages_business ON public.chat_messages;
+CREATE POLICY chat_messages_select_business ON public.chat_messages FOR SELECT TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY chat_messages_insert_business ON public.chat_messages FOR INSERT TO authenticated WITH CHECK (
+  business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)
+  AND (sender_type <> 'agent' OR sender_id=(SELECT id FROM public.get_current_staff() LIMIT 1))
+  AND EXISTS (SELECT 1 FROM public.chat_conversations c WHERE c.id=conversation_id AND c.business_id=business_id)
+);
+CREATE POLICY chat_messages_update_business ON public.chat_messages FOR UPDATE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)) WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY chat_messages_delete_manager ON public.chat_messages FOR DELETE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1));
+
+DROP POLICY IF EXISTS chat_conversations_business ON public.chat_conversations;
+CREATE POLICY chat_conversations_select_business ON public.chat_conversations FOR SELECT TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY chat_conversations_insert_business ON public.chat_conversations FOR INSERT TO authenticated WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1) AND (assigned_to IS NULL OR assigned_to IN (SELECT id FROM public.staff WHERE business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1))));
+CREATE POLICY chat_conversations_update_business ON public.chat_conversations FOR UPDATE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)) WITH CHECK (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1) AND (assigned_to IS NULL OR assigned_to IN (SELECT id FROM public.staff WHERE business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1))));
+CREATE POLICY chat_conversations_delete_manager ON public.chat_conversations FOR DELETE TO authenticated USING (business_id=(SELECT business_id FROM public.get_current_staff() WHERE role IN ('owner','admin','manager') LIMIT 1));
