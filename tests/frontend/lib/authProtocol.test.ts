@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { deriveMembership, type MembershipState } from '../../../src/lib/AuthContext'
 import { normalizeRateLimitRows, rateLimitMessage } from '../../../src/lib/authSecurity'
 import { extractBusinessId } from '../../../src/lib/onboarding'
+import { callbackCanProceed } from '../../../src/lib/authCallbackRouting'
 
 // The canonical membership state machine (Session 36). The contract:
 // `staff === null` is never overloaded — ambiguous/errored lookups are
@@ -115,5 +116,23 @@ describe('extractBusinessId — RPC result shape', () => {
     expect(extractBusinessId([])).toBeNull()
     expect(extractBusinessId([{ unexpected: true }])).toBeNull()
     expect(extractBusinessId(42)).toBeNull()
+  })
+})
+
+
+describe('callbackCanProceed — recovery is independent of business membership', () => {
+  it('allows a recovery callback to proceed while membership is still loading', () => {
+    expect(callbackCanProceed('recovery', 'loading')).toBe(true)
+  })
+
+  it('keeps non-recovery callbacks behind the membership resolver', () => {
+    expect(callbackCanProceed('signup', 'loading')).toBe(false)
+    expect(callbackCanProceed(null, 'loading')).toBe(false)
+  })
+
+  it('allows non-recovery callbacks once membership resolution has completed', () => {
+    expect(callbackCanProceed('signup', 'member')).toBe(true)
+    expect(callbackCanProceed(null, 'anonymous')).toBe(true)
+    expect(callbackCanProceed('invite', 'error')).toBe(true)
   })
 })
