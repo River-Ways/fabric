@@ -34,11 +34,11 @@
 - **Architecture:** [AVENIZE_PROJECTS_KANEO_BENCHMARK.md](../product/AVENIZE_PROJECTS_KANEO_BENCHMARK.md)
 - **Implementation PR:** [#1151](https://github.com/River-Ways/fabric/pull/1151)
 - **Branch:** `feat/avenize-projects-kaneo-informed-20261227`
-- **Candidate SHA:** `e466821d6d5a530f2126aec71932421c2fdb25e3`
-- **Implemented slice:** Global Projects board/list, search and status filters, project creation, task creation and task/project status updates using canonical `projects` and `tasks` tables. Existing Nigeria-specific Jobs pipeline is preserved at `/app/projects/jobs`.
-- **Static source contract:** 12/12 checks passed.
-- **Verification state:** PR checks were queued at last observation; typecheck, Vitest, browser journey, RLS negative tests, independent review and production verification are not yet certified.
-- **Next:** Complete CI, independently review, run a real tenant-scoped preview journey, then continue with detail editing, dependencies/subtasks, comments/files, calendar/Gantt, capacity and governed automation.
+- **Candidate SHA:** `c056ac5046a619d0c4d90909ab43a01e72701d71`
+- **Implemented slice:** Global Projects board/list, search and status filters, overview counts, project creation/status updates, and task creation with assignee, due date and priority plus task status updates using canonical `projects` and `tasks` tables. Tenant-scoped status writes require a returned row before local state changes. Existing Nigeria-specific Jobs pipeline is preserved at `/app/projects/jobs`.
+- **Static source contract:** Source readback confirms canonical `assignee_id`, project/task linkage, business-scoped reads and confirmed status writes. The Vitest contract has been added/extended but has not been executed.
+- **Verification state:** No workflow runs were returned for latest head `c056ac5046a619d0c4d90909ab43a01e72701d71`; typecheck, Vitest, browser journey, RLS negative tests, independent review and production verification are not certified. Earlier runs on a prior head had failures; see PR #1151 for exact failure categories and scope.
+- **Next:** Obtain exact-head CI execution, independently review, run a real tenant-scoped preview journey, then continue with detail editing, dependencies/subtasks, comments/files, calendar/Gantt, capacity and governed automation.
 
 ## 4. Post-Ads development continuity
 
