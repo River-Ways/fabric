@@ -1,0 +1,9 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260905083454
+-- Logical migration name: harden_security_invoker_views
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+alter view public.entity_freshness_status set (security_invoker = true);
+alter view public.approval_requests set (security_invoker = true);
