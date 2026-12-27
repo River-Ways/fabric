@@ -1,0 +1,18 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260901201827
+-- Logical migration name: harden_legacy_rpc_overloads
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+revoke execute on function public.create_notification(uuid,uuid,text,text,notification_category,notification_channel,text,uuid,jsonb,text,text,timestamptz) from public, anon, authenticated;
+revoke execute on function public.create_notification(uuid,text,text,text,text) from public, anon, authenticated;
+revoke execute on function public.grant_business_plan(uuid,business_plan,billing_cycle_type,numeric,text,text) from public, anon, authenticated;
+revoke execute on function public.grant_business_plan(uuid,text,text,numeric,text,text,uuid) from public, anon, authenticated;
+revoke execute on function public.record_audit(text,text,text,jsonb,jsonb,text,text,jsonb,jsonb) from public, anon, authenticated;
+revoke execute on function public.record_audit(uuid,uuid,text,text,text,jsonb,jsonb) from public, anon, authenticated;
+revoke execute on function public.start_time_tracking(text,uuid) from public, anon, authenticated;
+revoke execute on function public.start_time_tracking(text,uuid,uuid,text[]) from public, anon, authenticated;
+-- Keep the frontend-facing analytics contract explicit and authenticated-only.
+grant execute on function public.record_analytics_event(uuid,uuid,text,text,jsonb) to authenticated;
+grant execute on function public.record_analytics_event(uuid,uuid,text,text,text,text,text,jsonb,integer,text) to authenticated;
