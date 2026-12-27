@@ -146,4 +146,19 @@ describe('contract signature drift detection', () => {
     expect(gen).toContain('repair_action = excluded.repair_action')
   })
 
+  it('keeps identity, invitation, portal, role and entitlement RPCs security-sensitive', () => {
+    const generator = resolve(root, 'scripts/generate_contract_manifest.py')
+    const script = [
+      'import importlib.util, json',
+      `spec = importlib.util.spec_from_file_location("generator", ${JSON.stringify(generator)})`,
+      'm = importlib.util.module_from_spec(spec)',
+      'spec.loader.exec_module(m)',
+      'names = ["update_sso_session", "validate_invite_token", "verify_portal_session", "provision_sso_user", "user_is_admin", "user_in_business", "can_access_module", "sync_entitlement_from_subscription", "record_otp_verification", "verify_custom_domain", "set_active_role"]',
+      'print(json.dumps({name: m.is_security_sensitive(name, "function", "") for name in names}))',
+    ].join('\\n')
+    const result = JSON.parse(execFileSync('python3', ['-c', script], { encoding: 'utf8' }))
+    expect(Object.values(result).every(Boolean)).toBe(true)
+  })
+
+
 })

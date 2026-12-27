@@ -132,6 +132,10 @@ SECURITY_NAME_PATTERNS = re.compile(
     r"platform_admin|riverways|get_current_staff|get_current_accessible|"
     r"is_platform_admin|is_riverways_admin|is_business_member|has_business_role|"
     r"assert_business_access|link_entities|rls|permission|tenant_guard|"
+    r"sso|session|otp|invite|token|portal|user_is_admin|user_in_business|"
+    r"can_access_module|can_add_team_member|can_approve|provision_sso_user|"
+    r"sync_entitlement_from_subscription|verify_custom_domain|set_active_role|"
+    r"clear_active_role|record_otp_verification|check_separation_of_duties|"
     r"member_kind|role_immutability|structural_immutability|audit",
     re.IGNORECASE,
 )
