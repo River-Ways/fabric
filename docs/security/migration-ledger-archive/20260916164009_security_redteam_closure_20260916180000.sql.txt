@@ -1,0 +1,270 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260916164009
+-- Logical migration name: security_redteam_closure_20260916180000
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+-- Security red-team closure: remove SECURITY DEFINER caller-identity bypasses,
+-- lock verification runners to platform admins, repair entitlement contract,
+-- and make client RLS policies explicitly authenticated-only.
+
+CREATE OR REPLACE FUNCTION public.compute_business_health(p_business_id uuid)
+RETURNS integer LANGUAGE plpgsql SECURITY DEFINER
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $function$
+DECLARE
+  v_dims JSONB := '{}'::JSONB; v_overall NUMERIC := 0; v_dims_with_data INTEGER := 0;
+  v_insufficient TEXT[] := '{}'; v_dq_penalty INTEGER := 0; v_dq_critical INTEGER; v_dq_warning INTEGER;
+  v_rec_critical INTEGER; v_rec JSONB; d RECORD; m RECORD; v_sub NUMERIC; v_dim_score NUMERIC;
+  v_dim_weighted NUMERIC; v_dim_count INTEGER; v_dim_metrics JSONB; v_final INTEGER;
+BEGIN
+  PERFORM public.assert_business_access(p_business_id);
+  FOR d IN SELECT DISTINCT dimension FROM public.health_metric_map ORDER BY dimension LOOP
+    v_dim_metrics := '[]'::JSONB; v_dim_weighted := 0; v_dim_count := 0;
+    FOR m IN SELECT hm.metric_key,hm.direction,hm.label,hm.weight,km.current_value,km.target_value
+      FROM public.health_metric_map hm
+      LEFT JOIN public.kpi_metrics km ON km.business_id=p_business_id AND km.metric_key=hm.metric_key AND km.metric_key IS NOT NULL
+      WHERE hm.dimension=d.dimension LOOP
+      IF m.current_value IS NULL OR m.target_value IS NULL OR m.target_value=0 THEN CONTINUE; END IF;
+      IF m.direction='higher' THEN v_sub:=LEAST(GREATEST((m.current_value/m.target_value)*100,0),100);
+      ELSE v_sub:=LEAST(GREATEST((1-(m.current_value/m.target_value))*100,0),100); END IF;
+      v_dim_metrics:=v_dim_metrics||jsonb_build_array(jsonb_build_object('metric_key',m.metric_key,'label',COALESCE(m.label,m.metric_key),'actual',m.current_value,'target',m.target_value,'direction',m.direction,'score',round(v_sub::numeric,1)));
+      v_dim_weighted:=v_dim_weighted+v_sub*COALESCE(m.weight,1); v_dim_count:=v_dim_count+1;
+    END LOOP;
+    IF v_dim_count=0 THEN
+      v_insufficient:=array_append(v_insufficient,d.dimension);
+      v_dims:=jsonb_set(v_dims,ARRAY[d.dimension],jsonb_build_object('score',NULL,'status','insufficient_data','metrics','[]'::JSONB));
+    ELSE
+      v_dim_score:=v_dim_weighted/v_dim_count;
+      v_dims:=jsonb_set(v_dims,ARRAY[d.dimension],jsonb_build_object('score',round(v_dim_score::numeric,0),'status',CASE WHEN v_dim_score>=80 THEN 'healthy' WHEN v_dim_score>=60 THEN 'watch' ELSE 'at_risk' END,'metrics',v_dim_metrics));
+      v_overall:=v_overall+v_dim_score; v_dims_with_data:=v_dims_with_data+1;
+    END IF;
+  END LOOP;
+  IF v_dims_with_data=0 THEN v_final:=NULL;
+  ELSE
+    v_overall:=v_overall/v_dims_with_data;
+    SELECT COUNT(*) FILTER(WHERE severity='critical'),COUNT(*) FILTER(WHERE severity='warning') INTO v_dq_critical,v_dq_warning FROM public.self_audit_findings WHERE business_id=p_business_id AND audit_dimension='data_quality' AND resolved=false;
+    v_dq_penalty:=LEAST(v_dq_critical*2,10)+LEAST(v_dq_warning*1,5); v_overall:=GREATEST(v_overall-v_dq_penalty,0);
+    SELECT COUNT(*) INTO v_rec_critical FROM public.claims WHERE business_id=p_business_id AND claim_type='RECOMMENDATION' AND severity='critical' AND status NOT IN ('rejected','outcome_recorded','superseded','expired');
+    v_rec:=jsonb_build_object('open_critical_recommendations',v_rec_critical);
+    v_dims:=jsonb_set(v_dims,ARRAY['_meta'],jsonb_build_object('data_quality_penalty',v_dq_penalty,'open_critical_findings',v_dq_critical,'open_warning_findings',v_dq_warning,'recommendations',v_rec));
+    v_final:=round(v_overall)::INTEGER;
+  END IF;
+  INSERT INTO public.business_health_scores(business_id,overall_score,dimension_scores,data_quality_penalty,insufficient_dimensions,computed_at)
+  VALUES(p_business_id,v_final,v_dims,v_dq_penalty,v_insufficient,NOW())
+  ON CONFLICT(business_id) DO UPDATE SET overall_score=EXCLUDED.overall_score,dimension_scores=EXCLUDED.dimension_scores,data_quality_penalty=EXCLUDED.data_quality_penalty,insufficient_dimensions=EXCLUDED.insufficient_dimensions,computed_at=EXCLUDED.computed_at;
+  RETURN v_final;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.current_business_health(p_business_id uuid)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $function$
+BEGIN
+  PERFORM public.assert_business_access(p_business_id);
+  RETURN (SELECT to_jsonb(t) FROM (SELECT overall_score,dimension_scores,data_quality_penalty,insufficient_dimensions,computed_at FROM public.business_health_scores WHERE business_id=p_business_id) t);
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.ensure_business_default_accounts(p_business_id uuid,p_currency text DEFAULT 'NGN')
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+SET search_path TO 'public','extensions','auth','pg_temp'
+AS $function$
+BEGIN
+  PERFORM public.assert_business_access(p_business_id);
+  INSERT INTO public.accounts(business_id,code,name,type,is_active,is_cash,currency,description)
+  VALUES
+    (p_business_id,'1000','Cash','asset',true,true,COALESCE(p_currency,'NGN'),'System default cash account'),
+    (p_business_id,'1100','Accounts Receivable','asset',true,false,COALESCE(p_currency,'NGN'),'System default receivables account'),
+    (p_business_id,'4000','Sales Revenue','revenue',true,false,COALESCE(p_currency,'NGN'),'System default sales revenue account')
+  ON CONFLICT DO NOTHING;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.log_security_event(p_event_type text,p_user_id uuid DEFAULT NULL,p_email text DEFAULT NULL,p_ip_address text DEFAULT NULL,p_user_agent text DEFAULT NULL,p_business_id uuid DEFAULT NULL,p_metadata jsonb DEFAULT '{}'::jsonb,p_success boolean DEFAULT true)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $function$
+DECLARE v_user_id uuid := auth.uid(); v_email text; v_caller_role text := current_setting('request.jwt.claim.role',true);
+BEGIN
+  IF v_caller_role IS DISTINCT FROM 'service_role' AND current_user <> 'postgres' THEN
+    IF v_user_id IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
+    IF p_user_id IS NOT NULL AND p_user_id IS DISTINCT FROM v_user_id THEN RAISE EXCEPTION 'Cannot log an event for another user' USING ERRCODE='42501'; END IF;
+    IF p_business_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.staff cs WHERE cs.user_id=v_user_id AND cs.business_id=p_business_id AND COALESCE(cs.is_active,cs.active,true)) THEN RAISE EXCEPTION 'Business access denied' USING ERRCODE='42501'; END IF;
+  ELSE
+    v_user_id := COALESCE(p_user_id,v_user_id);
+  END IF;
+  SELECT u.email INTO v_email FROM auth.users u WHERE u.id=v_user_id;
+  INSERT INTO public.security_audit_log(event_type,user_id,email,ip_address,user_agent,business_id,metadata,success)
+  VALUES(p_event_type,v_user_id,COALESCE(v_email,p_email),p_ip_address,p_user_agent,p_business_id,COALESCE(p_metadata,'{}'::jsonb),p_success);
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.monthly_review(p_business_id uuid,p_period_start date DEFAULT date_trunc('month',now())::date,p_period_end date DEFAULT (date_trunc('month',now())+'1 mon -1 days'::interval)::date)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $function$
+DECLARE v_health jsonb; v_objectives jsonb; v_risks jsonb; v_recommendations jsonb; v_metrics jsonb; v_dq jsonb;
+BEGIN
+  PERFORM public.assert_business_access(p_business_id);
+  SELECT to_jsonb(t) INTO v_health FROM (SELECT overall_score,dimension_scores,data_quality_penalty,insufficient_dimensions,computed_at FROM public.business_health_scores WHERE business_id=p_business_id) t;
+  SELECT coalesce(jsonb_agg(jsonb_build_object('id',o.id,'title',o.title,'scope',o.scope,'status',o.status,'progress',public.objective_progress(o.id),'key_result_count',(select count(*) from public.key_results where objective_id=o.id),'owner_id',o.owner_id,'period_end',o.period_end) order by o.period_end nulls last),'[]'::jsonb) INTO v_objectives FROM public.strategic_objectives o WHERE o.business_id=p_business_id AND o.level='objective' AND (o.period_end is null or o.period_end>=p_period_start) AND (o.period_start is null or o.period_start<=p_period_end);
+  SELECT coalesce(jsonb_agg(jsonb_build_object('id',r.id,'title',r.title,'category',r.category,'risk_score',r.risk_score,'status',r.status,'mitigation_status',r.mitigation_status,'due_date',r.due_date) order by r.risk_score desc,r.due_date nulls last),'[]'::jsonb) INTO v_risks FROM public.business_risks r WHERE r.business_id=p_business_id AND r.status not in ('closed');
+  SELECT coalesce(jsonb_agg(jsonb_build_object('id',c.id,'rule_id',c.rule_id,'statement',c.statement,'severity',c.severity,'status',c.status,'evidence',c.evidence,'expected_impact',c.expected_impact,'created_at',c.created_at) order by case c.severity when 'critical' then 0 when 'high' then 1 when 'medium' then 2 else 3 end,c.created_at desc),'[]'::jsonb) INTO v_recommendations FROM public.claims c WHERE c.business_id=p_business_id AND c.claim_type='RECOMMENDATION' AND c.status not in ('rejected','outcome_recorded','superseded','expired');
+  SELECT coalesce(jsonb_agg(jsonb_build_object('metric_key',m.metric_key,'name',coalesce(nullif(m.source_detail->>'name',''),initcap(replace(m.metric_key,'_',' '))),'category',coalesce(nullif(m.source_detail->>'category',''),'general'),'current_value',m.current_value,'previous_value',m.previous_value,'change_percent',m.change_percent,'confidence',m.confidence,'sample_size',m.sample_size,'target_value',m.target_value,'period_end',m.period_end) order by abs(coalesce(m.change_percent,0)) desc),'[]'::jsonb) INTO v_metrics FROM public.kpi_metrics m WHERE m.business_id=p_business_id AND m.metric_key is not null AND m.period_end>=p_period_start AND m.period_end<=p_period_end+interval '1 day';
+  SELECT to_jsonb(t) INTO v_dq FROM (SELECT count(*) filter(where severity='critical' and resolved=false) as open_critical,count(*) filter(where severity='warning' and resolved=false) as open_warning,count(*) filter(where resolved=true) as resolved_total FROM public.self_audit_findings WHERE business_id=p_business_id AND audit_dimension='data_quality') t;
+  RETURN jsonb_build_object('period_start',p_period_start,'period_end',p_period_end,'generated_at',now(),'health',v_health,'objectives',v_objectives,'risks',v_risks,'recommendations',v_recommendations,'metrics',v_metrics,'data_quality',v_dq,'summary',jsonb_build_object('open_risks',jsonb_array_length(v_risks),'high_risks',(select count(*) from jsonb_array_elements(v_risks) x where (x->>'risk_score')::int>=15),'open_recommendations',jsonb_array_length(v_recommendations),'critical_recommendations',(select count(*) from jsonb_array_elements(v_recommendations) x where x->>'severity'='critical'),'objective_count',jsonb_array_length(v_objectives),'metric_count',jsonb_array_length(v_metrics)));
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.refresh_business_metrics(p_business_id uuid)
+RETURNS TABLE(metric_key text,status text,sample_size integer) LANGUAGE plpgsql SECURITY DEFINER
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $function$
+DECLARE n INTEGER; v NUMERIC;
+BEGIN
+  PERFORM public.assert_business_access(p_business_id);
+  SELECT count(*) INTO n FROM public.invoices i WHERE i.business_id=p_business_id AND lower(i.status)='paid' AND i.created_at>=now()-interval '90 days';
+  SELECT COALESCE(sum(i.total),0) INTO v FROM public.invoices i WHERE i.business_id=p_business_id AND lower(i.status)='paid' AND i.created_at>=now()-interval '90 days';
+  UPDATE public.kpi_metrics k SET current_value=CASE WHEN n>=1 THEN v ELSE NULL END,sample_size=n,confidence=CASE WHEN n>=10 THEN 'high' WHEN n>=3 THEN 'medium' WHEN n>=1 THEN 'low' ELSE 'insufficient' END,last_calculated_at=now(),data_source='invoices',as_of=now() WHERE k.business_id=p_business_id AND k.metric_key='revenue_collected' AND k.period_end=current_date;
+  IF NOT FOUND THEN INSERT INTO public.kpi_metrics(business_id,metric_key,current_value,sample_size,confidence,period_start,period_end,last_calculated_at,data_source,as_of) VALUES(p_business_id,'revenue_collected',CASE WHEN n>=1 THEN v ELSE NULL END,n,CASE WHEN n>=10 THEN 'high' WHEN n>=3 THEN 'medium' WHEN n>=1 THEN 'low' ELSE 'insufficient' END,current_date-90,current_date,now(),'invoices',now()); END IF;
+  RETURN QUERY SELECT 'revenue_collected'::text,'ok'::text,n;
+  SELECT count(*) INTO n FROM public.deals d WHERE d.business_id=p_business_id AND lower(d.stage) NOT IN ('won','lost','closed_won','closed-won','closed-lost'); SELECT COALESCE(sum(d.value),0) INTO v FROM public.deals d WHERE d.business_id=p_business_id AND lower(d.stage) NOT IN ('won','lost','closed_won','closed-won','closed-lost');
+  UPDATE public.kpi_metrics k SET current_value=CASE WHEN n>=1 THEN v ELSE NULL END,sample_size=n,confidence=CASE WHEN n>=10 THEN 'high' WHEN n>=3 THEN 'medium' WHEN n>=1 THEN 'low' ELSE 'insufficient' END,last_calculated_at=now(),data_source='deals',as_of=now() WHERE k.business_id=p_business_id AND k.metric_key='pipeline_value' AND k.period_end=current_date;
+  IF NOT FOUND THEN INSERT INTO public.kpi_metrics(business_id,metric_key,current_value,sample_size,confidence,period_start,period_end,last_calculated_at,data_source,as_of) VALUES(p_business_id,'pipeline_value',CASE WHEN n>=1 THEN v ELSE NULL END,n,CASE WHEN n>=10 THEN 'high' WHEN n>=3 THEN 'medium' WHEN n>=1 THEN 'low' ELSE 'insufficient' END,current_date,current_date,now(),'deals',now()); END IF;
+  RETURN QUERY SELECT 'pipeline_value'::text,'ok'::text,n;
+  SELECT count(*) INTO n FROM public.staff s WHERE s.business_id=p_business_id;
+  UPDATE public.kpi_metrics k SET current_value=n,sample_size=n,confidence=CASE WHEN n>=10 THEN 'high' WHEN n>=3 THEN 'medium' WHEN n>=1 THEN 'low' ELSE 'insufficient' END,last_calculated_at=now(),data_source='staff',as_of=now() WHERE k.business_id=p_business_id AND k.metric_key='headcount' AND k.period_end=current_date;
+  IF NOT FOUND THEN INSERT INTO public.kpi_metrics(business_id,metric_key,current_value,sample_size,confidence,period_start,period_end,last_calculated_at,data_source,as_of) VALUES(p_business_id,'headcount',n,n,CASE WHEN n>=10 THEN 'high' WHEN n>=3 THEN 'medium' WHEN n>=1 THEN 'low' ELSE 'insufficient' END,current_date,current_date,now(),'staff',now()); END IF;
+  RETURN QUERY SELECT 'headcount'::text,'ok'::text,n;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.run_system_health_audit(p_business_id uuid)
+RETURNS integer LANGUAGE plpgsql SECURITY DEFINER
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $function$
+DECLARE v_count integer:=0;
+BEGIN
+  PERFORM public.assert_business_access(p_business_id);
+  INSERT INTO public.self_audit_findings(business_id,audit_dimension,category,severity,title,detail,entity_type,entity_id)
+  SELECT p_business_id,'system_health','stale_data','warning','Stale entity: '||entity_type,'No events for '||entity_type||' in 30 days',entity_type,entity_id FROM public.entity_freshness WHERE business_id=p_business_id AND freshness_tier IN ('stale','old') ON CONFLICT DO NOTHING;
+  GET DIAGNOSTICS v_count=ROW_COUNT;
+  INSERT INTO public.self_audit_findings(business_id,audit_dimension,category,severity,title,detail,entity_type,entity_id)
+  SELECT p_business_id,'system_health','missing_audit_event','warning','Work route with no audit event',CONCAT('Route ',wr.id,' has no matching business event'),'work_route',wr.id FROM public.work_routes wr WHERE wr.business_id=p_business_id AND NOT EXISTS(SELECT 1 FROM public.business_events e WHERE e.business_id=p_business_id AND e.entity_type='work_route' AND e.entity_id=wr.id) ON CONFLICT DO NOTHING;
+  RETURN v_count;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.trust_health(p_business_id uuid)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $function$
+DECLARE v_latest timestamptz; v_total_24h integer; v_total_30d integer; v_coverage jsonb; v_tables text[]:=ARRAY['invoices','payments','journal_entries','staff','payroll_runs','approvals','property_commissions','signature_requests','business_subscriptions','claims','business_risks','key_results','kpi_metrics']; v_t text; v_recent_writes integer; v_audit_rows integer; v_gaps text[]:='{}'; v_covered text[]:='{}';
+BEGIN
+  PERFORM public.assert_business_access(p_business_id);
+  SELECT max(created_at),count(*) filter(where created_at>NOW()-interval '24 hours'),count(*) filter(where created_at>NOW()-interval '30 days') INTO v_latest,v_total_24h,v_total_30d FROM public.audit_logs WHERE business_id=p_business_id;
+  FOREACH v_t IN ARRAY v_tables LOOP
+    BEGIN
+      EXECUTE format('SELECT count(*) FROM %I WHERE business_id=$1 AND created_at>NOW()-INTERVAL ''7 days''',v_t) INTO v_recent_writes USING p_business_id;
+      SELECT count(*) INTO v_audit_rows FROM public.audit_logs WHERE business_id=p_business_id AND entity_type=v_t AND created_at>now()-interval '7 days';
+      IF v_recent_writes>0 THEN IF v_audit_rows=0 THEN v_gaps:=array_append(v_gaps,v_t); ELSE v_covered:=array_append(v_covered,v_t); END IF; END IF;
+    EXCEPTION WHEN OTHERS THEN NULL;
+    END;
+  END LOOP;
+  RETURN jsonb_build_object('latest_audit_at',v_latest,'audit_entries_24h',COALESCE(v_total_24h,0),'audit_entries_30d',COALESCE(v_total_30d,0),'audited_tables_with_recent_activity',v_covered,'audit_gaps',v_gaps,'audit_healthy',array_length(v_gaps,1) IS NULL OR array_length(v_gaps,1)=0,'checked_at',NOW());
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.get_effective_business_entitlement(p_business_id uuid)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
+SET search_path TO 'public','extensions','auth','storage','pg_temp'
+AS $function$
+DECLARE v_ent public.business_entitlements%rowtype; v_in_trial boolean; v_features jsonb;
+BEGIN
+  IF auth.uid() IS NULL OR NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.business_id=p_business_id AND s.user_id=auth.uid() AND COALESCE(s.is_active,s.active,true)) THEN
+    RETURN jsonb_build_object('authorized',false);
+  END IF;
+  SELECT * INTO v_ent FROM public.business_entitlements WHERE business_id=p_business_id LIMIT 1;
+  IF NOT FOUND THEN RETURN jsonb_build_object('authorized',false); END IF;
+  v_in_trial := v_ent.plan='free' AND v_ent.trial_ends_at IS NOT NULL AND v_ent.trial_ends_at > now();
+  IF v_in_trial THEN
+    v_features := jsonb_build_object('time_tracking',true,'invoicing',true,'api_access',true,'custom_branding',true,'advanced_analytics',true,'unlimited_team',true,'multi_currency',true,'automations',true,'campaigns',true,'social_media',true,'whatsapp',true,'sms',true,'payments',true,'multi_bank',true,'inventory',true,'projects',true,'crm',true,'support_tickets',true,'live_chat',true,'knowledge_base',true,'recognition',true);
+  ELSE v_features := coalesce(v_ent.features,'{}'::jsonb); END IF;
+  RETURN jsonb_build_object('authorized',true,'business_id',p_business_id,'plan',v_ent.plan,'in_trial',v_in_trial,'trial_started_at',v_ent.trial_started_at,'trial_ends_at',v_ent.trial_ends_at,'features',v_features,'team_limit',v_ent.team_limit,'storage_limit_mb',v_ent.storage_limit_mb);
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.verify_business_os_journeys(p_business_id uuid DEFAULT NULL)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER
+SET search_path TO 'public','extensions','pg_temp'
+AS $function$
+declare v_run uuid := gen_random_uuid(); j record; target text; ok boolean; event_ok boolean; handler_ok boolean; workflow_ok boolean; graph_ok boolean; audit_ok boolean; v_role text := current_setting('request.jwt.claim.role',true);
+begin
+  IF current_user <> 'postgres' AND v_role <> 'service_role' AND NOT public.is_platform_admin() THEN RAISE EXCEPTION 'platform admin required' USING ERRCODE='42501'; END IF;
+  for j in select * from public.business_os_journey_contracts where enabled order by journey_key loop
+    foreach target in array coalesce(j.required_tables, '{}') loop
+      ok := to_regclass('public.'||target) is not null;
+      insert into public.business_os_journey_verifications(journey_key,business_id,run_id,verification_type,status,assertion_key,expected,observed,evidence) values(j.journey_key,p_business_id,v_run,'structural',case when ok then 'pass' else 'fail' end,'table:'||target,'table exists',case when ok then 'present' else 'missing' end,jsonb_build_object('target',target));
+    end loop;
+    foreach target in array coalesce(j.required_functions, '{}') loop
+      ok := exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname=split_part(target,'(',1));
+      insert into public.business_os_journey_verifications(journey_key,business_id,run_id,verification_type,status,assertion_key,expected,observed,evidence) values(j.journey_key,p_business_id,v_run,'structural',case when ok then 'pass' else 'fail' end,'function:'||target,'function exists',case when ok then 'present' else 'missing' end,jsonb_build_object('target',target));
+    end loop;
+    foreach target in array coalesce(j.required_events, '{}') loop
+      event_ok := exists(select 1 from business_os_event_contracts where event_type=target and enabled); handler_ok := exists(select 1 from business_event_handlers where event_type=target and is_active);
+      insert into public.business_os_journey_verifications(journey_key,business_id,run_id,verification_type,status,assertion_key,expected,observed,evidence) values(j.journey_key,p_business_id,v_run,'event',case when event_ok then 'pass' else 'fail' end,'event-contract:'||target,'enabled canonical event contract',case when event_ok then 'registered' else 'missing' end,jsonb_build_object('event_type',target,'active_handler',handler_ok));
+      insert into public.business_os_journey_verifications(journey_key,business_id,run_id,verification_type,status,assertion_key,expected,observed,evidence) values(j.journey_key,p_business_id,v_run,'event',case when handler_ok then 'pass' else 'blocked' end,'event-handler:'||target,'active handler registered','active='||handler_ok::text,jsonb_build_object('event_type',target,'contract_registered',event_ok));
+    end loop;
+    workflow_ok := to_regclass('public.workflows') is not null and to_regclass('public.automation_runs') is not null and exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='emit_business_event');
+    insert into public.business_os_journey_verifications(journey_key,business_id,run_id,verification_type,status,assertion_key,expected,observed,evidence) values(j.journey_key,p_business_id,v_run,'journey',case when workflow_ok then 'pass' else 'blocked' end,'workflow-runtime','workflow runtime primitives available',case when workflow_ok then 'available' else 'missing' end,jsonb_build_object('workflows',to_regclass('public.workflows') is not null,'automation_runs',to_regclass('public.automation_runs') is not null));
+    graph_ok := to_regclass('public.entity_relationships') is not null and exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='business_relationships');
+    insert into public.business_os_journey_verifications(journey_key,business_id,run_id,verification_type,status,assertion_key,expected,observed,evidence) values(j.journey_key,p_business_id,v_run,'graph',case when graph_ok then 'pass' else 'blocked' end,'business-graph','canonical relationship graph available',case when graph_ok then 'available' else 'missing' end,jsonb_build_object('entity_relationships',to_regclass('public.entity_relationships') is not null));
+    audit_ok := exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname in ('record_audit','log_audit_event','avenize_create_audit_event'));
+    insert into public.business_os_journey_verifications(journey_key,business_id,run_id,verification_type,status,assertion_key,expected,observed,evidence) values(j.journey_key,p_business_id,v_run,'audit',case when audit_ok then 'pass' else 'blocked' end,'audit-runtime','canonical audit writer available',case when audit_ok then 'available' else 'missing' end,jsonb_build_object('audit_writer',audit_ok));
+  end loop; return v_run; end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.verify_business_os_downstream_effects(p_business_id uuid DEFAULT NULL)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER
+SET search_path TO 'public','extensions','pg_temp'
+AS $function$
+DECLARE run_id uuid := gen_random_uuid(); j record; passed boolean; note text; fn_exists boolean; v_role text := current_setting('request.jwt.claim.role',true);
+BEGIN
+  IF current_user <> 'postgres' AND v_role <> 'service_role' AND NOT public.is_platform_admin() THEN RAISE EXCEPTION 'platform admin required' USING ERRCODE='42501'; END IF;
+  SELECT EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='public' AND p.proname='avenize_post_journal_entry') INTO fn_exists;
+  FOR j IN SELECT journey_key FROM public.business_os_journey_contracts WHERE enabled LOOP
+    IF j.journey_key='lead-to-revenue' THEN passed := fn_exists AND to_regclass('public.invoices') IS NOT NULL AND to_regclass('public.journal_entries') IS NOT NULL; note := CASE WHEN passed THEN 'financial posting runtime available' ELSE 'financial posting runtime unavailable' END;
+    ELSIF j.journey_key='procure-to-pay' THEN passed := to_regclass('public.liabilities') IS NOT NULL AND to_regclass('public.payment_transactions') IS NOT NULL AND to_regclass('public.purchase_orders') IS NOT NULL; note := CASE WHEN passed THEN 'liability/payment runtime available' ELSE 'procure-pay downstream runtime unavailable' END;
+    ELSIF j.journey_key='employee-to-payroll' THEN passed := to_regclass('public.payroll_records') IS NOT NULL AND to_regclass('public.liabilities') IS NOT NULL AND to_regclass('public.journal_entries') IS NOT NULL; note := CASE WHEN passed THEN 'payroll financial runtime available' ELSE 'payroll financial runtime unavailable' END;
+    ELSIF j.journey_key='project-to-margin' THEN passed := to_regclass('public.transactions') IS NOT NULL AND to_regclass('public.invoices') IS NOT NULL; note := CASE WHEN passed THEN 'project cost/invoice runtime available' ELSE 'project downstream runtime unavailable' END;
+    ELSE passed := true; note := 'downstream runtime primitives available'; END IF;
+    INSERT INTO public.business_os_journey_verifications(journey_key,business_id,run_id,verification_type,status,assertion_key,expected,observed,evidence) VALUES(j.journey_key,p_business_id,run_id,'journey',CASE WHEN passed THEN 'pass' ELSE 'blocked' END,'downstream-effects','runtime available',note,jsonb_build_object('checked_at',now(),'financial_posting_function',fn_exists));
+  END LOOP;
+  RETURN run_id;
+END;
+$function$;
+
+DROP POLICY IF EXISTS "clients_business_modify" ON public.clients;
+CREATE POLICY "clients_business_modify" ON public.clients
+  FOR ALL TO authenticated
+  USING (business_id = (SELECT business_id FROM public.get_current_staff()))
+  WITH CHECK (business_id = (SELECT business_id FROM public.get_current_staff()));
+DROP POLICY IF EXISTS "clients_business_select" ON public.clients;
+CREATE POLICY "clients_business_select" ON public.clients
+  FOR SELECT TO authenticated
+  USING (business_id = (SELECT business_id FROM public.get_current_staff()));
+
+REVOKE EXECUTE ON FUNCTION public.verify_business_os_journeys(uuid) FROM PUBLIC, anon;
+REVOKE EXECUTE ON FUNCTION public.verify_business_os_downstream_effects(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.verify_business_os_journeys(uuid) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.verify_business_os_downstream_effects(uuid) TO authenticated, service_role;
+
+COMMENT ON FUNCTION public.compute_business_health(uuid) IS 'Tenant-authorized SECURITY DEFINER; caller access is checked via auth.uid().';
+COMMENT ON FUNCTION public.current_business_health(uuid) IS 'Tenant-authorized SECURITY DEFINER; caller access is checked via auth.uid().';
+COMMENT ON FUNCTION public.monthly_review(uuid,date,date) IS 'Tenant-authorized SECURITY DEFINER; caller access is checked via auth.uid().';
+COMMENT ON FUNCTION public.refresh_business_metrics(uuid) IS 'Tenant-authorized SECURITY DEFINER; caller access is checked via auth.uid().';
+COMMENT ON FUNCTION public.run_system_health_audit(uuid) IS 'Tenant-authorized SECURITY DEFINER; caller access is checked via auth.uid().';
+COMMENT ON FUNCTION public.trust_health(uuid) IS 'Tenant-authorized SECURITY DEFINER; caller access is checked via auth.uid().';
