@@ -1,0 +1,464 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import {
+  CalendarDays,
+  CheckCircle2,
+  Circle,
+  Clock3,
+  LayoutGrid,
+  List,
+  Plus,
+  Search,
+  Target,
+  X,
+} from 'lucide-react'
+import { supabase } from '../lib/supabase'
+import { useAuth } from '../lib/AuthContext'
+import { useToast } from '../components/Toast'
+import AvenizeState from '../components/AvenizeState'
+
+type ProjectStatus = 'active' | 'on_hold' | 'done' | 'cancelled'
+type TaskStatus = 'todo' | 'in_progress' | 'done'
+
+type Project = {
+  id: string
+  name: string
+  description: string | null
+  status: ProjectStatus
+  owner_id: string | null
+  due_date: string | null
+  created_at: string
+  updated_at?: string
+}
+
+type ProjectTask = {
+  id: string
+  title: string
+  status: TaskStatus
+  priority: 'low' | 'medium' | 'high' | 'urgent'
+  due_date: string | null
+  project_id: string | null
+  assignee_id: string | null
+}
+
+type TeamMember = {
+  id: string
+  name: string | null
+  full_name: string | null
+}
+
+const PROJECT_STATUSES: { value: ProjectStatus; label: string }[] = [
+  { value: 'active', label: 'In progress' },
+  { value: 'on_hold', label: 'On hold' },
+  { value: 'done', label: 'Completed' },
+  { value: 'cancelled', label: 'Cancelled' },
+]
+
+const TASK_STATUSES: { value: TaskStatus; label: string }[] = [
+  { value: 'todo', label: 'To do' },
+  { value: 'in_progress', label: 'In progress' },
+  { value: 'done', label: 'Done' },
+]
+
+const statusTone: Record<ProjectStatus, string> = {
+  active: 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]',
+  on_hold: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
+  done: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
+  cancelled: 'bg-[var(--av-surface-3)] text-[var(--av-text-secondary)]',
+}
+
+const formatDate = (value: string | null) => {
+  if (!value) return 'No due date'
+  const date = new Date(`${value}T00:00:00`)
+  if (Number.isNaN(date.getTime())) return 'No due date'
+  return new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' }).format(date)
+}
+
+const memberLabel = (member?: TeamMember) => member?.full_name || member?.name || 'Unassigned'
+
+export default function ProjectsWorkspace() {
+  const { staff } = useAuth()
+  const { showToast } = useToast()
+  const businessId = staff?.business_id
+
+  const [projects, setProjects] = useState<Project[]>([])
+  const [tasks, setTasks] = useState<ProjectTask[]>([])
+  const [team, setTeam] = useState<TeamMember[]>([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
+  const [search, setSearch] = useState('')
+  const [view, setView] = useState<'board' | 'list'>('board')
+  const [statusFilter, setStatusFilter] = useState<ProjectStatus | 'all'>('all')
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null)
+  const [showCreate, setShowCreate] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [projectName, setProjectName] = useState('')
+  const [projectDescription, setProjectDescription] = useState('')
+  const [projectDueDate, setProjectDueDate] = useState('')
+  const [taskTitle, setTaskTitle] = useState('')
+  const [creatingTask, setCreatingTask] = useState(false)
+
+  const load = useCallback(async () => {
+    if (!businessId) {
+      setProjects([])
+      setTasks([])
+      setTeam([])
+      setLoading(false)
+      return
+    }
+
+    setLoading(true)
+    setLoadError(false)
+    try {
+      const [projectsResult, tasksResult, teamResult] = await Promise.all([
+        supabase
+          .from('projects')
+          .select('id,name,description,status,owner_id,due_date,created_at,updated_at')
+          .eq('business_id', businessId)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('tasks')
+          .select('id,title,status,priority,due_date,project_id,assignee_id')
+          .eq('business_id', businessId)
+          .not('project_id', 'is', null)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('staff')
+          .select('id,name,full_name')
+          .eq('business_id', businessId)
+          .eq('active', true)
+          .order('name'),
+      ])
+
+      if (projectsResult.error) throw projectsResult.error
+      if (tasksResult.error) throw tasksResult.error
+
+      setProjects((projectsResult.data ?? []) as Project[])
+      setTasks((tasksResult.data ?? []) as ProjectTask[])
+      setTeam(teamResult.error ? [] : ((teamResult.data ?? []) as TeamMember[]))
+    } catch (error) {
+      console.error('Projects workspace could not load:', error)
+      setLoadError(true)
+    } finally {
+      setLoading(false)
+    }
+  }, [businessId])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const filteredProjects = useMemo(() => {
+    const query = search.trim().toLowerCase()
+    return projects.filter((project) => {
+      if (statusFilter !== 'all' && project.status !== statusFilter) return false
+      if (!query) return true
+      return project.name.toLowerCase().includes(query) || (project.description ?? '').toLowerCase().includes(query)
+    })
+  }, [projects, search, statusFilter])
+
+  const taskCounts = useMemo(() => {
+    const counts = new Map<string, { total: number; done: number }>()
+    for (const task of tasks) {
+      if (!task.project_id) continue
+      const current = counts.get(task.project_id) ?? { total: 0, done: 0 }
+      current.total += 1
+      if (task.status === 'done') current.done += 1
+      counts.set(task.project_id, current)
+    }
+    return counts
+  }, [tasks])
+
+  const selectedProject = projects.find((project) => project.id === selectedProjectId) ?? null
+  const selectedTasks = selectedProject ? tasks.filter((task) => task.project_id === selectedProject.id) : []
+  const memberById = useMemo(() => new Map(team.map((member) => [member.id, member])), [team])
+
+  const stats = {
+    total: projects.length,
+    active: projects.filter((project) => project.status === 'active').length,
+    completed: projects.filter((project) => project.status === 'done').length,
+    overdue: projects.filter((project) => project.due_date && project.due_date < new Date().toISOString().slice(0, 10) && project.status === 'active').length,
+  }
+
+  const createProject = async () => {
+    if (!businessId || !projectName.trim()) {
+      showToast('Give the project a name first', 'error')
+      return
+    }
+
+    setSaving(true)
+    const { data, error } = await supabase
+      .from('projects')
+      .insert({
+        business_id: businessId,
+        name: projectName.trim(),
+        description: projectDescription.trim() || null,
+        status: 'active',
+        owner_id: staff?.id ?? null,
+        due_date: projectDueDate || null,
+      })
+      .select('id,name,description,status,owner_id,due_date,created_at,updated_at')
+      .single()
+
+    setSaving(false)
+    if (error) {
+      console.error('Project creation failed:', error)
+      showToast('Project could not be created', 'error')
+      return
+    }
+
+    setProjects((current) => [data as Project, ...current])
+    setSelectedProjectId(data.id)
+    setProjectName('')
+    setProjectDescription('')
+    setProjectDueDate('')
+    setShowCreate(false)
+    showToast('Project created', 'success')
+  }
+
+  const updateProjectStatus = async (project: Project, status: ProjectStatus) => {
+    if (!businessId || project.status === status) return
+    const { error } = await supabase
+      .from('projects')
+      .update({ status })
+      .eq('id', project.id)
+      .eq('business_id', businessId)
+
+    if (error) {
+      console.error('Project status update failed:', error)
+      showToast('Project status could not be updated', 'error')
+      return
+    }
+
+    setProjects((current) => current.map((item) => item.id === project.id ? { ...item, status } : item))
+    showToast('Project status updated', 'success')
+  }
+
+  const createTask = async () => {
+    if (!businessId || !staff?.id || !selectedProject || !taskTitle.trim()) return
+    setCreatingTask(true)
+    const { data, error } = await supabase
+      .from('tasks')
+      .insert({
+        business_id: businessId,
+        project_id: selectedProject.id,
+        title: taskTitle.trim(),
+        status: 'todo',
+        priority: 'medium',
+        created_by: staff.id,
+      })
+      .select('id,title,status,priority,due_date,project_id,assignee_id')
+      .single()
+    setCreatingTask(false)
+
+    if (error) {
+      console.error('Project task creation failed:', error)
+      showToast('Task could not be added to this project', 'error')
+      return
+    }
+
+    setTasks((current) => [data as ProjectTask, ...current])
+    setTaskTitle('')
+    showToast('Task added to project', 'success')
+  }
+
+  const updateTaskStatus = async (task: ProjectTask, status: TaskStatus) => {
+    if (!businessId || task.status === status) return
+    const { error } = await supabase
+      .from('tasks')
+      .update({ status })
+      .eq('id', task.id)
+      .eq('business_id', businessId)
+
+    if (error) {
+      console.error('Project task update failed:', error)
+      showToast('Task status could not be updated', 'error')
+      return
+    }
+    setTasks((current) => current.map((item) => item.id === task.id ? { ...item, status } : item))
+  }
+
+  if (loading) {
+    return <AvenizeState kind="loading" title="Loading projects" description="Bringing your projects and linked tasks together." />
+  }
+
+  if (loadError) {
+    return <AvenizeState kind="error" title="Projects could not be loaded" description="Your existing project and task records have not been changed." actionLabel="Try again" onAction={() => void load()} />
+  }
+
+  return (
+    <div className="pb-20 space-y-6">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--av-text-muted)]">Work and delivery</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-[var(--av-text)]">Projects</h1>
+          <p className="mt-1 text-sm text-[var(--av-text-secondary)]">Bring goals, people and everyday work into one clear view.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to="/app/projects/jobs" className="rounded-xl border border-[var(--av-border)] px-3 py-2 text-sm font-medium hover:bg-[var(--av-surface-2)]">Jobs pipeline</Link>
+          <Link to="/app/projects/templates" className="rounded-xl border border-[var(--av-border)] px-3 py-2 text-sm font-medium hover:bg-[var(--av-surface-2)]">Templates</Link>
+          <button type="button" onClick={() => setShowCreate((value) => !value)} className="inline-flex items-center gap-2 rounded-xl bg-[var(--av-primary)] px-4 py-2 text-sm font-semibold text-[var(--av-primary-contrast)]">
+            {showCreate ? <X size={16} /> : <Plus size={16} />}
+            {showCreate ? 'Close' : 'New project'}
+          </button>
+        </div>
+      </header>
+
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Project overview">
+        {[
+          { label: 'All projects', value: stats.total, icon: Target },
+          { label: 'In progress', value: stats.active, icon: Clock3 },
+          { label: 'Completed', value: stats.completed, icon: CheckCircle2 },
+          { label: 'Overdue', value: stats.overdue, icon: CalendarDays },
+        ].map((stat) => {
+          const Icon = stat.icon
+          return <div key={stat.label} className="rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-4">
+            <div className="flex items-center justify-between text-[var(--av-text-muted)]"><span className="text-xs">{stat.label}</span><Icon size={16} /></div>
+            <p className="mt-2 text-2xl font-semibold tabular-nums text-[var(--av-text)]">{stat.value}</p>
+          </div>
+        })}
+      </section>
+
+      {showCreate && (
+        <section className="rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-4 sm:p-5" aria-label="Create project">
+          <div className="grid gap-3 md:grid-cols-2">
+            <label className="space-y-1 text-sm font-medium">Project name
+              <input value={projectName} onChange={(event) => setProjectName(event.target.value)} maxLength={120} placeholder="e.g. Launch a new service" className="w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2.5 text-sm font-normal" />
+            </label>
+            <label className="space-y-1 text-sm font-medium">Due date
+              <input type="date" value={projectDueDate} onChange={(event) => setProjectDueDate(event.target.value)} className="w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2.5 text-sm font-normal" />
+            </label>
+            <label className="space-y-1 text-sm font-medium md:col-span-2">What does this project need to achieve?
+              <textarea value={projectDescription} onChange={(event) => setProjectDescription(event.target.value)} maxLength={2000} rows={2} placeholder="Describe the outcome and why it matters." className="w-full resize-y rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2.5 text-sm font-normal" />
+            </label>
+          </div>
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <button type="button" onClick={() => setShowCreate(false)} className="rounded-xl border border-[var(--av-border)] px-4 py-2 text-sm">Cancel</button>
+            <button type="button" disabled={saving || !projectName.trim()} onClick={() => void createProject()} className="rounded-xl bg-[var(--av-primary)] px-4 py-2 text-sm font-semibold text-[var(--av-primary-contrast)] disabled:cursor-not-allowed disabled:opacity-50">{saving ? 'Creating…' : 'Create project'}</button>
+          </div>
+        </section>
+      )}
+
+      <section className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative min-w-0 flex-1 sm:max-w-md">
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--av-text-muted)]" />
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search projects…" aria-label="Search projects" className="w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] py-2.5 pl-9 pr-3 text-sm" />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <select aria-label="Filter by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as ProjectStatus | 'all')} className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] px-3 py-2.5 text-sm">
+            <option value="all">All statuses</option>
+            {PROJECT_STATUSES.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}
+          </select>
+          <div className="inline-flex rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-1" aria-label="Project view">
+            <button type="button" aria-pressed={view === 'board'} onClick={() => setView('board')} className={`rounded-lg p-2 ${view === 'board' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' : 'text-[var(--av-text-muted)]'}`} aria-label="Board view"><LayoutGrid size={16} /></button>
+            <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')} className={`rounded-lg p-2 ${view === 'list' ? 'bg-[var(--av-primary-soft)] text-[var(--av-primary)]' : 'text-[var(--av-text-muted)]'}`} aria-label="List view"><List size={16} /></button>
+          </div>
+        </div>
+      </section>
+
+      {filteredProjects.length === 0 ? (
+        <AvenizeState kind="first-use" title={projects.length ? 'No matching projects' : 'Your projects start here'} description={projects.length ? 'Try another search or status filter.' : 'Create a project, add its first tasks and keep the outcome in view.'} actionLabel={projects.length ? undefined : 'Create a project'} onAction={projects.length ? undefined : () => setShowCreate(true)} />
+      ) : view === 'board' ? (
+        <div className="grid gap-4 xl:grid-cols-4">
+          {PROJECT_STATUSES.filter((status) => statusFilter === 'all' || status.value === statusFilter).map((status) => {
+            const columnProjects = filteredProjects.filter((project) => project.status === status.value)
+            return <section key={status.value} className="min-w-0 rounded-2xl bg-[var(--av-surface-2)] p-3" aria-label={status.label}>
+              <div className="mb-3 flex items-center justify-between gap-2 px-1">
+                <h2 className="text-sm font-semibold text-[var(--av-text)]">{status.label}</h2>
+                <span className="rounded-full bg-[var(--av-surface-elevated)] px-2 py-0.5 text-xs tabular-nums text-[var(--av-text-muted)]">{columnProjects.length}</span>
+              </div>
+              <div className="space-y-3">
+                {columnProjects.map((project) => {
+                  const counts = taskCounts.get(project.id) ?? { total: 0, done: 0 }
+                  return <button type="button" key={project.id} onClick={() => setSelectedProjectId(project.id)} className="w-full rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)] p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="line-clamp-2 text-sm font-semibold text-[var(--av-text)]">{project.name}</span>
+                      <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-medium ${statusTone[project.status]}`}>{counts.done}/{counts.total} tasks</span>
+                    </div>
+                    {project.description && <p className="mt-2 line-clamp-2 text-xs text-[var(--av-text-secondary)]">{project.description}</p>}
+                    <div className="mt-4 flex items-center justify-between gap-2 text-xs text-[var(--av-text-muted)]">
+                      <span>{memberLabel(memberById.get(project.owner_id ?? ''))}</span>
+                      <span>{formatDate(project.due_date)}</span>
+                    </div>
+                  </button>
+                })}
+                {columnProjects.length === 0 && <p className="rounded-xl border border-dashed border-[var(--av-border)] px-3 py-5 text-center text-xs text-[var(--av-text-muted)]">No projects here yet.</p>}
+              </div>
+            </section>
+          })}
+        </div>
+      ) : (
+        <div className="overflow-hidden rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface-elevated)]">
+          <div className="hidden grid-cols-[minmax(0,2fr)_minmax(120px,1fr)_minmax(120px,1fr)_minmax(120px,1fr)] gap-3 border-b border-[var(--av-border)] bg-[var(--av-surface-2)] px-4 py-3 text-xs font-semibold text-[var(--av-text-muted)] md:grid">
+            <span>Project</span><span>Status</span><span>Owner</span><span>Due date</span>
+          </div>
+          {filteredProjects.map((project) => {
+            const counts = taskCounts.get(project.id) ?? { total: 0, done: 0 }
+            return <button type="button" key={project.id} onClick={() => setSelectedProjectId(project.id)} className="grid w-full gap-2 border-b border-[var(--av-border)] px-4 py-4 text-left last:border-0 hover:bg-[var(--av-surface-2)] md:grid-cols-[minmax(0,2fr)_minmax(120px,1fr)_minmax(120px,1fr)_minmax(120px,1fr)] md:items-center md:gap-3">
+              <span className="min-w-0"><span className="block truncate text-sm font-semibold text-[var(--av-text)]">{project.name}</span><span className="text-xs text-[var(--av-text-muted)]">{counts.done} of {counts.total} tasks complete</span></span>
+              <span className={`w-fit rounded-full px-2 py-1 text-xs font-medium ${statusTone[project.status]}`}>{PROJECT_STATUSES.find((item) => item.value === project.status)?.label}</span>
+              <span className="text-sm text-[var(--av-text-secondary)]">{memberLabel(memberById.get(project.owner_id ?? ''))}</span>
+              <span className="text-sm text-[var(--av-text-secondary)]">{formatDate(project.due_date)}</span>
+            </button>
+          })}
+        </div>
+      )}
+
+      {selectedProject && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedProjectId(null) }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="project-detail-title" className="flex h-full w-full max-w-xl flex-col overflow-hidden bg-[var(--av-surface-elevated)] shadow-2xl">
+            <header className="flex items-start justify-between gap-3 border-b border-[var(--av-border)] p-5">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[var(--av-text-muted)]">Project overview</p>
+                <h2 id="project-detail-title" className="mt-1 text-xl font-semibold text-[var(--av-text)]">{selectedProject.name}</h2>
+                {selectedProject.description && <p className="mt-2 text-sm text-[var(--av-text-secondary)]">{selectedProject.description}</p>}
+              </div>
+              <button type="button" onClick={() => setSelectedProjectId(null)} aria-label="Close project details" className="rounded-lg p-2 hover:bg-[var(--av-surface-2)]"><X size={18} /></button>
+            </header>
+            <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
+              <div className="grid grid-cols-2 gap-3">
+                <label className="space-y-1 text-xs font-medium text-[var(--av-text-secondary)]">Project status
+                  <select value={selectedProject.status} onChange={(event) => void updateProjectStatus(selectedProject, event.target.value as ProjectStatus)} className="w-full rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2 text-sm text-[var(--av-text)]">
+                    {PROJECT_STATUSES.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}
+                  </select>
+                </label>
+                <div className="space-y-1 text-xs font-medium text-[var(--av-text-secondary)]">Due date
+                  <p className="rounded-lg bg-[var(--av-surface-2)] px-3 py-2 text-sm text-[var(--av-text)]">{formatDate(selectedProject.due_date)}</p>
+                </div>
+              </div>
+              <section>
+                <div className="mb-3 flex items-center justify-between">
+                  <h3 className="text-sm font-semibold text-[var(--av-text)]">Tasks</h3>
+                  <span className="text-xs text-[var(--av-text-muted)]">{selectedTasks.filter((task) => task.status === 'done').length}/{selectedTasks.length} complete</span>
+                </div>
+                <form onSubmit={(event) => { event.preventDefault(); void createTask() }} className="mb-3 flex gap-2">
+                  <input value={taskTitle} onChange={(event) => setTaskTitle(event.target.value)} maxLength={180} placeholder="Add a task to this project…" aria-label="New project task" className="min-w-0 flex-1 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2.5 text-sm" />
+                  <button type="submit" disabled={creatingTask || !taskTitle.trim()} className="inline-flex items-center gap-1 rounded-xl bg-[var(--av-primary)] px-3 py-2 text-sm font-semibold text-[var(--av-primary-contrast)] disabled:opacity-50"><Plus size={15} /> Add</button>
+                </form>
+                <div className="space-y-2">
+                  {selectedTasks.map((task) => (
+                    <div key={task.id} className="flex items-center gap-3 rounded-xl border border-[var(--av-border)] p-3">
+                      {task.status === 'done' ? <CheckCircle2 size={17} className="shrink-0 text-[var(--av-success)]" /> : <Circle size={17} className="shrink-0 text-[var(--av-text-muted)]" />}
+                      <div className="min-w-0 flex-1">
+                        <p className={`truncate text-sm font-medium ${task.status === 'done' ? 'text-[var(--av-text-muted)] line-through' : 'text-[var(--av-text)]'}`}>{task.title}</p>
+                        <p className="text-xs text-[var(--av-text-muted)]">{task.due_date ? formatDate(task.due_date) : 'No due date'} · {task.priority} priority</p>
+                      </div>
+                      <select aria-label={`Status for ${task.title}`} value={task.status} onChange={(event) => void updateTaskStatus(task, event.target.value as TaskStatus)} className="max-w-32 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-2 py-1.5 text-xs">
+                        {TASK_STATUSES.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}
+                      </select>
+                    </div>
+                  ))}
+                  {selectedTasks.length === 0 && <p className="rounded-xl border border-dashed border-[var(--av-border)] p-5 text-center text-sm text-[var(--av-text-muted)]">No tasks linked yet. Add the first task above.</p>}
+                </div>
+              </section>
+            </div>
+            <footer className="flex items-center justify-between gap-3 border-t border-[var(--av-border)] p-4">
+              <Link to="/app/tasks" className="text-sm font-medium text-[var(--av-primary)] hover:underline">Open all tasks</Link>
+              <button type="button" onClick={() => setSelectedProjectId(null)} className="rounded-xl bg-[var(--av-primary)] px-4 py-2 text-sm font-semibold text-[var(--av-primary-contrast)]">Done</button>
+            </footer>
+          </section>
+        </div>
+      )}
+    </div>
+  )
+}
