@@ -4988,7 +4988,7 @@
     {
       "kind": "function",
       "name": "builder_dashboard",
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "20261227220000_unify_riverways_platform_admin_authorization.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
