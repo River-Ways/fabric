@@ -3,10 +3,9 @@
  * Preflight for a production deploy: fail clearly and early when a required
  * build-time variable is missing or malformed.
  *
- * `verify:cloudflare-build` proves the artifact afterwards, which is the
- * authoritative check, but it only runs once the whole build has been paid for
- * and it reports in terms of the bundle. This runs before the build so the
- * operator sees which variable is missing and why it matters.
+ * `verify:cloudflare-build` independently verifies the built artifact after
+ * this preflight. This runs before the build so the operator sees which
+ * variable is missing and why it matters.
  *
  * Scope: build-time variables that Vite inlines. These are publishable values —
  * the anon/publishable key is designed to ship in the client, and RLS is the
@@ -25,7 +24,7 @@ const REQUIRE = process.env.REQUIRE_DEPLOY_ENV === '1'
 const REQUIRED = {
   VITE_SUPABASE_URL: {
     test: (v) => /^https:\/\/[a-z0-9]{15,}\.supabase\.co$/.test(v),
-    why: 'the client cannot reach the database without it; the build falls back to placeholder.supabase.co',
+    why: 'the client cannot reach the database without it; the client refuses to start without valid configuration',
   },
   VITE_SUPABASE_ANON_KEY: {
     test: (v) => /^sb_(?:publishable|anon)_[A-Za-z0-9_-]{10,}$/.test(v) || /^eyJ[A-Za-z0-9_-]{20,}\./.test(v),
@@ -66,8 +65,8 @@ const level = REQUIRE ? 'FAIL' : 'WARN'
 for (const problem of problems) console.error(`${level}: ${problem}`)
 if (REQUIRE) {
   console.error(
-    '\nThe deploy environment is incomplete. Set the variables above on the deploy job, ' +
-      'or the published application will connect to placeholder.supabase.co.'
+    '\nThe deploy environment is incomplete. Set the variables above on the deploy job; ' +
+      'the client now refuses to start without them.'
   )
   process.exit(1)
 }

@@ -4,13 +4,13 @@ import { join } from 'node:path'
 /**
  * Shared reader for the deployed bundle's Supabase configuration.
  *
- * Vite inlines `import.meta.env` at build time. When VITE_SUPABASE_URL /
- * VITE_SUPABASE_ANON_KEY are absent, src/lib/supabase.ts silently falls back to
- * https://placeholder.supabase.co: the build still succeeds and the artifact
- * launches, connects to nothing, and reports no error a user can act on.
+ * Vite inlines `import.meta.env` at build time. The client now fails closed
+ * when either required value is absent; this artifact check independently
+ * verifies that the published bundle contains one real project URL and a
+ * publishable/anon key, and contains no placeholder endpoint.
  *
- * The web (Cloudflare) and native paths both need to reject that artifact, so
- * the detection lives here once rather than being reimplemented per caller.
+ * The web and native paths share this check so neither can publish a
+ * disconnected artifact.
  *
  * These are publishable values. The anon/publishable key is designed to ship in
  * the client bundle — RLS is the boundary — so this asserts presence, never
@@ -67,10 +67,7 @@ export function inspectBundle(assetsDir) {
 export function bundleProblems({ projectUrls, sawKey }) {
   const problems = []
   if (projectUrls.length === 0) {
-    problems.push(
-      `no Supabase project URL found — VITE_SUPABASE_URL was not set at build time ` +
-        `(the app would embed the ${PLACEHOLDER} fallback)`
-    )
+    problems.push('no Supabase project URL found — VITE_SUPABASE_URL was not set at build time')
   }
   if (projectUrls.length > 1) {
     problems.push(`multiple Supabase project URLs embedded: ${projectUrls.join(', ')}`)
