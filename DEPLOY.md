@@ -35,11 +35,11 @@ Cloudflare's current Workers Static Assets model supports React/Vite SPAs and `s
 
 ## Prerequisites
 
-1. **GitHub Repository** — approved source is pushed to GitHub.
+1. **GitHub Repository** — approved source is pushed to GitHub and exact-head CI is enabled.
 2. **Supabase Project** — production backend is provisioned and contract-verified.
-3. **Cloudflare zone** — `avenize.com` is active in Cloudflare.
-4. **Cloudflare Worker** — the `wrangler.jsonc` configuration is connected to the production Worker.
-5. **Cloudflare Workers Builds** — preferred CI/CD path for the connected GitHub repository.
+3. **Vercel Project** — the Avenize project is linked to the repository and Preview environment configuration is verified.
+4. **Existing Cloudflare zone/Worker** — preserve current production serving and rollback capability until the approved Vercel cutover.
+5. **Vercel Preview** — an isolated Preview deployment is available for candidate validation; Preview must not be promoted automatically to production.
 
 ---
 
@@ -61,9 +61,9 @@ For CI/CD, Cloudflare documents the required `CLOUDFLARE_ACCOUNT_ID` and `CLOUDF
 
 ## Step 2: Environment configuration
 
-Browser-safe Supabase values belong in the Vite build environment (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`). Privileged secrets remain server-side/Edge-only.
+Browser-safe Supabase values belong in the Vite build environment (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`). The Vercel Preview must receive the correct browser-safe values and `VITE_META_PIXEL_ID`; privileged secrets remain server-side/Edge-only and must never be exposed in the browser bundle.
 
-Cloudflare build settings must provide the same build-time variables that the approved application expects. Do not copy production secrets into source control.
+The existing Cloudflare environment must remain stable while it serves production. Reconcile required build-time values with Vercel Preview without copying production secrets into source control or disclosing secret values.
 
 ---
 
