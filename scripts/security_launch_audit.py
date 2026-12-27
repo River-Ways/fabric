@@ -82,6 +82,17 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
             raise EOFError('Git object stream ended before the declared object boundary.')
         return data
 
+    def discard(size: int) -> None:
+        """Drain a large object in bounded chunks without allocating its full size."""
+        remaining = size
+        while remaining:
+            chunk = proc.stdout.read(min(1024 * 1024, remaining))
+            if not chunk:
+                raise EOFError('Git object stream ended while discarding a large object.')
+            remaining -= len(chunk)
+        if proc.stdout.read(1) != b'\\n':
+            raise EOFError('Git object stream is missing its object delimiter.')
+
     try:
         for sha, paths in paths_by_sha.items():
             proc.stdin.write((sha + '\n').encode('ascii'))
@@ -96,7 +107,7 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
             if size > max_blob_bytes:
                 if object_type == 'blob':
                     blocked.append(f'oversized blob ({size} bytes): {", ".join(sorted(paths)[:3])}')
-                consume(size)
+                discard(size)
                 continue
             data = consume(size)
             if object_type != 'blob' or b'\x00' in data:

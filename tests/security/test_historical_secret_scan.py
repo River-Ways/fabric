@@ -27,8 +27,11 @@ class HistoricalSecretScanTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.temp.cleanup()
 
-    def commit_file(self, content: str) -> None:
-        (self.repo / "fixture.txt").write_text(content, encoding="utf-8")
+    def commit_file(self, content: str | bytes) -> None:
+        if isinstance(content, bytes):
+            (self.repo / "fixture.txt").write_bytes(content)
+        else:
+            (self.repo / "fixture.txt").write_text(content, encoding="utf-8")
         subprocess.run(["git", "add", "fixture.txt"], cwd=self.repo, check=True)
         subprocess.run(["git", "commit", "-qm", "fixture"], cwd=self.repo, check=True)
 
@@ -46,6 +49,13 @@ class HistoricalSecretScanTests(unittest.TestCase):
         self.assertIsNone(blocker)
         self.assertTrue(findings)
         self.assertIn("fixture.txt", findings[0])
+
+    def test_binary_blob_is_not_scanned_as_text(self) -> None:
+        token = b"ghp_" + (b"A" * 36)
+        self.commit_file(b"binary\\x00payload:" + token)
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertEqual(findings, [])
+        self.assertIsNone(blocker)
 
     def test_shallow_checkout_is_blocked(self) -> None:
         self.commit_file("ordinary\n")
