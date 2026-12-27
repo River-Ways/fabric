@@ -17,9 +17,10 @@ feeds.
 **States:** error new → resolved; integration status with failure streaks;
 contract findings open → auto-resolved when pruned/fixed.
 
-**User flows:** platform-ops dashboard (/platform-ops, platform-admin gated);
-Riverways errors/security/self-healing tabs; tenant-facing BusinessHome degraded
-notices (honest, per-engine).
+**User flows:** the legacy /platform-ops URL redirects into the River Ways Admin
+Control Plane; platform health, errors, security and self-healing are consolidated
+under the River Ways operator surface. Tenant-facing BusinessHome degraded notices
+remain honest and per-engine.
 
 **Permissions:** platform-admin / riverways-admin gates; log_platform_error is
 authenticated + fire-and-forget + swallow-on-failure (never breaks a user request).
