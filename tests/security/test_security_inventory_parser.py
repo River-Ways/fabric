@@ -59,10 +59,10 @@ class SecurityInventoryParserTests(unittest.TestCase):
     def test_archive_payload_is_read_without_its_non_runnable_header(self):
         import tempfile
         from pathlib import Path
-        header = "-- Do not move into supabase/migrations or replay against any database.\\n\\n"
+        header = "-- Do not move into supabase/migrations or replay against any database.\n\n"
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "20260901000000_example.sql.txt"
-            path.write_text("-- ARCHIVAL COPY ONLY\\n" + header + "CREATE FUNCTION public.archived_fn() RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql;", encoding="utf-8")
+            path.write_text("-- ARCHIVAL COPY ONLY\n" + header + "CREATE FUNCTION public.archived_fn() RETURNS int AS $$ SELECT 1 $$ LANGUAGE sql;", encoding="utf-8")
             self.assertIn("CREATE FUNCTION public.archived_fn", MODULE.read_sql_source(str(path)))
 
     def test_archived_version_sorts_after_mutable_file_with_same_version(self):
