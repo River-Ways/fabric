@@ -13,6 +13,7 @@ for (const file of migrations) {
   if (/REVOKE ALL ON TABLE public\.appointments, public\.businesses, public\.clients, public\.services, public\.staff FROM anon/i.test(text)) allBookingTablePrivilegesRevoked = true
   if (/ALTER FUNCTION public\.book_appointment_by_slug[\s\S]{0,220}?SET search_path = ''/i.test(text) && /REVOKE ALL ON FUNCTION public\.book_appointment_by_slug[\s\S]{0,180}?FROM PUBLIC/i.test(text)) bookingWriterHardened = true
   if (/CREATE OR REPLACE FUNCTION public\.book_appointment_by_slug[\s\S]{0,5000}?staff member not available[\s\S]{0,500}?pg_advisory_xact_lock/i.test(text)) bookingWriterTenantGuarded = true
+  if (/CREATE OR REPLACE FUNCTION public\.book_appointment_by_slug[\s\S]{0,6000}?ON CONFLICT \(business_id, email\) DO NOTHING[\s\S]{0,500}?appointment start time must be in the future/i.test(text)) bookingWriterTenantGuarded = true
   if (/CREATE OR REPLACE FUNCTION public\.get_public_booking_page[\s\S]{0,1200}?IF p_business_slug IS NULL OR btrim\(p_business_slug\) = ''[\s\S]{0,250}?RETURN jsonb_build_object\('business', NULL, 'services', '\[\]'::jsonb\)/i.test(text)) bookingPageFailsClosed = true
   if (/DROP POLICY IF EXISTS\s+["']clients_public_update["']/i.test(text)) clientsPublicUpdate = false
   if (/CREATE POLICY\s+["']clients_public_update["']\s+ON\s+public\.clients[\s\S]{0,500}?FOR\s+UPDATE\s+TO\s+[^\n]*\banon\b/i.test(text)) clientsPublicUpdate = true
