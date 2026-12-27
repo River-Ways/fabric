@@ -151,7 +151,7 @@ RETURNS TABLE (booking_reference TEXT, appointment_id UUID)
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 DECLARE
   v_business_id UUID;
   v_duration INTEGER;
@@ -229,7 +229,7 @@ BEGIN
   appointment_id := v_appointment_id;
   RETURN NEXT;
 END;
-$;
+$$;
 
 -- The existing atomic booking writer is also a public SECURITY DEFINER endpoint;
 -- restrict its EXECUTE grant to the API roles and pin its search path.
