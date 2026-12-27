@@ -256,3 +256,14 @@ Read-only catalog and migration-ledger inspection was performed against Supabase
 - No production SQL, grants, migrations, allowlist changes, data mutations or deployment changes were made.
 - The new identity-oracle regression is wired into `scripts/verify-local-ci.sh` as suite 45. It is NOT TESTED pending a disposable Postgres:15 run with the full tracked migration chain.
 - This work did not modify Ads Gate source, tests, criteria, evidence, consent/tracking, payment proof paths, Ads-specific workflows, hosting, DNS or production traffic.
+
+
+### 10.4 Operator surface consolidation
+
+The tracked frontend has three separate platform-oriented paths: `/builder`, `/platform-ops` and `/riverways-admin`. The River Ways Admin Control Plane already contains operations, accounts, users, organizations, billing, payments, security, errors, self-healing, analytics and governance sections, with a client gate backed by `is_riverways_admin()` and server-side RPC checks.
+
+The legacy `/platform-ops` route was therefore changed on the isolated branch to redirect to `/riverways-admin?section=operations`. Its dedicated lazy-loaded page is no longer routed or imported by `src/App.tsx`. This avoids sending authenticated customers to a second operator surface whose central `platform_ops()` RPC is intentionally unavailable to browser roles. The old page source remains in the repository for now; no backend grants were restored.
+
+The feature registry and observability/architecture documentation now identify `/platform-ops` as a legacy redirect. `/builder` remains a separate legacy platform surface pending a complete permission and capability comparison; it was not redirected because its feature set and server-side contract have not yet been reconciled with the River Ways console.
+
+**Verification status:** source changes were fetched back from GitHub and inspected. No route/browser test, typecheck, lint, build or production session was run. This is an implementation change on the isolated branch only, not a production release.
