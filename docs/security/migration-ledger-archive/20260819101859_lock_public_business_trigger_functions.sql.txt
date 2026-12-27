@@ -1,0 +1,9 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260819101859
+-- Logical migration name: lock_public_business_trigger_functions
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+REVOKE EXECUTE ON FUNCTION public.sync_business_location_point() FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.guard_business_plan_columns() FROM PUBLIC, anon, authenticated;
