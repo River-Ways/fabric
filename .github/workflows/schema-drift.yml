@@ -2,6 +2,10 @@ name: Schema Drift Check
 
 on:
   workflow_dispatch:
+  push:
+    branches: [security/zero-cost-supabase-rpc-audit-20261227]
+    paths:
+      - '.github/workflows/schema-drift.yml'
   # These are the contract gates. Without a pull_request trigger a contract
   # violation (a frontend reference with no canonical definition, a stale
   # generated manifest, a broken pricing vocabulary) merges to main before any
