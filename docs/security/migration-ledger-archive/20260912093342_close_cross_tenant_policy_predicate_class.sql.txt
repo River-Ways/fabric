@@ -1,0 +1,71 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260912093342
+-- Logical migration name: close_cross_tenant_policy_predicate_class
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+DO $$
+DECLARE
+  p record;
+  v_qual text;
+  v_check text;
+BEGIN
+  FOR p IN
+    SELECT schemaname, tablename, policyname, cmd, qual, with_check
+    FROM pg_policies
+    WHERE schemaname = 'public'
+      AND roles = ARRAY['public']::name[]
+      AND (
+        coalesce(qual, '') ~* 'business_id[[:space:]]+IN[[:space:]]*\([[:space:]]*SELECT[[:space:]]+businesses\.id[[:space:]]+FROM[[:space:]]+businesses'
+        OR coalesce(with_check, '') ~* 'business_id[[:space:]]+IN[[:space:]]*\([[:space:]]*SELECT[[:space:]]+businesses\.id[[:space:]]+FROM[[:space:]]+businesses'
+      )
+  LOOP
+    v_qual := CASE WHEN p.qual IS NULL THEN NULL ELSE regexp_replace(
+      p.qual,
+      'business_id[[:space:]]+IN[[:space:]]*\([[:space:]]*SELECT[[:space:]]+businesses\.id[[:space:]]+FROM[[:space:]]+businesses[[:space:]]*\)',
+      'business_id IN (SELECT business_id FROM get_current_staff())',
+      'gi'
+    ) END;
+    v_check := CASE WHEN p.with_check IS NULL THEN NULL ELSE regexp_replace(
+      p.with_check,
+      'business_id[[:space:]]+IN[[:space:]]*\([[:space:]]*SELECT[[:space:]]+businesses\.id[[:space:]]+FROM[[:space:]]+businesses[[:space:]]*\)',
+      'business_id IN (SELECT business_id FROM get_current_staff())',
+      'gi'
+    ) END;
+
+    EXECUTE format('DROP POLICY IF EXISTS %I ON %I.%I', p.policyname, p.schemaname, p.tablename);
+
+    IF p.cmd = 'INSERT' THEN
+      IF v_check IS NOT NULL THEN
+        EXECUTE format('CREATE POLICY %I ON %I.%I FOR INSERT WITH CHECK (%s)', p.policyname, p.schemaname, p.tablename, v_check);
+      END IF;
+    ELSIF p.cmd = 'SELECT' THEN
+      IF v_qual IS NOT NULL THEN
+        EXECUTE format('CREATE POLICY %I ON %I.%I FOR SELECT USING (%s)', p.policyname, p.schemaname, p.tablename, v_qual);
+      END IF;
+    ELSIF p.cmd = 'UPDATE' THEN
+      IF v_qual IS NOT NULL AND v_check IS NOT NULL THEN
+        EXECUTE format('CREATE POLICY %I ON %I.%I FOR UPDATE USING (%s) WITH CHECK (%s)', p.policyname, p.schemaname, p.tablename, v_qual, v_check);
+      ELSIF v_qual IS NOT NULL THEN
+        EXECUTE format('CREATE POLICY %I ON %I.%I FOR UPDATE USING (%s)', p.policyname, p.schemaname, p.tablename, v_qual);
+      ELSIF v_check IS NOT NULL THEN
+        EXECUTE format('CREATE POLICY %I ON %I.%I FOR UPDATE WITH CHECK (%s)', p.policyname, p.schemaname, p.tablename, v_check);
+      END IF;
+    ELSIF p.cmd = 'DELETE' THEN
+      IF v_qual IS NOT NULL THEN
+        EXECUTE format('CREATE POLICY %I ON %I.%I FOR DELETE USING (%s)', p.policyname, p.schemaname, p.tablename, v_qual);
+      END IF;
+    ELSE
+      IF v_qual IS NOT NULL AND v_check IS NOT NULL THEN
+        EXECUTE format('CREATE POLICY %I ON %I.%I FOR ALL USING (%s) WITH CHECK (%s)', p.policyname, p.schemaname, p.tablename, v_qual, v_check);
+      ELSIF v_qual IS NOT NULL THEN
+        EXECUTE format('CREATE POLICY %I ON %I.%I FOR ALL USING (%s)', p.policyname, p.schemaname, p.tablename, v_qual);
+      ELSIF v_check IS NOT NULL THEN
+        EXECUTE format('CREATE POLICY %I ON %I.%I FOR ALL WITH CHECK (%s)', p.policyname, p.schemaname, p.tablename, v_check);
+      END IF;
+    END IF;
+  END LOOP;
+END $$;
+
+COMMENT ON SCHEMA public IS 'Avenize tenant isolation: policies must scope business_id through the current authenticated staff/business context; do not use existence-only business_id predicates.';
