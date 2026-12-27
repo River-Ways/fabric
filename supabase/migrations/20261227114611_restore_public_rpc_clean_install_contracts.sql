@@ -452,6 +452,8 @@ DECLARE
   v_locale text := nullif(trim(p_locale),'');
   v_language text := nullif(trim(p_language),'');
   v_timezone text := nullif(trim(p_timezone),'');
+  v_source text := lower(coalesce(p_country_source,'user_selected'));
+  v_business uuid;
 BEGIN
   IF v_user IS NULL THEN RAISE EXCEPTION 'Authentication required'; END IF;
   IF p_country_confirmed AND v_country IS NULL THEN
@@ -463,27 +465,34 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'Country is not currently supported by Avenize: %',v_country;
   END IF;
-  IF lower(coalesce(p_country_source,'user_selected')) NOT IN ('user_selected','ip','browser','system') THEN
+  IF v_source NOT IN ('user_selected','ip','browser','system') THEN
     RAISE EXCEPTION 'Invalid country source';
   END IF;
 
+  SELECT s.business_id INTO v_business
+  FROM public.staff s
+  WHERE s.user_id=v_user AND coalesce(s.is_active,s.active,true)
+  ORDER BY s.created_at
+  LIMIT 1;
+
   INSERT INTO public.user_locale(
-    user_id,language,locale,timezone,country_code,country_confirmed,
-    country_source,locale_source,updated_at
+    user_id,language,locale,timezone,country_code,detected_country_code,
+    country_confirmed,country_source,locale_source,updated_at
   )
   VALUES(
     v_user,v_language,v_locale,v_timezone,
     CASE WHEN p_country_confirmed THEN v_country ELSE NULL END,
-    p_country_confirmed,lower(coalesce(p_country_source,'user_selected')),
-    'user',now()
+    CASE WHEN NOT p_country_confirmed THEN v_country ELSE NULL END,
+    p_country_confirmed,v_source,'user',now()
   )
   ON CONFLICT (user_id) DO UPDATE SET
     language=coalesce(EXCLUDED.language,user_locale.language),
     locale=coalesce(EXCLUDED.locale,user_locale.locale),
     timezone=coalesce(EXCLUDED.timezone,user_locale.timezone),
     country_code=CASE WHEN p_country_confirmed THEN v_country ELSE user_locale.country_code END,
+    detected_country_code=CASE WHEN NOT p_country_confirmed THEN v_country ELSE user_locale.detected_country_code END,
     country_confirmed=CASE WHEN p_country_confirmed THEN true ELSE user_locale.country_confirmed END,
-    country_source=CASE WHEN p_country_confirmed THEN lower(coalesce(p_country_source,'user_selected')) ELSE user_locale.country_source END,
+    country_source=CASE WHEN p_country_confirmed THEN v_source ELSE user_locale.country_source END,
     locale_source='user',
     updated_at=now();
 
@@ -494,11 +503,7 @@ BEGIN
     timezone=coalesce(EXCLUDED.timezone,user_preferences.timezone),
     updated_at=now();
 
-  RETURN public.get_business_regional_context((
-    SELECT s.business_id FROM public.staff s
-    WHERE s.user_id=v_user AND coalesce(s.is_active,s.active,true)
-    ORDER BY s.created_at LIMIT 1
-  ));
+  RETURN public.get_business_regional_context(v_business);
 END;
 $$;
 
