@@ -17,7 +17,7 @@ from typing import Any
 
 
 def git_blob_sha(content: bytes) -> str:
-    header = f"blob {len(content)}\\0".encode("ascii")
+    header = f"blob {len(content)}\0".encode("ascii")
     return hashlib.sha1(header + content).hexdigest()
 
 
@@ -25,9 +25,9 @@ def normalize_name(value: str) -> str:
     name = Path(value).name
     if name.endswith(".sql"):
         name = name[:-4]
-    name = re.sub(r"^\\d{14}_", "", name)
-    name = re.sub(r"^m(?=\\d{3}_)", "", name, flags=re.IGNORECASE)
-    name = re.sub(r"^\\d{3,4}_", "", name)
+    name = re.sub(r"^\d{14}_", "", name)
+    name = re.sub(r"^m(?=\d{3}_)", "", name, flags=re.IGNORECASE)
+    name = re.sub(r"^\d{3,4}_", "", name)
     return name.casefold()
 
 
