@@ -1,0 +1,131 @@
+{
+  "artifact": "repair-run",
+  "stage": "Automation B - autonomous repair loop",
+  "run_id": "automation-b-20261227T0631Z",
+  "timestamp_utc": "2026-12-27T06:31:08Z",
+  "issue": 614,
+  "mode": "DEDUP_VERIFY",
+  "repository": "akinsify00511-cpu/fabric (redirects to River-Ways/fabric)",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "candidate_sha_source": "git clone --depth 1 of default branch main; git rev-parse HEAD",
+  "target_pr": 617,
+  "target_pr_head": "7077b110fdf01ef342f53f614656b999eaca76db",
+  "target_pr_head_unchanged_since": "2026-12-22T06:34:21Z (commit 7077b11, added by run automation-b-20261222T0631Z)",
+  "target_pr_base": "release/pre-ads-combined",
+  "target_pr_base_sha_observed": "84c6783086f2",
+  "target_pr_state": "open, draft",
+  "dedup": {
+    "open_prs_at_run": 413,
+    "competing_provenance_prs_still_open": [
+      "617 (release/pre-ads-combined)",
+      "827 (main)",
+      "829 (stacked on 827)"
+    ],
+    "pr_617_is_owner_designated_implementation": true,
+    "second_pr_opened": false,
+    "code_pushed_by_this_run": false,
+    "reason_no_code": "PR 617 already implements issue 614 and was verified complete for criteria 1-6 at its current head; no genuine gap found, so no code was pushed (dedup rule step 3)."
+  },
+  "tool_versions": {
+    "git": "2.47.3",
+    "node": "v24.22.3",
+    "python": "3.13.15"
+  },
+  "safety": "No production DB writes, no migration apply, no deploy, no real payment, no merge, no paid upgrade. SUPABASE_DB_URL never read. No live probe re-run. No database in sandbox.",
+  "environment_note": "Sandbox has no PostgreSQL/psql (pg_isready/psql absent). check_migration_apply.py and tests/database/*.sql NOT run: BLOCKED (no database in sandbox). Checkout was a depth-100 shallow clone/worktree; the provenance gate handled it (exit 0), consistent with the shallow-checkout handling fixed on this branch.",
+  "local_checks": [
+    {
+      "cmd": "python3 scripts/test_convergence_provenance_controls.py",
+      "exit": 0,
+      "observed": "PASS=9 FAIL=0 (controls 0-8 incl. new control 8)"
+    },
+    {
+      "cmd": "python3 scripts/reconstruct_convergence_reports.py",
+      "exit": 20,
+      "observed": "REFUSED ... retired (issue #614) - circular plan->report->plan path refuses"
+    },
+    {
+      "cmd": "python3 scripts/validate_convergence_plan.py --quiet",
+      "exit": 0
+    },
+    {
+      "cmd": "python3 scripts/verify_convergence_reproducible.py",
+      "exit": 0,
+      "observed": "RESULT: REPRODUCIBLE; artifact self-hash 917c104b73879184..., plan reproduces byte-identically (32 migrations), approval bound to artifact 917c104b7387... and tree 922a9ce454fe..., artifact matches current tree"
+    },
+    {
+      "cmd": "bash scripts/test_convergence_guards.sh",
+      "exit": 0,
+      "observed": "guards passed: 52 | failed: 0"
+    },
+    {
+      "cmd": "python3 -m unittest tests.test_cl12_plan_summary_invariant tests.test_auth_audit_convergence_guard tests.test_column_drift_report_guard tests.test_contract_verdict_fail_closed tests.test_convergence_set_table_self_sufficiency tests.test_coverage_check_reads_approved tests.test_convergence_provenance_ci_history tests.test_shallow_checkout_diagnosis tests.test_ci_trigger_coverage",
+      "exit": 0,
+      "observed": "Ran 65 tests ... OK"
+    },
+    {
+      "cmd": "governance job reproduction: emit_enforcement_registry + generate_supabase_manifests + git diff --exit-code -- governance/ supabase/constitution/ + avenize_governance.py contracts|meta|security",
+      "exit": 0,
+      "observed": "all exit 0 locally; contracts shows supabase.reviewed_set.table_coverage PASS and ux.no_dead_ui PASS; edge.functions UNKNOWN locally (deno absent)"
+    }
+  ],
+  "control_8_load_bearing_proof": {
+    "method": "Temporarily replaced scripts/reconstruct_convergence_reports.py with a stub that writes a report and exits 0, then ran the provenance controls, then restored the real file (git status clean).",
+    "stubbed_result": "PASS=8 FAIL=1; control 8 FAIL: rc=0 (want 20) report_rewritten=True plan_rewritten=False",
+    "restored_result": "PASS=9 FAIL=0",
+    "conclusion": "Control 8 is load-bearing: restoring the circular path breaks it. VERIFIED independently of the commit message's claim."
+  },
+  "ci_on_real_runners": {
+    "head_sha": "7077b110fdf01ef342f53f614656b999eaca76db",
+    "schema_drift_run_id": 50991542489,
+    "convergence_plan_guards_job": "success (all steps: guards, verify reproducible, provenance controls, 65 unittests)",
+    "green_jobs": [
+      "convergence-plan-guards",
+      "schema-drift",
+      "migration-test (real postgres:15 service)",
+      "contract-manifest",
+      "shadowed-columns",
+      "design-constitution",
+      "pricing-constitution",
+      "schema-drift"
+    ],
+    "failing_jobs": {
+      "governance": "failed at 'Governance contracts gate' because check edge.functions = FAIL. This PR touches NO supabase/functions or migrations (diff base..head has only supabase/constitution/manifests + supabase/contract/*.json). Locally edge.functions is UNKNOWN (no deno). Unrelated to convergence provenance.",
+      "dead-ui": "failed at 'Verify no action handler fails silently'; PR touches no UI/frontend source. Unrelated.",
+      "Brand Constitution": "failed; also fails on base branch sha 84c6783086f2 (pre-existing).",
+      "Workers Builds: fabric": "Cloudflare build failure; unrelated to provenance (the avenize worker build succeeded)."
+    }
+  },
+  "wiring": {
+    "blocking_ci_job": ".github/workflows/schema-drift.yml job 'convergence-plan-guards'",
+    "steps": [
+      "bash scripts/test_convergence_guards.sh",
+      "python3 scripts/verify_convergence_reproducible.py && python3 scripts/test_convergence_provenance_controls.py",
+      "python3 -m unittest tests.test_* (9 files incl test_shallow_checkout_diagnosis, test_ci_trigger_coverage)"
+    ],
+    "source_confirmed": "control 8 lives inside test_convergence_provenance_controls.py which the blocking job runs; the job is green on the head sha on real runners."
+  },
+  "classification": {
+    "SOURCE-CONFIRMED": [
+      "control 8 is wired into the blocking convergence-plan-guards job (schema-drift.yml)",
+      "PR 617 diff base..head touches no edge functions and no migrations",
+      "PR 617 base is release/pre-ads-combined (release convention), draft"
+    ],
+    "TEST-CONFIRMED": [
+      "criteria 1-6 local checks all pass at 7077b110 (controls 9/0, reconstruct 20, validate 0, REPRODUCIBLE 0, guards 52/0, 65 unittests OK)",
+      "control 8 is load-bearing (stub -> PASS=8 FAIL=1; restore -> PASS=9 FAIL=0)"
+    ],
+    "CI-CONFIRMED": [
+      "convergence-plan-guards job success on 7077b110 on GitHub-hosted runners (run 50991542489)"
+    ],
+    "UNRESOLVED": [
+      "criterion 7 (post-integration review + isolated rehearsal): HUMAN ONLY, not done",
+      "merge of PR 617: human only",
+      "governance edge.functions / dead-ui / Brand / Workers Builds failures: not attributable to this PR by inspection but not proven pre-existing for edge.functions (no deno locally)",
+      "no live probe re-run (not authorized, no production credentials)",
+      "check_migration_apply.py and tests/database/*.sql: BLOCKED (no database in sandbox)"
+    ]
+  },
+  "verdict": "PR_617_COMPLETE_FOR_CRITERIA_1_6_AT_7077B110__CONTROL_8_LOAD_BEARING__NO_NEW_CODE_NEEDED__HUMAN_MERGE_AND_CRITERION_7_PENDING",
+  "next_actionable_blocker": "Queue rank 1 PR #1105: Unit Tests and UI/UX Constitution already repaired on 2026-12-26 (now success); still-red are security gates (Semgrep, asal5-security, 20-point launch security gate, Fail-closed acquisition source gate, CodeQL aggregate). Read-only observation this run; not attempted to avoid a hasty security-control change. Ads gate remains NO-GO."
+}
