@@ -128,11 +128,33 @@ export default function AuthCallback() {
 
   const routeAfterCallback = async (activeSession: typeof session) => {
     const type = searchParams.get('type')
+    const inviteToken = searchParams.get('token')
     const hadCode = !!searchParams.get('code') || !!exchangedSession
 
     if (type === 'recovery') {
       if (activeSession) navigate('/update-password', { replace: true })
       else setError('This password reset link has expired or was already used. Please request a new one.')
+      return
+    }
+
+    // Accept an invitation only after Supabase establishes an authenticated
+    // session. The server RPC independently verifies the user's email.
+    if (inviteToken && activeSession) {
+      const staffName = String(
+        activeSession.user.user_metadata?.full_name ||
+        activeSession.user.user_metadata?.name ||
+        '',
+      )
+      const { error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: inviteToken,
+        p_staff_name: staffName,
+      })
+      if (inviteError && !/already a member of this business/i.test(inviteError.message || '')) {
+        setError(inviteError.message || 'We could not accept this invitation. Please contact your business administrator.')
+        return
+      }
+      await refreshStaff()
+      navigate('/app', { replace: true })
       return
     }
 
