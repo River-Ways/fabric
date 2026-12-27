@@ -63,7 +63,7 @@
       "route": "/platform-ops",
       "backend": "platform_ops + evaluate_platform_alerts",
       "database": ["platform_error_events", "platform_incidents", "platform_integration_status"],
-      "permissions": "is_platform_admin gated; aggregate-only",
+      "permissions": "is_riverways_admin gated; aggregate-only",
       "status": "verified-once-live-db-applied",
       "tests": ["platformOps.test.ts"],
       "health": "blocked-by-unapplied-migrations"
