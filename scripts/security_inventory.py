@@ -221,6 +221,11 @@ def normalize_identity_args(params):
         normalized.append(re.sub(r'\s+', ' ', argument).strip().lower())
     return ','.join(normalized)
 
+def function_identity_key(function):
+    """Return PostgreSQL identity: schema, name, and normalized input types."""
+    return (function['schema'], function['name'], normalize_identity_args(function['params']))
+
+
 def classify(f):
     secdef = bool(re.search(r'SECURITY\s+DEFINER', f['options'], re.IGNORECASE))
     guarded = any(re.search(p, f['body'], re.IGNORECASE) for p in GUARD_PATTERNS)
@@ -270,7 +275,7 @@ def main():
     for path in filelist:
         sql = read_sql_source(path)
         for f in split_functions(sql):
-            key = (f['schema'], f['name'], f['params'])
+            key = function_identity_key(f)
             f['migration'] = os.path.basename(path)
             f['source_kind'] = 'ledger_archive' if path.endswith('.sql.txt') else 'runnable_migration'
             latest[key] = f
