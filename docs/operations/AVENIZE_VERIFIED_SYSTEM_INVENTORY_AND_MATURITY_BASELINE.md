@@ -1,0 +1,145 @@
+# Avenize Verified System Inventory & Initial Maturity Baseline
+
+**Assessment date:** 2026-12-27  
+**Repository baseline:** `main` at `ee853666ec98fde08273db0f83dad35f6829b227`  
+**Assessment branch:** `governance/ads-gate-non-interference`  
+**Assessment type:** Repository-evidence discovery; not a fresh provider-side production audit  
+**Authority:** Subordinate to the Product Constitution, Excellence Constitution and existing governance/contract registries  
+**Ads Gate:** Protected; no Ads Gate assets or controls were modified
+
+## 1. Executive finding
+
+The repository describes one Avenize web product, one Capacitor native shell derived from that web product, a Supabase backend, a Cloudflare Worker delivery layer, and a substantial set of repository-enforced governance, CI and production-verification controls.
+
+The native mobile release document explicitly says there is exactly one mobile application: `android/` + `ios/`, package `com.avenize.app`, built from the web bundle. The previous Expo/React Native `mobile/` app was retired. Do not reintroduce or count it as an active product.
+
+The repository's current deployment scripts and operations documentation identify Cloudflare Workers as the production serving path and describe Vercel as disabled/legacy. This is a repository finding, not a decision to reverse the later Vercel direction. It is an unresolved architecture and production-authority reconciliation item. No deployment, DNS, hosting, secrets or production traffic changes were made.
+
+This inventory is a discovery baseline. It does not claim every repository component is deployed, healthy, customer-facing, independently tested or production certified.
+
+## 2. Evidence and confidence rules
+
+| Evidence class | Meaning | What it does not prove |
+|---|---|---|
+| Source present | Tracked source/configuration exists at the pinned repository SHA | Deployment, runtime invocation or customer availability |
+| CI defined | Workflow/script declares a check | That the latest run executed or passed |
+| Historical report | A dated repository report records a result | Current provider state or current release health |
+| Provider verified | Fresh authenticated or public provider-side observation | End-to-end customer journey unless journey itself was exercised |
+| Journey verified | A complete real/controlled journey passed with evidence | Other journeys or unrelated components |
+
+All records below state the strongest evidence class available in this assessment. A source or historical record is not silently upgraded to a current production claim.
+
+## 3. System inventory
+
+| ID | System / boundary | Kind | Repository evidence | Initial status |
+|---|---|---|---|---|
+| SYS-WEB-01 | Avenize web application (React 19 + Vite) | Primary application | `package.json`, `src/App.tsx`, route/page imports, web build scripts | SOURCE PRESENT |
+| SYS-MKT-01 | Public marketing/discovery HTML layer | Public web surface | GEO/AEO closeout describes static public discovery layer served by Worker; Worker routing source | SOURCE/HISTORICAL EVIDENCE; live routing NOT TESTED |
+| SYS-NATIVE-01 | Avenize Capacitor mobile shell | Native distribution shell | `android/`, `ios/`, `capacitor.config.ts`, `docs/mobile/STORE_RELEASE_GATE.md` | SOURCE PRESENT; store/device acceptance NOT TESTED |
+| SYS-DATA-01 | Supabase database, Auth, Storage and RLS | Backend/data platform | Supabase client, migration chain, contract registry, governance and production-verification scripts | SOURCE PRESENT; current provider state NOT RE-PROBED |
+| SYS-EDGE-01 | Supabase Edge Functions | Backend execution/integration | `supabase/functions/`, edge inventory/deploy-plan scripts, production reports | SOURCE PRESENT; deployed inventory NOT RE-PROBED |
+| SYS-JOBS-01 | Scheduled database/edge work | Background processing | Migration sources, pg_cron/pg_net references, webhook-delivery closeout | SOURCE/HISTORICAL EVIDENCE; current schedules NOT RE-PROBED |
+| SYS-DELIVERY-01 | Cloudflare Worker and production delivery | Hosting/routing/security boundary | `cloudflare/worker.ts`, `wrangler.jsonc`, Cloudflare deployment and verification docs/workflows | REPOSITORY-DESIGNATED PRODUCTION PATH; fresh production probe NOT RUN |
+| SYS-DELIVERY-02 | Vercel connection | Alternative/legacy deployment integration | `vercel.json`, deployment verifier, repository docs | REPOSITORY SAYS DISABLED/LEGACY; conflicts with later intended direction; no provider change |
+| SYS-CI-01 | GitHub Actions CI and release workflows | Delivery automation | `.github/workflows/` including Cloudflare production and native mobile workflows | WORKFLOW SOURCE PRESENT; current run statuses NOT CHECKED |
+| SYS-GOV-01 | Avenize governance/control plane | Engineering control system | `scripts/governance/avenize_governance.py`, `governance/enforcement-registry.json`, contract registry and health command centre | SOURCE PRESENT; no fresh full suite executed in this assessment |
+| SYS-OBS-01 | Monitoring, error capture and platform operations | Operational observability | Platform operations/admin surfaces, error capture references, `scripts/engineering_health.py` | SOURCE PRESENT; live alert delivery/ownership NOT TESTED |
+| SYS-ADS-01 | Ads Gate | Protected release workstream | `scripts/ads-readiness-gate.mjs`, package script and Ads-specific documentation/workflows | OUT OF SCOPE; protected and unchanged |
+
+### Inventory interpretation
+
+- `SYS-WEB-01` is the canonical product application; route count and route-level ownership need to be generated from the actual route declarations and compared with the existing route governance output.
+- `SYS-MKT-01` is a public discovery/delivery surface, not a second application product.
+- `SYS-NATIVE-01` is a shell/distribution target sharing the web product source, not an independent feature implementation.
+- `SYS-DATA-01`, `SYS-EDGE-01` and `SYS-JOBS-01` must be reconciled with live Supabase inventories before deployment or operational maturity is claimed.
+- `SYS-DELIVERY-01` and `SYS-DELIVERY-02` represent a decision conflict to resolve through the separately authorised hosting migration process. Do not promote Vercel, disable Cloudflare, or alter DNS under this assessment.
+- `SYS-ADS-01` is not scored by this programme and must continue under its own acceptance criteria and release workflow.
+
+## 4. Critical journey inventory
+
+The following journeys are derived from the existing Launch Gate and product architecture. This is a journey discovery list, not a claim that each currently passes in production.
+
+| ID | Journey | Systems in path | Current evidence / gap |
+|---|---|---|---|
+| JRN-AUTH-01 | Public acquisition → signup → email verification → onboarding → first workspace | Marketing surface, web app, Auth, database, email delivery | Launch Gate contains code-level paths; live authenticated matrix remains a separate requirement |
+| JRN-AUTH-02 | Existing user sign-in → membership resolution → correct workspace | Web app, Auth, staff/membership data, tenant RLS | Canonical membership model and auth gates exist; fresh real-user production matrix NOT TESTED here |
+| JRN-SEC-01 | Business user access → server-side role/tenant authorization | Web app, Auth, RLS, guarded RPCs | Contract registry defines tenant ownership and platform-admin boundaries; complete current adversarial suite NOT RUN here |
+| JRN-MONEY-01 | Pricing → checkout → provider webhook → payment ledger → subscription → entitlement | Web app, Edge Functions, provider, database, entitlement gates | Launch Gate documents code/DB controls; real paid transaction/refund proof remains a distinct acceptance item |
+| JRN-OPS-01 | User action → persisted business event → metrics/health/recommendation | Web app, database, triggers/RPCs, analytics/intelligence | Components and contracts documented; end-to-end data lineage/freshness proof NOT TESTED here |
+| JRN-COMMS-01 | Notification/email dispatch → provider delivery → status/retry | Web app, database, Edge Functions, email provider | Historical closure evidence exists; fresh provider delivery and failure-recovery exercise NOT RUN here |
+| JRN-MEET-01 | Create/join meeting → participant/media/capture lifecycle → report | Web app, Edge Functions, database, storage, device permissions | Feature/contracts exist; full cross-platform production journey NOT TESTED here |
+| JRN-MOBILE-01 | Web source → Capacitor sync → Android/iOS build → device/store acceptance | Web app, Capacitor, Android/iOS toolchains, stores | CI build workflows exist; store/device certification explicitly deferred in Launch Gate |
+| JRN-ADMIN-01 | River Ways authorized operator → platform administration | Web app, Auth, server-side allowlists/RPCs, platform data | Contract registry distinguishes River Ways/platform admin from customer business roles; current negative tests must be included in fresh certification |
+
+### Journey invariants
+
+- A customer/business owner must never become a River Ways platform administrator merely by signup, ownership or subscription.
+- Authorization must be enforced server-side; hiding a route or button is not sufficient.
+- Payment success and paid entitlement must derive from verified provider events and the canonical ledger/subscription model, not browser claims.
+- A journey is not production-verified until its deployed build, environment, actor class and persisted outcome are identified in evidence.
+- Do not use fabricated customers, payments or transactions as proof.
+
+## 5. Initial maturity baseline
+
+This assessment assigns only levels supported by the evidence collected. It does not infer L3 from the existence of tests, L4 from a deployment workflow, or L5 from a dashboard.
+
+| System | L1 Inventory | L2 Design | L3 Verified | L4 Production validated | L5 Continuous assurance | Baseline conclusion |
+|---|---|---|---|---|---|---|
+| Web application | PARTIAL | PARTIAL | NOT TESTED | NOT TESTED | NOT TESTED | L1 incomplete |
+| Public marketing surface | PARTIAL | PARTIAL | NOT TESTED | NOT TESTED | NOT TESTED | L1 incomplete |
+| Capacitor mobile shell | PASS (single shell identified) | PARTIAL (store gate exists) | PARTIAL (CI build paths exist; results not checked) | NOT TESTED | NOT TESTED | L1; verification evidence incomplete |
+| Supabase data/Auth | PARTIAL | PASS (contract/RLS model documented) | PARTIAL (governance and historical evidence exist; fresh suite not run) | NOT TESTED | NOT TESTED | L2 design evidence; current production validation pending |
+| Edge Functions | PARTIAL | PARTIAL | NOT TESTED | NOT TESTED | NOT TESTED | L1 incomplete |
+| Scheduled jobs | PARTIAL | PARTIAL | NOT TESTED | NOT TESTED | NOT TESTED | L1 incomplete |
+| Cloudflare delivery | PARTIAL | PASS (deployment/verification design exists) | PARTIAL (verification scripts exist; current run not performed) | NOT TESTED | NOT TESTED | L2 design evidence; live certification pending |
+| Vercel alternative | PASS (legacy path identified) | FAIL/CONFLICT (repo says disabled; later intended hosting direction differs) | NOT TESTED | NOT TESTED | NOT TESTED | Decision reconciliation BLOCKED |
+| CI/release automation | PARTIAL | PARTIAL | NOT TESTED | NOT TESTED | NOT TESTED | L1 incomplete |
+| Governance/control plane | PASS (canonical scripts/registry identified) | PASS (rule registry and hierarchy exist) | PARTIAL (source exists; no fresh full run) | NOT TESTED | NOT TESTED | L2; current enforcement execution needs evidence |
+| Observability | PARTIAL | PARTIAL | NOT TESTED | NOT TESTED | NOT TESTED | L1 incomplete |
+
+A PASS in a lower-level cell means the minimum evidence for that dimension was found in the repository. It does not imply the whole system has achieved that maturity level. Overall system level is capped at the lowest required dimension and critical dependency.
+
+## 6. Material findings and risk register
+
+| Risk ID | Finding | Severity | Required next action | Change boundary |
+|---|---|---|---|---|
+| RSK-DEP-001 | Repository production docs/scripts designate Cloudflare; later intended direction identifies Vercel as target. | HIGH | Reconcile intended target, current provider state, migration prerequisites and rollback in a separate hosting decision record. | No DNS, production promotion, disablement or provider mutation here |
+| RSK-CI-001 | `.github/workflows/mobile-native.yml` declares `contents: write` and a job that can commit generated native files/lockfile back to `main`. | HIGH | Independently review whether this write-back is still necessary, its branch/event guards, required approvals and supply-chain exposure. | Do not modify workflow in this programme until impact assessment and owner review |
+| RSK-MOB-001 | Mobile-native CI creates QA/debug and simulator artifacts; store/device acceptance is explicitly deferred. | MEDIUM | Complete real-device, privacy, permission, signing, billing-policy and store submission certification after web production closeout. | No store release implied |
+| RSK-EVID-001 | Multiple repository reports contain dated or conflicting production snapshots. | HIGH | Create a current evidence refresh from provider-side sources and label historical reports accurately; do not merge their numbers. | No claim of current health from stale documents |
+| RSK-JRN-001 | Core journeys span multiple systems; code presence does not prove persisted real-user outcomes. | HIGH | Run controlled, authorised journey suites and record exact build/environment/actor/outcome. | No fabricated customer/payment proof |
+| RSK-OBS-001 | Monitoring source exists but current alert delivery, on-call ownership, SLOs and response exercises were not verified in this assessment. | MEDIUM | Identify owners, validate alert path and establish measured baselines before setting numeric SLOs. | No invented targets |
+| RSK-ADS-001 | Ads Gate is a protected release dependency. | CRITICAL | Preserve its separate critical path, evidence, checks and approvals. | No Ads Gate changes |
+
+## 7. Control and workflow reconciliation
+
+The following existing controls should be reused rather than duplicated:
+
+| Control | Existing implementation | Framework treatment |
+|---|---|---|
+| Canonical business/data contracts | `AVENIZE_CONTRACT_REGISTRY.md`, `supabase/contract/production_contract.json` | Use as source of truth; link system/journey evidence to contract IDs |
+| Governance enforcement | `scripts/governance/avenize_governance.py`, `governance/enforcement-registry.json` | Extend only when a real uncovered requirement is demonstrated |
+| Engineering health aggregation | `scripts/engineering_health.py` | Reuse as initial health summary; its component statuses must retain provenance |
+| Production verification | `scripts/verify-production.sh`, `scripts/e2e-production.sh`, provider-specific verifiers | Require fresh run identities and environment details |
+| Web/mobile build | `package.json`, `.github/workflows/mobile-native-build.yml`, `.github/workflows/mobile-native.yml` | Distinguish build success from device/store acceptance |
+| Launch acceptance | `LAUNCH_GATE.md` | Map journeys to existing gate rows; do not create a competing launch gate |
+| Ads readiness | `scripts/ads-readiness-gate.mjs` and Ads-specific records | Explicitly excluded from framework mutation |
+
+## 8. Next implementation sequence
+
+1. **Reconcile route inventory:** derive routes from `src/App.tsx` and existing route registries, then classify public/authenticated/member/module/admin access. Preserve the existing route count and gate outputs as the authoritative baseline only after reproducing them.
+2. **Reconcile Edge Function inventory:** compare tracked `supabase/functions/` source with fresh provider deployment inventory; classify active, retired/tombstone, undeployed, scheduled and credential-blocked functions.
+3. **Reconcile data and scheduled work:** compare migrations, live migration ledger, schema/RPC inventory, triggers, pg_cron jobs, storage buckets and event consumers. Do not apply migrations or mutate data as part of discovery.
+4. **Reconcile deployment authority:** document the Cloudflare-versus-Vercel discrepancy and obtain an explicit target decision through the existing hosting migration workflow.
+5. **Map critical journey tests:** link each journey above to existing unit, integration, E2E, RLS attack, payment, production and mobile acceptance suites.
+6. **Run a fresh non-Ads engineering baseline:** execute only scoped, read-only or local checks; report exact results, missing credentials and external blocks.
+7. **Create owner-backed remediation work:** rank P0/P1 gaps by customer/business harm, dependencies and reversibility. Do not create new services or broad refactors without a measured need.
+
+## 9. Assessment limitations
+
+- This assessment used repository files at the pinned main baseline and the dedicated governance branch. It did not query GitHub Actions run history, Cloudflare account state, Vercel deployment state, Supabase provider state, app-store consoles or live customer data.
+- It did not execute the full test suite, production verification, mobile builds or Ads Gate checks.
+- Several source documents are historical and explicitly date their snapshots. They are not treated as current production proof.
+- The branch itself contains only additive governance documentation. No production system, customer data, provider setting, workflow or Ads Gate asset was changed.
+
+**Current conclusion:** Avenize has substantial source-level architecture and governance foundations, but no honest programme-wide L3/L4/L5 certification can be assigned from this repository-only pass. The next maturity gain comes from reproducing the inventories and linking existing automated controls to real runtime evidence—not adding another constitution or another dashboard.
