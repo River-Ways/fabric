@@ -410,14 +410,12 @@ def main():
             + f",{sql_quote(contract_json)}::jsonb) on conflict(rule_key) do update"
             + " set contract = excluded.contract, contract_status = 'registered', updated_at = now();"
         )
-    # The rules table mirrors the contract exactly: remove rules for objects
-    # that left the contract (dropped objects, parser refinements). Only
-    # contract-registered rules are deleted; bespoke + repairable rules stay.
-    keys = ", ".join(sql_quote(k) for k in sorted(all_rule_keys))
-    lines.append(
-        "delete from public.integrity_rules where rule_key like 'contract\\_%' escape '\\'"
-        + f" and rule_key <> all (array[{keys}]::text[]);"
-    )
+    # Do not delete stale contract_* rows from this generated migration.
+    # Production may contain contract rules that are not represented in the
+    # current repository snapshot (for example, production-only objects or
+    # manually reviewed safeguards). A generated allowlist is not sufficient
+    # evidence that such rows are safe to remove. Upsert the current contract
+    # entries and report stale rows for a separate, evidence-backed cleanup.
     lines.append("")
     SEED_MIGRATION.write_text("\n".join(lines), encoding="utf-8")
 
