@@ -21,6 +21,9 @@ function read(path) {
 
 const requiredFiles = [
   '.agents/AGENT_ENGINEERING_HARNESS.md',
+  'AGENTS.md',
+  'CLAUDE.md',
+  '.cursor/rules/avenize.mdc',
   '.agents/skills/codebase-memory-skill/SKILL.md',
   'docs/OPEN_SOURCE_CAPABILITY_CONSTITUTION.md',
   'governance/AVENIZE-INTELLIGENCE-CONSTITUTION.md',
@@ -75,6 +78,16 @@ const skillReferences = read('.agents/skills/UPSTREAM-REFERENCES.md') || ''
 check('agent-skills:pinned-upstream', /702dac3bb2282d8c88c003acb15070e21331cd08/.test(skillReferences), 'upstream skill source is pinned to an immutable commit')
 const deliveryOverlay = read('.agents/skills/avenize-delivery/SKILL.md') || ''
 check('agent-skills:avenize-release-sequence', /fix → verify → independently validate → certify → close/.test(deliveryOverlay), 'Avenize release evidence sequence is preserved')
+
+const hostActivation = [
+  ['AGENTS.md', '## Agent skill activation'],
+  ['CLAUDE.md', '## 15. Agent skill activation'],
+  ['.cursor/rules/avenize.mdc', '## Skill activation'],
+]
+for (const [path, heading] of hostActivation) {
+  const content = read(path) || ''
+  check(`host-skill-activation:${path}`, content.includes(heading) && content.includes('.agents/skills/'), 'agent host instructions explicitly require relevant skill loading')
+}
 
 const pkgText = read('package.json')
 let pkg = null
