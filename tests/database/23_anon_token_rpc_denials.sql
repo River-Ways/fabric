@@ -125,8 +125,16 @@ BEGIN
     RAISE EXCEPTION 'CLEAN-INSTALL BLOCKER: get_public_country_options() is absent from runnable migrations';
   ELSE
     v_payload := public.get_public_country_options();
-    IF jsonb_typeof(v_payload) IS DISTINCT FROM 'array' THEN
-      RAISE EXCEPTION 'public country options must return an array';
+    IF jsonb_typeof(v_payload) IS DISTINCT FROM 'array'
+       OR jsonb_array_length(v_payload) < 1
+       OR NOT EXISTS (
+         SELECT 1 FROM jsonb_array_elements(v_payload) country
+         WHERE country->>'country_code'='NG'
+       ) THEN
+      RAISE EXCEPTION 'public country options must return an active Nigeria option';
+    END IF;
+    IF has_table_privilege('anon','public.platform_country_pricing','SELECT') THEN
+      RAISE EXCEPTION 'anon must not receive direct table access to country pricing';
     END IF;
   END IF;
 
@@ -140,8 +148,22 @@ BEGIN
   ELSE
     v_payload := public.get_public_regional_pricing('NG', 'monthly');
     IF jsonb_typeof(v_payload) IS DISTINCT FROM 'object'
-       OR v_payload->>'billing_cycle' IS DISTINCT FROM 'monthly' THEN
-      RAISE EXCEPTION 'public regional pricing returned an unexpected shape';
+       OR v_payload->>'country_code' IS DISTINCT FROM 'NG'
+       OR v_payload->>'pricing_region' IS DISTINCT FROM 'NG'
+       OR v_payload->>'currency_code' IS DISTINCT FROM 'NGN'
+       OR v_payload->>'billing_cycle' IS DISTINCT FROM 'monthly'
+       OR jsonb_typeof(v_payload->'plans') IS DISTINCT FROM 'array'
+       OR jsonb_array_length(v_payload->'plans') < 1 THEN
+      RAISE EXCEPTION 'public Nigeria regional pricing returned an unexpected contract or empty plan set';
+    END IF;
+
+    v_payload := public.get_public_regional_pricing('GH', 'yearly');
+    IF v_payload->>'country_code' IS DISTINCT FROM 'GH'
+       OR v_payload->>'currency_code' IS DISTINCT FROM 'USD'
+       OR v_payload->>'billing_cycle' IS DISTINCT FROM 'yearly'
+       OR jsonb_typeof(v_payload->'plans') IS DISTINCT FROM 'array'
+       OR jsonb_array_length(v_payload->'plans') < 1 THEN
+      RAISE EXCEPTION 'public international regional pricing returned an unexpected contract or empty plan set';
     END IF;
   END IF;
 
