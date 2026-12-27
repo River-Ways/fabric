@@ -27,6 +27,17 @@ A direct `pg_proc` catalog query on the larger project returned:
 
 These are current live observations at 2026-12-27 and are not migration-chain or fresh-database proof. Table RLS being enabled does not by itself prove correct policies, grants, views, storage rules or RPC authorization.
 
+
+### Migration-ledger reconciliation warning
+
+A read-only query against `supabase_migrations.schema_migrations` on the larger project returned **498 applied migration versions**, latest `20261225210000`. The candidate repository directory contains 484 SQL migration files, of which 321 use timestamp-style version prefixes. Comparing the timestamp-style repository versions with the live ledger found **432 applied versions not present in the candidate repository** and **255 timestamped repository migrations not recorded as applied**.
+
+This comparison is an initial version-string reconciliation, not a proof that every unmatched version represents a missing migration file: legacy filename conventions and version normalization still need review. However, the size of the mismatch is consistent with the previously known migration-history divergence and is sufficient to block any assumption that the candidate repository is a faithful replay of the live database.
+
+The generated candidate `SECURITY_DEFINER_INVENTORY.md` reports 271 SECURITY DEFINER entries, while the live catalog reports 563 SECURITY DEFINER function signatures. The inventory generator and migration history must be reconciled against exact function signatures before the static inventory can be treated as complete. This may reflect unapplied/applied migration divergence, parser limitations, or both; no cause is asserted until signature-level comparison is complete.
+
+**Consequence:** no migration replay, migration repair, permission sweep, or production schema change is authorized by this audit. First produce a version-normalized migration ledger diff and exact-signature function-definition diff. Rehearse any proposed repair against a disposable database only.
+
 ## 3. Anonymous SECURITY DEFINER inventory
 
 The 14 anonymous-callable functions observed are:
