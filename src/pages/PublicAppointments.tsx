@@ -286,7 +286,7 @@ export default function PublicAppointmentsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[var(--av-surface-2)] flex items-center justify-center">
+      <div role="status" aria-label="Loading booking page" className="min-h-screen bg-[var(--av-surface-2)] flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-[var(--av-primary)]" />
       </div>
     )
@@ -364,10 +364,12 @@ export default function PublicAppointmentsPage() {
             <h2 className="text-lg font-semibold text-[var(--av-text)] mb-4">Select a Service</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {services.map(service => (
-                <div
+                <button
+                  type="button"
                   key={service.id}
+                  aria-pressed={form.service_id === service.id}
                   onClick={() => setForm(prev => ({ ...prev, service_id: service.id }))}
-                  className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${
+                  className={`w-full text-left p-4 rounded-xl border-2 cursor-pointer transition-all ${
                     form.service_id === service.id
                       ? 'border-[var(--av-border-strong)] bg-[var(--av-primary-soft)]'
                       : 'border-[var(--av-border)] hover:border-[var(--av-border-strong)]'
@@ -391,7 +393,7 @@ export default function PublicAppointmentsPage() {
                       </p>
                     </div>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
 
@@ -465,6 +467,8 @@ export default function PublicAppointmentsPage() {
                     <button
                       key={i}
                       onClick={() => selectable && setSelectedDate(date)}
+                      aria-label={formatDate(date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+                      aria-pressed={isSelected(date)}
                       disabled={!selectable}
                       className={`aspect-square flex items-center justify-center rounded-lg text-sm ${
                         !isCurrentMonth
@@ -499,6 +503,7 @@ export default function PublicAppointmentsPage() {
                     <button
                       key={slot.time}
                       onClick={() => slot.available && setForm(prev => ({ ...prev, time: slot.time }))}
+                      aria-pressed={form.time === slot.time}
                       disabled={!slot.available}
                       className={`py-2 px-3 rounded-lg text-sm font-medium ${
                         !slot.available
@@ -538,9 +543,12 @@ export default function PublicAppointmentsPage() {
 
             <div className="bg-white rounded-xl border border-[var(--av-border)] p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
+                <label htmlFor="public-booking-name" className="block text-sm font-medium text-gray-700 mb-1">Full Name *</label>
                 <input
+                  id="public-booking-name"
                   type="text"
+                  autoComplete="name"
+                  required
                   value={form.name}
                   onChange={(e) => setForm(prev => ({ ...prev, name: e.target.value }))}
                   className="w-full px-4 py-2 border border-[var(--av-border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -549,9 +557,12 @@ export default function PublicAppointmentsPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Email *</label>
+                <label htmlFor="public-booking-email" className="block text-sm font-medium text-gray-700 mb-1">Email *</label>
                 <input
+                  id="public-booking-email"
                   type="email"
+                  autoComplete="email"
+                  required
                   value={form.email}
                   onChange={(e) => setForm(prev => ({ ...prev, email: e.target.value }))}
                   className="w-full px-4 py-2 border border-[var(--av-border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -560,9 +571,12 @@ export default function PublicAppointmentsPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Phone *</label>
+                <label htmlFor="public-booking-phone" className="block text-sm font-medium text-gray-700 mb-1">Phone *</label>
                 <input
+                  id="public-booking-phone"
                   type="tel"
+                  autoComplete="tel"
+                  required
                   value={form.phone}
                   onChange={(e) => setForm(prev => ({ ...prev, phone: e.target.value }))}
                   className="w-full px-4 py-2 border border-[var(--av-border)] rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -571,8 +585,9 @@ export default function PublicAppointmentsPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Notes (optional)</label>
+                <label htmlFor="public-booking-notes" className="block text-sm font-medium text-gray-700 mb-1">Notes (optional)</label>
                 <textarea
+                  id="public-booking-notes"
                   value={form.notes}
                   onChange={(e) => setForm(prev => ({ ...prev, notes: e.target.value }))}
                   rows={3}
