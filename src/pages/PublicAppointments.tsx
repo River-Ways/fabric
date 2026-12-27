@@ -161,12 +161,13 @@ export default function PublicAppointmentsPage() {
         })
 
       const duration = service?.duration_minutes || 60
+      const now = new Date()
       const slots: TimeSlot[] = TIME_SLOTS.map(time => {
         const [h, m] = time.split(':').map(Number)
         const slotStart = new Date(selectedDate)
         slotStart.setHours(h, m, 0, 0)
         const slotEnd = new Date(slotStart.getTime() + duration * 60000)
-        return { time, available: !overlaps(slotStart, slotEnd) }
+        return { time, available: slotStart > now && !overlaps(slotStart, slotEnd) }
       })
 
       setAvailableSlots(slots)
