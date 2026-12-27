@@ -121,6 +121,7 @@ const MeetingIntelligenceView = lazy(() => import('./pages/MeetingIntelligenceVi
 const MeetingReportView = lazy(() => import('./pages/MeetingReportView'))
 const MeetingAnalyticsView = lazy(() => import('./pages/MeetingAnalyticsView'))
 const ProjectsNigeria = lazy(() => import('./pages/ProjectsNigeria'))
+const ProjectsWorkspace = lazy(() => import('./pages/ProjectsWorkspace'))
 const ProjectTemplates = lazy(() => import('./pages/ProjectTemplates'))
 const InventoryNigeria = lazy(() => import('./pages/InventoryNigeria'))
 const FinanceNigeria = lazy(() => import('./pages/FinanceNigeria'))
@@ -481,7 +482,8 @@ function AppRoutes() {
         <Route path="requests" element={mg('crm', <Requests />)} />
         <Route path="orders" element={mg('crm', <SalesOrders />)} />
         <Route path="projects/templates" element={mg('projects', <ProjectTemplates />)} />
-        <Route path="projects" element={mg('projects', <ProjectsNigeria />)} />
+        <Route path="projects/jobs" element={mg('projects', <ProjectsNigeria />)} />
+        <Route path="projects" element={mg('projects', <ProjectsWorkspace />)} />
         <Route path="finance" element={mg('finance', <FinanceCenter />)} />
         <Route path="quotes" element={mg('crm', <Quotes />)} />
         <Route path="payments" element={mg('finance', <Payments />)} />
