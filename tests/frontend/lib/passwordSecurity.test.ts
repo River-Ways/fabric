@@ -34,4 +34,40 @@ describe('password security / HIBP k-anonymity contract', () => {
       unavailable: true,
     })
   })
+
+  it('fails closed when Web Crypto is unavailable', async () => {
+    vi.stubGlobal('crypto', undefined)
+
+    await expect(checkPasswordCompromised('some-new-password')).resolves.toEqual({
+      ok: false,
+      compromised: false,
+      unavailable: true,
+    })
+  })
+
+  it('fails closed on a non-success HTTP response', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 503 }))
+
+    await expect(checkPasswordCompromised('some-new-password')).resolves.toEqual({
+      ok: false,
+      compromised: false,
+      unavailable: true,
+    })
+  })
+
+  it('aborts a stalled HIBP request and fails closed', async () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('fetch', vi.fn((_url, options) => new Promise((_resolve, reject) => {
+      options.signal.addEventListener('abort', () => reject(new Error('aborted')))
+    })))
+
+    const pending = checkPasswordCompromised('some-new-password')
+    await vi.advanceTimersByTimeAsync(5000)
+    await expect(pending).resolves.toEqual({
+      ok: false,
+      compromised: false,
+      unavailable: true,
+    })
+    vi.useRealTimers()
+  })
 })
