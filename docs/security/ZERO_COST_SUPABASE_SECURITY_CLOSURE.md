@@ -75,7 +75,7 @@ Never accept a client-supplied `p_user_id`, `p_staff_id` or `p_business_id` as a
 
 The advisor's RLS-enabled/no-policy finding must be reconciled with explicit table privileges and intended service-only access. An empty policy set can be the correct deny-all posture for internal audit/rate-limit tables, provided anon/authenticated lack direct table privileges and approved server functions are the only access path.
 
-The known `security_audit_log` design intentionally revokes direct client access; `my_security_events(integer)` exposes only rows where `user_id = auth.uid()`. Verify the live grants and this RPC's behaviour before changing anything. Do not add a broad client SELECT policy to the audit table.
+The known `security_audit_log` design intentionally revokes direct client access; `my_security_events(integer)` exposes only rows where `user_id = auth.uid()`. A live catalog query confirmed the table has RLS enabled, zero policies, and no direct SELECT/INSERT/UPDATE/DELETE privileges for either `anon` or `authenticated`. This is the expected deny-all posture; do not add a broad client SELECT policy. The scoped RPC still requires behavioural tests for own-account-only results and invalid/anonymous callers.
 
 ## 6. Free-plan password protection
 
