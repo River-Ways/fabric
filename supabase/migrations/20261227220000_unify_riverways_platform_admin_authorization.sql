@@ -56,6 +56,71 @@ BEGIN
 END;
 $$;
 
+-- Restore the real aggregate payload. The September production-reconciliation
+-- migration left a minimal authorization-only stub, which made Product Insights
+-- appear empty even when authorized. Keep the established aggregate-only data
+-- contract and switch its gate to the River Ways administrator authority.
+CREATE OR REPLACE FUNCTION public.builder_dashboard()
+RETURNS JSONB
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_out JSONB;
+BEGIN
+  IF NOT public.is_riverways_admin() THEN
+    RETURN jsonb_build_object(
+      'authorized', false,
+      'onboarding_conversion', NULL,
+      'cross_business_adoption', '[]'::JSONB,
+      'sector_module_usage', '[]'::JSONB,
+      'data_scope', 'aggregate_only_no_business_pii'
+    );
+  END IF;
+
+  SELECT jsonb_build_object(
+    'authorized', true,
+    'onboarding_conversion', (
+      SELECT jsonb_build_object(
+        'total_authenticated', oc.total_authenticated,
+        'total_completed', oc.total_completed,
+        'total_abandoned', oc.total_abandoned,
+        'conversion_rate', oc.conversion_rate,
+        'median_steps_reached', oc.median_steps_reached,
+        'avg_duration_seconds', oc.avg_duration_seconds
+      )
+      FROM public.onboarding_conversion() oc
+      LIMIT 1
+    ),
+    'cross_business_adoption', COALESCE((
+      SELECT jsonb_agg(jsonb_build_object(
+        'module_key', cba.module_key,
+        'businesses_touching', cba.businesses_touching,
+        'total_events', cba.total_events
+      ) ORDER BY cba.businesses_touching DESC NULLS LAST)
+      FROM public.usage_cross_business_adoption() cba
+    ), '[]'::JSONB),
+    'sector_module_usage', COALESCE((
+      SELECT jsonb_agg(jsonb_build_object(
+        'industry', smu.industry,
+        'module_key', smu.module_key,
+        'businesses_selecting', smu.businesses_selecting,
+        'businesses_using', smu.businesses_using,
+        'adoption_rate', smu.adoption_rate
+      ) ORDER BY smu.industry, smu.adoption_rate DESC NULLS LAST)
+      FROM public.sector_module_usage() smu
+    ), '[]'::JSONB),
+    'data_scope', 'aggregate_only_no_business_pii'
+  ) INTO v_out;
+
+  RETURN v_out;
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.builder_dashboard() TO authenticated;
+
 COMMENT ON FUNCTION public.builder_dashboard() IS
   'River Ways Product Insights aggregator. Gated by is_riverways_admin() from the River Ways admin allowlist; business roles and platform_admins membership do not grant access. Aggregate-only; no business PII.';
 COMMENT ON FUNCTION public.platform_ops() IS
