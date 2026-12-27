@@ -133,8 +133,13 @@ BEGIN
        ) THEN
       RAISE EXCEPTION 'public country options must return an active Nigeria option';
     END IF;
-    IF has_table_privilege('anon','public.platform_country_pricing','SELECT') THEN
-      RAISE EXCEPTION 'anon must not receive direct table access to country pricing';
+    IF has_table_privilege('anon','public.platform_country_features','SELECT')
+       OR has_table_privilege('anon','public.platform_country_policies','SELECT')
+       OR has_table_privilege('anon','public.platform_country_pricing','SELECT') THEN
+      RAISE EXCEPTION 'anon must not receive direct table access to regional country catalogs';
+    END IF;
+    IF NOT has_table_privilege('authenticated','public.platform_country_pricing','SELECT') THEN
+      RAISE EXCEPTION 'authenticated users must retain read-only country pricing access';
     END IF;
   END IF;
 
