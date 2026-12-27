@@ -12,23 +12,22 @@ page.on('pageerror', (error) => pageErrors.push(error.message))
 try {
   const response = await page.goto(baseUrl, { waitUntil: 'networkidle' })
   if (!response || !response.ok()) throw new Error(`Marketing page returned ${response?.status() ?? 'no response'}`)
-  await page.getByRole('heading', { name: /You built the business/i }).waitFor()
-  await page.locator('#stories').waitFor()
-  await page.locator('#capabilities').waitFor()
-  await page.locator('#pricing').waitFor()
-  if (await page.getByRole('link', { name: /see pricing/i }).count() < 1) throw new Error('Expected canonical /pricing CTA on the marketing page')
-  await page.getByRole('link', { name: /get started/i }).first().click()
-  const dialog = page.getByRole('dialog')
-  await dialog.getByRole('heading', { name: /what kind of business are you running/i }).waitFor()
-  await dialog.getByRole('button', { name: /services & consulting/i }).click()
-  await dialog.getByRole('button', { name: /^Next$/i }).click()
-  await dialog.getByRole('button', { name: /1–5 people/i }).click()
-  await dialog.getByRole('button', { name: /^Next$/i }).click()
-  await dialog.getByRole('button', { name: /Know what is happening/i }).click()
-  await dialog.getByRole('button', { name: /Continue to free setup/i }).click()
-  await page.waitForURL(/\/signup\?from=marketing-onboarding/)
+
+  // Assert the current canonical landing page, not the retired pre-signup
+  // modal/hero copy. This keeps the smoke test coupled to the public journey.
+  await page.getByRole('heading', { name: /Your business is connected.*Now make it clear/i }).waitFor()
+  await page.locator('#why').waitFor()
+  await page.locator('#business').waitFor()
+  await page.locator('#experience').waitFor()
+  if (await page.getByRole('link', { name: /pricing/i }).count() < 1) {
+    throw new Error('Expected a canonical pricing link on the marketing page')
+  }
+
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
+  await page.getByRole('link', { name: /Start with Avenize/i }).click()
+  await page.waitForURL(/\\/signup(?:\\?|$)/)
+
   const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
-  if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\n${blockingErrors.join('\n')}`)
+  if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\\n${blockingErrors.join('\\n')}`)
   console.log(`Marketing smoke passed for ${baseUrl}`)
 } finally { await browser.close() }
