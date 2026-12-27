@@ -316,49 +316,35 @@ def _normalize_definition_fragment(value):
     out = []
     i = 0
     quote = None
-    dollar_tag = None
     while i < len(value):
-        if dollar_tag:
-            if value.startswith(dollar_tag, i):
-                out.append(dollar_tag)
-                i += len(dollar_tag)
-                dollar_tag = None
-            else:
-                out.append(value[i])
-                i += 1
-            continue
         ch = value[i]
-        if quote == "'":
+        if quote:
             out.append(ch)
-            if ch == "'" and i + 1 < len(value) and value[i + 1] == "'":
+            if ch == quote and i + 1 < len(value) and value[i + 1] == quote:
                 out.append(value[i + 1])
                 i += 2
                 continue
-            if ch == "'":
+            if ch == quote:
                 quote = None
             i += 1
             continue
-        if quote == '"':
-            out.append(ch)
-            if ch == '"' and i + 1 < len(value) and value[i + 1] == '"':
-                out.append(value[i + 1])
-                i += 2
-                continue
-            if ch == '"':
-                quote = None
-            i += 1
-            continue
-        if ch == "'":
-            quote = "'"
+        if ch in ("'", '"'):
+            quote = ch
             out.append(ch)
             i += 1
             continue
-        if ch == '"':
-            quote = '"'
-            out.append(ch)
-            i += 1
+        if ch.isspace():
+            while i < len(value) and value[i].isspace():
+                i += 1
+            previous = out[-1][-1] if out else ''
+            following = value[i] if i < len(value) else ''
+            if previous and following and (previous.isalnum() or previous == '_') and (following.isalnum() or following == '_'):
+                out.append(' ')
             continue
-        if ch == '
+        out.append(ch)
+        i += 1
+    return ''.join(out).strip()
+
 
 def compare_install_definitions(latest_all, latest_runnable):
     """Compare the all-source latest contract with what a clean runnable install creates."""
