@@ -43,6 +43,8 @@ const adoptedSkills = [
   'git-workflow-and-versioning',
   'planning-and-task-breakdown',
   'incremental-implementation',
+  'avenize-security',
+  'avenize-interface',
 ]
 for (const skill of adoptedSkills) {
   const path = `.agents/skills/${skill}/SKILL.md`
@@ -58,6 +60,8 @@ for (const path of [
   '.agents/skills/UPSTREAM-REFERENCES.md',
   '.agents/skills/ADDY-AGENT-SKILLS-LICENSE.txt',
   '.agents/skills/avenize-delivery/SKILL.md',
+  '.agents/skills/avenize-security/SKILL.md',
+  '.agents/skills/avenize-interface/SKILL.md',
 ]) {
   check(`agent-skill-governance:${path}`, !!read(path), 'adoption provenance, license and Avenize delivery overlay exist')
 }
