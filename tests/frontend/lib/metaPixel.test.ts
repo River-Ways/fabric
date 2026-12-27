@@ -169,6 +169,7 @@ describe('Meta Pixel consent transitions', () => {
   it('uses the Meta loader queue and discards unsent events when consent is withdrawn', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
     window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, marketing: true }))
+    window.history.replaceState({}, '', '/pricing')
     const mod = await loadModule()
 
     mod.setMarketingConsent(true)
@@ -183,6 +184,7 @@ describe('Meta Pixel consent transitions', () => {
   it('does not double-count the current page when consent and the route both request PageView', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
     window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, marketing: true }))
+    window.history.replaceState({}, '', '/pricing')
     const fbq = vi.fn()
     // @ts-expect-error test stub
     window.fbq = fbq
