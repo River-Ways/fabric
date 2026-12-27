@@ -1,4 +1,5 @@
 -- Do not move into supabase/migrations or replay against any database.
+
 -- Exact SQL payload recovered from live supabase_migrations.schema_migrations.
 -- Ledger version: 20260915234628
 -- Ledger name: 20260916000400_public_regional_pricing_contract
