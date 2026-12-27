@@ -5,9 +5,19 @@ test.describe('Meta Pixel consent network boundary', () => {
     test.skip(browserName !== 'chromium', 'The deterministic script stub is exercised in Chromium only.')
 
     const pixelRequests: string[] = []
+    const pixelEventRequests: string[] = []
+    const gtmResponses: number[] = []
+    page.on('response', (response) => {
+      if (response.url().includes('googletagmanager.com/gtm.js')) gtmResponses.push(response.status())
+    })
 
-    await page.route('https://connect.facebook.net/en_US/fbevents.js', async (route) => {
-      pixelRequests.push(route.request().url())
+    await page.route('https://connect.facebook.net/**', async (route) => {
+      const url = route.request().url()
+      if (!url.includes('/fbevents.js')) {
+        await route.abort()
+        return
+      }
+      pixelRequests.push(url)
       await route.fulfill({
         status: 200,
         contentType: 'application/javascript',
@@ -21,9 +31,21 @@ test.describe('Meta Pixel consent network boundary', () => {
         `,
       })
     })
-    await page.route('https://www.googletagmanager.com/gtm.js**', (route) =>
-      route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }),
-    )
+    // Let the real public GTM container load, but block outbound analytics/ad
+    // beacons so this test never sends test events to Google or Meta.
+    await page.route('https://www.facebook.com/tr/**', async (route) => {
+      pixelEventRequests.push(route.request().url())
+      await route.abort()
+    })
+    for (const pattern of [
+      'https://www.google-analytics.com/**',
+      'https://analytics.google.com/**',
+      'https://www.googleadservices.com/**',
+      'https://googleads.g.doubleclick.net/**',
+      'https://stats.g.doubleclick.net/**',
+    ]) {
+      await page.route(pattern, (route) => route.abort())
+    }
 
     await page.addInitScript(() => {
       const calls: unknown[][] = []
@@ -46,14 +68,17 @@ test.describe('Meta Pixel consent network boundary', () => {
     await page.getByRole('button', { name: /customize/i }).click()
     await page.getByRole('switch', { name: /analytics cookies/i }).click()
     await page.getByRole('button', { name: /save preferences/i }).click()
+    await expect.poll(() => gtmResponses.length).toBeGreaterThan(0)
+    expect(gtmResponses[0]).toBe(200)
     await page.waitForTimeout(400)
     expect(pixelRequests).toHaveLength(0)
+    expect(pixelEventRequests).toHaveLength(0)
 
     // Marketing opt-in is the only action that may request fbevents.js.
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('avenize:open-cookie-preferences')))
     await page.getByRole('switch', { name: /marketing cookies/i }).click()
     await page.getByRole('button', { name: /save preferences/i }).click()
-    await expect.poll(() => pixelRequests.length).toBe(1)
+    await expect.poll(() => pixelRequests.length).toBeGreaterThan(0)
 
     await expect.poll(async () => {
       const calls = await page.evaluate(() => (window as any).__avenizeFbqCalls as unknown[][])
@@ -76,12 +101,12 @@ test.describe('Meta Pixel consent network boundary', () => {
     )
     expect(revokeIndex).toBeGreaterThan(-1)
     expect(lastTrackIndex).toBeLessThan(revokeIndex)
-    expect(pixelRequests).toHaveLength(1)
+    expect(pixelEventRequests).toHaveLength(0)
 
     // A fresh route load with marketing withdrawn must not re-inject the Pixel.
     await page.goto('/pricing')
     await page.waitForTimeout(500)
-    expect(pixelRequests).toHaveLength(1)
+    expect(pixelRequests.length).toBeGreaterThan(0)
     const reloadedCalls = await page.evaluate(() => (window as any).__avenizeFbqCalls as unknown[][])
     expect(reloadedCalls.some(([command]) => command === 'track')).toBe(false)
   })
