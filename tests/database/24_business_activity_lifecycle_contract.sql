@@ -118,6 +118,14 @@ DECLARE
   v_state text;
   v_closed timestamptz;
 BEGIN
+  RAISE NOTICE 'lifecycle ACL diagnostics: owner=%, relacl=%, auth_super=%, auth_insert=%, auth_update=%, anon_select=%, auth_member_postgres=%',
+    (SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid='public.business_activity_lifecycles'::regclass),
+    (SELECT relacl::text FROM pg_class WHERE oid='public.business_activity_lifecycles'::regclass),
+    (SELECT rolsuper FROM pg_roles WHERE rolname='authenticated'),
+    has_table_privilege('authenticated','public.business_activity_lifecycles','INSERT'),
+    has_table_privilege('authenticated','public.business_activity_lifecycles','UPDATE'),
+    has_table_privilege('anon','public.business_activity_lifecycles','SELECT'),
+    pg_has_role('authenticated','postgres','MEMBER');
   IF has_table_privilege('authenticated','public.business_activity_lifecycles','INSERT') THEN
     RAISE EXCEPTION 'authenticated can directly INSERT lifecycle rows';
   END IF;
