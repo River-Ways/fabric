@@ -1,0 +1,35 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260815122146
+-- Logical migration name: p1_harden_tasks_tenant_assignment_integrity
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+ALTER TABLE public.tasks FORCE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Staff can manage tasks" ON public.tasks;
+CREATE POLICY tasks_select_same_business ON public.tasks FOR SELECT TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+CREATE POLICY tasks_insert_same_business ON public.tasks FOR INSERT TO authenticated
+WITH CHECK (
+  business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)
+  AND (created_by IS NULL OR created_by=(SELECT id FROM public.get_current_staff() LIMIT 1))
+  AND (assignee_id IS NULL OR EXISTS (SELECT 1 FROM public.staff s WHERE s.id=assignee_id AND s.business_id=business_id))
+);
+CREATE POLICY tasks_update_same_business ON public.tasks FOR UPDATE TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1))
+WITH CHECK (
+  business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1)
+  AND (assignee_id IS NULL OR EXISTS (SELECT 1 FROM public.staff s WHERE s.id=assignee_id AND s.business_id=business_id))
+);
+CREATE POLICY tasks_delete_same_business ON public.tasks FOR DELETE TO authenticated
+USING (business_id=(SELECT business_id FROM public.get_current_staff() LIMIT 1));
+
+ALTER TABLE public.tasks ADD CONSTRAINT tasks_due_after_created CHECK (due_date IS NULL OR created_at IS NULL OR due_date >= created_at) NOT VALID;
+
+CREATE INDEX IF NOT EXISTS tasks_business_status_idx ON public.tasks(business_id,status);
+CREATE INDEX IF NOT EXISTS tasks_business_assignee_idx ON public.tasks(business_id,assignee_id);
+CREATE INDEX IF NOT EXISTS tasks_business_due_idx ON public.tasks(business_id,due_date);
+
+-- Project/procurement tables are intentionally not fabricated here: they are not present in the live schema.
+-- They will be promoted only from the canonical repository migrations once their dependency chain is reconciled.
