@@ -79,13 +79,15 @@ test.describe('Meta Pixel consent network boundary', () => {
     await page.getByRole('switch', { name: /marketing cookies/i }).click()
     await page.getByRole('button', { name: /save preferences/i }).click()
     await expect.poll(() => pixelRequests.length).toBeGreaterThan(0)
+    const pixelScriptCountAfterGrant = pixelRequests.length
 
     await expect.poll(async () => {
       const calls = await page.evaluate(() => (window as any).__avenizeFbqCalls as unknown[][])
       return calls.some(([command, event]) => command === 'track' && event === 'PageView')
     }).toBe(true)
 
-    // Withdrawal must place revoke after the last track call.
+    // Withdrawal must place revoke after the last track call and stop further beacons.
+    const pixelEventCountAfterGrant = pixelEventRequests.length
     await page.evaluate(() => window.dispatchEvent(new CustomEvent('avenize:open-cookie-preferences')))
     await page.getByRole('switch', { name: /marketing cookies/i }).click()
     await page.getByRole('button', { name: /save preferences/i }).click()
@@ -101,12 +103,13 @@ test.describe('Meta Pixel consent network boundary', () => {
     )
     expect(revokeIndex).toBeGreaterThan(-1)
     expect(lastTrackIndex).toBeLessThan(revokeIndex)
-    expect(pixelEventRequests).toHaveLength(0)
+    expect(pixelEventRequests).toHaveLength(pixelEventCountAfterGrant)
 
     // A fresh route load with marketing withdrawn must not re-inject the Pixel.
     await page.goto('/pricing')
     await page.waitForTimeout(500)
-    expect(pixelRequests.length).toBeGreaterThan(0)
+    expect(pixelRequests.length).toBe(pixelScriptCountAfterGrant)
+    expect(pixelEventRequests).toHaveLength(pixelEventCountAfterGrant)
     const reloadedCalls = await page.evaluate(() => (window as any).__avenizeFbqCalls as unknown[][])
     expect(reloadedCalls.some(([command]) => command === 'track')).toBe(false)
   })
