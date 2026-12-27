@@ -194,3 +194,22 @@ If the existing implementation cannot prove these properties, repair it using th
 - Cross-tenant/role adversarial coverage for all sensitive RPCs: **not yet complete**.
 - HIBP compensating-control proof: **not yet complete**.
 - Production database changes: **none**.
+
+
+### Anonymous RPC review — privacy finding requiring remediation
+
+A read-only definition review of the 14 anon-executable SECURITY DEFINER RPCs identified a privacy concern in `get_signature_request_by_token(text)`.
+
+The function validates a token of at least 32 characters and checks that the associated request is not expired. However, its response includes the current signer's name/email and signature image URL **and** an `all_signers` array containing every signer's name, email, status, timestamps and IDs. A token issued to one signer therefore discloses other signers' personal data and signing activity. This is more data than is clearly necessary for an individual signer to complete their own signing step.
+
+**Disposition: open security/privacy release blocker; not yet confirmed exploitable beyond the intended token-holder model.** Before changing the function, establish the product contract for sequential and parallel signing. Preferred least-privilege response: return only the token holder's signer record and the minimum request/document metadata needed to sign; if workflow progress requires a roster, return only non-identifying status/order information for other signers. Do not expose other signers' email addresses, signature image URLs or unnecessary identifiers.
+
+Required regression coverage on a disposable database:
+- Signer A's token cannot retrieve Signer B's email or signature image URL.
+- A token for a different request returns not-found and cannot mutate either request.
+- Expired request and completed/declined signer states reveal no document or personal data.
+- Valid signer can still retrieve required document metadata and complete the intended signing flow.
+- Parallel and sequential signing behavior remains correct; duplicate signing remains rejected.
+- No test uses real customer/signer data.
+
+Other anonymous RPC definitions reviewed in this pass enforce token length and state/expiry checks for their token-based mutations/lookups, or return public catalogue/rate data. This source review is not a substitute for negative behavioral tests. The remaining 21 empty-search-path SECURITY DEFINER functions have 3 body-level checks completed and 18 still requiring complete source review; the SQL catalog query's heuristic output is not accepted as proof of safe qualification.
