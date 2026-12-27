@@ -1,0 +1,27 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260916165229
+-- Logical migration name: security_preserve_auth_denials_through_rpc_fallbacks_20260916
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+DO $$
+DECLARE r record; d text; needle text; revpos integer; pos integer;
+BEGIN
+  needle := 'EXCEPTION WHEN OTHERS THEN';
+  FOR r IN
+    SELECT p.oid FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname='public' AND p.prosecdef AND has_function_privilege('authenticated',p.oid,'EXECUTE')
+      AND p.proargnames @> ARRAY['p_business_id']::text[]
+      AND p.prosrc ILIKE '%authorized%'
+      AND p.prosrc ILIKE '%EXCEPTION WHEN OTHERS%'
+  LOOP
+    SELECT pg_get_functiondef(r.oid) INTO d;
+    revpos := strpos(reverse(d),reverse(needle));
+    IF revpos > 0 THEN
+      pos := length(d)-revpos-length(needle)+2;
+      d := overlay(d placing 'EXCEPTION WHEN SQLSTATE ''42501'' THEN RAISE;'||E'\n  WHEN OTHERS THEN' from pos for length(needle));
+      EXECUTE d;
+    END IF;
+  END LOOP;
+END $$;
