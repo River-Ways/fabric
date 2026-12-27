@@ -367,3 +367,5 @@ jobs:
         run: npm ci
       - name: Test password recovery callback signals
         run: npx vitest run tests/frontend/lib/authRecovery.test.ts tests/frontend/lib/passwordSecurity.test.ts
+
+# Trigger the one-time Supabase CLI migration filename generation job.
