@@ -1,8 +1,8 @@
 {
   "counts": {
-    "tables": 549,
+    "tables": 551,
     "views": 6,
-    "functions": 661,
+    "functions": 669,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -782,6 +782,22 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "business_activity_intervals",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "business_activity_lifecycles",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -5563,6 +5579,17 @@
     },
     {
       "kind": "function",
+      "name": "close_business_activity",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_lifecycle_id uuid, p_metadata jsonb"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "col_text",
       "defined_in": "059_event_emitter_triggers.sql",
       "repairable": false,
@@ -8879,6 +8906,17 @@
     },
     {
       "kind": "function",
+      "name": "open_business_activity",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_entity_type text, p_entity_id uuid, p_lifecycle_type text, p_metadata jsonb"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "open_recommendations",
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
@@ -8930,6 +8968,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_incident_id uuid, p_severity text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "pause_business_activity",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_lifecycle_id uuid, p_reason text"
       ]
     },
     {
@@ -9859,6 +9908,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_requisition_id uuid, p_changes jsonb"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "resume_business_activity",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_lifecycle_id uuid"
       ]
     },
     {
@@ -11007,6 +11067,17 @@
     },
     {
       "kind": "function",
+      "name": "sync_attendance_activity_lifecycle",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "sync_business_location_point",
       "defined_in": "20260817110000_presence_field_schema.sql",
       "repairable": false,
@@ -11084,6 +11155,17 @@
     },
     {
       "kind": "function",
+      "name": "sync_meeting_activity_lifecycle",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "sync_notification_message",
       "defined_in": "20260822030000_notifications_message_body_sync.sql",
       "repairable": true,
@@ -11119,6 +11201,28 @@
       "kind": "function",
       "name": "sync_staff_active_flag",
       "defined_in": "zzzzzzzzzzzzzzzz_staff_active_flag_consistency_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "sync_task_activity_lifecycle",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "sync_time_entry_activity_lifecycle",
+      "defined_in": "20261227114611_restore_public_rpc_clean_install_contracts.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -12133,6 +12237,9 @@
     "clock_out_staff": [
       "p_lat numeric, p_lng numeric, p_accuracy_meters numeric, p_device text, p_network_state text, p_client_event_id uuid"
     ],
+    "close_business_activity": [
+      "p_lifecycle_id uuid, p_metadata jsonb"
+    ],
     "col_text": [
       "r record, c text"
     ],
@@ -13049,6 +13156,9 @@
     "onboarding_funnel": [
       "p_business_id uuid"
     ],
+    "open_business_activity": [
+      "p_business_id uuid, p_entity_type text, p_entity_id uuid, p_lifecycle_type text, p_metadata jsonb"
+    ],
     "open_recommendations": [
       "p_business_id uuid, p_limit int4"
     ],
@@ -13063,6 +13173,9 @@
     ],
     "page_platform_oncall": [
       "p_incident_id uuid, p_severity text"
+    ],
+    "pause_business_activity": [
+      "p_lifecycle_id uuid, p_reason text"
     ],
     "payment_closeout_report": [
       "p_days int4"
@@ -13320,6 +13433,9 @@
     ],
     "resubmit_requisition": [
       "p_requisition_id uuid, p_changes jsonb"
+    ],
+    "resume_business_activity": [
+      "p_lifecycle_id uuid"
     ],
     "retry_failed_workflows": [
       ""
@@ -13633,6 +13749,9 @@
     "supersede_abandoned_attendance_sessions": [
       "p_staff_id uuid, p_except_record_id uuid"
     ],
+    "sync_attendance_activity_lifecycle": [
+      ""
+    ],
     "sync_business_location_point": [
       ""
     ],
@@ -13654,6 +13773,9 @@
     "sync_legacy_attendance_writer": [
       ""
     ],
+    "sync_meeting_activity_lifecycle": [
+      ""
+    ],
     "sync_notification_message": [
       ""
     ],
@@ -13664,6 +13786,12 @@
       ""
     ],
     "sync_staff_active_flag": [
+      ""
+    ],
+    "sync_task_activity_lifecycle": [
+      ""
+    ],
+    "sync_time_entry_activity_lifecycle": [
       ""
     ],
     "timesheet_recompute_on_entry_change": [
