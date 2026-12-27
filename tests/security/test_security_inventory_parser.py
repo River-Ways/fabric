@@ -34,6 +34,24 @@ class SecurityInventoryParserTests(unittest.TestCase):
         self.assertTrue(result["sp_safe"])
         self.assertTrue(result["guarded"])
 
+    def test_recognizes_centralized_business_access_guard(self):
+        sql = """
+        CREATE FUNCTION public.read_business(p_business_id uuid)
+        RETURNS jsonb
+        LANGUAGE plpgsql SECURITY DEFINER
+        SET search_path = public, pg_temp
+        AS $fn$
+        BEGIN
+          PERFORM public.assert_business_access(p_business_id);
+          RETURN '{}'::jsonb;
+        END;
+        $fn$;
+        """
+        function = MODULE.split_functions(sql)[0]
+        result = MODULE.classify(function)
+        self.assertTrue(result["guarded"])
+        self.assertNotIn("BIZID_UNGUARDED", result["flags"])
+
     def test_reads_create_or_replace_and_options_after_as(self):
         sql = """
         CREATE OR REPLACE FUNCTION public.after_body(p_id uuid)
