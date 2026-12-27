@@ -197,6 +197,15 @@ BEGIN
     RAISE EXCEPTION 'FAIL: River Ways administrator could not read builder_dashboard';
   END IF;
 
+  IF NOT (
+    v_payload ? 'onboarding_conversion'
+    AND v_payload ? 'cross_business_adoption'
+    AND v_payload ? 'sector_module_usage'
+    AND v_payload->>'data_scope' = 'aggregate_only_no_business_pii'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: Product Insights aggregate payload contract is incomplete';
+  END IF;
+
   v_payload := public.list_platform_oncall();
   IF NOT COALESCE((v_payload->>'authorized')::boolean, false) THEN
     RAISE EXCEPTION 'FAIL: River Ways administrator could not read platform on-call contacts';
