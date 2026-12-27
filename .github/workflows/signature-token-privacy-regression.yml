@@ -1,0 +1,63 @@
+name: Signature Token Privacy Regression
+
+on:
+  push:
+    branches:
+      - fix/signature-token-cross-signer-privacy-20261227
+
+permissions:
+  contents: read
+
+concurrency:
+  group: signature-token-privacy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  postgres-regression:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: test_avenize
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+      - name: Apply isolated CI schema shim
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/ci_shim.sql
+      - name: Apply the complete candidate migration chain
+        env:
+          PGPASSWORD: postgres
+        run: |
+          for migration in $(find supabase/migrations -maxdepth 1 -type f -name '*.sql' | sort); do
+            if ! psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f "$migration" > /tmp/migration.log 2>&1; then
+              echo "::error::Migration failed: $migration"
+              cat /tmp/migration.log
+              exit 1
+            fi
+          done
+      - name: Verify existing signature expiry/state contract
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/22_signature_token_expiry_state_guard.sql
+      - name: Verify cross-signer privacy boundary
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/23_signature_token_cross_signer_privacy.sql
