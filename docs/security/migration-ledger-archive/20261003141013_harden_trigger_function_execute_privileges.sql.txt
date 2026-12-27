@@ -1,0 +1,15 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20261003141013
+-- Logical migration name: harden_trigger_function_execute_privileges
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+-- Trigger functions are invoked by PostgreSQL triggers and are not application RPC endpoints.
+-- Remove inherited PUBLIC EXECUTE so anon/authenticated clients cannot call them as RPCs.
+REVOKE EXECUTE ON FUNCTION public.audit_property_commission() FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.audit_row_change() FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.audit_signature_event() FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.enforce_approval_on_status_change() FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.ensure_scheduled_automation_first_run() FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.touch_conversation_on_message() FROM PUBLIC;
