@@ -1,0 +1,61 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260903140504
+-- Logical migration name: close_payment_entitlement_authority_semantics
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+CREATE OR REPLACE FUNCTION public.get_effective_business_entitlement(p_business_id uuid)
+RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path TO 'public','pg_temp'
+AS $$
+DECLARE v_ent public.business_entitlements%rowtype; v_in_trial boolean; v_features jsonb;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.get_current_staff() s WHERE s.business_id=p_business_id AND s.is_active IS TRUE) THEN
+    RETURN jsonb_build_object('authorized',false);
+  END IF;
+  SELECT * INTO v_ent FROM public.business_entitlements WHERE business_id=p_business_id LIMIT 1;
+  IF NOT FOUND THEN RETURN jsonb_build_object('authorized',false); END IF;
+  v_in_trial := v_ent.plan='free' AND v_ent.trial_ends_at IS NOT NULL AND v_ent.trial_ends_at > now();
+  IF v_in_trial THEN
+    v_features := jsonb_build_object('time_tracking',true,'invoicing',true,'api_access',true,'custom_branding',true,'advanced_analytics',true,'unlimited_team',true,'multi_currency',true,'automations',true,'campaigns',true,'social_media',true,'whatsapp',true,'sms',true,'payments',true,'multi_bank',true,'inventory',true,'projects',true,'crm',true,'support_tickets',true,'live_chat',true,'knowledge_base',true,'recognition',true);
+  ELSE v_features := coalesce(v_ent.features,'{}'::jsonb); END IF;
+  RETURN jsonb_build_object('authorized',true,'business_id',p_business_id,'plan',v_ent.plan,'in_trial',v_in_trial,'trial_started_at',v_ent.trial_started_at,'trial_ends_at',v_ent.trial_ends_at,'features',v_features,'team_limit',v_ent.team_limit,'storage_limit_mb',v_ent.storage_limit_mb);
+END; $$;
+
+CREATE OR REPLACE FUNCTION public.cancel_subscription(p_business_id uuid, p_cancel_at_period_end boolean DEFAULT true)
+RETURNS public.business_subscriptions
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path TO 'public','pg_temp'
+AS $$
+DECLARE v_subscription public.business_subscriptions%ROWTYPE; v_staff record;
+BEGIN
+  SELECT * INTO v_staff FROM public.get_current_staff() LIMIT 1;
+  IF v_staff.id IS NULL OR v_staff.business_id IS DISTINCT FROM p_business_id OR v_staff.role NOT IN ('owner','admin') OR COALESCE(v_staff.is_active,false) IS NOT TRUE THEN RAISE EXCEPTION 'subscription access denied'; END IF;
+  UPDATE public.business_subscriptions
+  SET status=CASE WHEN p_cancel_at_period_end THEN status ELSE 'cancelled' END,
+      cancel_at_period_end=p_cancel_at_period_end,
+      cancelled_at=CASE WHEN p_cancel_at_period_end THEN NULL ELSE NOW() END,
+      updated_at=NOW()
+  WHERE business_id=p_business_id
+  RETURNING * INTO v_subscription;
+  IF NOT FOUND THEN RAISE EXCEPTION 'subscription not found'; END IF;
+  RETURN v_subscription;
+END; $$;
+
+CREATE OR REPLACE FUNCTION public.can_approve(p_business_id uuid, p_staff_id uuid, p_entity_type text, p_amount numeric DEFAULT 0)
+RETURNS TABLE(can boolean, via uuid, approval_limit numeric, reason text)
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path TO 'pg_catalog','public','pg_temp'
+AS $$
+DECLARE a RECORD; v_limit NUMERIC; v_active boolean;
+BEGIN
+  SELECT EXISTS (SELECT 1 FROM public.staff s WHERE s.id=p_staff_id AND s.business_id=p_business_id AND s.is_active IS TRUE) INTO v_active;
+  IF NOT v_active THEN RETURN QUERY SELECT FALSE,NULL::UUID,NULL::NUMERIC,'staff not active or not in business'; RETURN; END IF;
+  SELECT * INTO a FROM authority_graph WHERE business_id=p_business_id AND staff_id=p_staff_id AND entity_type=p_entity_type AND authority_type='approve' AND is_active AND (valid_until IS NULL OR valid_until > NOW()) ORDER BY approval_limit DESC NULLS LAST LIMIT 1;
+  IF a.id IS NOT NULL THEN v_limit:=COALESCE(a.approval_limit,p_amount); IF p_amount<=v_limit THEN RETURN QUERY SELECT TRUE,a.staff_id,a.approval_limit,'within direct authority'; RETURN; END IF; END IF;
+  SELECT * INTO a FROM authority_graph WHERE business_id=p_business_id AND delegate_to=p_staff_id AND entity_type=p_entity_type AND authority_type='approve' AND delegation_active AND is_active AND (valid_until IS NULL OR valid_until > NOW()) ORDER BY approval_limit DESC NULLS LAST LIMIT 1;
+  IF a.id IS NOT NULL THEN v_limit:=COALESCE(a.approval_limit,p_amount); IF p_amount<=v_limit THEN RETURN QUERY SELECT TRUE,a.staff_id,a.approval_limit,CONCAT('via delegation from ',a.staff_id); RETURN; END IF; END IF;
+  RETURN QUERY SELECT FALSE,NULL::UUID,NULL::NUMERIC,'no matching authority';
+END; $$;
