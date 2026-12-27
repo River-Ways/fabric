@@ -25,6 +25,12 @@ describe('Avenize Projects workspace contract', () => {
     expect(page).toMatch(/\.from\('tasks'\)[\s\S]*?\.update\(\{ status \}\)[\s\S]*?\.eq\('business_id', businessId\)/)
   })
 
+  it('uses the canonical accessible sheet for project details', () => {
+    expect(page).toContain("import { AvenizeOverlay } from '../components/ui'")
+    expect(page).toContain('kind="sheet" side="right"')
+    expect(page).not.toContain('fixed inset-0 z-50')
+  })
+
   it('creates tasks through the canonical task table and links them to the selected project', () => {
     expect(page).toContain('project_id: selectedProject.id')
     expect(page).toContain("status: 'todo'")
