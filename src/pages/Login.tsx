@@ -168,9 +168,13 @@ export default function Login() {
     // OAuth leaves this document; preserve the validated internal destination
     // in the same-origin tab session until AuthCallback consumes it.
     persistPendingPostLoginDestination(searchParams.get('redirect'))
+    const inviteToken = searchParams.get('invite')
+    const callbackUrl = inviteToken
+      ? `${window.location.origin}/auth/callback?token=${encodeURIComponent(inviteToken)}`
+      : `${window.location.origin}/auth/callback`
     const { error } = await supabase.auth.signInWithOAuth({
       provider,
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
+      options: { redirectTo: callbackUrl },
     })
     if (error) {
       setError(error.message)
