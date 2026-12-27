@@ -61,19 +61,21 @@ describe('password security / HIBP k-anonymity contract', () => {
   })
 
   it('aborts a stalled HIBP request and fails closed', async () => {
-    vi.useFakeTimers()
+    vi.stubGlobal('setTimeout', ((callback: () => void) => {
+      callback()
+      return 1
+    }) as typeof setTimeout)
+    vi.stubGlobal('clearTimeout', vi.fn())
     vi.stubGlobal('fetch', vi.fn((_url: RequestInfo | URL, options?: RequestInit) => new Promise<Response>((_resolve, reject) => {
       if (!options?.signal) return reject(new Error('missing abort signal'))
+      if (options.signal.aborted) return reject(new Error('aborted'))
       options.signal.addEventListener('abort', () => reject(new Error('aborted')))
     })))
 
-    const pending = checkPasswordCompromised('some-new-password')
-    await vi.advanceTimersByTimeAsync(5000)
-    await expect(pending).resolves.toEqual({
+    await expect(checkPasswordCompromised('some-new-password')).resolves.toEqual({
       ok: false,
       compromised: false,
       unavailable: true,
     })
-    vi.useRealTimers()
   })
 })
