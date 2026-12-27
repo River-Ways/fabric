@@ -9,7 +9,7 @@ on:
   # job here is read-only verification — none deploys or writes — so running
   # them pre-merge is safe.
   pull_request:
-    branches: [main, fix/semgrep-source-hardening]
+    branches: [main, fix/semgrep-source-hardening, 'ads-gate/final-certification-r4-20261226']
     paths:
       - 'src/**'
       - 'supabase/migrations/**'
@@ -40,7 +40,7 @@ on:
       - 'scripts/verify-production.sh'
       - 'supabase/functions/**'
   push:
-    branches: [main, 'fix/continuous-operationalization-*']
+    branches: [main, 'fix/**', 'security/**']
     paths:
       - 'src/**'
       - 'supabase/migrations/**'
