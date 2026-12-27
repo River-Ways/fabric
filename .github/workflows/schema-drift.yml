@@ -195,6 +195,28 @@ jobs:
       - name: Verify signer privacy UI contract
         run: npx vitest run tests/frontend/lib/signatureFlowContract.test.ts
 
+  migration-cli-skeleton:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, 'generate migration skeleton')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+      - name: Generate migration filename with Supabase CLI
+        run: |
+          npx --yes supabase@latest --version
+          npx --yes supabase@latest migration new restore_public_rpc_clean_install_contracts
+          find supabase/migrations -maxdepth 1 -type f -name '*_restore_public_rpc_clean_install_contracts.sql' -print -quit | tee /tmp/generated-migration-path.txt
+          test -s /tmp/generated-migration-path.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: supabase-migration-skeleton
+          path: supabase/migrations/*_restore_public_rpc_clean_install_contracts.sql
+          if-no-files-found: error
+
   migration-test:
     runs-on: ubuntu-latest
     services:
