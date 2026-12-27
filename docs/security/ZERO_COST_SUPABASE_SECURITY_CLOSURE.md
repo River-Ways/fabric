@@ -50,6 +50,21 @@ The read-only SQL inventory now emits the ledger's exact Git blob SHA-1 (`git_bl
 
 **Next closure requirement:** identify the origin or historical source for the 463 single-statement ledger rows without an exact current-file match, prioritizing migrations that define or alter security boundaries, payment writes, tenant isolation and SECURITY DEFINER functions. Preserve their SQL as an archive outside `supabase/migrations/` if recovery is needed; do not reintroduce them into the runnable migration directory. Do not mutate the live ledger or replay any migration as part of reconciliation.
 
+### Migration payload comparison — first exact pass
+
+A content-level pass was run using Git blob SHA-1 over the ledger's stored statement payload (concatenated in order) and the current repository SQL file blobs. This is a strict byte-for-byte test, not a semantic SQL comparison.
+
+- 498 live ledger rows; 493 contain one stored statement and five are empty.
+- 484 current repository SQL files.
+- 186 ledger rows have a logical name that maps to a current repository filename after removing the filename timestamp prefix and normalizing separators/case.
+- Only 25 of those same-name pairs are byte-identical.
+- 30 ledger payloads are byte-identical to some repository SQL file overall (five are content matches under a different logical filename).
+- 161 same-name pairs are not byte-identical; 312 ledger rows have no normalized logical-name match in the current migration directory.
+
+This proves the old filename timestamp comparison was wrong, but also proves the current repository snapshot is not yet a byte-identical archive of the live migration payloads. It does **not** by itself prove the SQL differs semantically: comments, whitespace, file edits after application, migration renames, and historic migrations retained only in the live ledger can all cause byte-hash differences. Two distinct early ledger entries illustrate the historic-rebuild sequence: `drop_old_schema_before_rebuild` and `m001_initial_schema` are recorded before the later `fabric_layer1_core_schema` migration. The ledger preserves these historical applications even though the current directory does not contain files with those logical names.
+
+The safe resolution is a semantic migration archive/reconciliation, not changing the live ledger: retrieve the exact historical payload for every unmatched row, classify each as (a) exact current file, (b) same SQL after comment/whitespace normalization, (c) renamed/edited migration with a reviewed semantic diff, or (d) historical migration no longer present in the repository. For (c) and (d), preserve the original applied payload in an immutable archive or add a documented historical baseline in source control; do not rewrite already-applied migrations or mark versions applied/unapplied. The 161 byte-different same-name pairs and 312 unmatched names remain open until that classification is complete.
+
 ### SECURITY DEFINER inventory parser correction
 
 The previous generator only recognised CREATE OR REPLACE FUNCTION and inspected the option tail after the dollar-quoted body. PostgreSQL also accepts CREATE FUNCTION, and function options such as SECURITY DEFINER and SET search_path may appear before AS. The previous parser could therefore omit valid definitions and misclassify valid function options.
