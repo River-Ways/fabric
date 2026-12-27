@@ -31,6 +31,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci
+      - name: Historical Git secret scanner regression tests
+        run: python3 tests/security/test_historical_secret_scan.py
       - name: Static 20-point audit
         run: npm run avenize:security-audit
       - name: Dependency vulnerability audit
