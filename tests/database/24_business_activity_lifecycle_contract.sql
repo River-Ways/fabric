@@ -37,9 +37,9 @@ BEGIN
     ('bb000000-0000-4000-8000-000000000022','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb22','22222222-2222-4222-8222-222222222222','Lifecycle Owner B','lifecycle-b@example.invalid','owner','owner')
   ON CONFLICT(id) DO NOTHING;
 
-  INSERT INTO public.tasks(id,business_id,title,status,created_by) VALUES
-    ('7a5c0001-0000-4000-8000-000000000011','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa11','Lifecycle task A','in_progress','11111111-1111-4111-8111-111111111111'),
-    ('7a5c0002-0000-4000-8000-000000000022','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb22','Lifecycle task B','in_progress','22222222-2222-4222-8222-222222222222')
+  INSERT INTO public.tasks(id,business_id,title,status,created_by,assignee_id) VALUES
+    ('7a5c0001-0000-4000-8000-000000000011','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa11','Lifecycle task A','in_progress','aa000000-0000-4000-8000-000000000011','aa000000-0000-4000-8000-000000000011'),
+    ('7a5c0002-0000-4000-8000-000000000022','bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbb22','Lifecycle task B','in_progress','bb000000-0000-4000-8000-000000000022','bb000000-0000-4000-8000-000000000022')
   ON CONFLICT(id) DO NOTHING;
 
   UPDATE public.tasks SET status='completed'
