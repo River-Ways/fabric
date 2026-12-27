@@ -79,6 +79,9 @@ export default function PublicAppointmentsPage() {
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    setSelectedDate(null)
+    setAvailableSlots([])
+    setStep(1)
     loadBusinessData()
   }, [slug])
 
@@ -86,7 +89,7 @@ export default function PublicAppointmentsPage() {
     if (selectedDate) {
       loadAvailableSlots()
     }
-  }, [selectedDate, form.service_id, form.staff_id])
+  }, [selectedDate, form.service_id, form.staff_id, business?.id])
 
   async function loadBusinessData() {
     try {
