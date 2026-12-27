@@ -34,4 +34,22 @@ describe('password security / HIBP k-anonymity contract', () => {
       unavailable: true,
     })
   })
+  it('fails closed without Web Crypto and does not send a screening request', async () => {
+    const originalCrypto = globalThis.crypto
+    const fetchMock = vi.fn()
+    vi.stubGlobal('crypto', { subtle: undefined })
+    vi.stubGlobal('fetch', fetchMock)
+
+    try {
+      await expect(checkPasswordCompromised('some-new-password')).resolves.toEqual({
+        ok: false,
+        compromised: false,
+        unavailable: true,
+      })
+      expect(fetchMock).not.toHaveBeenCalled()
+    } finally {
+      vi.stubGlobal('crypto', originalCrypto)
+    }
+  })
+
 })
