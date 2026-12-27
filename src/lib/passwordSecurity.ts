@@ -34,20 +34,26 @@ export function parsePwnedPasswordResponse(body: string, suffix: string): number
  * Only the first 5 characters of the SHA-1 hash are sent to HIBP.
  * The plaintext password and complete hash never leave the browser.
  *
- * This intentionally fails closed when HIBP cannot be reached so an outage
- * cannot silently remove the password-security control.
+ * This intentionally fails closed when hashing or HIBP is unavailable so
+ * a browser capability gap or provider outage cannot silently remove the
+ * password-security control.
  */
 export async function checkPasswordCompromised(password: string): Promise<PasswordSecurityResult> {
   if (!password) return { ok: true, compromised: false, count: 0 }
 
-  const hash = await sha1Hex(password)
-  const prefix = hash.slice(0, 5)
-  const suffix = hash.slice(5)
-
-  const controller = new AbortController()
-  const timeout = window.setTimeout(() => controller.abort(), HIBP_TIMEOUT_MS)
+  let timeout: number | undefined
 
   try {
+    // Hashing is part of the security boundary too. Keep it inside the
+    // fail-closed boundary so unavailable Web Crypto returns a typed result
+    // rather than rejecting and leaving the caller's loading state stuck.
+    const hash = await sha1Hex(password)
+    const prefix = hash.slice(0, 5)
+    const suffix = hash.slice(5)
+
+    const controller = new AbortController()
+    timeout = window.setTimeout(() => controller.abort(), HIBP_TIMEOUT_MS)
+
     const response = await fetch(`${HIBP_RANGE_URL}${prefix}`, {
       method: 'GET',
       headers: { Accept: 'text/plain' },
@@ -66,7 +72,7 @@ export async function checkPasswordCompromised(password: string): Promise<Passwo
   } catch {
     return { ok: false, compromised: false, unavailable: true }
   } finally {
-    window.clearTimeout(timeout)
+    if (timeout !== undefined) window.clearTimeout(timeout)
   }
 }
 
