@@ -110,6 +110,14 @@ export default function AuthCallback() {
           return
         }
         if (data.session) setExchangedSession(data.session)
+        // Remove an invitation credential from the address bar even when the
+        // provider restored a session without a PKCE code exchange. The token
+        // remains available in React Router's captured location for the
+        // authenticated accept_invite call below.
+        if (searchParams.has('token')) {
+          const cleanUrl = `${window.location.origin}${window.location.pathname}`
+          window.history.replaceState({}, document.title, cleanUrl)
+        }
       }
 
       setCallbackReady(true)
