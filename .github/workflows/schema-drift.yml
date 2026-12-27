@@ -1,6 +1,7 @@
 name: Schema Drift Check
 
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     branches: [security/zero-cost-supabase-rpc-audit-20261227]
