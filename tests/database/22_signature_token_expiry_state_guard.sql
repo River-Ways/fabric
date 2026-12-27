@@ -226,6 +226,11 @@ BEGIN
     RAISE EXCEPTION 'draft request state changed: %', v_status;
   END IF;
 
+  -- Restore the second signer to pending for the mutation-state journey below.
+  UPDATE public.signature_signers
+  SET status = 'pending', signed_at = NULL
+  WHERE id = v_multi_signer_two;
+
   -- The status constraint and function must support a real multi-signer journey.
   v_result := public.record_signature(v_multi_token_one, 'https://example.invalid/one.png', NULL, 'test-agent');
   IF v_result->>'ok' <> 'true' THEN
