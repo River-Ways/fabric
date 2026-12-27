@@ -116,7 +116,7 @@ body {
 [data-avenize-surface="app"] {
   --av-gradient: none;
   --av-highlight: #D9A21B;
-  --av-glass-bg: #FFFFFF;
+  --av-glass-bg: #F9F6ED;
   --av-glass-bg-strong: #F9F6ED;
   --av-glass-blur: 0px;
   --av-atmosphere: none;
@@ -143,7 +143,7 @@ body {
 
 [data-avenize-surface="app"] .glass-card,
 [data-avenize-surface="app"] .av-glass-card {
-  background: #FFFFFF !important;
+  background: #F9F6ED !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
