@@ -57,6 +57,21 @@ if (url && /localhost|127\.0\.0\.1|example\.supabase\.co/.test(url)) {
   problems.push(`VITE_SUPABASE_URL points at ${url} — not a production project`)
 }
 
+if (process.env.REQUIRE_PREVIEW_ISOLATION === '1') {
+  const previewRef = (process.env.PREVIEW_SUPABASE_PROJECT_REF ?? '').trim()
+  const productionRef = (process.env.PRODUCTION_SUPABASE_PROJECT_REF ?? '').trim()
+  let urlRef = ''
+  try {
+    urlRef = new URL(url).hostname.split('.')[0]
+  } catch {
+    // The required URL validation above reports malformed or missing values.
+  }
+  if (!previewRef) problems.push('PREVIEW_SUPABASE_PROJECT_REF is not set — preview isolation cannot be verified')
+  if (!productionRef) problems.push('PRODUCTION_SUPABASE_PROJECT_REF is not set — preview isolation cannot be verified')
+  if (previewRef && urlRef && previewRef !== urlRef) problems.push('PREVIEW_SUPABASE_PROJECT_REF does not match VITE_SUPABASE_URL')
+  if (previewRef && productionRef && previewRef === productionRef) problems.push('Preview and production Supabase project refs must be different')
+}
+
 if (problems.length === 0) {
   console.log('Deploy environment preflight passed (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY).')
   process.exit(0)
