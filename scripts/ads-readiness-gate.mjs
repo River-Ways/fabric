@@ -58,11 +58,22 @@ const paymentProof = await read('scripts/payment-production-proof.mjs')
 const authFunnel = await read('scripts/run-production-auth-funnel.mjs')
 const runnerSmoke = await read('.github/workflows/runner-smoke.yml')
 
-if (pkg?.includes('"deploy": "npm run deploy:cloudflare"')) pass('Authoritative deploy path is Cloudflare')
-else fail('Authoritative deploy path is Cloudflare')
+const vercelArtifactGate = await read('scripts/verify-vercel-build.mjs')
+if (pkg?.includes('"verify:vercel-build": "node scripts/verify-vercel-build.mjs"') && vercelArtifactGate) {
+  pass('Vercel Preview artifact-integrity gate is installed')
+} else {
+  fail('Vercel Preview artifact-integrity gate is missing')
+}
 
-if (wrangler?.includes('"pattern": "app.avenize.com"') && wrangler?.includes('"custom_domain": true')) pass('app.avenize.com is declared as a Cloudflare custom domain')
-else fail('app.avenize.com Cloudflare route declaration')
+// Cloudflare remains the existing production-serving path until a Vercel
+// candidate is independently verified and an explicit production cutover is
+// approved. This is an operational fact, not evidence that Cloudflare remains
+// the intended long-term deployment platform.
+if (pkg?.includes('"deploy:cloudflare"') && wrangler?.includes('"custom_domain": true')) {
+  note('Cloudflare custom-domain serving remains in place; Vercel production cutover is pending independent verification and approval')
+} else {
+  note('Existing Cloudflare serving configuration requires reconciliation before any production cutover')
+}
 
 note('Native Android/iOS store readiness and signed mobile releases are deferred and are not web paid-acquisition blockers')
 
