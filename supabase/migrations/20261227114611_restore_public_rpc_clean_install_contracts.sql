@@ -760,6 +760,11 @@ CREATE POLICY "business activity intervals accessible to lifecycle members"
       AND coalesce(s.is_active,s.active,true)
   ));
 
+REVOKE ALL ON public.business_activity_lifecycles FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON public.business_activity_intervals FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT ON public.business_activity_lifecycles TO authenticated;
+GRANT SELECT ON public.business_activity_intervals TO authenticated;
+
 CREATE INDEX IF NOT EXISTS idx_activity_lifecycle_business_state
   ON public.business_activity_lifecycles(business_id,state);
 CREATE INDEX IF NOT EXISTS idx_activity_lifecycle_entity
