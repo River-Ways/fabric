@@ -65,9 +65,9 @@ const level = REQUIRE ? 'FAIL' : 'WARN'
 for (const problem of problems) console.error(`${level}: ${problem}`)
 if (REQUIRE) {
   console.error(
-    '\\nThe deploy environment is incomplete. Set the variables above on the deploy job; ' +
+    '\nThe deploy environment is incomplete. Set the variables above on the deploy job; ' +
       'the client now refuses to start without them.'
   )
   process.exit(1)
 }
-console.error('\\nWARN: continuing because REQUIRE_DEPLOY_ENV is not set (local/build-only context).')
+console.error('\nWARN: continuing because REQUIRE_DEPLOY_ENV is not set (local/build-only context).')
