@@ -166,6 +166,10 @@ BEGIN
     RAISE EXCEPTION 'name, email and start time are required' USING ERRCODE = '22023';
   END IF;
 
+  IF p_start_time <= now() THEN
+    RAISE EXCEPTION 'appointment start time must be in the future' USING ERRCODE = '22023';
+  END IF;
+
   SELECT b.id INTO v_business_id
   FROM public.businesses b
   WHERE b.slug = p_business_slug;
@@ -206,12 +210,19 @@ BEGIN
     RAISE EXCEPTION 'that time slot has just been taken' USING ERRCODE = '23505';
   END IF;
 
+  -- A public booking must never overwrite an existing customer's profile
+  -- merely because a caller supplied their email address.
   INSERT INTO public.clients (business_id, business_name, email, phone)
   VALUES (v_business_id, btrim(p_name), lower(btrim(p_email)), p_phone)
-  ON CONFLICT (business_id, email)
-  DO UPDATE SET business_name = EXCLUDED.business_name,
-                phone = COALESCE(EXCLUDED.phone, public.clients.phone)
+  ON CONFLICT (business_id, email) DO NOTHING
   RETURNING id INTO v_client_id;
+
+  IF v_client_id IS NULL THEN
+    SELECT c.id INTO v_client_id
+    FROM public.clients AS c
+    WHERE c.business_id = v_business_id
+      AND c.email = lower(btrim(p_email));
+  END IF;
 
   v_ref := 'APT-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8));
 
