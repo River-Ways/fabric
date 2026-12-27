@@ -72,6 +72,14 @@ BEGIN
     (v_multi_signer_one, v_multi_request, v_biz, 'Multi signer one', 'multi-one-token-guard@example.invalid', 'pending', v_multi_token_one),
     (v_multi_signer_two, v_multi_request, v_biz, 'Multi signer two', 'multi-two-token-guard@example.invalid', 'pending', v_multi_token_two);
 
+  UPDATE public.signature_signers
+  SET order_index = 1, signature_image_url = 'https://example.invalid/multi-one-signature.png'
+  WHERE id = v_multi_signer_one;
+  UPDATE public.signature_signers
+  SET order_index = 2, status = 'signed', signed_at = now(),
+      signature_image_url = 'https://example.invalid/multi-two-signature.png'
+  WHERE id = v_multi_signer_two;
+
   -- The public lookup must be callable for real signers but hide expired/draft requests.
   v_result := public.get_signature_request_by_token(v_expired_token);
   IF v_result->>'error' IS DISTINCT FROM 'not_found' THEN
@@ -104,11 +112,39 @@ BEGIN
   IF jsonb_path_exists(v_result, '$.all_signers[*].email')
      OR jsonb_path_exists(v_result, '$.all_signers[*].id')
      OR jsonb_path_exists(v_result, '$.all_signers[*].name')
+     OR jsonb_path_exists(v_result, '$.all_signers[*].signed_at')
+     OR jsonb_path_exists(v_result, '$.all_signers[*].viewed_at')
      OR jsonb_path_exists(v_result, '$.all_signers[*].signature_image_url') THEN
     RAISE EXCEPTION 'public signer roster disclosed other signers personal data: %', v_result;
   END IF;
-  IF v_result->'signer'->>'email' IS DISTINCT FROM 'multi-one-token-guard@example.invalid' THEN
-    RAISE EXCEPTION 'token holder must retain access to their own signer details: %', v_result;
+  IF EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(v_result->'all_signers') AS signer(value)
+    WHERE jsonb_object_length(signer.value) <> 2
+       OR NOT (signer.value ? 'order_index')
+       OR NOT (signer.value ? 'status')
+  ) THEN
+    RAISE EXCEPTION 'public signer roster must contain only order_index/status: %', v_result;
+  END IF;
+  IF v_result->'signer'->>'email' IS DISTINCT FROM 'multi-one-token-guard@example.invalid'
+     OR position('multi-two-token-guard@example.invalid' IN v_result::text) > 0
+     OR position('multi-two-signature.png' IN v_result::text) > 0 THEN
+    RAISE EXCEPTION 'signer one token must see only their own details: %', v_result;
+  END IF;
+
+  v_result := public.get_signature_request_by_token(v_multi_token_two);
+  IF v_result->'signer'->>'email' IS DISTINCT FROM 'multi-two-token-guard@example.invalid'
+     OR position('multi-one-token-guard@example.invalid' IN v_result::text) > 0
+     OR position('multi-one-signature.png' IN v_result::text) > 0 THEN
+    RAISE EXCEPTION 'signer two token must see only their own details: %', v_result;
+  END IF;
+  IF jsonb_path_exists(v_result, '$.all_signers[*].email')
+     OR jsonb_path_exists(v_result, '$.all_signers[*].id')
+     OR jsonb_path_exists(v_result, '$.all_signers[*].name')
+     OR jsonb_path_exists(v_result, '$.all_signers[*].signed_at')
+     OR jsonb_path_exists(v_result, '$.all_signers[*].viewed_at')
+     OR jsonb_path_exists(v_result, '$.all_signers[*].signature_image_url') THEN
+    RAISE EXCEPTION 'signer two progress roster disclosed other signers personal data: %', v_result;
   END IF;
 
   -- Expired bearer tokens must not mutate signer or request state.
