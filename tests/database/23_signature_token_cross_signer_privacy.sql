@@ -1,4 +1,4 @@
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 
 -- Regression: one signer's bearer token must not disclose another signer's PII.
 DO $test$
