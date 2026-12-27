@@ -105,6 +105,35 @@ The following schedules were identified by source inspection. This is a lower bo
 
 A separate source search also found a Paystack reconciliation schedule named `avenize-paystack-reconcile` in the September 2026 migration family; it is an additional source lead, not included in the eight-row table above. Several migrations guard scheduling on extension/Vault availability and some use `EXCEPTION WHEN OTHERS THEN NULL`; therefore source presence does not prove successful registration. Current `cron.job` rows, last-run history, failure state, secret readiness and target-function deployment remain NOT TESTED. No SQL was executed.
 
+## 3.2 Live Supabase platform-administration boundary review
+
+**Evidence class:** Fresh provider catalog inspection of the active project with the long-running Avenize migration history; read-only SQL only. No customer rows, allowlist entries, or credentials were retrieved. No database writes were executed.
+
+### Confirmed controls
+
+- `public.is_platform_admin()` is `SECURITY DEFINER`, has an explicit `search_path` ending in `pg_temp`, is not executable by `anon`, and is executable by `authenticated`. Its body compares the caller's `auth.uid()` email to `public.platform_admins`; it does not inspect business role or staff ownership.
+- `public.platform_admins` has RLS enabled. Browser roles have table privileges, but the live SELECT and ALL policies are gated by `is_platform_admin()`. A non-platform customer therefore cannot read or modify the roster through those policies. This is more precise than describing the table as “service-role-only”: authorised platform admins can manage it under the current policy.
+- The canonical live River Ways roster is `platform.riverways_admins`. RLS is enabled, browser roles have no direct SELECT/INSERT privilege, and the visible self-read policy is limited to `user_id = auth.uid()` and `active = true`. The legacy `public.riverways_admins` table remains separately present with a deny-all authenticated policy.
+- `public.is_riverways_admin(uuid)` is a `SECURITY DEFINER` helper with a default argument of `auth.uid()`; authenticated callers can execute it. The inspected privileged RPCs that pass an explicit user ID pass `auth.uid()`, while other readers use the no-argument default. No inspected downstream privileged RPC accepted a caller-supplied arbitrary target ID as its authorization subject.
+
+### Findings requiring follow-up
+
+| Finding | Status | Impact / next action |
+|---|---|---|
+| The helper `is_riverways_admin(uuid)` accepts an explicit UUID and returns whether that UUID is on the River Ways roster. | REVIEW REQUIRED | This exposes an admin-membership boolean oracle to authenticated callers who know/guess a user UUID. It does not by itself impersonate that user, and inspected downstream privileged RPCs bind the check to `auth.uid()`. Consider removing the argument from the client-callable signature or rejecting non-self IDs, while preserving service-role provisioning needs. The live definition is not yet reconciled to a tracked source migration; do not patch production from this observation alone. |
+| `public.platform_ops()` is `SECURITY DEFINER` and internally gates on `is_platform_admin()`, but live EXECUTE is revoked from `authenticated` (and `anon`). The tracked SPA's `fetchPlatformOps()` directly calls `supabase.rpc('platform_ops')`. | FUNCTIONAL BLOCKER / NOT A CUSTOMER ACCESS BYPASS | The current authenticated SPA cannot load this RPC, including for a platform operator. Reconcile whether this page is retired or the grant was revoked unintentionally. Do not restore EXECUTE until the live function's complete authorization and intended product ownership are reviewed. |
+| The live River Ways roster is in the `platform` schema, while older tracked migrations and documentation also describe `public.riverways_admins`. | SCHEMA DRIFT | Keep both schemas distinct in future tests and migration reconciliation; do not treat the legacy public table as the canonical roster. |
+| The explicitly named `avenize-staging` project has only three recorded migrations in its provider ledger, compared with the long-running project’s extensive migration history. | ENVIRONMENT PARITY NOT ESTABLISHED | Do not use staging as a production-parity certification environment until its migration/schema baseline is reconciled. |
+
+### Regression coverage added to the repository
+
+- Added `tests/database/44_platform_admin_boundary.sql` using a synthetic local customer-owner fixture. It verifies that business ownership does not confer either platform role, the legacy allowlists cannot be read or self-modified, the canonical `platform.riverways_admins` roster is checked when present, and privileged dashboard RPCs deny ordinary owners.
+- Added suite 44 to `scripts/verify-local-ci.sh`.
+- The test deliberately treats a revoked `platform_ops()` EXECUTE grant as a secure denial rather than a customer-access failure; its resulting dashboard usability problem is tracked separately above.
+- **Execution status: NOT TESTED.** The new SQL suite has been committed but was not run against the local disposable database or production. Provider catalog inspection is not a substitute for behavioural tests using a real customer actor and a River Ways operator actor.
+
+No production grants, allowlist rows, database functions, RLS policies, customer data, Ads Gate controls or production settings were changed.
+
 ## 4. Critical journey inventory
 
 The following journeys are derived from the existing Launch Gate and product architecture. This is a journey discovery list, not a claim that each currently passes in production.
