@@ -102,6 +102,9 @@ export default function ProjectsWorkspace() {
   const [projectName, setProjectName] = useState('')
   const [projectDescription, setProjectDescription] = useState('')
   const [projectDueDate, setProjectDueDate] = useState('')
+  const [projectOwnerId, setProjectOwnerId] = useState('')
+  const [editingProjectId, setEditingProjectId] = useState<string | null>(null)
+  const [savingProjectDetails, setSavingProjectDetails] = useState(false)
   const [taskTitle, setTaskTitle] = useState('')
   const [taskAssigneeId, setTaskAssigneeId] = useState('')
   const [taskDueDate, setTaskDueDate] = useState('')
@@ -188,6 +191,53 @@ export default function ProjectsWorkspace() {
     active: projects.filter((project) => project.status === 'active').length,
     completed: projects.filter((project) => project.status === 'done').length,
     overdue: projects.filter((project) => project.due_date && project.due_date < TODAY && project.status === 'active').length,
+  }
+
+  const saveProjectDetails = async () => {
+    if (!businessId || !selectedProject || !projectName.trim()) {
+      showToast('A project name is required', 'error')
+      return
+    }
+
+    setSavingProjectDetails(true)
+    const { data, error } = await supabase
+      .from('projects')
+      .update({
+        name: projectName.trim(),
+        description: projectDescription.trim() || null,
+        due_date: projectDueDate || null,
+        owner_id: projectOwnerId || null,
+      })
+      .eq('id', selectedProject.id)
+      .eq('business_id', businessId)
+      .select('id')
+      .maybeSingle()
+    setSavingProjectDetails(false)
+
+    if (error || !data) {
+      console.error('Project details update failed:', error ?? 'No tenant-scoped project row was updated')
+      showToast('Project details could not be saved', 'error')
+      return
+    }
+
+    setProjects((current) => current.map((project) => project.id === selectedProject.id
+      ? { ...project, name: projectName.trim(), description: projectDescription.trim() || null, due_date: projectDueDate || null, owner_id: projectOwnerId || null }
+      : project))
+    setEditingProjectId(null)
+    showToast('Project details saved', 'success')
+  }
+
+  const startEditingProject = () => {
+    if (!selectedProject) return
+    setProjectName(selectedProject.name)
+    setProjectDescription(selectedProject.description ?? '')
+    setProjectDueDate(selectedProject.due_date ?? '')
+    setProjectOwnerId(selectedProject.owner_id ?? '')
+    setEditingProjectId(selectedProject.id)
+  }
+
+  const cancelEditingProject = () => {
+    setEditingProjectId(null)
   }
 
   const createProject = async () => {
@@ -435,6 +485,35 @@ export default function ProjectsWorkspace() {
               <button type="button" onClick={() => setSelectedProjectId(null)} aria-label="Close project details" className="rounded-lg p-2 hover:bg-[var(--av-surface-2)]"><X size={18} /></button>
             </header>
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-5">
+              {editingProjectId === selectedProject.id ? (
+                <section className="space-y-3 rounded-xl border border-[var(--av-border)] p-3" aria-label="Edit project details">
+                  <label className="block space-y-1 text-xs font-medium text-[var(--av-text-secondary)]">Project name
+                    <input value={projectName} onChange={(event) => setProjectName(event.target.value)} maxLength={120} className="w-full rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2 text-sm text-[var(--av-text)]" />
+                  </label>
+                  <label className="block space-y-1 text-xs font-medium text-[var(--av-text-secondary)]">Description
+                    <textarea value={projectDescription} onChange={(event) => setProjectDescription(event.target.value)} maxLength={2000} rows={3} className="w-full rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2 text-sm text-[var(--av-text)]" />
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="space-y-1 text-xs font-medium text-[var(--av-text-secondary)]">Project owner
+                      <select value={projectOwnerId} onChange={(event) => setProjectOwnerId(event.target.value)} className="w-full rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-2 py-2 text-sm text-[var(--av-text)]">
+                        <option value="">Unassigned</option>
+                        {team.map((member) => <option key={member.id} value={member.id}>{memberLabel(member)}</option>)}
+                      </select>
+                    </label>
+                    <label className="space-y-1 text-xs font-medium text-[var(--av-text-secondary)]">Due date
+                      <input type="date" value={projectDueDate} onChange={(event) => setProjectDueDate(event.target.value)} className="w-full rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-2 py-2 text-sm text-[var(--av-text)]" />
+                    </label>
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <button type="button" onClick={cancelEditingProject} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-xs">Cancel</button>
+                    <button type="button" disabled={savingProjectDetails || !projectName.trim()} onClick={() => void saveProjectDetails()} className="rounded-lg bg-[var(--av-primary)] px-3 py-2 text-xs font-semibold text-[var(--av-primary-contrast)] disabled:opacity-50">{savingProjectDetails ? 'Saving…' : 'Save details'}</button>
+                  </div>
+                </section>
+              ) : (
+                <div className="flex justify-end">
+                  <button type="button" onClick={startEditingProject} className="rounded-lg border border-[var(--av-border)] px-3 py-2 text-xs font-medium hover:bg-[var(--av-surface-2)]">Edit project details</button>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <label className="space-y-1 text-xs font-medium text-[var(--av-text-secondary)]">Project status
                   <select value={selectedProject.status} onChange={(event) => void updateProjectStatus(selectedProject, event.target.value as ProjectStatus)} className="w-full rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2 text-sm text-[var(--av-text)]">
