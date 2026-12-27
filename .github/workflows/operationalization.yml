@@ -48,6 +48,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/avenize-operationalization-artifacts"
           git diff --binary > "$RUNNER_TEMP/avenize-operationalization-artifacts/operationalization.patch"
           git status --short > "$RUNNER_TEMP/avenize-operationalization-artifacts/status.txt"
+          cat "$RUNNER_TEMP/avenize-operationalization-artifacts/operationalization.patch"
       - name: Upload generated operationalization diff
         if: always()
         uses: actions/upload-artifact@v4
