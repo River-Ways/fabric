@@ -33,7 +33,7 @@
 - **Architecture:** [AVENIZE_PROJECTS_KANEO_BENCHMARK.md](../product/AVENIZE_PROJECTS_KANEO_BENCHMARK.md)
 - **Implementation PR:** [#1151](https://github.com/River-Ways/fabric/pull/1151)
 - **Branch:** `feat/avenize-projects-kaneo-informed-20261227`
-- **Candidate SHA:** `1444e8c715b9e6eccd5bb8add6fce7a1ba48559d`
+- **Candidate SHA:** `e466821d6d5a530f2126aec71932421c2fdb25e3`
 - **Implemented slice:** Global Projects board/list, search and status filters, project creation, task creation and task/project status updates using canonical `projects` and `tasks` tables. Existing Nigeria-specific Jobs pipeline is preserved at `/app/projects/jobs`.
 - **Static source contract:** 12/12 checks passed.
 - **Verification state:** PR checks were queued at last observation; typecheck, Vitest, browser journey, RLS negative tests, independent review and production verification are not yet certified.
