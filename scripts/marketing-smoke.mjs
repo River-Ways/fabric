@@ -12,21 +12,28 @@ page.on('pageerror', (error) => pageErrors.push(error.message))
 try {
   const response = await page.goto(baseUrl, { waitUntil: 'networkidle' })
   if (!response || !response.ok()) throw new Error(`Marketing page returned ${response?.status() ?? 'no response'}`)
-  await page.getByRole('heading', { name: /You built the business/i }).waitFor()
-  await page.locator('#stories').waitFor()
-  await page.locator('#capabilities').waitFor()
-  await page.locator('#pricing').waitFor()
-  if (await page.getByRole('link', { name: /see pricing/i }).count() < 1) throw new Error('Expected canonical /pricing CTA on the marketing page')
-  await page.getByRole('link', { name: /get started/i }).first().click()
-  const dialog = page.getByRole('dialog')
-  await dialog.getByRole('heading', { name: /what kind of business are you running/i }).waitFor()
-  await dialog.getByRole('button', { name: /services & consulting/i }).click()
-  await dialog.getByRole('button', { name: /^Next$/i }).click()
-  await dialog.getByRole('button', { name: /1–5 people/i }).click()
-  await dialog.getByRole('button', { name: /^Next$/i }).click()
-  await dialog.getByRole('button', { name: /Know what is happening/i }).click()
-  await dialog.getByRole('button', { name: /Continue to free setup/i }).click()
-  await page.waitForURL(/\/signup\?from=marketing-onboarding/)
+
+  // Assert the canonical landing page that is actually shipped by LandingCanonical.
+  await page.getByRole('heading', { name: /Your business is connected\.\s*Now make it clear\./i }).waitFor()
+  for (const section of ['why', 'business', 'experience']) {
+    await page.locator(`#${section}`).waitFor({ state: 'attached' })
+  }
+  if (await page.getByRole('link', { name: /pricing/i }).count() < 1) {
+    throw new Error('Expected the canonical pricing navigation link')
+  }
+  if (await page.getByRole('link', { name: /Start with Avenize/i }).getAttribute('href') !== '/signup') {
+    throw new Error('The primary marketing CTA must lead to /signup')
+  }
+  if (await page.getByRole('link', { name: /Sign in/i }).getAttribute('href') !== '/login') {
+    throw new Error('The marketing sign-in link must lead to /login')
+  }
+
+  // Exercise the public interactive sections without creating accounts or data.
+  await page.getByRole('tab', { name: /Understand/i }).click()
+  await page.getByRole('heading', { name: /Understand why it matters\./i }).waitFor()
+  await page.getByRole('button', { name: /Work.*Implementation/i }).click()
+  await page.getByText(/Projects reveal their dependencies\./i).waitFor()
+
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
   const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
   if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\n${blockingErrors.join('\n')}`)
