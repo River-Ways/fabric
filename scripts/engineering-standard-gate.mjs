@@ -81,7 +81,7 @@ function addMissing(errors, values, required, label) {
   }
 }
 
-export function validateContract(contract, standardDoc, workItemTemplate, packageJson, ciWorkflow) {
+export function validateContract(contract, standardDoc, workItemTemplate, packageJson, ciWorkflow, agentInstructions) {
   const errors = [];
   if (!contract || typeof contract !== "object" || Array.isArray(contract)) {
     return ["Contract must be a JSON object"];
@@ -157,6 +157,12 @@ export function validateContract(contract, standardDoc, workItemTemplate, packag
   if (packageJson?.scripts?.["test:engineering:standard"] !== "node scripts/test-engineering-standard-gate.mjs") {
     errors.push("package.json must expose the ACES policy test script");
   }
+  if (typeof agentInstructions !== "string" ||
+      !agentInstructions.includes("Mandatory engineering standard — ACES-001") ||
+      !agentInstructions.includes("ENGINEERING_WORK_ITEM_TEMPLATE.md") ||
+      !agentInstructions.includes("AMDCB-001")) {
+    errors.push("AGENTS.md must make ACES-001 and the work-item template mandatory");
+  }
   if (typeof ciWorkflow !== "string" || !ciWorkflow.includes("engineering-standard:") ||
       !ciWorkflow.includes("run: npm run test:engineering:standard") ||
       !ciWorkflow.includes("run: npm run avenize:engineering:standard") ||
@@ -208,7 +214,8 @@ export function runEngineeringStandardGate(root = process.cwd()) {
   const workItemTemplate = readFileSync(`${root}/docs/engineering/ENGINEERING_WORK_ITEM_TEMPLATE.md`, "utf8");
   const packageJson = JSON.parse(readFileSync(`${root}/package.json`, "utf8"));
   const ciWorkflow = readFileSync(`${root}/.github/workflows/ci.yml`, "utf8");
-  return validateContract(contract, standardDoc, workItemTemplate, packageJson, ciWorkflow);
+  const agentInstructions = readFileSync(`${root}/AGENTS.md`, "utf8");
+  return validateContract(contract, standardDoc, workItemTemplate, packageJson, ciWorkflow, agentInstructions);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
