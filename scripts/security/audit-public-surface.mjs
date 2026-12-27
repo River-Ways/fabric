@@ -4,8 +4,12 @@ import { readFileSync } from 'node:fs'
 const migrations = execFileSync('git', ['ls-files', '--', 'supabase/migrations/*.sql'], { encoding: 'utf8' }).split(/\r?\n/).filter(Boolean).sort()
 let clientsPublicUpdate = false, clientsPublicInsert = false, appointmentsPublicSelect = false, appointmentsPublicInsert = false
 const revoked = new Set()
+let allBookingTablePrivilegesRevoked = false
+let bookingWriterHardened = false
 for (const file of migrations) {
   const text = readFileSync(file, 'utf8')
+  if (/REVOKE ALL ON TABLE public\\.appointments, public\\.businesses, public\\.clients, public\\.services, public\\.staff FROM anon/i.test(text)) allBookingTablePrivilegesRevoked = true
+  if (/ALTER FUNCTION public\\.book_appointment_by_slug[\\s\\S]{0,220}?SET search_path = ''/i.test(text) && /REVOKE ALL ON FUNCTION public\\.book_appointment_by_slug[\\s\\S]{0,180}?FROM PUBLIC/i.test(text)) bookingWriterHardened = true
   if (/DROP POLICY IF EXISTS\s+["']clients_public_update["']/i.test(text)) clientsPublicUpdate = false
   if (/CREATE POLICY\s+["']clients_public_update["']\s+ON\s+public\.clients[\s\S]{0,500}?FOR\s+UPDATE\s+TO\s+[^\n]*\banon\b/i.test(text)) clientsPublicUpdate = true
   if (/DROP POLICY IF EXISTS\s+["']clients_public_insert["']/i.test(text)) clientsPublicInsert = false
@@ -28,6 +32,8 @@ for (const rpc of ['get_public_booking_page', 'get_public_booking_availability',
   }
 }
 const failures = []
+if (!allBookingTablePrivilegesRevoked) failures.push('booking tables: anon has not been stripped of all table privileges')
+if (!bookingWriterHardened) failures.push('booking writer RPC: PUBLIC execution or mutable search_path remains')
 if (clientsPublicUpdate) failures.push('clients: anonymous UPDATE policy remains active')
 if (clientsPublicInsert) failures.push('clients: anonymous INSERT policy remains active')
 if (appointmentsPublicSelect) failures.push('appointments: broad anonymous SELECT policy remains active')
