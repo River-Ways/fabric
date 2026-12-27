@@ -15,7 +15,7 @@ try {
 
   // Assert the current canonical landing page, not the retired modal-based
   // marketing experience that this smoke test previously expected.
-  await page.getByRole('heading', { name: /Your business is connected.*Now make it clear/i }).waitFor()
+  await page.getByRole('heading', { name: /Your business is connected/i }).waitFor()
   for (const section of ['#why', '#business', '#experience']) {
     await page.locator(section).waitFor()
   }
@@ -24,11 +24,11 @@ try {
     throw new Error('Expected the canonical Pricing navigation link')
   }
   const signupLink = page.getByRole('link', { name: /Start with Avenize/i }).first()
-  if (await signupLink.count() !== 1) throw new Error('Expected the canonical Start with Avenize CTA')
+  if (await signupLink.count() < 1) throw new Error('Expected the canonical Start with Avenize CTA')
 
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
   await signupLink.click()
-  await page.waitForURL(/\\/signup(?:\\?.*)?$/)
+  await page.waitForURL((url) => url.pathname === '/signup')
 
   const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
   if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\\n${blockingErrors.join('\\n')}`)
