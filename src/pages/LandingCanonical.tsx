@@ -118,11 +118,11 @@ export default function LandingCanonical() {
         )}
       </header>
 
-      <section className="av-home-hero">
+      <section className="av-home-hero av-full-bleed-hero av-ambient-light">
         <div className="mx-auto grid w-full max-w-7xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-[.92fr_1.08fr] lg:gap-4">
           <div className="av-home-hero__grid" data-home-reveal>
             <p className="av-home-kicker">The Business Operating System</p>
-            <h1 className="av-home-title">Your business is connected.<br /><em>Now make it clear.</em></h1>
+            <h1 className="av-home-title av-type-display">Your business is connected.<br /><em>Now make it clear.</em></h1>
             <p className="av-home-copy">Avenize brings customers, money, people and work into one operating picture — so you can see what matters, understand why, decide faster and move the business forward.</p>
             <div className="av-home-actions">
               <Link to="/signup" className="av-home-primary">Start with Avenize <ArrowRight size={18} /></Link>
@@ -145,7 +145,7 @@ export default function LandingCanonical() {
             <div className="av-flow-node av-flow-node--work"><b><BriefcaseBusiness size={15} /></b>Work</div>
             <div className="av-flow-node av-flow-node--people"><b><UserRound size={15} /></b>People</div>
             <div className="av-flow-node av-flow-node--money"><b><CircleDollarSign size={15} /></b>Money</div>
-            <div className="av-business-core">
+            <div className="av-business-core av-glass-surface av-glass-surface--dark">
               <div className="av-business-core__top"><span>Avenize</span><span className="av-business-core__mark"><AvenizeMark size={23} /></span></div>
               <div>
                 <div className="av-business-core__title">One operating picture.</div>
