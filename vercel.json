@@ -9,5 +9,11 @@
     "autoAlias": false
   },
   "ignoreCommand": "node scripts/vercel-ignore-command.mjs",
-  "buildCommand": "REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env && npm run build && npm run verify:vercel-build"
+  "buildCommand": "REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env && npm run build && npm run verify:vercel-build",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
 }

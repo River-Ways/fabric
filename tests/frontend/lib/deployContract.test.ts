@@ -53,6 +53,7 @@ describe('deployment contract', () => {
     it('keeps main disabled and auto-aliasing off while enabling Preview branches', () => {
       expect(vercel.git.deploymentEnabled).toEqual({ main: false })
       expect(vercel.github.autoAlias).toBe(false)
+      expect(vercel.rewrites).toEqual([{ source: '/(.*)', destination: '/index.html' }])
       expect(vercel.ignoreCommand).toContain('vercel-ignore-command.mjs')
     })
 
