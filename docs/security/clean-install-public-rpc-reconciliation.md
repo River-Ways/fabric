@@ -10,8 +10,14 @@ Restore three public RPC contracts that are present in the live Supabase catalog
 
 ## Source and safety
 
-- Pricing definitions are recovered from ledger version `20260915234628`, archived at `docs/security/migration-ledger-archive/20260915234628_20260916000400_public_regional_pricing_contract.sql.txt`.
-- Portal-session hardening is recovered from ledger version `20260913015842`, archived at `docs/security/migration-ledger-archive/20260913015842_harden_public_bearer_token_boundaries.sql.txt`.
+- Regional schema and context foundation: ledger `20260915232948`, archived at `docs/security/migration-ledger-archive/20260915232948_business_os_localization_regional_context.sql.txt`.
+- Business/billing country resolver: ledger `20260915233003`, archived at `docs/security/migration-ledger-archive/20260915233003_business_os_localization_security_and_billing_resolution.sql.txt`.
+- Localized pricing seed and context RPC: ledger `20260915233205`, archived at `docs/security/migration-ledger-archive/20260915233205_business_os_localized_pricing_resolution.sql.txt`.
+- Lifecycle and regional context APIs: ledger `20260915234524`, archived at `docs/security/migration-ledger-archive/20260915234524_20260916000300_harden_lifecycle_and_regional_context.sql.txt`.
+- Public pricing RPCs: ledger `20260915234628`, archived at `docs/security/migration-ledger-archive/20260915234628_20260916000400_public_regional_pricing_contract.sql.txt`.
+- User-confirmed vs inferred country persistence: ledger `20260916101341`, archived at `docs/security/migration-ledger-archive/20260916101341_regional_detection_signal_persistence.sql.txt`.
+- Business RPC invoker-mode and context-pricing guard: ledger `20260916165144`, archived at `docs/security/migration-ledger-archive/20260916165144_security_harden_remaining_business_sql_rpcs_20260916_v2.sql.txt`.
+- Portal-session hardening: ledger `20260913015842`, archived at `docs/security/migration-ledger-archive/20260913015842_harden_public_bearer_token_boundaries.sql.txt`.
 - The archive files remain immutable evidence. Do not move them into `supabase/migrations`, rename them, or replay them.
 - A new forward migration must be generated with `supabase migration new` and contain only the three required function contracts plus explicit, least-privilege execute grants.
 - The migration is a candidate only. Validate the full clean-install chain and adversarial tests in disposable CI. Do not apply it to production as part of this work.
