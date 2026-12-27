@@ -7,3 +7,5 @@ to this branch, and preserves an artifact for review.
 
 It does not apply migrations, access the production database, or change runtime
 infrastructure.
+
+Generated contract manifest was committed by the one-shot refresh workflow; this follow-up change requests a fresh read-only verification run.
