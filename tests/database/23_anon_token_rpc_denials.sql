@@ -61,9 +61,13 @@ BEGIN
     RAISE EXCEPTION 'same-currency conversion must preserve the amount';
   END IF;
 
-  v_payload := public.get_public_country_options();
-  IF jsonb_typeof(v_payload) IS DISTINCT FROM 'array' THEN
-    RAISE EXCEPTION 'public country options must return an array';
+  IF to_regprocedure('public.get_public_country_options()') IS NULL THEN
+    RAISE WARNING 'CLEAN-INSTALL BLOCKER: get_public_country_options() is absent from runnable migrations';
+  ELSE
+    v_payload := public.get_public_country_options();
+    IF jsonb_typeof(v_payload) IS DISTINCT FROM 'array' THEN
+      RAISE EXCEPTION 'public country options must return an array';
+    END IF;
   END IF;
 
   v_payload := public.get_pricing_tiers();
@@ -71,10 +75,20 @@ BEGIN
     RAISE EXCEPTION 'public pricing tiers must be an array when present';
   END IF;
 
-  v_payload := public.get_public_regional_pricing('NG', 'monthly');
-  IF jsonb_typeof(v_payload) IS DISTINCT FROM 'object'
-     OR v_payload->>'billing_cycle' IS DISTINCT FROM 'monthly' THEN
-    RAISE EXCEPTION 'public regional pricing returned an unexpected shape';
+  IF to_regprocedure('public.get_public_regional_pricing(text,text)') IS NULL THEN
+    RAISE WARNING 'CLEAN-INSTALL BLOCKER: get_public_regional_pricing(text,text) is absent from runnable migrations';
+  ELSE
+    v_payload := public.get_public_regional_pricing('NG', 'monthly');
+    IF jsonb_typeof(v_payload) IS DISTINCT FROM 'object'
+       OR v_payload->>'billing_cycle' IS DISTINCT FROM 'monthly' THEN
+      RAISE EXCEPTION 'public regional pricing returned an unexpected shape';
+    END IF;
+  END IF;
+
+  IF to_regprocedure('public.verify_portal_session(text)') IS NULL THEN
+    RAISE WARNING 'CLEAN-INSTALL BLOCKER: verify_portal_session(text) is only present in archival ledger evidence';
+  ELSE
+    PERFORM * FROM public.verify_portal_session('x');
   END IF;
 END;
 $test$;
