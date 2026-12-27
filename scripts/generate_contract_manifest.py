@@ -130,7 +130,8 @@ RE_FE_EDGE_URL = re.compile(r"/functions/v1/([a-zA-Z0-9_-]+)\b")
 SECURITY_NAME_PATTERNS = re.compile(
     r"auth|security|rate_limit|password|webauthn|mfa|totp|api_key|secret|"
     r"platform_admin|riverways|get_current_staff|get_current_accessible|"
-    r"is_platform_admin|is_riverways_admin|rls|permission|tenant_guard|"
+    r"is_platform_admin|is_riverways_admin|is_business_member|has_business_role|"
+    r"assert_business_access|link_entities|rls|permission|tenant_guard|"
     r"member_kind|role_immutability|structural_immutability|audit",
     re.IGNORECASE,
 )
