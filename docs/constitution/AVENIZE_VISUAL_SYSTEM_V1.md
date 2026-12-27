@@ -8,11 +8,10 @@ Avenize is editorial clarity + operational intelligence + human warmth.
 The visual system is Typography + Color + Space + Shape + Surfaces + Iconography + Data + Imagery + Motion + Density + Localization + Accessibility.
 
 ## Typography
-- Hanken Grotesk is bundled and loaded by the application runtime as the product UI font.
-- Geist remains available where legacy surfaces still depend on it; this is a compatibility dependency, not the product typography direction.
-- The migration must use a real bundled/self-hosted font, not an unverified CSS-only font-family declaration.
-- Hanken must be tested for numerals, NGN symbol, long labels, dense tables, mobile sizes, dark mode and supported scripts before becoming the runtime default.
-- California remains an editorial accent direction only after the exact family/foundry and license are identified.
+- **Fraunces Variable** is the editorial display face; **Inter Variable** is the product UI/body face; **JetBrains Mono Variable** is reserved for code and fixed-width data.
+- Use the canonical eight-level type scale: Display 56px, H1 40px, H2 32px, H3 24px, H4 20px, Body 16px, Supporting 14px and Caption 12px (responsive clamps may reduce display sizes on narrow screens).
+- Typography hierarchy is expressed through size, weight, line-height, tracking and measure; do not rely on size alone.
+- All font files are bundled/self-hosted. Keep readable fallbacks and test numerals, NGN, long labels, dense tables, mobile sizes and supported scripts.
 - One typographic hierarchy, multiple script implementations; never force one Latin font to cover every language.
 
 ## Color architecture
@@ -21,7 +20,9 @@ Keep the product neutral-first. Saturated color is an accent, not the canvas.
 Color must never be the only carrier of meaning.
 
 ## Spatial system
-Canonical spacing follows a 4px base: 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 / 96 / 128.
+New design work follows an **8px base grid**: 8 / 16 / 24 / 32 / 40 / 48 / 56 / 64 / 96 / 128.
+A 4px half-step is permitted only for optical alignment, compact control details and legacy compatibility; it is not a competing base scale.
+Existing `--av-space-*` values remain stable while new work consumes `--av-grid-*` tokens.
 Spacing is semantic: component internal space; related-object space; conceptual separation; narrative chapter space.
 Proximity communicates business relationship.
 
@@ -34,7 +35,14 @@ Mobile is not a smaller desktop layout; it is a focus-oriented composition.
 
 ## Surface hierarchy
 Canvas → Group → Card → Floating → Modal.
-Do not turn every object into a card. Elevation communicates hierarchy, not decoration or status. Glass is reserved for contextual, floating and selected marketing surfaces.
+Do not turn every object into a card. Elevation communicates hierarchy, not decoration or status. Glass is reserved for contextual, floating and selected marketing surfaces, with an opaque fallback and sufficient text contrast.
+Layered glass is an opt-in focal treatment; ordinary cards and data surfaces remain opaque.
+
+## Hero and ambient-light composition
+- Full-bleed heroes are reserved for marketing storytelling and selected major overviews; they must not become the default layout for operational screens.
+- Ambient light is subtle, static and subordinate to content, using approved forest/emerald and restrained gold tones.
+- Hero typography follows the canonical type scale, and the primary action remains visually obvious.
+- The composition must preserve mobile readability and must not create horizontal overflow.
 
 ## Card taxonomy
 - Signal: what is happening?
@@ -81,7 +89,7 @@ Feature code consumes Avenize tokens, Avenize primitives, the Avenize icon adapt
 - Card taxonomy: active across Dashboard, CRM, Leads, Meetings, Requests, Requisitions, Quotes, Sales Orders, Projects, Finance and HR surfaces.
 - Business relationship flow: active on the Dashboard commercial journey.
 - Finance Center visual-card migration: complete through the current closeout pass.
-- Hanken Grotesk: bundled and loaded in the runtime; rendered multilingual QA remains part of final visual certification.
+- Fraunces, Inter and JetBrains Mono: bundled and loaded in the runtime; rendered multilingual QA remains part of final visual certification.
 - California: intentionally not activated until the exact family/foundry and license are verified.
 
 ## Migration order
