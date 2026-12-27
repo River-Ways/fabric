@@ -11,10 +11,10 @@ if (!/MAX_BODY_BYTES\s*=\s*256\s*\*\s*1024/.test(dispatch)) failures.push('dispa
 if (!/req\.text\(\)/.test(dispatch)) failures.push('dispatch-webhooks must measure the actual request body')
 if (!/Object\.keys\(payload\)\.length\s*>\s*MAX_PAYLOAD_KEYS/.test(dispatch)) failures.push('dispatch-webhooks must cap payload field count')
 if (!/isPublicWebhookTarget\(webhook\.url/.test(dispatch)) failures.push('dispatch-webhooks must validate each destination before outbound fetch')
-if (!/url\.protocol\s*!==\s*['"]https:/.test(targetPolicy)) failures.push('webhook destinations must require HTTPS')
+if (!/target\.protocol\s*!==\s*['"]https:/.test(targetPolicy)) failures.push('webhook destinations must require HTTPS')
 if (!/localhost/.test(targetPolicy) || !/127\s*\|/.test(targetPolicy) || !/169\s*&&\s*b\s*===\s*254/.test(targetPolicy)) failures.push('private/loopback/link-local webhook destinations must be blocked')
 if (!/endsWith\(['"]\.local['"]\)/.test(targetPolicy) || !/endsWith\(['"]\.internal['"]\)/.test(targetPolicy)) failures.push('internal DNS suffixes must be blocked')
-if (!/Deno\.resolveDns\(host, ['"]A['"]\)/.test(dispatch) || !/Deno\.resolveDns\(host, ['"]AAAA['"]\)/.test(dispatch)) failures.push('webhook hostnames must be resolved and private resolved addresses rejected')
+if (!/resolveDns\(host, ['"]A['"]\)/.test(targetPolicy) || !/resolveDns\(host, ['"]AAAA['"]\)/.test(targetPolicy) || !/Deno\.resolveDns\(host, type\)/.test(dispatch)) failures.push('webhook hostnames must be resolved and private resolved addresses rejected')
 if (!/AbortSignal\.timeout\(WEBHOOK_TIMEOUT_MS\)/.test(dispatch)) failures.push('webhook egress must have a hard timeout')
 if (!/MAX_EVENT_LENGTH/.test(dispatch)) failures.push('event names must be bounded')
 if (!/MAX_RESPONSE_BYTES\s*=\s*8\s*\*\s*1024/.test(dispatch)) failures.push('captured webhook response bodies must be bounded')
@@ -23,7 +23,7 @@ if (!/check_edge_rate_limit/.test(dispatch) || !/WEBHOOK_REQUESTS_PER_MINUTE\s*=
 
 if (failures.length) {
   console.error('SECURITY: webhook egress audit failed:')
-  failures.forEach(f => console.error(\`- \${f}\`))
+  failures.forEach((failure) => console.error('- ' + failure))
   process.exit(1)
 }
 console.log('SECURITY: webhook egress audit passed — bounded input/output, HTTPS-only public destinations, DNS SSRF guards, rate limiting and outbound timeout enforced.')
