@@ -1,0 +1,157 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260815115900
+-- Logical migration name: p0_harden_authenticated_rpc_authorization
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+CREATE OR REPLACE FUNCTION public.add_xp(p_user_id uuid, p_amount integer, p_reason text DEFAULT NULL)
+RETURNS TABLE(xp integer, level integer) LANGUAGE plpgsql SECURITY DEFINER SET search_path='public','pg_temp' AS $$
+DECLARE new_xp integer; new_level integer;
+BEGIN
+  IF auth.uid() IS NULL OR p_user_id IS DISTINCT FROM auth.uid() THEN RAISE EXCEPTION 'Not authorized'; END IF;
+  IF p_amount IS NULL OR p_amount < 0 OR p_amount > 10000 THEN RAISE EXCEPTION 'Invalid XP amount'; END IF;
+  INSERT INTO public.user_xp(user_id,xp,level) VALUES(p_user_id,p_amount,1)
+  ON CONFLICT(user_id) DO UPDATE SET xp=public.user_xp.xp+p_amount,updated_at=now()
+  RETURNING public.user_xp.xp INTO new_xp;
+  new_level:=greatest(1,(new_xp/100)+1);
+  UPDATE public.user_xp SET level=new_level WHERE user_id=p_user_id;
+  INSERT INTO public.xp_transactions(user_id,amount,reason) VALUES(p_user_id,p_amount,p_reason);
+  RETURN QUERY SELECT new_xp,new_level;
+END; $$;
+GRANT EXECUTE ON FUNCTION public.add_xp(uuid,integer,text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.approve_leave_request(p_request_id uuid,p_approved_by uuid,p_comments text DEFAULT NULL)
+RETURNS public.leave_requests LANGUAGE plpgsql SECURITY DEFINER SET search_path='public','pg_temp' AS $$
+DECLARE v_request public.leave_requests%ROWTYPE; v_staff public.staff%ROWTYPE;
+BEGIN
+  SELECT * INTO v_staff FROM public.staff WHERE user_id=auth.uid() LIMIT 1;
+  IF v_staff.id IS NULL OR v_staff.role NOT IN ('owner','admin','manager') OR p_approved_by IS DISTINCT FROM v_staff.id THEN RAISE EXCEPTION 'Not authorized'; END IF;
+  SELECT * INTO v_request FROM public.leave_requests WHERE id=p_request_id;
+  IF v_request.id IS NULL OR v_request.status <> 'pending' THEN RAISE EXCEPTION 'Leave request is not pending'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.id=v_request.staff_id AND s.business_id=v_staff.business_id) THEN RAISE EXCEPTION 'Not authorized'; END IF;
+  UPDATE public.leave_requests SET status='approved',approved_by=v_staff.id,approved_at=now(),rejection_reason=p_comments,updated_at=now() WHERE id=p_request_id;
+  UPDATE public.leave_balances SET used_days=used_days+v_request.total_days,pending_days=greatest(pending_days-v_request.total_days,0),updated_at=now() WHERE staff_id=v_request.staff_id AND leave_type_id=v_request.leave_type_id;
+  RETURN (SELECT lr FROM public.leave_requests lr WHERE lr.id=p_request_id);
+END; $$;
+GRANT EXECUTE ON FUNCTION public.approve_leave_request(uuid,uuid,text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.reject_leave_request(p_request_id uuid,p_approved_by uuid,p_reason text)
+RETURNS public.leave_requests LANGUAGE plpgsql SECURITY DEFINER SET search_path='public','pg_temp' AS $$
+DECLARE v_request public.leave_requests%ROWTYPE; v_staff public.staff%ROWTYPE;
+BEGIN
+  SELECT * INTO v_staff FROM public.staff WHERE user_id=auth.uid() LIMIT 1;
+  IF v_staff.id IS NULL OR v_staff.role NOT IN ('owner','admin','manager') OR p_approved_by IS DISTINCT FROM v_staff.id THEN RAISE EXCEPTION 'Not authorized'; END IF;
+  SELECT * INTO v_request FROM public.leave_requests WHERE id=p_request_id;
+  IF v_request.id IS NULL OR v_request.status <> 'pending' THEN RAISE EXCEPTION 'Leave request is not pending'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.id=v_request.staff_id AND s.business_id=v_staff.business_id) THEN RAISE EXCEPTION 'Not authorized'; END IF;
+  UPDATE public.leave_requests SET status='rejected',approved_by=v_staff.id,approved_at=now(),rejection_reason=p_reason,updated_at=now() WHERE id=p_request_id;
+  UPDATE public.leave_balances SET pending_days=greatest(pending_days-v_request.total_days,0),updated_at=now() WHERE staff_id=v_request.staff_id AND leave_type_id=v_request.leave_type_id;
+  RETURN (SELECT lr FROM public.leave_requests lr WHERE lr.id=p_request_id);
+END; $$;
+GRANT EXECUTE ON FUNCTION public.reject_leave_request(uuid,uuid,text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.approve_expense_claim(p_claim_id uuid,p_approved_by uuid,p_comments text DEFAULT NULL)
+RETURNS public.expense_claims LANGUAGE plpgsql SECURITY DEFINER SET search_path='public','pg_temp' AS $$
+DECLARE v_staff public.staff%ROWTYPE; v_claim public.expense_claims%ROWTYPE;
+BEGIN
+  SELECT * INTO v_staff FROM public.staff WHERE user_id=auth.uid() LIMIT 1;
+  IF v_staff.id IS NULL OR v_staff.role NOT IN ('owner','admin','manager') OR p_approved_by IS DISTINCT FROM v_staff.id THEN RAISE EXCEPTION 'Not authorized'; END IF;
+  SELECT * INTO v_claim FROM public.expense_claims WHERE id=p_claim_id;
+  IF v_claim.id IS NULL OR NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.id=v_claim.staff_id AND s.business_id=v_staff.business_id) THEN RAISE EXCEPTION 'Not authorized'; END IF;
+  UPDATE public.expense_claims SET status='approved',approved_by=v_staff.id,approved_at=now(),approver_comments=p_comments,updated_at=now() WHERE id=p_claim_id;
+  RETURN (SELECT ec FROM public.expense_claims ec WHERE ec.id=p_claim_id);
+END; $$;
+GRANT EXECUTE ON FUNCTION public.approve_expense_claim(uuid,uuid,text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.reject_expense_claim(p_claim_id uuid,p_approved_by uuid,p_reason text)
+RETURNS public.expense_claims LANGUAGE plpgsql SECURITY DEFINER SET search_path='public','pg_temp' AS $$
+DECLARE v_staff public.staff%ROWTYPE; v_claim public.expense_claims%ROWTYPE;
+BEGIN
+  SELECT * INTO v_staff FROM public.staff WHERE user_id=auth.uid() LIMIT 1;
+  IF v_staff.id IS NULL OR v_staff.role NOT IN ('owner','admin','manager') OR p_approved_by IS DISTINCT FROM v_staff.id THEN RAISE EXCEPTION 'Not authorized'; END IF;
+  SELECT * INTO v_claim FROM public.expense_claims WHERE id=p_claim_id;
+  IF v_claim.id IS NULL OR NOT EXISTS (SELECT 1 FROM public.staff s WHERE s.id=v_claim.staff_id AND s.business_id=v_staff.business_id) THEN RAISE EXCEPTION 'Not authorized'; END IF;
+  UPDATE public.expense_claims SET status='rejected',approved_by=v_staff.id,approved_at=now(),rejection_reason=p_reason,updated_at=now() WHERE id=p_claim_id;
+  RETURN (SELECT ec FROM public.expense_claims ec WHERE ec.id=p_claim_id);
+END; $$;
+GRANT EXECUTE ON FUNCTION public.reject_expense_claim(uuid,uuid,text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.mark_expense_reimbursed(p_claim_id uuid,p_reference text DEFAULT NULL)
+RETURNS public.expense_claims LANGUAGE plpgsql SECURITY DEFINER SET search_path='public','pg_temp' AS $$
+DECLARE v_staff public.staff%ROWTYPE;
+BEGIN
+  SELECT * INTO v_staff FROM public.staff WHERE user_id=auth.uid() LIMIT 1;
+  IF v_staff.id IS NULL OR v_staff.role NOT IN ('owner','admin','manager') THEN RAISE EXCEPTION 'Not authorized'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.expense_claims ec JOIN public.staff s ON s.id=ec.staff_id WHERE ec.id=p_claim_id AND s.business_id=v_staff.business_id) THEN RAISE EXCEPTION 'Not authorized'; END IF;
+  UPDATE public.expense_claims SET status='reimbursed',reimbursed_at=now(),payment_reference=p_reference,updated_at=now() WHERE id=p_claim_id;
+  RETURN (SELECT ec FROM public.expense_claims ec WHERE ec.id=p_claim_id);
+END; $$;
+GRANT EXECUTE ON FUNCTION public.mark_expense_reimbursed(uuid,text) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.get_business_subscription(p_business_id uuid)
+RETURNS public.business_subscriptions LANGUAGE plpgsql SECURITY DEFINER SET search_path='public','pg_temp' AS $$
+DECLARE v_staff public.staff%ROWTYPE; v_subscription public.business_subscriptions%ROWTYPE;
+BEGIN
+  SELECT * INTO v_staff FROM public.staff WHERE user_id=auth.uid() LIMIT 1;
+  IF v_staff.id IS NULL OR v_staff.business_id IS DISTINCT FROM p_business_id THEN RAISE EXCEPTION 'Not authorized'; END IF;
+  SELECT * INTO v_subscription FROM public.business_subscriptions WHERE business_id=p_business_id ORDER BY created_at DESC LIMIT 1;
+  RETURN v_subscription;
+END; $$;
+GRANT EXECUTE ON FUNCTION public.get_business_subscription(uuid) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.get_effective_plan(p_business_id uuid)
+RETURNS public.business_plan LANGUAGE plpgsql SECURITY DEFINER STABLE SET search_path='public','pg_temp' AS $$
+DECLARE v_staff public.staff%ROWTYPE; v_plan public.business_plan; v_expires timestamptz;
+BEGIN
+  SELECT * INTO v_staff FROM public.staff WHERE user_id=auth.uid() LIMIT 1;
+  IF v_staff.id IS NULL OR v_staff.business_id IS DISTINCT FROM p_business_id THEN RAISE EXCEPTION 'Not authorized'; END IF;
+  SELECT plan,plan_expires_at INTO v_plan,v_expires FROM public.businesses WHERE id=p_business_id;
+  IF v_plan='free' OR (v_expires IS NOT NULL AND v_expires<now()) THEN RETURN 'free'; END IF;
+  RETURN v_plan;
+END; $$;
+GRANT EXECUTE ON FUNCTION public.get_effective_plan(uuid) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.get_events_in_range(p_business_id uuid,p_start_date timestamptz,p_end_date timestamptz)
+RETURNS TABLE(id uuid,title text,description text,start_date timestamptz,end_date timestamptz,all_day boolean,event_type text) LANGUAGE plpgsql SECURITY DEFINER SET search_path='public','pg_temp' AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.staff WHERE user_id=auth.uid() AND business_id=p_business_id) THEN RAISE EXCEPTION 'Not authorized'; END IF;
+  RETURN QUERY SELECT e.id,e.title,e.description,e.start_date,e.end_date,e.all_day,e.event_type FROM public.events e WHERE e.business_id=p_business_id AND e.start_date>=p_start_date AND e.start_date<=p_end_date ORDER BY e.start_date;
+END; $$;
+GRANT EXECUTE ON FUNCTION public.get_events_in_range(uuid,timestamptz,timestamptz) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.get_org_chart(p_business_id uuid)
+RETURNS TABLE(staff_id uuid,name text,email text,job_title text,department text,role text,avatar_url text,reports_to uuid,level integer) LANGUAGE plpgsql SECURITY DEFINER SET search_path='public','pg_temp' AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.staff WHERE user_id=auth.uid() AND business_id=p_business_id) THEN RAISE EXCEPTION 'Not authorized'; END IF;
+  RETURN QUERY SELECT s.id,s.name,s.email,COALESCE(s.job_title,''),COALESCE(s.department,''),s.role,s.avatar_url,NULL::uuid,1 FROM public.staff s WHERE s.business_id=p_business_id AND s.is_active=true ORDER BY s.name;
+END; $$;
+GRANT EXECUTE ON FUNCTION public.get_org_chart(uuid) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.get_subscription_invoices(p_business_id uuid)
+RETURNS SETOF public.subscription_invoices LANGUAGE plpgsql SECURITY DEFINER SET search_path='public','pg_temp' AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.staff WHERE user_id=auth.uid() AND business_id=p_business_id AND role IN ('owner','admin')) THEN RAISE EXCEPTION 'Not authorized'; END IF;
+  RETURN QUERY SELECT * FROM public.subscription_invoices WHERE business_id=p_business_id ORDER BY created_at DESC;
+END; $$;
+GRANT EXECUTE ON FUNCTION public.get_subscription_invoices(uuid) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.get_subscription_payments(p_business_id uuid,p_limit integer DEFAULT 20)
+RETURNS SETOF public.subscription_payments LANGUAGE plpgsql SECURITY DEFINER SET search_path='public','pg_temp' AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.staff WHERE user_id=auth.uid() AND business_id=p_business_id AND role IN ('owner','admin')) THEN RAISE EXCEPTION 'Not authorized'; END IF;
+  RETURN QUERY SELECT * FROM public.subscription_payments WHERE business_id=p_business_id ORDER BY created_at DESC LIMIT LEAST(GREATEST(COALESCE(p_limit,20),1),100);
+END; $$;
+GRANT EXECUTE ON FUNCTION public.get_subscription_payments(uuid,integer) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.start_time_tracking(p_description text DEFAULT 'Working...',p_project_id uuid DEFAULT NULL)
+RETURNS TABLE(id uuid,staff_id uuid,description text,start_time timestamptz,end_time timestamptz,project_id uuid,elapsed_seconds bigint) LANGUAGE plpgsql SECURITY DEFINER SET search_path='public','pg_temp' AS $$
+DECLARE v_staff_id uuid; v_business_id uuid;
+BEGIN
+  SELECT s.id,s.business_id INTO v_staff_id,v_business_id FROM public.staff s WHERE s.user_id=auth.uid() LIMIT 1;
+  IF v_staff_id IS NULL THEN RAISE EXCEPTION 'Staff profile not found'; END IF;
+  IF p_project_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.projects p WHERE p.id=p_project_id AND p.business_id=v_business_id) THEN RAISE EXCEPTION 'Project not found'; END IF;
+  UPDATE public.time_tracking_entries SET end_time=now() WHERE staff_id=v_staff_id AND end_time IS NULL;
+  RETURN QUERY INSERT INTO public.time_tracking_entries(staff_id,description,project_id,start_time) VALUES(v_staff_id,COALESCE(NULLIF(trim(p_description),''),'Working...'),p_project_id,now()) RETURNING time_tracking_entries.id,time_tracking_entries.staff_id,time_tracking_entries.description,time_tracking_entries.start_time,time_tracking_entries.end_time,time_tracking_entries.project_id,0::bigint;
+END; $$;
+GRANT EXECUTE ON FUNCTION public.start_time_tracking(text,uuid) TO authenticated;
