@@ -23,7 +23,15 @@ SELECT
         FROM unnest(coalesce(p.proconfig, ARRAY[]::text[])) AS cfg
         WHERE cfg LIKE 'search_path=%'
       )
-  ) AS missing_function_search_path
+  ) AS missing_function_search_path,
+  count(*) FILTER (
+    WHERE p.prosecdef
+      AND EXISTS (
+        SELECT 1
+        FROM unnest(coalesce(p.proconfig, ARRAY[]::text[])) AS cfg
+        WHERE cfg IN ('search_path=', 'search_path=""')
+      )
+  ) AS explicit_empty_search_path
 FROM pg_proc AS p
 JOIN pg_namespace AS n ON n.oid = p.pronamespace
 WHERE n.nspname = 'public';
