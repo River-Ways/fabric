@@ -1,0 +1,12 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260902115103
+-- Logical migration name: close_trigger_and_public_email_rpc_exposure
+-- Exact SQL payload follows after this archival-only header.
+-- Do not move into supabase/migrations or replay against any database.
+
+revoke execute on function public.enqueue_meeting_capture_media() from anon, authenticated;
+revoke execute on function public.fanout_email_event() from anon, authenticated;
+revoke execute on function public.queue_payment_lifecycle_email() from anon, authenticated;
+revoke execute on function public.queue_subscription_lifecycle_email() from anon, authenticated;
+revoke execute on function public.queue_email(uuid,text,text,jsonb,uuid) from anon;
