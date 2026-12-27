@@ -1,0 +1,16 @@
+-- ARCHIVAL COPY ONLY — NOT A RUNNABLE SUPABASE MIGRATION.
+-- Source: supabase_migrations.schema_migrations
+-- Applied version: 20260914165822
+-- Logical migration name: security_auth_rate_limit_reset_boundary_v1
+-- This file preserves the recorded historical SQL payload exactly.
+-- Do not move into supabase/migrations or replay against any database.
+
+BEGIN;
+
+-- Rate-limit reset is an administrative/authentication-control operation. A
+-- signed-in client must not be able to clear an arbitrary identifier's lock.
+-- The public record_auth_failure/check_auth_rate_limit flow remains intact.
+REVOKE EXECUTE ON FUNCTION public.reset_auth_rate_limit(text,text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.reset_auth_rate_limit(text,text) TO service_role;
+
+COMMIT;
