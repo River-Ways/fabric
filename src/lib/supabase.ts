@@ -8,17 +8,21 @@ const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey)
+
+// Never manufacture a Supabase endpoint or credential. A build without both
+// public client values is invalid; deployment preflight and artifact checks
+// must reject it before publication. Fail here as a final runtime safeguard.
 if (!isSupabaseConfigured) {
-  // eslint-disable-next-line no-console
-  console.error(
-    '[Avenize] Missing VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY. ' +
-      'The app will not connect. Copy .env.example to .env and fill it in.'
+  throw new Error(
+    '[Avenize] Supabase is not configured. Set VITE_SUPABASE_URL and ' +
+      'VITE_SUPABASE_ANON_KEY in the build environment; refusing to start ' +
+      'with a placeholder endpoint or key.'
   )
 }
 
 export const supabase: SupabaseClient = createClient(
-  supabaseUrl || 'https://placeholder.supabase.co',
-  supabaseAnonKey || 'placeholder-anon-key',
+  supabaseUrl,
+  supabaseAnonKey,
   {
     auth: {
       flowType: 'pkce',
