@@ -31,3 +31,5 @@ jobs:
           name: supabase-migration-skeleton
           path: supabase/migrations/*_restore_public_rpc_clean_install_contracts.sql
           if-no-files-found: error
+
+# Trigger the CLI-generated migration filename artifact for the RPC remediation.
