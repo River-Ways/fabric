@@ -5,7 +5,7 @@ CREATE OR REPLACE FUNCTION public.get_signature_request_by_token(p_token text)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path TO 'public', 'pg_temp'
+SET search_path TO ''
 AS $function$
 DECLARE
   v_signer record;
