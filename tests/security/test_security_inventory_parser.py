@@ -78,6 +78,18 @@ class SecurityInventoryParserTests(unittest.TestCase):
             "double precision,timestamp with time zone,text[],numeric(10,2)",
         )
 
+    def test_drop_function_removes_matching_public_identity(self):
+        sql = """
+        DROP FUNCTION IF EXISTS public.example(p_id uuid, p_limit integer) CASCADE;
+        DROP FUNCTION public.no_args();
+        DROP FUNCTION private.internal_helper(uuid);
+        """
+        drops = MODULE.split_dropped_function_identities(sql)
+        keys = [key for _, key in drops]
+        self.assertIn(("public", "example", "uuid,integer"), keys)
+        self.assertIn(("public", "no_args", ""), keys)
+        self.assertNotIn(("private", "internal_helper", "uuid"), keys)
+
     def test_archive_payload_is_read_without_its_non_runnable_header(self):
         import tempfile
         from pathlib import Path
