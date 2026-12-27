@@ -28,6 +28,10 @@ let injected = false
 let initDone = false
 let lastPageViewPath: string | null = null
 
+// Only these public acquisition routes may emit automatic PageView events.
+// The consent manager is mounted globally, including inside authenticated /app.
+const PUBLIC_FUNNEL_PATHS = new Set(['/pricing', '/signup', '/upgrade'])
+
 function hasMarketingConsent(): boolean {
   if (typeof window === 'undefined') return false
   try {
@@ -148,6 +152,7 @@ export function setMarketingConsent(granted: boolean): void {
 export function trackPageView(): void {
   if (typeof window === 'undefined') return
   const path = window.location.pathname
+  if (!PUBLIC_FUNNEL_PATHS.has(path)) return
   if (lastPageViewPath === path) return
   if (track('PageView')) lastPageViewPath = path
 }

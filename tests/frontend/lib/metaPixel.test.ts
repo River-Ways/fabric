@@ -123,6 +123,7 @@ describe('Meta Pixel consent transitions', () => {
   it('grants only after opt-in, revokes on withdrawal, and grants again on re-consent', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
     window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, marketing: true }))
+    window.history.replaceState({}, '', '/pricing')
     const fbq = vi.fn()
     // @ts-expect-error test stub
     window.fbq = fbq
@@ -148,6 +149,22 @@ describe('Meta Pixel consent transitions', () => {
     expect(fbq).toHaveBeenCalledWith('track', 'PageView', undefined)
   })
 
+
+
+  it('never emits PageView events from authenticated workspace routes', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, marketing: true }))
+    window.history.replaceState({}, '', '/app/finance')
+    const fbq = vi.fn()
+    // @ts-expect-error test stub
+    window.fbq = fbq
+    const mod = await loadModule()
+
+    mod.setMarketingConsent(true)
+    mod.trackPageView()
+
+    expect(fbq.mock.calls.some((call) => call[0] === 'track' && call[1] === 'PageView')).toBe(false)
+  })
 
   it('uses the Meta loader queue and discards unsent events when consent is withdrawn', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
