@@ -11,6 +11,9 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'vite.config.ts'
+      - 'scripts/lib/bundle-env.mjs'
+      - 'scripts/verify-cloudflare-build.mjs'
+      - 'scripts/verify-deploy-env.mjs'
       - 'wrangler.preview.jsonc'
       - '.github/workflows/cloudflare-preview.yml'
 
