@@ -1,0 +1,155 @@
+-- Public booking API boundary: expose only the catalog and availability data
+-- required by the public booking page. All writes remain in the atomic booking RPC.
+
+CREATE OR REPLACE FUNCTION public.get_public_booking_page(p_business_slug text DEFAULT NULL)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_business public.businesses%ROWTYPE;
+  v_services jsonb;
+BEGIN
+  IF p_business_slug IS NULL OR btrim(p_business_slug) = '' THEN
+    SELECT b.* INTO v_business
+    FROM public.businesses AS b
+    WHERE b.slug IS NOT NULL
+    ORDER BY b.id
+    LIMIT 1;
+  ELSE
+    SELECT b.* INTO v_business
+    FROM public.businesses AS b
+    WHERE b.slug = p_business_slug
+    LIMIT 1;
+  END IF;
+
+  IF v_business.id IS NULL THEN
+    RETURN jsonb_build_object('business', NULL, 'services', '[]'::jsonb);
+  END IF;
+
+  SELECT COALESCE(
+    jsonb_agg(
+      jsonb_build_object(
+        'id', s.id,
+        'name', s.name,
+        'description', s.description,
+        'duration_minutes', s.duration_minutes,
+        'price', s.price,
+        'color', s.color
+      ) ORDER BY s.name
+    ),
+    '[]'::jsonb
+  )
+  INTO v_services
+  FROM public.services AS s
+  WHERE s.business_id = v_business.id
+    AND s.is_active IS TRUE;
+
+  RETURN jsonb_build_object(
+    'business', jsonb_build_object(
+      'id', v_business.id,
+      'slug', v_business.slug,
+      'business_name', v_business.business_name
+    ),
+    'services', v_services
+  );
+END;
+$$;
+
+COMMENT ON FUNCTION public.get_public_booking_page(text) IS
+  'Public booking catalog. Returns only a business public identifier/name and active service catalog fields.';
+
+CREATE OR REPLACE FUNCTION public.get_public_booking_availability(
+  p_business_slug text,
+  p_service_id uuid,
+  p_day_start timestamptz,
+  p_day_end timestamptz,
+  p_staff_id uuid DEFAULT NULL
+)
+RETURNS TABLE (start_time timestamptz, end_time timestamptz)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  v_business_id uuid;
+BEGIN
+  IF p_day_start IS NULL OR p_day_end IS NULL
+     OR p_day_end <= p_day_start
+     OR p_day_end - p_day_start > interval '26 hours' THEN
+    RAISE EXCEPTION 'invalid availability window' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT b.id INTO v_business_id
+  FROM public.businesses AS b
+  WHERE b.slug = p_business_slug
+  LIMIT 1;
+
+  IF v_business_id IS NULL THEN
+    RAISE EXCEPTION 'booking page not found' USING ERRCODE = '22023';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.services AS s
+    WHERE s.id = p_service_id
+      AND s.business_id = v_business_id
+      AND s.is_active IS TRUE
+  ) THEN
+    RAISE EXCEPTION 'service not available' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_staff_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1
+    FROM public.staff AS st
+    WHERE st.id = p_staff_id
+      AND st.business_id = v_business_id
+  ) THEN
+    RAISE EXCEPTION 'staff member not available' USING ERRCODE = '22023';
+  END IF;
+
+  RETURN QUERY
+  SELECT a.start_time, a.end_time
+  FROM public.appointments AS a
+  WHERE a.business_id = v_business_id
+    AND a.status IN ('confirmed', 'pending')
+    AND a.start_time < p_day_end
+    AND a.end_time > p_day_start
+    AND (
+      p_staff_id IS NULL
+      OR a.staff_id IS NULL
+      OR a.staff_id = p_staff_id
+    );
+END;
+$$;
+
+COMMENT ON FUNCTION public.get_public_booking_availability(text, uuid, timestamptz, timestamptz, uuid) IS
+  'Public booking availability. Returns only occupied time intervals for a validated public business and active service.';
+
+-- SECURITY DEFINER functions are intentional, narrowly scoped public endpoints.
+-- Remove inherited PUBLIC/default EXECUTE and grant only the API roles required.
+REVOKE ALL ON FUNCTION public.get_public_booking_page(text) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_public_booking_page(text) FROM anon, authenticated;
+REVOKE ALL ON FUNCTION public.get_public_booking_availability(text, uuid, timestamptz, timestamptz, uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_public_booking_availability(text, uuid, timestamptz, timestamptz, uuid) FROM anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_public_booking_page(text) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_public_booking_availability(text, uuid, timestamptz, timestamptz, uuid) TO anon, authenticated;
+
+-- Close legacy anonymous table access. Authenticated tenant policies remain intact.
+DROP POLICY IF EXISTS "clients_public_insert" ON public.clients;
+DROP POLICY IF EXISTS "clients_public_update" ON public.clients;
+DROP POLICY IF EXISTS "appointments_public_insert" ON public.appointments;
+DROP POLICY IF EXISTS "appointments_public_select_by_ref" ON public.appointments;
+
+REVOKE SELECT ON TABLE public.appointments FROM anon;
+REVOKE INSERT ON TABLE public.appointments FROM anon;
+REVOKE SELECT ON TABLE public.businesses FROM anon;
+REVOKE INSERT ON TABLE public.clients FROM anon;
+REVOKE UPDATE ON TABLE public.clients FROM anon;
+REVOKE SELECT ON TABLE public.services FROM anon;
+REVOKE SELECT ON TABLE public.staff FROM anon;
+
+NOTIFY pgrst, 'reload schema';
