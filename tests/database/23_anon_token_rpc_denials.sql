@@ -122,7 +122,7 @@ BEGIN
   END IF;
 
   IF to_regprocedure('public.get_public_country_options()') IS NULL THEN
-    RAISE WARNING 'CLEAN-INSTALL BLOCKER: get_public_country_options() is absent from runnable migrations';
+    RAISE EXCEPTION 'CLEAN-INSTALL BLOCKER: get_public_country_options() is absent from runnable migrations';
   ELSE
     v_payload := public.get_public_country_options();
     IF jsonb_typeof(v_payload) IS DISTINCT FROM 'array' THEN
@@ -136,7 +136,7 @@ BEGIN
   END IF;
 
   IF to_regprocedure('public.get_public_regional_pricing(text,text)') IS NULL THEN
-    RAISE WARNING 'CLEAN-INSTALL BLOCKER: get_public_regional_pricing(text,text) is absent from runnable migrations';
+    RAISE EXCEPTION 'CLEAN-INSTALL BLOCKER: get_public_regional_pricing(text,text) is absent from runnable migrations';
   ELSE
     v_payload := public.get_public_regional_pricing('NG', 'monthly');
     IF jsonb_typeof(v_payload) IS DISTINCT FROM 'object'
@@ -146,13 +146,13 @@ BEGIN
   END IF;
 
   IF to_regprocedure('public.verify_portal_session(text)') IS NULL THEN
-    RAISE WARNING 'CLEAN-INSTALL BLOCKER: verify_portal_session(text) is absent from runnable migrations';
+    RAISE EXCEPTION 'CLEAN-INSTALL BLOCKER: verify_portal_session(text) is absent from runnable migrations';
   ELSE
     SELECT pg_get_functiondef('public.verify_portal_session(text)'::regprocedure)
       INTO v_definition;
     IF position('length(btrim(p_token)) < 32' IN v_definition) = 0
        OR position('SET search_path TO' IN upper(v_definition)) = 0 THEN
-      RAISE WARNING 'CLEAN-INSTALL DRIFT: verify_portal_session(text) exists but lacks the archived token-length and fixed-search_path hardening';
+      RAISE EXCEPTION 'CLEAN-INSTALL DRIFT: verify_portal_session(text) exists but lacks the archived token-length and fixed-search_path hardening';
     END IF;
     PERFORM * FROM public.verify_portal_session('x');
   END IF;
