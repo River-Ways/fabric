@@ -56,6 +56,18 @@ class SecurityInventoryParserTests(unittest.TestCase):
         """
         self.assertEqual(MODULE.split_functions(sql), [])
 
+    def test_identity_arguments_ignore_parameter_names_and_defaults(self):
+        named = "p_business_id uuid, p_meta jsonb DEFAULT jsonb_build_object('x', 1)"
+        unnamed = "uuid, jsonb"
+        self.assertEqual(MODULE.normalize_identity_args(named), MODULE.normalize_identity_args(unnamed))
+
+    def test_identity_arguments_preserve_multiword_and_array_types(self):
+        params = "double precision, timestamp with time zone, text[], p_amount numeric(10,2)"
+        self.assertEqual(
+            MODULE.normalize_identity_args(params),
+            "double precision,timestamp with time zone,text[],numeric(10,2)",
+        )
+
     def test_archive_payload_is_read_without_its_non_runnable_header(self):
         import tempfile
         from pathlib import Path
