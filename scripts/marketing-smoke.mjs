@@ -35,7 +35,13 @@ try {
   await page.getByText(/Projects reveal their dependencies\./i).waitFor()
 
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
-  const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
+  // The performance job intentionally runs without backend credentials: it
+  // certifies the public marketing surface only. The explicit missing-backend
+  // bootstrap diagnostic is expected here; all other console/page errors block.
+  const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) =>
+    !/favicon/i.test(message) &&
+    !/^\\[Avenize\\] Missing VITE_SUPABASE_URL \/ VITE_SUPABASE_ANON_KEY\\./.test(message),
+  )
   if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\n${blockingErrors.join('\n')}`)
   console.log(`Marketing smoke passed for ${baseUrl}`)
 } finally { await browser.close() }
