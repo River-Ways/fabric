@@ -364,6 +364,16 @@ begin
   delete from public.entity_relationships where business_id = v_other_biz;
   perform set_config('request.jwt.claims', '', false);
 
+  -- Anonymous browser JWTs are not internal callers and must not inherit the no-JWT bypass.
+  perform set_config(
+    'request.jwt.claims', json_build_object('role', 'anon')::text, false);
+  begin
+    perform public.assert_business_access(v_other_biz);
+    v_fail := v_fail || E'\\nJOURNEY 8: anonymous browser JWT passed the internal authorization bypass';
+  exception when insufficient_privilege then
+    null;
+  end;
+
   -- Browser caller with claims for a DIFFERENT business must still be refused.
   -- A member of v_biz is not a member of v_other_biz, so the write must not land.
   perform set_config(
