@@ -48,6 +48,7 @@ describe('metaPixel gating', () => {
   it('bootstraps fbq and fires PageView after marketing consent', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
     window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+    window.history.replaceState({}, '', '/pricing')
     const fbq = vi.fn()
     // @ts-expect-error test stub
     window.fbq = fbq
@@ -194,7 +195,7 @@ describe('Meta Pixel consent transitions', () => {
     mod.trackPageView()
     expect(fbq.mock.calls.filter((call) => call[0] === 'track' && call[1] === 'PageView')).toHaveLength(1)
 
-    window.history.pushState({}, '', '/pricing')
+    window.history.pushState({}, '', '/signup')
     mod.trackPageView()
     expect(fbq.mock.calls.filter((call) => call[0] === 'track' && call[1] === 'PageView')).toHaveLength(2)
   })
