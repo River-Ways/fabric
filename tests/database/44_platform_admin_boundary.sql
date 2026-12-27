@@ -85,9 +85,9 @@ BEGIN
   -- migrations also retain the legacy public table. Test the canonical roster
   -- whenever that schema is present; never assume the two are interchangeable.
   IF to_regclass('platform.riverways_admins') IS NOT NULL THEN
-    PERFORM tests.platform_assert_true(
-      (SELECT count(*) FROM platform.riverways_admins) = 0,
-      'ordinary customer cannot read canonical platform River Ways roster');
+    PERFORM tests.platform_assert_denied(
+      $q$SELECT * FROM platform.riverways_admins$q$,
+      'ordinary customer has no direct read access to canonical platform River Ways roster');
     PERFORM tests.platform_assert_denied(
       $q$INSERT INTO platform.riverways_admins(user_id, active, mfa_required)
          VALUES ('a4400000-0000-0000-0000-000000000001', true, false)$q$,
