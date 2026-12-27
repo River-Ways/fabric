@@ -146,6 +146,24 @@ describe('contract signature drift detection', () => {
     expect(gen).toContain('repair_action = excluded.repair_action')
   })
 
+  it('does not classify ordinary authority-ranking helpers as auth controls', () => {
+    const generator = resolve(root, 'scripts/generate_contract_manifest.py')
+    const script = [
+      'import importlib.util, json',
+      `spec = importlib.util.spec_from_file_location("generator", ${JSON.stringify(generator)})`,
+      'm = importlib.util.module_from_spec(spec)',
+      'spec.loader.exec_module(m)',
+      'names = ["action_authority_rung_rank", "check_auth_rate_limit", "is_authorized_user"]',
+      'print(json.dumps({name: m.is_security_sensitive(name, "function", "") for name in names}))',
+    ].join('\\n')
+    const result = JSON.parse(execFileSync('python3', ['-c', script], { encoding: 'utf8' }))
+    expect(result).toEqual({
+      action_authority_rung_rank: false,
+      check_auth_rate_limit: true,
+      is_authorized_user: true,
+    })
+  })
+
   it('keeps identity, invitation, portal, role and entitlement RPCs security-sensitive', () => {
     const generator = resolve(root, 'scripts/generate_contract_manifest.py')
     const script = [
