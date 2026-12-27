@@ -10,6 +10,12 @@ import {
   AlertCircle, ChevronLeft, ChevronRight, Loader2
 } from 'lucide-react'
 
+interface Business {
+  id: string
+  slug: string
+  business_name: string
+}
+
 interface Service {
   id: string
   name: string
