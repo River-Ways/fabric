@@ -9,7 +9,7 @@ class MigrationReconciliationTests(unittest.TestCase):
     def test_git_blob_sha_uses_git_blob_header(self):
         import hashlib
         content = b"select 1;"
-        expected = hashlib.sha1(b"blob 9\\0" + content).hexdigest()
+        expected = hashlib.sha1(b"blob 9\0" + content).hexdigest()
         self.assertEqual(git_blob_sha(content), expected)
 
     def test_normalize_name_is_only_a_candidate_hint(self):
