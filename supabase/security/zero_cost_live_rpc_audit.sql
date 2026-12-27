@@ -91,6 +91,6 @@ SELECT
   version,
   name,
   coalesce(array_length(statements, 1), 0) AS statement_count,
-  md5(coalesce(array_to_string(statements, E'\\n'), '')) AS statements_md5
+  md5(coalesce(array_to_string(statements, E'\n'), '')) AS statements_md5
 FROM supabase_migrations.schema_migrations
 ORDER BY version;
