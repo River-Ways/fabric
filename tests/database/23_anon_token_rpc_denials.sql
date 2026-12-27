@@ -11,6 +11,7 @@ DECLARE
   v_payload jsonb;
   v_accepted boolean;
   v_amount numeric;
+  v_definition text;
 BEGIN
   v_id := public.accept_portal_invitation('x');
   IF v_id IS NOT NULL THEN
@@ -86,8 +87,13 @@ BEGIN
   END IF;
 
   IF to_regprocedure('public.verify_portal_session(text)') IS NULL THEN
-    RAISE WARNING 'CLEAN-INSTALL BLOCKER: verify_portal_session(text) is only present in archival ledger evidence';
+    RAISE WARNING 'CLEAN-INSTALL BLOCKER: verify_portal_session(text) is absent from runnable migrations';
   ELSE
+    SELECT pg_get_functiondef('public.verify_portal_session(text)'::regprocedure)
+      INTO v_definition;
+    IF position('length(btrim(p_token)) < 32' IN v_definition) = 0 THEN
+      RAISE WARNING 'CLEAN-INSTALL DRIFT: verify_portal_session(text) exists but lacks the archived 32-character token guard';
+    END IF;
     PERFORM * FROM public.verify_portal_session('x');
   END IF;
 END;
