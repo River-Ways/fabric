@@ -61,10 +61,10 @@
       "feature": "platform-ops-dashboard",
       "domain": "observability",
       "route": "/platform-ops",
-      "backend": "platform_ops + evaluate_platform_alerts",
+      "backend": "legacy redirect to Riverways Admin Control Plane; platform_ops retained but browser EXECUTE revoked",
       "database": ["platform_error_events", "platform_incidents", "platform_integration_status"],
-      "permissions": "is_platform_admin gated; aggregate-only",
-      "status": "verified-once-live-db-applied",
+      "permissions": "is_riverways_admin gated after redirect; aggregate-only",
+      "status": "legacy-redirect-consolidated",
       "tests": ["platformOps.test.ts"],
       "health": "blocked-by-unapplied-migrations"
     },
