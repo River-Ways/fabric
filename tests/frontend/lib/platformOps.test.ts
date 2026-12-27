@@ -9,7 +9,7 @@ import { describe, it, expect } from 'vitest'
 // on-call, NOT business owners), different data, different privacy boundary.
 //
 // Locks:
-// (1) the platform-admin gate (is_platform_admin, NOT a business role),
+// (1) the River Ways admin gate (is_riverways_admin, NOT a business role),
 // (2) the aggregate-only privacy boundary (no PII / financials by default;
 //     tenant drill-down is a separate audit-logged action),
 // (3) the threshold->incident idempotency (no duplicate incidents),
@@ -19,8 +19,8 @@ import { describe, it, expect } from 'vitest'
 //     not hardcoded),
 // (6) the audit-logged tenant drill-down boundary.
 
-// Mirrors is_platform_admin(): email allowlist via auth.uid(), NOT staff.role.
-function platformAdminGate(isInAllowlist: boolean): boolean {
+// Mirrors is_riverways_admin(): River Ways admin email allowlist via auth.uid(), NOT staff.role.
+function riverwaysAdminGate(isInAllowlist: boolean): boolean {
   return isInAllowlist
 }
 
