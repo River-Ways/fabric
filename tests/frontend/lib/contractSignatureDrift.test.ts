@@ -129,7 +129,7 @@ describe('contract signature drift detection', () => {
       '  "protected": m.is_security_sensitive("protected_helper", "function", migration),',
       '  "revoked": m.is_security_sensitive("revoked_helper", "function", migration),',
       '}))',
-    ].join('\\n')
+    ].join('\n')
     const result = JSON.parse(execFileSync('python3', ['-c', script], { encoding: 'utf8' }))
     expect(result).toEqual({ safe: false, protected: true, revoked: true })
   })
