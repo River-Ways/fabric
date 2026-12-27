@@ -37,7 +37,7 @@ describe('password security / HIBP k-anonymity contract', () => {
   it('fails closed without Web Crypto and does not send a screening request', async () => {
     const originalCrypto = globalThis.crypto
     const fetchMock = vi.fn()
-    vi.stubGlobal('crypto', { subtle: undefined })
+    vi.stubGlobal('crypto', { subtle: undefined } as unknown as Crypto)
     vi.stubGlobal('fetch', fetchMock)
 
     try {
