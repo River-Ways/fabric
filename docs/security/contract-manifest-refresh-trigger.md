@@ -11,3 +11,5 @@ infrastructure.
 Generated contract manifest was committed by the one-shot refresh workflow; this follow-up change requests a fresh read-only verification run.
 
 The lifecycle protocol and event-bridge RPCs were added to the forward migration; regenerate the canonical contract manifest for this updated schema.
+
+Lifecycle and regional contracts have been regenerated; this commit requests exact-head CI verification of the committed manifest and clean-install chain.
