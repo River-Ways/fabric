@@ -281,7 +281,7 @@ def is_security_sensitive(name, kind, defining_migration_text):
     # Security classification is per function, never inherited from unrelated
     # policies/revokes elsewhere in a shared migration file.
     revoke = re.compile(
-        rf"\\brevoke\\b[^;]*\\bfunction\\s+(?:public\\.)?{re.escape(name)}\\s*\\(",
+        rf"\brevoke\b[^;]*\bfunction\s+(?:public\\.)?{re.escape(name)}\s*\(",
         re.IGNORECASE | re.DOTALL,
     )
     if revoke.search(defining_migration_text):
@@ -293,7 +293,7 @@ def is_security_sensitive(name, kind, defining_migration_text):
             continue
         end = matches[index + 1].start() if index + 1 < len(matches) else len(defining_migration_text)
         definition = defining_migration_text[match.start():end]
-        if re.search(r"\\bsecurity\\s+definer\\b", definition, re.IGNORECASE):
+        if re.search(r"\bsecurity\s+definer\b", definition, re.IGNORECASE):
             return True
     return False
 
