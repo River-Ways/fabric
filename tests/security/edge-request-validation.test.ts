@@ -39,6 +39,7 @@ describe('strict edge request validation', () => {
     const adjudicate = readFileSync(resolve(root, 'supabase/functions/sarah-adjudicate/index.ts'), 'utf8')
     const delegate = readFileSync(resolve(root, 'supabase/functions/sarah-delegate/index.ts'), 'utf8')
     const decision = readFileSync(resolve(root, 'supabase/functions/sarah-decision/index.ts'), 'utf8')
+    const clientOrchestrator = readFileSync(resolve(root, 'src/lib/sarahOrchestrator.ts'), 'utf8')
 
     expect(paystack).toContain('parseStrictJsonObject(req)')
     expect(paystack).toContain("rejectUnknownFields(body,['reference','planCode','billingCycle','currency','testReference'])")
@@ -58,6 +59,9 @@ describe('strict edge request validation', () => {
     expect(decision).toContain("rejectUnknownFields(body, ['question', 'request_kind', 'deterministic_risk'])")
     expect(decision).toContain("'recommendation', 'planning', 'analysis'")
     expect(decision).toContain("'critical', 'severe'")
+    expect(clientOrchestrator).toContain("invoke('sarah-plan',{body:{question}})")
+    expect(clientOrchestrator).not.toContain('body:{question,permissions}')
+    expect(clientOrchestrator).toContain('assignee_id?:string')
   })
   it('validates Sarah state-changing actions with action-specific allowlists', async () => {
     const { parseSarahExecutionAction } = await import('../../supabase/functions/_shared/sarah-execution')
