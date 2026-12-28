@@ -96,7 +96,7 @@ else fail('Release-critical CI runner wiring')
 // The Windows runner intentionally includes OS/architecture labels between
 // self-hosted and avenize-free. Validate required labels, not one exact YAML
 // formatting/order, so a valid constrained runner is not misclassified.
-const hasFreeCertificationRunner = /runs-on:\s*\\[[^\\]]*\\bself-hosted\\b[^\\]]*\\bavenize-free\\b[^\\]]*\\]/m.test(freeSelfHostedCertification ?? '')
+const hasFreeCertificationRunner = /runs-on:\s*\[[^\]]*\bself-hosted\b[^\]]*\bavenize-free\b[^\]]*\]/m.test(freeSelfHostedCertification ?? '')
 if (hasFreeCertificationRunner) pass('Full free self-hosted certification workflow targets avenize-free')
 else fail('Full free self-hosted certification workflow wiring')
 note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
