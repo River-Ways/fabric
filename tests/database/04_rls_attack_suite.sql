@@ -125,6 +125,7 @@ BEGIN
     ('33333333-3333-3333-3333-333333333333', 'staff-a@biz-a.test'),
     ('44444444-4444-4444-4444-444444444444', 'manager-a@biz-a.test'),
     ('55555555-5555-5555-5555-555555555555', 'new-staff@biz-a.test'),
+    ('77777777-7777-7777-7777-777777777777', 'demoted-inviter-test@biz-a.test'),
     ('99999999-9999-9999-9999-999999999999', 'river-ways-admin@avenize.test')
   ON CONFLICT (id) DO NOTHING;
 
@@ -631,6 +632,49 @@ BEGIN
   END IF;
 END;
 $legacy_manager_manager_invite$;
+
+-- A pending privileged invite must stop working if its owner/admin inviter
+-- loses that authority before the invitee redeems it.
+RESET ROLE;
+INSERT INTO public.invites (
+  business_id, email, role, member_kind, token, created_by, expires_at, used
+) VALUES (
+  'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+  'demoted-inviter-test@biz-a.test',
+  'manager',
+  'staff',
+  'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+  'aa000000-0000-0000-0000-000000000001',
+  now() + interval '1 day',
+  false
+);
+ALTER TABLE public.staff DISABLE TRIGGER staff_role_immutability;
+UPDATE public.staff SET role = 'staff' WHERE id = 'aa000000-0000-0000-0000-000000000001';
+ALTER TABLE public.staff ENABLE TRIGGER staff_role_immutability;
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('77777777-7777-7777-7777-777777777777');
+DO $demoted_inviter_manager_invite$
+DECLARE
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM * FROM public.accept_invite(
+      'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+      'New Staff'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: invite remained redeemable after inviter lost owner/admin authority';
+  END IF;
+END;
+$demoted_inviter_manager_invite$;
+
+RESET ROLE;
+ALTER TABLE public.staff DISABLE TRIGGER staff_role_immutability;
+UPDATE public.staff SET role = 'owner' WHERE id = 'aa000000-0000-0000-0000-000000000001';
+ALTER TABLE public.staff ENABLE TRIGGER staff_role_immutability;
 
 SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
 -- Even a business owner may manage roles inside the tenant, but cannot move
