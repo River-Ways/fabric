@@ -14,7 +14,7 @@ export const AvenizeCardContent = ({ className = '', ...props }: React.HTMLAttri
 export const AvenizeCardFooter = ({ className = '', ...props }: React.HTMLAttributes<HTMLDivElement>) => <div {...props} className={['av-card-footer', className].filter(Boolean).join(' ')} />
 
 export type AvenizeOverlayKind = 'popover' | 'menu' | 'panel' | 'sheet' | 'modal'
-export type AvenizeOverlaySide = 'center' | 'right' | 'left' | 'bottom'
+export type AvenizeOverlaySide = 'center' | 'right' | 'left' | 'bottom' | 'top'
 export interface AvenizeOverlayProps { open: boolean; onOpenChange: (open: boolean) => void; children: React.ReactNode; kind?: AvenizeOverlayKind; side?: AvenizeOverlaySide; ariaLabel?: string; ariaLabelledBy?: string; ariaDescribedBy?: string; closeOnEscape?: boolean; closeOnScrim?: boolean; className?: string; anchored?: boolean }
 
 const FOCUSABLE_SELECTOR = ['a[href]', 'area[href]', 'button:not([disabled])', 'input:not([disabled]):not([type="hidden"])', 'select:not([disabled])', 'textarea:not([disabled])', 'iframe', 'object', 'embed', '[contenteditable="true"]', '[tabindex]:not([tabindex="-1"])'].join(',')
