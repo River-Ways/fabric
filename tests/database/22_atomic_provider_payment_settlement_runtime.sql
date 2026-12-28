@@ -55,9 +55,9 @@ INSERT INTO public.payments (
   business_id, date, amount, type, method, description, reference, status,
   allocation_status, provider, currency, provider_reference, payment_type, payment_method
 ) VALUES (
-  'f2000000-0000-0000-0000-000000000002', CURRENT_DATE, 105, 'income', 'paddle',
+  'f2000000-0000-0000-0000-000000000002', CURRENT_DATE, 105, 'income', 'online',
   'Legacy pre-existing Paddle payment', 'ATOMIC-PADDLE-001', 'completed',
-  'unallocated', 'paddle', 'USD', 'ATOMIC-PADDLE-001', 'receive', 'paddle'
+  'unallocated', 'paddle', 'USD', 'ATOMIC-PADDLE-001', 'receive', 'online'
 );
 
 INSERT INTO public.payment_webhook_events (provider, event_id, event_type, payload) VALUES
@@ -164,6 +164,10 @@ BEGIN
     SELECT 1 FROM public.payments
     WHERE provider_reference = 'ATOMIC-PAYSTACK-001' AND type = 'income' AND payment_type = 'receive'
   ) THEN RAISE EXCEPTION 'Accounting payment did not use the canonical income/receive aliases'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.payments
+    WHERE provider_reference = 'ATOMIC-PAYSTACK-001' AND method = 'online' AND payment_method = 'online'
+  ) THEN RAISE EXCEPTION 'Provider payment did not use the canonical online payment method'; END IF;
 
   IF NOT EXISTS (
     SELECT 1 FROM public.business_subscriptions
