@@ -651,3 +651,41 @@ Existing focused tests were found at `tests/security/outbound-webhook-url.test.t
 | 8+ | #1154, #1149, #1151, #1146, #1114 and release | Existing order retained | Continue after security and governance foundations pass. |
 
 **Protected boundaries unchanged:** no production migration/deployment/cutover, DNS changes, customer/payment mutations, secret disclosure/rotation, Worker disablement, Vercel production promotion, paid Vercel upgrade, historical migration edits, CI/security/RLS weakening or fabricated customer data.
+
+
+## 20. Security battery and CI workflow remediation (2026-12-28)
+
+**Current recorded implementation commits:**
+- `a4b62c05110a35c45a87f094989963ea34431e35`: Operationalization PR workflow checkout now sets `persist-credentials: false`, addressing the exact workflow-safety finding from run `52292631164`.
+- `3b4b11e957fc38e3c2f7b0cf277a4a33d1eb554b`: removed the redundant copy/pass-through of `os.environ` from the constant-argument convergence probe subprocess call. Python subprocess inherits the same parent environment by default; no shell invocation or dynamic command argument was introduced.
+- `e0c96a7c11dad9273b866d82fc39771b7f1585d0`: replaced the Nuclei `curl | bash` installer with a pinned v3.11.1 Linux AMD64 release archive and SHA-256 verification (`ea63d4ae232808cd7c6bc00d0142428e231fab59dae01042246097d195835ab6`) before installation.
+- `8c3ecb6b59dadbef80a05de77deb8444e983a7c7`: added a seven-day Dependabot cooldown for GitHub Actions updates.
+
+### 20.1 Evidence and remaining work
+
+- On predecessor `8a45f9a`, Chain Verification's fresh migration chain passed and its Security Invariants job passed browser storage, public surface, storage, mass-assignment, payment-entrypoint and webhook-egress audits. That same job failed only at workflow safety because `.github/workflows/operationalization.yml` retained checkout credentials. The public booking remediation is therefore verified at that predecessor, not certified on the later head.
+- The Semgrep artifact from run `52292630940` contains 71 findings: 2 ERROR, 55 mutable GitHub Action references, 10 dynamic-URL warnings, and 4 other warnings. The two ERROR cases have targeted source/workflow remediations above; exact-head Semgrep rerun remains pending.
+- The 55 mutable-action warnings span 16 workflows. They remain open; do not mark them remediated based on unrelated action pinning or by changing scanner configuration. Resolve with exact upstream commit SHAs and compatibility checks.
+- The dynamic-URL findings in verification scripts require dataflow review. Do not blanket suppress; confirm each URL's source and constrain schemes/hosts where externally influenced.
+- Operationalization still reports generated drift in `supabase/constitution/rpc-manifest.json`, `supabase/constitution/schema-manifest.json`, and `supabase/contract/production_contract.json`, plus a generated diff to historical `20260822160000_contract_integrity_seed.sql`. Never commit a rewrite of that applied historical migration. Reconcile generator output into a CLI-generated forward-only migration; the exact CLI-generated filename is still outstanding.
+- Launch Performance on `8a45f9a` built/typechecked/linted successfully but marketing smoke timed out waiting for heading `You built the business`. Inspect the rendered public page before changing the assertion.
+- The broad dependency scan reports 48 total advisories (12 moderate, 33 high, 3 critical); the narrower production audit separately identifies three high advisories, including DOMPurify and React Router. Classify production/runtime versus development dependencies before upgrading.
+- Exact-head checks for `8c3ecb6` and later security fixes have not yet been fully observed. No success is inferred from queued/in-progress jobs.
+
+### 20.2 Revised ordered execution register
+
+| Priority | Workstream | State | Next action |
+|---:|---|---|---|
+| 0 | #1152 public booking anonymous data boundary | Verified on predecessor `8a45f9a`; reverify exact current head | Repeat clean migration chain, suite 45, public-surface audit and independent RPC output review. |
+| 1 | #1152 workflow credential safety | Implemented at `a4b62c0`; exact-head check pending | Confirm Security Invariants workflow-safety audit passes. |
+| 2 | #1152 Semgrep ERROR remediation | Implemented at `3b4b11e` and `e0c96a7`; scan pending | Rerun Semgrep; verify both ERROR findings disappear without rule suppression. |
+| 3 | #1152 mutable GitHub Action references | 55 warnings across 16 workflows | Pin references to verified immutable SHAs, validate workflow compatibility. |
+| 4 | #1152 deterministic governance artifacts | Generator drift confirmed | Regenerate the three JSON artifacts from canonical sources; keep historical migration immutable; obtain CLI-generated forward migration filename for SQL delta. |
+| 5 | #1152 dynamic URL warnings | 10 warnings | Review URL source/dataflow individually; constrain externally influenced inputs. |
+| 6 | #1152 Launch Security and ASAL-5 | Failing on predecessor | Inspect exact failing checks and remediate source/configuration without weakening gates. |
+| 7 | #1152 runtime dependencies | Three high production advisories; broader audit also reports 3 critical | Identify affected dependency paths, update compatible versions and lockfile, test. |
+| 8 | #1152 marketing smoke regression | Heading assertion timed out | Inspect public homepage output and correct page or stale expectation based on evidence. |
+| 9 | #1152 Journey 8 RPC repair | CLI-generated migration filename outstanding | Continue only with exact CLI-generated filename. |
+| 10+ | #1154, #1149, #1151, #1146, #1114 and Ads Gate | Existing dependency order retained | Continue after security and authorization foundations are independently validated. |
+
+**Protected boundaries unchanged:** no production migration/deployment/cutover, DNS changes, customer/payment mutations, secret disclosure/rotation, Worker disablement, Vercel production promotion, paid Vercel upgrade, historical migration edits, CI/security/RLS weakening or fabricated customer data.
