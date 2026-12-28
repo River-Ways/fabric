@@ -90,7 +90,8 @@ def build_schema_manifest(contract: dict) -> dict:
 def build_rpc_manifest(contract: dict) -> dict:
     objects = contract["objects"]
     funcs = sorted(
-        [{"name": o["name"], "signature": o.get("identity_args", ""),
+        [{"name": o["name"],
+          "signature": " | ".join(o.get("signatures", [])),
           "defined_in": o["defined_in"],
           "frontend_referenced": o["frontend_referenced"],
           "security_sensitive": o["security_sensitive"]}
