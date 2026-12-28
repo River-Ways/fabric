@@ -132,9 +132,8 @@ jobs:
           mobsfscan --json --output security-artifacts/mobsfscan.json . || {
             code=$?
             test -s security-artifacts/mobsfscan.json || exit $code
-            cat security-artifacts/mobsfscan.json
-            exit $code
           }
+          node scripts/security/classify-mobsfscan.mjs security-artifacts/mobsfscan.json
       - name: Upload MobSFscan evidence
         if: always()
         uses: actions/upload-artifact@v7
