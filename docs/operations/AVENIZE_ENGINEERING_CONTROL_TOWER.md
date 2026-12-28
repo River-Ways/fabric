@@ -841,3 +841,57 @@ On `b99c6b16cafc41332a939071762fba2110096572`:
 **Current branch head when this register was prepared:** `67fd1939cfa953e2732041a57b1ebf4d64abcf75`. Exact-head workflows were queued and require a fresh check. The register update itself will advance the branch head and trigger another validation cycle.
 
 **Protected boundaries unchanged:** no production migration/deployment/cutover, DNS changes, customer/payment mutations, secret disclosure/rotation, Worker disablement, Vercel production promotion, paid Vercel upgrade, historical migration edits, security/CI/RLS weakening or fabricated customer data.
+
+
+## 24. Security transport, action pinning, native payment return and exact-head evidence (2026-12-28)
+
+### Implemented in the master branch
+
+- Production dependencies were upgraded from the reviewed PR #1148 without merging that PR: DOMPurify override `^3.5.2`, React Router DOM `^7.18.8`, matching lockfile metadata, and the Vite preview script. The production-only audit reported **0 vulnerabilities** on the completed dependency job.
+- Three generated database manifests were reconciled against the CI-generated artifact and verified byte-for-byte using their Git blob hashes. The contract contains 647 functions and includes the public booking RPCs; the frontend table index no longer claims direct appointment-table reads.
+- A shared HTTPS-only governance transport now validates the exact production Supabase host, disallows ambient proxies and redirects, and uses pinned Requests `2.32.5`. Seven URL-policy regression tests passed in the completed CI run. CI installs the pinned dependency before Python governance checks.
+- The flagged convergence probe no longer uses an environment-derived executable or repository path.
+- Mutable third-party action tags across the 16 Semgrep-identified workflow files were replaced with verified immutable commit SHAs, including checkout, setup-node, upload-artifact, CodeQL, dependency review, scorecard, Java, Android emulator, k6 and ZAP actions. The malformed 42-character upload-artifact reference was corrected to a verified 40-character SHA.
+- The Cloudflare Worker now constructs the enforced `X-Frame-Options: DENY` policy as a constant header value. The infrastructure audit was updated to recognize this equivalent secure construction rather than requiring a specific `headers.set` syntax.
+- The Android manifest's one exported activity is documented as the required launcher plus Avenize auth/checkout deep-link entrypoint. A Python XML regression test now requires exactly one exported activity, the launcher filter, only the two Avenize VIEW URI filters, and no other exported component. No Semgrep rule was suppressed.
+- The browser-to-native checkout handoff no longer places a provider reference in a redirect URL. The browser opens the fixed `com.avenize.app://checkout/return` deep link; the native app recovers the pending reference/provider from its own storage, handles both warm and cold starts, and routes through the authenticated server-side payment verification flow. Terminal verification clears only the matching pending reference. Regression tests cover the fixed destination, accepted reference shape, provider persistence and scoped cleanup.
+- The acquisition readiness gate now parses the full self-hosted runner label array, including the required Windows and X64 labels, instead of requiring an exact two-label string.
+
+Key implementation commits on this sequence include:
+- `4db7a9e4` — HTTPS probe transport switched to pinned Requests.
+- `1d9f05b3` — pinned Python Requests requirement.
+- `9e416d4f` / `99a7c4bd` — CI and control-plane dependency installation.
+- `af2e3e6b` — verified workflow action pinning.
+- `7c11b08e`, `95a2d9c0`, `21e8d... ` — free self-hosted runner gate correction and fail-closed parsing.
+- `0dc8f4a1`, `9ec4b0d7`, `8023d... `, `8b7e...`, `28cc...`, `6d3e...` — fixed native checkout return, warm/cold start handling, provider persistence and scoped cleanup.
+- `a4f...` / `cdb...` — infrastructure audit recognizes the constant frame policy.
+- `3b23...` — Android exported-surface regression coverage and CI execution.
+
+### Completed validation observed on the immediately preceding code head
+
+- Fresh database migration chain: **passed**.
+- Security invariants: **passed**, including public-surface audit, storage audit, mass-assignment server-side privilege audit, payment entrypoint audit, webhook egress audit, workflow safety and infrastructure audit.
+- Type Check: **passed**.
+- Production dependency audit: **0 high/critical vulnerabilities**.
+- ASAL-5 contract tests: **7/7 passed**; its production probe remained blocked by Cloudflare Managed Challenge 403 responses on the three external unauthenticated URLs.
+- Acquisition readiness gate: **12 checks passed**, **3 blockers**, **5 notes**; the self-hosted runner wiring check passed after the parser correction.
+- Generated manifests match the CI artifact byte-for-byte.
+- Latest completed Semgrep scan before the final deep-link and Android-test commits reported one remaining finding: the intentionally exported Android launcher activity. It is a platform-required entrypoint; the new manifest regression test constrains its surface. No suppression has been added.
+
+The exact current branch head at this update is `3b23b0b03910ed262931a4e13e112227cf79989e`. The final native-return tests and expanded Android manifest tests were added after the preceding completed CI run; the current-head workflows must rerun before these changes are verified.
+
+### Current ordered register
+
+| Priority | Workstream | State | Next action |
+|---:|---|---|---|
+| 1 | #1152 forward-only integrity-rule migration | Historical seed guard correctly blocks mutation; generated manifests are exact | Generate the migration filename with Supabase CLI and supply the exact filename. Then place the generated integrity SQL in that new migration and rerun clean migration replay. |
+| 2 | #1152 current-head CI and payment-return validation | Typecheck, migration chain and security invariants passed on immediately preceding head; native-return tests now added | Require current-head Type Check, Unit Tests, Android export tests, Python HTTPS tests and clean migration chain. |
+| 3 | #1152 Semgrep residual | Last completed scan had one Android launcher export finding; fixed deep-link redirect removed the dynamic destination | Re-run Semgrep; retain the documented Android launcher finding for independent review unless a real safe code change eliminates it. No suppression. |
+| 4 | #1152 Launch Security / historical secret review | Current-tree secret hits cleared; history purge/rotation remains BLOCKED; seven generic WARN controls remain | Complete history review and route/RPC auth, tenant isolation, mass-assignment, throttling, bot-protection and strict-input evidence. |
+| 5 | #1152 isolated Preview Supabase configuration | Preview artifact verifier previously failed because `VITE_SUPABASE_ANON_KEY` was absent | Supply an isolated non-production Preview URL and anon key only; never expose production credentials to PR previews. |
+| 6 | #1152 external production probe | Managed Challenge returns 403 to unauthenticated probes; no security control is to be disabled | Obtain an approved authenticated or allowlisted inspection path and repeat the probe. |
+| 7 | Ads Gate payment and revenue attribution | No production transaction test performed; no charge or customer/payment mutation authorized | Prepare a controlled, explicitly approved production test transaction and reconcile provider, customer/business, webhook and revenue records. |
+| 8 | Ads Gate independent certification | Not complete | After gates 1–7, obtain independent reviewer evidence and a clear YES/NO decision. |
+| 9+ | #1154, #1149, #1151, #1146, #1114 | Dependency order unchanged | Continue after the canonical security/schema foundations are certified. |
+
+**Protected boundaries unchanged:** no production migration/deployment/cutover, DNS changes, customer/payment mutations, secret disclosure/rotation, Worker disablement, Vercel production promotion, paid Vercel upgrade, historical migration edits, CI/security/RLS weakening or fabricated customer data.
