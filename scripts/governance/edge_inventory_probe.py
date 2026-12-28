@@ -8,12 +8,15 @@ from __future__ import annotations
 import json
 import re
 import sys
+from pathlib import Path
 from urllib.parse import urljoin
 
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
 from safe_http import request_https
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent.parent
+ROOT = SCRIPT_DIR.parent.parent
 
 def _try(url: str, key: str):
     try:
