@@ -271,6 +271,7 @@ REVOKE SELECT ON TABLE public.staff FROM anon;
 -- user_xp is user-owned gamification state; the application uses it only after
 -- authentication and the existing authenticated owner policy remains in place.
 REVOKE ALL ON TABLE public.user_xp FROM anon;
+DROP POLICY IF EXISTS "user_xp_own" ON public.user_xp;
 DROP POLICY IF EXISTS "user_xp_own_delete" ON public.user_xp;
 DROP POLICY IF EXISTS "user_xp_own_insert" ON public.user_xp;
 DROP POLICY IF EXISTS "user_xp_own_select" ON public.user_xp;
