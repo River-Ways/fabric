@@ -69,6 +69,7 @@
     "zz_rpc_tenant_guards_closure.sql",
     "zz_rpc_role_authorization_closure.sql",
     "zzz_auth_protocol_repair.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_internal_callers.sql",
     "055_timesheets_approval_cycle.sql",
     "050_public_signing_flow.sql",
     "015_api_webhooks.sql",
@@ -467,6 +468,9 @@
       "platform_country_pricing",
       "get_public_country_options",
       "get_public_regional_pricing"
+    ],
+    "zzzzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_internal_callers.sql": [
+      "assert_business_access"
     ]
   }
 }
