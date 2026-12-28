@@ -33,4 +33,5 @@ let vercelConfig={}
 try{vercelConfig=JSON.parse(vercel)}catch{failures.push('vercel.json: configuration is not valid JSON')}
 const mainGitDeployDisabled=vercelConfig.git?.deploymentEnabled===false||vercelConfig.git?.deploymentEnabled?.main===false
 if(!mainGitDeployDisabled)failures.push('vercel.json: Git deployments to the production main branch must remain disabled')
+if(vercelConfig.github?.autoAlias!==false)failures.push('vercel.json: automatic Git deployment aliases must remain disabled')
 console.log(`Infrastructure audit: ${tracked.length} tracked text files inspected; ${hosts.length} reviewed public hosts checked.`);for(const warning of warnings)console.warn(`WARN: ${warning}`);if(failures.length){console.error(`FAILED: ${failures.length} infrastructure security finding(s)`);for(const failure of failures)console.error(`FAIL: ${failure}`);process.exit(1)}console.log('PASS: infrastructure security audit completed.')
