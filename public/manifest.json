@@ -1,13 +1,13 @@
 {
-  "name": "Avenize - The Business Operating System",
+  "name": "Avenize — Your business, in clear view.",
   "short_name": "Avenize",
   "id": "https://app.avenize.com/app",
-  "description": "Everything. Together. The Business Operating System for modern teams.",
+  "description": "Your business, in clear view. See what is happening and know what to do next.",
   "start_url": "https://app.avenize.com/app",
   "scope": "https://app.avenize.com/",
   "display": "standalone",
-  "background_color": "#FFFFFF",
-  "theme_color": "#0B1F44",
+  "background_color": "#F5F1E6",
+  "theme_color": "#12372A",
   "orientation": "portrait-primary",
   "icons": [
     {
