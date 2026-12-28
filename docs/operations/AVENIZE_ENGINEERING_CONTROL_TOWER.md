@@ -257,3 +257,22 @@ This update supersedes earlier #1152 exact-head descriptions above. The branch w
 - Browser-storage findings, npm audit findings, Semgrep/security findings and the other launch controls remain open until exact reports are reviewed and remediated.
 
 **No merge, production migration, customer-data/payment change, DNS change, production cutover, paid-plan upgrade or Ads Gate release was performed.**
+
+
+### 11.7 Brand governance reorientation — 2026-12-28
+
+**Root cause:** the Brand Constitution gate was enforcing a retired v3 identity. The canonical constitution, brand guidelines, product design constitution, runtime CSS and CI checker disagreed with the approved Avenize brand direction. This was a governance defect, not a reason to restore the retired slogan.
+
+**Implemented on #1152 branch (exact commits):**
+- `b55d2513888ecd5d987a9cad623ef4a5c1bc7d9c` — replace `AVENIZE-BRAND-CONSTITUTION.md` with v4.0: public tagline “Your business, in clear view.”; lowercase text-first `avenize` wordmark; secondary A-mark policy; forest `#12372A`, parchment `#F5F1E6`, obsidian `#101614`, slate `#55615C`, emerald `#0F7A55`, gold `#D9A21B`; editorial display / interface sans / technical mono typography roles; explicit retired-line prohibition.
+- `caeaa35be3bb1b09c6c1a81aed679aabd694d371` — align `Avenize-Brand-Guidelines.md` with v4.
+- `c35d82988e63663d65fec8a75a23c3f09e1e41bf` — align product design constitution D1–D3, enforcement and acceptance tests with v4; remove active legacy slogan requirements.
+- `43a9bbcc59896426427929bd6065170192aa9d39` — replace `scripts/check_brand_constitution.py` with a brand-only v4 checker. It now validates tagline, metadata, six canonical tokens, typography roles, stylesheet entrypoint and retired visual treatments. It no longer tests Cloudflare/Vercel deployment policy; that belongs in deployment gates.
+- `44799db0e30397db4c4b8e058cabdd32e1b341c2` — update `src/styles/avenize-brand-final.css` to v4 tokens and font-role stacks.
+- `f624237a9ca6cffeae3d4c366adb5fa1b4f611b4` — update public title, description, Open Graph/Twitter metadata and keywords to the approved tagline.
+
+**Static source verification:** fetched all six changed files from the branch after edits. Confirmed current tagline in constitution, guidelines, design constitution and public metadata; no old slogan in the design constitution; all six colour tokens present in runtime CSS; checker reports v4 and no longer enforces the old slogan or hosting path. The stylesheet defines Fraunces/Newsreader, Plus Jakarta Sans/Inter and JetBrains Mono stacks with system fallbacks. The corresponding font packages are not installed in `package.json`; do not claim the font files are loaded yet. Font packaging and visual QA remain follow-up work.
+
+**CI status:** no workflow runs were returned for exact implementation head `f624237a9ca6cffeae3d4c366adb5fa1b4f611b4` at the time of this record. Therefore the updated checker is IMPLEMENTED and statically inspected, but not yet executed/verified by CI. The branch's latest head at this checkpoint is `f624237a9ca6cffeae3d4c366adb5fa1b4f611b4`; PR #1152 remains open/draft/unmerged.
+
+**Scope boundary:** this aligns governing documents, gate logic, runtime brand tokens and public metadata. It does not certify every screen, install fonts, verify logo files across all clients, or release the brand to production. Visual audit across web/PWA/Android/iOS and asset verification remain open. Do not restore the retired slogan to satisfy stale checks; update any remaining active protocol to the v4 constitution.
