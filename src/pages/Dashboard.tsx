@@ -198,7 +198,17 @@ export default function Dashboard() {
         return
       }
       setUnavailableModules(getDashboardUnavailableModules(failedSources))
-      const [pending, people, invoices, deals, products, projects, leads, requests, quotes, orders] = results
+      const sourceResults = indexDashboardQueryResults(results, fetchLabels)
+      const pending = sourceResults.tasks
+      const people = sourceResults.staff
+      const invoices = sourceResults.finance
+      const deals = sourceResults['CRM deals']
+      const products = sourceResults.inventory
+      const projects = sourceResults.projects
+      const leads = sourceResults.leads
+      const requests = sourceResults.requests
+      const quotes = sourceResults.quotes
+      const orders = sourceResults.orders
 
       const now = new Date()
       const month = now.getMonth(), year = now.getFullYear()
