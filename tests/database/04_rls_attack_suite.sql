@@ -129,6 +129,11 @@ BEGIN
     ('99999999-9999-9999-9999-999999999999', 'river-ways-admin@avenize.test')
   ON CONFLICT (id) DO NOTHING;
 
+  -- The River Ways operator is seeded only in the authoritative allowlist.
+  INSERT INTO public.riverways_admins (email, added_by)
+  VALUES ('river-ways-admin@avenize.test', 'rls-attack-suite')
+  ON CONFLICT (email) DO NOTHING;
+
   -- Organizations first (businesses.organization_id is NOT NULL after the
   -- org-hierarchy migration).
   INSERT INTO public.organizations (id, name) VALUES
@@ -807,12 +812,59 @@ UPDATE public.staff
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 
-SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+-- The River Ways allowlist is the sole platform-admin authority.
+SELECT tests.set_user('99999999-9999-9999-9999-999999999999');
 SELECT tests.assert_results_eq(
-  $q$SELECT count(*)::text FROM public.platform_admins$q$,
-  ARRAY['0'], 'Customer business staff cannot read the River Ways platform-admin allowlist'
+  $q$SELECT public.is_riverways_admin()::text$q$,
+  ARRAY['true'], 'Active River Ways operator passes the authoritative admin gate'
 );
-SELECT 'TEST GROUP 6 PASS: staff role and tenant identity guards hold' AS result;
+SELECT tests.assert_results_eq(
+  $q$SELECT public.is_platform_admin()::text$q$,
+  ARRAY['true'], 'Legacy platform-admin gate delegates to the River Ways authority'
+);
+
+-- Even a valid platform operator cannot mutate the legacy email allowlist
+-- through the client Data API; provisioning remains service-role only.
+SELECT tests.assert_results_eq(
+  $q$SELECT has_table_privilege('authenticated', 'public.platform_admins', 'SELECT')::text$q$,
+  ARRAY['false'], 'Authenticated operators cannot read the legacy allowlist table'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT has_table_privilege('authenticated', 'public.platform_admins', 'INSERT')::text$q$,
+  ARRAY['false'], 'Authenticated operators cannot add allowlist entries'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT has_table_privilege('authenticated', 'public.platform_admins', 'UPDATE')::text$q$,
+  ARRAY['false'], 'Authenticated operators cannot change allowlist entries'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT has_table_privilege('authenticated', 'public.platform_admins', 'DELETE')::text$q$,
+  ARRAY['false'], 'Authenticated operators cannot delete allowlist entries'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT has_table_privilege('service_role', 'public.platform_admins', 'SELECT')::text$q$,
+  ARRAY['true'], 'Service role retains allowlist provisioning access'
+);
+
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+SELECT tests.assert_results_eq(
+  $q$SELECT public.is_platform_admin()::text$q$,
+  ARRAY['false'], 'Business owners are not River Ways platform administrators'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT has_function_privilege('anon', 'public.is_platform_admin()', 'EXECUTE')::text$q$,
+  ARRAY['false'], 'Anonymous users cannot invoke the platform-admin gate'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT has_function_privilege('authenticated', 'public.is_platform_admin()', 'EXECUTE')::text$q$,
+  ARRAY['true'], 'Authenticated sessions can evaluate their own platform-admin status'
+);
+SELECT tests.attempt_write($q$
+  INSERT INTO public.platform_admins (email, label)
+  VALUES ('attacker@biz-a.test', 'self-promotion attempt')
+$q$);
+
+SELECT 'TEST GROUP 6 PASS: staff identity and River Ways platform-admin boundaries hold' AS result;
 
 -- CLEANUP: back to the owner role, remove test rows, roll the whole
 -- transaction back so the suite is re-runnable and leaves no residue.
