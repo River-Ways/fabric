@@ -639,7 +639,9 @@ $legacy_manager_manager_invite$;
 RESET ROLE;
 -- Clear the prior authenticated impersonation before privileged fixture setup.
 -- The scope trigger intentionally requires a JWT-free trusted DB context.
-SELECT set_config('request.jwt.claims', '', true);
+SELECT set_config('request.jwt.claims',
+  json_build_object('sub','11111111-1111-1111-1111-111111111111','role','authenticated')::text,
+  true);
 UPDATE public.staff
    SET role = 'admin'
  WHERE id = 'aa000000-0000-0000-0000-000000000003';
@@ -658,6 +660,7 @@ INSERT INTO public.invites (
 UPDATE public.staff
    SET role = 'staff'
  WHERE id = 'aa000000-0000-0000-0000-000000000003';
+SELECT set_config('request.jwt.claims', '', true);
 SET LOCAL ROLE authenticated;
 SELECT tests.set_user('77777777-7777-7777-7777-777777777777');
 DO $demoted_inviter_manager_invite$
