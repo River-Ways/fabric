@@ -121,6 +121,12 @@ button:focus-visible, a[role="button"]:focus-visible, [role="button"]:focus-visi
 [class~="bg-gray-50"], [class~="bg-gray-100"], [class~="bg-zinc-50"], [class~="bg-zinc-100"], [class~="bg-slate-50"], [class~="bg-slate-100"] { background: var(--av-surface-2) !important; }
 [class~="shadow-sm"] { box-shadow: var(--av-shadow-sm) !important; }
 
+/* Temporary migration bridge: legacy Tailwind neutral utilities resolve to the
+ * approved Avenize surface/text/border tokens rather than pure white or black. */
+[class*="bg-white"] { background-color: var(--av-surface-elevated) !important; }
+[class*="text-black"] { color: var(--av-text) !important; }
+[class*="border-black"] { border-color: var(--av-border) !important; }
+
 /* ---------------- Canonical desktop taskbar ---------------- */
 .av-backdrop > aside {
   width: 15rem !important;
