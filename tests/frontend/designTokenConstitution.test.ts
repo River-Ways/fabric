@@ -114,6 +114,17 @@ describe('Avenize design-token constitution', () => {
     expect(foundation).toContain('--av-motion-loading: 1200ms')
     expect(foundation).toContain('--av-motion-spinner: 640ms')
     expect(foundation).toContain('--av-ease-linear: linear')
+    const styles = [read('src/styles/avenize-design-constitution.css'), read('src/styles/avenize-visual-system.css'), foundation]
+    const declarations = styles.flatMap((css) =>
+      [...css.matchAll(/(?:transition(?:-[\\w-]+)?|animation(?:-[\\w-]+)?)\\s*:\\s*([^;}]+)/g)]
+        .map((match) => match[1].trim())
+    )
+    const literalDurations = declarations.flatMap((declaration) =>
+      [...declaration.matchAll(/(?:\\d*\\.?\\d+)(?:ms|s)\\b/g)]
+        .map((match) => match[0])
+        .filter((duration) => !['0ms', '1ms', '.01ms', '0.01ms'].includes(duration))
+    )
+    expect(literalDurations).toEqual([])
     expect(motion).toContain("motionSeconds('--av-motion-scroll', 1.05)")
     expect(motion).toContain("motionSeconds('--av-motion-structural', 0.28)")
     expect(motion).toContain("motionSeconds('--av-motion-emphasis', 0.36)")
