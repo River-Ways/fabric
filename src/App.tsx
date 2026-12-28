@@ -111,7 +111,6 @@ const RiskRegister = lazy(() => import('./pages/RiskRegister'))
 const TrustRecovery = lazy(() => import('./pages/TrustRecovery'))
 const OwnerIntelligence = lazy(() => import('./pages/OwnerIntelligence'))
 const DiscoveryIntelligence = lazy(() => import('./pages/DiscoveryIntelligence'))
-const BuilderDashboard = lazy(() => import('./pages/BuilderDashboard'))
 const RiverwaysAdmin = lazy(() => import('./pages/RiverwaysAdmin'))
 const MonthlyReview = lazy(() => import('./pages/MonthlyReview'))
 const Meetings = lazy(() => import('./pages/Meetings'))
@@ -431,10 +430,11 @@ function AppRoutes() {
         <Route path="/sign/:token" element={guarded(<SignDocument />)} />
         {/* Public customer quote portal — the access token IS the authorization */}
         <Route path="/quote/:token" element={guarded(<QuotePortal />)} />
-        {/* Builder/board dashboard — platform-operator surface (#19/#34).
-            Gated by the builder_dashboard RPC (platform_admins allowlist), NOT
-            a business role. Requires a session to call the RPC. */}
-        <Route path="/builder" element={guarded(<RequireAuth><BuilderDashboard /></RequireAuth>)} />
+        {/* Legacy Builder Dashboard URL: its aggregate metrics now live in
+            River Ways Admin → Analytics. The destination applies the canonical
+            River Ways admin check; a business role or customer subscription
+            never grants platform-admin access. */}
+        <Route path="/builder" element={<Navigate to="/riverways-admin?section=operations&tab=analytics" replace />} />
         {/* Legacy platform-ops URL: consolidate operator work under the
             River Ways Admin Control Plane. Its is_riverways_admin() gate and
             server-side RPC checks remain authoritative; customer/business
