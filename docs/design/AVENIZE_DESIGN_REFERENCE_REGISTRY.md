@@ -9,6 +9,7 @@ Active implementation reference. Subordinate to the domain-specific Avenize cons
 - Operational visual patterns: `docs/constitution/AVENIZE_VISUAL_SYSTEM_V1.md`.
 - Cross-surface evidence and engineering certification: AEEC.
 - Runtime identity tokens: `src/styles/avenize-constitution.css`.
+- Structural component/route styles: `src/styles/avenize-design-constitution.css`.
 
 No external reference may override a domain authority.
 
