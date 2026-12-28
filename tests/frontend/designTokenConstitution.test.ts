@@ -48,6 +48,15 @@ describe('Avenize design-token constitution', () => {
     expect(alert).not.toMatch(/bg-red-50|border-red-200|text-red-900/)
   })
 
+  it('keeps dialog semantics on one labelled overlay root', () => {
+    const overlay = read('src/components/ui/avenize-primitives.tsx')
+    const dialog = read('src/components/ui/dialog.tsx')
+    expect(overlay).toContain('aria-labelledby={ariaLabelledBy}')
+    expect(overlay).toContain('aria-describedby={ariaDescribedBy}')
+    expect(dialog).toContain("ariaLabelledBy={ariaLabelledBy ?? 'avenize-dialog-title'}")
+    expect(dialog).not.toContain('role="dialog"')
+  })
+
   it('preserves reduced-motion behaviour in the canonical token layer', () => {
     expect(foundation).toContain('@media (prefers-reduced-motion: reduce)')
     expect(foundation).toContain('animation-duration: 0.01ms !important')
