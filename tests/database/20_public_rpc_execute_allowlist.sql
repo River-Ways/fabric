@@ -31,7 +31,7 @@ BEGIN
   JOIN pg_namespace n ON n.oid = p.pronamespace
   WHERE n.nspname = 'public'
     AND has_function_privilege('anon', p.oid, 'EXECUTE')
-    AND NOT (p.proname = ANY(v_expected));
+    AND NOT (p.proname::text = ANY(v_expected));
 
   IF COALESCE(cardinality(v_unexpected), 0) > 0 THEN
     RAISE EXCEPTION 'unapproved anonymous RPC execution remains: %', array_to_string(v_unexpected, ', ');
