@@ -157,12 +157,28 @@ class HistoricalSecretScanTests(unittest.TestCase):
         self.assertEqual(findings, [])
         self.assertIsNone(blocker)
 
-    def test_scanner_and_synthetic_fixture_paths_are_excluded_from_history(self) -> None:
+    def test_scanner_source_is_excluded_from_history(self) -> None:
         self.commit_path("scripts/security_launch_audit.py", "AKIA1234567890ABCDEF")
-        self.commit_path("tests/security/test_historical_secret_scan.py", "AKIA1234567890ABCDEF")
         findings, blocker = AUDIT.historical_secret_scan(self.repo)
         self.assertEqual(findings, [])
         self.assertIsNone(blocker)
+
+    def test_only_known_synthetic_aws_fixture_is_allowlisted(self) -> None:
+        fixture = (
+            "def test_aws_key_pattern_rejects_embedded_base64_like_substrings():\\n"
+            "    assert aws_pattern.search('AKIA1234567890ABCDEF')\\n"
+        )
+        self.commit_path("tests/security/test_historical_secret_scan.py", fixture)
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertEqual(findings, [])
+        self.assertIsNone(blocker)
+
+        fixture_with_unexpected_token = fixture + "UNEXPECTED = 'AKIAAAAAAAAAAAAAAAAA'\\n"
+        self.commit_path("tests/security/test_historical_secret_scan.py", fixture_with_unexpected_token)
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertIsNone(blocker)
+        self.assertTrue(findings)
+        self.assertIn("tests/security/test_historical_secret_scan.py", findings[0])
 
     def test_placeholder_and_environment_indirection_are_not_secrets(self) -> None:
         placeholders = [
