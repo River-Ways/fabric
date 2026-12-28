@@ -6,10 +6,10 @@ let clientsPublicUpdate = false, clientsPublicInsert = false, appointmentsPublic
 let publicBookingPageRpc = false, publicBookingAvailabilityRpc = false, publicBookingWriteRpc = false
 const revoked = new Set()
 for (const file of migrations) {
+  const text = readFileSync(file, 'utf8')
   if (/CREATE OR REPLACE FUNCTION public\.get_public_booking_page\s*\([\s\S]*?SECURITY DEFINER/i.test(text) && /GRANT EXECUTE ON FUNCTION public\.get_public_booking_page\(text\) TO anon/i.test(text)) publicBookingPageRpc = true
   if (/CREATE OR REPLACE FUNCTION public\.get_public_booking_availability\s*\([\s\S]*?RETURNS TABLE \(slot_index integer, available boolean\)[\s\S]*?SECURITY DEFINER/i.test(text) && /GRANT EXECUTE ON FUNCTION public\.get_public_booking_availability\(text, uuid, timestamptz\[\]\) TO anon/i.test(text)) publicBookingAvailabilityRpc = true
   if (/CREATE OR REPLACE FUNCTION public\.book_appointment_by_slug\s*\([\s\S]*?SECURITY DEFINER/i.test(text) && /GRANT EXECUTE ON FUNCTION public\.book_appointment_by_slug\(text, uuid, text, text, timestamptz, text, text, uuid\) TO anon/i.test(text)) publicBookingWriteRpc = true
-  if (/CREATE OR REPLACE FUNCTION public\\.book_appointment_by_slug\\s*\\([\\s\\S]*?SECURITY DEFINER/i.test(text) && /GRANT EXECUTE ON FUNCTION public\\.book_appointment_by_slug\\(text, uuid, text, text, timestamptz, text, text, uuid\\) TO anon/i.test(text)) publicBookingWriteRpc = true
   if (/DROP POLICY IF EXISTS\s+["']clients_public_update["']/i.test(text)) clientsPublicUpdate = false
   if (/CREATE POLICY\s+["']clients_public_update["']\s+ON\s+public\.clients[\s\S]{0,500}?FOR\s+UPDATE\s+TO\s+[^\n]*\banon\b/i.test(text)) clientsPublicUpdate = true
   if (/DROP POLICY IF EXISTS\s+["']clients_public_insert["']/i.test(text)) clientsPublicInsert = false
