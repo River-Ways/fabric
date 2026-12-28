@@ -336,6 +336,18 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
 
+      # River Ways platform authority is independent of customer/business roles.
+      # Both suites use synthetic identities and transaction rollback only.
+      - name: River Ways platform-admin boundary
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/44_platform_admin_boundary.sql
+
+      - name: River Ways admin identity-oracle regression
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_riverways_admin_identity_oracle.sql
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04
