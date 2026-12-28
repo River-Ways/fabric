@@ -49,6 +49,11 @@ class ContractManifestClassificationTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertTrue(GENERATOR.is_security_sensitive(name, "function", ""))
 
+    def test_api_key_permission_and_rate_limit_tables_are_security_sensitive(self) -> None:
+        for name in ("api_keys", "kb_page_permissions", "rate_limits"):
+            with self.subTest(name=name):
+                self.assertTrue(GENERATOR.is_security_sensitive(name, "table", ""))
+
     def test_billing_and_authority_boundaries_are_security_sensitive(self) -> None:
         for name in (
             "check_ai_action_authority",
