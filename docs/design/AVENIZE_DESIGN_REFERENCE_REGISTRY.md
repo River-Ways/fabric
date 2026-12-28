@@ -1,6 +1,16 @@
 # Avenize Design Reference Registry
 
-Active implementation reference. Subordinate to the Avenize constitutions and DESIGN.md.
+Active implementation reference. Subordinate to the domain-specific Avenize constitutions and DESIGN.md.
+
+## Governing authority map
+- Brand identity: `AVENIZE-BRAND-CONSTITUTION.md`.
+- UX/UI and interaction: `AVENIZE-DESIGN-CONSTITUTION.md`.
+- Product visual implementation: `docs/constitution/AVENIZE_DESIGN_CONSTITUTION.md`.
+- Operational visual patterns: `docs/constitution/AVENIZE_VISUAL_SYSTEM_V1.md`.
+- Cross-surface evidence and engineering certification: AEEC.
+- Runtime identity tokens: `src/styles/avenize-constitution.css`.
+
+No external reference may override a domain authority.
 
 | Reference | Use it for | Never use it as |
 |---|---|---|
@@ -26,7 +36,7 @@ Hierarchy, clarity, next action, information density, business-object relationsh
 - AVENIZE-BRAND-CONSTITUTION.md
 - Avenize-Brand-Guidelines.md
 - DESIGN.md
-- src/styles/avenize-design-constitution.css
+- src/styles/avenize-constitution.css
 - .agents/skills/redesign-skill/SKILL.md
 - .agents/skills/taste-skill/SKILL.md
 
