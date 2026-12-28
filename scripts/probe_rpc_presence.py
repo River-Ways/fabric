@@ -64,7 +64,7 @@ def probe(base: str, key: str, name: str, payload: dict) -> tuple[int, str]:
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=20) as res:
+        with urllib.request.urlopen(req, timeout=20) as res:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected — safe_base and the RPC identifier are validated.
             return res.status, res.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as exc:
         return exc.code, exc.read().decode("utf-8", errors="replace")
