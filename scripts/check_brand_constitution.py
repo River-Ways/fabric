@@ -52,6 +52,14 @@ def main() -> int:
         static_tokens = read("public/avenize-static-tokens.css")
         font_copy_script = read("scripts/copy-public-brand-fonts.mjs")
         shell_normalizer = read("scripts/normalize-marketing-shells.mjs")
+        mobile_assets = read("scripts/generate-mobile-assets.mjs")
+        android_colors = read("android/app/src/main/res/values/colors.xml")
+        android_strings = read("android/app/src/main/res/values/strings.xml")
+        android_icon_bg = read("android/app/src/main/res/values/ic_launcher_background.xml")
+        ios_info = read("ios/App/App/Info.plist")
+        capacitor = read("capacitor.config.ts")
+        mobile_build = read(".github/workflows/mobile-native-build.yml")
+        mobile_materializer = read(".github/workflows/mobile-native.yml")
     except (OSError, json.JSONDecodeError) as exc:
         print(f"ERROR: cannot read required brand source: {exc}")
         return 1
@@ -130,6 +138,19 @@ def main() -> int:
         failures.append("build must copy pinned Fontsource assets for static marketing routes")
     if 'aria-label="avenize home">avenize</a>' not in shell_normalizer or "Your business, in clear view." not in shell_normalizer:
         failures.append("normalized static SEO shell must use the lowercase wordmark and public tagline")
+    if "public/brand/avenize-mark-dark.svg" not in mobile_assets or "public/logo.svg" in mobile_assets:
+        failures.append("native launcher assets must be generated from the approved secondary app mark, not the primary wordmark")
+    if "#12372A" not in mobile_assets or "#F5F1E6" not in mobile_assets or "AppIcon-512@2x.png" not in mobile_assets:
+        failures.append("native icon/splash generator must use the approved palette and generate the iOS universal icon")
+    for value in ("#12372A", "#101614", "#0F7A55"):
+        if value not in android_colors:
+            failures.append(f"Android system theme is missing approved brand colour: {value}")
+    if "#0B1F44" in android_colors or "#086CFF" in android_colors or "#26A69A" in android_icon_bg:
+        failures.append("Android native resources still contain the retired blue/teal palette")
+    if '<string name="app_name">avenize</string>' not in android_strings or "<string>avenize</string>" not in ios_info or "appName: 'avenize'" not in capacitor:
+        failures.append("Android, iOS and Capacitor display names must use the lowercase Avenize name")
+    if "node scripts/generate-mobile-assets.mjs" not in mobile_build or "node scripts/generate-mobile-assets.mjs" not in mobile_materializer:
+        failures.append("both native verification and materialization workflows must generate the approved app mark assets")
     if 'aria-label="Avenize home">Avenize</a>' in shell_normalizer or "© 2026 Avenize." in shell_normalizer:
         failures.append("normalized static SEO footer must not use title-case wordmark copy")
 
