@@ -68,7 +68,7 @@ describe('marketing landing excellence contract', () => {
   })
 
   it('keeps JSX markup free of literal escaped line breaks', () => {
-    expect(landing).not.toContain('\\\\n          <div className="av-business-map"')
+    expect(landing).not.toContain('\\n          <div className="av-business-map"')
   })
 
   it('labels illustrative business data and avoids implying live customer activity', () => {
