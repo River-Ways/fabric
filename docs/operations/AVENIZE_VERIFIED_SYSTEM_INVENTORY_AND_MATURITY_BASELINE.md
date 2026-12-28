@@ -341,3 +341,24 @@ Any returned row remains a hard failure. This is a test correction only; no gran
 The UI constitution failure identified src/pages/PlatformOpsDashboard.tsx as an unimported/dead page. The /platform-ops route already redirects to /riverways-admin?section=operations, and the component had no remaining runtime import. The retired component and its stale design-baseline entry have now been removed in commits 8f621de and c9d62b6. This removes dead code rather than suppressing the R5 check.
 
 Current PR head at the time of this addendum was 86cc55055feab85fc9de99b44641e34944f55d38. No workflow run has yet been created for that head, so both corrections remain NOT TESTED. The previous CI retry on 4d0869c failed suite 44 at the old assertion; its later jobs were cancelled after the migration job failed. The new suite 45 expectations remain deliberately red until the tracked forward migration aligns the Builder Dashboard gate and restores its protected aggregate dependency.
+
+
+### 10.9 Authorization overload compatibility and current catalog truth — 2026-12-28
+
+A focused read-only query against the long-running Supabase project (kgsgqvatyleetyquffya) clarified the exact live signature shape:
+
+- The live catalog has exactly one public.is_riverways_admin(p_user_id uuid DEFAULT auth.uid()) function. It does not have a separately registered zero-argument overload. PostgreSQL resolves the frontend's zero-argument call through the UUID function's default argument.
+- Two live RLS policies call the UUID signature explicitly: platform.account_type_assignments.riverways_admin_account_type_read and platform.riverways_admin_audit.riverways_admin_audit_read. The UUID signature must remain available.
+- The current UUID function's body uses coalesce(p_user_id, auth.uid()) without rejecting a mismatched authenticated UUID. Its search_path includes application schemas before pg_temp; the function is SECURITY DEFINER. This confirms the membership-oracle defect.
+- The live canonical roster columns are platform.riverways_admins(user_id uuid, active boolean, mfa_required boolean, created_at timestamptz, updated_at timestamptz).
+- Live builder_dashboard() is SECURITY DEFINER and authenticated-callable, but it still checks public.is_platform_admin(). Its configured search_path includes pg_temp last. It calls the missing public.usage_cross_business_adoption().
+- Live public.usage_events includes business_id, staff_id, module_key, occurred_at and a nullable context jsonb column. The restored aggregate must select only the minimal module/count fields and must never return business identifiers or context.
+- The source migration 20260101000012_builder_dashboard.sql defines the original Builder Dashboard behind the legacy platform allowlist. The source migration 20260101000007_usage_telemetry.sql defines the count-only cross-business aggregate. The final blanket-grant reconciliation migration explicitly revokes PUBLIC, anon and authenticated and grants the three aggregate functions to service_role; preserve this ACL model.
+
+The safe forward compatibility shape is now explicit: replace the UUID function without a default argument (so the RLS policy signature is preserved), and add a separate no-argument function for the PostgREST frontend call. The no-argument function delegates to the UUID function with auth.uid(). Both functions must be SECURITY DEFINER only because the canonical roster is intentionally inaccessible to browser roles, must use an empty search_path with schema-qualified references, and must revoke PUBLIC/anon execution while granting only the required authenticated self-check. The UUID body must reject an authenticated target UUID different from auth.uid(). This avoids the ambiguous function resolution that would result from retaining the UUID default while adding a no-argument overload.
+
+Suite 45 was updated in commit 1eb13308a1db6594cae46e73c4415141c5cca3b1 to require two explicit signatures, no UUID default argument, secure search paths on both functions, and the existing aggregate ACL. The test now reflects the intended final API shape rather than the current live catalog. It has not yet completed in CI.
+
+CI run 52259043931 was created for this branch head; the CI jobs were queued at the latest check. No database migration has been generated or applied. The local environment still lacks Supabase CLI, psql and Docker; the staging project's migration history is not equivalent to the long-running project's history, and a paid Supabase branch has not been created. Do not substitute either staging or the long-running project for a disposable clean-migration test database.
+
+No provider writes, migration ledger changes, admin roster mutations, customer data changes, Ads Gate changes, secrets, DNS, hosting or production traffic changes were made.
