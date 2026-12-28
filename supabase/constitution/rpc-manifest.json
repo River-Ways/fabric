@@ -347,7 +347,7 @@
       "signature": "p_business_id uuid"
     },
     {
-      "defined_in": "20260822000000_public_booking_rpc.sql",
+      "defined_in": "20261228220000_public_booking_anon_access_closure.sql",
       "frontend_referenced": true,
       "name": "book_appointment_by_slug",
       "security_sensitive": true,
