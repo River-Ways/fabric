@@ -50,6 +50,7 @@ describe('business digest delivery contract', () => {
     expect(migration).toContain("'business_name_html', v_business_name_html")
     expect(migration).toContain("v_incomplete_sources := array_append(v_incomplete_sources, 'invoices')")
     expect(migration).toContain("'unavailable_sources', to_jsonb(v_incomplete_sources)")
-    expect(migration).toContain('TO service_role;')
+    expect(migration).toContain('GRANT EXECUTE ON FUNCTION public.queue_email(UUID, TEXT, TEXT, JSONB, UUID) TO service_role')
+    expect(migration).toContain("IF p_digest_type IS NULL OR p_digest_type NOT IN ('daily', 'weekly') THEN")
   })
 })
