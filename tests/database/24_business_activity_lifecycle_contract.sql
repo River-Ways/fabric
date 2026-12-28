@@ -138,6 +138,16 @@ BEGIN
   IF has_table_privilege('authenticated','public.business_activity_intervals','UPDATE') THEN
     RAISE EXCEPTION 'authenticated can directly UPDATE lifecycle intervals';
   END IF;
+  IF has_table_privilege('authenticated','public.business_activity_lifecycles','DELETE') THEN
+    RAISE EXCEPTION 'authenticated can directly DELETE lifecycle rows';
+  END IF;
+  IF has_table_privilege('authenticated','public.business_activity_intervals','DELETE') THEN
+    RAISE EXCEPTION 'authenticated can directly DELETE lifecycle intervals';
+  END IF;
+  IF NOT has_table_privilege('authenticated','public.business_activity_lifecycles','SELECT')
+     OR NOT has_table_privilege('authenticated','public.business_activity_intervals','SELECT') THEN
+    RAISE EXCEPTION 'authenticated tenant-scoped lifecycle SELECT access was unexpectedly removed';
+  END IF;
   IF has_table_privilege('anon','public.business_activity_lifecycles','SELECT') THEN
     RAISE EXCEPTION 'anon can directly SELECT lifecycle rows';
   END IF;
