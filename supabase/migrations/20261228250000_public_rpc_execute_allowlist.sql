@@ -37,7 +37,7 @@ BEGIN
     -- through PUBLIC before narrowing the anonymous API surface.
     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated, service_role', v_fn.signature);
 
-    IF v_fn.proname = ANY(v_public_allowlist) THEN
+    IF v_fn.proname::text = ANY(v_public_allowlist) THEN
       EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO anon', v_fn.signature);
     END IF;
   END LOOP;
