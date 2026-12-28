@@ -47,5 +47,9 @@ describe('business digest delivery contract', () => {
   it('escapes business-derived summary text before placing it in HTML email', () => {
     expect(migration).toContain("replace(replace(replace(COALESCE(v_summary_text")
     expect(migration).toContain("replace(v_summary_html, E'\\n', '<br>')")
+    expect(migration).toContain("'business_name_html', v_business_name_html")
+    expect(migration).toContain("v_incomplete_sources := array_append(v_incomplete_sources, 'invoices')")
+    expect(migration).toContain("'unavailable_sources', to_jsonb(v_incomplete_sources)")
+    expect(migration).toContain('TO service_role;')
   })
 })
