@@ -237,6 +237,19 @@ def main() -> int:
 
     if 'className="av-home-nav__brand-name">avenize</span>' not in landing:
         failures.append("public header must use the lowercase text-only avenize wordmark")
+
+    primary_wordmark_surfaces = (
+        "src/pages/Login.tsx",
+        "src/pages/ForgotPassword.tsx",
+        "src/pages/UpdatePassword.tsx",
+        "src/pages/Onboarding.tsx",
+        "src/pages/LeadCapture.tsx",
+        "src/components/SignupEntryChoice.tsx",
+    )
+    for surface in primary_wordmark_surfaces:
+        source = read(surface)
+        if "AvenizeMark" in source or not re.search(r"<span[^>]*>\s*avenize\s*</span>", source):
+            failures.append(f"primary auth/onboarding surface must use the lowercase text-only wordmark: {surface}")
     if "Your business, in clear view" not in landing:
         failures.append("public homepage must use the approved public tagline")
     if "The Home of Human Progress" in landing:
