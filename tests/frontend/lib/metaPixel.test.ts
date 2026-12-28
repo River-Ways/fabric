@@ -44,6 +44,16 @@ describe('Meta Pixel GTM bridge', () => {
     expect(document.head.querySelector('script[src*="fbevents"]')).toBeNull()
   })
 
+  it('does not emit Meta events for analytics-only consent', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', '1406504881658302')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: false }))
+    const mod = await loadModule()
+    mod.setMarketingConsent(false)
+    mod.trackPageView()
+    mod.trackViewContent('pricing')
+    expect(layer().filter((item) => (item as { event?: string }).event === 'avenizeMetaEvent')).toHaveLength(0)
+  })
+
   it('publishes consent then PageView through dataLayer after marketing opt-in', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', '1406504881658302')
     window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, marketing: true }))
