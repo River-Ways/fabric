@@ -586,9 +586,7 @@ export default function ProjectsWorkspace() {
     if (!businessId || task.status === status) return
     const { data, error } = await supabase
       .from('tasks')
-      .update(status === 'done'
-        ? { status }
-        : { status, review_status: 'pending', review_comment: null, reviewed_by: null, reviewed_at: null })
+.update({ status })
       .eq('id', task.id)
       .eq('business_id', businessId)
       .select('id')
@@ -602,7 +600,6 @@ export default function ProjectsWorkspace() {
     setTasks((current) => current.map((item) => item.id === task.id ? {
       ...item,
       status,
-      ...(status === 'done' ? {} : { review_status: 'pending', review_comment: null, reviewed_by: null, reviewed_at: null }),
     } : item))
 
     const { data: dependencyRows, error: dependencyError } = await supabase
