@@ -197,7 +197,8 @@ export default function LandingCanonical() {
             <p className="av-home-section-copy">Avenize does not put your business into disconnected boxes. It shows the chain of cause and effect that makes the business move.</p>
           </div>
 
-          <p className="mb-5 text-xs leading-relaxed text-[var(--av-text-muted)]">Illustrative example only. Names, amounts, owners and statuses shown below are fictional—not Avenize customers or measured business results.</p>\n          <div className="av-business-map" data-home-reveal aria-label="Illustrative connected business map">
+          <p className="mb-5 text-xs leading-relaxed text-[var(--av-text-muted)]">Illustrative example only. Names, amounts, owners and statuses shown below are fictional—not Avenize customers or measured business results.</p>
+          <div className="av-business-map" data-home-reveal aria-label="Illustrative connected business map">
             <svg className="av-map-svg" viewBox="0 0 1000 580" preserveAspectRatio="none" aria-hidden="true">
               <path className="av-map-path" d="M180 125 C330 125 350 260 500 290 C650 320 690 140 820 135" />
               <path className="av-map-path" d="M170 465 C320 465 355 340 500 290 C650 240 680 440 830 450" />
