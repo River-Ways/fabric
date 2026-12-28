@@ -72,11 +72,13 @@ SELECT set_config('request.jwt.claims',
   '{"sub":"a4400000-0000-0000-0000-000000000001","role":"authenticated"}', true);
 
 -- The owner is a valid tenant owner, but neither platform allowlist grants access.
-SELECT tests.platform_assert_true(
-  (SELECT count(*) FROM public.platform_admins) = 0,
+-- Some snapshots deny table privileges before RLS evaluation. Either denial is
+-- the intended boundary; a successful read would expose the roster.
+SELECT tests.platform_assert_denied(
+  $q$SELECT * FROM public.platform_admins$q$,
   'customer cannot read platform-admin allowlist');
-SELECT tests.platform_assert_true(
-  (SELECT count(*) FROM public.riverways_admins) = 0,
+SELECT tests.platform_assert_denied(
+  $q$SELECT * FROM public.riverways_admins$q$,
   'customer cannot read legacy public River Ways admin allowlist');
 
 DO $canonical_roster$
