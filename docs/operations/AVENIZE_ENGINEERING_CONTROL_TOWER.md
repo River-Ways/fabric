@@ -1009,3 +1009,34 @@ On the immediately preceding tested head `4d6941bec961b61a31c5b4d5a914a196b77518
 | 11+ | #1154, #1149, #1151, #1146, #1114 | Dependency order unchanged | Resume after canonical security/schema foundations are verified. |
 
 **Protected boundaries unchanged:** no production migration/deployment/cutover, DNS changes, customer/payment mutations, secret disclosure/rotation, Worker disablement, Vercel production promotion, paid Vercel upgrade, historical migration edits, CI/security/RLS weakening or fabricated customer data.
+
+
+## 27. Secret-audit self-reference correction and latest validation queue (2026-12-28)
+
+The first completed run of the blob-level history scanner on head `b535b2b64bb78875173bebee1f20f0dcca03181a` correctly failed closed. Its remaining hits included historical versions of the scanner itself, an earlier synthetic test fixture, and a historical `.env.example` template. These are not being declared clean without review.
+
+Follow-up implementation on head `87d530d88b56ca1d3fa1eaeedd6fa87762ca6518`:
+- The history scan now excludes only the same explicit scanner-self paths already excluded from the current-tree audit, plus the known vendored Tesseract WASM directory.
+- Historical findings now report full Git blob SHAs (not only 12-character prefixes), so each exact content object can be retrieved and reviewed.
+- The exact-blob allowlist remains empty until each remaining historical fixture is independently inspected. No broad path suppression, TruffleHog suppression, secret rotation or history rewrite was added.
+- The blob scan uses `git cat-file --batch`; the Vitest contract tests cover deleted-blob detection and fail-closed behavior at the scan limit.
+
+### Latest exact-head queue
+
+Current code head at this register entry: `87d530d88b56ca1d3fa1eaeedd6fa87762ca6518`.
+- Security Invariants: in progress.
+- CI, mobile native build, launch security, free security certification, chain verification, performance, Preview and the remaining feature/readiness workflows: queued or pending.
+- Previous-head evidence remains historical only: Schema Drift and Type Check passed on `b535b2b64bb78875173bebee1f20f0dcca03181a`; Dependency Review passed on `4d6941bec961b61a31c5b4d5a914a196b7751829`. The current head must rerun them.
+
+### Register adjustment
+
+| Priority | Workstream | State | Next action |
+|---:|---|---|---|
+| 1 | #1152 current-head CI and security | Full SHA history scanner and test suite implemented; exact-head workflows pending | Wait for current-head results; inspect exact blob SHAs from any remaining historical secret candidates. |
+| 2 | #1152 historical contract seed | Restored byte-for-byte to main; additive integrity rules still differ | Obtain exact Supabase CLI-generated forward migration filename; do not edit or apply historical migration. |
+| 3 | #1152 secret-scan closure | TruffleHog 0 verified / 21 unverified on predecessor; Gitleaks 80 findings on predecessor; report capture added | Review current-head redacted Gitleaks artifact and remaining TruffleHog candidates; retain fail-closed behavior. |
+| 4 | #1152 Android native security | Manifest hardening, regression test and Android-only MobSF scope implemented | Require current-head Android build and MobSF result. |
+| 5 | #1152 dependencies | Requests 2.34.2; Dependency Review passed on predecessor; npm production audit previously 0 high/critical | Confirm exact-head npm audit, Dependency Review and Python tests. |
+| 6+ | Preview isolation, route/RPC authorization, RLS, auth throttling/bot protection, external challenge, controlled payment evidence, independent review | Open blockers | Continue in dependency order; no production or customer-impacting action without approval. |
+
+**Protected boundaries unchanged:** production remains untouched; no DNS changes, cutover, Worker disablement, payment/customer mutation, secret rotation, paid Vercel upgrade, historical migration edit or security-control weakening.
