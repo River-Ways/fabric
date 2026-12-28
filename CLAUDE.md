@@ -188,7 +188,7 @@ Avoid AI-slop aesthetics, noisy dashboards, gratuitous glass, decorative motion 
 
 Use progressive complexity. Expose more capability as team size, role, active modules and business needs justify it.
 
-Read AVENIZE-DESIGN-CONSTITUTION.md and AVENIZE-BRAND-CONSTITUTION.md.
+Read `AVENIZE-BRAND-CONSTITUTION.md` v4.0 (2026-12-28) and `docs/constitution/AVENIZE_DESIGN_CONSTITUTION.md`. The brand constitution is the canonical identity authority: lowercase text-first `avenize`; public line “Your business, in clear view.”; forest `#12372A` / parchment `#F5F1E6` with obsidian, slate, emerald and sparse gold; editorial display Fraunces/Newsreader, interface Plus Jakarta Sans/Inter, technical/data JetBrains Mono with fallbacks. The retired line “The Avenue for Business” is historical only and must not appear as active brand copy, metadata or design acceptance criteria. Agent instructions and generated protocols must inherit this current identity.
 
 ## 11. Development workflow
 
