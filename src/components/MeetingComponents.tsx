@@ -12,7 +12,7 @@ import { Avatar } from './ImageComponents'
 
 // AVENIZE BRAND COLORS
 const BRAND = {
-  primary: '#111111',
+  primary: 'var(--av-color-obsidian)',
   success: '#34A853',
   warning: '#FBBC05',
   danger: '#EA4335',
