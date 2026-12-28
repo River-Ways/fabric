@@ -851,8 +851,22 @@ SELECT tests.assert_results_eq(
   ARRAY['false'], 'Authenticated operators cannot delete allowlist entries'
 );
 SELECT tests.assert_results_eq(
-  $q$SELECT has_table_privilege('service_role', 'public.platform_admins', 'SELECT')::text$q$,
-  ARRAY['true'], 'Service role retains allowlist provisioning access'
+  $q$SELECT (
+    NOT has_table_privilege('anon', 'public.platform_admins', 'SELECT')
+    AND NOT has_table_privilege('anon', 'public.platform_admins', 'INSERT')
+    AND NOT has_table_privilege('anon', 'public.platform_admins', 'UPDATE')
+    AND NOT has_table_privilege('anon', 'public.platform_admins', 'DELETE')
+  )::text$q$,
+  ARRAY['true'], 'Anonymous clients have no legacy allowlist table privileges'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT (
+    has_table_privilege('service_role', 'public.platform_admins', 'SELECT')
+    AND has_table_privilege('service_role', 'public.platform_admins', 'INSERT')
+    AND has_table_privilege('service_role', 'public.platform_admins', 'UPDATE')
+    AND has_table_privilege('service_role', 'public.platform_admins', 'DELETE')
+  )::text$q$,
+  ARRAY['true'], 'Service role retains controlled allowlist provisioning access'
 );
 
 SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
