@@ -13,7 +13,11 @@ SECURITY INVOKER
 SET search_path = public, extensions, auth, storage, pg_temp
 AS $$
 DECLARE
-  v_jwt_role text := COALESCE(NULLIF(current_setting('request.jwt.claim.role', true), ''), '');
+  v_jwt_role text := COALESCE(
+    NULLIF(current_setting('request.jwt.claim.role', true), ''),
+    NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role',
+    ''
+  );
 BEGIN
   IF p_business_id IS NULL THEN
     RAISE EXCEPTION 'NOT_AUTHORIZED' USING ERRCODE = '42501';
