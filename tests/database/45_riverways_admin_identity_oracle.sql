@@ -1,22 +1,16 @@
 -- River Ways authorization function contract.
--- Keep a zero-argument PostgREST entry point and the UUID signature used by
--- existing RLS policies. The UUID form must self-bind authenticated callers;
--- it must never become a cross-user membership oracle.
---
--- This test intentionally requires both overloads. The forward migration must
--- reconcile the clean migration chain and the live schema without dropping the
--- UUID signature or leaving PostgREST's no-argument call ambiguous.
+-- Preserve the single UUID signature and its auth.uid() default argument.
+-- Authenticated callers must only be able to check their own identity; the
+-- existing UUID signature remains compatible with RLS policy dependencies.
+-- Do not add overloads: Supabase's Data API does not reliably support them.
 
 BEGIN;
 
 DO $$
 DECLARE
-  v_noarg oid;
   v_uuid oid;
-  v_noarg_def text;
   v_uuid_def text;
   v_uuid_config text[];
-  v_noarg_config text[];
   v_uuid_defaults text;
   v_count integer;
 BEGIN
@@ -25,78 +19,52 @@ BEGIN
     JOIN pg_namespace n ON n.oid = p.pronamespace
    WHERE n.nspname = 'public' AND p.proname = 'is_riverways_admin';
 
-  IF v_count <> 2 THEN
+  IF v_count <> 1 THEN
     RAISE EXCEPTION
-      'Expected exactly two is_riverways_admin entry points (no-arg API and UUID policy compatibility); found %',
+      'Expected exactly one is_riverways_admin function (UUID signature with default); found %',
       v_count;
   END IF;
 
-  v_noarg := to_regprocedure('public.is_riverways_admin()');
   v_uuid := to_regprocedure('public.is_riverways_admin(uuid)');
-  IF v_noarg IS NULL OR v_uuid IS NULL THEN
-    RAISE EXCEPTION 'Both is_riverways_admin() and is_riverways_admin(uuid) must exist';
+  IF v_uuid IS NULL THEN
+    RAISE EXCEPTION 'is_riverways_admin(uuid) must remain for RLS policy compatibility';
   END IF;
 
-  SELECT p.prosrc INTO v_noarg_def FROM pg_proc p WHERE p.oid = v_noarg;
-  SELECT p.prosrc, p.proconfig,
-         pg_get_expr(p.proargdefaults, 0)
+  SELECT p.prosrc, p.proconfig, pg_get_expr(p.proargdefaults, 0)
     INTO v_uuid_def, v_uuid_config, v_uuid_defaults
     FROM pg_proc p WHERE p.oid = v_uuid;
 
-  SELECT p.proconfig INTO v_noarg_config
-    FROM pg_proc p WHERE p.oid = v_noarg;
-
-  IF NOT (SELECT prosecdef FROM pg_proc WHERE oid = v_noarg)
-     OR NOT (SELECT prosecdef FROM pg_proc WHERE oid = v_uuid) THEN
-    RAISE EXCEPTION 'Both is_riverways_admin overloads must remain SECURITY DEFINER';
+  IF NOT (SELECT prosecdef FROM pg_proc WHERE oid = v_uuid) THEN
+    RAISE EXCEPTION 'is_riverways_admin(uuid) must remain SECURITY DEFINER';
   END IF;
 
-  IF position('is_riverways_admin(' IN lower(v_noarg_def)) = 0
-     OR position('auth.uid()' IN lower(v_noarg_def)) = 0 THEN
-    RAISE EXCEPTION 'No-argument entry point must delegate using the current auth.uid()';
-  END IF;
-
-  IF v_uuid_defaults IS NOT NULL THEN
-    RAISE EXCEPTION
-      'UUID overload must not have a default argument when a separate no-argument API entry point exists';
+  IF v_uuid_defaults IS NULL OR position('auth.uid()' IN lower(v_uuid_defaults)) = 0 THEN
+    RAISE EXCEPTION 'UUID function must preserve its auth.uid() default argument for no-argument RPC calls';
   END IF;
 
   IF position('auth.uid()' IN lower(v_uuid_def)) = 0
-     OR position('p_user_id' IN lower(v_uuid_def)) = 0 THEN
+     OR position('p_user_id' IN lower(v_uuid_def)) = 0
+     OR position('p_user_id = auth.uid()' IN lower(v_uuid_def)) = 0 THEN
     RAISE EXCEPTION
-      'UUID overload must explicitly bind its target identity to the authenticated caller';
+      'UUID function must reject authenticated target identities different from auth.uid()';
   END IF;
 
-  IF NOT has_function_privilege('authenticated', v_noarg, 'EXECUTE')
-     OR NOT has_function_privilege('authenticated', v_uuid, 'EXECUTE') THEN
-    RAISE EXCEPTION 'authenticated must execute both self-scoped admin-status entry points';
+  IF NOT has_function_privilege('authenticated', v_uuid, 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated must execute its self-scoped admin-status check';
   END IF;
 
-  IF has_function_privilege('anon', v_noarg, 'EXECUTE')
-     OR has_function_privilege('anon', v_uuid, 'EXECUTE') THEN
-    RAISE EXCEPTION 'anon must not execute either is_riverways_admin overload';
+  IF has_function_privilege('anon', v_uuid, 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon must not execute is_riverways_admin';
   END IF;
 
   IF v_uuid_config IS NULL
      OR NOT EXISTS (
        SELECT 1 FROM unnest(v_uuid_config) AS c(setting)
        WHERE c.setting = 'search_path='
-          OR (c.setting LIKE 'search_path=%' AND c.setting LIKE '%pg_temp')
      ) THEN
-    RAISE EXCEPTION 'UUID is_riverways_admin must use an empty search_path or place pg_temp last';
+    RAISE EXCEPTION 'is_riverways_admin must use an empty search_path';
   END IF;
 
-  IF v_noarg_config IS NULL
-     OR NOT EXISTS (
-       SELECT 1 FROM unnest(v_noarg_config) AS c(setting)
-       WHERE c.setting = 'search_path='
-          OR (c.setting LIKE 'search_path=%' AND c.setting LIKE '%pg_temp')
-     ) THEN
-    RAISE EXCEPTION 'No-argument is_riverways_admin must use an empty search_path or place pg_temp last';
-  END IF;
-
-  -- Builder Dashboard is part of the River Ways control plane, not the
-  -- separate legacy platform_admins allowlist.
   IF position(
        'is_riverways_admin()' IN lower(pg_get_functiondef(
          to_regprocedure('public.builder_dashboard()')
@@ -120,8 +88,6 @@ BEGIN
 END;
 $$;
 
--- Behavioural regression: a signed-in non-admin must not probe the status of
--- a different River Ways administrator. Synthetic fixtures are rolled back.
 DO $fixture_setup$
 BEGIN
   IF to_regclass('platform.riverways_admins') IS NULL THEN
@@ -185,7 +151,7 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: Builder Dashboard did not preserve aggregate-only data scope';
   END IF;
 
-  RAISE NOTICE 'ok: no-argument and UUID membership checks are self-bound';
+  RAISE NOTICE 'ok: default-argument and UUID membership checks are self-bound';
   RAISE NOTICE 'ok: River Ways admin reaches aggregate-only Builder Dashboard';
 END;
 $runtime_boundary$;
