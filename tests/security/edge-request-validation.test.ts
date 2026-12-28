@@ -73,7 +73,8 @@ describe('strict edge request validation', () => {
     expect(specialistRun).toContain('parseStrictJsonObject(req)')
     expect(specialistRun).toContain("rejectUnknownFields(body,['question'])")
     expect(emailService).toContain('parseStrictJsonObject(req)')
-    expect(emailService).toContain("rejectUnknownFields(body, ['action','emailEventId','limit'])")
+    expect(emailService).toContain("const allowedFields = action === 'send' ? ['action','emailEventId'] : ['action','limit']")
+    expect(emailService).toContain('rejectUnknownFields(body, allowedFields)')
     expect(emailService).toContain('emailEventId is invalid')
   })
   it('validates Sarah state-changing actions with action-specific allowlists', async () => {
