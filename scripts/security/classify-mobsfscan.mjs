@@ -46,15 +46,26 @@ const expectedUiGateEvidence = {
   ],
 }
 
-const uiGateFindings = results.js_client_side_auth_gate?.files || []
-const actualUiPaths = uiGateFindings.map((finding) => finding.file_path).sort()
-const expectedUiPaths = Object.keys(expectedUiGateEvidence).sort()
-const exactUiSet = actualUiPaths.length === expectedUiPaths.length &&
-  actualUiPaths.every((path, index) => path === expectedUiPaths[index])
-
+const uiGateRule = results.js_client_side_auth_gate
+const uiGateFindings = uiGateRule?.files || []
+const actualUiCounts = Object.fromEntries(
+  [...new Set(uiGateFindings.map((finding) => finding.file_path))].sort().map((path) => [
+    path,
+    uiGateFindings.filter((finding) => finding.file_path === path).length,
+  ]),
+)
+const expectedUiCounts = {
+  'src/components/PrivacyRetentionSection.tsx': 2,
+  'src/pages/AdminAnalytics.tsx': 1,
+  'src/pages/Announcements.tsx': 1,
+  'src/pages/AuditLog.tsx': 1,
+  'src/pages/ExpenseClaims.tsx': 1,
+  'src/pages/LeaveManagement.tsx': 1,
+}
+const exactUiSet = JSON.stringify(actualUiCounts) === JSON.stringify(expectedUiCounts)
 const failures = []
-if (uiGateFindings.length && !exactUiSet) {
-  failures.push('Client-side auth-gate findings differ from the explicitly reviewed UI-only/RLS-backed set.')
+if (uiGateFindings.length && (!exactUiSet || uiGateRule?.metadata?.severity !== 'WARNING')) {
+  failures.push('Client-side auth-gate findings differ from the explicitly reviewed WARNING-only UI/RLS-backed set.')
 }
 
 for (const [path, evidenceSets] of Object.entries(expectedUiGateEvidence)) {
