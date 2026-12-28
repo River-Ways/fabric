@@ -356,16 +356,17 @@ def main():
         json.dumps(contract, indent=2) + "\n", encoding="utf-8"
     )
 
-    # --- Generate the DB-side integrity seed (same contract, server-side) ---
+    # --- Validate DB-side integrity seed without rewriting migration history ---
+    # This file is an already-applied migration. Generated contract changes must
+    # be delivered in a NEW forward-only migration created with the Supabase CLI.
+    # The generator must never mutate an existing migration, even in CI.
     lines = [
         "-- GENERATED FILE - do not edit by hand.",
         "-- Regenerate with: python3 scripts/generate_contract_manifest.py",
         "--",
-        "-- Seeds integrity_rules with one row per Production Contract object so",
-        "-- run_integrity_scan() checks the SAME contract the CI verifier checks.",
-        "-- repairable=false objects are SECURITY-SENSITIVE: a missing/drifted",
-        "-- object opens a critical finding (SECURITY_REPAIR_REQUIRED) and is",
-        "-- never silently repaired.",
+        "-- Seeds integrity_rules with one row per Production Contract object.",
+        "-- This SQL is compared with the historical migration only; it is never",
+        "-- written back into the migration chain by this generator.",
         "",
     ]
     seen_keys = set()
@@ -387,7 +388,7 @@ def main():
             separators=(",", ":"),
         )
         severity = "critical" if obj["security_sensitive"] else "warning"
-        auto_repair = "false"  # repairs go through the canonical migration, never inline DDL
+        auto_repair = "false"
         lines.append(
             "insert into public.integrity_rules(rule_key,name,description,severity,auto_repair,repair_action,contract) values ("
             f"{sql_quote(rule_key)},{sql_quote('Contract: ' + obj['kind'] + ' ' + obj['name'])},"
@@ -397,16 +398,27 @@ def main():
             + f",{sql_quote(contract_json)}::jsonb) on conflict(rule_key) do update"
             + " set contract = excluded.contract, contract_status = 'registered', updated_at = now();"
         )
-    # The rules table mirrors the contract exactly: remove rules for objects
-    # that left the contract (dropped objects, parser refinements). Only
-    # contract-registered rules are deleted; bespoke + repairable rules stay.
     keys = ", ".join(sql_quote(k) for k in sorted(all_rule_keys))
     lines.append(
         "delete from public.integrity_rules where rule_key like 'contract\\_%' escape '\\'"
         + f" and rule_key <> all (array[{keys}]::text[]);"
     )
     lines.append("")
-    SEED_MIGRATION.write_text("\n".join(lines), encoding="utf-8")
+    generated_seed = "\n".join(lines)
+    if not SEED_MIGRATION.exists():
+        print(f"ERROR: historical integrity seed migration missing: {SEED_MIGRATION.name}", file=sys.stderr)
+        sys.exit(1)
+    applied_seed = SEED_MIGRATION.read_text(encoding="utf-8")
+    if generated_seed != applied_seed:
+        print(
+            "CONTRACT SEED DRIFT: generated integrity rules differ from the already-applied "
+            f"{SEED_MIGRATION.name}. Historical migrations are immutable. Generate a new "
+            "forward-only migration with 'supabase migration new <descriptive_name>', "
+            "then place the required additive integrity_rules updates in that new migration.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    print(f"OK: historical integrity seed is unchanged ({SEED_MIGRATION.name})")
 
     print(f"contract: {len(objects)} objects "
           f"({len(tables)} tables, {len(views)} views, {len(functions)} functions, "
