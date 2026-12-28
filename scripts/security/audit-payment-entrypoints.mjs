@@ -50,6 +50,7 @@ const claimsPending = (text) =>
 if (!/admin\.rpc\(\s*['\"]settle_provider_payment['\"]/.test(webhook)) failures.push('paystack-webhook success must use the atomic database settlement RPC')
 if (!/admin\.rpc\(\s*['\"]settle_provider_payment['\"]/.test(paddleWebhook)) failures.push('paddle-webhook success must use the atomic database settlement RPC')
 if (!/amount_cents:\s*catalogCents/.test(paddleCheckout)) failures.push('paddle-checkout must persist the verified catalogue amount before creating the provider transaction')
+if (!/persistError \|\| !persistedLedger/.test(paddleCheckout)) failures.push('paddle-checkout must fail closed unless the provider transaction reference is persisted to the canonical ledger')
 if (!/p_expected_amount_cents/.test(paddleWebhook + webhook)) failures.push('provider webhooks must pass the expected amount separately from the settled total')
 if (!/FOR UPDATE/.test(atomicSettlement) || !/payment_webhook_events/.test(atomicSettlement) || !/subscription_payments/.test(atomicSettlement) || !/business_subscriptions/.test(atomicSettlement) || !/public\.payments/.test(atomicSettlement) || !/public\.invoices/.test(atomicSettlement)) failures.push('atomic provider settlement must lock the canonical ledger and commit all dependent money/subscription/event records in one transaction')
 if (/from\(['\"]business_subscriptions['\"]\)\.upsert/.test(webhook + paddleWebhook)) failures.push('provider webhooks must not write subscriptions outside the atomic settlement RPC')
