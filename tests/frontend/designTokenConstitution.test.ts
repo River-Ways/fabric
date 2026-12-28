@@ -108,4 +108,17 @@ describe('Avenize design-token constitution', () => {
     expect(foundation).toContain('animation-duration: 0.01ms !important')
     expect(foundation).toContain('transition-duration: 0.01ms !important')
   })
+  it('keeps JavaScript motion on the canonical duration and easing tokens', () => {
+    const motion = read('src/components/PremiumMotion.tsx')
+    expect(foundation).toContain('--av-motion-scroll: 1050ms')
+    expect(motion).toContain("motionSeconds('--av-motion-scroll', 1.05)")
+    expect(motion).toContain("motionSeconds('--av-motion-structural', 0.28)")
+    expect(motion).toContain("motionSeconds('--av-motion-emphasis', 0.36)")
+    expect(motion).toContain("motionSeconds('--av-motion-interaction', 0.2)")
+    expect(motion).toContain("getPropertyValue('--av-ease-standard')")
+    expect(motion).toContain("preference.addEventListener('change', applyMotionPreference)")
+    expect(motion).toContain("preference.addEventListener('change', start)")
+    expect(motion).not.toMatch(/duration:\s*0\.\d+/)
+  })
+
 })
