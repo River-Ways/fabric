@@ -41,6 +41,7 @@ jobs:
         id: android_manifest
         if: always() && steps.npm_ci.outcome == 'success'
         run: |
+          python3 -m pip install --quiet defusedxml==0.7.1
           python3 scripts/security/audit_android_manifest.py
           python3 tests/security/test_android_manifest.py
       - name: Static 20-point audit
