@@ -187,7 +187,7 @@ def parse_attack_matrix_critical_functions():
         return set()
     critical = set()
     for line in matrix.read_text(encoding="utf-8", errors="replace").splitlines():
-        if not re.search(r"\\|\\s*P[01]\\s*\\|\\s*$", line):
+        if not re.search(r"\|\s*P[01]\s*\|\s*$", line):
             continue
         match = re.search(r"`([^\`]+)`", line)
         if match:
@@ -342,7 +342,7 @@ def function_definition_has_security_controls(name, migration_text):
         args = extract_balanced_args(text, match.end())
         after_args = match.end() + len(args) + 1
         tail = text[after_args:]
-        as_match = re.search(r"\\bas\\s+(\\$[a-zA-Z_0-9]*\\$)", tail[:4000], re.IGNORECASE)
+        as_match = re.search(r"\bas\s+(\$[a-zA-Z_0-9]*\$)", tail[:4000], re.IGNORECASE)
         if as_match:
             tag = as_match.group(1)
             body_start = after_args + as_match.end()
@@ -354,7 +354,7 @@ def function_definition_has_security_controls(name, migration_text):
                     statement_end = len(text)
                 header = tail[:as_match.start()]
                 trailer = text[trailer_start:statement_end]
-                if re.search(r"\\bsecurity\\s+definer\\b", header + trailer, re.IGNORECASE):
+                if re.search(r"\bsecurity\s+definer\b", header + trailer, re.IGNORECASE):
                     return True
         elif re.search(r"\\bsecurity\\s+definer\\b", tail[:1200], re.IGNORECASE):
             return True
@@ -367,11 +367,11 @@ def function_has_explicit_acl_restriction(name, all_migration_text):
         return False
     text = strip_sql_comments(all_migration_text)
     revoke = re.compile(
-        rf"\\brevoke\\s+(?:all|execute)\\s+on\\s+function\\s+(?:public\\.)?{re.escape(name)}\\s*\\(",
+        rf"\brevoke\s+(?:all|execute)\s+on\s+function\s+(?:public\.)?{re.escape(name)}\s*\(",
         re.IGNORECASE,
     )
     service_role_grant = re.compile(
-        rf"\\bgrant\\s+execute\\s+on\\s+function\\s+(?:public\\.)?{re.escape(name)}\\s*\\([^;]*?\\)\\s+to\\s+service_role\\b",
+        rf"\bgrant\s+execute\s+on\s+function\s+(?:public\.)?{re.escape(name)}\s*\([^;]*?\)\s+to\s+service_role\b",
         re.IGNORECASE | re.DOTALL,
     )
     return bool(revoke.search(text) or service_role_grant.search(text))
@@ -411,7 +411,7 @@ def main():
         except OSError:
             pass
 
-    all_migration_text = "\\n".join(migration_texts.values())
+    all_migration_text = "\n".join(migration_texts.values())
     objects = []
 
     def add(kind, name, defined_in):
