@@ -97,7 +97,7 @@ select:invalid { color: var(--av-text-muted); }
 .btn-text:hover { background: var(--av-primary-soft); }
 .google-search { display: flex; align-items: center; gap: 12px; padding: 14px 24px; background: var(--av-surface); border: 1px solid var(--av-border); border-radius: var(--av-radius-pill); transition: box-shadow var(--av-transition-normal), border-color var(--av-transition-normal); }
 .google-search:hover { box-shadow: var(--av-shadow-sm); }
-.google-search:focus-within { box-shadow: 0 1px 6px rgba(32,33,36,0.28); border-color: transparent; }
+.google-search:focus-within { box-shadow: var(--av-shadow-sm); border-color: transparent; }
 
 /* Workspace accents */
 .accent-sales { color: var(--av-sales); }
