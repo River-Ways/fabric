@@ -179,7 +179,7 @@ export default function OrganizationPage() {
     }
   }
 
-  const colors = ['#111111', '#3F3F46', '#71717A', '#845400', '#157342', '#3F3F46', '#111111', '#B3261E']
+  const colors = ['var(--av-color-obsidian)', '#3F3F46', 'var(--av-color-midnight-slate)', '#845400', '#157342', '#3F3F46', 'var(--av-color-obsidian)', '#B3261E']
 
   return (
     <div className="max-w-6xl mx-auto pb-20">
@@ -368,7 +368,7 @@ function DepartmentRow({
         {/* Color Dot */}
         <div 
           className="w-4 h-4 rounded-full shrink-0" 
-          style={{ backgroundColor: department.color || '#111111' }} 
+          style={{ backgroundColor: department.color || 'var(--av-color-obsidian)' }} 
         />
 
         {/* Icon */}
