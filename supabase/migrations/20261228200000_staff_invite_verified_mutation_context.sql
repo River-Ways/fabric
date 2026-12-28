@@ -151,8 +151,8 @@ BEGIN
   IF p_role IS NULL OR p_role NOT IN ('admin','manager','team_lead','staff') THEN
     RAISE EXCEPTION 'Invalid or non-invitable staff role.' USING ERRCODE='23514';
   END IF;
-  IF p_role = 'admin' AND v_inviter.role NOT IN ('owner','admin') THEN
-    RAISE EXCEPTION 'Only an owner or admin may issue an admin invitation.' USING ERRCODE='42501';
+  IF p_role IN ('admin', 'manager') AND v_inviter.role NOT IN ('owner','admin') THEN
+    RAISE EXCEPTION 'Only an owner or admin may issue an admin or manager invitation.' USING ERRCODE='42501';
   END IF;
   IF p_member_kind IS NULL OR p_member_kind NOT IN ('staff','consultant','vendor','expert','partner') THEN
     RAISE EXCEPTION 'Invalid or non-invitable member kind.' USING ERRCODE='23514';
@@ -237,6 +237,11 @@ BEGIN
   IF NOT FOUND THEN RAISE EXCEPTION 'Invite was already accepted'; END IF;
   RETURN QUERY SELECT v_invite.business_id,v_staff_id,v_invite.role;
 END; $function$;
+
+-- Invitation redemption is an authenticated-user operation only. Do not
+-- leave PostgreSQL's default PUBLIC EXECUTE grant on this SECURITY DEFINER RPC.
+REVOKE EXECUTE ON FUNCTION public.accept_invite(text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.accept_invite(text, text) TO authenticated;
 
 DO $verify$
 DECLARE
