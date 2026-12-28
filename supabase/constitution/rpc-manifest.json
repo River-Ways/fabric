@@ -151,7 +151,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_closure.sql",
+      "defined_in": "20261228230000_assert_business_access_internal_callers.sql",
       "frontend_referenced": false,
       "name": "assert_business_access",
       "security_sensitive": true,
