@@ -74,6 +74,10 @@ on:
       - 'scripts/provenance_artifacts.py'
       - 'scripts/capture_probe_artifact.py'
       - 'scripts/test_convergence_guards.sh'
+      # Helpers the guards source. `hermetic_env.sh` is what aborts a suite that
+      # is not hermetic, so editing it must run the guards it protects - the same
+      # shape as editing a guard itself, one level down.
+      - 'scripts/lib/**'
       - 'scripts/check_reviewed_set_table_coverage.py'
       - 'scripts/check_convergence_order_dependencies.py'
       - 'scripts/check_apply_atomicity.py'
@@ -119,6 +123,10 @@ on:
       - 'scripts/provenance_artifacts.py'
       - 'scripts/capture_probe_artifact.py'
       - 'scripts/test_convergence_guards.sh'
+      # Helpers the guards source. `hermetic_env.sh` is what aborts a suite that
+      # is not hermetic, so editing it must run the guards it protects - the same
+      # shape as editing a guard itself, one level down.
+      - 'scripts/lib/**'
       - 'scripts/check_reviewed_set_table_coverage.py'
       - 'scripts/check_convergence_order_dependencies.py'
       - 'scripts/check_apply_atomicity.py'

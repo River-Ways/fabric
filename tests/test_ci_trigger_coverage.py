@@ -55,6 +55,19 @@ GUARD_SCRIPTS = (
     "scripts/check_reviewed_set_table_coverage.py",
 )
 
+# Helpers the guard scripts source or import. They are guards too: `hermetic_env.sh`
+# is what stops the suite from reaching a live database, so weakening it must run
+# the suite it protects. Derived from the guard sources rather than hard-coded.
+HELPER_REFERENCE = re.compile(r"scripts/lib/[\w.-]+")
+
+
+def guard_helpers() -> set[str]:
+    return {
+        ref.group(0)
+        for script in GUARD_SCRIPTS
+        for ref in HELPER_REFERENCE.finditer((ROOT / script).read_text())
+    }
+
 
 def trigger_block(text: str, event: str) -> str:
     """The indented block under a top-level trigger (`pull_request:`, `push:`).
@@ -136,6 +149,29 @@ class GuardsRunWhereTheFilesChange(unittest.TestCase):
             self.assertEqual(
                 leaked, [], f"{event}.paths contains branch globs: {leaked}"
             )
+
+    def test_paths_cover_the_helpers_the_guards_source(self):
+        """Editing a helper the guards source must run the guards.
+
+        One level below `test_pull_request_paths_include_the_guard_scripts`: a
+        filter that names the guard but not the file it sources leaves the edit
+        unverified — the green-by-absence shape this class exists to catch.
+        """
+        helpers = guard_helpers()
+        self.assertTrue(helpers, "no sourced helper found; guard layout changed")
+        for event in ("pull_request", "push"):
+            paths = listed_under(trigger_block(self.text, event), "paths")
+            for helper in sorted(helpers):
+                covered = any(
+                    p == helper
+                    or (p.endswith("/**") and helper.startswith(p[:-2]))
+                    for p in paths
+                )
+                self.assertTrue(
+                    covered,
+                    f"{event}.paths does not cover {helper}, so editing it would "
+                    f"not run the guards that source it",
+                )
 
     def test_guard_job_still_exists(self):
         """The trigger is only meaningful while the job it exists for is present."""
