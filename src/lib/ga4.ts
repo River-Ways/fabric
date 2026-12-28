@@ -16,9 +16,28 @@ declare global {
 const MEASUREMENT_ID = 'G-Y3Z19CEEP8'
 
 function emit(event: string, params?: Record<string, unknown>): void {
-  if (typeof window === 'undefined' || typeof window.gtag !== 'function') return
+  if (typeof window === 'undefined') return
+  const safeParams = params ?? {}
+
+  // Publish the canonical GA4 event to the shared dataLayer as a named event.
+  // GTM can map this same event to Meta Pixel, with its own marketing-consent
+  // gate, while GA4 continues to receive the existing gtag() call below.
+  // This bridge is intentionally independent of analytics consent so a
+  // marketing-only visitor can still send an explicitly consented Meta event.
   try {
-    window.gtag('event', event, params ?? {})
+    window.dataLayer = window.dataLayer || []
+    window.dataLayer.push({
+      event: 'avenizeAnalyticsEvent',
+      avenizeAnalyticsEventName: event,
+      avenizeAnalyticsEventParams: safeParams,
+    })
+  } catch {
+    // A missing/broken tag manager must never affect the product journey.
+  }
+
+  if (typeof window.gtag !== 'function') return
+  try {
+    window.gtag('event', event, safeParams)
   } catch {
     // Analytics must never affect the product journey.
   }
