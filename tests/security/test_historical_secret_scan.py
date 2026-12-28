@@ -206,11 +206,23 @@ class HistoricalSecretScanTests(unittest.TestCase):
         github_fixture = "ghp_" + "abcdefghijklmnopqrstuvwxyz1234567890"
         stripe_fixture = "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX"
         aws_fixture = "AKIA" + "1234567890ABCDEF"
+        aws_reserved_example = "AKIA" + "IOSFODNN7EXAMPLE"
+        wasm_doc = (
+            f"A flagged string ({wasm_token}) is an AWS-key-pattern match inside a "
+            "3,807,148-character base64 run that decodes to a WASM binary in the "
+            "vendored public/tesseract/tesseract-core-lstm.wasm.js. No credential is present."
+        )
         cases = [
             (".gitleaks.toml", f'[[allowlists]]\\npaths = ["^scripts/security_launch_audit[.]py$"]\\nregexes = ["{wasm_token}"]\\n'),
             ("scripts/critical-excellence/redact-evidence.test.mjs", f'test("redacts credential-shaped strings, JWTs and bearer tokens", () => {{ const source = "token={github_fixture}"; }});'),
             ("AGENTS.md", f"Negative control: {stripe_fixture} still fails."),
             ("tests/security/test_security_launch_audit.py", f'def test_other_aws_candidates_in_gitleaks_config_are_not_allowed():\\n    line = \'example = "{aws_fixture}"\'\\n'),
+            ("docs/operations/AVZ-29_REVIEWER_PACKAGE.md", wasm_doc),
+            ("docs/operations/AVZ-29_RELEASE_EVIDENCE.md", wasm_doc),
+            ("docs/operations/CLOSURE_LEDGER_2026-10-16.md", f"**Negative-tested.** Placing {aws_reserved_example} in a new src file makes control 2 return FAIL with src/__secret_probe__.ts named; removing the file returns it to WARN."),
+            ("AGENTS.md", f"{wasm_token} is a byte sequence in the vendored Tesseract WASM payload and is allowlisted in scripts/security_launch_audit.py via KNOWN_BENIGN_TOKENS."),
+            ("scripts/security/audit-infrastructure.mjs", f"const knownBenignTokens = new Set(['{wasm_token}']); const isBenign = token => knownBenignTokens.has(token);"),
+            ("docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md", f"Negative control: a file containing {stripe_fixture} still fails."),
         ]
         for path, content in cases:
             with self.subTest(path=path):
@@ -218,6 +230,15 @@ class HistoricalSecretScanTests(unittest.TestCase):
                 findings, blocker = AUDIT.historical_secret_scan(self.repo)
                 self.assertEqual(findings, [])
                 self.assertIsNone(blocker)
+
+    def test_empty_env_example_values_do_not_match_across_lines(self) -> None:
+        self.commit_path(
+            "supabase/functions/.env.example",
+            "SUPABASE_SERVICE_ROLE_KEY=\\nTURNSTILE_SECRET_KEY=\\nTURNSTILE_REQUIRED=false\\n",
+        )
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertEqual(findings, [])
+        self.assertIsNone(blocker)
 
     def test_wasm_token_in_application_source_is_not_allowlisted(self) -> None:
         wasm_token = "AKIA" + "TYCACAMLQCQAUEBR"
