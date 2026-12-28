@@ -13,29 +13,35 @@ try {
   const response = await page.goto(baseUrl, { waitUntil: 'networkidle' })
   if (!response || !response.ok()) throw new Error(`Marketing page returned ${response?.status() ?? 'no response'}`)
 
-  // Keep this smoke test aligned with the canonical LandingCanonical page,
-  // rather than the retired questionnaire/section IDs from the old landing.
-  await page.getByRole('heading', { name: /Your business is connected/i }).waitFor()
-  await page.locator('#business').waitFor()
-  await page.locator('#experience').waitFor()
-  await page.locator('#why').waitFor()
+  // Assert the canonical landing page that is actually shipped by LandingCanonical.
+  await page.getByRole('heading', { name: /Your business is connected\.\s*Now make it clear\./i }).waitFor()
+  for (const section of ['why', 'business', 'experience']) {
+    await page.locator(`#${section}`).waitFor({ state: 'attached' })
+  }
+  if (await page.getByRole('link', { name: /pricing/i }).count() < 1) {
+    throw new Error('Expected the canonical pricing navigation link')
+  }
+  if (await page.locator('a[href="/signup"]').filter({ hasText: /Start with Avenize/i }).count() < 1) {
+    throw new Error('The primary marketing CTA must lead to /signup')
+  }
+  if (await page.getByRole('link', { name: /Sign in/i }).getAttribute('href') !== '/login') {
+    throw new Error('The marketing sign-in link must lead to /login')
+  }
 
-  const pricingLinks = page.getByRole('link', { name: /pricing/i })
-  if (await pricingLinks.count() < 1) throw new Error('Expected a pricing link on the canonical marketing page')
+  // Exercise the public interactive sections without creating accounts or data.
+  await page.getByRole('tab', { name: /Understand/i }).click()
+  await page.getByRole('heading', { name: /Understand why it matters\./i }).waitFor()
+  await page.getByRole('button', { name: /Work.*Implementation/i }).click()
+  await page.getByText(/Projects reveal their dependencies\./i).waitFor()
 
-  await page.getByRole('link', { name: /start with avenize/i }).first().click()
-  await page.waitForURL(/\/signup(?:[/?#]|$)/)
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
-
-  // The marketing-only preview intentionally has no Supabase credentials.
-  // The app emits this one explicit diagnostic while keeping public pages
-  // available. Do not confuse this static landing-page smoke with backend,
-  // signup, or authenticated-session certification; those have separate
-  // fail-closed gates and require an isolated preview project.
-  const expectedMissingBackendConfig = /Missing VITE_SUPABASE_URL \/ VITE_SUPABASE_ANON_KEY\. The app will not connect\./
-  const blockingErrors = [...consoleErrors, ...pageErrors]
-    .filter((message) => !/favicon/i.test(message) && !expectedMissingBackendConfig.test(message))
+  // The performance job intentionally runs without backend credentials: it
+  // certifies the public marketing surface only. The explicit missing-backend
+  // bootstrap diagnostic is expected here; all other console/page errors block.
+  const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) =>
+    !/favicon/i.test(message) &&
+    !/^\[Avenize\] Missing VITE_SUPABASE_URL \/ VITE_SUPABASE_ANON_KEY\./.test(message),
+  )
   if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\n${blockingErrors.join('\n')}`)
-  const backendConfigAbsent = consoleErrors.some((message) => expectedMissingBackendConfig.test(message))
-  console.log(`Marketing smoke passed for ${baseUrl}${backendConfigAbsent ? ' (public-only; backend config absent, backend flows not certified)' : ''}`)
+  console.log(`Marketing smoke passed for ${baseUrl}`)
 } finally { await browser.close() }
