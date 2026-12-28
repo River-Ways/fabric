@@ -278,6 +278,8 @@ DROP POLICY IF EXISTS "user_xp_own_update" ON public.user_xp;
 
 -- Currency conversion is used by authenticated application flows, not public
 -- visitors. Remove inherited PUBLIC EXECUTE from these SECURITY DEFINER helpers.
+ALTER FUNCTION public.convert_currency(numeric, text, text) SET search_path = '';
+ALTER FUNCTION public.get_exchange_rate(text, text) SET search_path = '';
 REVOKE ALL ON FUNCTION public.convert_currency(numeric, text, text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.get_exchange_rate(text, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.convert_currency(numeric, text, text) TO authenticated, service_role;
