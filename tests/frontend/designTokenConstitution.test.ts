@@ -116,11 +116,11 @@ describe('Avenize design-token constitution', () => {
     expect(foundation).toContain('--av-ease-linear: linear')
     const styles = [read('src/styles/avenize-design-constitution.css'), read('src/styles/avenize-visual-system.css'), foundation]
     const declarations = styles.flatMap((css) =>
-      [...css.matchAll(/(?:transition(?:-[\\w-]+)?|animation(?:-[\\w-]+)?)\\s*:\\s*([^;}]+)/g)]
+      [...css.matchAll(/(?:transition(?:-[\w-]+)?|animation(?:-[\w-]+)?)\s*:\s*([^;}]+)/g)]
         .map((match) => match[1].trim())
     )
     const literalDurations = declarations.flatMap((declaration) =>
-      [...declaration.matchAll(/(?:\\d*\\.?\\d+)(?:ms|s)\\b/g)]
+      [...declaration.matchAll(/(?:\d*\.?\d+)(?:ms|s)\b/g)]
         .map((match) => match[0])
         .filter((duration) => !['0ms', '1ms', '.01ms', '0.01ms'].includes(duration))
     )
