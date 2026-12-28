@@ -177,6 +177,9 @@ def main() -> int:
         failures.append("homepage CSS contains prohibited decorative gradients")
     if "backdrop-filter" in homepage:
         failures.append("homepage CSS contains prohibited glass/blur treatment")
+    for path, source in (("src/styles/accessibility-overrides.css", accessibility_css), ("src/styles/avenize-design-refinement.css", design_refinement_css)):
+        if re.search(r"#[0-9a-fA-F]{3,8}\b", source):
+            failures.append(f"{path} must use canonical focus/link tokens, not hard-coded colours")
     for value in (
         "--av-home-ink:var(--av-color-obsidian)",
         "--av-home-paper:var(--av-color-parchment)",
