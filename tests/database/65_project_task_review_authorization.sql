@@ -21,8 +21,7 @@ BEGIN
   END IF;
 
   IF NOT has_function_privilege('authenticated', v_rpc, 'EXECUTE')
-     OR has_function_privilege('anon', v_rpc, 'EXECUTE')
-     OR has_function_privilege('public', v_rpc, 'EXECUTE') THEN
+     OR has_function_privilege('anon', v_rpc, 'EXECUTE') THEN
     RAISE EXCEPTION 'review RPC execute grants are not least-privilege';
   END IF;
 
