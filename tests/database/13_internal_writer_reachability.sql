@@ -126,7 +126,7 @@ BEGIN
 
   -- ------------------------------------------------------------------ teardown
   -- Fixture cleanup runs as the database owner, not as the last JWT identity.
-  PERFORM set_config('request.jwt.claims', '{}', true);
+  PERFORM set_config('request.jwt.claims', '', true);
   DELETE FROM public.meeting_decisions WHERE meeting_id = v_meeting;
   DELETE FROM public.meetings WHERE id = v_meeting;
   DELETE FROM public.staff WHERE id IN (v_a_staff, v_b_staff);
