@@ -59,6 +59,29 @@ BEGIN
     RAISE EXCEPTION 'is_riverways_admin must remain SECURITY DEFINER';
   END IF;
 
+  -- The Builder Dashboard is part of the River Ways operator control plane.
+  -- It must use the canonical River Ways roster, not a separate legacy
+  -- platform_admins allowlist.
+  IF position(
+       'is_riverways_admin()' IN lower(pg_get_functiondef(
+         to_regprocedure('public.builder_dashboard()')
+       ))
+     ) = 0 THEN
+    RAISE EXCEPTION
+      'builder_dashboard must authorize through the canonical is_riverways_admin() gate';
+  END IF;
+
+  IF to_regprocedure('public.usage_cross_business_adoption()') IS NULL THEN
+    RAISE EXCEPTION
+      'builder_dashboard dependency usage_cross_business_adoption() is missing';
+  END IF;
+
+  IF has_function_privilege('authenticated', 'public.usage_cross_business_adoption()', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.usage_cross_business_adoption()', 'EXECUTE') THEN
+    RAISE EXCEPTION
+      'cross-business usage aggregate must remain unavailable to browser roles';
+  END IF;
+
   IF NOT has_function_privilege('authenticated', v_oid, 'EXECUTE') THEN
     RAISE EXCEPTION 'authenticated must be able to call its own admin-status gate';
   END IF;
@@ -141,7 +164,20 @@ BEGIN
       'TEST FAIL: River Ways administrator check accepted a different user UUID';
   END IF;
 
+  -- The canonical River Ways administrator must be able to reach the Builder
+  -- Dashboard through the same server-side identity source.
+  IF (public.builder_dashboard()->>'authorized')::boolean IS DISTINCT FROM true THEN
+    RAISE EXCEPTION
+      'TEST FAIL: River Ways administrator cannot access the Builder Dashboard';
+  END IF;
+
+  IF public.builder_dashboard()->>'data_scope' IS DISTINCT FROM 'aggregate_only_no_business_pii' THEN
+    RAISE EXCEPTION
+      'TEST FAIL: Builder Dashboard did not preserve aggregate-only data scope';
+  END IF;
+
   RAISE NOTICE 'ok: authenticated River Ways membership check is self-bound';
+  RAISE NOTICE 'ok: River Ways admin reaches aggregate-only Builder Dashboard';
 END;
 $runtime_boundary$;
 
