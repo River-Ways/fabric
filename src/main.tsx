@@ -53,7 +53,8 @@ if (Capacitor.isNativePlatform()) {
 } else if (isNativeHandoffReturn(window.location.search)) {
   const params = new URLSearchParams(window.location.search)
   const reference = params.get('reference')
-  if (reference) window.location.replace(nativeCheckoutReturnUrl(reference))
+  const handoffUrl = reference ? nativeCheckoutReturnUrl(reference) : null
+  if (handoffUrl) window.location.replace(handoffUrl)
 }
 
 createRoot(document.getElementById('root')!).render(
