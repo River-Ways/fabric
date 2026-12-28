@@ -26,7 +26,7 @@ def request(url, key, method="GET", body=None, timeout=20):
     try:
         status, payload, _response_headers = request_https(
             url, method=method, headers=headers, body=body, timeout=timeout,
-            allowed_hosts=("*.supabase.co",),
+            allowed_hosts=("kgsgqvatyleetyquffya.supabase.co",),
         )
         return status, payload.decode("utf-8", errors="replace")
     except OSError:
@@ -158,7 +158,7 @@ def browser_preflight_ok(base, name, key, origin="https://app.avenize.com"):
                 "Origin": origin,
                 "Access-Control-Request-Method": "POST",
                 "Access-Control-Request-Headers": "authorization,content-type,apikey,x-client-info",
-            }, timeout=20, allowed_hosts=("*.supabase.co",),
+            }, timeout=20, allowed_hosts=("kgsgqvatyleetyquffya.supabase.co",),
         )
         acao = response_headers.get("access-control-allow-origin")
     except OSError:
