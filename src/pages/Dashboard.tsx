@@ -332,7 +332,7 @@ export default function Dashboard() {
     if (role === 'manager' || role === 'team_lead') {
       return {
         label: "Manager's view",
-        metric: hasProjects && stats.activeProjects > 0 ? { label: 'Active projects', value: stats.activeProjects, change: 0 } : { label: 'Pending tasks', value: stats.pendingTasks, change: 0 },
+        metric: hasProjects && !unavailableModules.includes('projects') && stats.activeProjects > 0 ? { label: 'Active projects', value: stats.activeProjects, change: 0 } : { label: 'Pending tasks', value: stats.pendingTasks, change: 0 },
         hint: 'Your team\'s deliverables and blockers surface first.',
       }
     }
@@ -738,8 +738,11 @@ export default function Dashboard() {
                   <div className="w-12 h-12 rounded-xl mx-auto mb-3 flex items-center justify-center" style={{ backgroundColor: 'var(--av-success-soft)' }}>
                     <CheckCircle2 size={22} style={{ color: 'var(--av-success)' }} />
                   </div>
-                  <p className="text-sm font-medium" style={{ color: 'var(--av-text)' }}>You're all caught up</p>
-                  <p className="text-xs mt-1" style={{ color: 'var(--av-text-muted)' }}>Nothing needs your attention right now — a clear desk is progress.</p>
+                  {unavailableModules.length > 0 ? (
+                    <><p className="text-sm font-medium" style={{ color: 'var(--av-text)' }}>Some attention signals are unavailable</p><p className="text-xs mt-1" style={{ color: 'var(--av-text-muted)' }}>Check the affected modules when their data is available again.</p></>
+                  ) : (
+                    <><p className="text-sm font-medium" style={{ color: 'var(--av-text)' }}>You're all caught up</p><p className="text-xs mt-1" style={{ color: 'var(--av-text-muted)' }}>Nothing needs your attention right now — a clear desk is progress.</p></>
+                  )}
                 </div>
               )}
             </div>
