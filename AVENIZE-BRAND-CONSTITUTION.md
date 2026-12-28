@@ -95,7 +95,7 @@ Rules:
 - Use a consistent spacing scale based on a 4px unit and a centrally defined radius scale.
 - The canonical runtime spacing scale is 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 / 96 / 128px; semantic radius values are 8 / 12 / 16 / 24px.
 - Canonical motion durations are 100ms feedback, 200ms interaction, 280ms structural transition and 360ms emphasis, using the shared standard easing token.
-- Shared buttons, inputs and selectors have a 44px minimum block size; icon-only buttons have a 44px minimum inline size. This is the Avenize enhanced touch target standard, above the WCAG 2.2 AA 24px minimum where applicable.
+- Shared buttons, inputs, selectors, checkboxes and switches have a 44px minimum interaction target; icon-only buttons have a 44px minimum inline size. This is the Avenize enhanced touch target standard, above the WCAG 2.2 AA 24px minimum where applicable.
 - Dense operational data must remain scannable, with deliberate grouping and clear column alignment.
 - Mobile is a first-class composition, not a shrunken desktop layout. Prioritise one clear task at a time and preserve essential actions.
 
