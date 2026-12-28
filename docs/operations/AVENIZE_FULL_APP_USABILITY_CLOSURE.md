@@ -93,8 +93,8 @@ A record may change operational ownership without losing historical authorship.
 ## 5. UI/UX closure rules
 
 Apply the design constitution globally:
-- Hanken Grotesk Variable + Avenize tokens only.
-- Neutral-first visual language.
+- Newsreader + Plus Jakarta Sans + JetBrains Mono through Avenize tokens only.
+- Forest-led, parchment-grounded visual language; semantic colour only for meaningful status.
 - No AI-themed visual treatment.
 - Object-first cards and detail views.
 - Purposeful motion only.
