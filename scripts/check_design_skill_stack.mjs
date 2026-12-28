@@ -97,6 +97,8 @@ const motionTokenContract =
   brandConstitution.includes('--av-motion-structural: 280ms') &&
   brandConstitution.includes('--av-motion-emphasis: 360ms') &&
   brandConstitution.includes('--av-motion-scroll: 1050ms') &&
+  brandConstitution.includes('--av-motion-loading: 1200ms') &&
+  brandConstitution.includes('--av-motion-spinner: 640ms') &&
   motion.includes('motionSeconds(') &&
   motion.includes("getPropertyValue('--av-ease-standard')") &&
   motion.includes("preference.addEventListener('change', applyMotionPreference)") &&
