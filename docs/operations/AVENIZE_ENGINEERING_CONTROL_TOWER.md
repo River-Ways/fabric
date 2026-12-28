@@ -488,3 +488,46 @@ These runs target the exact `a92f2f3` head; no final conclusions were available 
 | 9 | Certification/release | Not started | Certify exact candidate; production release/cutover remains separately approved. |
 
 **Protected boundaries remain:** no production deployment/cutover, DNS change, customer/payment data mutation, secret disclosure/rotation, Worker disablement, Vercel production promotion, paid Vercel upgrade, historical migration edit, CI/security/RLS weakening, or fabricated test customer data.
+
+
+## 16. Exact-head CI recovery — 2026-12-28
+
+**Observed candidate:** `2bf083f14f99d4017e2f16d9b3ac2d556179ed12` (PR #1152, still open/draft/unmerged). Exact-head workflow run IDs are recorded below; no production actions were taken.
+
+### 16.1 Exact-head workflow outcomes
+
+On `2bf083f14f99d4017e2f16d9b3ac2d556179ed12`:
+- PASS: Agent Harness `52289373099`; Standalone Feature Completeness `52289373156`; Brand Constitution `52289373205`; Dependency Review `52289373048`; CodeQL `52289373071`; Schema Drift `52289373080`.
+- FAIL: Cloudflare PR Preview `52289373114`; Launch Performance `52289373110`; Capability Foundation `52289373141`; Mobile Native Build `52289373148`; Operationalization `52289373233`; ASAL-5 `52289373140`; Launch Security `52289373032`; Free Adversarial Security `52289373172`; Chain Verification `52289373150`.
+- IN PROGRESS at inspection: UX Tests `52289373001`; CI `52289373235`; Free Security Certification `52289372970`.
+
+### 16.2 Confirmed common TypeScript root cause and correction
+
+The preview, performance, capability foundation, mobile web-asset build, operationalization and ASAL-5 failures all stop at the same compiler error: `src/pages/Onboarding.tsx(189,24): TS18048 'fullName' is possibly 'undefined'`. The initializer returned a string only when provider metadata was truthy and otherwise implicitly returned undefined.
+
+- Corrected the state initializer to always return the metadata string or the empty-string fallback, preserving optional OAuth prefill while keeping the controlled input string-safe.
+- Commit: `2bf083f14f99d4017e2f16d9b3ac2d556179ed12`.
+- Status: IMPLEMENTED; fresh exact-head typecheck and dependent workflow reruns pending. Do not mark the six failed workflows repaired until reruns pass.
+
+### 16.3 Remaining verified blockers
+
+- Chain Verification run `52289373150`: fresh database migration chain passed; public-surface audit failed on anonymous policy/privilege checks for clients, appointments, businesses, services and staff. Browser-storage audit passed on this exact candidate. Inspect actual effective migration ordering and privileges before changing either schema or static audit; do not weaken public booking controls.
+- Free Adversarial Security run `52289373172`: production dependency audit still reports three high findings — DOMPurify `<=3.4.18` and React Router `7.0.0–7.18.4` (react-router-dom inherits the router finding). Upgrade packages and lockfile reproducibly; no blind `npm audit fix --force`.
+- Semgrep on the exact candidate reports 71 blocking findings across 1,538 tracked files (artifact `18046907686`). This is down from 75 on an earlier predecessor scan, but not a pass. Retrieve and classify the exact 71 findings; remediate by rule/category, no blanket suppression.
+- Launch Security run `52289373032`: the 20-point static audit failed; retrieve full finding list and preserve the existing security requirements.
+- Cloudflare PR Preview and Launch Performance fail before their domain-specific checks because of the common TypeScript error above; rerun after correction before diagnosing further.
+- Mobile Native Build fails at the web asset build for the same TypeScript error; rerun after correction.
+- Operationalization and Capability Foundation likewise fail at typecheck; rerun after correction.
+
+### 16.4 Revised execution order
+
+| Priority | Workstream | State | Next action |
+|---:|---|---|---|
+| 0 | #1152 common TypeScript recovery | Fix committed `2bf083f`; reruns pending | Confirm latest PR head and typecheck; then re-evaluate dependent workflows. |
+| 1 | #1152 public-surface authorization | Fresh DB chain passed; public-surface audit failed | Trace effective anonymous grants/policies across ordered migrations; add forward-only correction only where database behavior confirms exposure. |
+| 2 | #1152 Semgrep / Launch Security | 71 Semgrep findings; launch audit failed | Download exact artifacts/logs, classify each finding and remediate with focused tests. |
+| 3 | #1148 runtime dependency remediation | Three high production advisories remain | Upgrade DOMPurify and React Router safely with lockfile, compatibility, build and unit evidence. |
+| 4 | #1152 Journey 8 RPC repair | CLI-generated migration filename still outstanding | Reapply claims-aware `link_entities()` after generic tenant-RPC closure; test trusted internal success and non-member browser denial. |
+| 5+ | #1154, #1149, #1151, #1150, #1146, #1114 and release | Existing register order retained | Continue only after dependency and authorization gates have evidence. |
+
+**Protected boundaries unchanged:** no production migration/deployment/cutover, DNS changes, customer/payment mutations, secret disclosure/rotation, Worker disablement, Vercel production promotion, paid Vercel upgrade, historical migration edits, CI/security/RLS weakening or fabricated customer data.
