@@ -50,14 +50,18 @@ for (const rule of ['Legacy-zero rule','Mandatory normalization','Browser verifi
 }
 
 const brandMark = read('src/components/AvenizeMark.tsx')
-const brandConstitution = read('src/styles/avenize-design-constitution.css')
-const brandAsset = read('public/logo.svg')
+const brandConstitution = read('AVENIZE-BRAND-CONSTITUTION.md')
+const brandCss = read('src/styles/avenize-brand-final.css')
 const brandAssetMono = read('public/brand/avenize-mark-mono.svg')
+const manifest = read('public/manifest.json')
 const brandChecks = [
-  ['canonical brand tokens', brandConstitution.includes('--av-mark-navy: #0B1F44') && brandConstitution.includes('--av-mark-blue: #086CFF') && brandConstitution.includes('--av-mark-cyan: #0ED7FF')],
-  ['web mark supports brand/mono variants', brandMark.includes("variant?: 'brand' | 'mono'")],
-  ['canonical SVG uses approved geometry', brandAsset.includes('M7 18 32 4') && brandAsset.includes('#0B1F44') && brandAsset.includes('#086CFF') && brandAsset.includes('#0ED7FF')],
+  ['canonical v4 palette', ['#12372A','#F5F1E6','#101614','#55615C','#0F7A55','#D9A21B'].every(token => brandCss.includes(token))],
+  ['approved typography roles', /--av-font-display:\\s*['\"]Fraunces['\"].*['\"]Newsreader['\"]/i.test(brandCss) && /--av-font-sans:\\s*['\"]Plus Jakarta Sans['\"].*Inter/i.test(brandCss) && /--av-font-mono:\\s*['\"]JetBrains Mono['\"]/i.test(brandCss)],
+  ['text-first wordmark and secondary A-mark policy', brandConstitution.includes('lowercase text-first') && brandConstitution.includes('A-mark is secondary')],
+  ['public tagline is canonical', brandConstitution.includes('Your business, in clear view.')],
+  ['web mark component remains a secondary-capable primitive', brandMark.includes("variant?: 'brand' | 'mono'")],
   ['monochrome SVG is currentColor', brandAssetMono.includes('fill="currentColor"')],
+  ['PWA theme uses canonical forest', manifest.includes('"theme_color": "#12372A"')],
 ]
 for (const [name, ok] of brandChecks) {
   console.log((ok ? 'PASS' : 'FAIL') + ' brand: ' + name)
