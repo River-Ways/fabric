@@ -165,11 +165,37 @@ SECURITY_CRITICAL_FUNCTIONS = {
     "has_business_role",
     "assert_business_access",
     "link_entities",
+    # Server-side authority, tenant-data, billing and revenue-integrity APIs.
+    "check_ai_action_authority",
+    "list_accessible_modules",
+    "get_pending_approvals",
+    "get_my_channels",
+    "get_public_profile",
+    "plan_price_cents",
+    "payment_is_e2e_test",
 }
 
 # Capability grants and the authority graph are security data, even though
 # generic authority-ranking helper names are not automatically classified.
 SECURITY_CRITICAL_TABLES = {"ai_capability_authorities", "authority_graph", "businesses"}
+
+
+def parse_attack_matrix_critical_functions():
+    """Treat every P0/P1 RPC in the security attack matrix as non-repairable."""
+    matrix = ROOT / "supabase" / "security" / "RPC_ATTACK_MATRIX.md"
+    if not matrix.is_file():
+        return set()
+    critical = set()
+    for line in matrix.read_text(encoding="utf-8", errors="replace").splitlines():
+        if not re.search(r"\\|\\s*P[01]\\s*\\|\\s*$", line):
+            continue
+        match = re.search(r"`([^\`]+)`", line)
+        if match:
+            critical.add(match.group(1).lower())
+    return critical
+
+
+ATTACK_MATRIX_CRITICAL_FUNCTIONS = parse_attack_matrix_critical_functions()
 
 SKIP_TABLE_PREFIXES = ("pg_", "sql_")
 
@@ -305,7 +331,7 @@ def parse_edge_functions():
 
 
 def function_definition_has_security_controls(name, migration_text):
-    """Inspect only this function's DDL/ACL, never unrelated statements in its migration."""
+    """Inspect this function's DDL, including SECURITY DEFINER after its dollar body."""
     if not migration_text:
         return False
 
@@ -315,33 +341,59 @@ def function_definition_has_security_controls(name, migration_text):
             continue
         args = extract_balanced_args(text, match.end())
         after_args = match.end() + len(args) + 1
-        header = text[after_args:after_args + 1200]
-        as_match = re.search(r"\bas\s+\$[a-zA-Z_0-9]*\$", header, re.IGNORECASE)
-        if as_match and re.search(r"\bsecurity\s+definer\b", header[:as_match.start()], re.IGNORECASE):
+        tail = text[after_args:]
+        as_match = re.search(r"\\bas\\s+(\\$[a-zA-Z_0-9]*\\$)", tail[:4000], re.IGNORECASE)
+        if as_match:
+            tag = as_match.group(1)
+            body_start = after_args + as_match.end()
+            body_end = text.find(tag, body_start)
+            if body_end >= 0:
+                trailer_start = body_end + len(tag)
+                statement_end = text.find(";", trailer_start)
+                if statement_end < 0:
+                    statement_end = len(text)
+                header = tail[:as_match.start()]
+                trailer = text[trailer_start:statement_end]
+                if re.search(r"\\bsecurity\\s+definer\\b", header + trailer, re.IGNORECASE):
+                    return True
+        elif re.search(r"\\bsecurity\\s+definer\\b", tail[:1200], re.IGNORECASE):
             return True
+    return False
 
-    # ACL statements are function-scoped. A migration-wide REVOKE is not
-    # evidence that every function defined in that file is security-sensitive.
+
+def function_has_explicit_acl_restriction(name, all_migration_text):
+    """Any function-scoped REVOKE across the migration chain is a security signal."""
+    if not all_migration_text:
+        return False
+    text = strip_sql_comments(all_migration_text)
     revoke = re.compile(
-        rf"\brevoke\s+(?:all|execute)\s+on\s+function\s+(?:public\.)?{re.escape(name)}\s*\(",
+        rf"\\brevoke\\s+(?:all|execute)\\s+on\\s+function\\s+(?:public\\.)?{re.escape(name)}\\s*\\(",
         re.IGNORECASE,
     )
-    return bool(revoke.search(text))
+    service_role_grant = re.compile(
+        rf"\\bgrant\\s+execute\\s+on\\s+function\\s+(?:public\\.)?{re.escape(name)}\\s*\\([^;]*?\\)\\s+to\\s+service_role\\b",
+        re.IGNORECASE | re.DOTALL,
+    )
+    return bool(revoke.search(text) or service_role_grant.search(text))
 
 
-def is_security_sensitive(name, kind, defining_migration_text):
-    if kind == "table" and name.lower() in SECURITY_CRITICAL_TABLES:
+def is_security_sensitive(name, kind, defining_migration_text, all_migration_text=""):
+    lower_name = name.lower()
+    if kind == "table" and lower_name in SECURITY_CRITICAL_TABLES:
         return True
-    if kind == "function" and name.lower() in SECURITY_CRITICAL_FUNCTIONS:
+    if kind == "function" and (
+        lower_name in SECURITY_CRITICAL_FUNCTIONS
+        or lower_name in ATTACK_MATRIX_CRITICAL_FUNCTIONS
+    ):
         return True
     if SECURITY_NAME_PATTERNS.search(name):
         return True
-    if kind == "function" and function_definition_has_security_controls(
-        name, defining_migration_text
+    if kind == "function" and (
+        function_definition_has_security_controls(name, defining_migration_text)
+        or function_has_explicit_acl_restriction(name, all_migration_text)
     ):
         return True
     return False
-
 
 def sql_quote(value: str) -> str:
     return "'" + value.replace("'", "''") + "'"
@@ -359,10 +411,16 @@ def main():
         except OSError:
             pass
 
+    all_migration_text = "\\n".join(migration_texts.values())
     objects = []
 
     def add(kind, name, defined_in):
-        sec = is_security_sensitive(name, kind, migration_texts.get(defined_in, ""))
+        sec = is_security_sensitive(
+            name,
+            kind,
+            migration_texts.get(defined_in, ""),
+            all_migration_text,
+        )
         objects.append(
             {
                 "kind": kind,
