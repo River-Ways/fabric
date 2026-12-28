@@ -970,7 +970,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20261228200000_staff_invite_verified_mutation_context.sql",
+      "defined_in": "zz_rpc_role_authorization_closure.sql",
       "frontend_referenced": true,
       "name": "create_invite",
       "security_sensitive": true,
