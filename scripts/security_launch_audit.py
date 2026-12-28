@@ -52,7 +52,7 @@ def is_known_historical_false_positive(path: str, match: re.Match[str], content:
         path == '.gitleaks.toml'
         and token == 'AKIATYCACAMLQCQAUEBR'
         and 'regexes' in content
-        and 'scripts/security_launch_audit.py' in content
+        and 'scripts/security_launch_audit' in content
     )
     redaction_test_fixture = (
         path == 'scripts/critical-excellence/redact-evidence.test.mjs'
