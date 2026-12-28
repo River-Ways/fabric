@@ -633,22 +633,13 @@ export default function ProjectsWorkspace() {
     }
 
     setSavingReviewId(task.id)
-    const reviewedAt = new Date().toISOString()
-    const nextStatus: TaskStatus = decision === 'needs_rework' ? 'in_progress' : task.status
     const { data, error } = await supabase
-      .from('tasks')
-      .update({
-        status: nextStatus,
-        review_status: decision,
-        review_comment: reviewComment || null,
-        reviewed_by: staff.id,
-        reviewed_at: reviewedAt,
+      .rpc('review_project_task', {
+        p_task_id: task.id,
+        p_decision: decision,
+        p_comment: reviewComment || null,
       })
-      .eq('id', task.id)
-      .eq('business_id', businessId)
-      .eq('project_id', selectedProject.id)
-      .select('id')
-      .maybeSingle()
+      .single()
     setSavingReviewId(null)
 
     if (error || !data) {
@@ -659,32 +650,16 @@ export default function ProjectsWorkspace() {
 
     setTasks((current) => current.map((item) => item.id === task.id ? {
       ...item,
-      status: nextStatus,
-      review_status: decision,
-      review_comment: reviewComment || null,
-      reviewed_by: staff.id,
-      reviewed_at: reviewedAt,
+      status: data.status as TaskStatus,
+      review_status: data.review_status as ProjectTask['review_status'],
+      review_comment: data.review_comment,
+      reviewed_by: data.reviewed_by,
+      reviewed_at: data.reviewed_at,
     } : item))
-    setReviewDrafts((current) => ({ ...current, [task.id]: '' }))
-
     if (decision === 'needs_rework') {
-      const { data: dependencyRows, error: dependencyError } = await supabase
-        .from('work_dependencies')
-        .update({ satisfied: false })
-        .eq('business_id', businessId)
-        .eq('dependent_type', 'task')
-        .eq('prerequisite_type', 'task')
-        .eq('prerequisite_id', task.id)
-        .select('id')
-      if (dependencyError) {
-        console.warn('Task review saved, but dependent blockers could not be reopened:', dependencyError)
-        showToast('Review saved; dependent blockers need a refresh', 'error')
-        return
-      }
-      if (dependencyRows?.length) {
-        setTaskDependencies((current) => current.map((item) => item.prerequisite_id === task.id ? { ...item, satisfied: false } : item))
-      }
+      setTaskDependencies((current) => current.map((item) => item.prerequisite_id === task.id ? { ...item, satisfied: false } : item))
     }
+    setReviewDrafts((current) => ({ ...current, [task.id]: '' }))
     showToast(decision === 'satisfactory' ? 'Task approved' : 'Task returned for rework', 'success')
   }
 
