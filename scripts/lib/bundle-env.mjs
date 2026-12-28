@@ -23,7 +23,7 @@ export const PUBLISHABLE_KEY = /(?:sb_(?:publishable|anon)_[A-Za-z0-9_-]{10,}|ey
 
 /** Accept current publishable keys or legacy Supabase JWTs with role=anon only. */
 export function isPublishableKey(value) {
-  if (PUBLISHABLE_KEY.test(value)) return true
+  if (MODERN_PUBLISHABLE_KEY.test(value)) return true
 
   const legacyJwt = /eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g
   for (const match of value.matchAll(legacyJwt)) {
