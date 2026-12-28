@@ -40,6 +40,13 @@ def source_files(files: list[Path]) -> list[Path]:
 
 
 
+def redact_secret_match(value: str) -> str:
+    """Expose only a tiny diagnostic fingerprint; never print credential material."""
+    if len(value) <= 8:
+        return f"<redacted:{len(value)}>"
+    return value[:4] + ("*" * (len(value) - 8)) + value[-4:]
+
+
 def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | None]:
     """Scan every reachable Git blob, not just the checked-out tree.
 
@@ -117,7 +124,11 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
                 match = pattern.search(content)
                 if match:
                     line_number = content.count('\n', 0, match.start()) + 1
-                    findings.append(f'{sha} {", ".join(sorted(paths)[:3])}:{line_number}: {pattern.pattern}')
+                    preview = redact_secret_match(match.group(0))
+                    findings.append(
+                        f'{sha} {", ".join(sorted(paths)[:3])}:{line_number}: '
+                        f'{pattern.pattern} matched={preview} length={len(match.group(0))}'
+                    )
                     break
     except Exception as exc:
         blocked.append(f'Git object scan incomplete: {type(exc).__name__}.')
