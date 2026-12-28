@@ -56,22 +56,7 @@ def main() -> int:
         all_text,
         re.I,
     )
-    # The two checked-in Tesseract WASM loader bundles contain bytecode-derived
-    # strings that happen to match the AWS access-key shape. Suppress only those
-    # exact known tokens in those exact generated vendor files; every other
-    # credential-shaped match in either bundle remains reportable.
-    known_wasm_false_positives = {
-        'public/tesseract/tesseract-core-lstm.wasm.js': {'AKIATYCACAMLQCQAUEBR', 'AKIASIDBEADQCADKAIAI'},
-        'public/tesseract/tesseract-core-relaxedsimd-lstm.wasm.js': {'AKIATYCACAMLQCQAUEBR', 'AKIASIDBEADQCADKAIAI'},
-    }
-    hits = []
-    for path in files:
-        relative = path.relative_to(ROOT).as_posix()
-        content = read(path)
-        for token in known_wasm_false_positives.get(relative, set()):
-            content = content.replace(token, '')
-        if any(rx.search(content) for rx in SECRET_PATTERNS):
-            hits.append(relative)
+    hits = [p.relative_to(ROOT).as_posix() for p in files if any(rx.search(read(p)) for rx in SECRET_PATTERNS)]
     results.append({'id':1,'name':'Hide API keys','status':'PASS' if not client_secret else 'FAIL','evidence':'No privileged secret exposed through VITE_* client configuration.' if not client_secret else 'Privileged secret-like VITE variable is assigned in tracked content.'})
     results.append({'id':2,'name':'Purge Git secrets','status':'BLOCKED','evidence':'Current tracked tree scanned; historical Git secret purge/rotation requires repository-history access. Current-tree hits: '+(', '.join(hits) if hits else 'none')})
     results.append({'id':3,'name':'Use public DB key','status':'PASS' if 'VITE_SUPABASE_ANON_KEY' in all_text and not client_secret else 'FAIL','evidence':'Frontend uses the publishable/anon Supabase key pattern; service-role key is not a client variable.'})
