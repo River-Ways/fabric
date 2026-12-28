@@ -142,6 +142,10 @@ BEGIN
   IF (SELECT count(*) FROM public.payments WHERE provider_reference = 'ATOMIC-PAYSTACK-001') <> 1 THEN
     RAISE EXCEPTION 'Paystack accounting payment was duplicated or missing';
   END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.payments
+    WHERE provider_reference = 'ATOMIC-PAYSTACK-001' AND type = 'income' AND payment_type = 'receive'
+  ) THEN RAISE EXCEPTION 'Accounting payment did not use the canonical income/receive aliases'; END IF;
 
   IF NOT EXISTS (
     SELECT 1 FROM public.business_subscriptions
