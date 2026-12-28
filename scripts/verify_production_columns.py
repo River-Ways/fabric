@@ -26,6 +26,7 @@ import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
+from security.safe_http import validate_supabase_request_url
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
@@ -88,7 +89,10 @@ def extract_frontend_columns() -> dict[str, set[str]]:
 
 
 def request(url: str, key: str, timeout: int = 20):
-    req = urllib.request.Request(url, headers={"apikey": key, "Authorization": f"Bearer {key}"})
+    safe_url = validate_supabase_request_url(url, ("/rest/v1/",))
+    if not safe_url:
+        return 0, ""
+    req = urllib.request.Request(safe_url, headers={"apikey": key, "Authorization": f"Bearer {key}"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.status, r.read().decode("utf-8", "replace")
