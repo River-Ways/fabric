@@ -111,6 +111,9 @@ describe('Avenize design-token constitution', () => {
   it('keeps JavaScript motion on the canonical duration and easing tokens', () => {
     const motion = read('src/components/PremiumMotion.tsx')
     expect(foundation).toContain('--av-motion-scroll: 1050ms')
+    expect(foundation).toContain('--av-motion-loading: 1200ms')
+    expect(foundation).toContain('--av-motion-spinner: 640ms')
+    expect(foundation).toContain('--av-ease-linear: linear')
     expect(motion).toContain("motionSeconds('--av-motion-scroll', 1.05)")
     expect(motion).toContain("motionSeconds('--av-motion-structural', 0.28)")
     expect(motion).toContain("motionSeconds('--av-motion-emphasis', 0.36)")
