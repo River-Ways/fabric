@@ -207,13 +207,17 @@ BEGIN
   IF v_invite.member_kind IS NULL OR v_invite.member_kind NOT IN ('staff','consultant','vendor','expert','partner') THEN
     RAISE EXCEPTION 'Invite contains an invalid or non-invitable member kind.' USING ERRCODE='23514';
   END IF;
-  IF v_invite.role = 'admin' THEN
+  IF v_invite.role IN ('admin', 'manager') THEN
+    -- Revalidate authority at redemption, not only at invite creation. This
+    -- also closes pending manager invitations created before the final-order
+    -- create_invite guard was installed.
     SELECT s.role INTO v_inviter_role
       FROM public.staff s
      WHERE s.id = v_invite.created_by
-       AND s.business_id = v_invite.business_id;
+       AND s.business_id = v_invite.business_id
+       AND COALESCE(s.is_active, s.active, true);
     IF v_inviter_role IS DISTINCT FROM 'owner' AND v_inviter_role IS DISTINCT FROM 'admin' THEN
-      RAISE EXCEPTION 'Only an owner or admin may issue an admin invitation.' USING ERRCODE='42501';
+      RAISE EXCEPTION 'Only an active owner or admin may issue an admin or manager invitation.' USING ERRCODE='42501';
     END IF;
   END IF;
   -- Serialize acceptance per business so concurrent invite redemptions cannot
