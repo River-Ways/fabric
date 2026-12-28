@@ -131,6 +131,7 @@ SECURITY_NAME_PATTERNS = re.compile(
     r"(?:^|_)(?:auth|security|rate_limit|password|webauthn|mfa|totp|otp|api_key|secret|"
     r"platform_admin|riverways|get_current_staff|get_current_accessible|"
     r"is_platform_admin|is_riverways_admin|is_authorized|is_admin|user_in_business|"
+    r"assert_business_access|business_member|business_role|link_entities|"
     r"invite|portal_session|sso|entitlement|access_module|custom_domain|active_role|"
     r"rls|permission|tenant_guard|member_kind|role_immutability|structural_immutability|audit)(?:_|$)",
     re.IGNORECASE,
