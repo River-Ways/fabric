@@ -28,6 +28,10 @@ jobs:
           repository: ${{ github.event.pull_request.head.repo.full_name }}
           fetch-depth: 0
           persist-credentials: true
+      - name: Configure integration identity
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
       - name: Fetch Ads Gate source branch
         run: git fetch origin fix/continuous-operationalization-avenize-auth-ads-20261227
       - name: Merge source without discarding conflicts
