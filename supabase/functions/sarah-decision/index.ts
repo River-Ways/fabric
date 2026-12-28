@@ -56,8 +56,8 @@ Deno.serve(async req => {
     if (!question || question.length > 2000) return reply({ error: 'A question between 1 and 2000 characters is required.' }, 400, cors)
     if (body.request_kind !== undefined && (typeof body.request_kind !== 'string' || !['general', 'recommendation', 'planning', 'analysis'].includes(body.request_kind))) return reply({ error: 'Invalid request_kind' }, 400, cors)
     if (body.deterministic_risk !== undefined && (typeof body.deterministic_risk !== 'string' || !['low', 'medium', 'high', 'critical', 'severe'].includes(body.deterministic_risk))) return reply({ error: 'Invalid deterministic_risk' }, 400, cors)
-    const requestKind = body.request_kind === undefined ? 'general' : body.request_kind
-    const deterministicRisk = body.deterministic_risk === undefined ? 'low' : body.deterministic_risk
+    const requestKind = typeof body.request_kind === 'string' ? body.request_kind : 'general'
+    const deterministicRisk = typeof body.deterministic_risk === 'string' ? body.deterministic_risk : 'low'
     const decision = evaluateNativeDecision({
       question,
       request_kind: requestKind,
