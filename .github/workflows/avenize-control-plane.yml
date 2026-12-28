@@ -97,23 +97,25 @@ jobs:
           python3 - <<'PY'
           import os
           import re
-          import urllib.request
+          from scripts.security_http import safe_urlopen
+          from urllib.parse import urljoin
+          from urllib.request import Request
           production_supabase_url = 'https://kgsgqvatyleetyquffya.supabase.co'
           app = os.environ['APP_URL'].rstrip('/')
-          request = urllib.request.Request(app + '/', headers={'User-Agent': 'Avenize-Control-Plane/1.0'})
+          request = Request(app + '/', headers={'User-Agent': 'Avenize-Control-Plane/1.0'})
           try:
-              response = urllib.request.urlopen(request, timeout=20)
+              response = safe_urlopen(request, timeout=20)
           except Exception as exc:
               raise SystemExit(f'Production app is not reachable at {app}: {exc}')
           html = response.read().decode('utf-8', 'replace')
           bundles = re.findall(r'(?:src|href)=["\']([^"\']+\.js)["\']', html)
-          bundles = [bundle if bundle.startswith('http') else app + ('/' if not bundle.startswith('/') else '') + bundle.lstrip('/') for bundle in bundles]
+          bundles = [urljoin(app + '/', bundle) for bundle in bundles]
           if not bundles:
               raise SystemExit('No production JavaScript bundle found at APP_URL')
           js = ''
           for bundle in bundles:
               try:
-                  candidate = urllib.request.urlopen(urllib.request.Request(bundle, headers={'User-Agent': 'Avenize-Control-Plane/1.0'}), timeout=20).read().decode('utf-8', 'replace')
+                  candidate = safe_urlopen(Request(bundle, headers={'User-Agent': 'Avenize-Control-Plane/1.0'}), timeout=20).read().decode('utf-8', 'replace')
                   if 'supabase.co' in candidate or 'sb_publishable_' in candidate or 'sb_anon_' in candidate or 'placeholder.supabase.co' in candidate:
                       js = candidate
                       break

@@ -45,6 +45,11 @@
     "20260824200000_meeting_lifecycle_compliance.sql",
     "20260825160000_governance_engine.sql",
     "20260825201000_step_up_human_decisions.sql",
+    "20261228220000_public_booking_anon_access_closure.sql",
+    "20261228230000_assert_business_access_internal_callers.sql",
+    "20261228240000_public_anon_privilege_hardening.sql",
+    "20261228250000_public_rpc_execute_allowlist.sql",
+    "20261228260000_public_pricing_catalog_source_reconciliation.sql",
     "038_critical_infrastructure.sql",
     "039_operations_backbone.sql",
     "zzzaaa_demand_capture.sql",
@@ -64,6 +69,7 @@
     "zz_rpc_tenant_guards_closure.sql",
     "zz_rpc_role_authorization_closure.sql",
     "zzz_auth_protocol_repair.sql",
+    "zzzzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_internal_callers.sql",
     "055_timesheets_approval_cycle.sql",
     "050_public_signing_flow.sql",
     "015_api_webhooks.sql",
@@ -447,6 +453,24 @@
     ],
     "082_schema_drift_repair.sql": [
       "signatures"
+    ],
+    "20261228220000_public_booking_anon_access_closure.sql": [
+      "book_appointment_by_slug",
+      "get_public_booking_page",
+      "get_public_booking_availability"
+    ],
+    "20261228230000_assert_business_access_internal_callers.sql": [
+      "assert_business_access"
+    ],
+    "20261228240000_public_anon_privilege_hardening.sql": [],
+    "20261228250000_public_rpc_execute_allowlist.sql": [],
+    "20261228260000_public_pricing_catalog_source_reconciliation.sql": [
+      "platform_country_pricing",
+      "get_public_country_options",
+      "get_public_regional_pricing"
+    ],
+    "zzzzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_internal_callers.sql": [
+      "assert_business_access"
     ]
   }
 }

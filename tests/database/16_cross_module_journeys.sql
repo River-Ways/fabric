@@ -19,11 +19,10 @@
 --   * RETRYABILITY - a failed handler must be recorded, and the retry must be
 --                    exercised: it must re-fail honestly rather than quietly
 --                    succeed
---   * AUTHORIZATION- both caller classes behave as intended: an internal
---                    (no-JWT) caller may write to the graph, a non-member
---                    browser caller may not. Asserting only one half would
---                    pass a fix that unblocked internal callers by also
---                    unblocking everyone else.
+--   * AUTHORIZATION- trusted postgres/service-role callers may write; anonymous
+--                    and non-member browser callers may not. Asserting all
+--                    classes prevents an internal fix from opening the tenant
+--                    boundary to untrusted callers.
 --
 -- Every assertion is written to fail loudly. Run with ON_ERROR_STOP=1.
 --
@@ -68,6 +67,7 @@ declare
   v_processed  boolean;
   v_edges_before integer;
   v_edges_after  integer;
+  v_denied boolean := false;
 
   -- journey 5 (tenant isolation)
   v_leak       integer;
@@ -332,20 +332,19 @@ begin
   -- JOURNEY 8: AUTHORIZATION OF BOTH CALLER CLASSES
   --
   -- The fix under test changes WHO may write to the graph, so the matrix must
-  -- assert both halves. A fix that unblocks internal callers by also
-  -- unblocking anonymous ones would pass every other journey here.
+  -- assert trusted internal and untrusted browser classes separately.
   --
-  -- Internal (no JWT): the event bus, cron jobs and edge functions carry no
-  -- claims. link_entities must write for them.
-  -- Browser (non-member): a session with claims for a different business must
-  -- be refused.
+  -- Internal postgres (no JWT) and service_role callers may write.
+  -- Anonymous and non-member browser callers must be refused.
   ---------------------------------------------------------------------------
   select count(*) into v_edges_before
   from public.entity_relationships where business_id = v_other_biz;
 
-  -- Internal caller: clear any claims so auth.uid() is NULL, exactly as a
-  -- trigger or a service-role edge function would present.
+  -- Internal caller: clear all JWT claims, exactly as a database trigger or
+  -- postgres-owned cron task would present.
   perform set_config('request.jwt.claims', '', false);
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform set_config('request.jwt.claim.role', '', false);
 
   perform public.link_entities(
     v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
@@ -357,17 +356,45 @@ begin
     v_fail := v_fail || E'\nJOURNEY 8: internal (no-JWT) caller could not write to the graph - the defect is NOT fixed';
   end if;
 
-  -- Leave the fixture as found. J5 asserts v_other_biz holds zero edges, so a
-  -- probe edge left behind here would make the next run of this matrix fail
-  -- for the wrong reason - the self-isolation defect this file already hit
-  -- once. Restore claims too, since set_config with is_local=false persists.
+  -- A service-role edge function is trusted even though PostgREST uses the
+  -- authenticator connection role for the request.
+  delete from public.entity_relationships where business_id = v_other_biz;
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform set_config('request.jwt.claim.role', 'service_role', false);
+  perform public.link_entities(
+    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+  select count(*) into v_edges_after
+  from public.entity_relationships where business_id = v_other_biz;
+  if v_edges_after <= 0 then
+    v_fail := v_fail || E'\nJOURNEY 8: service-role internal caller could not write to the graph';
+  end if;
+
+  -- Anonymous callers must not inherit the no-JWT internal bypass.
+  delete from public.entity_relationships where business_id = v_other_biz;
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform set_config('request.jwt.claim.role', 'anon', false);
+  v_denied := false;
+  begin
+    perform public.link_entities(
+      v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+  exception when SQLSTATE '42501' then
+    v_denied := true;
+  end;
+  select count(*) into v_edges_after
+  from public.entity_relationships where business_id = v_other_biz;
+  if not v_denied and coalesce(v_edges_after, 0) <> 0 then
+    v_fail := v_fail || E'\nJOURNEY 8: anonymous caller bypassed tenant authorization';
+  end if;
+
+  -- Restore the fixture and set an authenticated, non-member browser claim.
   delete from public.entity_relationships where business_id = v_other_biz;
   perform set_config('request.jwt.claims', '', false);
-
+  perform set_config('request.jwt.claim.role', 'authenticated', false);
   -- Browser caller with claims for a DIFFERENT business must still be refused.
   -- A member of v_biz is not a member of v_other_biz, so the write must not land.
   perform set_config(
-    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
+    'request.jwt.claims', json_build_object('sub', v_user, 'role', 'authenticated')::text, false);
+  perform set_config('request.jwt.claim.sub', v_user::text, false);
 
   perform public.link_entities(
     v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
@@ -381,6 +408,7 @@ begin
 
   delete from public.entity_relationships where business_id = v_other_biz;
   perform set_config('request.jwt.claims', '', false);
+  perform set_config('request.jwt.claim.role', '', false);
 
   ---------------------------------------------------------------------------
   -- JOURNEY 7: REPORTING SURFACE reads the consequences
@@ -419,6 +447,6 @@ begin
   raise notice '  J5 tenant isolation    : 0 cross-tenant rows';
   raise notice '  J6 idempotent replay   : % edges stable across replay', v_rels_twice;
   raise notice '  J7 reporting surface   : graph_overview readable';
-  raise notice '  J8 caller authorization: internal(no-JWT) allowed, non-member refused';
+  raise notice '  J8 caller authorization: internal/service_role allowed; anon/non-member refused';
 end
 $journeys$;

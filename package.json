@@ -48,6 +48,7 @@
     "avenize:store-readiness": "node scripts/store-readiness.mjs",
     "avenize:redesign:check": "node scripts/check_redesign_closeout.mjs",
     "verify:cloudflare-build": "node scripts/verify-cloudflare-build.mjs",
+    "verify:vercel-build": "node scripts/verify-vercel-build.mjs",
     "verify:migrations": "python3 scripts/check_migration_apply.py",
     "verify:cloudflare-config": "node scripts/verify-cloudflare-production.mjs",
     "avenize:localization:gate": "node scripts/localization-catalog-gate.mjs",
@@ -61,7 +62,7 @@
     "security:asal5": "node scripts/security/asal5-gate.mjs",
     "security:secrets": "node scripts/security/secret-scan.mjs",
     "security:production": "node scripts/security/production-security-probe.mjs",
-    "security:all": "npm run security:secrets && npm run security:asal5 && node scripts/security/audit-payment-entrypoints.mjs && node scripts/security/audit-invitation-entrypoint.mjs && node scripts/security/audit-meeting-transcription.mjs && node scripts/security/audit-campaign-send.mjs && node scripts/security/audit-email-service.mjs && node scripts/security/audit-currency-conversion.mjs",
+    "security:all": "npm run security:secrets && npm run security:asal5 && node scripts/security/audit-public-surface.mjs && node scripts/security/audit-payment-entrypoints.mjs && node scripts/security/audit-invitation-entrypoint.mjs && node scripts/security/audit-meeting-transcription.mjs && node scripts/security/audit-campaign-send.mjs && node scripts/security/audit-email-service.mjs && node scripts/security/audit-currency-conversion.mjs",
     "avenize:design:sweep": "node scripts/design-constitution-sweep.mjs",
     "avenize:design:intelligence": "node scripts/check_design_intelligence.mjs",
     "avenize:design:skill-stack": "node scripts/check_design_skill_stack.mjs",
@@ -69,11 +70,12 @@
     "avenize:anti-slop": "node scripts/check_anti_slop.mjs",
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs",
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
-    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs"
+    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
+    "preview": "vite preview"
   },
   "homepage": "https://avenize.com",
   "overrides": {
-    "dompurify": "^3.4.16"
+    "dompurify": "^3.5.2"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.1",
@@ -92,7 +94,7 @@
     "otpauth": "^9.5.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "react-router-dom": "^7.18.2",
+    "react-router-dom": "^7.18.8",
     "tesseract.js": "^7.0.0"
   },
   "devDependencies": {

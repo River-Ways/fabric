@@ -1,5 +1,5 @@
 {
-  "total": 215,
+  "total": 217,
   "genuine_production": [
     {
       "order": 3,
@@ -419,7 +419,7 @@
       "order": 16,
       "name": "book_appointment_by_slug",
       "kind": "function",
-      "defined_in": "20260822000000_public_booking_rpc.sql",
+      "defined_in": "20261228220000_public_booking_anon_access_closure.sql",
       "frontend_referenced": true,
       "security_sensitive": true,
       "repairable": false,
@@ -2532,6 +2532,63 @@
       "repairable": false,
       "signatures": [
         "p_user_id uuid, p_session_id text, p_event_type text, p_feature_name text, p_duration_seconds int4"
+      ]
+    },
+    {
+      "order": 216,
+      "name": "get_public_booking_page",
+      "kind": "function",
+      "defined_in": "20261228220000_public_booking_anon_access_closure.sql",
+      "frontend_referenced": true,
+      "security_sensitive": true,
+      "repairable": false,
+      "signatures": [
+        "p_business_slug text"
+      ]
+    },
+    {
+      "order": 217,
+      "name": "get_public_booking_availability",
+      "kind": "function",
+      "defined_in": "20261228220000_public_booking_anon_access_closure.sql",
+      "frontend_referenced": true,
+      "security_sensitive": true,
+      "repairable": false,
+      "signatures": [
+        "p_business_slug text, p_service_id uuid, p_start_times timestamptz[]"
+      ]
+    },
+    {
+      "order": 218,
+      "name": "platform_country_pricing",
+      "kind": "table",
+      "defined_in": "20261228260000_public_pricing_catalog_source_reconciliation.sql",
+      "frontend_referenced": false,
+      "security_sensitive": true,
+      "repairable": false
+    },
+    {
+      "order": 219,
+      "name": "get_public_country_options",
+      "kind": "function",
+      "defined_in": "20261228260000_public_pricing_catalog_source_reconciliation.sql",
+      "frontend_referenced": false,
+      "security_sensitive": true,
+      "repairable": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "order": 220,
+      "name": "get_public_regional_pricing",
+      "kind": "function",
+      "defined_in": "20261228260000_public_pricing_catalog_source_reconciliation.sql",
+      "frontend_referenced": false,
+      "security_sensitive": true,
+      "repairable": false,
+      "signatures": [
+        "p_country_code text, p_billing_cycle text"
       ]
     }
   ],

@@ -15,7 +15,7 @@ contain, derived from the canonical sources:
 
 Outputs:
   supabase/contract/production_contract.json   - the machine-readable contract
-  supabase/migrations/20260822160000_contract_integrity_seed.sql
+  supabase/migrations/20261228210000_contract_integrity_seed_refresh.sql
       - seeds integrity_rules rows (one per contract object) so the DB-side
         scanner (run_integrity_scan) checks the SAME contract server-side.
 
@@ -39,7 +39,7 @@ MIGRATIONS = ROOT / "supabase" / "migrations"
 FUNCTIONS_DIR = ROOT / "supabase" / "functions"
 SRC = ROOT / "src"
 CONTRACT_DIR = ROOT / "supabase" / "contract"
-SEED_MIGRATION = MIGRATIONS / "20260822160000_contract_integrity_seed.sql"
+SEED_MIGRATION = MIGRATIONS / "20261228210000_contract_integrity_seed_refresh.sql"
 
 RE_TABLE = re.compile(
     r"create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
@@ -128,15 +128,74 @@ RE_FE_EDGE_URL = re.compile(r"/functions/v1/([a-zA-Z0-9_-]+)\b")
 
 # Objects whose absence/mutation is a SECURITY event, never a silent repair.
 SECURITY_NAME_PATTERNS = re.compile(
-    r"auth|security|rate_limit|password|webauthn|mfa|totp|api_key|secret|"
+    r"(?:^|_)(?:"
+    r"auth(?:entication|orization|orized|enticate|enticates)?|security|rate_limit|password|webauthn|mfa|totp|api_key|secret|"
     r"platform_admin|riverways|get_current_staff|get_current_accessible|"
-    r"is_platform_admin|is_riverways_admin|rls|permission|tenant_guard|"
-    r"member_kind|role_immutability|structural_immutability|audit",
+    r"is_platform_admin|is_riverways_admin|is_business_member|has_business_role|"
+    r"assert_business_access|link_entities|rls|permission|tenant_guard|"
+    r"sso|session|otp|invite|token|portal|user_is_admin|user_in_business|"
+    r"can_access_module|can_add_team_member|can_approve|provision_sso_user|"
+    r"sync_entitlement_from_subscription|verify_custom_domain|set_active_role|"
+    r"clear_active_role|record_otp_verification|check_separation_of_duties|"
+    r"member_kind|role_immutability|structural_immutability|audit|"
+    r"approve|approval|payment|billing|subscription|invoice|ledger|cashflow|account|balance|"
+    r"payroll|salary|leave|time|timesheet|attendance|staff|employee|user|member|role|"
+    r"business|automation|webhook|notification|incident|migration|risk|feature|"
+    r"entitlement|refund|purchase|vendor|goods|expense|bank|reconciliation|delete|archive|"
+    r"transfer|grant|award|unlock|reward|financial|deal|customer|client|export|privacy|"
+    r"consent|data_subject|campaign|email|sms|document|storage|file|identity|oauth|"
+    r"circuit|trust|operational|subsidiary|contact|lead|order|message|conversation|chat|"
+    r"wallet|transaction|charge|payout|merchant|provider|credential|verification|"
+    r"invitation|passkey|access|membership|policy|data_protection|gdpr|compliance|"
+    r"company|team|channel|requisition|journal|compensation|organogram|people|agent|"
+    r"platform|protocol|action_step|action_protocol|direct_reports|purchase_order|persona"
+    r")(?![a-z0-9])",
     re.IGNORECASE,
 )
+
 SECURITY_MIGRATION_HINTS = re.compile(
     r"revoke|create\s+policy|drop\s+policy|security\s+definer", re.IGNORECASE
 )
+
+# Authorization RPCs are security boundaries even when their defining
+# migration does not contain an explicit GRANT/REVOKE or SECURITY DEFINER
+# statement. Never classify them as repairable from name heuristics alone.
+SECURITY_CRITICAL_FUNCTIONS = {
+    "is_business_member",
+    "has_business_role",
+    "assert_business_access",
+    "link_entities",
+    # Server-side authority, tenant-data, billing and revenue-integrity APIs.
+    "check_ai_action_authority",
+    "list_accessible_modules",
+    "get_pending_approvals",
+    "get_my_channels",
+    "get_public_profile",
+    "plan_price_cents",
+    "payment_is_e2e_test",
+}
+
+# Capability grants and the authority graph are security data, even though
+# generic authority-ranking helper names are not automatically classified.
+SECURITY_CRITICAL_TABLES = {"ai_capability_authorities", "api_keys", "authority_graph", "businesses", "kb_page_permissions", "rate_limits"}
+
+
+def parse_attack_matrix_critical_functions():
+    """Treat every P0/P1 RPC in the security attack matrix as non-repairable."""
+    matrix = ROOT / "supabase" / "security" / "RPC_ATTACK_MATRIX.md"
+    if not matrix.is_file():
+        return set()
+    critical = set()
+    for line in matrix.read_text(encoding="utf-8", errors="replace").splitlines():
+        if not re.search(r"\|\s*P[01]\s*\|\s*$", line):
+            continue
+        match = re.search(r"`([^\`]+)`", line)
+        if match:
+            critical.add(match.group(1).lower())
+    return critical
+
+
+ATTACK_MATRIX_CRITICAL_FUNCTIONS = parse_attack_matrix_critical_functions()
 
 SKIP_TABLE_PREFIXES = ("pg_", "sql_")
 
@@ -271,18 +330,138 @@ def parse_edge_functions():
     return out
 
 
-def is_security_sensitive(name, kind, defining_migration_text):
+def function_definition_has_security_controls(name, migration_text):
+    """Inspect this function's DDL, including SECURITY DEFINER after its dollar body."""
+    if not migration_text:
+        return False
+
+    text = strip_sql_comments(migration_text)
+    for match in RE_FUNCTION_HEAD.finditer(text):
+        if match.group(1).lower() != name.lower():
+            continue
+        args = extract_balanced_args(text, match.end())
+        after_args = match.end() + len(args) + 1
+        tail = text[after_args:]
+        as_match = re.search(r"\bas\s+(\$[a-zA-Z_0-9]*\$)", tail[:4000], re.IGNORECASE)
+        if as_match:
+            tag = as_match.group(1)
+            body_start = after_args + as_match.end()
+            body_end = text.find(tag, body_start)
+            if body_end >= 0:
+                trailer_start = body_end + len(tag)
+                statement_end = text.find(";", trailer_start)
+                if statement_end < 0:
+                    statement_end = len(text)
+                header = tail[:as_match.start()]
+                trailer = text[trailer_start:statement_end]
+                if re.search(r"\bsecurity\s+definer\b", header + trailer, re.IGNORECASE):
+                    return True
+        elif re.search(r"\bsecurity\s+definer\b", tail[:1200], re.IGNORECASE):
+            return True
+    return False
+
+
+def function_has_explicit_acl_restriction(name, all_migration_text):
+    """Any function-scoped REVOKE across the migration chain is a security signal."""
+    if not all_migration_text:
+        return False
+    text = strip_sql_comments(all_migration_text)
+    revoke = re.compile(
+        rf"\brevoke\s+(?:all|execute)\s+on\s+function\s+(?:public\.)?{re.escape(name)}\s*\(",
+        re.IGNORECASE,
+    )
+    service_role_grant = re.compile(
+        rf"\bgrant\s+execute\s+on\s+function\s+(?:public\.)?{re.escape(name)}\s*\([^;]*?\)\s+to\s+service_role\b",
+        re.IGNORECASE | re.DOTALL,
+    )
+    return bool(revoke.search(text) or service_role_grant.search(text))
+
+
+def is_security_sensitive(name, kind, defining_migration_text, all_migration_text=""):
+    lower_name = name.lower()
+    if kind == "table" and lower_name in SECURITY_CRITICAL_TABLES:
+        return True
+    if kind == "function" and (
+        lower_name in SECURITY_CRITICAL_FUNCTIONS
+        or lower_name in ATTACK_MATRIX_CRITICAL_FUNCTIONS
+    ):
+        return True
     if SECURITY_NAME_PATTERNS.search(name):
         return True
-    if kind == "function" and defining_migration_text and SECURITY_MIGRATION_HINTS.search(
-        defining_migration_text
+    if kind == "function" and (
+        function_definition_has_security_controls(name, defining_migration_text)
+        or function_has_explicit_acl_restriction(name, all_migration_text)
     ):
         return True
     return False
 
-
 def sql_quote(value: str) -> str:
     return "'" + value.replace("'", "''") + "'"
+
+
+def render_integrity_seed(objects):
+    """Render an idempotent, contract-managed integrity-rule seed migration."""
+    lines = [
+        "-- GENERATED FILE - do not edit by hand.",
+        "-- Regenerate with: python3 scripts/generate_contract_manifest.py",
+        "--",
+        "-- Seeds integrity_rules with one row per Production Contract object so",
+        "-- run_integrity_scan() checks the SAME contract the CI verifier checks.",
+        "-- repairable=false objects are SECURITY-SENSITIVE: a missing/drifted",
+        "-- object opens a critical finding (SECURITY_REPAIR_REQUIRED) and is",
+        "-- never silently repaired.",
+        "",
+    ]
+    seen_keys = set()
+    all_rule_keys = []
+    for obj in objects:
+        rule_key = f"contract_{obj['kind']}__{obj['name']}"
+        if rule_key in seen_keys:
+            continue
+        seen_keys.add(rule_key)
+        all_rule_keys.append(rule_key)
+        contract_json = json.dumps(
+            {
+                "object_type": obj["kind"],
+                "object_name": obj["name"],
+                "signatures": obj.get("signatures", []),
+                "repairable": obj["repairable"],
+                "defined_in": obj["defined_in"],
+            },
+            separators=(",", ":"),
+        )
+        severity = "critical" if obj["security_sensitive"] else "warning"
+        auto_repair = "false"  # repairs go through the canonical migration, never inline DDL
+        repair_action = "security_repair_required" if obj["security_sensitive"] else "apply_canonical_migration"
+        lines.append(
+            "insert into public.integrity_rules(rule_key,name,description,severity,auto_repair,repair_action,contract,contract_status) values ("
+            f"{sql_quote(rule_key)},{sql_quote('Contract: ' + obj['kind'] + ' ' + obj['name'])},"
+            f"{sql_quote('Production contract object defined in ' + obj['defined_in'])},"
+            f"{sql_quote(severity)},{auto_repair},{sql_quote(repair_action)},"
+            f"{sql_quote(contract_json)}::jsonb,'registered') on conflict(rule_key) do update"
+            + " set name = excluded.name, description = excluded.description,"
+            + " severity = excluded.severity, auto_repair = excluded.auto_repair,"
+            + " repair_action = excluded.repair_action, contract = excluded.contract,"
+            + " contract_status = 'registered', updated_at = now();"
+        )
+    # Older generated rows predate contract_status on INSERT. Backfill only
+    # rows bearing the reserved generated key/name/description signature.
+    lines.append(
+        "update public.integrity_rules set contract_status = 'registered'"
+        + " where contract_status is null"
+        + " and rule_key like 'contract\\_%' escape '\\'"
+        + " and name like 'Contract: %'"
+        + " and description like 'Production contract object defined in %';"
+    )
+    # Only contract-registered rows are pruned; bespoke integrity rules survive.
+    keys = ", ".join(sql_quote(k) for k in sorted(all_rule_keys))
+    lines.append(
+        "delete from public.integrity_rules where contract_status = 'registered'"
+        + " and rule_key like 'contract\\_%' escape '\\'"
+        + f" and rule_key <> all (array[{keys}]::text[]);"
+    )
+    lines.append("")
+    return "\n".join(lines)
 
 
 def main():
@@ -297,10 +476,16 @@ def main():
         except OSError:
             pass
 
+    all_migration_text = "\n".join(migration_texts.values())
     objects = []
 
     def add(kind, name, defined_in):
-        sec = is_security_sensitive(name, kind, migration_texts.get(defined_in, ""))
+        sec = is_security_sensitive(
+            name,
+            kind,
+            migration_texts.get(defined_in, ""),
+            all_migration_text,
+        )
         objects.append(
             {
                 "kind": kind,
@@ -356,57 +541,7 @@ def main():
         json.dumps(contract, indent=2) + "\n", encoding="utf-8"
     )
 
-    # --- Generate the DB-side integrity seed (same contract, server-side) ---
-    lines = [
-        "-- GENERATED FILE - do not edit by hand.",
-        "-- Regenerate with: python3 scripts/generate_contract_manifest.py",
-        "--",
-        "-- Seeds integrity_rules with one row per Production Contract object so",
-        "-- run_integrity_scan() checks the SAME contract the CI verifier checks.",
-        "-- repairable=false objects are SECURITY-SENSITIVE: a missing/drifted",
-        "-- object opens a critical finding (SECURITY_REPAIR_REQUIRED) and is",
-        "-- never silently repaired.",
-        "",
-    ]
-    seen_keys = set()
-    all_rule_keys = []
-    for obj in objects:
-        rule_key = f"contract_{obj['kind']}__{obj['name']}"
-        if rule_key in seen_keys:
-            continue
-        seen_keys.add(rule_key)
-        all_rule_keys.append(rule_key)
-        contract_json = json.dumps(
-            {
-                "object_type": obj["kind"],
-                "object_name": obj["name"],
-                "signatures": obj.get("signatures", []),
-                "repairable": obj["repairable"],
-                "defined_in": obj["defined_in"],
-            },
-            separators=(",", ":"),
-        )
-        severity = "critical" if obj["security_sensitive"] else "warning"
-        auto_repair = "false"  # repairs go through the canonical migration, never inline DDL
-        lines.append(
-            "insert into public.integrity_rules(rule_key,name,description,severity,auto_repair,repair_action,contract) values ("
-            f"{sql_quote(rule_key)},{sql_quote('Contract: ' + obj['kind'] + ' ' + obj['name'])},"
-            f"{sql_quote('Production contract object defined in ' + obj['defined_in'])},"
-            f"{sql_quote(severity)},{auto_repair},"
-            + sql_quote("apply_canonical_migration" if obj["repairable"] else "security_repair_required")
-            + f",{sql_quote(contract_json)}::jsonb) on conflict(rule_key) do update"
-            + " set contract = excluded.contract, contract_status = 'registered', updated_at = now();"
-        )
-    # The rules table mirrors the contract exactly: remove rules for objects
-    # that left the contract (dropped objects, parser refinements). Only
-    # contract-registered rules are deleted; bespoke + repairable rules stay.
-    keys = ", ".join(sql_quote(k) for k in sorted(all_rule_keys))
-    lines.append(
-        "delete from public.integrity_rules where rule_key like 'contract\\_%' escape '\\'"
-        + f" and rule_key <> all (array[{keys}]::text[]);"
-    )
-    lines.append("")
-    SEED_MIGRATION.write_text("\n".join(lines), encoding="utf-8")
+    SEED_MIGRATION.write_text(render_integrity_seed(objects), encoding="utf-8")
 
     print(f"contract: {len(objects)} objects "
           f"({len(tables)} tables, {len(views)} views, {len(functions)} functions, "
