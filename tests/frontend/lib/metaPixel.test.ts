@@ -103,18 +103,23 @@ describe('Purchase consent boundary', () => {
 
     // The initial eligibility check sees consent; the final check sees
     // withdrawal. sessionStorage is read between those two checks.
+    const originalGetItem = Storage.prototype.getItem
+    let consentReadCount = 0
     const consentGetItem = vi.spyOn(Storage.prototype, 'getItem')
-      .mockImplementationOnce(function (this: Storage, key: string) {
+      .mockImplementation(function (this: Storage, key: string) {
+        // Only sequence the two consent reads. The intervening sessionStorage
+        // dedupe lookup must retain its real behavior and must not consume a
+        // mockImplementationOnce slot.
         if (this === window.localStorage && key === 'cookie_consent') {
-          return JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false })
+          consentReadCount += 1
+          if (consentReadCount === 1) {
+            return JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false })
+          }
+          if (consentReadCount === 2) {
+            return JSON.stringify({ essential: true, analytics: true, marketing: false, functional: false })
+          }
         }
-        return null
-      })
-      .mockImplementationOnce(function (this: Storage, key: string) {
-        if (this === window.localStorage && key === 'cookie_consent') {
-          return JSON.stringify({ essential: true, analytics: true, marketing: false, functional: false })
-        }
-        return null
+        return originalGetItem.call(this, key)
       })
     expect(mod.trackPurchase(15000, 'NGN', 'avz_ref_init_retry')).toBe(false)
     consentGetItem.mockRestore()
