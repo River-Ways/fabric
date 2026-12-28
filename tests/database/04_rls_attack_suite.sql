@@ -591,9 +591,14 @@ RESET ROLE;
 SELECT set_config('request.jwt.claims',
   json_build_object('sub','11111111-1111-1111-1111-111111111111','role','authenticated')::text,
   true);
+-- Fixture-only state transition: suppress application event triggers so
+-- the test can model a previously deactivated owner without emitting an
+-- EmployeeExited event from a row that is already being made inactive.
+SET session_replication_role = replica;
 UPDATE public.staff
    SET is_active = false, active = false
  WHERE id = 'aa000000-0000-0000-0000-000000000001';
+SET session_replication_role = origin;
 SET LOCAL ROLE authenticated;
 SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
 DO $inactive_owner_invite$
@@ -614,9 +619,11 @@ BEGIN
 END;
 $inactive_owner_invite$;
 RESET ROLE;
+SET session_replication_role = replica;
 UPDATE public.staff
    SET is_active = true, active = true
  WHERE id = 'aa000000-0000-0000-0000-000000000001';
+SET session_replication_role = origin;
 
 RESET ROLE;
 INSERT INTO public.invites (
