@@ -53,6 +53,8 @@ for (const rule of ['Legacy-zero rule','Mandatory normalization','Browser verifi
 
 const brandMark = read('src/components/AvenizeMark.tsx')
 const brandConstitution = read('src/styles/avenize-constitution.css')
+const structuralMotionStyles = read('src/styles/avenize-design-constitution.css')
+const visualMotionStyles = read('src/styles/avenize-visual-system.css')
 const brandAsset = read('public/logo.svg')
 const brandAssetMono = read('public/brand/avenize-mark-mono.svg')
 const brandChecks = [
@@ -91,6 +93,20 @@ const motionCleanup = motion.includes('removeEventListener') &&
 console.log((motionCleanup ? 'PASS' : 'FAIL') + ' motion listener cleanup')
 if (!motionCleanup) failures.push('motion-listener-cleanup')
 
+const motionStyles = [brandConstitution, structuralMotionStyles, visualMotionStyles]
+const motionDeclarations = motionStyles.flatMap((styles) =>
+  [...styles.matchAll(/(?:transition(?:-[\\w-]+)?|animation(?:-[\\w-]+)?)\\s*:\\s*([^;}]+)/g)]
+    .map((match) => match[1].trim())
+)
+const unapprovedMotionDurations = motionDeclarations.flatMap((declaration) =>
+  [...declaration.matchAll(/(?:\\d*\\.?\\d+)(?:ms|s)\\b/g)]
+    .map((match) => match[0])
+    .filter((duration) => !['0ms', '1ms', '.01ms', '0.01ms'].includes(duration))
+)
+const unapprovedMotionEasing = motionDeclarations.filter((declaration) =>
+  /cubic-bezier\\(|(?<![\\w-])(?:ease|ease-in|ease-out|ease-in-out|linear)(?![\\w-])/.test(declaration) &&
+  !/var\\(--av-[\\w-]*ease/.test(declaration)
+)
 const motionTokenContract =
   brandConstitution.includes('--av-motion-feedback: 100ms') &&
   brandConstitution.includes('--av-motion-interaction: 200ms') &&
@@ -103,9 +119,15 @@ const motionTokenContract =
   motion.includes("getPropertyValue('--av-ease-standard')") &&
   motion.includes("preference.addEventListener('change', applyMotionPreference)") &&
   motion.includes("preference.addEventListener('change', start)") &&
-  !/duration:\\s*0\\.\\d+/.test(motion)
-console.log((motionTokenContract ? 'PASS' : 'FAIL') + ' tokenized motion and live reduced-motion contract')
-if (!motionTokenContract) failures.push('motion-token-contract')
+  !/duration:\\s*0\\.\\d+/.test(motion) &&
+  unapprovedMotionDurations.length === 0 &&
+  unapprovedMotionEasing.length === 0
+console.log((motionTokenContract ? 'PASS' : 'FAIL') + ' tokenized CSS/JS motion and live reduced-motion contract')
+if (!motionTokenContract) {
+  failures.push('motion-token-contract')
+  for (const duration of unapprovedMotionDurations) console.error('  unapproved motion duration: ' + duration)
+  for (const easing of unapprovedMotionEasing) console.error('  unapproved motion easing: ' + easing)
+}
 
 // The login surface uses the primary lowercase text-only wordmark.
 // The secondary a-wave mark belongs to app-icon placements, not a permanent lockup.
