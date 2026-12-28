@@ -180,7 +180,7 @@ BEGIN
          ELSE initcap(p_provider) || ' subscription payment' END,
     p_provider_reference, 'completed', 'unallocated', v_invoice_id,
     p_provider, v_tx.currency, p_provider_reference,
-    v_tx.kind, p_provider, p_provider || ':' || p_provider_reference
+    'receive', p_provider, p_provider || ':' || p_provider_reference
   ) ON CONFLICT DO NOTHING;
 
   UPDATE public.payment_webhook_events
