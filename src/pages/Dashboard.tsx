@@ -1,4 +1,5 @@
 import { formatDate, formatNumber, formatCompactCurrency } from '../lib/format'
+import { getDashboardQueryFailures } from '../lib/dashboardQueryState'
 import { useEffect, useMemo, useState } from 'react'
 import { AvenizeState } from '../components/AvenizeState'
 import { AvenizeRelationshipFlow, type AvenizeRelationshipStage } from '../components/ui/avenize-relationship-flow'
@@ -144,12 +145,14 @@ export default function Dashboard() {
     let cancelled = false
     const load = async () => {
       setLoading(true)
+      setLoadError(null)
       const bid = staff.business_id
       // Fetch only what the user's active tools need — a solo consultant with
       // no inventory doesn't pay the query cost for products. Tasks + staff
       // are always fetched (core attention + company-size signal).
       // Supabase query builders are thenables, not Promise instances; cast
       // through unknown so Promise.all accepts the mixed conditional array.
+      const fetchLabels = ['tasks', 'staff']
       const fetches: Promise<any>[] = [
         supabase.from('tasks').select('id,title,due_date,priority,status,created_at')
           .eq('business_id', bid).in('status', ['todo', 'in_progress'])
@@ -157,20 +160,25 @@ export default function Dashboard() {
         supabase.from('staff').select('id').eq('business_id', bid) as unknown as Promise<any>,
       ]
       if (hasFinance) {
+        fetchLabels.push('finance')
         fetches.push(supabase.from('invoices').select('total,status,created_at').eq('business_id', bid) as unknown as Promise<any>)
       }
       if (hasCRM) {
+        fetchLabels.push('CRM deals')
         fetches.push(supabase.from('deals').select('value,stage,created_at').eq('business_id', bid) as unknown as Promise<any>)
       }
       if (hasInventory) {
+        fetchLabels.push('inventory')
         fetches.push(supabase.from('products').select('stock,low_stock_threshold').eq('business_id', bid) as unknown as Promise<any>)
       }
       if (hasProjects) {
+        fetchLabels.push('projects')
         fetches.push(supabase.from('projects').select('id,status').eq('business_id', bid) as unknown as Promise<any>)
       }
       // Commercial relationship counts make the business journey visible rather
       // than forcing the owner to reconstruct it across CRM, Requests, Quotes and Orders.
       if (hasCRM) {
+        fetchLabels.push('leads', 'requests', 'quotes', 'orders')
         fetches.push(
           supabase.from('leads').select('id').eq('business_id', bid) as unknown as Promise<any>,
           supabase.from('lead_requests').select('id').eq('business_id', bid) as unknown as Promise<any>,
@@ -180,6 +188,12 @@ export default function Dashboard() {
       }
       const results = await Promise.all(fetches)
       if (cancelled) return
+      const failedSources = getDashboardQueryFailures(results, fetchLabels)
+      if (failedSources.length > 0) {
+        setLoadError(`We couldn't verify ${failedSources.join(', ')} data. Dashboard figures are hidden until those sources load successfully.`)
+        setLoading(false)
+        return
+      }
       const [pending, people, invoices, deals, products, projects, leads, requests, quotes, orders] = results
 
       const now = new Date()
