@@ -43,6 +43,10 @@ type ProjectTask = {
   assignee_id: string | null
   actual_hours?: number | null
   estimated_hours?: number | null
+  review_status?: 'pending' | 'satisfactory' | 'needs_rework' | null
+  review_comment?: string | null
+  reviewed_by?: string | null
+  reviewed_at?: string | null
 }
 
 type TaskComment = { id: string; task_id: string; business_id: string; author_id: string | null; body: string; created_at: string }
@@ -132,6 +136,8 @@ export default function ProjectsWorkspace() {
   const [taskDescription, setTaskDescription] = useState('')
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null)
   const [savingTaskDetails, setSavingTaskDetails] = useState(false)
+  const [reviewDrafts, setReviewDrafts] = useState<Record<string, string>>({})
+  const [savingReviewId, setSavingReviewId] = useState<string | null>(null)
   const [taskAssigneeId, setTaskAssigneeId] = useState('')
   const [taskDueDate, setTaskDueDate] = useState('')
   const [taskPriority, setTaskPriority] = useState<ProjectTask['priority']>('medium')
@@ -160,7 +166,7 @@ export default function ProjectsWorkspace() {
           .order('created_at', { ascending: false }),
         supabase
           .from('tasks')
-          .select('id,title,description,status,priority,due_date,project_id,assignee_id,actual_hours,estimated_hours')
+          .select('id,title,description,status,priority,due_date,project_id,assignee_id,actual_hours,estimated_hours,review_status,review_comment,reviewed_by,reviewed_at')
           .eq('business_id', businessId)
           .not('project_id', 'is', null)
           .order('created_at', { ascending: false }),
@@ -375,7 +381,7 @@ export default function ProjectsWorkspace() {
         due_date: taskDueDate || null,
         created_by: staff.id,
       })
-      .select('id,title,description,status,priority,due_date,project_id,assignee_id')
+      .select('id,title,description,status,priority,due_date,project_id,assignee_id,review_status,review_comment,reviewed_by,reviewed_at')
       .single()
     setCreatingTask(false)
 
@@ -580,7 +586,9 @@ export default function ProjectsWorkspace() {
     if (!businessId || task.status === status) return
     const { data, error } = await supabase
       .from('tasks')
-      .update({ status })
+      .update(status === 'done'
+        ? { status }
+        : { status, review_status: 'pending', review_comment: null, reviewed_by: null, reviewed_at: null })
       .eq('id', task.id)
       .eq('business_id', businessId)
       .select('id')
@@ -591,7 +599,11 @@ export default function ProjectsWorkspace() {
       showToast('Task status could not be updated', 'error')
       return
     }
-    setTasks((current) => current.map((item) => item.id === task.id ? { ...item, status } : item))
+    setTasks((current) => current.map((item) => item.id === task.id ? {
+      ...item,
+      status,
+      ...(status === 'done' ? {} : { review_status: 'pending', review_comment: null, reviewed_by: null, reviewed_at: null }),
+    } : item))
 
     const { data: dependencyRows, error: dependencyError } = await supabase
       .from('work_dependencies')
@@ -608,6 +620,72 @@ export default function ProjectsWorkspace() {
     if (dependencyRows?.length) {
       setTaskDependencies((current) => current.map((item) => item.prerequisite_id === task.id ? { ...item, satisfied: status === 'done' } : item))
     }
+  }
+
+  const canReviewTasks = ['owner', 'admin', 'manager', 'team_lead'].includes(staff?.active_role ?? staff?.role ?? 'staff')
+
+  const reviewTask = async (task: ProjectTask, decision: 'satisfactory' | 'needs_rework') => {
+    if (!businessId || !staff?.id || !canReviewTasks || !selectedProject) return
+    const reviewComment = (reviewDrafts[task.id] ?? '').trim()
+    if (decision === 'needs_rework' && !reviewComment) {
+      showToast('Add feedback explaining what needs rework', 'error')
+      return
+    }
+
+    setSavingReviewId(task.id)
+    const reviewedAt = new Date().toISOString()
+    const nextStatus: TaskStatus = decision === 'needs_rework' ? 'in_progress' : task.status
+    const { data, error } = await supabase
+      .from('tasks')
+      .update({
+        status: nextStatus,
+        review_status: decision,
+        review_comment: reviewComment || null,
+        reviewed_by: staff.id,
+        reviewed_at: reviewedAt,
+      })
+      .eq('id', task.id)
+      .eq('business_id', businessId)
+      .eq('project_id', selectedProject.id)
+      .select('id')
+      .maybeSingle()
+    setSavingReviewId(null)
+
+    if (error || !data) {
+      console.error('Project task review failed:', error ?? 'No tenant-scoped task row was reviewed')
+      showToast('Task review could not be saved', 'error')
+      return
+    }
+
+    setTasks((current) => current.map((item) => item.id === task.id ? {
+      ...item,
+      status: nextStatus,
+      review_status: decision,
+      review_comment: reviewComment || null,
+      reviewed_by: staff.id,
+      reviewed_at: reviewedAt,
+    } : item))
+    setReviewDrafts((current) => ({ ...current, [task.id]: '' }))
+
+    if (decision === 'needs_rework') {
+      const { data: dependencyRows, error: dependencyError } = await supabase
+        .from('work_dependencies')
+        .update({ satisfied: false })
+        .eq('business_id', businessId)
+        .eq('dependent_type', 'task')
+        .eq('prerequisite_type', 'task')
+        .eq('prerequisite_id', task.id)
+        .select('id')
+      if (dependencyError) {
+        console.warn('Task review saved, but dependent blockers could not be reopened:', dependencyError)
+        showToast('Review saved; dependent blockers need a refresh', 'error')
+        return
+      }
+      if (dependencyRows?.length) {
+        setTaskDependencies((current) => current.map((item) => item.prerequisite_id === task.id ? { ...item, satisfied: false } : item))
+      }
+    }
+    showToast(decision === 'satisfactory' ? 'Task approved' : 'Task returned for rework', 'success')
   }
 
   if (loading) {
@@ -835,6 +913,21 @@ export default function ProjectsWorkspace() {
                               {taskComments.filter((comment) => comment.task_id === task.id).slice(0, 3).map((comment) => <div key={comment.id} className="text-xs"><p className="text-[var(--av-text)]">{comment.body}</p><p className="mt-0.5 text-[var(--av-text-muted)]">{memberLabel(memberById.get(comment.author_id ?? ''))} · {formatDate(comment.created_at.slice(0, 10))}</p></div>)}
                               <div className="flex gap-2"><input value={commentDrafts[task.id] ?? ''} onChange={(event) => setCommentDrafts((current) => ({ ...current, [task.id]: event.target.value }))} maxLength={2000} placeholder="Add a comment…" aria-label="Task comment" className="min-w-0 flex-1 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-2 py-1.5 text-xs" /><button type="button" disabled={savingCollaboration || !(commentDrafts[task.id] ?? '').trim()} onClick={() => void addTaskComment(task)} className="rounded-lg border border-[var(--av-border)] px-2 py-1.5 text-xs disabled:opacity-50">Send</button></div>
                             </div>
+                            {task.status === 'done' && <div className="mt-2 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface-2)] p-2">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="text-xs font-semibold text-[var(--av-text)]">Task review</p>
+                                <span className="rounded-full bg-[var(--av-surface)] px-2 py-1 text-xs text-[var(--av-text-secondary)]">{task.review_status === 'satisfactory' ? 'Approved' : task.review_status === 'needs_rework' ? 'Rework requested' : 'Awaiting review'}</span>
+                              </div>
+                              {task.review_comment && <p className="mt-2 text-xs text-[var(--av-text-secondary)]">{task.review_comment}</p>}
+                              {task.reviewed_by && <p className="mt-1 text-xs text-[var(--av-text-muted)]">Reviewed by {memberLabel(memberById.get(task.reviewed_by))}{task.reviewed_at ? ` · ${formatDate(task.reviewed_at.slice(0, 10))}` : ''}</p>}
+                              {canReviewTasks && <div className="mt-2 space-y-2">
+                                <textarea value={reviewDrafts[task.id] ?? ''} onChange={(event) => setReviewDrafts((current) => ({ ...current, [task.id]: event.target.value }))} maxLength={2000} rows={2} placeholder="Review feedback or approval note (optional for approval)…" aria-label="Task review feedback" className="w-full rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-2 py-1.5 text-xs" />
+                                <div className="flex flex-wrap justify-end gap-2">
+                                  <button type="button" disabled={savingReviewId === task.id || !(reviewDrafts[task.id] ?? '').trim()} onClick={() => void reviewTask(task, 'needs_rework')} className="rounded-lg border border-[var(--av-border)] px-2 py-1.5 text-xs disabled:opacity-50">Request rework</button>
+                                  <button type="button" disabled={savingReviewId === task.id} onClick={() => void reviewTask(task, 'satisfactory')} className="rounded-lg bg-[var(--av-primary)] px-2 py-1.5 text-xs font-semibold text-[var(--av-primary-contrast)] disabled:opacity-50">{savingReviewId === task.id ? 'Saving…' : 'Approve task'}</button>
+                                </div>
+                              </div>}
+                            </div>}
                             <div className="mt-2 rounded-lg bg-[var(--av-surface-2)] p-2">
                               <p className="mb-2 text-xs font-semibold text-[var(--av-text)]">Time tracking</p>
                               <div className="flex flex-wrap gap-2"><input type="number" min="0.01" max="9999.99" step="0.01" value={timeDrafts[task.id]?.hours ?? ''} onChange={(event) => setTimeDrafts((current) => ({ ...current, [task.id]: { hours: event.target.value, note: current[task.id]?.note ?? '' } }))} placeholder="Hours" aria-label="Hours to log" className="w-24 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-2 py-1.5 text-xs" /><input value={timeDrafts[task.id]?.note ?? ''} onChange={(event) => setTimeDrafts((current) => ({ ...current, [task.id]: { hours: current[task.id]?.hours ?? '', note: event.target.value } }))} maxLength={500} placeholder="What did you work on?" aria-label="Time log note" className="min-w-0 flex-1 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-2 py-1.5 text-xs" /><button type="button" disabled={savingCollaboration || !(timeDrafts[task.id]?.hours ?? '')} onClick={() => void addTaskTimeLog(task)} className="rounded-lg border border-[var(--av-border)] px-2 py-1.5 text-xs disabled:opacity-50">Log time</button></div>
