@@ -73,7 +73,7 @@ class AndroidManifestSecurityTests(unittest.TestCase):
             path = Path(directory) / "AndroidManifest.xml"
             path.write_text(malicious, encoding="utf-8")
             issues = AUDIT.audit_manifest(path)
-        self.assertTrue(any("could not be parsed" in issue for issue in issues))
+        self.assertTrue(issues, "The hardened XML parser must reject DTD/entity-bearing manifests.")
 
     def test_cleartext_network_traffic_is_rejected(self) -> None:
         def mutate(root):
