@@ -1,8 +1,8 @@
 {
   "counts": {
-    "tables": 543,
+    "tables": 545,
     "views": 6,
-    "functions": 644,
+    "functions": 645,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -2841,6 +2841,14 @@
     },
     {
       "kind": "table",
+      "name": "platform",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_riverways_admin_identity_and_builder_dashboard.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
       "name": "platform_activity_events",
       "defined_in": "20260821150000_riverways_activity_ops.sql",
       "repairable": true,
@@ -3478,6 +3486,14 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "sarah_daily_usage",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -4988,7 +5004,7 @@
     {
       "kind": "function",
       "name": "builder_dashboard",
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_riverways_admin_identity_and_builder_dashboard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5632,6 +5648,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "consume_sarah_daily_quota",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_limit int4"
       ]
     },
     {
@@ -8126,12 +8153,12 @@
     {
       "kind": "function",
       "name": "is_riverways_admin",
-      "defined_in": "20260821000000_riverways_admin.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_riverways_admin_identity_and_builder_dashboard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
-        ""
+        "p_user_id uuid"
       ]
     },
     {
@@ -10355,7 +10382,7 @@
     {
       "kind": "function",
       "name": "seed_ai_roles",
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_seed_ai_roles_admin_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -11336,7 +11363,7 @@
     {
       "kind": "function",
       "name": "usage_cross_business_adoption",
-      "defined_in": "20260101000007_usage_telemetry.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_riverways_admin_identity_and_builder_dashboard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -11930,6 +11957,9 @@
     ],
     "consume_auth_rate_limit": [
       "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
+    ],
+    "consume_sarah_daily_quota": [
+      "p_business_id uuid, p_limit int4"
     ],
     "continuity_status": [
       "p_business_id uuid"
@@ -12621,7 +12651,7 @@
       ""
     ],
     "is_riverways_admin": [
-      ""
+      "p_user_id uuid"
     ],
     "is_scheduler_context": [
       ""
