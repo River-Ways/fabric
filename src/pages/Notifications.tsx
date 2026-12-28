@@ -269,7 +269,7 @@ export default function NotificationSettings() {
           />
           
           <div className="border-t border-black/[0.06] pt-4 mt-4">
-            <p className="text-sm font-medium text-black mb-3">Marketing Emails</p>
+            <p className="text-sm font-medium text-black mb-3">Email Preferences</p>
             <PreferenceToggle
               label="Daily Business Summary"
               description="A short, factual summary of your business each morning"
