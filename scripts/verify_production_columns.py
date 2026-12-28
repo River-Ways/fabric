@@ -92,7 +92,7 @@ def request(url: str, key: str, timeout: int = 20):
             url,
             headers={"apikey": key, "Authorization": f"Bearer {key}"},
             timeout=timeout,
-            allowed_hosts=("*.supabase.co",),
+            allowed_hosts=("kgsgqvatyleetyquffya.supabase.co",),
         )
         return status, body.decode("utf-8", "replace")
     except Exception:
