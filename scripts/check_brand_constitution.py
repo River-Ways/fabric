@@ -140,8 +140,8 @@ def main() -> int:
         failures.append("normalized static SEO shell must use the lowercase wordmark and public tagline")
     if "public/brand/avenize-mark-dark.svg" not in mobile_assets or "public/logo.svg" in mobile_assets:
         failures.append("native launcher assets must be generated from the approved secondary app mark, not the primary wordmark")
-    if "#12372A" not in mobile_assets or "#F5F1E6" not in mobile_assets or "AppIcon-512@2x.png" not in mobile_assets:
-        failures.append("native icon/splash generator must use the approved palette and generate the iOS universal icon")
+    if "#12372A" not in mobile_assets or "#F5F1E6" not in mobile_assets or "AppIcon-512@2x.png" not in mobile_assets or "Splash.imageset" not in mobile_assets:
+        failures.append("native icon/splash generator must use the approved palette and generate iOS icon and splash assets")
     for value in ("#12372A", "#101614", "#0F7A55"):
         if value not in android_colors:
             failures.append(f"Android system theme is missing approved brand colour: {value}")
@@ -151,8 +151,8 @@ def main() -> int:
         failures.append("Android, iOS and Capacitor display names must use the lowercase Avenize name")
     if "node scripts/generate-mobile-assets.mjs" not in mobile_build or "node scripts/generate-mobile-assets.mjs" not in mobile_materializer:
         failures.append("both native verification and materialization workflows must generate the approved app mark assets")
-    if package.get("scripts", {}).get("mobile:assets") != "node scripts/generate-mobile-assets.mjs":
-        failures.append("package scripts must expose the reproducible native brand-asset generator")
+    if package.get("scripts", {}).get("mobile:assets") != "node scripts/generate-mobile-assets.mjs" or "playwright install chromium" not in package.get("scripts", {}).get("mobile:assets:install", ""):
+        failures.append("package scripts must expose the reproducible native brand-asset generator and browser setup")
     if 'aria-label="Avenize home">Avenize</a>' in shell_normalizer or "© 2026 Avenize." in shell_normalizer:
         failures.append("normalized static SEO footer must not use title-case wordmark copy")
 
