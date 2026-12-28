@@ -1,0 +1,173 @@
+-- Runtime proof for the atomic settlement boundary.
+-- All fixtures are isolated in this transaction and rolled back at the end.
+BEGIN;
+
+DO $seed$
+DECLARE
+  r record;
+BEGIN
+  FOR r IN
+    SELECT tgname FROM pg_trigger
+    WHERE tgrelid = 'public.businesses'::regclass AND NOT tgisinternal
+  LOOP
+    EXECUTE format('ALTER TABLE public.businesses DISABLE TRIGGER %I', r.tgname);
+  END LOOP;
+
+  INSERT INTO public.organizations (id, name) VALUES
+    ('f1000000-0000-0000-0000-000000000001', 'Atomic Settlement Test Org')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.businesses (id, name, organization_id) VALUES
+    ('f2000000-0000-0000-0000-000000000001', 'Atomic Settlement Paystack', 'f1000000-0000-0000-0000-000000000001'),
+    ('f2000000-0000-0000-0000-000000000002', 'Atomic Settlement Paddle', 'f1000000-0000-0000-0000-000000000001')
+  ON CONFLICT (id) DO NOTHING;
+
+  FOR r IN
+    SELECT tgname FROM pg_trigger
+    WHERE tgrelid = 'public.businesses'::regclass AND NOT tgisinternal
+  LOOP
+    EXECUTE format('ALTER TABLE public.businesses ENABLE TRIGGER %I', r.tgname);
+  END LOOP;
+END;
+$seed$;
+
+INSERT INTO public.invoices (
+  id, business_id, invoice_number, client_name, client_email, total, amount_paid, balance, status, issue_date
+) VALUES (
+  'f3000000-0000-0000-0000-000000000001',
+  'f2000000-0000-0000-0000-000000000001',
+  'ATOMIC-INV-001', 'Atomic Test Client', 'atomic-test@example.invalid',
+  100, 0, 100, 'sent', CURRENT_DATE
+);
+
+INSERT INTO public.payment_transactions (
+  business_id, provider, provider_reference, kind, plan_code, billing_cycle,
+  amount_cents, currency, status, metadata
+) VALUES
+  ('f2000000-0000-0000-0000-000000000001', 'paystack', 'ATOMIC-PAYSTACK-001', 'subscription_checkout', 'team', 'monthly', 10000, 'NGN', 'processing', '{}'::jsonb),
+  ('f2000000-0000-0000-0000-000000000002', 'paddle', 'ATOMIC-PADDLE-001', 'subscription_checkout', 'starter', 'monthly', 10000, 'USD', 'processing', '{}'::jsonb),
+  ('f2000000-0000-0000-0000-000000000002', 'paystack', 'ATOMIC-UNDERPAYMENT-001', 'subscription_checkout', 'starter', 'monthly', 10000, 'NGN', 'processing', '{}'::jsonb),
+  ('f2000000-0000-0000-0000-000000000001', 'paystack', 'ATOMIC-INVOICE-001', 'invoice', NULL, 'monthly', 10000, 'NGN', 'processing', jsonb_build_object('invoice_id', 'f3000000-0000-0000-0000-000000000001'));
+
+INSERT INTO public.payment_webhook_events (provider, event_id, event_type, payload) VALUES
+  ('paystack', 'atomic-test:paystack:001', 'transaction.completed', '{}'::jsonb),
+  ('paddle', 'atomic-test:paddle:001', 'transaction.completed', '{}'::jsonb),
+  ('paystack', 'atomic-test:underpayment:001', 'transaction.completed', '{}'::jsonb),
+  ('paystack', 'atomic-test:invoice:001', 'transaction.completed', '{}'::jsonb);
+
+SET LOCAL ROLE service_role;
+
+DO $settle$
+DECLARE
+  v_result jsonb;
+  v_rejected boolean := false;
+BEGIN
+  v_result := public.settle_provider_payment(
+    'paystack', 'ATOMIC-PAYSTACK-001', 'atomic-test:paystack:001',
+    now(), 10000, 10000, 'NGN',
+    jsonb_build_object('business_id','f2000000-0000-0000-0000-000000000001','plan_code','team','source','ci_runtime_test')
+  );
+  IF v_result->>'status' <> 'processed' THEN
+    RAISE EXCEPTION 'Paystack settlement did not process: %', v_result;
+  END IF;
+
+  v_result := public.settle_provider_payment(
+    'paystack', 'ATOMIC-PAYSTACK-001', 'atomic-test:paystack:001',
+    now(), 10000, 10000, 'NGN',
+    jsonb_build_object('business_id','f2000000-0000-0000-0000-000000000001','plan_code','team','source','ci_duplicate_test')
+  );
+  IF v_result->>'status' <> 'already_settled' THEN
+    RAISE EXCEPTION 'Duplicate Paystack event was not idempotent: %', v_result;
+  END IF;
+
+  v_result := public.settle_provider_payment(
+    'paddle', 'ATOMIC-PADDLE-001', 'atomic-test:paddle:001',
+    now(), 10500, 10000, 'USD',
+    jsonb_build_object('business_id','f2000000-0000-0000-0000-000000000002','plan_code','starter','source','ci_runtime_test')
+  );
+  IF v_result->>'status' <> 'processed' THEN
+    RAISE EXCEPTION 'Paddle settlement did not process: %', v_result;
+  END IF;
+
+  BEGIN
+    PERFORM public.settle_provider_payment(
+      'paystack', 'ATOMIC-UNDERPAYMENT-001', 'atomic-test:underpayment:001',
+      now(), 9999, 10000, 'NGN',
+      jsonb_build_object('business_id','f2000000-0000-0000-0000-000000000002','plan_code','starter','source','ci_underpayment_test')
+    );
+    RAISE EXCEPTION 'Underpayment was accepted';
+  EXCEPTION WHEN SQLSTATE '23514' THEN
+    v_rejected := true;
+  END;
+  IF NOT v_rejected THEN
+    RAISE EXCEPTION 'Underpayment was not rejected';
+  END IF;
+
+  v_result := public.settle_provider_payment(
+    'paystack', 'ATOMIC-INVOICE-001', 'atomic-test:invoice:001',
+    now(), 10000, 10000, 'NGN',
+    jsonb_build_object('business_id','f2000000-0000-0000-0000-000000000001','source','ci_invoice_test')
+  );
+  IF v_result->>'status' <> 'processed' THEN
+    RAISE EXCEPTION 'Invoice settlement did not process: %', v_result;
+  END IF;
+END;
+$settle$;
+
+RESET ROLE;
+
+DO $assert$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.payment_transactions
+    WHERE provider = 'paystack' AND provider_reference = 'ATOMIC-PAYSTACK-001'
+      AND status = 'success' AND amount_cents = 10000
+  ) THEN RAISE EXCEPTION 'Paystack canonical ledger row was not settled'; END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.business_subscriptions
+    WHERE business_id = 'f2000000-0000-0000-0000-000000000001'
+      AND provider = 'paystack' AND plan_code = 'team' AND status = 'active'
+  ) THEN RAISE EXCEPTION 'Paystack subscription was not activated'; END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.business_entitlements
+    WHERE business_id = 'f2000000-0000-0000-0000-000000000001' AND plan = 'team'
+  ) THEN RAISE EXCEPTION 'Paystack entitlement was not synchronized'; END IF;
+
+  IF (SELECT count(*) FROM public.subscription_payments WHERE provider_payment_id = 'ATOMIC-PAYSTACK-001') <> 1 THEN
+    RAISE EXCEPTION 'Paystack subscription receipt was duplicated or missing';
+  END IF;
+
+  IF (SELECT count(*) FROM public.payments WHERE provider_reference = 'ATOMIC-PAYSTACK-001') <> 1 THEN
+    RAISE EXCEPTION 'Paystack accounting payment was duplicated or missing';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.business_subscriptions
+    WHERE business_id = 'f2000000-0000-0000-0000-000000000002'
+      AND provider = 'paddle' AND plan_code = 'starter' AND status = 'active' AND amount_cents = 10500
+  ) THEN RAISE EXCEPTION 'Paddle subscription/provider/settled amount was not recorded'; END IF;
+
+  IF (SELECT status FROM public.payment_transactions WHERE provider_reference = 'ATOMIC-UNDERPAYMENT-001') <> 'processing' THEN
+    RAISE EXCEPTION 'Rejected underpayment changed the payment ledger state';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.payments WHERE provider_reference = 'ATOMIC-UNDERPAYMENT-001') THEN
+    RAISE EXCEPTION 'Rejected underpayment created an accounting payment';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.invoices
+    WHERE id = 'f3000000-0000-0000-0000-000000000001'
+      AND amount_paid = 100 AND balance = 0 AND status = 'paid'
+  ) THEN RAISE EXCEPTION 'Invoice amount_paid/balance/status were not settled atomically'; END IF;
+
+  IF (SELECT count(*) FROM public.payments WHERE provider_reference = 'ATOMIC-INVOICE-001' AND invoice_id = 'f3000000-0000-0000-0000-000000000001') <> 1 THEN
+    RAISE EXCEPTION 'Invoice accounting payment was duplicated, missing, or unlinked';
+  END IF;
+END;
+$assert$;
+
+SELECT 'PASS: Paystack/Paddle atomic settlement, idempotency, underpayment rejection, invoice settlement and entitlement sync' AS result;
+
+ROLLBACK;
