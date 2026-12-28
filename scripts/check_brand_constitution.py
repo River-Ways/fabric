@@ -165,6 +165,8 @@ def main() -> int:
         failures.append("static marketing CSS must load the self-hosted brand font stylesheet")
     if "node_modules" not in font_copy_script or "@fontsource-variable" not in font_copy_script or "avenize-fonts.css" not in font_copy_script:
         failures.append("build must copy pinned Fontsource assets for static marketing routes")
+    if "path.join(root, 'dist', 'fonts')" not in font_copy_script or "path.join(root, 'dist', 'avenize-fonts.css')" not in font_copy_script:
+        failures.append("self-hosted marketing fonts must be written to dist, never the tracked public source tree")
     if 'aria-label="avenize home">avenize</a>' not in shell_normalizer or "Your business, in clear view." not in shell_normalizer:
         failures.append("normalized static SEO shell must use the lowercase wordmark and public tagline")
     if "public/brand/avenize-mark-dark.svg" not in mobile_assets or "public/logo.svg" in mobile_assets:
