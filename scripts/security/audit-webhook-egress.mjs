@@ -9,7 +9,7 @@ const failures = []
 
 // Request bounds and abuse controls.
 if (!/MAX_BODY_BYTES\s*=\s*256\s*\*\s*1024/.test(dispatch)) failures.push('dispatch-webhooks must cap request bodies at 256 KiB')
-if (!/req\.text\(\)/.test(dispatch)) failures.push('dispatch-webhooks must measure the actual request body')
+if (!/readBoundedRequestBody\(req,\s*MAX_BODY_BYTES\)/.test(dispatch) || !/export async function readBoundedRequestBody/.test(target)) failures.push('dispatch-webhooks must stream-limit request bodies before buffering')
 if (!/Object\.keys\(payload\)\.length\s*>\s*MAX_PAYLOAD_KEYS/.test(dispatch)) failures.push('dispatch-webhooks must cap payload field count')
 if (!/MAX_EVENT_LENGTH/.test(dispatch)) failures.push('dispatch-webhooks must bound event names')
 if (!/check_edge_rate_limit/.test(dispatch) || !/WEBHOOK_REQUESTS_PER_MINUTE\s*=\s*60/.test(dispatch)) failures.push('webhook dispatch must use the atomic database-backed rate limit')
@@ -38,6 +38,7 @@ if (!/AbortSignal\.timeout\(WEBHOOK_TIMEOUT_MS\)/.test(dispatch) || !/AbortSigna
 // Keep the security boundary backed by tests for mixed DNS answers, empty DNS,
 // private address rejection, and bounded response capture.
 if (!/169\.254\.169\.254/.test(tests) || !/10\.0\.0\.2/.test(tests) || !/resolverFor\(\{\}\)/.test(tests)) failures.push('SSRF tests must cover metadata/private addresses and DNS failure')
+if (!/readBoundedRequestBody/.test(tests) || !/ReadableStream/.test(tests)) failures.push('webhook tests must cover request streaming limits')
 if (!/readBoundedResponseBody/.test(tests) || !/8193/.test(tests)) failures.push('webhook tests must cover response body size enforcement')
 
 if (failures.length) {
