@@ -42,7 +42,7 @@ STYLES = SRC / "styles"
 PAGES = SRC / "pages"
 
 # Entry points that make a stylesheet reachable in the shipped bundle.
-ENTRY_STYLES = [SRC / "index.css"]
+ENTRY_STYLES = [STYLES / "avenize.css"]
 ENTRY_SOURCES = [SRC / "main.tsx", ROOT / "index.html"]
 
 TOKEN_DECL_RE = re.compile(r"(--[a-zA-Z][a-zA-Z0-9-]*)\s*:")
