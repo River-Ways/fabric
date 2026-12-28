@@ -50,7 +50,7 @@ import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(os.environ.get("REPO_ROOT", str(Path(__file__).resolve().parent.parent))).resolve()
 MIGRATIONS = ROOT / "supabase" / "migrations"
 PLAN = Path(os.environ.get("PLAN_FILE", str(ROOT / "supabase" / "contract" / "convergence_plan.json")))
 APPROVED = Path(os.environ.get("APPROVED_FILE", str(ROOT / "supabase" / "contract" / "convergence_plan.approved.json")))
@@ -120,10 +120,11 @@ def _live_converged() -> tuple[bool, str]:
 
     try:
         proc = subprocess.run(
-            ["python3", str(ROOT / "scripts" / "probe_convergence_state.py")],
+            ["python3", "-m", "scripts.probe_convergence_state"],
             capture_output=True,
             text=True,
             timeout=300,
+            cwd=ROOT,
         )
     except Exception as e:  # noqa: BLE001
         return False, f"live probe could not run: {e}"
