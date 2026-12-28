@@ -62,7 +62,7 @@ describe('strict edge request validation', () => {
     }
     expect(plan).toContain(".eq('is_active',true)")
     expect(approval).toContain("const intentFields=['actionType','target','affectedObject','requestedChange','risk','requiresApproval','missingFields','rationale','consequence','affects']")
-    expect(approval).toContain("intent.requiresApproval!==true")
+    expect(approval).toContain("intentRecord.requiresApproval!==true")
     expect(decision).toContain('parseStrictJsonObject(req)')
     expect(decision).toContain("rejectUnknownFields(body, ['question', 'request_kind', 'deterministic_risk'])")
     expect(decision).toContain("'recommendation', 'planning', 'analysis'")
