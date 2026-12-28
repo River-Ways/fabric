@@ -395,6 +395,17 @@ begin
     v_fail := v_fail || E'\nJOURNEY 8: anonymous browser JWT used the internal graph-writer bypass';
   end if;
 
+  -- A SECURITY DEFINER writer must not erase or replace the caller's JWT
+  -- context. Reassert the anonymous claims after the writer probe, and fail
+  -- explicitly if the context was mutated.
+  if current_setting('request.jwt.claims', true) is distinct from json_build_object('role', 'anon')::text then
+    v_fail := v_fail || E'\nJOURNEY 8: graph writer changed the caller JWT context';
+  end if;
+  perform set_config(
+    'request.jwt.claims', json_build_object('role', 'anon')::text, false);
+  if public.is_business_member(v_other_biz) then
+    v_fail := v_fail || E'\nJOURNEY 8: anonymous JWT regained business membership after graph writer probe';
+  end if;
   begin
     perform public.assert_business_access(v_other_biz);
     v_fail := v_fail || E'\nJOURNEY 8: anonymous browser JWT passed the internal authorization bypass';
