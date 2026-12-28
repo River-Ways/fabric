@@ -1,4 +1,31 @@
 import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+
+
+const staffInviteMutationMigration = readFileSync(
+  new URL('../../../supabase/migrations/20261228200000_staff_invite_verified_mutation_context.sql', import.meta.url),
+  'utf8',
+)
+
+describe('Staff invite mutation migration — security regression contracts', () => {
+  it('locks the invite row and serializes seat checks per business', () => {
+    expect(staffInviteMutationMigration).toMatch(/FOR UPDATE/i)
+    expect(staffInviteMutationMigration).toContain('pg_advisory_xact_lock')
+    expect(staffInviteMutationMigration).toContain('can_add_team_member(v_invite.business_id)')
+    expect(staffInviteMutationMigration).toContain("USING ERRCODE='55006'")
+  })
+
+  it('rejects non-invitable roles and member kinds rather than coercing them', () => {
+    expect(staffInviteMutationMigration).toContain("v_invite.role NOT IN ('admin','manager','team_lead','staff')")
+    expect(staffInviteMutationMigration).toContain("v_invite.member_kind NOT IN ('staff','consultant','vendor','expert','partner')")
+  })
+
+  it('requires an existing same-business owner/admin to issue an admin invite', () => {
+    expect(staffInviteMutationMigration).toContain('s.id = v_invite.created_by')
+    expect(staffInviteMutationMigration).toContain('s.business_id = v_invite.business_id')
+    expect(staffInviteMutationMigration).toContain("v_inviter_role IS DISTINCT FROM 'owner' AND v_inviter_role IS DISTINCT FROM 'admin'")
+  })
+})
 
 // Seat enforcement + invite flow + board roster (migration 20260818330000).
 // Locks the contracts that make a multi-entity org (1 parent + N subsidiaries
