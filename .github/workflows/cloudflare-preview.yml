@@ -61,16 +61,16 @@ jobs:
         run: npm run verify:deploy-env
         env:
           REQUIRE_DEPLOY_ENV: '1'
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: https://dirvyyngmsmphtgvkjoh.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_yc3JfnKb9G73jncy5Mzn1A_8fUINe-O
 
       - name: Build
         run: npm run build
         env:
-          # Same build-time contract as production. A preview built without these
-          # is a dead artifact, so fail here rather than publishing one.
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          # Preview uses the isolated avenize-staging project and its public
+          # publishable key. Never inject production Supabase credentials here.
+          VITE_SUPABASE_URL: https://dirvyyngmsmphtgvkjoh.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_yc3JfnKb9G73jncy5Mzn1A_8fUINe-O
           VITE_SITE_URL: https://avenize.com
           VITE_GIT_SHA: ${{ github.event.pull_request.head.sha }}
 
