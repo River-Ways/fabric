@@ -35,6 +35,10 @@ describe('strict edge request validation', () => {
     const paystack = readFileSync(resolve(root, 'supabase/functions/paystack-reconcile/index.ts'), 'utf8')
     const capture = readFileSync(resolve(root, 'supabase/functions/capture-process/index.ts'), 'utf8')
     const sarah = readFileSync(resolve(root, 'supabase/functions/ask-avenize/index.ts'), 'utf8')
+    const plan = readFileSync(resolve(root, 'supabase/functions/sarah-plan/index.ts'), 'utf8')
+    const adjudicate = readFileSync(resolve(root, 'supabase/functions/sarah-adjudicate/index.ts'), 'utf8')
+    const delegate = readFileSync(resolve(root, 'supabase/functions/sarah-delegate/index.ts'), 'utf8')
+    const decision = readFileSync(resolve(root, 'supabase/functions/sarah-decision/index.ts'), 'utf8')
 
     expect(paystack).toContain('parseStrictJsonObject(req)')
     expect(paystack).toContain("rejectUnknownFields(body,['reference','planCode','billingCycle','currency','testReference'])")
@@ -45,5 +49,14 @@ describe('strict edge request validation', () => {
     expect(sarah).toContain('parseStrictJsonObject(req)')
     expect(sarah).toContain("rejectUnknownFields(body,['question'])")
     expect(sarah).toContain(".eq('active',true)")
+    for (const endpoint of [plan, adjudicate, delegate]) {
+      expect(endpoint).toContain('parseStrictJsonObject(req)')
+      expect(endpoint).toContain("rejectUnknownFields(body,['question'])")
+    }
+    expect(plan).toContain(".eq('is_active',true)")
+    expect(decision).toContain('parseStrictJsonObject(req)')
+    expect(decision).toContain("rejectUnknownFields(body, ['question', 'request_kind', 'deterministic_risk'])")
+    expect(decision).toContain("'recommendation', 'planning', 'analysis'")
+    expect(decision).toContain("'critical', 'severe'")
   })
 })
