@@ -187,7 +187,7 @@ BEGIN
     provider_reference, payment_type, payment_method
   ) VALUES (
     v_tx.business_id, p_paid_at::date, p_amount_cents::numeric / 100,
-    'receive', p_provider,
+    'income', p_provider,
     CASE WHEN v_invoice_id IS NOT NULL THEN initcap(p_provider) || ' invoice payment'
          ELSE initcap(p_provider) || ' subscription payment' END,
     p_provider_reference, 'completed', 'unallocated', v_invoice_id,
