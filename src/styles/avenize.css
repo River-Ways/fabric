@@ -1,5 +1,5 @@
 /* Avenize — one canonical stylesheet entrypoint.
- * Legacy feature styles remain modular; the constitution token layer is last
+ * Legacy feature styles remain modular; the brand constitution token layer is last
  * so no retired brand layer can silently supersede the governing tokens.
  */
 @import "../index.css";
