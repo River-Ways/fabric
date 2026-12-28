@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { fetchBuilderDashboard, type BuilderDashboard } from '../../lib/businessOS'
 import {
   fetchActivityFeed, fetchUserActivity, fetchOrgActivity, fetchAiActivity,
   fetchBillingActivity, fetchSecurityCenter, fetchErrorCenter, fetchSelfHealing,
@@ -384,9 +385,29 @@ export function HealingPanel() {
 /** Area 10 — platform analytics. */
 export function AnalyticsPanel() {
   const [d, setD] = useState<PlatformAnalytics | null>(null)
-  useEffect(() => { fetchPlatformAnalytics().then(setD) }, [])
+  const [builder, setBuilder] = useState<BuilderDashboard | null>(null)
+  const [builderLoading, setBuilderLoading] = useState(true)
+  const [builderUnavailable, setBuilderUnavailable] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    fetchPlatformAnalytics()
+      .then(value => { if (active) setD(value) })
+      .catch(() => { if (active) setD({ authorized: false }) })
+    fetchBuilderDashboard()
+      .then(value => { if (active) setBuilder(value) })
+      .catch(() => { if (active) setBuilderUnavailable(true) })
+      .finally(() => { if (active) setBuilderLoading(false) })
+    return () => { active = false }
+  }, [])
+
   if (!d) return <Empty text="Loading platform analytics…" />
   const maxTouches = Math.max(1, ...(d.module_adoption_30d ?? []).map(m => m.touches))
+  const onboarding = builder?.onboarding_conversion
+  const crossBusiness = builder?.cross_business_adoption ?? []
+  const sectorUsage = builder?.sector_module_usage ?? []
+  const maxBusinesses = Math.max(1, ...crossBusiness.map(m => m.businesses_touching))
+
   return (
     <section className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-5">
@@ -396,8 +417,9 @@ export function AnalyticsPanel() {
         <Stat label="Signups (30d)" value={d.signups_30d ?? 0} />
         <Stat label="Organizations" value={d.organizations ?? 0} />
       </div>
+
       <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-        <h3 className="mb-3 text-sm font-medium text-slate-300">Module adoption (30d)</h3>
+        <h3 className="mb-3 text-sm font-medium text-slate-300">Module activity (30d)</h3>
         {(d.module_adoption_30d ?? []).length === 0
           ? <p className="text-sm text-slate-500">No usage telemetry yet.</p>
           : (d.module_adoption_30d ?? []).map(m => (
@@ -412,6 +434,92 @@ export function AnalyticsPanel() {
             ))}
       </div>
       <Stat label="AI events (30d)" value={d.ai_events_30d ?? 0} />
+
+      <div className="border-t border-white/10 pt-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-base font-semibold text-white">Product adoption intelligence</h3>
+            <p className="mt-1 text-xs text-slate-400">River Ways operator metrics · aggregate counts only · no business-level identifiers</p>
+          </div>
+          <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2.5 py-1 text-xs text-emerald-300">River Ways admin only</span>
+        </div>
+
+        {builderLoading && <Empty text="Loading cross-business adoption metrics…" />}
+        {!builderLoading && builderUnavailable && (
+          <Empty text="Cross-business adoption metrics are temporarily unavailable. Existing platform analytics remain available." />
+        )}
+        {!builderLoading && !builderUnavailable && builder && !builder.authorized && (
+          <Empty text="The database has not confirmed River Ways administrator access to these metrics. No cross-business data is shown." />
+        )}
+        {!builderLoading && !builderUnavailable && builder?.authorized && (
+          <div className="space-y-4">
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+              <h4 className="mb-1 text-sm font-medium text-slate-200">Onboarding signals</h4>
+              <p className="mb-3 text-xs text-slate-500">
+                Account and event totals, not a cohort-based conversion funnel. “Not linked to staff” is a proxy, not a measured abandonment event.
+              </p>
+              {onboarding ? (
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <Stat label="Authenticated accounts" value={onboarding.total_authenticated} />
+                  <Stat label="Onboarding completion events" value={onboarding.total_completed} />
+                  <Stat label="Not linked to staff (proxy)" value={onboarding.total_abandoned} warn={onboarding.total_abandoned > 0} />
+                  <Stat label="Completions / accounts" value={onboarding.conversion_rate == null ? '—' : `${onboarding.conversion_rate}%`} />
+                  <Stat label="Median steps reached" value={onboarding.median_steps_reached ?? '—'} />
+                  <Stat label="Average duration" value={onboarding.avg_duration_seconds == null ? '—' : `${Math.round(onboarding.avg_duration_seconds / 60)} min`} />
+                </div>
+              ) : <p className="text-sm text-slate-500">No onboarding aggregate is available yet.</p>}
+            </div>
+
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+              <h4 className="mb-1 text-sm font-medium text-slate-200">Cross-business module adoption (30d)</h4>
+              <p className="mb-3 text-xs text-slate-500">Distinct businesses touching each module and total recorded events.</p>
+              {crossBusiness.length === 0
+                ? <p className="text-sm text-slate-500">No cross-business usage recorded yet.</p>
+                : crossBusiness.slice(0, 15).map(m => (
+                    <div key={m.module_key} className="mb-2">
+                      <div className="flex justify-between gap-3 text-xs text-slate-400">
+                        <span className="capitalize">{m.module_key.replace(/_/g, ' ')}</span>
+                        <span>{m.businesses_touching} businesses · {m.total_events} events</span>
+                      </div>
+                      <div className="mt-1 h-1.5 rounded-full bg-white/10">
+                        <div className="h-1.5 rounded-full bg-emerald-400/70" style={{ width: `${Math.max(4, (m.businesses_touching / maxBusinesses) * 100)}%` }} />
+                      </div>
+                    </div>
+                  ))}
+            </div>
+
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+              <h4 className="mb-1 text-sm font-medium text-slate-200">Sector × module adoption</h4>
+              <p className="mb-3 text-xs text-slate-500">Selected modules compared with businesses that touched them in the last 30 days.</p>
+              {sectorUsage.length === 0
+                ? <p className="text-sm text-slate-500">No sector adoption data yet.</p>
+                : <div className="overflow-x-auto">
+                    <table className="w-full text-xs">
+                      <thead><tr className="border-b border-white/10 text-slate-500">
+                        <th className="py-2 pr-3 text-left font-medium">Sector</th>
+                        <th className="py-2 pr-3 text-left font-medium">Module</th>
+                        <th className="py-2 pr-3 text-right font-medium">Selected</th>
+                        <th className="py-2 pr-3 text-right font-medium">Using</th>
+                        <th className="py-2 text-right font-medium">Rate</th>
+                      </tr></thead>
+                      <tbody>
+                        {sectorUsage.slice(0, 20).map((item, index) => (
+                          <tr key={`${item.industry}:${item.module_key}:${index}`} className="border-b border-white/5 last:border-0">
+                            <td className="py-2 pr-3 text-slate-300">{item.industry}</td>
+                            <td className="py-2 pr-3 capitalize text-slate-300">{item.module_key.replace(/_/g, ' ')}</td>
+                            <td className="py-2 pr-3 text-right text-slate-400">{item.businesses_selecting}</td>
+                            <td className="py-2 pr-3 text-right text-slate-400">{item.businesses_using}</td>
+                            <td className="py-2 text-right text-slate-300">{item.adoption_rate == null ? '—' : `${item.adoption_rate}%`}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>}
+            </div>
+            <p className="text-xs text-slate-500">First-party Avenize telemetry only. External market comparisons require separately sourced evidence and are not inferred from these metrics.</p>
+          </div>
+        )}
+      </div>
     </section>
   )
 }
