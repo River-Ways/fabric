@@ -7,6 +7,7 @@ const read = (path: string) => readFileSync(resolve(__dirname, '../../', path), 
 describe('Avenize Projects workspace contract', () => {
   const page = read('src/pages/ProjectsWorkspace.tsx')
   const routes = read('src/App.tsx')
+  const reviewMigration = read('supabase/migrations/20261228000100_project_task_review_rpc.sql')
 
   it('uses the canonical projects and tasks entities, not a second jobs-backed project store', () => {
     expect(page).toContain(".from('projects')")
@@ -82,15 +83,16 @@ describe('Avenize Projects workspace contract', () => {
  
   it('supports manager-led task review with feedback, reviewer attribution and rework reopening', () => {
     expect(page).toContain("review_status?: 'pending' | 'satisfactory' | 'needs_rework' | null")
-    expect(page).toContain("reviewed_by: staff.id")
-    expect(page).toContain("reviewed_at: reviewedAt")
-    expect(page).toContain("review_comment: reviewComment || null")
-    expect(page).toContain("decision === 'needs_rework' ? 'in_progress' : task.status")
-    expect(page).toContain("['owner', 'admin', 'manager', 'team_lead']")
+    expect(page).toContain(".rpc('review_project_task'")
     expect(page).toContain('Request rework')
     expect(page).toContain('Approve task')
-    expect(page).toContain("update({ satisfied: false })")
     expect(page).toContain("review_status: 'pending'")
+    expect(reviewMigration).toContain("public.has_business_role(")
+    expect(reviewMigration).toContain("ARRAY['owner', 'admin', 'manager', 'team_lead']")
+    expect(reviewMigration).toContain("reviewed_by = v_staff_id")
+    expect(reviewMigration).toContain("reviewed_at = v_reviewed_at")
+    expect(reviewMigration).toContain("SET satisfied = FALSE")
+    expect(reviewMigration).toContain("GRANT EXECUTE ON FUNCTION public.review_project_task(UUID, TEXT, TEXT) TO authenticated")
   })
 
   it('uses the canonical accessible sheet for project details', () => {
