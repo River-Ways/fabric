@@ -442,6 +442,180 @@ BEGIN IF EXISTS (SELECT 1 FROM public.staff
 END IF; END $$;
 
 -- ------------------------------------------------------------------
+-- TEST GROUP 6: Project task review lifecycle and reviewer authorization.
+-- Uses the two-business fixtures seeded above. These assertions exercise the
+-- actual SECURITY DEFINER RPC and triggers under authenticated role context.
+-- ------------------------------------------------------------------
+RESET ROLE;
+INSERT INTO public.projects (id, business_id, name, status, owner_id)
+VALUES
+  ('aabb0000-0000-0000-0000-000000000001',
+   'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+   'Business A review fixture', 'active',
+   'aa000000-0000-0000-0000-000000000001'),
+  ('bbcc0000-0000-0000-0000-000000000001',
+   'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+   'Business B review fixture', 'active',
+   'bb000000-0000-0000-0000-000000000001')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.tasks
+  (id, business_id, project_id, title, status, priority, created_by,
+   review_status, review_comment, reviewed_by, reviewed_at)
+VALUES
+  ('aabb0000-0000-0000-0000-000000000011',
+   'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+   'aabb0000-0000-0000-0000-000000000001',
+   'Business A task awaiting review', 'done', 'medium',
+   'aa000000-0000-0000-0000-000000000001',
+   'pending', NULL, NULL, NULL),
+  ('bbcc0000-0000-0000-0000-000000000011',
+   'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+   'bbcc0000-0000-0000-0000-000000000001',
+   'Business B private task', 'done', 'medium',
+   'bb000000-0000-0000-0000-000000000001',
+   'pending', NULL, NULL, NULL)
+ON CONFLICT (id) DO NOTHING;
+
+SET LOCAL ROLE authenticated;
+
+-- An owner cannot use the SECURITY DEFINER RPC to review another business'
+-- project task, even when the UUID is known.
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+DO $cross_business_review$
+DECLARE v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM * FROM public.review_project_task(
+      'bbcc0000-0000-0000-0000-000000000011',
+      'satisfactory',
+      NULL
+    );
+  EXCEPTION WHEN insufficient_privilege OR no_data_found THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'FAIL - Business A owner reviewed a Business B task';
+  END IF;
+  RAISE NOTICE 'ok - cross-business task review is denied';
+END
+$cross_business_review$;
+
+-- A non-reviewer in Business A cannot write review metadata directly.
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+DO $non_reviewer_direct_write$
+DECLARE v_denied boolean := false;
+BEGIN
+  BEGIN
+    UPDATE public.tasks
+       SET review_status = 'satisfactory',
+           reviewed_by = 'aa000000-0000-0000-0000-000000000003',
+           reviewed_at = now()
+     WHERE id = 'aabb0000-0000-0000-0000-000000000011';
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'FAIL - ordinary staff changed protected review metadata';
+  END IF;
+  RAISE NOTICE 'ok - ordinary staff cannot write review metadata directly';
+END
+$non_reviewer_direct_write$;
+
+-- Owner approval records the reviewer and timestamp. Rework requires feedback,
+-- changes task status, and preserves the explicit needs_rework decision.
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+DO $review_lifecycle$
+DECLARE
+  v_row record;
+  v_denied boolean := false;
+BEGIN
+  SELECT * INTO v_row
+    FROM public.review_project_task(
+      'aabb0000-0000-0000-0000-000000000011',
+      'satisfactory',
+      'Reviewed and accepted'
+    );
+  IF v_row.review_status <> 'satisfactory'
+     OR v_row.reviewed_by <> 'aa000000-0000-0000-0000-000000000001'
+     OR v_row.reviewed_at IS NULL
+     OR v_row.status <> 'done' THEN
+    RAISE EXCEPTION 'FAIL - approval did not persist reviewer attribution and accepted status';
+  END IF;
+
+  -- Reopening via ordinary status update must clear the prior approval.
+  UPDATE public.tasks
+     SET status = 'in_progress'
+   WHERE id = 'aabb0000-0000-0000-0000-000000000011';
+  IF NOT EXISTS (
+    SELECT 1 FROM public.tasks
+     WHERE id = 'aabb0000-0000-0000-0000-000000000011'
+       AND status = 'in_progress'
+       AND review_status = 'pending'
+       AND review_comment IS NULL
+       AND reviewed_by IS NULL
+       AND reviewed_at IS NULL
+  ) THEN
+    RAISE EXCEPTION 'FAIL - reopening did not clear stale approval metadata';
+  END IF;
+
+  -- Complete again and reject with mandatory feedback.
+  UPDATE public.tasks
+     SET status = 'done'
+   WHERE id = 'aabb0000-0000-0000-0000-000000000011';
+
+  BEGIN
+    PERFORM * FROM public.review_project_task(
+      'aabb0000-0000-0000-0000-000000000011',
+      'needs_rework',
+      'Please correct the acceptance criteria'
+    );
+  EXCEPTION WHEN OTHERS THEN
+    RAISE EXCEPTION 'FAIL - valid rework review failed: %', SQLERRM;
+  END;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.tasks
+     WHERE id = 'aabb0000-0000-0000-0000-000000000011'
+       AND status = 'in_progress'
+       AND review_status = 'needs_rework'
+       AND review_comment = 'Please correct the acceptance criteria'
+       AND reviewed_by = 'aa000000-0000-0000-0000-000000000001'
+       AND reviewed_at IS NOT NULL
+  ) THEN
+    RAISE EXCEPTION 'FAIL - rework decision was erased or reviewer attribution missing';
+  END IF;
+
+  RAISE NOTICE 'ok - approval, reopen reset, and rework lifecycle work';
+END
+$review_lifecycle$;
+
+-- Rework cannot be submitted without an actionable comment.
+UPDATE public.tasks
+   SET status = 'done'
+ WHERE id = 'aabb0000-0000-0000-0000-000000000011';
+DO $rework_feedback_required$
+DECLARE v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM * FROM public.review_project_task(
+      'aabb0000-0000-0000-0000-000000000011',
+      'needs_rework',
+      '   '
+    );
+  EXCEPTION WHEN invalid_parameter_value THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'FAIL - rework decision accepted empty feedback';
+  END IF;
+  RAISE NOTICE 'ok - rework feedback is mandatory';
+END
+$rework_feedback_required$;
+
+RESET ROLE;
+
+-- ------------------------------------------------------------------
 -- CLEANUP: back to the owner role, remove test rows, roll the whole
 -- transaction back so the suite is re-runnable and leaves no residue.
 -- ------------------------------------------------------------------
