@@ -1,6 +1,6 @@
 {
   "counts": {
-    "policies": 376
+    "policies": 372
   },
   "policies": [
     {
@@ -1457,26 +1457,6 @@
       "defined_in": "20260821150000_riverways_activity_ops.sql",
       "policy": "platform_activity_events_no_client",
       "table": "platform_activity_events"
-    },
-    {
-      "defined_in": "20261228154153_staff_identity_scope_guard.sql",
-      "policy": "platform_admins_delete",
-      "table": "platform_admins"
-    },
-    {
-      "defined_in": "20261228154153_staff_identity_scope_guard.sql",
-      "policy": "platform_admins_insert",
-      "table": "platform_admins"
-    },
-    {
-      "defined_in": "20261228154153_staff_identity_scope_guard.sql",
-      "policy": "platform_admins_select",
-      "table": "platform_admins"
-    },
-    {
-      "defined_in": "20261228154153_staff_identity_scope_guard.sql",
-      "policy": "platform_admins_update",
-      "table": "platform_admins"
     },
     {
       "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
