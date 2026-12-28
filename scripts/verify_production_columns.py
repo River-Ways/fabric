@@ -23,8 +23,7 @@ import json
 import os
 import re
 import sys
-import urllib.error
-import urllib.request
+from governance.safe_http import request_https
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -88,12 +87,14 @@ def extract_frontend_columns() -> dict[str, set[str]]:
 
 
 def request(url: str, key: str, timeout: int = 20):
-    req = urllib.request.Request(url, headers={"apikey": key, "Authorization": f"Bearer {key}"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return r.status, r.read().decode("utf-8", "replace")
-    except urllib.error.HTTPError as e:
-        return e.code, e.read().decode("utf-8", "replace")
+        status, body, _headers = request_https(
+            url,
+            headers={"apikey": key, "Authorization": f"Bearer {key}"},
+            timeout=timeout,
+            allowed_hosts=("*.supabase.co",),
+        )
+        return status, body.decode("utf-8", "replace")
     except Exception:
         return 0, ""
 
