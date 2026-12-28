@@ -8,9 +8,13 @@
 -- The later zzz... blanket-grant reconciliation continues to enforce the
 -- service-role-only ACL on usage_cross_business_adoption().
 
--- Preserve the existing UUID signature and its auth.uid() default so existing
--- PostgREST no-argument RPC calls continue to resolve. Do not create an overload:
--- Supabase's API does not reliably support overloaded function names.
+-- The clean migration chain still contains the original zero-argument function.
+-- Remove it (without CASCADE) before restoring the live UUID signature with its
+-- auth.uid() default. Existing RLS policies depend on the UUID signature, not
+-- the legacy zero-argument function. Do not create overloads: Supabase's API
+-- does not reliably support overloaded function names.
+DROP FUNCTION IF EXISTS public.is_riverways_admin();
+
 CREATE OR REPLACE FUNCTION public.is_riverways_admin(p_user_id uuid DEFAULT auth.uid())
 RETURNS boolean
 LANGUAGE sql
