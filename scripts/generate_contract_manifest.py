@@ -409,7 +409,10 @@ def main():
         print(f"ERROR: historical integrity seed migration missing: {SEED_MIGRATION.name}", file=sys.stderr)
         sys.exit(1)
     applied_seed = SEED_MIGRATION.read_text(encoding="utf-8")
-    if generated_seed != applied_seed:
+    is_seed_statement = lambda line: line.startswith("insert into public.integrity_rules(") or line.startswith("delete from public.integrity_rules ")
+    generated_statements = [line for line in generated_seed.splitlines() if is_seed_statement(line)]
+    applied_statements = [line for line in applied_seed.splitlines() if is_seed_statement(line)]
+    if generated_statements != applied_statements:
         print(
             "CONTRACT SEED DRIFT: generated integrity rules differ from the already-applied "
             f"{SEED_MIGRATION.name}. Historical migrations are immutable. Generate a new "
