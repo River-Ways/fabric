@@ -50,11 +50,15 @@ jobs:
             echo 'Ads Gate source applied as a provenance-labelled integration commit.'
           else
             echo 'Resolving the reviewed overlap set; any unknown conflict remains a hard failure.'
-            new_workflows="$(git diff --name-only --diff-filter=A -- .github/workflows)"
-            if [ -n "$new_workflows" ]; then
-              while IFS= read -r file; do git rm -f -- "$file"; done <<< "$new_workflows"
+            git restore --source=HEAD --staged --worktree -- .github/workflows
+            git clean -f -- .github/workflows
+            workflow_changes="$(git diff --name-only HEAD -- .github/workflows)"
+            if [ -n "$workflow_changes" ]; then
+              echo 'Workflow files must remain unchanged in this squash integration:'
+              printf '%s\\n' "$workflow_changes"
+              git merge --abort || true
+              exit 1
             fi
-            git checkout --ours -- .github/workflows
             git checkout --ours -- \
               scripts/check_brand_constitution.py \
               scripts/generate_contract_manifest.py \
