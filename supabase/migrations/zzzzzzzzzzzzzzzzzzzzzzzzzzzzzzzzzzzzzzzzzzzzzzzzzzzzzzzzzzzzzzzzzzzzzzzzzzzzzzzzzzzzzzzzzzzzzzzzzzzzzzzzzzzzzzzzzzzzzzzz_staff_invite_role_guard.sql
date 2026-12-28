@@ -11,6 +11,105 @@
 
 BEGIN;
 
+-- Distinguish a true no-JWT server context from an anonymous browser JWT.
+-- A role-only JWT (role=anon) has no sub, but is still a browser request and
+-- must never inherit the internal no-JWT bypass.
+CREATE OR REPLACE FUNCTION public.is_business_member(p_business_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+AS $function$
+  SELECT (
+    NULLIF(current_setting('request.jwt.claims', true), '') IS NULL
+    OR COALESCE(
+      NULLIF(current_setting('request.jwt.claims', true), '')::jsonb->>'role',
+      ''
+    ) = 'service_role'
+  )
+  OR EXISTS (
+    SELECT 1
+      FROM public.get_current_accessible_businesses() ab
+     WHERE ab.business_id = p_business_id
+  );
+$function$;
+
+CREATE OR REPLACE FUNCTION public.has_business_role(p_business_id uuid, p_roles text[])
+RETURNS boolean
+LANGUAGE sql
+STABLE
+AS $function$
+  SELECT (
+    NULLIF(current_setting('request.jwt.claims', true), '') IS NULL
+    OR COALESCE(
+      NULLIF(current_setting('request.jwt.claims', true), '')::jsonb->>'role',
+      ''
+    ) = 'service_role'
+  )
+  OR EXISTS (
+    SELECT 1
+      FROM public.get_current_staff() cs
+     WHERE cs.business_id = p_business_id
+       AND cs.role = ANY(p_roles)
+  );
+$function$;
+
+-- The context graph writer follows the same caller classification. It allows
+-- true no-JWT internal jobs and service_role, but never treats a role-only
+-- anonymous JWT as an internal caller.
+CREATE OR REPLACE FUNCTION public.link_entities(
+  p_business_id uuid,
+  p_source_type text,
+  p_source_id uuid,
+  p_relationship text,
+  p_target_type text,
+  p_target_id uuid,
+  p_origin text DEFAULT 'derived',
+  p_confidence numeric DEFAULT NULL,
+  p_metadata jsonb DEFAULT '{}'::jsonb
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $link_entities$
+DECLARE
+  v_claims text;
+  v_role text;
+  v_is_internal boolean;
+BEGIN
+  v_claims := NULLIF(current_setting('request.jwt.claims', true), '');
+  v_role := COALESCE(v_claims::jsonb->>'role', '');
+  v_is_internal := v_claims IS NULL OR v_role = 'service_role';
+
+  IF NOT v_is_internal THEN
+    IF NOT EXISTS (
+      SELECT 1
+        FROM public.get_current_staff() cs
+       WHERE cs.business_id = p_business_id
+    ) THEN
+      RETURN;
+    END IF;
+  END IF;
+
+  INSERT INTO public.entity_relationships (
+    business_id, source_type, source_id,
+    relationship, target_type, target_id,
+    origin, confidence, metadata
+  )
+  VALUES (
+    p_business_id, p_source_type, p_source_id,
+    p_relationship, p_target_type, p_target_id,
+    p_origin, p_confidence, p_metadata
+  )
+  ON CONFLICT (business_id, source_type, source_id, relationship, target_type, target_id)
+  DO UPDATE SET
+    metadata = EXCLUDED.metadata,
+    confidence = COALESCE(EXCLUDED.confidence, public.entity_relationships.confidence);
+END;
+$link_entities$;
+
+REVOKE ALL ON FUNCTION public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb) FROM PUBLIC, anon;
+
 CREATE OR REPLACE FUNCTION public.create_invite(
   p_email text,
   p_role text DEFAULT 'staff',
@@ -103,13 +202,33 @@ GRANT EXECUTE ON FUNCTION public.create_invite(text,text,text,uuid,integer) TO a
 DO $verify$
 DECLARE
   v_definition text;
+  v_member_definition text;
+  v_role_definition text;
+  v_link_definition text;
 BEGIN
   SELECT pg_get_functiondef('public.create_invite(text,text,text,uuid,integer)'::regprocedure)
     INTO v_definition;
+  SELECT pg_get_functiondef('public.is_business_member(uuid)'::regprocedure)
+    INTO v_member_definition;
+  SELECT pg_get_functiondef('public.has_business_role(uuid,text[])'::regprocedure)
+    INTO v_role_definition;
+  SELECT pg_get_functiondef('public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)'::regprocedure)
+    INTO v_link_definition;
+
   IF position('Managers cannot grant elevated administrative roles.' IN v_definition) = 0
      OR position('can_add_team_member' IN v_definition) = 0
      OR position('has_business_role' IN v_definition) = 0 THEN
     RAISE EXCEPTION 'Final create_invite definition is missing authorization or seat gates';
+  END IF;
+  IF position('service_role' IN v_member_definition) = 0
+     OR position('request.jwt.claims' IN v_member_definition) = 0
+     OR position('service_role' IN v_role_definition) = 0
+     OR position('request.jwt.claims' IN v_role_definition) = 0 THEN
+    RAISE EXCEPTION 'Business authorization helpers are missing the no-JWT/service-role distinction';
+  END IF;
+  IF position('v_is_internal' IN v_link_definition) = 0
+     OR position('service_role' IN v_link_definition) = 0 THEN
+    RAISE EXCEPTION 'link_entities is missing the safe internal caller classification';
   END IF;
 END;
 $verify$;
