@@ -10,12 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 EXCLUDE = {'.git', 'node_modules', 'dist', 'coverage', '.next', '.local-audit'}
 SELF_EXCLUDE = {'scripts/security_launch_audit.py', '.github/workflows/security-launch.yml'}
-HISTORICAL_EXCLUDE = SELF_EXCLUDE | {
-    # These files intentionally contain synthetic secret fixtures used to test
-    # the scanner. They are not application/configuration secret sources.
-    'tests/security/test_historical_secret_scan.py',
-    'tests/python/test_security_launch_audit.py',
-}
+HISTORICAL_EXCLUDE = SELF_EXCLUDE
 GENERATED_ASSET_PREFIXES = ('public/tesseract/',)
 GENERATED_ASSET_SUFFIXES = ('.wasm.js', '.min.js')
 TEXT_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs','.json','.sql','.md','.yml','.yaml','.env','.toml','.txt'}
@@ -39,14 +34,20 @@ def is_generated_asset_path(path: str) -> bool:
 
 
 def is_known_historical_false_positive(path: str, match: re.Match[str], content: str) -> bool:
-    """Narrow, evidence-backed allowlist for a documented Tesseract WASM match."""
-    return (
+    """Narrow, evidence-backed allowlist for documented non-secret examples."""
+    documented_wasm_match = (
         path == 'docs/operations/AVZ-29_RELEASE_EVIDENCE.md'
         and match.group(0) == 'AKIATYCACAMLQCQAUEBR'
         and '3,807,148-character' in content
         and 'public/tesseract/tesseract-core-lstm.wasm.js' in content
         and 'No credential is present.' in content
     )
+    synthetic_test_fixture = (
+        path == 'tests/security/test_historical_secret_scan.py'
+        and match.group(0) == 'AKIA1234567890ABCDEF'
+        and 'test_aws_key_pattern_rejects_embedded_base64_like_substrings' in content
+    )
+    return documented_wasm_match or synthetic_test_fixture
 
 
 def tracked_files() -> list[Path]:
