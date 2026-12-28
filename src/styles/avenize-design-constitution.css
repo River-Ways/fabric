@@ -1069,7 +1069,7 @@ nav.fixed.top-0 {
 }
 
 
-/* CRO REDESIGN OVERRIDES — canonical neutral-first marketing surface. */
+/* Public marketing surface overrides — canonical forest/parchment identity. */
 .av-marketing-nav { padding-top: max(8px, env(safe-area-inset-top)); pointer-events:none; }
 .av-marketing-nav__inner {
   min-height:64px; padding:0 12px; margin-top:8px; border:1px solid rgba(17,17,17,.09);
@@ -3117,7 +3117,7 @@ button, a, input, select, textarea {
 
 
 /* ===== AGGRESSIVE CANONICAL MARKETING SURFACES =====
-   Root homepage primitives. Neutral-first, token-only, no competing visual language.
+   Root homepage primitives. Canonical token-first, one coherent Avenize visual language.
 */
 .av-surface-card,
 .av-perspective-panel {
