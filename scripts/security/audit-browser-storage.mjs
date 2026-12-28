@@ -10,7 +10,8 @@ const files = execFileSync('git', ['ls-files', '--', 'src'], { encoding: 'utf8' 
 const findings = []
 const sensitiveKey = /(password|passwd|secret|token|access[_-]?token|refresh[_-]?token|api[_-]?key|private[_-]?key|otp|mfa|backup[_-]?code|authorization|cookie(?!_consent))/i
 const sensitiveValue = /localStorage\.(setItem|getItem)\s*\(\s*['"][^'"]*(?:email|phone|name|address|password|token|secret|key|mfa|otp)[^'"]*['"]/i
-const legacyStorageAccess = /(?:localStorage|window\.localStorage)\.(?:setItem|getItem|removeItem)\s*\(\s*['"]avenize_(?:pending_business|oauth_pending|pending_invite)['"]/i
+// Reads/writes of obsolete invite/OAuth credentials are forbidden. removeItem is intentionally excluded because attribution bootstrap deletes legacy values.
+const legacyStorageAccess = /(?:localStorage|window\.localStorage)\.(?:setItem|getItem)\s*\(\s*['"]avenize_(?:pending_business|oauth_pending|pending_invite)['"]/i
 // This key is a random, pseudonymous analytics correlation ID, not an auth
 // session token or credential. It is tab-scoped and is never accepted for auth.
 const approvedPseudonymousKeys = new Set(['avenize_session_id'])
