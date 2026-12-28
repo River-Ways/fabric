@@ -13,13 +13,18 @@
   --av-mark-forest: var(--av-color-forest);
   --av-mark-emerald: var(--av-color-electric-emerald);
   --av-mark-gold: var(--av-color-solar-gold);
-  --av-space-1: 4px; --av-space-2: 8px; --av-space-3: 12px; --av-space-4: 16px; --av-space-5: 20px; --av-space-6: 24px; --av-space-8: 32px; --av-space-12: 48px;
-  --av-surface-radius-control: var(--av-radius-sm); --av-surface-radius-card: var(--av-radius-md); --av-surface-radius-panel: var(--av-radius-lg); --av-surface-radius-sheet: var(--av-radius-xl);
+  /* Compatibility aliases only: the brand constitution owns base spacing and motion values. */
+  --av-space-12: var(--av-space-7);
+  --av-surface-radius-control: var(--av-radius-control);
+  --av-surface-radius-card: var(--av-radius-card);
+  --av-surface-radius-panel: var(--av-radius-panel);
+  --av-surface-radius-sheet: var(--av-radius-architectural);
   --av-layer-base: 0; --av-layer-sticky: 10; --av-layer-taskbar: 20; --av-layer-popover: 30; --av-layer-menu: 35; --av-layer-panel: 40; --av-layer-sheet: 50; --av-layer-modal: 60; --av-layer-critical: 70;
   --av-elevation-1: var(--av-shadow-sm); --av-elevation-2: var(--av-shadow-md); --av-elevation-3: var(--av-shadow-lg); --av-elevation-float: var(--av-shadow-float);
-  --av-motion-instant: 0ms; --av-motion-fast: 100ms; --av-motion-normal: 180ms; --av-motion-structural: 240ms; --av-motion-emphasis: 320ms;
-  --av-ease-standard: cubic-bezier(.2,0,0,1); --av-ease-enter: cubic-bezier(.2,.8,.2,1); --av-ease-exit: cubic-bezier(.4,0,1,1);
-  --av-overlay-scrim: rgba(0,0,0,.42); --av-overlay-blur: 0px; --av-focus-ring: 0 0 0 2px var(--av-surface),0 0 0 4px var(--av-primary); --av-control-min: 40px; --av-touch-min: 44px;
+  --av-motion-instant: 0ms;
+  --av-motion-fast: var(--av-motion-feedback);
+  --av-motion-normal: var(--av-motion-interaction);
+  --av-overlay-scrim: rgba(0,0,0,.42); --av-overlay-blur: 0px; --av-focus-ring: 0 0 0 2px var(--av-surface),0 0 0 4px var(--av-primary); --av-control-min: 44px; --av-touch-min: 44px;
 }
 .av-card-base { position:relative; min-width:0; background:var(--av-surface-elevated); color:var(--av-text); border-radius:var(--av-surface-radius-card); box-shadow:var(--av-elevation-1); transition:box-shadow var(--av-motion-normal) var(--av-ease-standard),transform var(--av-motion-normal) var(--av-ease-standard); }
 .av-card-base[data-variant='flat'] { box-shadow:none; } .av-card-base[data-variant='elevated'] { box-shadow:var(--av-elevation-2); } .av-card-base[data-variant='featured'] { box-shadow:var(--av-elevation-3); } .av-card-base[data-variant='interactive'] { cursor:pointer; }
