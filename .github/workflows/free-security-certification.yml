@@ -126,10 +126,12 @@ jobs:
           persist-credentials: false
       - name: Install MobSFscan
         run: python3 -m pip install --upgrade mobsfscan
-      - name: Scan source
+      - name: Scan native Android source
         run: |
           mkdir -p security-artifacts
-          mobsfscan --json --output security-artifacts/mobsfscan.json . || {
+          # MobSF Android rules cover native manifests/resources; Semgrep and CodeQL
+          # independently scan the Capacitor TypeScript/JavaScript application.
+          mobsfscan --type android --json --output security-artifacts/mobsfscan.json android/ || {
             code=$?
             test -s security-artifacts/mobsfscan.json || exit $code
             cat security-artifacts/mobsfscan.json
