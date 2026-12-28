@@ -65,6 +65,22 @@ BEGIN
     RAISE EXCEPTION 'is_riverways_admin must use an empty search_path';
   END IF;
 
+  IF NOT EXISTS (
+       SELECT 1 FROM pg_proc p
+       WHERE p.oid = to_regprocedure('public.builder_dashboard()')
+         AND p.proconfig @> ARRAY['search_path=']
+     ) THEN
+    RAISE EXCEPTION 'builder_dashboard must use an empty search_path';
+  END IF;
+
+  IF NOT EXISTS (
+       SELECT 1 FROM pg_proc p
+       WHERE p.oid = to_regprocedure('public.usage_cross_business_adoption()')
+         AND p.proconfig @> ARRAY['search_path=']
+     ) THEN
+    RAISE EXCEPTION 'usage_cross_business_adoption must use an empty search_path';
+  END IF;
+
   IF position(
        'is_riverways_admin()' IN lower(pg_get_functiondef(
          to_regprocedure('public.builder_dashboard()')
