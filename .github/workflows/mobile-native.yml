@@ -14,6 +14,7 @@ on:
       - 'capacitor.config.ts'
       - 'package.json'
       - 'package-lock.json'
+      - 'scripts/generate-mobile-assets.mjs'
       - '.github/workflows/mobile-native.yml'
   workflow_dispatch:
 
@@ -55,6 +56,10 @@ jobs:
 
       - name: Install dependencies and reconcile lockfile
         run: npm install --ignore-scripts
+      - name: Install pinned Chromium for native icon generation
+        run: npx playwright install chromium --only-shell
+      - name: Generate approved Avenize native icons and splash screens
+        run: node scripts/generate-mobile-assets.mjs
 
       - name: Build web production artifact
         run: npm run build
