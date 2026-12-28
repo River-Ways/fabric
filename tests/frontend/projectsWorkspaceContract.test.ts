@@ -68,8 +68,8 @@ describe('Avenize Projects workspace contract', () => {
   it('reuses canonical task comments and time logs with active-business scoping', () => {
     expect(page).toContain(".from('task_comments')")
     expect(page).toContain(".from('task_time_logs')")
-    expect(page).toMatch(/\.from\('task_comments'\)[\\s\\S]*?\.insert\(\{ task_id: task\.id, business_id: businessId, author_id: staff\.id, body \}\)/)
-    expect(page).toMatch(/\.from\('task_time_logs'\)[\\s\\S]*?\.insert\(\{ task_id: task\.id, business_id: businessId, staff_id: staff\.id, hours, note: draft\.note\.trim\(\) \|\| null \}\)/)
+    expect(page).toMatch(/\.from\('task_comments'\)[\s\S]*?\.insert\(\{ task_id: task\.id, business_id: businessId, author_id: staff\.id, body \}\)/)
+    expect(page).toMatch(/\.from\('task_time_logs'\)[\s\S]*?\.insert\(\{ task_id: task\.id, business_id: businessId, staff_id: staff\.id, hours, note: draft\.note\.trim\(\) \|\| null \}\)/)
     expect(page).toContain(".eq('business_id', businessId)")
     expect(page).toContain("author_id: staff.id")
     expect(page).toContain("staff_id: staff.id")
