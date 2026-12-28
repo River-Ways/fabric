@@ -26,8 +26,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  preview-disabled:
+    if: github.event.action != 'closed' && vars.CLOUDFLARE_PREVIEW_ENABLED != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain the active Preview lane
+        run: |
+          echo '## Cloudflare Preview — disabled by default' >> "$GITHUB_STEP_SUMMARY"
+          echo 'No Cloudflare Preview Worker is created. Vercel is the active candidate Preview lane for this repository.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'The production Cloudflare Worker and production DNS are unchanged.' >> "$GITHUB_STEP_SUMMARY"
+
   preview:
-    if: github.event.action != 'closed'
+    if: github.event.action != 'closed' && vars.CLOUDFLARE_PREVIEW_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
