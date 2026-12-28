@@ -3,7 +3,7 @@
 -- 998_create_all_missing_tables.sql grants broad table DML to authenticated.
 -- The lifecycle tables intentionally expose reads through their tenant policy
 -- and writes through SECURITY DEFINER lifecycle RPCs only. This migration runs
--- after the existing 25-z closure migrations so that the blanket grant cannot
+-- after the existing migration with a 91-character z prefix so that the blanket grant cannot
 -- restore direct client writes.
 --
 -- Keep SELECT grants/policies intact. Revoking only DML preserves tenant-scoped
