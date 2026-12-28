@@ -1,5 +1,5 @@
 /* Avenize Design System v7 — constitution-backed runtime */
-/* Canonical runtime font: Geist — loaded by main.tsx */
+/* Typography roles are governed by AVENIZE-BRAND-CONSTITUTION.md v4.0. */
 @import "tailwindcss";
 @import "./styles/avenize-brand.css";
 
@@ -18,7 +18,7 @@
 }
 
 body {
-  font-family: var(--av-font-product, 'Hanken Grotesk Variable', system-ui, sans-serif);
+  font-family: var(--av-font-product, 'Plus Jakarta Sans', Inter, ui-sans-serif, system-ui, sans-serif);
   background-color: var(--av-surface);
   color: var(--av-text);
   font-size: 14px;
