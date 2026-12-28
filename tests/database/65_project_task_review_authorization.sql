@@ -29,22 +29,24 @@ BEGIN
   IF position('SECURITY DEFINER' IN upper(v_rpc_def)) = 0
      OR position('SET search_path' IN v_rpc_def) = 0
      OR position('auth.uid()' IN v_rpc_def) = 0
-     OR position('has_business_role' IN v_rpc_def) = 0
      OR position('get_current_staff' IN v_rpc_def) = 0
+     OR position('has_business_role' IN v_rpc_def) > 0
      OR position('reviewed_by' IN v_rpc_def) = 0
      OR position('reviewed_at' IN v_rpc_def) = 0
      OR position('needs_rework' IN v_rpc_def) = 0
-     OR position('satisfied = false' IN lower(v_rpc_def)) = 0 THEN
-    RAISE EXCEPTION 'review RPC is missing its auth, reviewer attribution, rework or blocker guarantees';
+     OR position('satisfied = false' IN lower(v_rpc_def)) = 0
+     OR position('FOR UPDATE' IN upper(v_rpc_def)) = 0 THEN
+    RAISE EXCEPTION 'review RPC is missing explicit active-role authorization, reviewer attribution, locking or blocker guarantees';
   END IF;
 
   SELECT pg_get_functiondef(v_trigger) INTO v_trigger_def;
-  IF position('has_business_role' IN v_trigger_def) = 0
+  IF position('get_current_staff' IN v_trigger_def) = 0
+     OR position('has_business_role' IN v_trigger_def) > 0
      OR position('owner' IN v_trigger_def) = 0
      OR position('admin' IN v_trigger_def) = 0
      OR position('manager' IN v_trigger_def) = 0
      OR position('team_lead' IN v_trigger_def) = 0 THEN
-    RAISE EXCEPTION 'review field trigger is missing its reviewer-role guard';
+    RAISE EXCEPTION 'review field trigger is missing its explicit active reviewer-role guard';
   END IF;
 
   SELECT t.tgenabled
@@ -58,6 +60,6 @@ BEGIN
     RAISE EXCEPTION 'task review field guard trigger is missing or not enabled';
   END IF;
 
-  RAISE NOTICE 'ok: project task review RPC and reviewer trigger are installed with expected authorization contracts';
+  RAISE NOTICE 'ok: project task review RPC and reviewer trigger are installed with explicit active-role authorization contracts';
 END
 $project_task_review_contract$;
