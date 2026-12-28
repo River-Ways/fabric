@@ -14,6 +14,15 @@ DECLARE
 BEGIN
   -- Prevent future public tables created by postgres from inheriting these
   -- special privileges for browser-facing roles.
+  -- Revoke both global and public-schema defaults. A schema-scoped revoke
+  -- cannot cancel privileges granted by a global default ACL.
+  EXECUTE 'ALTER DEFAULT PRIVILEGES FOR ROLE postgres
+           REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLES
+           FROM PUBLIC, anon, authenticated';
+  IF v_pg_version >= 170000 THEN
+    EXECUTE 'ALTER DEFAULT PRIVILEGES FOR ROLE postgres
+             REVOKE MAINTAIN ON TABLES FROM PUBLIC, anon, authenticated';
+  END IF;
   EXECUTE 'ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
            REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLES
            FROM PUBLIC, anon, authenticated';
