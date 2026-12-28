@@ -140,6 +140,11 @@ BEGIN
     WHERE business_id = 'f2000000-0000-0000-0000-000000000001'
       AND provider = 'paystack' AND plan_code = 'team' AND status = 'active'
   ) THEN RAISE EXCEPTION 'Paystack subscription was not activated'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.payment_webhook_events
+    WHERE provider = 'paystack' AND event_id = 'atomic-test:paystack:001'
+      AND processing_result = 'processed' AND processed_at IS NOT NULL
+  ) THEN RAISE EXCEPTION 'Paystack event was not marked processed'; END IF;
 
   IF NOT EXISTS (
     SELECT 1 FROM public.business_entitlements
@@ -163,6 +168,16 @@ BEGIN
     WHERE business_id = 'f2000000-0000-0000-0000-000000000002'
       AND provider = 'paddle' AND plan_code = 'starter' AND status = 'active' AND amount_cents = 10000
   ) THEN RAISE EXCEPTION 'Paddle subscription/provider/settled amount was not recorded'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.payment_transactions
+    WHERE provider_reference = 'ATOMIC-PADDLE-001' AND amount_cents = 10000
+      AND metadata->>'provider_settled_amount_cents' = '10500'
+  ) THEN RAISE EXCEPTION 'Paddle ledger did not preserve expected and actual amounts separately'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.payment_webhook_events
+    WHERE provider = 'paddle' AND event_id = 'atomic-test:paddle:001'
+      AND processing_result = 'processed' AND processed_at IS NOT NULL
+  ) THEN RAISE EXCEPTION 'Paddle webhook event was not marked processed'; END IF;
 
   IF (SELECT amount_cents FROM public.subscription_payments WHERE provider_payment_id = 'ATOMIC-PADDLE-001') <> 10500 THEN
     RAISE EXCEPTION 'Paddle subscription receipt did not preserve the actual settled amount';
