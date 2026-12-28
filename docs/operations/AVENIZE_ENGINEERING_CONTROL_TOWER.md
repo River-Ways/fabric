@@ -689,3 +689,42 @@ Existing focused tests were found at `tests/security/outbound-webhook-url.test.t
 | 10+ | #1154, #1149, #1151, #1146, #1114 and Ads Gate | Existing dependency order retained | Continue after security and authorization foundations are independently validated. |
 
 **Protected boundaries unchanged:** no production migration/deployment/cutover, DNS changes, customer/payment mutations, secret disclosure/rotation, Worker disablement, Vercel production promotion, paid Vercel upgrade, historical migration edits, CI/security/RLS weakening or fabricated customer data.
+
+
+## 21. Operationalization generator immutability and current CI findings (2026-12-28)
+
+### Implemented source corrections
+
+- `9ab52de572a411dab462ed1c04143954604f2ad9`: `scripts/generate_contract_manifest.py` no longer writes to the already-applied `20260822160000_contract_integrity_seed.sql`. It generates expected integrity-rule statements in memory, compares SQL statements (excluding comments/header) with the historical migration, and fails with an explicit forward-only migration instruction when they differ. This is an intentional blocker, not a pass.
+- `0c6b7c43bd57ce79ae6980d37dda9750ed783620`: refreshed the observed Deno lock hash for `https://esm.sh/tslib@2.8.1/denonext/tslib.mjs` from the CI-reported expected hash to the CI-observed source hash `c38da5dd6da6281964435002ce204cd586634fe3bdfb24a0ee116f48cf3292e9`. Exact-head Deno rerun is required to confirm the lock.
+- `822b3535e165c07458006702ea6dd7d3c75cd7d9`: Operationalization now runs dependent Supabase manifest generation even if contract generation fails and uploads the generated contract/schema/RPC manifests for controlled reconciliation. This exposes exact generated outputs without modifying contributor branches.
+
+### Fresh evidence on prior tested merge candidate `75388c4f45d77c1e0e77181470cb47929d5ad849`
+
+- Clean migration replay passed, including RLS attack suite, money-table direct-write lockdown, payment closeout, security event isolation, internal writer reachability, event-bus duplicate processing, multi-user organization journeys, River Ways platform-admin boundary, and identity-oracle regression.
+- Public booking data-boundary regression passed.
+- CI unit tests, UX Gate, typecheck, lint, schema drift, design constitution, session lifecycle and UI contract passed.
+- Edge Functions Type Check reported 36/36 function source checks clean, then failed the Deno test lock check for `tslib@2.8.1`: actual SHA `c38da5dd...`, expected SHA `ebce3cd5...`. The lock correction above awaits rerun.
+- Contract manifest gate failed because generated `production_contract.json` was stale; the CI log listed the complete generated rule-key set but did not expose a committed output artifact. The new artifact capture is intended to recover the exact outputs on the next run.
+- Governance now reports only P1 `supabase.contract.deterministic` as failed; `edge.functions` and `edge.source.integrity` passed. This is distinct from the historical seed drift, which now requires a forward-only migration.
+- Operationalization reported four modified files on that candidate: `rpc-manifest.json`, `schema-manifest.json`, `production_contract.json`, and the applied historical seed migration. The generator immutability correction removes the last unsafe write; the three JSON outputs still need deterministic reconciliation.
+- Production dependency audit: three high findings, DOMPurify and React Router. PR #1148 contains candidate versions `dompurify ^3.5.2` and `react-router-dom ^7.18.8`, but those package/lockfile changes are not yet integrated or verified on #1152.
+- Semgrep reported 69 blocking findings on that run. No rules were weakened.
+
+### Revised ordered register
+
+| Priority | Workstream | State | Next action |
+|---:|---|---|---|
+| 0 | #1152 public booking + RLS | Passed on merge candidate `75388c4`; exact later head pending | Re-run suite 45, clean migration replay and independent public RPC review. |
+| 1 | #1152 historical seed migration integrity | Source guard implemented | Obtain Supabase CLI-generated forward migration filename; add the required integrity-rule deltas only to that new migration. |
+| 2 | #1152 contract JSON determinism | Drift confirmed; artifact capture added | Retrieve generated artifact; reconcile production contract, RPC and schema manifests from canonical generators; exact-head rerun. |
+| 3 | #1152 Deno lock integrity | Hash corrected from CI evidence | Rerun all edge functions and Deno tests against exact head. |
+| 4 | #1152 runtime dependency vulnerabilities | Three high production advisories | Port #1148's package/lockfile updates after compatibility review; run full typecheck, unit/build and npm audit. |
+| 5 | #1152 Semgrep | 69 findings | Retrieve exact report and classify; remediate mutable action references and remaining findings without suppressions. |
+| 6 | #1152 Operationalization | Historical migration write guarded; artifact capture added | Confirm no historical migration diff; commit only verified generated source artifacts and safe codemod changes. |
+| 7 | #1152 workflow action pinning | 55 warnings previously observed | Resolve each mutable reference with verified immutable SHA and workflow compatibility. |
+| 8 | #1152 marketing smoke | Homepage heading assertion previously timed out | Inspect rendered output and correct page or expectation based on evidence. |
+| 9 | #1152 Journey 8 RPC | CLI-generated migration filename outstanding | Continue after exact CLI-generated filename is supplied. |
+| 10+ | #1154, #1149, #1151, #1146, #1114 | Existing dependency order | Continue after shared security/schema foundations are verified. |
+
+No production migration, deployment, DNS change, payment/customer-data mutation, secret rotation/disclosure, historical migration edit, CI/security/RLS weakening or paid-plan upgrade is authorized by this register.
