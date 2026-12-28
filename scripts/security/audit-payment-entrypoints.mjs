@@ -44,11 +44,6 @@ const billingStatusIndex = canonical.indexOf("if(action==='status')")
 if (billingRoleGuardIndex < 0 || billingStatusIndex < 0 || billingRoleGuardIndex > billingStatusIndex) failures.push('subscription-management billing status must be authorized before returning subscription and payment ledger data')
 if (/body\.(amount|amountKobo|amount_kobo|price|priceCents)/.test(canonical)) failures.push('subscription-management must not trust client-supplied payment amounts')
 if (!/payment_transactions/.test(canonical) || !/status:\s*'pending'/.test(canonical)) failures.push('subscription-management must create a pending server-side payment ledger before provider initialization')
-// The claim assertion must tolerate formatting: requiring minified spacing
-// made a correctly written, prettier-formatted claim fail the gate.
-const claimsPending = (text) =>
-  /\.eq\(\s*['"]status['"]\s*,\s*['"]pending['"]\s*\)/.test(text) &&
-  /\.select\(\s*['"]id['"]\s*\)/.test(text)
 if (!/admin\.rpc\(\s*['\"]settle_provider_payment['\"]/.test(webhook)) failures.push('paystack-webhook success must use the atomic database settlement RPC')
 if (!/admin\.rpc\(\s*['\"]settle_provider_payment['\"]/.test(paddleWebhook)) failures.push('paddle-webhook success must use the atomic database settlement RPC')
 if (!/amount_cents:\s*catalogCents/.test(paddleCheckout)) failures.push('paddle-checkout must persist the verified catalogue amount before creating the provider transaction')
@@ -61,6 +56,8 @@ if (!/admin\.rpc\(\s*['"]settle_provider_payment['"]/.test(reconcile)) failures.
 if (!/admin\.rpc\(\s*['"]settle_provider_payment['"]/.test(reconcileCron)) failures.push('paystack-reconcile-cron success must use the atomic database settlement RPC')
 if (/from\(['"]business_subscriptions['"]\)\.upsert/.test(reconcile + reconcileCron + verify)) failures.push('Paystack reconciliation and verification paths must not write subscriptions outside the atomic settlement RPC')
 if (/from\(['"]payment_transactions['"]\)\.update\(\s*\{\s*status:\s*['"]success['"]/.test(reconcile + reconcileCron + verify)) failures.push('Paystack reconciliation and verification paths must not mark the payment ledger successful outside the atomic settlement RPC')
+if (/from\(['"]subscription_payments['"]\)\.(?:insert|upsert|update)/.test(reconcile + reconcileCron + verify)) failures.push('Paystack reconciliation and verification paths must not write subscription receipts outside the atomic settlement RPC')
+if (/from\(['"]payments['"]\)\.(?:insert|upsert|update)/.test(reconcile + reconcileCron + verify)) failures.push('Paystack reconciliation and verification paths must not write accounting payments outside the atomic settlement RPC')
 if (!/provider_reference/.test(webhook) || !/provider_reference/.test(verify)) failures.push('payment settlement must remain tied to the provider reference')
 if (!/AbortController/.test(canonical) || !/signal:\s*controller\.signal/.test(canonical)) failures.push('subscription-management Paystack initialization must have a hard request timeout')
 // Payment-return contract: every hosted checkout must land on the same authenticated Avenize subscription surface.
