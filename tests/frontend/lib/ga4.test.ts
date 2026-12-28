@@ -107,6 +107,22 @@ describe('ga4 funnel telemetry', () => {
     expect(JSON.stringify(vi.mocked(window.gtag).mock.calls)).not.toMatch(/@|email|phone|business_id/i)
   })
 
+  it('keeps the GTM event stream available when GA4 gtag is absent', async () => {
+    delete (window as { gtag?: unknown }).gtag
+    const mod = await import('../../../src/lib/ga4')
+
+    mod.trackSignUp('email')
+
+    const events = (window as Window & { dataLayer?: Array<Record<string, unknown>> }).dataLayer ?? []
+    expect(events).toEqual([
+      {
+        event: 'avenizeAnalyticsEvent',
+        avenizeAnalyticsEventName: 'sign_up',
+        avenizeAnalyticsEventParams: { method: 'email' },
+      },
+    ])
+  })
+
   it('never emits a terminal revenue event without the gtag bootstrap present', async () => {
     delete (window as { gtag?: unknown }).gtag
     const mod = await import('../../../src/lib/ga4')
