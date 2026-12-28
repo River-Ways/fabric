@@ -362,3 +362,22 @@ Suite 45 was updated in commit 1eb13308a1db6594cae46e73c4415141c5cca3b1 to requi
 CI run 52259043931 was created for this branch head; the CI jobs were queued at the latest check. No database migration has been generated or applied. The local environment still lacks Supabase CLI, psql and Docker; the staging project's migration history is not equivalent to the long-running project's history, and a paid Supabase branch has not been created. Do not substitute either staging or the long-running project for a disposable clean-migration test database.
 
 No provider writes, migration ledger changes, admin roster mutations, customer data changes, Ads Gate changes, secrets, DNS, hosting or production traffic changes were made.
+
+
+### 10.10 Forward authorization and Builder Dashboard migration authored — 2026-12-28
+
+A forward migration has now been committed to the PR branch as `supabase/migrations/99999999999999_riverways_admin_identity_and_builder_dashboard.sql` (commit `bdec294b9eb8035127fdeaad47ffe4307ebdeabd`).
+
+It implements the intended compatibility boundary:
+- Replaces `is_riverways_admin(uuid)` without a default argument, preserving the signature used by the two existing RLS policies.
+- Rejects a mismatched target UUID for authenticated callers; trusted server context can still evaluate an explicit UUID.
+- Adds the separate no-argument `is_riverways_admin()` PostgREST entry point, delegating with `auth.uid()`.
+- Applies an explicit search_path with `pg_temp` last to both SECURITY DEFINER membership functions.
+- Restores `usage_cross_business_adoption()` as a count-only, 30-day aggregate and revokes execution from PUBLIC, anon and authenticated, granting service_role only.
+- Replaces Builder Dashboard authorization with the canonical `is_riverways_admin()` gate while preserving its aggregate-only response contract.
+
+The migration was authored from the historical source and a read-only live catalog inspection. It has **not** been applied to any Supabase project and has **not** yet passed a clean migration replay or suites 44/45. The long-running project remains unsuitable as a disposable test target; no new paid branch was created. The next proof requirement is a clean disposable PostgreSQL replay that exercises the migration plus suites 44 and 45. Until then this is IMPLEMENTED IN SOURCE / NOT TESTED / NOT APPLIED.
+
+The latest PR CI run for the preceding head showed Lint, Design Constitution and Anti-Slop Release Gate passing; other CI jobs were still queued. Repository-wide workflow failures also appeared in launch security, dependency/Semgrep, operationalization, brand and preview workflows. Their relationship to this PR is unproven. The new migration commit had no workflow run visible at the first post-commit poll.
+
+No production SQL, grants, admin roster entries, customer data, secrets, provider configuration, DNS, hosting or traffic were changed. Ads Gate source, criteria, evidence and release state remain untouched.
