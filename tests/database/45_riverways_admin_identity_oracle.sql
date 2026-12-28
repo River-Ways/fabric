@@ -152,6 +152,17 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: ordinary customer can self-assert River Ways admin status';
   END IF;
 
+  -- A request with authenticated role but no subject must not use a supplied
+  -- UUID to probe the canonical River Ways roster.
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('role', 'authenticated')::text,
+    true
+  );
+  IF public.is_riverways_admin(v_admin) IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'TEST FAIL: identity-less authenticated caller can probe an admin UUID';
+  END IF;
+
   PERFORM set_config(
     'request.jwt.claims',
     json_build_object('sub', v_admin, 'role', 'authenticated')::text,
