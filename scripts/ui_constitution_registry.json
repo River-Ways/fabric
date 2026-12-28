@@ -50,11 +50,14 @@
     },
     "card": {
       "owner": "src/components/ui/avenize-primitives.tsx",
-      "summary": "AvenizeCard + the .av-card / .av-card-base CSS primitives.",
+      "summary": "AvenizeCard is the one canonical card primitive; src/components/ui/card.tsx is a compatibility adapter that delegates to it.",
       "forbidden_names": [
         "CardV2",
         "PanelCard",
         "SurfaceCard"
+      ],
+      "adapters": [
+        "src/components/ui/card.tsx"
       ]
     },
     "toast": {
