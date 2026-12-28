@@ -80,4 +80,63 @@ BEGIN
 END;
 $$;
 
+
+-- Behavioural regression: a signed-in non-admin must not probe the status
+-- of a different River Ways administrator by supplying that user's UUID.
+-- Both synthetic identities and the allowlist row are rolled back.
+DO $runtime_boundary$
+DECLARE
+  v_admin uuid := 'a4500000-0000-0000-0000-000000000001';
+  v_customer uuid := 'a4500000-0000-0000-0000-000000000002';
+BEGIN
+  IF to_regclass('platform.riverways_admins') IS NULL THEN
+    RAISE EXCEPTION 'platform.riverways_admins is required for the live identity contract';
+  END IF;
+
+  INSERT INTO auth.users (id, email) VALUES
+    (v_admin, 'synthetic-riverways-admin@identity-boundary.test'),
+    (v_customer, 'synthetic-customer@identity-boundary.test')
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO platform.riverways_admins (user_id, active, mfa_required)
+  VALUES (v_admin, true, false)
+  ON CONFLICT (user_id) DO UPDATE SET active = true;
+
+  -- Exercise the same role and JWT subject used by PostgREST.
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', v_customer, 'role', 'authenticated')::text,
+    true
+  );
+
+  IF public.is_riverways_admin(v_admin) IS DISTINCT FROM false THEN
+    RAISE EXCEPTION
+      'TEST FAIL: ordinary authenticated customer can probe a different River Ways admin UUID';
+  END IF;
+
+  IF public.is_riverways_admin(v_customer) IS DISTINCT FROM false THEN
+    RAISE EXCEPTION
+      'TEST FAIL: ordinary authenticated customer unexpectedly has River Ways admin access';
+  END IF;
+
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', v_admin, 'role', 'authenticated')::text,
+    true
+  );
+
+  IF public.is_riverways_admin(v_admin) IS DISTINCT FROM true THEN
+    RAISE EXCEPTION
+      'TEST FAIL: authorized River Ways administrator cannot verify their own membership';
+  END IF;
+
+  IF public.is_riverways_admin(v_customer) IS DISTINCT FROM false THEN
+    RAISE EXCEPTION
+      'TEST FAIL: River Ways administrator check accepted a different user UUID';
+  END IF;
+
+  RAISE NOTICE 'ok: authenticated River Ways membership check is self-bound';
+END;
+$runtime_boundary$;
+
 ROLLBACK;
