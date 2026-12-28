@@ -44,7 +44,7 @@ def main() -> int:
         return 1
 
     required_constitution = [
-        "Lagos Kinetic Engine", "Colour constitution", "Typography constitution",
+        "Avenize Kinetic Clarity", "Colour constitution", "Typography constitution",
         "#12372A", "#F5F1E6", "#101614", "#55615C", "#0F7A55", "#D9A21B",
         "Newsreader", "Plus Jakarta Sans", "JetBrains Mono",
         "Your business, in clear view",
