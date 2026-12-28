@@ -15,15 +15,25 @@ declare global {
 
 const MEASUREMENT_ID = 'G-Y3Z19CEEP8'
 
+function hasAnalyticsConsent(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    const raw = window.localStorage.getItem('cookie_consent')
+    if (!raw) return false
+    const parsed = JSON.parse(raw) as { analytics?: unknown }
+    return parsed.analytics === true
+  } catch {
+    return false
+  }
+}
+
 function emit(event: string, params?: Record<string, unknown>): void {
   if (typeof window === 'undefined') return
   const safeParams = params ?? {}
 
-  // Publish the canonical GA4 event to the shared dataLayer as a named event.
-  // GTM can map this same event to Meta Pixel, with its own marketing-consent
-  // gate, while GA4 continues to receive the existing gtag() call below.
-  // This bridge is intentionally independent of analytics consent so a
-  // marketing-only visitor can still send an explicitly consented Meta event.
+  // Publish the canonical event to GTM independently of GA4 consent. GTM's
+  // Meta tags apply the separate marketing-consent decision; this allows a
+  // marketing-only visitor to receive Meta measurement without GA4 collection.
   try {
     window.dataLayer = window.dataLayer || []
     window.dataLayer.push({
@@ -35,7 +45,10 @@ function emit(event: string, params?: Record<string, unknown>): void {
     // A missing/broken tag manager must never affect the product journey.
   }
 
-  if (typeof window.gtag !== 'function') return
+  // Enforce the visitor's analytics choice at the source. Consent Mode's
+  // denied state remains the default, but we do not send GA4 event pings until
+  // the visitor has explicitly granted analytics.
+  if (!hasAnalyticsConsent() || typeof window.gtag !== 'function') return
   try {
     window.gtag('event', event, safeParams)
   } catch {
