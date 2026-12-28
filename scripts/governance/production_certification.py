@@ -32,7 +32,7 @@ def http_probe(base: str, key: str, endpoint: str, method: str = "GET", body: by
     try:
         status, payload, _response_headers = request_https(
             base + endpoint, method=method, headers=headers, body=body,
-            timeout=20, allowed_hosts=("*.supabase.co",),
+            timeout=20, allowed_hosts=("kgsgqvatyleetyquffya.supabase.co",),
         )
         return status, payload.decode("utf-8", errors="replace")
     except Exception as e:
