@@ -33,6 +33,8 @@ jobs:
       - run: npm ci
       - name: Historical Git secret scanner regression tests
         run: python3 tests/security/test_historical_secret_scan.py
+      - name: Contract manifest security classification regression tests
+        run: python3 tests/security/test_contract_manifest_classification.py
       - name: Static 20-point audit
         run: npm run avenize:security-audit
       - name: Dependency vulnerability audit

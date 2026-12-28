@@ -128,7 +128,8 @@ RE_FE_EDGE_URL = re.compile(r"/functions/v1/([a-zA-Z0-9_-]+)\b")
 
 # Objects whose absence/mutation is a SECURITY event, never a silent repair.
 SECURITY_NAME_PATTERNS = re.compile(
-    r"(?:^|_)auth(?:entication|orization|orized|enticate|enticates|_|$)|security|rate_limit|password|webauthn|mfa|totp|api_key|secret|"
+    r"(?:^|_)(?:"
+    r"auth(?:entication|orization|orized|enticate|enticates)?|security|rate_limit|password|webauthn|mfa|totp|api_key|secret|"
     r"platform_admin|riverways|get_current_staff|get_current_accessible|"
     r"is_platform_admin|is_riverways_admin|is_business_member|has_business_role|"
     r"assert_business_access|link_entities|rls|permission|tenant_guard|"
@@ -136,9 +137,22 @@ SECURITY_NAME_PATTERNS = re.compile(
     r"can_access_module|can_add_team_member|can_approve|provision_sso_user|"
     r"sync_entitlement_from_subscription|verify_custom_domain|set_active_role|"
     r"clear_active_role|record_otp_verification|check_separation_of_duties|"
-    r"member_kind|role_immutability|structural_immutability|audit",
+    r"member_kind|role_immutability|structural_immutability|audit|"
+    r"approve|approval|payment|billing|subscription|invoice|ledger|cashflow|account|balance|"
+    r"payroll|salary|leave|time|timesheet|attendance|staff|employee|user|member|role|"
+    r"authority|business|automation|webhook|notification|incident|migration|risk|feature|"
+    r"entitlement|refund|purchase|vendor|goods|expense|bank|reconciliation|delete|archive|"
+    r"transfer|grant|award|unlock|reward|financial|deal|customer|client|export|privacy|"
+    r"consent|data_subject|campaign|email|sms|document|storage|file|identity|oauth|"
+    r"circuit|trust|operational|subsidiary|contact|lead|order|message|conversation|chat|"
+    r"wallet|transaction|charge|payout|merchant|provider|credential|verification|"
+    r"invitation|passkey|access|membership|policy|data_protection|gdpr|compliance|"
+    r"company|team|channel|requisition|journal|compensation|organogram|people|agent|"
+    r"platform|protocol|action_step|action_protocol|direct_reports|purchase_order|persona"
+    r")(?:_|$)",
     re.IGNORECASE,
 )
+
 SECURITY_MIGRATION_HINTS = re.compile(
     r"revoke|create\s+policy|drop\s+policy|security\s+definer", re.IGNORECASE
 )
