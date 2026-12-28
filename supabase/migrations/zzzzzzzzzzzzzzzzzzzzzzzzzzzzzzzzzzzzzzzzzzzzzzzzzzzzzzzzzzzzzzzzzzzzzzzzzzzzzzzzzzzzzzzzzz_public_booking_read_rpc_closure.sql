@@ -115,10 +115,10 @@ COMMENT ON FUNCTION public.get_public_booking_availability_by_slug(text, uuid, d
 
 -- Retire the legacy anonymous policies. Public booking now goes through
 -- the narrowly-scoped RPCs above; these row policies exposed tenant tables.
-DROP POLICY IF EXISTS clients_public_update ON public.clients;
-DROP POLICY IF EXISTS clients_public_insert ON public.clients;
-DROP POLICY IF EXISTS appointments_public_select_by_ref ON public.appointments;
-DROP POLICY IF EXISTS appointments_public_insert ON public.appointments;
+DROP POLICY IF EXISTS "clients_public_update" ON public.clients;
+DROP POLICY IF EXISTS "clients_public_insert" ON public.clients;
+DROP POLICY IF EXISTS "appointments_public_select_by_ref" ON public.appointments;
+DROP POLICY IF EXISTS "appointments_public_insert" ON public.appointments;
 
 -- Keep explicit, auditable anon revokes in the migration itself. These are
 -- intentionally separate from the PUBLIC revoke below because PUBLIC and
@@ -140,7 +140,7 @@ REVOKE ALL ON FUNCTION public.get_public_booking_page_by_slug(text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.get_public_booking_availability_by_slug(text, uuid, date, uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.book_appointment_by_slug(text, uuid, text, text, timestamptz, text, text, uuid) FROM PUBLIC;
 
-DO $
+DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
     EXECUTE 'REVOKE ALL ON TABLE public.appointments, public.businesses, public.clients, public.services, public.staff FROM anon';
