@@ -129,7 +129,9 @@ GRANT EXECUTE ON FUNCTION public.is_platform_admin() TO authenticated, service_r
 -- inspect or mutate the allowlist; the service role provisions it if needed.
 -- All platform-operator authorization is resolved by is_riverways_admin().
 ALTER TABLE public.platform_admins ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.platform_admins FORCE ROW LEVEL SECURITY;
+-- Keep RLS enabled without FORCE: postgres owns this legacy table and needs migration-time maintenance.
+-- API roles have no grants or policies; service_role bypasses RLS for controlled provisioning.
+ALTER TABLE public.platform_admins ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS platform_admins_read ON public.platform_admins;
 DROP POLICY IF EXISTS platform_admins_write ON public.platform_admins;
