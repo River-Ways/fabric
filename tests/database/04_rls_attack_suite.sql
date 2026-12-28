@@ -121,7 +121,10 @@ BEGIN
 
   INSERT INTO auth.users (id, email) VALUES
     ('11111111-1111-1111-1111-111111111111', 'owner-a@biz-a.test'),
-    ('22222222-2222-2222-2222-222222222222', 'owner-b@biz-b.test')
+    ('22222222-2222-2222-2222-222222222222', 'owner-b@biz-b.test'),
+    ('33333333-3333-3333-3333-333333333333', 'staff-a@biz-a.test'),
+    ('44444444-4444-4444-4444-444444444444', 'manager-a@biz-a.test'),
+    ('55555555-5555-5555-5555-555555555555', 'new-staff@biz-a.test')
   ON CONFLICT (id) DO NOTHING;
 
   -- Organizations first (businesses.organization_id is NOT NULL after the
@@ -140,7 +143,8 @@ BEGIN
   VALUES
     ('aa000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '11111111-1111-1111-1111-111111111111', 'Owner A', 'owner-a@biz-a.test', 'owner', 'owner'),
     ('bb000000-0000-0000-0000-000000000001', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '22222222-2222-2222-2222-222222222222', 'Owner B', 'owner-b@biz-b.test', 'owner', 'owner'),
-    ('aa000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '33333333-3333-3333-3333-333333333333', 'Staff A', 'staff-a@biz-a.test', 'staff', 'staff')
+    ('aa000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '33333333-3333-3333-3333-333333333333', 'Staff A', 'staff-a@biz-a.test', 'staff', 'staff'),
+    ('aa000000-0000-0000-0000-000000000004', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '44444444-4444-4444-4444-444444444444', 'Manager A', 'manager-a@biz-a.test', 'manager', 'manager')
   ON CONFLICT (id) DO NOTHING;
 
   -- Seed rows in both scopes (superuser: bypasses RLS).
@@ -442,6 +446,75 @@ BEGIN IF EXISTS (SELECT 1 FROM public.staff
 END IF; END $$;
 
 -- ------------------------------------------------------------------
+
+-- TEST GROUP 6: staff role and tenant identity escalation.
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SELECT tests.attempt_write($q$
+  UPDATE public.staff SET role = 'owner', member_kind = 'owner'
+  WHERE id = 'aa000000-0000-0000-0000-000000000003'
+$q$);
+SELECT tests.assert_results_eq(
+  $q$SELECT role FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000003'$q$,
+  ARRAY['staff'], 'Staff cannot self-promote to owner'
+);
+SELECT tests.attempt_write($q$
+  UPDATE public.staff SET business_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+  WHERE id = 'aa000000-0000-0000-0000-000000000003'
+$q$);
+SELECT tests.assert_results_eq(
+  $q$SELECT business_id::text FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000003'$q$,
+  ARRAY['aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'], 'Staff cannot reassign their own business'
+);
+SELECT tests.attempt_write($q$
+  UPDATE public.staff SET user_id = '22222222-2222-2222-2222-222222222222'
+  WHERE id = 'aa000000-0000-0000-0000-000000000003'
+$q$);
+SELECT tests.assert_results_eq(
+  $q$SELECT user_id::text FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000003'$q$,
+  ARRAY['33333333-3333-3333-3333-333333333333'], 'Staff cannot rebind their auth identity'
+);
+UPDATE public.staff SET full_name = 'Staff A Updated'
+WHERE id = 'aa000000-0000-0000-0000-000000000003';
+SELECT tests.assert_results_eq(
+  $q$SELECT full_name FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000003'$q$,
+  ARRAY['Staff A Updated'], 'Staff can update allowed profile fields'
+);
+
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+SELECT tests.attempt_write($q$
+  UPDATE public.staff SET role = 'owner', member_kind = 'owner'
+  WHERE id = 'aa000000-0000-0000-0000-000000000003'
+$q$);
+SELECT tests.assert_results_eq(
+  $q$SELECT role FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000003'$q$,
+  ARRAY['staff'], 'Manager cannot promote staff to owner'
+);
+SELECT tests.attempt_write($q$
+  INSERT INTO public.staff (id, business_id, user_id, name, email, role, member_kind)
+  VALUES ('aa000000-0000-0000-0000-000000000005',
+          'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+          '55555555-5555-5555-5555-555555555555',
+          'Owner Attempt', 'owner-attempt@biz-a.test', 'owner', 'owner')
+$q$);
+SELECT tests.assert_results_eq(
+  $q$SELECT count(*)::text FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000005'$q$,
+  ARRAY['0'], 'Manager cannot create owner staff'
+);
+
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+UPDATE public.staff SET role = 'manager', member_kind = 'manager'
+WHERE id = 'aa000000-0000-0000-0000-000000000003';
+SELECT tests.assert_results_eq(
+  $q$SELECT role FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000003'$q$,
+  ARRAY['manager'], 'Business owner can assign a business role'
+);
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SELECT tests.assert_results_eq(
+  $q$SELECT count(*)::text FROM public.platform_admins$q$,
+  ARRAY['0'], 'Customer business staff cannot read the River Ways platform-admin allowlist'
+);
+RAISE NOTICE 'TEST GROUP 6 PASS: staff role and tenant identity guards hold';
+
 -- CLEANUP: back to the owner role, remove test rows, roll the whole
 -- transaction back so the suite is re-runnable and leaves no residue.
 -- ------------------------------------------------------------------
