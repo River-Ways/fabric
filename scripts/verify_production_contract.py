@@ -16,7 +16,6 @@ from pathlib import Path
 SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
-from governance.safe_http import request_https
 
 ROOT = SCRIPTS_DIR.parent
 CONTRACT_PATH = ROOT / "supabase" / "contract" / "production_contract.json"
@@ -24,6 +23,7 @@ _OPENAPI_CACHE = None
 
 
 def request(url, key, method="GET", body=None, timeout=20):
+    from governance.safe_http import request_https
     headers = {"apikey": key, "Accept": "application/json"}
     if body is not None:
         headers["Content-Type"] = "application/json"
@@ -150,6 +150,7 @@ def edge_exists(base, name, key):
 
 
 def browser_preflight_ok(base, name, key, origin="https://app.avenize.com"):
+    from governance.safe_http import request_https
     """A browser calls an edge function cross-origin, so it must pass a CORS
     preflight. `edge_exists` cannot see this: it treats any non-404 as deployed,
     and a 405 (no OPTIONS handler) does NOT prove reachability from the app.
