@@ -121,7 +121,7 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.payment_transactions
     WHERE provider = 'paystack' AND provider_reference = 'ATOMIC-PAYSTACK-001'
-      AND status = 'success' AND amount_cents = 10000
+      AND status = 'success' AND amount_cents = 10000 AND (metadata->>'provider_settled_amount_cents')::integer = 10000
   ) THEN RAISE EXCEPTION 'Paystack canonical ledger row was not settled'; END IF;
 
   IF NOT EXISTS (
@@ -146,8 +146,15 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM public.business_subscriptions
     WHERE business_id = 'f2000000-0000-0000-0000-000000000002'
-      AND provider = 'paddle' AND plan_code = 'starter' AND status = 'active' AND amount_cents = 10500
+      AND provider = 'paddle' AND plan_code = 'starter' AND status = 'active' AND amount_cents = 10000
   ) THEN RAISE EXCEPTION 'Paddle subscription/provider/settled amount was not recorded'; END IF;
+
+  IF (SELECT amount_cents FROM public.subscription_payments WHERE provider_payment_id = 'ATOMIC-PADDLE-001') <> 10500 THEN
+    RAISE EXCEPTION 'Paddle subscription receipt did not preserve the actual settled amount';
+  END IF;
+  IF (SELECT amount FROM public.payments WHERE provider_reference = 'ATOMIC-PADDLE-001') <> 105 THEN
+    RAISE EXCEPTION 'Paddle accounting payment did not preserve the actual settled amount';
+  END IF;
 
   IF (SELECT status FROM public.payment_transactions WHERE provider_reference = 'ATOMIC-UNDERPAYMENT-001') <> 'processing' THEN
     RAISE EXCEPTION 'Rejected underpayment changed the payment ledger state';
