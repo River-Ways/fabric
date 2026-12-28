@@ -8,7 +8,7 @@
 :root {
   --av-brand-navy: #12372A;
   --av-brand-gold: #D9A21B;
-  /* Temporary canonical Avenize mark palette; intentionally isolated from module accents. */
+  /* Secondary-mark compatibility tokens. Current artwork is not certified; see AVENIZE_BRAND_MARK_SYSTEM.md. */
   --av-mark-navy: #12372A;
   --av-mark-blue: #0F7A55;
   --av-mark-cyan: #D9A21B;
