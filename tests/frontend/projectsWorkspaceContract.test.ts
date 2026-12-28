@@ -23,7 +23,7 @@ describe('Avenize Projects workspace contract', () => {
   it('scopes project and task status writes to the active business', () => {
     expect(page).toMatch(/\.from\('projects'\)[\s\S]*?\.update\(\{ status \}\)[\s\S]*?\.eq\('business_id', businessId\)/)
     expect(page).toMatch(/\.from\('tasks'\)[\s\S]*?\.update\(\{ status \}\)[\s\S]*?\.eq\('business_id', businessId\)/)
-    expect(page.match(/\.select\('id'\)\s*\.maybeSingle\(\)/g)?.length).toBe(4)
+    expect(page.match(/\.select\('id'\)\s*\.maybeSingle\(\)/g)?.length).toBe(5)
   })
 
   it('edits project details with tenant-scoped writes and confirmed row results', () => {
@@ -78,6 +78,19 @@ describe('Avenize Projects workspace contract', () => {
     expect(page).toContain('Number.isFinite(hours)')
     expect(page).toContain('actual_hours: Number(item.actual_hours ?? 0) + hours')
     expect(page).toContain('actual_hours,estimated_hours')
+  })
+ 
+  it('supports manager-led task review with feedback, reviewer attribution and rework reopening', () => {
+    expect(page).toContain("review_status?: 'pending' | 'satisfactory' | 'needs_rework' | null")
+    expect(page).toContain("reviewed_by: staff.id")
+    expect(page).toContain("reviewed_at: reviewedAt")
+    expect(page).toContain("review_comment: reviewComment || null")
+    expect(page).toContain("decision === 'needs_rework' ? 'in_progress' : task.status")
+    expect(page).toContain("['owner', 'admin', 'manager', 'team_lead']")
+    expect(page).toContain('Request rework')
+    expect(page).toContain('Approve task')
+    expect(page).toContain("update({ satisfied: false })")
+    expect(page).toContain("review_status: 'pending'")
   })
 
   it('uses the canonical accessible sheet for project details', () => {
