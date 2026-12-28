@@ -29,7 +29,7 @@ if (missing.length || legacyMissing.length || bridgePresent) {
 const brand = fs.readFileSync(path.join(root, 'src/styles/avenize-brand.css'), 'utf8')
 const redesign = fs.readFileSync(path.join(root, 'src/styles/avenize-constitution.css'), 'utf8')
 const checks = [
-  ['Hanken product font', /--av-font-product:\s*['"]Hanken Grotesk Variable['"]/i.test(fs.readFileSync(path.join(root, 'src/styles/avenize-visual-system.css'), 'utf8'))],
+  ['canonical product font', /--av-font-product:\s*var\(--av-font-sans\)/.test(fs.readFileSync(path.join(root, 'src/styles/avenize-visual-system.css'), 'utf8'))],
   ['brand constitution tokens wired', /avenize-constitution\.css/.test(brand)],
   ['mobile reduced motion', /prefers-reduced-motion/.test(redesign)],
   ['four-state classes', /av-loading-structure/.test(redesign) && /av-state-error/.test(redesign) && /av-state-success/.test(redesign) && /av-state-warning/.test(redesign)],
