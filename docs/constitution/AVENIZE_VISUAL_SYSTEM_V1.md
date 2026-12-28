@@ -8,11 +8,10 @@ Avenize is editorial clarity + operational intelligence + human warmth.
 The visual system is Typography + Color + Space + Shape + Surfaces + Iconography + Data + Imagery + Motion + Density + Localization + Accessibility.
 
 ## Typography
-- Hanken Grotesk is bundled and loaded by the application runtime as the product UI font.
-- Geist remains available where legacy surfaces still depend on it; this is a compatibility dependency, not the product typography direction.
-- The migration must use a real bundled/self-hosted font, not an unverified CSS-only font-family declaration.
-- Hanken must be tested for numerals, NGN symbol, long labels, dense tables, mobile sizes, dark mode and supported scripts before becoming the runtime default.
-- California remains an editorial accent direction only after the exact family/foundry and license are identified.
+- The canonical brand typography roles are editorial display (Fraunces or Newsreader), interface/body (Plus Jakarta Sans or Inter), and technical/data (JetBrains Mono, used sparingly).
+- Every role must include robust system fallbacks; semantic role tokens are the only approved runtime interface.
+- Font-family declarations do not prove that font files are installed or loaded. Until approved self-hosted assets are bundled and runtime-verified, the system fallback is the actual rendered typeface.
+- Before activating self-hosted assets, verify licensing, bundle size, numerals, currency symbols, long labels, dense tables, mobile sizes, dark mode, RTL and supported scripts.
 - One typographic hierarchy, multiple script implementations; never force one Latin font to cover every language.
 
 ## Color architecture
@@ -81,8 +80,8 @@ Feature code consumes Avenize tokens, Avenize primitives, the Avenize icon adapt
 - Card taxonomy: active across Dashboard, CRM, Leads, Meetings, Requests, Requisitions, Quotes, Sales Orders, Projects, Finance and HR surfaces.
 - Business relationship flow: active on the Dashboard commercial journey.
 - Finance Center visual-card migration: complete through the current closeout pass.
-- Hanken Grotesk: bundled and loaded in the runtime; rendered multilingual QA remains part of final visual certification.
-- California: intentionally not activated until the exact family/foundry and license are verified.
+- Approved typography role stacks are declared in the canonical brand layer; Fraunces, Newsreader, Plus Jakarta Sans, Inter and JetBrains Mono font assets are not yet confirmed bundled or runtime-loaded.
+- Any prior Hanken/Geist/California direction is superseded by brand constitution v4.0.
 
 ## Migration order
 1. Foundations and tokens.
