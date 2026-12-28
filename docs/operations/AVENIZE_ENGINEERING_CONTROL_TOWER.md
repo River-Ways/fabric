@@ -353,3 +353,48 @@ This section supersedes Section 12's earlier next-action snapshot. All implement
 **Current state:** broad brand governance and runtime alignment IMPLEMENTED. Brand gate has predecessor PASS evidence; latest exact-head CI NOT RETURNED. Design skill gate, frontend unit tests, mobile build, and visual/browser verification are NOT CERTIFIED. Font assets and supplied mark integration are NOT TESTED. No release or production change.
 
 **Next actions:** (1) obtain workflow results on the current PR head and fix genuine failures without weakening checks; (2) inspect the complete branch diff for stale active protocols and generated gates; (3) reconcile supplied A-mark assets as a separate asset-level change, then verify web/PWA/Android/iOS; (4) bundle and render approved font families only after lockfile-safe installation and visual QA; (5) obtain independent design review before certification.
+
+## 14. Exact-head CI remediation and ordered execution register (2026-12-28)
+
+**Current implementation head:** `d3093935d9e98266c8e07281e27a071b068709da` on PR #1152, branch `governance/ads-gate-non-interference`. PR remains open, draft and unmerged. The two most recent CI corrections are implemented but have no workflow runs returned for this exact head; do not claim verification.
+
+### 14.1 New implementation commits
+
+| Commit | Change | Status |
+|---|---|---|
+| `47bd8fc5dcb391d78beef70f5ca884141ca8fa34` | Replaced mutating `oxlint --fix` with read-only `oxlint` in Operationalization | VERIFIED: Operationalization run 52287931406 passed on this exact commit. |
+| `9e078ebd7775b4ea463bb789fb0066cf86d9ad61` | Launch Performance starts Vite with `npx vite preview` instead of nonexistent `npm run preview` | IMPLEMENTED; exact-head workflow verification pending. |
+| `d3093935d9e98266c8e07281e27a071b068709da` | Removed unused workflow-wide `SUPABASE_TEST_URL` and `SUPABASE_TEST_KEY` secrets from CI; the clean migration suite uses its own local Postgres credentials | IMPLEMENTED; exact-head Semgrep/CI verification pending. |
+
+### 14.2 Evidence on predecessor head 47bd8fc
+
+- PASS: Operationalization 52287931406; Brand Constitution 52287931570; Capability Foundation 52287931312; Dependency Review 52287931411; Agent Harness 52287931397; Feature Completeness 52287931380; Schema Drift 52287931500; CodeQL 52287931648.
+- PASS: fresh database migration chain in CI run 52287931483. Main CI was still running at inspection; Unit Tests and UX Gate were in progress.
+- FAIL: ASAL-5 52287931678, Launch Security 52287931440, Free Adversarial Security 52287931447, Cloudflare PR Preview 52287931424, Chain Verification 52287931356, Launch Performance 52287931354.
+- ASAL-5's dependency audit reports three high findings: DOMPurify <=3.4.18 and React Router 7.0.0–7.18.4 (React Router DOM inherits the vulnerable router). Do not run blind `npm audit fix`; update dependencies and lockfiles through a reproducible install, then run compatibility/build/tests.
+- Launch Performance failed because the workflow called missing npm script `preview`; corrected in 9e078eb. Re-run is pending.
+- Cloudflare Preview failed artifact verification because the build had no `VITE_SUPABASE_ANON_KEY`. Do not insert a fake credential. Supply a legitimate public publishable key through an appropriately scoped CI variable/secret, or redesign the preview artifact check to validate the correct non-deployable artifact class without claiming deployability.
+- Chain Verification browser-storage audit found six issues: CookieConsent.tsx lines 69 and 152, metaPixel.ts line 32, Join.tsx line 95, Onboarding.tsx lines 174 and 366. Consent persistence needs a privacy-safe durable design; invite/OAuth/onboarding transient state must not persist in localStorage. Preserve consent behavior and attribution semantics; add negative tests for withdrawal and callback recovery.
+- Deno check passed for all 36 Edge Functions, but a subsequent Deno test failed lock integrity for `https://esm.sh/tslib@2.8.1/denonext/tslib.mjs` (actual SHA `c38da5dd6da6281964435002ce204cd586634fe3bdfb24a0ee116f48cf3292e9`, expected SHA `ebce3cd5facb654623020337f867b426ba95f71596ba87acc9e6c6f4e55905ca`). Investigate lockfile/source provenance; do not delete lock entries or use `--reload` to bypass integrity.
+- Semgrep reported 77 blocking findings across 1,538 files (artifact 18047237014). Categories include mutable GitHub Action refs, Dependabot cooldown omissions, workflow-wide secret scope (now corrected in d309393), shell interpolation of GitHub context in Cloudflare production workflow, curl-to-shell install, Android exported activity, worker X-Frame-Options input, dynamic urllib use, tainted subprocess input, and a possible open redirect in src/main.tsx. Remediate by category and validate each; no blanket ignores or scanner downgrades.
+- Launch Security 20-point audit remains blocked by historical secret-history purge/rotation, incomplete effective RLS and route authorization proof, tenant-isolation coverage, strict input validation, auth throttling and bot protection. Tesseract generated assets were reported as current-tree secret-like hits; inspect exact matches and provenance before narrowly excluding generated vendor assets. Do not call this a false positive without proof.
+- Free Adversarial Security also failed the dependency audit. ZAP and Nuclei were skipped, not passed.
+
+### 14.3 Ordered execution register (revised)
+
+| Priority | Workstream | Current state | Next proof / dependency |
+|---:|---|---|---|
+| 0 | PR #1152 CI security and build recovery | Active integration branch; Operationalization fixed and passed; two follow-up CI fixes implemented but unverified | Re-run exact-head workflows; resolve Semgrep, dependency audit, Deno integrity, preview config and browser storage findings without bypasses. |
+| 1 | #1152 canonical DB authorization and cross-module RPC foundation | Fresh migration chain passed on 47bd8fc; Journey 8 `link_entities()` failure still needs forward-only repair | Obtain Supabase CLI-generated migration filename for `link_entities_internal_caller_repair`; reapply claims-aware function after generic closure; test internal caller success and non-member browser denial. |
+| 2 | #1154 business activity lifecycle direct-write lockdown | Implemented; exact-head verification pending | Re-run clean migration chain and lifecycle contract on latest integrated candidate. |
+| 3 | #1149 + #1152 River Ways administration consolidation | Implemented foundation; integration blocked | Complete canonical authorization and independent customer-vs-platform admin negative tests. |
+| 4 | #1148 dependency/security remediation | SPDX policy correction implemented; Dependency Review passed on 47bd8fc; vulnerable runtime dependencies remain | Safe DOMPurify/React Router upgrade with lockfile, type, build and unit/e2e evidence. |
+| 5 | #1151 Projects workspace/task-review lifecycle | Implemented; test/type/isolation certification pending | Run DB authorization suites, typecheck, full unit tests and two-business isolation journey. |
+| 6 | #1150 public booking/security lockdown | Partial implementation; multiple launch/security controls unproven | Resolve rate limiting, CAPTCHA/bot protection, route authorization, storage/consent and Preview evidence. |
+| 7 | #1146 preview/auth recovery and Ads validation | Open; integration and session proof pending | Reconcile Vercel preview configuration without production cutover; complete controlled auth/session evidence. |
+| 8 | #1114 Ads Gate/release/platform hardening | Not certified | After dependencies above: run full Ads consent, attribution, duplicate suppression, payment/revenue reconciliation and independent review. |
+| 9 | Independent certification and release | NOT STARTED | Exact candidate evidence, outside reviewer and separate user approval for production release/cutover. |
+
+**Protected boundaries:** no production migration, customer/payment mutation, secret rotation/disclosure, DNS change, Cloudflare Worker disablement, Vercel production promotion or production traffic cutover. No paid Vercel plan. No weakening of CI/security/RLS gates. No historical migration edits.
+
+**Outstanding user-supplied prerequisite:** provide the exact filename generated by `supabase migration new link_entities_internal_caller_repair` from the repository root. Do not invent the migration filename or bypass the required CLI workflow.
