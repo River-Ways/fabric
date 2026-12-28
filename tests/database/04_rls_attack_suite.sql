@@ -124,7 +124,8 @@ BEGIN
     ('22222222-2222-2222-2222-222222222222', 'owner-b@biz-b.test'),
     ('33333333-3333-3333-3333-333333333333', 'staff-a@biz-a.test'),
     ('44444444-4444-4444-4444-444444444444', 'manager-a@biz-a.test'),
-    ('55555555-5555-5555-5555-555555555555', 'new-staff@biz-a.test')
+    ('55555555-5555-5555-5555-555555555555', 'new-staff@biz-a.test'),
+    ('99999999-9999-9999-9999-999999999999', 'river-ways-admin@avenize.test')
   ON CONFLICT (id) DO NOTHING;
 
   -- Organizations first (businesses.organization_id is NOT NULL after the
@@ -501,13 +502,172 @@ SELECT tests.assert_results_eq(
   ARRAY['0'], 'Manager cannot create owner staff'
 );
 
+-- Admin invitations must be rejected at creation by managers, and at
+-- redemption if a legacy/stale invite was created before this guard.
+DO $manager_admin_invite$
+DECLARE
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM * FROM public.create_invite(
+      'admin-target@biz-a.test', 'admin', 'staff',
+      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 7
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: manager created an admin invitation';
+  END IF;
+END;
+$manager_admin_invite$;
+
+-- Positive control: a different business owner can issue an admin invitation.
+SELECT tests.set_user('22222222-2222-2222-2222-222222222222');
+DO $owner_admin_invite$
+DECLARE
+  v_seat_available boolean;
+BEGIN
+  SELECT p_seat_available INTO v_seat_available
+    FROM public.create_invite(
+      'new-staff@biz-a.test', 'admin', 'staff',
+      'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 7
+    );
+  IF v_seat_available IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'TEST FAIL: owner admin invitation positive control did not create an available invite';
+  END IF;
+END;
+$owner_admin_invite$;
+
+RESET ROLE;
+INSERT INTO public.invites (
+  business_id, email, role, member_kind, token, created_by, expires_at, used
+) VALUES (
+  'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+  'new-staff@biz-a.test',
+  'admin',
+  'staff',
+  'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+  'aa000000-0000-0000-0000-000000000004',
+  now() + interval '1 day',
+  false
+);
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('55555555-5555-5555-5555-555555555555');
+DO $legacy_manager_admin_invite$
+DECLARE
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM * FROM public.accept_invite(
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'New Staff'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: invitee redeemed an admin invitation created by a manager';
+  END IF;
+END;
+$legacy_manager_admin_invite$;
+
 SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+-- Even a business owner may manage roles inside the tenant, but cannot move
+-- either another member or their own auth identity into a different tenant.
+SELECT tests.attempt_write($q$
+  UPDATE public.staff SET business_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+  WHERE id = 'aa000000-0000-0000-0000-000000000003'
+$q$);
+SELECT tests.assert_results_eq(
+  $q$SELECT business_id::text FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000003'$q$,
+  ARRAY['aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'],
+  'Business owner cannot transfer a staff identity into another tenant'
+);
+-- A client can set a custom GUC, but cannot impersonate the SECURITY DEFINER
+-- owner required by the invite-only mutation context.
+SELECT set_config('app.avenize_staff_invite_verified', 'true', true);
+SELECT tests.attempt_write($q$
+  UPDATE public.staff SET business_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+  WHERE id = 'aa000000-0000-0000-0000-000000000003'
+$q$);
+SELECT set_config('app.avenize_staff_invite_verified', '', true);
+SELECT tests.assert_results_eq(
+  $q$SELECT business_id::text FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000003'$q$,
+  ARRAY['aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'],
+  'Client-set invite context cannot bypass staff tenant guard'
+);
+SELECT tests.attempt_write($q$
+  UPDATE public.staff SET business_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+  WHERE id = 'aa000000-0000-0000-0000-000000000001'
+$q$);
+SELECT tests.assert_results_eq(
+  $q$SELECT business_id::text FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000001'$q$,
+  ARRAY['aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'],
+  'Business owner cannot transfer their own identity into another tenant'
+);
+
+-- A role-only anonymous JWT must not inherit the no-JWT postgres maintenance
+-- bypass even when this fixture is executing with current_user=postgres.
+RESET ROLE;
+SELECT set_config('request.jwt.claims', json_build_object('role','anon')::text, false);
+DO $anonymous_staff_guard$
+DECLARE
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    UPDATE public.staff
+       SET name = name
+     WHERE id = 'aa000000-0000-0000-0000-000000000001';
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: role-only anonymous JWT inherited the internal staff mutation bypass';
+  END IF;
+END;
+$anonymous_staff_guard$;
+SELECT set_config('request.jwt.claims', '', false);
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+
 UPDATE public.staff SET role = 'manager', member_kind = 'staff'
 WHERE id = 'aa000000-0000-0000-0000-000000000003';
 SELECT tests.assert_results_eq(
   $q$SELECT role FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000003'$q$,
   ARRAY['manager'], 'Business owner can assign a business role'
 );
+-- Restore the fixture role before the following staff-self-escalation cases.
+UPDATE public.staff SET role = 'staff', member_kind = 'staff'
+ WHERE id = 'aa000000-0000-0000-0000-000000000003';
+
+-- Trusted River Ways service-role operations retain the controlled ability to
+-- transfer a membership; customer JWTs cannot assume this role.
+RESET ROLE;
+SELECT set_config('request.jwt.claims',
+  json_build_object('sub','99999999-9999-9999-9999-999999999999','role','service_role')::text,
+  false);
+SET LOCAL ROLE service_role;
+UPDATE public.staff
+   SET business_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+ WHERE id = 'aa000000-0000-0000-0000-000000000003';
+DO $service_role_positive$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.staff
+     WHERE id = 'aa000000-0000-0000-0000-000000000003'
+       AND business_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: trusted service_role could not transfer a staff membership';
+  END IF;
+END;
+$service_role_positive$;
+UPDATE public.staff
+   SET business_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+ WHERE id = 'aa000000-0000-0000-0000-000000000003';
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+
 SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
 SELECT tests.assert_results_eq(
   $q$SELECT count(*)::text FROM public.platform_admins$q$,
