@@ -29,7 +29,7 @@ def request(url, key, method="GET", body=None, timeout=20):
             allowed_hosts=("kgsgqvatyleetyquffya.supabase.co",),
         )
         return status, payload.decode("utf-8", errors="replace")
-    except OSError:
+    except Exception:
         return 0, ""
 
 
@@ -161,7 +161,7 @@ def browser_preflight_ok(base, name, key, origin="https://app.avenize.com"):
             }, timeout=20, allowed_hosts=("kgsgqvatyleetyquffya.supabase.co",),
         )
         acao = response_headers.get("access-control-allow-origin")
-    except OSError:
+    except Exception:
         return None, 0
     if code in (0, 404):
         return None, code
