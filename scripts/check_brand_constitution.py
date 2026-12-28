@@ -26,6 +26,10 @@ def main() -> int:
         design_refinement_css = read("src/styles/avenize-design-refinement.css")
         css_entry = read("src/styles/avenize.css")
         design_foundation = read("src/styles/avenize-design-constitution.css")
+        shared_button = read("src/components/ui/button.tsx")
+        shared_input = read("src/components/ui/input.tsx")
+        shared_select = read("src/components/ui/select.tsx")
+        shared_alert = read("src/components/ui/alert.tsx")
         main_ts = read("src/main.tsx")
         landing = read("src/pages/LandingCanonical.tsx")
         index_html = read("index.html")
@@ -115,6 +119,23 @@ def main() -> int:
         failures.append("canonical token layer must enforce prefers-reduced-motion")
     if "animation-duration: 0.01ms !important" not in tokens or "transition-duration: 0.01ms !important" not in tokens:
         failures.append("reduced-motion override must suppress animation and transition duration")
+
+    # Structural CSS may provide aliases, but must not redefine constitution-owned primitives.
+    foundation_owned = re.compile(r"(--av-space-(?:[1-9]|10)|--av-radius-(?:control|card|panel|architectural)|--av-motion-(?:feedback|interaction|structural|emphasis)|--av-ease-(?:standard|enter|exit))\\s*:")
+    duplicate_foundation_tokens = sorted(set(foundation_owned.findall(design_foundation)))
+    if duplicate_foundation_tokens:
+        failures.append("structural stylesheet redefines foundation-owned tokens: " + ", ".join(duplicate_foundation_tokens))
+    if "--av-control-min: 44px" not in design_foundation or "--av-touch-min: 44px" not in design_foundation:
+        failures.append("shared structural layer must preserve 44px control and touch-target minimums")
+
+    # Shared primitive controls must honour the 44px interaction floor and semantic geometry.
+    for label, source in (("Button", shared_button), ("Input", shared_input), ("Select", shared_select)):
+        if "min-h-11" not in source:
+            failures.append(f"shared {label} primitive must enforce a minimum 44px control height")
+    if "min-w-11" not in shared_button:
+        failures.append("icon-only shared Button must enforce a minimum 44px width")
+    if "border-red-200" in shared_alert or "bg-red-50" in shared_alert or "text-red-900" in shared_alert:
+        failures.append("shared Alert destructive variant must use semantic Avenize status tokens")
 
     # Keep the standards layered: no obsolete umbrella document or conflicting visual law.
     if "AVENIZE-BRAND-CONSTITUTION.md" not in design_constitution:
