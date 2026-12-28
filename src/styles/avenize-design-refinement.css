@@ -86,7 +86,7 @@ html[data-avenize-surface="app"] :is(
 /* Avoid hover-only affordances on touch devices and retain comfortable gutters. */
 @media (hover: hover) and (pointer: fine) {
   html[data-avenize-surface="public"] .av-home-excellence .av-module-tile:hover {
-    border-color: rgba(16, 17, 20, 0.22);
+    border-color: var(--av-color-stone-line);
   }
 }
 
