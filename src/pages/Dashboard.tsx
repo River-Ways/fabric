@@ -310,7 +310,7 @@ export default function Dashboard() {
 
   const firstName = staff?.full_name?.split(' ')[0] || staff?.name?.split(' ')[0] || 'there'
   const filteredTasks = useMemo(() =>
-    tasks.filter(t => !query || String(t.title).toLowerCase().includes(query.toLowerCase())),
+    sortDashboardTasks(tasks.filter(t => !query || String(t.title).toLowerCase().includes(query.toLowerCase()))),
   [tasks, query])
 
   // ── Contextual "Attention" items (#4) ───────────────────────────────
