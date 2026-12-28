@@ -728,3 +728,57 @@ Existing focused tests were found at `tests/security/outbound-webhook-url.test.t
 | 10+ | #1154, #1149, #1151, #1146, #1114 | Existing dependency order | Continue after shared security/schema foundations are verified. |
 
 No production migration, deployment, DNS change, payment/customer-data mutation, secret rotation/disclosure, historical migration edit, CI/security/RLS weakening or paid-plan upgrade is authorized by this register.
+
+
+## 22. Exact-head CI triage and dependency/marketing integration (2026-12-28)
+
+### Exact-head evidence before integration
+
+On source head `0559c395670d63ec473a751d45d427c6dbdf8cb5`, pull-request workflows reported:
+- Passed: Chain Verification, Agent Harness, Brand Constitution, Standalone Feature Completeness, Capability Foundation, CodeQL and Dependency Review.
+- Failed: Operationalization, Free Adversarial Security Battery, Launch Security, ASAL-5, Cloudflare PR Preview and Launch Performance.
+- Still running at observation: UX Tests, Mobile Native Build, Free Security Certification, CI and Schema Drift.
+- No push-event runs were returned for that SHA. No result is inferred for workflows that were still running.
+
+### Root causes confirmed from exact job logs
+
+- Operationalization failed because generated integrity rules differ from already-applied historical migration `20260822160000_contract_integrity_seed.sql`. The generator guard explicitly refused to mutate history. This is the expected safe failure until a Supabase CLI-generated forward migration is supplied.
+- Production dependency audit found three high vulnerabilities: DOMPurify through `3.4.16`, and React Router / React Router DOM through `7.18.4`. The broad dependency scan also reports 48 total advisories (12 moderate, 33 high, 3 critical); do not conflate that total with the three high production findings.
+- Semgrep exact-head scan reported 69 findings across 1,539 tracked files using 412 rules. No suppression or scanner weakening is authorized.
+- Launch Security remains blocked by its own static audit, including the still-required per-route mass-assignment audit and a mandatory CAPTCHA/Turnstile auth-edge configuration item. Do not bypass Cloudflare Managed Challenge or treat an RLS WITH CHECK alone as proof of safe update allowlists.
+- ASAL-5 job reached and passed its static security gate and the payment, invitation, transcription, campaign-send, email-service and currency-conversion audits, but the dependency audit then failed on the same three high production advisories.
+- Cloudflare Preview built the application but its artifact verifier failed because `VITE_SUPABASE_ANON_KEY` was absent at build time. This is a missing isolated Preview configuration/evidence issue; do not expose production Supabase credentials to PR previews.
+- Launch Performance's marketing smoke failed because it expected obsolete heading copy `You built the business`; the current canonical landing page uses a different heading. The log also showed the preview server was not accepting connections at the initial probe. The missing `preview` npm script was confirmed in the current branch.
+- The Semgrep findings and Launch Security failures remain open; no production verification is implied by static checks.
+
+### Controlled integration from PR #1148
+
+PR #1148 was inspected at exact head `6066e1cfbc02c9980bdf8b2f33e005e48f983a62`; it remains open/draft/unmerged. Its package-lock differed from #1152 only in the root package dependency declarations and the three intended package entries for DOMPurify, React Router and React Router DOM. The following source changes were ported individually to #1152, preserving all other current branch state:
+- `c4592afe5c2b0d478b26fa05e5bfcda5aa202d75`: `package.json` now sets DOMPurify override `^3.5.2`, React Router DOM `^7.18.8`, and adds the Vite `preview` script.
+- `7139be05661947f1b319bec94f6087257be464ac`: lockfile now contains the matching npm package metadata, versions and integrity hashes for DOMPurify `3.5.2`, React Router `7.18.8` and React Router DOM `7.18.8`. The rest of the lock package graph was unchanged in the source comparison.
+- `712eecd3f2e622e2a2889c73653b0de2fe40f0fc`: marketing smoke now asserts the actual canonical landing page, public sections and CTA routes rather than the retired heading and retired interactive onboarding flow.
+- The canonical Avenize metadata was already present on #1152 and was retained; no redundant metadata rewrite was made.
+
+These are implemented source changes only. The three commits have not yet been validated by exact-head workflow runs. Do not mark the dependency remediation, preview server, or marketing smoke closed until npm audit, build, tests and exact-head workflows pass.
+
+### Revised ordered execution register
+
+| Priority | Workstream | State | Next action |
+|---:|---|---|---|
+| 0 | #1152 dependency remediation | Integrated from #1148 in `c4592af` and `7139be0`; not verified | Wait for exact-head CI; require production npm audit zero high findings, typecheck, unit tests and build. |
+| 1 | #1152 marketing smoke + Vite preview | Integrated in `712eecd`; not verified | Confirm preview server starts, then run canonical landing-page smoke on exact head. |
+| 2 | #1152 isolated Preview Supabase config | Failed because anon key absent at build time | Wire only an isolated Preview backend/key through approved non-production environment; never reuse production credentials. |
+| 3 | #1152 historical contract seed drift | Safe generator guard confirmed working | Generate the additive migration with Supabase CLI and supply its exact filename; historical migration remains immutable. |
+| 4 | #1152 deterministic contract manifests | Three generated JSON artifacts captured as artifact `18050287387` from run `52295728689` | Review artifact outputs against canonical generators and current source; reconcile only deterministic generated JSON, then rerun. |
+| 5 | #1152 Semgrep | 69 findings on `0559c39` | Retrieve exact report, classify and fix findings, including mutable workflow references and dynamic URL dataflow; no suppressions. |
+| 6 | #1152 Launch Security | Failing static audit | Complete per-route mass-assignment/update-allowlist audit and resolve auth-edge CAPTCHA/Turnstile evidence without weakening controls. |
+| 7 | #1152 ASAL-5 | Static gate and five entrypoint audits passed; dependency audit blocked | Re-run after dependency fix; inspect remaining warnings and certify exact head. |
+| 8 | #1152 public booking + RLS | Passed on predecessor `75388c4`; exact latest head still needs rerun | Repeat suite 45, clean migration replay and independent public RPC/privilege review. |
+| 9 | #1152 Deno lock integrity | Hash corrected from CI evidence | Confirm exact-head Edge Functions and Deno tests. |
+| 10 | #1152 workflow action pinning | 55 mutable references previously observed across 16 workflows | Resolve with verified immutable SHAs and compatibility checks. |
+| 11 | #1152 Journey 8 RPC migration | CLI-generated filename outstanding | Continue only with exact Supabase CLI-generated filename. |
+| 12+ | #1154, #1149, #1151, #1146, #1114 and Ads Gate certification | Dependency order retained | Continue after canonical security/schema foundations are verified. |
+
+**Current source head at register preparation:** `712eecd3f2e622e2a2889c73653b0de2fe40f0fc`. A subsequent Control Tower update will create a new head and require a fresh exact-head workflow check.
+
+**Protected boundaries unchanged:** no production migration/deployment/cutover, DNS changes, customer/payment mutations, secret disclosure/rotation, Worker disablement, Vercel production promotion, paid Vercel upgrade, historical migration edits, CI/security/RLS weakening or fabricated customer data.
