@@ -15,11 +15,11 @@ export const AvenizeCardFooter = ({ className = '', ...props }: React.HTMLAttrib
 
 export type AvenizeOverlayKind = 'popover' | 'menu' | 'panel' | 'sheet' | 'modal'
 export type AvenizeOverlaySide = 'center' | 'right' | 'left' | 'bottom'
-export interface AvenizeOverlayProps { open: boolean; onOpenChange: (open: boolean) => void; children: React.ReactNode; kind?: AvenizeOverlayKind; side?: AvenizeOverlaySide; ariaLabel?: string; closeOnEscape?: boolean; closeOnScrim?: boolean; className?: string; anchored?: boolean }
+export interface AvenizeOverlayProps { open: boolean; onOpenChange: (open: boolean) => void; children: React.ReactNode; kind?: AvenizeOverlayKind; side?: AvenizeOverlaySide; ariaLabel?: string; ariaLabelledBy?: string; ariaDescribedBy?: string; closeOnEscape?: boolean; closeOnScrim?: boolean; className?: string; anchored?: boolean }
 
 const FOCUSABLE_SELECTOR = ['a[href]', 'area[href]', 'button:not([disabled])', 'input:not([disabled]):not([type="hidden"])', 'select:not([disabled])', 'textarea:not([disabled])', 'iframe', 'object', 'embed', '[contenteditable="true"]', '[tabindex]:not([tabindex="-1"])'].join(',')
 
-export const AvenizeOverlay = ({ open, onOpenChange, children, kind = 'modal', side = kind === 'modal' ? 'center' : 'right', ariaLabel, closeOnEscape = true, closeOnScrim = true, className = '', anchored = false }: AvenizeOverlayProps) => {
+export const AvenizeOverlay = ({ open, onOpenChange, children, kind = 'modal', side = kind === 'modal' ? 'center' : 'right', ariaLabel, ariaLabelledBy, ariaDescribedBy, closeOnEscape = true, closeOnScrim = true, className = '', anchored = false }: AvenizeOverlayProps) => {
   const panelRef = useRef<HTMLDivElement>(null)
   const previousActiveElementRef = useRef<HTMLElement | null>(null)
   const onOpenChangeRef = useRef(onOpenChange)
@@ -51,7 +51,7 @@ export const AvenizeOverlay = ({ open, onOpenChange, children, kind = 'modal', s
   const modalLike = !anchored && (kind === 'sheet' || kind === 'modal')
   return <>
     {modalLike && <div className="av-overlay-scrim" aria-hidden="true" onMouseDown={() => closeOnScrim && onOpenChangeRef.current(false)} />}
-    <div ref={panelRef} className={['av-overlay-panel', className].filter(Boolean).join(' ')} data-kind={kind} data-side={side} data-anchored={anchored || undefined} role={kind === 'menu' ? 'menu' : kind === 'popover' ? 'region' : 'dialog'} aria-modal={modalLike || undefined} aria-label={ariaLabel} tabIndex={-1} onMouseDown={(event) => event.stopPropagation()}>{children}</div>
+    <div ref={panelRef} className={['av-overlay-panel', className].filter(Boolean).join(' ')} data-kind={kind} data-side={side} data-anchored={anchored || undefined} role={kind === 'menu' ? 'menu' : kind === 'popover' ? 'region' : 'dialog'} aria-modal={modalLike || undefined} aria-label={ariaLabel} aria-labelledby={ariaLabelledBy} aria-describedby={ariaDescribedBy} tabIndex={-1} onMouseDown={(event) => event.stopPropagation()}>{children}</div>
   </>
 }
 
