@@ -601,7 +601,7 @@ export default function ProjectsWorkspace() {
                   <h3 className="text-sm font-semibold text-[var(--av-text)]">Tasks</h3>
                   <span className="text-xs text-[var(--av-text-muted)]">{selectedTasks.filter((task) => task.status === 'done').length}/{selectedTasks.length} complete</span>
                 </div>
-                <form onSubmit={(event) => { event.preventDefault(); void createTask() }} className="mb-3 grid gap-2 sm:grid-cols-2">
+                {editingTaskId === null && <form onSubmit={(event) => { event.preventDefault(); void createTask() }} className="mb-3 grid gap-2 sm:grid-cols-2">
                   <input value={taskTitle} onChange={(event) => setTaskTitle(event.target.value)} maxLength={180} placeholder="Add a task to this project…" aria-label="New project task" className="min-w-0 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2.5 text-sm sm:col-span-2" />
                   <textarea value={taskDescription} onChange={(event) => setTaskDescription(event.target.value)} maxLength={2000} rows={2} placeholder="Add instructions or context (optional)…" aria-label="Project task description" className="min-w-0 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2.5 text-sm sm:col-span-2" />
                   <select value={taskAssigneeId} onChange={(event) => setTaskAssigneeId(event.target.value)} aria-label="Assign project task" className="min-w-0 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2.5 text-sm">
@@ -613,7 +613,7 @@ export default function ProjectsWorkspace() {
                     <option value="low">Low priority</option><option value="medium">Medium priority</option><option value="high">High priority</option><option value="urgent">Urgent priority</option>
                   </select>
                   <button type="submit" disabled={creatingTask || !taskTitle.trim()} className="inline-flex items-center justify-center gap-1 rounded-xl bg-[var(--av-primary)] px-3 py-2 text-sm font-semibold text-[var(--av-primary-contrast)] disabled:opacity-50"><Plus size={15} /> Add task</button>
-                </form>
+                </form>}
                 <div className="space-y-2">
                   {selectedTasks.map((task) => (
                     <div key={task.id} className="flex items-start gap-3 rounded-xl border border-[var(--av-border)] p-3">
