@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import {
   ShieldCheck, Activity, AlertTriangle, RefreshCw, Search, Radio, Users,
   Building2, Bot, CreditCard, ShieldAlert, Wrench, BarChart3, HeartPulse,
-  Sliders, Server, Blocks,
+  Server, Blocks,
 } from 'lucide-react'
 import { getRiverwaysAdminOverview, isRiverwaysAdmin, type RiverwaysAdminOverview } from '../lib/riverwaysAdmin'
 import { globalSearch, type GlobalSearchResult } from '../lib/riverwaysActivity'
@@ -17,7 +17,7 @@ import SystemGovernanceSection from '../components/riverways/SystemGovernanceSec
 import PlatformOpsDashboard from './PlatformOpsDashboard'
 import BuilderDashboard from './BuilderDashboard'
 
-type TabKey = 'activity' | 'accounts' | 'users' | 'orgs' | 'ai' | 'billing' | 'payments' | 'security' | 'errors' | 'healing' | 'analytics' | 'platform-ops' | 'builder' | 'governance'
+type TabKey = 'activity' | 'accounts' | 'users' | 'orgs' | 'ai' | 'billing' | 'payments' | 'security' | 'errors' | 'healing' | 'analytics' | 'platform-ops' | 'builder'
 type Section = 'operations' | 'governance'
 
 const TABS: Array<{ key: TabKey; label: string; icon: typeof Activity }> = [
@@ -34,7 +34,6 @@ const TABS: Array<{ key: TabKey; label: string; icon: typeof Activity }> = [
   { key: 'analytics', label: 'Analytics', icon: BarChart3 },
   { key: 'platform-ops', label: 'Platform Operations', icon: Server },
   { key: 'builder', label: 'Product Insights', icon: Blocks },
-  { key: 'governance', label: 'System Governance', icon: Sliders },
 ]
 
 function GlobalSearchBox() {
@@ -99,13 +98,18 @@ export default function RiverwaysAdmin() {
   const [tab, setTab] = useState<TabKey>(initialView === 'platform-ops' || initialView === 'builder' ? initialView : 'activity')
   useEffect(() => {
     const view = params.get('view')
-    setTab(view === 'platform-ops' || view === 'builder' ? view : 'activity')
+    const selectedTab = params.get('tab')
+    const nextTab = view === 'platform-ops' || view === 'builder'
+      ? view
+      : TABS.find(({ key }) => key === selectedTab)?.key ?? 'activity'
+    setTab(nextTab)
   }, [params])
   const selectTab = (next: TabKey) => {
     setTab(next)
     setParams(prev => {
-      if (next === 'platform-ops' || next === 'builder') prev.set('view', next)
-      else prev.delete('view')
+      prev.set('section', 'operations')
+      prev.set('tab', next)
+      prev.delete('view')
       return prev
     }, { replace: true })
   }
@@ -114,6 +118,7 @@ export default function RiverwaysAdmin() {
     setParams(prev => {
       prev.set('section', next)
       prev.delete('view')
+      prev.delete('tab')
       return prev
     }, { replace: true })
   }
