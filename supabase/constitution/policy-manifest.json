@@ -664,7 +664,7 @@
       "table": "customer_success_actions"
     },
     {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
       "policy": "data_exports_insert",
       "table": "data_exports"
     },
