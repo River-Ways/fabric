@@ -95,7 +95,7 @@ if [ "$col_rc" = "0" ]; then
   pass "Database columns" "no frontend-referenced column drift in production"
 elif [ "$col_rc" = "2" ]; then
   cat /tmp/avenize-column-check.txt | tail -20
-  fail "Database columns" "inconclusive — the probe reached no column (needs SUPABASE_SERVICE_ROLE_KEY; not schema drift)"
+  fail "Database columns" "inconclusive — the probe could not classify enough columns (see reason above; not schema drift)"
 else
   cat /tmp/avenize-column-check.txt | tail -40; fail "Database columns" "column drift — see supabase/contract/column_drift_report.json"
 fi

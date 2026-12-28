@@ -88,10 +88,17 @@ fi
 cat "$ORDER_OUT"
 
 # Enforce SQL table dependencies on the live APPLY path, not only in CI.
+# Reads the APPROVED snapshot (the set being applied), not planner output.
 COVER_OUT=$(mktemp)
 trap 'rm -f "$VAL_OUT" "$VAL_ERR" "$ORDER_OUT" "$COVER_OUT"' EXIT
-if ! python3 scripts/check_reviewed_set_table_coverage.py >"$COVER_OUT" 2>&1; then
-  echo "ERROR: reviewed set has unresolved SQL table dependencies. Nothing applied." >&2
+python3 scripts/check_reviewed_set_table_coverage.py >"$COVER_OUT" 2>&1
+COVER_RC=$?
+if [ "$COVER_RC" -ne 0 ]; then
+  if [ "$COVER_RC" -eq 2 ]; then
+    echo "ERROR: cannot check the reviewed set — no valid approved snapshot. Nothing applied." >&2
+  else
+    echo "ERROR: reviewed set has unresolved SQL table dependencies. Nothing applied." >&2
+  fi
   cat "$COVER_OUT" >&2
   exit 4
 fi
@@ -111,6 +118,15 @@ fi
 if [ -z "${SUPABASE_DB_URL:-}" ]; then
   echo "ERROR: set SUPABASE_DB_URL (never echo it into logs or chat)." >&2
   exit 2
+fi
+
+# Confirm WHERE we are about to write, before using the credential for anything
+# else. The set is pinned, ordered and coverage-checked — but a correct set aimed
+# at the wrong project is still an incident. Resolves identity from the URL host
+# without connecting; unknown shape fails closed.
+if ! python3 scripts/check_convergence_target_identity.py; then
+  echo "ERROR: target database identity not confirmed. Nothing applied." >&2
+  exit 5
 fi
 
 if [ "${BACKUP_CONFIRMED:-}" != "yes" ]; then

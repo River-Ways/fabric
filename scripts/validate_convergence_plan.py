@@ -34,8 +34,10 @@ Exit codes (all nonzero except the two success paths):
   8  a migration's sha256 does not match the approved hash
   9  an entry is not a .sql file inside supabase/migrations
  10  empty reviewed set without independent live verification
+ 11  reviewed set omits a security-critical repair
  12  plan or approval summary count does not equal the reviewed set
  13  the generated apply-set runbook is stale relative to the plan
+ 15  approval is not bound to the current probe artifact / candidate / manifest
 
 Usage:
   python3 scripts/validate_convergence_plan.py                 # print the set
@@ -305,6 +307,30 @@ def main() -> int:
                 "those repairs existed. Regenerate it against an approved source "
                 "state, re-review, and re-approve before applying.",
             )
+
+        # Provenance binding (issue #614). The set and its per-migration hashes
+        # were already pinned, but the EVIDENCE that produced them was not: the
+        # probe artifact was gitignored, so the approved scope could not be
+        # independently re-derived. Re-derive the approval from the committed
+        # artifact and refuse if any bound input moved -- a stale probe, a swapped
+        # project, a changed manifest, or a dropped security repair.
+        sys.path.insert(0, str(ROOT / "scripts"))
+        try:
+            from provenance_artifacts import (  # noqa: PLC0415
+                ProvenanceError,
+                assert_approval_current,
+                load_artifact,
+            )
+        except ImportError as exc:  # pragma: no cover - only if the module is absent
+            raise Fail(15, f"provenance module unavailable: {exc}") from exc
+        try:
+            artifact = load_artifact()
+            assert_approval_current(approved, plan, artifact)
+        except ProvenanceError as exc:
+            raise Fail(
+                15,
+                f"approval is not bound to current evidence: {exc}",
+            ) from exc
 
         # The apply-set runbook is a generated document. A generated document
         # without a generator drifts into a hand-maintained one wearing a
