@@ -522,6 +522,23 @@ BEGIN
 END;
 $manager_admin_invite$;
 
+-- Positive control: a different business owner can issue an admin invitation.
+SELECT tests.set_user('22222222-2222-2222-2222-222222222222');
+DO $owner_admin_invite$
+DECLARE
+  v_seat_available boolean;
+BEGIN
+  SELECT p_seat_available INTO v_seat_available
+    FROM public.create_invite(
+      'new-staff@biz-a.test', 'admin', 'staff',
+      'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 7
+    );
+  IF v_seat_available IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'TEST FAIL: owner admin invitation positive control did not create an available invite';
+  END IF;
+END;
+$owner_admin_invite$;
+
 RESET ROLE;
 INSERT INTO public.invites (
   business_id, email, role, member_kind, token, created_by, expires_at, used
