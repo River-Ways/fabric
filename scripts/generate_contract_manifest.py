@@ -356,7 +356,7 @@ def function_definition_has_security_controls(name, migration_text):
                 trailer = text[trailer_start:statement_end]
                 if re.search(r"\bsecurity\s+definer\b", header + trailer, re.IGNORECASE):
                     return True
-        elif re.search(r"\\bsecurity\\s+definer\\b", tail[:1200], re.IGNORECASE):
+        elif re.search(r"\bsecurity\s+definer\b", tail[:1200], re.IGNORECASE):
             return True
     return False
 
