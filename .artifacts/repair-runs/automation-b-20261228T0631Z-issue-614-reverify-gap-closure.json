@@ -1,0 +1,150 @@
+{
+ "artifact": "repair-run",
+ "stage": "Automation B - autonomous repair loop",
+ "run_id": "automation-b-20261228T0631Z",
+ "timestamp_utc": "2026-12-28T06:36:00Z",
+ "issue": 614,
+ "mode": "DEDUP_VERIFY_THEN_GAP_CLOSURE",
+ "repository": "akinsify00511-cpu/fabric -> 301 -> River-Ways/fabric (id 1317623194, public)",
+ "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+ "candidate_sha_source": "git clone --depth 1 of default branch main; git rev-parse HEAD",
+ "queue_source": ".artifacts/engineering-queue.json on automation/state @ 43e6959 (generated 2026-12-28T06:09Z, fresh)",
+ "dedup": {
+  "open_prs_at_run": 100,
+  "open_prs_note": "pulls?state=open&per_page=100 returned a full page of 100; the 2026-12-28 queue counted 422 open PRs.",
+  "prs_referencing_614_open": [
+   617,
+   827,
+   829,
+   850
+  ],
+  "pr_617_role": "owner-designated implementation of #614 at base release/pre-ads-combined",
+  "second_pr_opened": false,
+  "code_pushed_to": "fix/issue-614-convergence-provenance (PR 617 head branch only)",
+  "reason": "PR 617 already implements #614. Per the dedup rule this run re-verified it at its head and pushed one minimal commit to the SAME branch for a genuine, uncovered gap instead of opening a competing fix."
+ },
+ "target_pr": {
+  "number": 617,
+  "state": "open, draft",
+  "base": "release/pre-ads-combined",
+  "head_before": "7077b110fdf01ef342f53f614656b999eaca76db",
+  "head_after": "68a9851f0ea4454c14874f83e47fcee1bf674ce0",
+  "head_before_unchanged_since": "2026-12-22T06:36:31Z (pushed by run automation-b-20261222T0631Z, re-verified unchanged 2026-12-27)"
+ },
+ "tool_versions": {
+  "git": "2.47.3",
+  "node": "v24.22.3",
+  "python": "3.13.15"
+ },
+ "environment_note": "No PostgreSQL/psql in sandbox (charter forbids installing one). No node_modules, no deno, no semgrep. check_migration_apply.py and tests/database/*.sql NOT run: BLOCKED (no database). No live probe re-run, no production credential read (SUPABASE_DB_URL never read).",
+ "local_checks_before_and_after": [
+  {
+   "cmd": "python3 scripts/validate_convergence_plan.py",
+   "exit": 0,
+   "observed": "plan valid; 32 migrations listed",
+   "run": "before and after"
+  },
+  {
+   "cmd": "python3 scripts/verify_convergence_reproducible.py",
+   "exit": 0,
+   "observed": "artifact self-hash OK 917c104b73879184..., plan reproduces byte-identically (32 migrations), approval bound to artifact + tree 922a9ce454fe..., artifact matches current tree, RESULT: REPRODUCIBLE",
+   "run": "before and after"
+  },
+  {
+   "cmd": "python3 scripts/reconstruct_convergence_reports.py",
+   "exit": 20,
+   "observed": "REFUSED: circular plan -> report -> plan retired; points at capture_probe_artifact.py",
+   "run": "before fix"
+  },
+  {
+   "cmd": "bash scripts/test_convergence_guards.sh",
+   "exit": 0,
+   "observed": "guards passed: 52 | failed: 0",
+   "run": "before and after"
+  },
+  {
+   "cmd": "python3 scripts/test_convergence_provenance_controls.py",
+   "exit": 0,
+   "observed": "PASS=9 FAIL=0 (controls 0-8, incl. control 8 plan->report->plan refusal)",
+   "run": "before and after"
+  },
+  {
+   "cmd": "python3 -m unittest tests.test_cl12_plan_summary_invariant tests.test_auth_audit_convergence_guard tests.test_column_drift_report_guard tests.test_contract_verdict_fail_closed tests.test_convergence_set_table_self_sufficiency tests.test_coverage_check_reads_approved tests.test_convergence_provenance_ci_history tests.test_shallow_checkout_diagnosis tests.test_ci_trigger_coverage",
+   "exit": 0,
+   "observed": "before: Ran 65 tests OK; after: Ran 66 tests OK (the new control)",
+   "run": "before and after"
+  }
+ ],
+ "gap_found": {
+  "id": "guard-helper-not-in-ci-path-filters",
+  "class": "green-by-absence in blocking CI wiring (charter do-not-stop item 3)",
+  "evidence_class": "SOURCE-CONFIRMED",
+  "defect": "scripts/test_convergence_guards.sh sources scripts/lib/hermetic_env.sh (line 26). `hermetic_env.sh` is what neutralises SUPABASE_* env and calls assert_hermetic before any guard runs, i.e. it is the control that stops the suite from reaching a live database. Neither the pull_request nor the push `paths:` filter in .github/workflows/schema-drift.yml named scripts/lib/**, so an edit to that helper - including weakening the hermetic scrub or the assert_hermetic abort - would not run the guards it protects.",
+  "why_not_spurious": "The workflow's own comment already states the shape one level up ('editing a guard does not run the guard'); tests/test_ci_trigger_coverage.py implemented that rule for GUARD_SCRIPTS but derived nothing from the files those guards source.",
+  "fix_commit": "68a9851",
+  "files": [
+   ".github/workflows/schema-drift.yml (+8: 'scripts/lib/**' in both path filters + rationale comment)",
+   "tests/test_ci_trigger_coverage.py (+36: guard_helpers() derived from the guard sources; new test test_paths_cover_the_helpers_the_guards_source, glob-aware, asserted against BOTH triggers)"
+  ],
+  "load_bearing_proof": {
+   "before": "python3 -m unittest tests.test_ci_trigger_coverage -> FAILED (failures=1): 'pull_request.paths does not cover scripts/lib/hermetic_env.sh, so editing it would not run the guards that source it'",
+   "after": "same command -> Ran 7 tests OK",
+   "negative_control": "The helper list is derived by regex over the guard scripts themselves, so deleting 'scripts/lib/**' from either filter, or adding a new scripts/lib/* reference to a guard script, fails the test without any fixture edit."
+  }
+ },
+ "criteria_status": {
+  "1_capture_probe_as_immutable_artifact": "SOURCE-CONFIRMED + TEST-CONFIRMED (scripts/capture_probe_artifact.py; supabase/contract/probe_artifact.json committed with self SHA-256; reproducible check exits 0)",
+  "2_plan_only_from_captured_artifact": "TEST-CONFIRMED (plan regenerated from the artifact alone, byte-identical; reconstruct refuses with exit 20)",
+  "3_bind_approval_to_exact_inputs": "TEST-CONFIRMED (controls 3-7: swapped/placeholder project, candidate not in history, dropped security repair, changed migration hash, changed contract manifest all rejected; approval bound to artifact + tree 922a9ce454fe)",
+  "4_fail_closed_on_absent_provenance": "TEST-CONFIRMED (reconstruct exit 20; control 1/3 rejection paths)",
+  "5_adversarial_regression_controls": "TEST-CONFIRMED (9/9 controls pass; control 8 refuses plan->report->plan and writes nothing)",
+  "6_independent_reproducibility": "TEST-CONFIRMED locally in a depth-limited worktree with no DB and no credentials (exit 0 REPRODUCIBLE). NOT verified on a second independent machine.",
+  "7_re-run_exact_candidate_review_and_rehearsal": "BLOCKED (human-only; requires owner authority and a database rehearsal)"
+ },
+ "blocking_ci_wiring": {
+  "job": "convergence-plan-guards in .github/workflows/schema-drift.yml (runs guards, verify_convergence_reproducible, provenance controls, 9 unit modules)",
+  "trigger_coverage": "SOURCE-CONFIRMED: pull_request on main, release/pre-ads-combined, reconcile/pre-ads-final-certification; paths now include scripts/lib/**, supabase/contract/**, supabase/migrations/**, tests/test_*.py",
+  "required_status_check": "UNRESOLVED: GET /branches/{branch}/protection returns HTTP 403 'Resource not accessible by integration' for both release/pre-ads-combined and main with the injected token, so whether this job is a required check cannot be read from here. Branch protection is an owner/admin action and was not attempted."
+ },
+ "ci_on_real_runners": {
+  "runners": "AVAILABLE this run (confirmed: workflows dispatched and executed steps on hosted runners, unlike the runner_id=0 infrastructure block recorded on earlier dates)",
+  "head_68a9851": {
+   "schema_drift_run_id": 52240514871,
+   "jobs": {
+    "convergence-plan-guards": "success",
+    "schema-drift": "success",
+    "contract-manifest": "success",
+    "shadowed-columns": "success",
+    "migration-test": "in_progress at time of writing",
+    "design-constitution": "success",
+    "pricing-constitution": "success",
+    "dead-ui": "failure (step: Verify no action handler fails silently)",
+    "governance": "failure (step: Governance contracts gate)"
+   }
+  },
+  "head_7077b110_baseline": {
+   "schema_drift_run_id": 50991542489,
+   "jobs": {
+    "convergence-plan-guards": "success",
+    "schema-drift": "success",
+    "contract-manifest": "success",
+    "shadowed-columns": "success",
+    "migration-test": "success",
+    "design-constitution": "success",
+    "pricing-constitution": "success",
+    "dead-ui": "failure",
+    "governance": "failure"
+   }
+  },
+  "conclusion": "convergence-plan-guards is GREEN on real runners at the pushed head 68a9851 (run 52240514871), so the new control and the eight existing controls run in blocking CI. The failure set is identical to the pre-push baseline head 7077b110 (dead-ui + governance only), so this commit introduced no new CI failure. dead-ui/governance were NOT investigated this run; the prior run attributed governance to edge.functions=FAIL with deno absent in the sandbox, which is unrelated to these two files.",
+  "evidence_class": "SOURCE-CONFIRMED (job conclusions read from the Actions API for both run ids)"
+ },
+ "unverified": [
+  "No database in sandbox: scripts/check_migration_apply.py and tests/database/*.sql suites NOT run - BLOCKED, not a pass.",
+  "No live Supabase probe and no production credential: the committed probe artifact was not re-captured against a live project.",
+  "Second-machine reproducibility (criterion 6 literally) was demonstrated only inside this sandbox worktree.",
+  "Whether convergence-plan-guards is a required status check could not be read (403).",
+  "dead-ui and governance job failures were not investigated this run; they pre-date the pushed commit (identical on 7077b110)."
+ ],
+ "safety": "No production DB write, no migration application, no deploy, no real payment, no merge, no paid upgrade, no secret read. Only .artifacts/ state and one branch commit were pushed."
+}
