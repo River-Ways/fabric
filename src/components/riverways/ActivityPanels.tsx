@@ -451,6 +451,9 @@ export function AnalyticsPanel() {
         {!builderLoading && !builderUnavailable && builder && !builder.authorized && (
           <Empty text="The database has not confirmed River Ways administrator access to these metrics. No cross-business data is shown." />
         )}
+        {!builderLoading && !builderUnavailable && !builder && (
+          <Empty text="No Builder analytics payload was returned. Existing platform analytics remain available." />
+        )}
         {!builderLoading && !builderUnavailable && builder?.authorized && (
           <div className="space-y-4">
             <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
