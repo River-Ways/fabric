@@ -1,5 +1,7 @@
--- Prevent ordinary same-business task editors from bypassing reviewer roles
--- by directly updating the review columns outside the review RPC.
+-- Prevent ordinary task editors from bypassing reviewer roles by writing
+-- review metadata directly. Resolve the authenticated user's active staff row
+-- explicitly; do not rely on has_business_role(), whose server-session
+-- semantics intentionally allow trusted non-user contexts.
 CREATE OR REPLACE FUNCTION public.guard_project_task_review_fields()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -11,11 +13,13 @@ BEGIN
      OR NEW.review_comment IS DISTINCT FROM OLD.review_comment
      OR NEW.reviewed_by IS DISTINCT FROM OLD.reviewed_by
      OR NEW.reviewed_at IS DISTINCT FROM OLD.reviewed_at THEN
-    IF auth.uid() IS NOT NULL AND NOT public.has_business_role(
-      OLD.business_id,
-      ARRAY['owner', 'admin', 'manager', 'team_lead']
+    IF auth.uid() IS NOT NULL AND NOT EXISTS (
+      SELECT 1
+        FROM public.get_current_staff() AS s
+       WHERE s.business_id = OLD.business_id
+         AND s.role = ANY(ARRAY['owner', 'admin', 'manager', 'team_lead']::TEXT[])
     ) THEN
-      RAISE EXCEPTION 'Only business owners, admins, managers or team leads may change task review fields'
+      RAISE EXCEPTION 'Only active business owners, admins, managers or team leads may change task review fields'
         USING ERRCODE = '42501';
     END IF;
   END IF;
@@ -68,32 +72,30 @@ BEGIN
     RAISE EXCEPTION 'Feedback is required when returning a task for rework' USING ERRCODE = '22023';
   END IF;
 
+  -- Lock the completed task while authorizing and reviewing it. The role check
+  -- is based on the authenticated user's active staff identity in this exact
+  -- business; no service-session shortcut is accepted for this user RPC.
   SELECT t.business_id
     INTO v_business_id
     FROM public.tasks AS t
    WHERE t.id = p_task_id
      AND t.project_id IS NOT NULL
-     AND t.status = 'done';
+     AND t.status = 'done'
+   FOR UPDATE;
 
   IF v_business_id IS NULL THEN
     RAISE EXCEPTION 'Completed project task not found' USING ERRCODE = 'P0002';
-  END IF;
-
-  IF NOT public.has_business_role(
-    v_business_id,
-    ARRAY['owner', 'admin', 'manager', 'team_lead']
-  ) THEN
-    RAISE EXCEPTION 'You are not authorized to review tasks for this business' USING ERRCODE = '42501';
   END IF;
 
   SELECT s.id
     INTO v_staff_id
     FROM public.get_current_staff() AS s
    WHERE s.business_id = v_business_id
+     AND s.role = ANY(ARRAY['owner', 'admin', 'manager', 'team_lead']::TEXT[])
    LIMIT 1;
 
   IF v_staff_id IS NULL THEN
-    RAISE EXCEPTION 'Active business membership required' USING ERRCODE = '42501';
+    RAISE EXCEPTION 'Active owner, admin, manager or team lead membership required' USING ERRCODE = '42501';
   END IF;
 
   UPDATE public.tasks AS t
