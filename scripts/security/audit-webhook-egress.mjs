@@ -9,7 +9,7 @@ if(!/Object\.keys\(payload\)\.length\s*>\s*MAX_PAYLOAD_KEYS/.test(dispatch)) fai
 if(!/target\.protocol\s*!==\s*['"]https:/.test(urlGuard)) failures.push('webhook destinations must require HTTPS')
 if(!/localhost[\s\S]{0,500}\.local[\s\S]{0,500}\.internal/.test(urlGuard)||!/a\s*===\s*127/.test(urlGuard)||!/a\s*===\s*169\s*&&\s*b\s*===\s*254/.test(urlGuard)) failures.push('private/loopback/link-local webhook destinations must be blocked')
 if(!/\.endsWith\(['"]\.local['"]\)/.test(urlGuard)||!/\.endsWith\(['"]\.internal['"]\)/.test(urlGuard)) failures.push('internal DNS suffixes must be blocked')
-if(!/Deno\.resolveDns\(host, ['"]A['"]\)/.test(dispatch)||!/Deno\.resolveDns\(host, ['"]AAAA['"]\)/.test(dispatch)||!/addresses\.every\(isGloballyRoutableAddress\)/.test(urlGuard)) failures.push('webhook hostnames must be resolved and private resolved addresses rejected')
+if(!/isPublicWebhookTarget\(webhook\.url, \(host, type\) => Deno\.resolveDns\(host, type\)\)/.test(dispatch)||!/resolveDns\(host, ['"]A['"]\)/.test(urlGuard)||!/resolveDns\(host, ['"]AAAA['"]\)/.test(urlGuard)||!/addresses\.every\(isGloballyRoutableAddress\)/.test(urlGuard)) failures.push('webhook hostnames must be resolved and private resolved addresses rejected')
 if(!/AbortSignal\.timeout\(WEBHOOK_TIMEOUT_MS\)/.test(dispatch)) failures.push('webhook egress must have a hard timeout')
 if(!/MAX_EVENT_LENGTH/.test(dispatch)) failures.push('event names must be bounded')
 if(!/MAX_RESPONSE_BYTES\s*=\s*8\s*\*\s*1024/.test(dispatch)) failures.push('captured webhook response bodies must be bounded')
