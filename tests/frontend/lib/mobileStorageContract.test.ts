@@ -21,6 +21,7 @@ describe('mobile data protection contract', () => {
     const variables = read('android/variables.gradle')
     const manifest = read('android/app/src/main/AndroidManifest.xml')
     expect(variables).toMatch(/targetSdkVersion\s*=\s*(?:29|3[0-9]|[4-9][0-9])/)
+    expect(manifest).toMatch(/android:targetSdkVersion="36"/)
     expect(manifest).toMatch(/android:taskAffinity=""/)
   })
 })
