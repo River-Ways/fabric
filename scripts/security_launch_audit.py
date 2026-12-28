@@ -42,6 +42,7 @@ def is_known_historical_false_positive(path: str, match: re.Match[str], content:
         path in {
             'docs/operations/AVZ-29_RELEASE_EVIDENCE.md',
             'docs/operations/AVZ-29_REVIEWER_PACKAGE.md',
+            'docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md',
             'docs/operations/CLOSURE_LEDGER_2026-10-16.md',
         }
         and token == wasm_token
@@ -96,10 +97,32 @@ def is_known_historical_false_positive(path: str, match: re.Match[str], content:
         and token == 'AKIA1234567890ABCDEF'
         and 'test_other_aws_candidates_in_gitleaks_config_are_not_allowed' in content
     )
-    historical_scanner_test_fixture = (
-        path == 'tests/security/test_historical_secret_scan.py'
-        and token == 'AKIA1234567890ABCDEF'
-        and 'test_aws_key_pattern_rejects_embedded_base64_like_substrings' in content
+    historical_scanner_test_fixture = False
+    if path == 'tests/security/test_historical_secret_scan.py':
+        prior = content[:match.start()]
+        test_defs = re.findall(r'^\\s*def (test_[A-Za-z0-9_]+)\\s*\\(', prior, re.M)
+        nearest_test = test_defs[-1] if test_defs else ''
+        historical_scanner_test_fixture = (
+            (token == wasm_token and 'test_documented_tesseract_wasm_false_positive_is_ignored' in content
+             and 'public/tesseract/tesseract-core-lstm.wasm.js' in content)
+            or (
+                token == 'AKIA1234567890ABCDEF'
+                and nearest_test in {
+                    'test_same_aws_shaped_token_in_application_source_is_not_allowlisted',
+                    'test_aws_key_pattern_rejects_embedded_base64_like_substrings',
+                    'test_only_known_synthetic_aws_fixture_is_allowlisted',
+                }
+            )
+            or (
+                token == 'AKIAAAAAAAAAAAAAAAAA'
+                and nearest_test == 'test_only_known_synthetic_aws_fixture_is_allowlisted'
+            )
+        )
+    precision_test_fixture = (
+        path == 'tests/unit/secretScannerPrecision.test.ts'
+        and token == 'AKIAIOSFODNN7REALKEY'
+        and 'redacts only the embedded WebAssembly payload, not surrounding JavaScript' in content
+        and 'expect(redacted).toContain' in content
     )
     return any((
         wasm_documentation,
@@ -112,6 +135,7 @@ def is_known_historical_false_positive(path: str, match: re.Match[str], content:
         stripe_negative_control,
         security_audit_test_fixture,
         historical_scanner_test_fixture,
+        precision_test_fixture,
     ))
 
 
