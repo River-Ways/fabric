@@ -610,3 +610,44 @@ Static inspection at the integrated head confirms the public booking component h
 | 6+ | #1154, #1149, #1151, #1146, #1114 and release | Existing dependency order retained | Continue after authorization/security foundations are verified and integrated. |
 
 **Protected boundaries unchanged:** no production migration/deployment/cutover, DNS changes, customer/payment mutations, secret disclosure/rotation, Worker disablement, Vercel production promotion, paid Vercel upgrade, historical migration edits, CI/security/RLS weakening or fabricated customer data.
+
+
+## 19. Webhook egress audit alignment (2026-12-28)
+
+**Implementation commit:** `4ccd0e56594d3214132d11c462d5a203b8110f4f`. PR #1152 remains open/draft/unmerged. No production changes.
+
+### 19.1 Root cause and correction
+
+Exact-head Chain Verification `52291665559` passed the fresh database migration chain and failed Security invariants only at Webhook egress audit. Log `161716492598` showed the audit was searching for inline HTTPS checks, private IP/DNS checks and DNS resolver calls in `dispatch-webhooks/index.ts`. The actual implementation already imports shared `isPublicWebhookTarget()` from `supabase/functions/_shared/outbound-webhook-url.ts`; both `dispatch-webhooks` and `dispatch-webhook-deliveries` use that shared resolver, and both set `redirect: 'manual'`.
+
+Replaced the stale source-pattern audit with checks against the actual architecture:
+- Shared validator: HTTPS-only, URL credentials rejected, localhost/internal suffixes and IP literals rejected, A and AAAA resolved, every returned address globally routable, empty DNS results fail closed.
+- Both outbound senders: shared validator required, redirects disabled, timeout enforced.
+- Public ingress: body and key count limits, bounded event names, bounded streamed response capture, atomic database rate limit.
+- Scheduled delivery worker: internal secret verification.
+
+Existing focused tests were found at `tests/security/outbound-webhook-url.test.ts`; they exercise the shared URL helper. This is **IMPLEMENTED / STATICALLY INSPECTED**, not yet audit/test verified on the new head. No runtime protections were removed or weakened.
+
+### 19.2 Additional exact-head clarifications
+
+- The earlier note about `edge.functions` as a P1 is superseded: on `52291665686`, the governance contract output explicitly shows `edge.functions PASS`. The actual governance contract failure is `supabase.contract.deterministic FAIL`; contract manifest artifacts are also stale.
+- The Operationalization dirty-worktree failure is caused by generated modifications to `supabase/contract/production_contract.json` and historical migration `supabase/migrations/20260822160000_contract_integrity_seed.sql`. Do not commit the historical migration mutation. Reconcile the deterministic contract generator/source-of-truth and generated JSON separately; keep applied historical migration immutable.
+- Mobile Native Build fails because the CI build environment lacks `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. The log says placeholder references are zero, but no publishable key is present. Resolve through existing safe CI variable wiring, without disclosing secrets or adding them to repository files.
+- Production dependency audit remains at three high findings: DOMPurify `<=3.4.18` and React Router `7.0.0–7.18.4`. npm audit also reported 48 total vulnerabilities (12 moderate, 33 high, 3 critical) in the broader dependency tree; classify production vs development before remediation.
+- Semgrep remains 71 blocking findings on 1,539 files. Do not suppress or blanket-ignore.
+
+### 19.3 Ordered execution register
+
+| Priority | Workstream | State | Next action |
+|---:|---|---|---|
+| 0 | #1152 webhook egress audit | Audit alignment implemented; exact-head rerun pending | Confirm audit + shared URL unit tests pass on exact head; then close this sub-blocker. |
+| 1 | #1152 public booking RPC boundary | Implemented; clean migration chain passes, Security invariants were blocked by webhook audit | Rerun suite 45 and full Chain Verification after audit correction; inspect effective privileges and RPC return shapes. |
+| 2 | #1152 Semgrep 71 findings | Blocking; artifact `18047636805` | Retrieve exact artifact, classify all findings, implement targeted remediations and regression tests. |
+| 3 | #1148 runtime dependency remediation | Three high production advisories; broader audit 48 total | Reconcile existing DOMPurify upgrade branch and safely upgrade React Router; lockfile, compatibility and tests. |
+| 4 | #1152 deterministic contract | `supabase.contract.deterministic` fails; generated JSON stale | Inspect generator inputs and deterministic output; update current generated artifact only, never edit historical migration. |
+| 5 | #1152 Preview and Mobile | Preview artifact failure; native build lacks safe Supabase CI variables | Inspect Preview artifact validation; wire existing GitHub/Vercel environment variables into mobile CI without secret exposure. |
+| 6 | #1152 marketing smoke | Expected homepage heading times out | Inspect rendered route and copy; repair source or evidence-backed stale expectation. |
+| 7 | #1152 Journey 8 RPC repair | CLI-generated migration filename outstanding | Obtain exact generated filename; do not invent or bypass CLI workflow. |
+| 8+ | #1154, #1149, #1151, #1146, #1114 and release | Existing order retained | Continue after security and governance foundations pass. |
+
+**Protected boundaries unchanged:** no production migration/deployment/cutover, DNS changes, customer/payment mutations, secret disclosure/rotation, Worker disablement, Vercel production promotion, paid Vercel upgrade, historical migration edits, CI/security/RLS weakening or fabricated customer data.
