@@ -141,6 +141,20 @@ describe('deployment contract', () => {
       }
     })
 
+    it('isolates pull-request previews from the production Supabase project', () => {
+      const workflow = read('.github/workflows/cloudflare-preview.yml')
+      const script = read('scripts/verify-deploy-env.mjs')
+      expect(workflow).toContain("REQUIRE_PREVIEW_ISOLATION: '1'")
+      expect(workflow).toContain('PREVIEW_SUPABASE_PROJECT_REF:')
+      expect(workflow).toContain('PRODUCTION_SUPABASE_PROJECT_REF:')
+      expect(workflow).toContain('secrets.PREVIEW_SUPABASE_URL')
+      expect(workflow).toContain('secrets.PREVIEW_SUPABASE_ANON_KEY')
+      expect(workflow).not.toContain('secrets.VITE_SUPABASE_URL')
+      expect(workflow).not.toContain('secrets.VITE_SUPABASE_ANON_KEY')
+      expect(script).toContain('PREVIEW_SUPABASE_PROJECT_REF')
+      expect(script).toContain('Preview and production Supabase project refs must be different')
+    })
+
     it('the env preflight fails on missing and on placeholder values', () => {
       const script = read('scripts/verify-deploy-env.mjs')
       expect(script).toContain('REQUIRE_DEPLOY_ENV')
