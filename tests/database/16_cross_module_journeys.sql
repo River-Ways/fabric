@@ -404,6 +404,7 @@ begin
 
   delete from public.entity_relationships where business_id = v_other_biz;
   perform set_config('request.jwt.claims', '', false);
+  perform set_config('request.jwt.claim.role', '', false);
 
   ---------------------------------------------------------------------------
   -- JOURNEY 7: REPORTING SURFACE reads the consequences
