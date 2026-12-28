@@ -24,13 +24,17 @@ PUBLIC_BY_DESIGN = {
     # These RPCs are intentionally reachable without a signed-in user because
     # they back tokenized portal/signature/quote flows or
     # public pricing/discovery. Only actively used, least-data public contracts belong here.
-    'accept_portal_invitation',
-    'convert_currency', 'decline_signature',
-    'get_enabled_sso_providers', 'get_exchange_rate',
+    'accept_portal_invitation', 'decline_signature',
+    'get_enabled_sso_providers',
     'get_pricing_tiers', 'get_public_country_options',
     'get_public_regional_pricing', 'get_quote_by_token', 'mark_signature_viewed',
     'respond_to_quote', 'verify_portal_session',
 }
+
+# These SECURITY DEFINER helpers expose only public exchange-rate data and
+# deterministic arithmetic. Their EXECUTE grants are restricted to
+# authenticated/service_role by the privilege-lockdown migration.
+AUTHENTICATED_ONLY = {'convert_currency', 'get_exchange_rate'}
 
 GUARD_PATTERNS = [
     r'get_current_staff', r'auth\.uid\(\)', r'is_platform_admin',
@@ -66,15 +70,16 @@ def classify(f):
     has_bizid = 'business_id' in f['params'].lower()
     sp_safe = bool(re.search(r'search_path', f['tail'], re.IGNORECASE))
     public_ok = f['name'] in PUBLIC_BY_DESIGN
+    auth_only = f['name'] in AUTHENTICATED_ONLY
     flags = []
-    if secdef and not guarded and not public_ok:
+    if secdef and not guarded and not public_ok and not auth_only:
         flags.append('NO_CALLER_GUARD')
     if secdef and has_bizid and not guarded and not public_ok:
         flags.append('BIZID_UNGUARDED')
     if secdef and not sp_safe:
         flags.append('NO_SEARCH_PATH')
     return {'secdef': secdef, 'guarded': guarded, 'has_bizid': has_bizid,
-            'sp_safe': sp_safe, 'public_ok': public_ok, 'flags': flags}
+            'sp_safe': sp_safe, 'public_ok': public_ok, 'auth_only': auth_only, 'flags': flags}
 
 def main():
     latest = {}
@@ -133,6 +138,8 @@ def main():
         g = sorted(grants.get(f['name'], set()))
         if f['public_ok']:
             cls, pri = 'PUBLIC_BY_DESIGN', 'documented'
+        elif f['auth_only']:
+            cls, pri = 'AUTHENTICATED_ONLY', 'documented'
         elif not f['guarded'] and f['has_bizid']:
             cls, pri = 'BIZID_UNGUARDED', 'P0'
         elif not f['guarded']:
