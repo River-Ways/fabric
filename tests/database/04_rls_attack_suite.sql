@@ -502,6 +502,59 @@ SELECT tests.assert_results_eq(
   ARRAY['0'], 'Manager cannot create owner staff'
 );
 
+-- Admin invitations must be rejected at creation by managers, and at
+-- redemption if a legacy/stale invite was created before this guard.
+DO $manager_admin_invite$
+DECLARE
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM * FROM public.create_invite(
+      'admin-target@biz-a.test', 'admin', 'staff',
+      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 7
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: manager created an admin invitation';
+  END IF;
+END;
+$manager_admin_invite$;
+
+RESET ROLE;
+INSERT INTO public.invites (
+  business_id, email, role, member_kind, token, created_by, expires_at, used
+) VALUES (
+  'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+  'new-staff@biz-a.test',
+  'admin',
+  'staff',
+  'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+  'aa000000-0000-0000-0000-000000000004',
+  now() + interval '1 day',
+  false
+);
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('55555555-5555-5555-5555-555555555555');
+DO $legacy_manager_admin_invite$
+DECLARE
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM * FROM public.accept_invite(
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'New Staff'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: invitee redeemed an admin invitation created by a manager';
+  END IF;
+END;
+$legacy_manager_admin_invite$;
+
 SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
 -- Even a business owner may manage roles inside the tenant, but cannot move
 -- either another member or their own auth identity into a different tenant.
