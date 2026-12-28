@@ -17,7 +17,7 @@ interface Service {
   is_active: boolean
 }
 
-const SERVICE_COLORS = ['#111111', '#157342', '#845400', '#52525B', '#71717A', '#3F3F46', '#B3261E', '#111111']
+const SERVICE_COLORS = ['var(--av-color-obsidian)', '#157342', '#845400', '#52525B', 'var(--av-color-midnight-slate)', '#3F3F46', '#B3261E', 'var(--av-color-obsidian)']
 
 export default function Services() {
   const { staff } = useAuth()
