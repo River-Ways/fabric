@@ -16,10 +16,15 @@ from __future__ import annotations
 
 import json
 import os
-from safe_http import request_https
+import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent.parent
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+from safe_http import request_https
+
+ROOT = SCRIPT_DIR.parent.parent
 OUT = ROOT / "governance" / "security_findings.json"
 PROJECT_REF = "kgsgqvatyleetyquffya"
 
