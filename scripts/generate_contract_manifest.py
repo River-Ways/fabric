@@ -140,7 +140,7 @@ SECURITY_NAME_PATTERNS = re.compile(
     r"member_kind|role_immutability|structural_immutability|audit|"
     r"approve|approval|payment|billing|subscription|invoice|ledger|cashflow|account|balance|"
     r"payroll|salary|leave|time|timesheet|attendance|staff|employee|user|member|role|"
-    r"authority|business|automation|webhook|notification|incident|migration|risk|feature|"
+    r"business|automation|webhook|notification|incident|migration|risk|feature|"
     r"entitlement|refund|purchase|vendor|goods|expense|bank|reconciliation|delete|archive|"
     r"transfer|grant|award|unlock|reward|financial|deal|customer|client|export|privacy|"
     r"consent|data_subject|campaign|email|sms|document|storage|file|identity|oauth|"
