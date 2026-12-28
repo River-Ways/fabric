@@ -269,6 +269,9 @@ def main() -> int:
         failures.append("structural design stylesheet must use canonical tokens without raw colours, gradients or glass blur")
     if "Hanken Grotesk" in design_foundation or "neutral-first" in design_foundation:
         failures.append("retired typography or neutral-first identity remains in the structural design stylesheet")
+    for value in ('[class*="bg-white"]', '[class*="text-black"]', '[class*="border-black"]'):
+        if value not in design_foundation:
+            failures.append(f"legacy neutral utility is not mapped to Avenize tokens: {value}")
 
     if re.search(r"#[0-9a-fA-F]{3,8}\b", homepage):
         failures.append("homepage CSS contains raw hex colours instead of semantic tokens")
