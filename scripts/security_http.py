@@ -7,7 +7,6 @@ localhost, private services, or file URLs.
 """
 from __future__ import annotations
 
-from urllib.error import URLError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 import ipaddress
