@@ -194,10 +194,17 @@ export function trackPurchase(value: number, currency: string, dedupeKey: string
     try {
       const key = `avz_px_purchase_${dedupeKey}`
       if (window.sessionStorage.getItem(key)) return true
-      window.sessionStorage.setItem(key, '1')
     } catch {
       // Storage unavailable — the server-verified purchase may still be sent.
     }
   }
-  return track('Purchase', { value, currency })
+  const tracked = track('Purchase', { value, currency })
+  if (tracked && typeof window !== 'undefined') {
+    try {
+      window.sessionStorage.setItem(`avz_px_purchase_${dedupeKey}`, '1')
+    } catch {
+      // Storage unavailable — in-memory/server verification still dedupes this attempt.
+    }
+  }
+  return tracked
 }
