@@ -895,3 +895,55 @@ The source head immediately before this Control Tower section was `3b23b0b03910e
 | 9+ | #1154, #1149, #1151, #1146, #1114 | Dependency order unchanged | Continue after the canonical security/schema foundations are certified. |
 
 **Protected boundaries unchanged:** no production migration/deployment/cutover, DNS changes, customer/payment mutations, secret disclosure/rotation, Worker disablement, Vercel production promotion, paid Vercel upgrade, historical migration edits, CI/security/RLS weakening or fabricated customer data.
+
+
+## 25. CI failure remediation, staging-backend assessment and current blockers (2026-12-28)
+
+### Follow-up fixes after the preceding CI run
+
+The run on the previous tested head exposed three test-harness issues caused by the secure HTTPS helper refactor:
+- Python contract scripts were imported by Vitest through `importlib`, where the `scripts/` directory was not on `sys.path`. Script-directory resolution is now explicit, and Requests imports are lazy so pure contract/signature tests do not require network dependencies merely to import a module.
+- The runtime contract test expected mixed-case `Access-Control-Allow-Origin`, while the shared HTTPS transport intentionally normalizes response header names to lowercase. The assertion now checks the normalized header key.
+- The convergence guard fixture uses `REPO_ROOT` to point at a temporary repository. That override is restored, while subprocess execution now uses the fixed module command `python3 -m scripts.probe_convergence_state` with the validated root as working directory.
+
+The Deno lock checksum was reverted to the original `ebce3cd5facb654623020337f867b426ba95f71596ba87acc9e6c6f4e55905ca` after the exact Edge Functions CI run reported that as the actual content hash for the pinned `tslib@2.8.1` esm.sh URL. A subsequent Edge Functions Type Check passed with that checksum. The earlier `c38da5dd...` observation was inconsistent; do not update the lock again without new exact CI evidence.
+
+The Python security test discovery now includes both HTTPS URL-policy and Android export-surface tests. The Android manifest regression passed on the previous completed CI head. The final native checkout return tests, import fixes, convergence fixture fix and Deno checksum require current-head reruns.
+
+### Staging project assessment
+
+A read-only Supabase inspection found the existing `avenize-staging` project is active, but it is not currently a safe Preview backend:
+- Only 3 migration records are present.
+- Only 9 public tables are present.
+- The Security Advisor reports 7 SECURITY DEFINER exposure warnings requiring review.
+- The project is therefore not a full migration of the current Avenize schema.
+
+The staging publishable key was retrieved for assessment only; it was **not** committed or used in Preview/mobile workflows. Those workflows were returned to fail-closed GitHub secret references and now explicitly require an isolated, fully migrated non-production project. No production Supabase URL/key was injected into PR previews. Do not point Preview at this incomplete staging project or apply the full migration chain to it without an explicit staging-migration decision.
+
+### Latest completed evidence and unresolved results
+
+- Security invariants passed on the immediately preceding code head, including public-surface, storage, mass-assignment, payment-entrypoint, webhook-egress, workflow-safety and infrastructure audits.
+- The infrastructure audit now recognizes the constant `X-Frame-Options: DENY` policy.
+- Semgrep's latest completed scan reports **one** finding: the required exported Android launcher activity. The finding remains visible; no scanner suppression was added. The structural manifest test constrains the exported surface to the launcher plus the two Avenize auth/checkout deep-link filters.
+- Acquisition readiness reported 12 passing checks, with blockers for the unauthenticated Cloudflare Managed Challenge probe, the unperformed real production payment/revenue-attribution transaction, and successful CI evidence not yet observed at the time of that run. Native signed store artifacts remain explicitly deferred from the web paid-acquisition closeout.
+- ASAL-5's static security and contract tests passed (7/7), and the production-only npm audit reported zero vulnerabilities. The external production probe remains blocked by Cloudflare 403 challenge responses.
+- Operationalization continues to stop safely because generated integrity-rule SQL differs from the applied historical seed. The three generated JSON manifests still match the CI artifact byte-for-byte. No historical migration was edited.
+- Cloudflare Preview and mobile QA builds remain blocked until a complete isolated non-production Supabase URL and publishable key are configured. The incomplete `avenize-staging` project is not a substitute.
+
+**Source head at the time this section was prepared:** `9f685d68be63d2d0357aa4a7734a9cda1a2b62eb`. Current-head CI was pending after the latest Python import/test fixes and Deno lock reconciliation; do not mark those changes verified until the new runs finish.
+
+### Updated execution register
+
+| Priority | Workstream | State | Next action |
+|---:|---|---|---|
+| 1 | #1152 contract-integrity forward migration | Historical seed remains immutable; guard correctly fails on drift | Run `supabase migration new contract_integrity_rule_reconciliation` in the repository and provide the exact generated filename. The new migration will carry the generated SQL; do not edit the historical seed. |
+| 2 | #1152 current-head CI | Prior head: Type Check, security invariants and Edge Functions Type Check passed; final Python/native-return changes pending | Require exact-head CI Unit Tests, convergence guards, Edge Functions Type Check, clean migration chain and mobile manifest tests. |
+| 3 | #1152 Preview/mobile backend | Existing staging project is incomplete and has unresolved Security Advisor warnings | Prepare a fully migrated isolated non-production project; only then configure the Preview/mobile secrets. |
+| 4 | #1152 Semgrep residual | One Android launcher export warning, constrained by the new manifest test | Keep visible for independent review; do not suppress or alter the required launcher export. |
+| 5 | #1152 Launch Security | Historical secret purge/rotation BLOCKED; generic auth/RLS/tenant/strict-input/throttling/bot-protection WARNs remain | Complete route/RPC evidence, trusted throttling and bot-protection configuration, strict input validation and history review. |
+| 6 | #1152 external production probe | Cloudflare Managed Challenge returns 403 to unauthenticated probes | Obtain an approved authenticated/allowlisted inspection path; do not disable the challenge. |
+| 7 | Ads Gate production payment | No production charge or transaction test performed | Obtain explicit approval for a controlled production transaction, then reconcile provider, customer/business, webhook and revenue records. |
+| 8 | Ads Gate independent certification | Not complete | Obtain outside reviewer evidence only after all prior gates pass. |
+| 9+ | #1154, #1149, #1151, #1146, #1114 | Dependency order unchanged | Continue after the canonical security/schema foundations are certified. |
+
+**Protected boundaries unchanged:** no production migration/deployment/cutover, DNS changes, customer/payment mutations, secret disclosure/rotation, Worker disablement, Vercel production promotion, paid Vercel upgrade, historical migration edits, CI/security/RLS weakening or fabricated customer data.
