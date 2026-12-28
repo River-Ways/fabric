@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: avenize-staff-guard-migration-\${{ github.event.pull_request.number }}
+  group: avenize-staff-guard-migration-${{ github.event.pull_request.number }}
   cancel-in-progress: false
 
 jobs:
@@ -24,8 +24,8 @@ jobs:
       - name: Checkout integration branch
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: \${{ github.event.pull_request.head.ref }}
-          repository: \${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.ref }}
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
           fetch-depth: 0
           persist-credentials: true
       - name: Configure commit identity
@@ -384,4 +384,4 @@ SQL
         run: |
           git add supabase/migrations tests/database/04_rls_attack_suite.sql LAUNCH_GATE.md
           git commit -m 'fix(security): guard staff role and tenant identity mutations'
-          git push origin "HEAD:\${{ github.event.pull_request.head.ref }}"
+          git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
