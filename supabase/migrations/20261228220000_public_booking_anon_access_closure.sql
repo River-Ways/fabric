@@ -112,14 +112,17 @@ BEGIN
   RETURN QUERY
   SELECT
     (candidate.ordinality - 1)::integer AS slot_index,
-    NOT EXISTS (
-      SELECT 1
-      FROM public.appointments a
-      WHERE a.business_id = v_business_id
-        AND a.status IS DISTINCT FROM 'cancelled'
-        AND a.start_time < candidate.slot_start + make_interval(mins => COALESCE(v_duration, 60))
-        AND a.end_time > candidate.slot_start
-    ) AS available
+    CASE
+      WHEN candidate.slot_start IS NULL OR candidate.slot_start <= now() THEN false
+      ELSE NOT EXISTS (
+        SELECT 1
+        FROM public.appointments a
+        WHERE a.business_id = v_business_id
+          AND a.status IS DISTINCT FROM 'cancelled'
+          AND a.start_time < candidate.slot_start + make_interval(mins => COALESCE(v_duration, 60))
+          AND a.end_time > candidate.slot_start
+      )
+    END AS available
   FROM unnest(p_start_times) WITH ORDINALITY AS candidate(slot_start, ordinality)
   ORDER BY candidate.ordinality;
 END;
@@ -160,8 +163,15 @@ DECLARE
   v_ref text;
   v_appointment_id uuid;
 BEGIN
-  IF p_name IS NULL OR btrim(p_name) = '' OR p_email IS NULL OR btrim(p_email) = '' OR p_start_time IS NULL THEN
-    RAISE EXCEPTION 'name, email and start time are required' USING ERRCODE = '22023';
+  IF p_business_slug IS NULL OR btrim(p_business_slug) = '' OR length(btrim(p_business_slug)) > 128
+     OR p_name IS NULL OR btrim(p_name) = '' OR length(btrim(p_name)) > 200
+     OR p_email IS NULL OR btrim(p_email) = '' OR length(btrim(p_email)) > 254
+     OR p_start_time IS NULL OR p_start_time <= now() THEN
+    RAISE EXCEPTION 'valid business, name, email and future start time are required' USING ERRCODE = '22023';
+  END IF;
+  IF (p_phone IS NOT NULL AND length(p_phone) > 40)
+     OR (p_notes IS NOT NULL AND length(p_notes) > 2000) THEN
+    RAISE EXCEPTION 'booking contact details exceed allowed lengths' USING ERRCODE = '22023';
   END IF;
 
   SELECT b.id INTO v_business_id
@@ -179,6 +189,9 @@ BEGIN
   IF NOT FOUND THEN
     RAISE EXCEPTION 'service not available' USING ERRCODE = '22023';
   END IF;
+  IF COALESCE(v_duration, 60) <= 0 OR COALESCE(v_duration, 60) > 1440 THEN
+    RAISE EXCEPTION 'service duration is invalid' USING ERRCODE = '22023';
+  END IF;
 
   IF p_staff_id IS NOT NULL AND NOT EXISTS (
     SELECT 1 FROM public.staff st
@@ -188,6 +201,11 @@ BEGIN
   END IF;
 
   v_end := p_start_time + make_interval(mins => COALESCE(v_duration, 60));
+
+  -- Serialize public bookings for this business before checking overlap. Without
+  -- a transaction lock, two simultaneous requests can both pass the EXISTS
+  -- check and insert overlapping appointments.
+  PERFORM pg_advisory_xact_lock(hashtextextended(v_business_id::text, 0));
 
   IF EXISTS (
     SELECT 1 FROM public.appointments a
@@ -200,12 +218,23 @@ BEGIN
     RAISE EXCEPTION 'that time slot has just been taken' USING ERRCODE = '23505';
   END IF;
 
+  -- Reuse an existing client without letting an anonymous visitor overwrite
+  -- another customer's identity or contact details merely by supplying their email.
   INSERT INTO public.clients (business_id, business_name, email, phone)
   VALUES (v_business_id, btrim(p_name), lower(btrim(p_email)), p_phone)
-  ON CONFLICT (business_id, email)
-  DO UPDATE SET business_name = EXCLUDED.business_name,
-                phone = COALESCE(EXCLUDED.phone, public.clients.phone)
+  ON CONFLICT (business_id, email) DO NOTHING
   RETURNING id INTO v_client_id;
+
+  IF v_client_id IS NULL THEN
+    SELECT c.id INTO v_client_id
+    FROM public.clients c
+    WHERE c.business_id = v_business_id
+      AND c.email = lower(btrim(p_email))
+    LIMIT 1;
+  END IF;
+  IF v_client_id IS NULL THEN
+    RAISE EXCEPTION 'client record could not be resolved' USING ERRCODE = '23503';
+  END IF;
 
   v_ref := 'APT-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 8));
 
