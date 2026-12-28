@@ -14,6 +14,7 @@ CREATE OR REPLACE FUNCTION public.settle_provider_payment(
   p_event_id text,
   p_paid_at timestamptz,
   p_amount_cents integer,
+  p_expected_amount_cents integer,
   p_currency text,
   p_provider_metadata jsonb DEFAULT '{}'::jsonb
 ) RETURNS jsonb
@@ -39,6 +40,7 @@ BEGIN
      OR NULLIF(btrim(p_event_id),'') IS NULL
      OR p_paid_at IS NULL
      OR p_amount_cents IS NULL OR p_amount_cents <= 0
+     OR p_expected_amount_cents IS NULL OR p_expected_amount_cents <= 0
      OR NULLIF(btrim(p_currency),'') IS NULL THEN
     RAISE EXCEPTION 'Invalid provider settlement arguments' USING ERRCODE='22023';
   END IF;
@@ -70,7 +72,7 @@ BEGIN
     RAISE EXCEPTION 'Payment is not settleable from state %', v_tx.status USING ERRCODE='23514';
   END IF;
 
-  IF v_tx.amount_cents IS DISTINCT FROM p_amount_cents
+  IF v_tx.amount_cents IS DISTINCT FROM p_expected_amount_cents
      OR upper(v_tx.currency) IS DISTINCT FROM upper(p_currency) THEN
     RAISE EXCEPTION 'Provider amount or currency does not match ledger' USING ERRCODE='23514';
   END IF;
@@ -88,9 +90,10 @@ BEGIN
   v_metadata := coalesce(v_tx.metadata,'{}'::jsonb) || coalesce(p_provider_metadata,'{}'::jsonb);
   UPDATE public.payment_transactions
   SET status = 'success',
+      amount_cents = p_amount_cents,
       verified_at = now(),
       paid_at = p_paid_at,
-      metadata = v_metadata,
+      metadata = v_metadata || jsonb_build_object('provider_expected_amount_cents',p_expected_amount_cents,'provider_settled_amount_cents',p_amount_cents),
       updated_at = now()
   WHERE id = v_tx.id;
 
@@ -196,7 +199,7 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.settle_provider_payment(text,text,text,timestamptz,integer,text,jsonb) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.settle_provider_payment(text,text,text,timestamptz,integer,integer,text,jsonb) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.settle_provider_payment(text,text,text,timestamptz,integer,text,jsonb) TO service_role;
 COMMENT ON FUNCTION public.settle_provider_payment(text,text,text,timestamptz,integer,text,jsonb) IS
   'Atomic, idempotent provider settlement. Locks the canonical payment ledger row and commits payment state, subscription/entitlement trigger, receipt history, invoice balance, accounting payment, and webhook event outcome in one transaction.';
