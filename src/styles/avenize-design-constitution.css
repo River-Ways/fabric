@@ -39,6 +39,8 @@
 .av-overlay-panel[data-side='top'] { inset:0 0 auto; width:100%; max-height:90vh; border-radius:0 0 var(--av-surface-radius-sheet) var(--av-surface-radius-sheet); animation-name:av-slide-top-in; }
 .av-overlay-panel[data-side='center'] { inset:50% auto auto 50%; width:min(560px,calc(100vw - 32px)); max-height:85vh; transform:translate(-50%,-50%); }
 .av-overlay-panel[data-anchored='true'] { position:absolute; inset:auto 0 auto auto; top:calc(100% + var(--av-space-2)); width:min(320px,calc(100vw - 32px)); max-height:70vh; overflow:auto; animation-name:av-anchor-in; }
+.av-overlay-panel[data-anchored='true'][data-anchor-align='start'] { left:0; right:auto; }
+.av-overlay-panel[data-anchored='true'][data-anchor-align='center'] { left:50%; right:auto; transform:translateX(-50%); }
 /* Centred modal panel. Kept in CSS rather than a Tailwind arbitrary value so it can
    participate in the dynamic-viewport upgrade below. */
 .av-modal-panel { max-height:85vh; }

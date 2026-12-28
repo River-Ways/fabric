@@ -94,6 +94,24 @@ describe('Avenize design-token constitution', () => {
     expect(registry.canonical.card.adapters).toContain('src/components/ui/card.tsx')
   })
 
+  it('routes Popover through the canonical overlay engine', () => {
+    const popover = read('src/components/ui/popover.tsx')
+    const overlay = read('src/components/ui/avenize-primitives.tsx')
+    const styles = read('src/styles/avenize-design-constitution.css')
+    const registry = JSON.parse(read('scripts/ui_constitution_registry.json')) as {
+      canonical: { modal: { adapters?: string[] } }
+    }
+    expect(popover).toContain("import { AvenizeOverlay } from './avenize-primitives'")
+    expect(popover).toContain('<AvenizeOverlay')
+    expect(popover).toContain('closeOnOutside')
+    expect(popover).not.toContain("document.addEventListener('keydown'")
+    expect(popover).not.toContain("document.addEventListener('pointerdown'")
+    expect(overlay).toContain("closeOnOutside = false")
+    expect(styles).toContain("[data-anchor-align='start']")
+    expect(styles).toContain("[data-anchor-align='center']")
+    expect(registry.canonical.modal.adapters).toContain('src/components/ui/popover.tsx')
+  })
+
   it('keeps dialog semantics on one labelled overlay root', () => {
     const overlay = read('src/components/ui/avenize-primitives.tsx')
     const dialog = read('src/components/ui/dialog.tsx')

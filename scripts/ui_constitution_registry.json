@@ -41,7 +41,8 @@
         "src/components/Modal.tsx",
         "src/components/AvenizeDialog.tsx",
         "src/components/ui/dialog.tsx",
-        "src/components/ui/sheet.tsx"
+        "src/components/ui/sheet.tsx",
+        "src/components/ui/popover.tsx"
       ],
       "forbidden_names": [
         "ModalV2",
