@@ -143,3 +143,58 @@ design/UI constitution, pricing constitution and governance all pass.
 
 The remaining code-side gaps are #483 (marketing) and `paid_at`. Neither is a
 security blocker.
+
+
+## 9. Current master workstream update — 2026-12-28
+
+This section supersedes stale open/closed assumptions above where newer PR
+evidence exists. It does not convert implementation into deployment proof.
+
+**Controlled integration:** PR [#1156](https://github.com/River-Ways/fabric/pull/1156),
+branch `feat/avenize-experience-trust-retention-v1`, current head
+`50d11070e330125d114b550a9f720c9d0179e52a`. PR remains draft and unmerged.
+
+### Public-booking anonymous-access closure
+
+Implemented in the controlled branch; exact-head verification is pending:
+
+- Public booking page catalogue reads now call
+  `get_public_booking_page`; availability reads call
+  `get_public_booking_availability`; booking writes continue through
+  `book_appointment_by_slug`.
+- Availability RPC returns only slot-availability booleans, not appointment
+  rows, client details, staff IDs, or booked intervals.
+- The closure migration revokes anonymous/PUBLIC table privileges on the
+  booking data surfaces, removes legacy anonymous booking policies, and
+  grants only the scoped RPC execution paths.
+- The booking write RPC validates staff membership against the selected
+  business, preventing cross-tenant staff identifiers from being accepted.
+- The calendar date is preserved in the viewer's local timezone; the browser
+  sends candidate start instants for server-side availability evaluation.
+- The page's data-loading callbacks now use stable React callback dependencies.
+
+A prior fresh-database run reached the security-invariant checks and logged
+successful anonymous-surface assertions, but that run was cancelled when a
+new commit superseded it. **Do not count that as a current-head pass.** The
+workflow set for head `50d1107` is queued/in progress; record its final named
+results before certifying the closure.
+
+### Ordered open work register
+
+| Priority | Workstream | Status / evidence required |
+|---:|---|---|
+| 1 | Public booking RLS closure | Implemented; exact-head fresh migration chain + anonymous security-invariant pass pending |
+| 2 | Public booking regression | Exact-head typecheck, lint, unit/UI journey and slot/timezone tests pending |
+| 3 | Generated governance artifacts | Operationalization still reports generated manifest drift; reconcile index/RPC manifests and any other generated outputs against the exact current migration tree |
+| 4 | Source security review | Semgrep, Android/MobSF and secret-scan findings require exact-head triage; no blanket suppressions |
+| 5 | Preview and live reachability | Cloudflare Managed Challenge remains an external verification blocker; do not bypass or alter production controls |
+| 6 | Payment and entitlement proof | Real provider transaction and entitlement lifecycle evidence absent; no test payment or customer mutation without explicit approval |
+| 7 | Independent certification | Not certified; production release remains blocked |
+
+### Release boundary
+
+No production migration was applied, no Cloudflare/Vercel cutover or DNS
+change was made, and no payment or customer-data operation was performed.
+The Vercel Free/Hobby constraint remains in force. A green source-level check
+does not establish live deployment, provider delivery, payment success, or
+ads readiness.
