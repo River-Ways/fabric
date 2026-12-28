@@ -48,8 +48,8 @@ export const AvenizeOverlay = ({ open, onOpenChange, children, kind = 'modal', s
     }
     document.addEventListener('keydown', handler)
     if (closeOnOutside) document.addEventListener('pointerdown', outsideHandler)
-    const timer = window.setTimeout(focusPanel, 0)
-    return () => { window.clearTimeout(timer); document.removeEventListener('keydown', handler); if (closeOnOutside) document.removeEventListener('pointerdown', outsideHandler); if (modalLike) document.body.style.overflow = previousOverflow; const previous = previousActiveElementRef.current; if (previous?.isConnected) previous.focus() }
+    const timer = anchored ? null : window.setTimeout(focusPanel, 0)
+    return () => { if (timer !== null) window.clearTimeout(timer); document.removeEventListener('keydown', handler); if (closeOnOutside) document.removeEventListener('pointerdown', outsideHandler); if (modalLike) document.body.style.overflow = previousOverflow; const previous = previousActiveElementRef.current; if (previous?.isConnected) previous.focus() }
   }, [open, closeOnEscape, closeOnOutside, anchored, kind])
 
   if (!open) return null
