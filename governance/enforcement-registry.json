@@ -230,7 +230,7 @@
       "severity": "P1",
       "validator": "scripts/governance/checks.py::check_dead_ui",
       "verification": "avenize_governance.py:ux.no_dead_ui"
-    }
+    },
     {
       "blocking": true,
       "escalation": "human_decision",
@@ -240,7 +240,7 @@
       "severity": "P1",
       "validator": "scripts/governance/checks.py::check_accessible_button_names",
       "verification": "avenize_governance.py:ux.accessible_button_names"
-    },
+    }
   ],
   "severity_ladder": {
     "P0": "catastrophic \u2014 immediate containment",
