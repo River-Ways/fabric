@@ -109,6 +109,12 @@ describe('deployment contract', () => {
       expect(lib).toMatch(/VITE_SUPABASE_ANON_KEY was not set at build time/)
     })
 
+    it('recognizes both Supabase publishable keys and legacy JWT anon keys', () => {
+      const lib = read('scripts/lib/bundle-env.mjs')
+      expect(lib).toMatch(/sb_\(\?:publishable\|anon\)/)
+      expect(lib).toMatch(/eyJ\[A-Za-z0-9_-\]/)
+    })
+
     it('web and native share one implementation of that check', () => {
       const native = read('scripts/verify-native-bundle-env.mjs')
       expect(native).toContain("from './lib/bundle-env.mjs'")
@@ -133,6 +139,29 @@ describe('deployment contract', () => {
         expect(yml, wf).toContain('verify:deploy-env')
         expect(yml, wf).toContain("REQUIRE_DEPLOY_ENV: '1'")
       }
+    })
+
+    it('isolates pull-request previews from the production Supabase project', () => {
+      const workflow = read('.github/workflows/cloudflare-preview.yml')
+      const script = read('scripts/verify-deploy-env.mjs')
+      expect(workflow).toContain("REQUIRE_PREVIEW_ISOLATION: '1'")
+      expect(workflow).toContain('PREVIEW_SUPABASE_PROJECT_REF:')
+      expect(workflow).toContain('PRODUCTION_SUPABASE_PROJECT_REF:')
+      expect(workflow).toContain('secrets.PREVIEW_SUPABASE_URL')
+      expect(workflow).toContain('secrets.PREVIEW_SUPABASE_ANON_KEY')
+      expect(workflow).not.toContain('secrets.VITE_SUPABASE_URL')
+      expect(workflow).not.toContain('secrets.VITE_SUPABASE_ANON_KEY')
+      expect(script).toContain('PREVIEW_SUPABASE_PROJECT_REF')
+      expect(script).toContain('Preview and production Supabase project refs must be different')
+    })
+
+    it('refreshes contract integrity through a new migration without rewriting history', () => {
+      const generator = read('scripts/generate_contract_manifest.py')
+      const workflow = read('.github/workflows/schema-drift.yml')
+      expect(generator).toContain('20261228210000_contract_integrity_seed_refresh.sql')
+      expect(generator).not.toContain('20260822160000_contract_integrity_seed.sql')
+      expect(workflow).toContain('20261228210000_contract_integrity_seed_refresh.sql')
+      expect(workflow).toContain('20260822160000_contract_integrity_seed.sql')
     })
 
     it('the env preflight fails on missing and on placeholder values', () => {
