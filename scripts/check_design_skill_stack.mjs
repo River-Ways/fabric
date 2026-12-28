@@ -57,7 +57,7 @@ const manifest = read('public/manifest.json')
 const brandChecks = [
   ['canonical v4 palette', ['#12372A','#F5F1E6','#101614','#55615C','#0F7A55','#D9A21B'].every(token => brandCss.includes(token))],
   ['approved typography roles', /--av-font-display:\s*['\"]Fraunces['\"].*['\"]Newsreader['\"]/i.test(brandCss) && /--av-font-sans:\s*['\"]Plus Jakarta Sans['\"].*Inter/i.test(brandCss) && /--av-font-mono:\s*['\"]JetBrains Mono['\"]/i.test(brandCss)],
-  ['text-first wordmark and secondary A-mark policy', brandConstitution.includes('lowercase text-first') && brandConstitution.includes('A-mark is secondary')],
+  ['text-first wordmark and secondary A-mark policy', brandConstitution.includes('lowercase text-first') && brandConstitution.includes('secondary app icon')],
   ['public tagline is canonical', brandConstitution.includes('Your business, in clear view.')],
   ['web mark component remains a secondary-capable primitive', brandMark.includes("variant?: 'brand' | 'mono'")],
   ['monochrome SVG is currentColor', brandAssetMono.includes('fill="currentColor"')],
