@@ -221,6 +221,8 @@ button, input, textarea, select, [role="button"] {
   animation: av-ledger-loading 1.35s ease-in-out infinite;
 }
 @keyframes av-ledger-loading { to { background-position: -200% 0; } }
+.av-state-loading { color: var(--av-text-secondary); }
+.av-state-empty { color: var(--av-text-secondary); }
 .av-state-error { border-inline-start: 3px solid var(--av-danger); }
 .av-state-success { border-inline-start: 3px solid var(--av-success); }
 .av-state-warning { border-inline-start: 3px solid var(--av-warning); }
