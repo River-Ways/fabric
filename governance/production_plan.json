@@ -280,30 +280,6 @@
       "security_sensitive": false,
       "repairable": true,
       "signatures": null
-    },
-    {
-      "order": 216,
-      "name": "get_public_booking_page",
-      "kind": "function",
-      "defined_in": "20261228210000_public_booking_anon_access_closure.sql",
-      "frontend_referenced": true,
-      "security_sensitive": true,
-      "repairable": false,
-      "signatures": [
-        "p_business_slug text"
-      ]
-    },
-    {
-      "order": 217,
-      "name": "get_public_booking_availability",
-      "kind": "function",
-      "defined_in": "20261228210000_public_booking_anon_access_closure.sql",
-      "frontend_referenced": true,
-      "security_sensitive": true,
-      "repairable": false,
-      "signatures": [
-        "p_business_slug text, p_service_id uuid, p_start_times timestamptz[]"
-      ]
     }
   ],
   "security_sensitive_production": [
