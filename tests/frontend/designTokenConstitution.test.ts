@@ -48,6 +48,17 @@ describe('Avenize design-token constitution', () => {
     expect(alert).not.toMatch(/bg-red-50|border-red-200|text-red-900/)
   })
 
+  it('routes the shared Card API through the canonical AvenizeCard primitive', () => {
+    const card = read('src/components/ui/card.tsx')
+    const registry = JSON.parse(read('scripts/ui_constitution_registry.json')) as {
+      canonical: { card: { owner: string; adapters?: string[] } }
+    }
+    expect(card).toContain("import { AvenizeCard } from './avenize-primitives'")
+    expect(card).toContain('<AvenizeCard')
+    expect(registry.canonical.card.owner).toBe('src/components/ui/avenize-primitives.tsx')
+    expect(registry.canonical.card.adapters).toContain('src/components/ui/card.tsx')
+  })
+
   it('keeps dialog semantics on one labelled overlay root', () => {
     const overlay = read('src/components/ui/avenize-primitives.tsx')
     const dialog = read('src/components/ui/dialog.tsx')
