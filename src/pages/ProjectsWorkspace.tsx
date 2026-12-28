@@ -43,6 +43,15 @@ type ProjectTask = {
   assignee_id: string | null
 }
 
+type TaskDependency = {
+  id: string
+  dependent_type: string
+  dependent_id: string
+  prerequisite_type: string
+  prerequisite_id: string
+  satisfied: boolean
+}
+
 type TeamMember = {
   id: string
   name: string | null
@@ -91,6 +100,9 @@ export default function ProjectsWorkspace() {
 
   const [projects, setProjects] = useState<Project[]>([])
   const [tasks, setTasks] = useState<ProjectTask[]>([])
+  const [taskDependencies, setTaskDependencies] = useState<TaskDependency[]>([])
+  const [dependencySelections, setDependencySelections] = useState<Record<string, string>>({})
+  const [savingDependency, setSavingDependency] = useState(false)
   const [team, setTeam] = useState<TeamMember[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
@@ -119,6 +131,7 @@ export default function ProjectsWorkspace() {
     if (!businessId) {
       setProjects([])
       setTasks([])
+      setTaskDependencies([])
       setTeam([])
       setLoading(false)
       return
@@ -127,7 +140,7 @@ export default function ProjectsWorkspace() {
     setLoading(true)
     setLoadError(false)
     try {
-      const [projectsResult, tasksResult, teamResult] = await Promise.all([
+      const [projectsResult, tasksResult, dependenciesResult, teamResult] = await Promise.all([
         supabase
           .from('projects')
           .select('id,name,description,status,owner_id,due_date,created_at,updated_at')
@@ -139,6 +152,12 @@ export default function ProjectsWorkspace() {
           .eq('business_id', businessId)
           .not('project_id', 'is', null)
           .order('created_at', { ascending: false }),
+        supabase
+          .from('work_dependencies')
+          .select('id,dependent_type,dependent_id,prerequisite_type,prerequisite_id,satisfied')
+          .eq('business_id', businessId)
+          .eq('dependent_type', 'task')
+          .eq('prerequisite_type', 'task'),
         supabase
           .from('staff')
           .select('id,name,full_name')
@@ -152,6 +171,12 @@ export default function ProjectsWorkspace() {
 
       setProjects((projectsResult.data ?? []) as Project[])
       setTasks((tasksResult.data ?? []) as ProjectTask[])
+      if (dependenciesResult.error) {
+        console.warn('Project task dependencies are unavailable:', dependenciesResult.error)
+        setTaskDependencies([])
+      } else {
+        setTaskDependencies((dependenciesResult.data ?? []) as TaskDependency[])
+      }
       setTeam(teamResult.error ? [] : ((teamResult.data ?? []) as TeamMember[]))
     } catch (error) {
       console.error('Projects workspace could not load:', error)
@@ -401,6 +426,83 @@ export default function ProjectsWorkspace() {
     showToast('Task details saved', 'success')
   }
 
+  const addTaskDependency = async (task: ProjectTask) => {
+    if (!businessId || !selectedProject) return
+    const prerequisiteId = dependencySelections[task.id]
+    if (!prerequisiteId || prerequisiteId === task.id) {
+      showToast('Choose another task as the prerequisite', 'error')
+      return
+    }
+    const prerequisite = selectedTasks.find((item) => item.id === prerequisiteId)
+    if (!prerequisite) {
+      showToast('The prerequisite must belong to this project', 'error')
+      return
+    }
+    if (taskDependencies.some((item) => item.dependent_id === task.id && item.prerequisite_id === prerequisiteId)) {
+      showToast('That dependency already exists', 'error')
+      return
+    }
+
+    // A -> B means A waits for B. Reject the edge if B already reaches A.
+    const visited = new Set<string>()
+    const pending = [prerequisiteId]
+    while (pending.length) {
+      const current = pending.pop()!
+      if (current === task.id) {
+        showToast('That dependency would create a cycle', 'error')
+        return
+      }
+      if (visited.has(current)) continue
+      visited.add(current)
+      taskDependencies.filter((item) => item.dependent_id === current).forEach((item) => pending.push(item.prerequisite_id))
+    }
+
+    setSavingDependency(true)
+    const { data, error } = await supabase
+      .from('work_dependencies')
+      .insert({
+        business_id: businessId,
+        dependent_type: 'task',
+        dependent_id: task.id,
+        prerequisite_type: 'task',
+        prerequisite_id: prerequisiteId,
+        satisfied: prerequisite.status === 'done',
+      })
+      .select('id,dependent_type,dependent_id,prerequisite_type,prerequisite_id,satisfied')
+      .single()
+    setSavingDependency(false)
+
+    if (error || !data) {
+      console.error('Project task dependency could not be added:', error)
+      showToast('Dependency could not be added', 'error')
+      return
+    }
+    setTaskDependencies((current) => [...current, data as TaskDependency])
+    setDependencySelections((current) => ({ ...current, [task.id]: '' }))
+    showToast('Task dependency added', 'success')
+  }
+
+  const markDependencySatisfied = async (dependency: TaskDependency) => {
+    if (!businessId || dependency.satisfied) return
+    const { data, error } = await supabase
+      .from('work_dependencies')
+      .update({ satisfied: true })
+      .eq('id', dependency.id)
+      .eq('business_id', businessId)
+      .eq('dependent_type', 'task')
+      .eq('prerequisite_type', 'task')
+      .select('id')
+      .maybeSingle()
+
+    if (error || !data) {
+      console.error('Project task dependency update failed:', error ?? 'No tenant-scoped dependency row was updated')
+      showToast('Dependency could not be updated', 'error')
+      return
+    }
+    setTaskDependencies((current) => current.map((item) => item.id === dependency.id ? { ...item, satisfied: true } : item))
+    showToast('Dependency marked as satisfied', 'success')
+  }
+
   const updateTaskStatus = async (task: ProjectTask, status: TaskStatus) => {
     if (!businessId || task.status === status) return
     const { data, error } = await supabase
@@ -635,6 +737,21 @@ export default function ProjectsWorkspace() {
                             <p className={`truncate text-sm font-medium ${task.status === 'done' ? 'text-[var(--av-text-muted)] line-through' : 'text-[var(--av-text)]'}`}>{task.title}</p>
                             {task.description && <p className="mt-1 line-clamp-2 text-xs text-[var(--av-text-secondary)]">{task.description}</p>}
                             <p className="text-xs text-[var(--av-text-muted)]">{task.assignee_id ? memberLabel(memberById.get(task.assignee_id)) : 'Unassigned'} · {task.due_date ? formatDate(task.due_date) : 'No due date'} · {task.priority} priority</p>
+                            {taskDependencies.filter((item) => item.dependent_id === task.id && item.prerequisite_type === 'task').map((dependency) => {
+                              const prerequisite = selectedTasks.find((item) => item.id === dependency.prerequisite_id)
+                              if (!prerequisite) return null
+                              return <div key={dependency.id} className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-[var(--av-surface-2)] px-2 py-1.5 text-xs">
+                                <span className={dependency.satisfied ? 'text-[var(--av-success)]' : 'text-[var(--av-warning)]'}>{dependency.satisfied ? 'Prerequisite met' : 'Blocked by'}: {prerequisite.title}</span>
+                                {!dependency.satisfied && <button type="button" disabled={savingDependency} onClick={() => void markDependencySatisfied(dependency)} className="rounded-md border border-[var(--av-border)] px-2 py-1 font-medium hover:bg-[var(--av-surface)]">Mark satisfied</button>}
+                              </div>
+                            })}
+                            {selectedTasks.length > 1 && <div className="mt-2 flex flex-wrap gap-2">
+                              <select value={dependencySelections[task.id] ?? ''} onChange={(event) => setDependencySelections((current) => ({ ...current, [task.id]: event.target.value }))} aria-label="Choose task prerequisite" className="min-w-0 flex-1 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-2 py-1.5 text-xs">
+                                <option value="">Add prerequisite…</option>
+                                {selectedTasks.filter((candidate) => candidate.id !== task.id && !taskDependencies.some((item) => item.dependent_id === task.id && item.prerequisite_id === candidate.id)).map((candidate) => <option key={candidate.id} value={candidate.id}>{candidate.title}</option>)}
+                              </select>
+                              <button type="button" disabled={savingDependency || !dependencySelections[task.id]} onClick={() => void addTaskDependency(task)} className="rounded-lg border border-[var(--av-border)] px-2 py-1.5 text-xs font-medium disabled:opacity-50">Add dependency</button>
+                            </div>}
                           </>
                         )}
                       </div>
