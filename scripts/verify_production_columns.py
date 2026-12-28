@@ -28,7 +28,6 @@ from pathlib import Path
 SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
-from governance.safe_http import request_https
 
 ROOT = SCRIPTS_DIR.parent
 SRC = ROOT / "src"
@@ -91,6 +90,7 @@ def extract_frontend_columns() -> dict[str, set[str]]:
 
 
 def request(url: str, key: str, timeout: int = 20):
+    from governance.safe_http import request_https
     try:
         status, body, _headers = request_https(
             url,
