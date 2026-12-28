@@ -35,7 +35,8 @@ describe('business digest delivery contract', () => {
 
   it('records provider acceptance separately from confirmed delivery webhooks', () => {
     expect(emailService).toContain('syncDigestDelivery(event, \'sent\')')
-    expect(emailService).toContain('syncDigestDelivery(event, \'failed\')')
+    expect(emailService).toContain('syncDigestDelivery({ ...event, error: message }, \'failed\')')
+    expect(emailService).toContain('syncDigestDelivery(event, event.status)')
     expect(webhook).toContain('delivery_status: digestStatus')
     expect(webhook).toContain("effectiveStatus === 'delivered' || effectiveStatus === 'opened'")
     expect(migration).toContain("delivery_status = 'unverified'")
