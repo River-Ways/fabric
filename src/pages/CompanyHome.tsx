@@ -25,27 +25,24 @@ import {
 } from 'lucide-react'
 
 const BRAND = {
-  primary: 'var(--av-primary)',
+  primary: 'var(--av-color-forest)',
   primarySoft: 'var(--av-primary-soft)',
-  gradient: 'linear-gradient(135deg, var(--av-primary) 0%, var(--av-primary) 50%, var(--av-success) 100%)',
-  surface: 'var(--av-surface-2)',
-  surface2: 'var(--av-surface-3)',
-  surfaceElevated: 'var(--av-surface-elevated)',
-  text: 'var(--av-text)',
-  textSecondary: 'var(--av-text-secondary)',
-  textMuted: 'var(--av-text-muted)',
-  border: 'var(--av-border)',
-  success: 'var(--av-success)',
+  avatar: 'var(--av-color-forest)',
+  surface: 'var(--av-color-parchment)',
+  surface2: 'var(--av-color-aged-paper)',
+  surfaceElevated: 'var(--av-color-parchment)',
+  text: 'var(--av-color-obsidian)',
+  textSecondary: 'var(--av-color-midnight-slate)',
+  textMuted: 'var(--av-color-midnight-slate)',
+  border: 'var(--av-color-stone-line)',
+  success: 'var(--av-color-electric-emerald)',
   successSoft: 'var(--av-success-soft)',
-  warning: 'var(--av-warning)',
+  warning: 'var(--av-color-solar-gold)',
   warningSoft: 'var(--av-warning-soft)',
   danger: 'var(--av-danger)',
   dangerSoft: 'var(--av-danger-soft)',
-  neutral: '#111111',
-  neutralSoft: 'rgba(17, 17, 17, 0.08)',
-  pink: '#BE185D',
-  pinkSoft: 'rgba(190, 24, 93, 0.08)',
-  amber: 'var(--av-warning)',
+  celebration: 'var(--av-color-solar-gold)',
+  celebrationSoft: 'var(--av-warning-soft)',
 }
 
 type Tab = 'my-work' | 'culture'
@@ -555,8 +552,8 @@ function CultureTab({ birthdays, awards, month }: { birthdays: { name: string; d
       {/* Birthdays */}
       <div className="rounded-2xl overflow-hidden" style={{ backgroundColor: BRAND.surfaceElevated, boxShadow: 'var(--av-design-shadow)' }}>
         <div className="px-5 py-4 border-b flex items-center gap-3" style={{ borderColor: BRAND.border }}>
-          <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: BRAND.pinkSoft }}>
-            <Cake size={20} style={{ color: BRAND.pink }} />
+          <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: BRAND.celebrationSoft }}>
+            <Cake size={20} style={{ color: BRAND.celebration }} />
           </div>
           <div>
             <h2 className="font-medium text-sm" style={{ color: BRAND.text }}>Birthdays this month</h2>
@@ -566,13 +563,13 @@ function CultureTab({ birthdays, awards, month }: { birthdays: { name: string; d
         <div className="p-5 grid grid-cols-1 md:grid-cols-3 gap-4">
           {birthdays.length > 0 ? birthdays.map((b, i) => (
             <div key={i} className="flex items-center gap-3 p-3 rounded-lg" style={{ backgroundColor: BRAND.surface }}>
-              <div className="w-10 h-10 rounded-full flex items-center justify-center text-white text-xs font-bold" style={{ background: BRAND.gradient }}>
+              <div className="w-10 h-10 rounded-full flex items-center justify-center text-white text-xs font-bold" style={{ backgroundColor: BRAND.avatar }}>
                 {b.avatar}
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-sm truncate" style={{ color: BRAND.text }}>{b.name}</p>
                 <p className="text-xs" style={{ color: BRAND.textMuted }}>{b.department}</p>
-                <p className="text-xs font-medium mt-0.5" style={{ color: BRAND.pink }}>
+                <p className="text-xs font-medium mt-0.5" style={{ color: BRAND.celebration }}>
                   {formatDate(new Date(b.date), { month: 'short', day: 'numeric' })}
                 </p>
               </div>
