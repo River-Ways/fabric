@@ -1,4 +1,6 @@
-import '@fontsource-variable/hanken-grotesk/wght.css'
+import '@fontsource-variable/newsreader/wght.css'
+import '@fontsource-variable/plus-jakarta-sans/wght.css'
+import '@fontsource-variable/jetbrains-mono/wght.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
@@ -48,13 +50,19 @@ if (Capacitor.isNativePlatform()) {
     try {
       const parsed = new URL(url)
       if (parsed.protocol !== 'com.avenize.app:' || parsed.host !== 'auth' || parsed.pathname !== '/callback') return
-      window.location.assign(`/auth/callback${parsed.search}${parsed.hash}`)
+      // Route only to the fixed same-origin callback. Preserve provider
+      // parameters, but never pass the deep-link URL itself to a navigation sink.
+      const callbackUrl = new URL('/auth/callback', window.location.origin)
+      callbackUrl.search = parsed.search
+      callbackUrl.hash = parsed.hash
+      window.history.replaceState({}, document.title, `${callbackUrl.pathname}${callbackUrl.search}${callbackUrl.hash}`)
+      window.dispatchEvent(new PopStateEvent('popstate'))
     } catch { /* Ignore unrelated or malformed native URLs. */ }
   })
 } else if (isNativeHandoffReturn(window.location.search)) {
   const params = new URLSearchParams(window.location.search)
   const reference = params.get('reference')
-  // nosemgrep: javascript.browser.security.open-redirect.js-open-redirect — the destination is a fixed app-owned custom scheme/host/path; the only variable is URL-encoded opaque provider reference, and the app re-verifies it server-side.
+  // nosemgrep: javascript.browser.security.open-redirect.js-open-redirect — fixed custom scheme/host/path; reference is URL-encoded and server-verified.
   if (reference) window.location.replace(nativeCheckoutReturnUrl(reference))
 }
 
