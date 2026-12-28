@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+
+const read = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8')
+const foundation = read('src/styles/avenize-constitution.css')
+const structural = read('src/styles/avenize-design-constitution.css')
+
+describe('Avenize design-token constitution', () => {
+  it('defines one canonical 4px spacing, radius and motion scale', () => {
+    for (const token of [
+      '--av-space-1: 4px', '--av-space-2: 8px', '--av-space-3: 12px',
+      '--av-space-4: 16px', '--av-space-5: 24px', '--av-space-6: 32px',
+      '--av-space-7: 48px', '--av-space-8: 64px', '--av-space-9: 96px',
+      '--av-space-10: 128px',
+      '--av-radius-control: 8px', '--av-radius-card: 12px',
+      '--av-radius-panel: 16px', '--av-radius-architectural: 24px',
+      '--av-motion-feedback: 100ms', '--av-motion-interaction: 200ms',
+      '--av-motion-structural: 280ms', '--av-motion-emphasis: 360ms',
+    ]) expect(foundation, token).toContain(token)
+  })
+
+  it('does not let the structural layer redefine foundation-owned tokens', () => {
+    const owned = /--av-(?:space-(?:[1-9]|10)|radius-(?:control|card|panel|architectural)|motion-(?:feedback|interaction|structural|emphasis)|ease-(?:standard|enter|exit))\\s*:/g
+    expect([...new Set(structural.match(owned) ?? [])]).toEqual([])
+  })
+
+  it('keeps 44px targets on shared action and form controls', () => {
+    const button = read('src/components/ui/button.tsx')
+    const input = read('src/components/ui/input.tsx')
+    const select = read('src/components/ui/select.tsx')
+    const checkbox = read('src/components/ui/checkbox.tsx')
+    const toggle = read('src/components/ui/switch.tsx')
+    expect(button).toContain('min-h-11')
+    expect(button).toContain('min-w-11')
+    expect(input).toContain('min-h-11')
+    expect(select).toContain('min-h-11')
+    expect(checkbox).toContain('h-11 w-11')
+    expect(toggle).toContain('h-11 w-11')
+  })
+
+  it('uses approved semantic action and alert colours', () => {
+    const button = read('src/components/ui/button.tsx')
+    const alert = read('src/components/ui/alert.tsx')
+    expect(button).toContain('bg-[var(--av-primary)] text-[var(--av-color-parchment)]')
+    expect(button).toContain('bg-[var(--av-danger)] text-[var(--av-color-obsidian)]')
+    expect(alert).toContain('var(--av-danger-soft)')
+    expect(alert).not.toMatch(/bg-red-50|border-red-200|text-red-900/)
+  })
+
+  it('preserves reduced-motion behaviour in the canonical token layer', () => {
+    expect(foundation).toContain('@media (prefers-reduced-motion: reduce)')
+    expect(foundation).toContain('animation-duration: 0.01ms !important')
+    expect(foundation).toContain('transition-duration: 0.01ms !important')
+  })
+})
