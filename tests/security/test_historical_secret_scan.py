@@ -66,14 +66,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
 
     def test_cat_file_start_failure_is_blocked_not_raised(self) -> None:
         self.commit_file("ordinary\n")
-        real_popen = subprocess.Popen
-        calls = 0
-
         def fail_cat_file(*args, **kwargs):
-            nonlocal calls
-            calls += 1
-            if calls == 1:
-                return real_popen(*args, **kwargs)
             raise OSError("unavailable")
 
         with patch.object(AUDIT.subprocess, "Popen", side_effect=fail_cat_file):
