@@ -50,7 +50,7 @@ Deno.serve(async req => {
     const nodeId = typeof b.node_id === 'string' ? b.node_id.trim() : ''
     const runId = b.run_id === undefined ? undefined : typeof b.run_id === 'string' ? b.run_id.trim() : ''
     const parsedAction = parseSarahExecutionAction(b.action)
-    if (!question || question.length > 2000 || !nodeId || !parsedAction.ok || runId === '') return reply({ error: 'Valid question, node_id and action are required.' }, 400, cors)
+    if (!question || question.length > 2000 || !nodeId || !parsedAction.ok || (runId !== undefined && !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(runId))) return reply({ error: 'Valid question, node_id and action are required.' }, 400, cors)
     const action: SarahExecutionAction = parsedAction.action
 
     const p = createSarahPlan({
