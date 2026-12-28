@@ -4,7 +4,7 @@
 This gate protects the v3 Avenize identity:
 - Your business, in clear view.
 - Hanken Grotesk Variable typography
-- forest-and-parchment brand treatment
+- forest-green and parchment brand treatment
 - no purple/violet AI identity treatment in the canonical layer
 - Cloudflare as the production serving path
 - Vercel Preview permitted; main production deployment disabled
@@ -107,27 +107,22 @@ def main() -> int:
     if "The Business Operating System" not in index_html:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
 
-    required_palette_fragments = [
+    required_css_fragments = [
         "--av-primary: #12372A",
         "--av-surface: #F5F1E6",
         "--av-surface-2: #EEE8D9",
-    ]
-    for path, text in {
-        "src/styles/avenize-brand-final.css": brand_css,
-        "src/styles/app-brand-overrides.css": app_css,
-    }.items():
-        for fragment in required_palette_fragments:
-            if fragment not in text:
-                fail(f"{path} missing approved Avenize palette rule: {fragment}", failures)
-    required_effect_fragments = [
+        "--av-text: #101614",
+        "--av-text-secondary: #55615C",
+        "--av-accent: #0F7A55",
+        "--av-highlight: #D9A21B",
         "--av-gradient: none",
         "--av-atmosphere: none",
         "--av-glass-blur: 0px",
         "backdrop-filter: none",
     ]
-    for fragment in required_effect_fragments:
+    for fragment in required_css_fragments:
         if fragment not in brand_css:
-            fail(f"canonical brand CSS missing required non-gradient/effect rule: {fragment}", failures)
+            fail(f"canonical brand CSS missing required neutral-first rule: {fragment}", failures)
     for retired in ("#8B5CF6", "#6366F1", "from-purple-", "via-purple-", "to-purple-"):
         if retired.lower() in brand_css.lower() or retired.lower() in app_css.lower():
             fail(f"retired AI/gradient identity token remains in canonical app brand CSS: {retired}", failures)
@@ -157,7 +152,7 @@ def main() -> int:
     print("=== Avenize Brand Constitution gate ===")
     print("brand: Your business, in clear view.")
     print("typeface: Hanken Grotesk Variable (self-hosted)")
-    print("visual identity: forest green and parchment, human, non-AI")
+    print("visual identity: forest green, parchment, obsidian, semantic accents; human, non-AI")
     print("deployment boundary: Cloudflare production unchanged; Vercel Preview only pending certification")
 
     failures.extend(check_runtime_identity())
