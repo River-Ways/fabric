@@ -12,6 +12,8 @@ DECLARE
     'get_enabled_sso_providers',
     'get_exchange_rate',
     'get_pricing_tiers',
+    'get_public_country_options',
+    'get_public_regional_pricing',
     'get_quote_by_token',
     'get_signature_request_by_token',
     'mark_signature_viewed',
