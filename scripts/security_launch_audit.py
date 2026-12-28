@@ -128,6 +128,13 @@ def is_known_historical_false_positive(path: str, match: re.Match[str], content:
                 and nearest_test == 'test_only_known_synthetic_aws_fixture_is_allowlisted'
             )
         )
+    embedded_wasm_negative_test_fixture = (
+        path == 'tests/security/test_historical_secret_scan.py'
+        and token == wasm_token
+        and nearest_test == 'test_aws_key_pattern_rejects_embedded_base64_like_substrings'
+        and 'Vendored Tesseract WASM glue contains these random uppercase sequences.' in content
+        and 'aws_pattern.search' in content
+    ) if path == 'tests/security/test_historical_secret_scan.py' else False
     precision_test_fixture = (
         path == 'tests/unit/secretScannerPrecision.test.ts'
         and token == 'AKIAIOSFODNN7REALKEY'
@@ -147,6 +154,7 @@ def is_known_historical_false_positive(path: str, match: re.Match[str], content:
         security_audit_test_fixture,
         historical_scanner_test_fixture,
         precision_test_fixture,
+        embedded_wasm_negative_test_fixture,
     ))
 
 
