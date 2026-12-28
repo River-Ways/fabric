@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Copy the exact self-hosted Fontsource variable font assets used by the app
- * into the public directory so static SEO/marketing routes share the same
+ * into the production dist output so static SEO/marketing routes share the same
  * typography without a third-party font request.
  */
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
