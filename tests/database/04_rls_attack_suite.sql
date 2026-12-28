@@ -513,9 +513,11 @@ SELECT tests.assert_results_eq(
   $q$SELECT count(*)::text FROM public.platform_admins$q$,
   ARRAY['0'], 'Customer business staff cannot read the River Ways platform-admin allowlist'
 );
-DO $ BEGIN
+DO $
+BEGIN
   RAISE NOTICE 'TEST GROUP 6 PASS: staff role and tenant identity guards hold';
-END $;
+END;
+$;
 
 -- CLEANUP: back to the owner role, remove test rows, roll the whole
 -- transaction back so the suite is re-runnable and leaves no residue.
