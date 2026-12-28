@@ -303,7 +303,7 @@ def main() -> int:
     )
     for surface in primary_wordmark_surfaces:
         source = read(surface)
-        if "AvenizeMark" in source or not re.search(r"<span[^>]*>\s*avenize\s*</span>", source):
+        if "AvenizeMark" in source or re.search(r">\s*A\s*</span>", source) or not re.search(r"<span[^>]*>\s*avenize\s*</span>", source):
             failures.append(f"primary auth/onboarding surface must use the lowercase text-only wordmark: {surface}")
     if "Your business, in clear view" not in landing:
         failures.append("public homepage must use the approved public tagline")
