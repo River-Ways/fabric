@@ -9,7 +9,7 @@ import { initErrorCapture } from './lib/errorCapture'
 import { initSentry } from './lib/sentry'
 import GlobalOrganismRuntime from './components/GlobalOrganismRuntime'
 import PremiumMotion from './components/PremiumMotion'
-import { isNativeHandoffReturn, nativeCheckoutReturnUrl } from './lib/nativeCheckoutReturn'
+import { isNativeCheckoutReturnUrl, isNativeHandoffReturn, nativeCheckoutReturnUrl, pendingCheckout } from './lib/nativeCheckoutReturn'
 
 // Mark the authenticated browser surface so the app-only visual system never
 // changes the public Avenize marketing site.
@@ -46,15 +46,22 @@ if (Capacitor.isNativePlatform()) {
   void App.addListener('appUrlOpen', ({ url }: { url: string }) => {
     try {
       const parsed = new URL(url)
-      if (parsed.protocol !== 'com.avenize.app:' || parsed.host !== 'auth' || parsed.pathname !== '/callback') return
-      window.location.assign(`/auth/callback${parsed.search}${parsed.hash}`)
+      if (parsed.protocol !== 'com.avenize.app:') return
+      if (parsed.host === 'auth' && parsed.pathname === '/callback') {
+        window.location.assign(`/auth/callback${parsed.search}${parsed.hash}`)
+        return
+      }
+      if (isNativeCheckoutReturnUrl(url) && pendingCheckout()) {
+        // Fixed same-origin route; the pending reference is recovered from the
+        // native app's own storage and verified server-side after navigation.
+        window.location.assign('/?nativeReturn=1')
+      }
     } catch { /* Ignore unrelated or malformed native URLs. */ }
   })
 } else if (isNativeHandoffReturn(window.location.search)) {
-  const params = new URLSearchParams(window.location.search)
-  const reference = params.get('reference')
-  const handoffUrl = reference ? nativeCheckoutReturnUrl(reference) : null
-  if (handoffUrl) window.location.replace(handoffUrl)
+  // The browser opens a fixed custom-scheme URL. No query data controls a
+  // redirect destination; the app retrieves its own pending reference.
+  window.location.replace(nativeCheckoutReturnUrl())
 }
 
 createRoot(document.getElementById('root')!).render(
