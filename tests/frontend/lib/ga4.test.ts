@@ -7,11 +7,13 @@ describe('ga4 funnel telemetry', () => {
   beforeEach(() => {
     vi.resetModules()
     window.gtag = vi.fn()
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: false, functional: false }))
     ;(window as Window & { dataLayer?: unknown[] }).dataLayer = []
   })
 
   afterEach(() => {
     window.gtag = originalGtag
+    window.localStorage.clear()
     ;(window as Window & { dataLayer?: unknown[] }).dataLayer = originalDataLayer
     vi.restoreAllMocks()
   })
@@ -105,6 +107,23 @@ describe('ga4 funnel telemetry', () => {
     expect(window.gtag).toHaveBeenNthCalledWith(3, 'event', 'retained_usage', { module: 'crm', day_index: 3 })
 
     expect(JSON.stringify(vi.mocked(window.gtag).mock.calls)).not.toMatch(/@|email|phone|business_id/i)
+  })
+
+  it('does not send GA4 events for marketing-only consent while preserving the GTM source event', async () => {
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: false, marketing: true, functional: false }))
+    const mod = await import('../../../src/lib/ga4')
+
+    mod.trackSignUp('email')
+
+    expect(window.gtag).not.toHaveBeenCalled()
+    const events = (window as Window & { dataLayer?: Array<Record<string, unknown>> }).dataLayer ?? []
+    expect(events).toEqual([
+      {
+        event: 'avenizeAnalyticsEvent',
+        avenizeAnalyticsEventName: 'sign_up',
+        avenizeAnalyticsEventParams: { method: 'email' },
+      },
+    ])
   })
 
   it('keeps the GTM event stream available when GA4 gtag is absent', async () => {
