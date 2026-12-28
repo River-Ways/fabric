@@ -1,0 +1,76 @@
+name: Avenize Generated Contract Refresh
+
+on:
+  push:
+    branches:
+      - fix/shared-release-gate-baseline
+    paths:
+      - '.github/workflows/generated-contract-refresh.yml'
+      - 'scripts/generate_contract_manifest.py'
+      - 'scripts/generate_supabase_manifests.py'
+      - 'scripts/governance/emit_enforcement_registry.py'
+      - 'scripts/operational-hardening-codemod.mjs'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: avenize-generated-refresh-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: contains(github.event.head_commit.message, '[apply-generated]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout controlled integration branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+
+      - name: Setup Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Restore generated assets from main
+        run: |
+          git fetch origin main --depth=1
+          git checkout origin/main -- public/tesseract || true
+
+      - name: Regenerate contract and governance artifacts
+        run: |
+          node scripts/operational-hardening-codemod.mjs
+          python3 scripts/generate_contract_manifest.py
+          python3 scripts/governance/emit_enforcement_registry.py
+          python3 scripts/generate_supabase_manifests.py
+          npx oxlint --fix src supabase mobile scripts tests
+
+      - name: Verify historical migration immutability
+        run: git diff --exit-code -- supabase/migrations/20260822160000_contract_integrity_seed.sql
+
+      - name: Commit only reviewed generated artifacts
+        shell: bash
+        run: |
+          git add             governance/enforcement-registry.json             scripts/store-readiness.mjs             src/lib/staffColumns.ts             supabase/constitution/index-manifest.json             supabase/constitution/policy-manifest.json             supabase/constitution/rpc-manifest.json             supabase/constitution/schema-manifest.json             supabase/constitution/trigger-manifest.json             supabase/contract/production_contract.json             supabase/migrations/20261228210000_contract_integrity_seed_refresh.sql             tests/frontend/lib/productionCrashRegression.test.ts
+          git diff --cached --check
+          if git diff --cached --quiet; then
+            echo 'No generated changes to commit.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore: refresh generated contract artifacts'
+          git push origin "HEAD:${GITHUB_REF_NAME}"
