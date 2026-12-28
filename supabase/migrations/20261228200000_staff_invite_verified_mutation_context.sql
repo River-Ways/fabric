@@ -147,13 +147,13 @@ BEGIN
   IF p_email IS NULL OR btrim(p_email) = '' THEN
     RAISE EXCEPTION 'Invitee email is required' USING ERRCODE='23502';
   END IF;
-  IF p_role NOT IN ('admin','manager','team_lead','staff') THEN
+  IF p_role IS NULL OR p_role NOT IN ('admin','manager','team_lead','staff') THEN
     RAISE EXCEPTION 'Invalid or non-invitable staff role.' USING ERRCODE='23514';
   END IF;
   IF p_role = 'admin' AND v_inviter.role NOT IN ('owner','admin') THEN
     RAISE EXCEPTION 'Only an owner or admin may issue an admin invitation.' USING ERRCODE='42501';
   END IF;
-  IF p_member_kind NOT IN ('staff','consultant','vendor','expert','partner') THEN
+  IF p_member_kind IS NULL OR p_member_kind NOT IN ('staff','consultant','vendor','expert','partner') THEN
     RAISE EXCEPTION 'Invalid or non-invitable member kind.' USING ERRCODE='23514';
   END IF;
 
@@ -200,10 +200,10 @@ BEGIN
   SELECT u.email INTO v_user_email FROM auth.users u WHERE u.id=auth.uid();
   IF lower(btrim(v_invite.email)) IS DISTINCT FROM lower(btrim(v_user_email)) THEN RAISE EXCEPTION 'Email mismatch - use the invited email address'; END IF;
   IF EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id=auth.uid() AND s.business_id=v_invite.business_id) THEN RAISE EXCEPTION 'Already a member of this business'; END IF;
-  IF v_invite.role NOT IN ('admin','manager','team_lead','staff') THEN
+  IF v_invite.role IS NULL OR v_invite.role NOT IN ('admin','manager','team_lead','staff') THEN
     RAISE EXCEPTION 'Invite contains an invalid or non-invitable staff role.' USING ERRCODE='23514';
   END IF;
-  IF v_invite.member_kind NOT IN ('staff','consultant','vendor','expert','partner') THEN
+  IF v_invite.member_kind IS NULL OR v_invite.member_kind NOT IN ('staff','consultant','vendor','expert','partner') THEN
     RAISE EXCEPTION 'Invite contains an invalid or non-invitable member kind.' USING ERRCODE='23514';
   END IF;
   IF v_invite.role = 'admin' THEN
