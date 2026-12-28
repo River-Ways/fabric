@@ -3,9 +3,13 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 const migrations = execFileSync('git', ['ls-files', '--', 'supabase/migrations/*.sql'], { encoding: 'utf8' }).split(/\r?\n/).filter(Boolean).sort()
 let clientsPublicUpdate = false, clientsPublicInsert = false, appointmentsPublicSelect = false, appointmentsPublicInsert = false
+let publicBookingPageRpc = false, publicBookingAvailabilityRpc = false, publicBookingWriteRpc = false
 const revoked = new Set()
 for (const file of migrations) {
   const text = readFileSync(file, 'utf8')
+  if (/CREATE OR REPLACE FUNCTION public\\.get_public_booking_page\\s*\\([\\s\\S]*?SECURITY DEFINER/i.test(text) && /GRANT EXECUTE ON FUNCTION public\\.get_public_booking_page\\(text\\) TO anon/i.test(text)) publicBookingPageRpc = true
+  if (/CREATE OR REPLACE FUNCTION public\\.get_public_booking_availability\\s*\\([\\s\\S]*?RETURNS TABLE \\(slot_index integer, available boolean\\)[\\s\\S]*?SECURITY DEFINER/i.test(text) && /GRANT EXECUTE ON FUNCTION public\\.get_public_booking_availability\\(text, uuid, timestamptz\\[\\]\\) TO anon/i.test(text)) publicBookingAvailabilityRpc = true
+  if (/CREATE OR REPLACE FUNCTION public\\.book_appointment_by_slug\\s*\\([\\s\\S]*?SECURITY DEFINER/i.test(text) && /GRANT EXECUTE ON FUNCTION public\\.book_appointment_by_slug\\(text, uuid, text, text, timestamptz, text, text, uuid\\) TO anon/i.test(text)) publicBookingWriteRpc = true
   if (/DROP POLICY IF EXISTS\s+["']clients_public_update["']/i.test(text)) clientsPublicUpdate = false
   if (/CREATE POLICY\s+["']clients_public_update["']\s+ON\s+public\.clients[\s\S]{0,500}?FOR\s+UPDATE\s+TO\s+[^\n]*\banon\b/i.test(text)) clientsPublicUpdate = true
   if (/DROP POLICY IF EXISTS\s+["']clients_public_insert["']/i.test(text)) clientsPublicInsert = false
@@ -21,6 +25,9 @@ if (clientsPublicUpdate) failures.push('clients: anonymous UPDATE policy remains
 if (clientsPublicInsert) failures.push('clients: anonymous INSERT policy remains active')
 if (appointmentsPublicSelect) failures.push('appointments: broad anonymous SELECT policy remains active')
 if (appointmentsPublicInsert) failures.push('appointments: anonymous INSERT policy remains active')
+if (!publicBookingPageRpc) failures.push('public booking page RPC is missing or not explicitly executable by anon')
+if (!publicBookingAvailabilityRpc) failures.push('public booking availability RPC is missing or not explicitly executable by anon')
+if (!publicBookingWriteRpc) failures.push('public booking write RPC is missing or not explicitly executable by anon')
 for (const required of ['appointments:SELECT','appointments:INSERT','businesses:SELECT','clients:INSERT','clients:UPDATE','services:SELECT','staff:SELECT']) if (!revoked.has(required)) failures.push(`${required}: anonymous privilege has not been explicitly revoked`)
 if (failures.length) { console.error('SECURITY: public-surface audit failed:'); failures.forEach(f => console.error(`- ${f}`)); process.exit(1) }
 console.log('SECURITY: public-surface audit passed — public booking is RPC-scoped and anonymous access to tenant booking tables is explicitly closed.')
