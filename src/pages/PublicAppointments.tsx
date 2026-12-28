@@ -24,12 +24,6 @@ interface TimeSlot {
   available: boolean
 }
 
-interface PublicBookingWindow {
-  status: string | null
-  start_time: string
-  end_time: string
-}
-
 interface BookingForm {
   service_id: string
   staff_id?: string
@@ -92,41 +86,41 @@ export default function PublicAppointmentsPage() {
     try {
       setLoading(true)
       setError(null)
+      setBusiness(null)
+      setServices([])
+      setAvailableSlots([])
 
-      // Public booking data is exposed only through a scoped server-side RPC.
-      // A missing slug is not allowed to fall back to an arbitrary business.
+      // Public booking is always scoped to an explicit business slug. Never
+      // choose an arbitrary tenant when /book is opened without a slug.
       if (!slug) {
         setBusiness(null)
         setServices([])
-        setError('This booking link is incomplete. Please use the booking link provided by the business.')
+        setError('Please use the booking link provided by the business.')
         return
       }
 
-      const { data: pageData, error: pageError } = await supabase.rpc(
-        'get_public_booking_page_by_slug',
-        { p_business_slug: slug }
-      )
+      const { data, error: pageError } = await supabase.rpc('get_public_booking_page', {
+        p_business_slug: slug,
+      })
 
       if (pageError) throw pageError
-      if (!pageData?.business) {
+      if (!data?.business?.slug) {
         setBusiness(null)
         setServices([])
-        setError('We could not find this booking page. Please check the link and try again.')
+        setError('This booking page could not be found.')
         return
       }
 
-      setBusiness(pageData.business)
-      setServices((pageData.services || []) as Service[])
+      setBusiness(data.business)
+      setServices(Array.isArray(data.services) ? data.services : [])
 
-      // Pre-select service from URL only if it belongs to the returned public catalogue.
-      const requestedServiceId = searchParams.get('service')
-      if (requestedServiceId && (pageData.services || []).some((service: Service) => service.id === requestedServiceId)) {
-        setForm(prev => ({ ...prev, service_id: requestedServiceId }))
+      // Pre-select service from URL only when it belongs to this public page.
+      const serviceId = searchParams.get('service')
+      if (serviceId && Array.isArray(data.services) && data.services.some((service: Service) => service.id === serviceId)) {
+        setForm(prev => ({ ...prev, service_id: serviceId }))
       }
     } catch (err) {
       console.error('Error loading public booking data:', err)
-      setBusiness(null)
-      setServices([])
       setError('We could not load this booking page right now. Please try again shortly.')
     } finally {
       setLoading(false)
@@ -134,55 +128,45 @@ export default function PublicAppointmentsPage() {
   }
 
   async function loadAvailableSlots() {
-    if (!selectedDate || !form.service_id || !business) return
+    if (!selectedDate || !form.service_id || !business?.slug) return
 
-    // Keep the calendar date selected in the viewer's local timezone.
-    // toISOString() can shift local midnight to the previous UTC date.
-    const dateStr = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${String(selectedDate.getDate()).padStart(2, '0')}`
-    const service = services.find(s => s.id === form.service_id)
+    // Use local calendar components; toISOString() on local midnight can shift
+    // the selected date into the previous UTC day for some time zones.
+    const dateStr = [
+      selectedDate.getFullYear(),
+      String(selectedDate.getMonth() + 1).padStart(2, '0'),
+      String(selectedDate.getDate()).padStart(2, '0'),
+    ].join('-')
+    const startTimes = TIME_SLOTS.map(time => new Date(`${dateStr}T${time}:00`).toISOString())
 
-    // Real availability: query existing appointments for this business on the
-    // selected date (+ optional staff filter) and mark any slot whose window
-    // overlaps an existing appointment as taken. A booker never sees a slot
-    // they can't actually have.
-    const { data: booked, error: availabilityError } = await supabase.rpc(
-      'get_public_booking_availability_by_slug',
-      {
-        p_business_slug: business.slug,
-        p_service_id: form.service_id,
-        p_date: dateStr,
-        p_staff_id: form.staff_id || null,
-        p_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
-      }
-    )
+    // The RPC returns only slot availability booleans. Anonymous clients never
+    // receive appointment rows, references, client data, or staff schedules.
+    const { data, error: availabilityError } = await supabase.rpc('get_public_booking_availability', {
+      p_business_slug: business.slug,
+      p_service_id: form.service_id,
+      p_start_times: startTimes,
+    })
 
     if (availabilityError) {
-      console.error('Error loading booking availability:', availabilityError)
+      console.error('Error loading public booking availability:', availabilityError)
       setAvailableSlots([])
-      setError('We could not check availability right now. Please try again.')
+      setError('We could not check available times right now. Please try again shortly.')
       return
     }
 
-    const bookedWindows = (booked ?? []) as PublicBookingWindow[]
-    const overlaps = (slotStart: Date, slotEnd: Date) =>
-      bookedWindows.some((b: PublicBookingWindow) => {
-        if (b.status === 'cancelled') return false
-        const bs = new Date(b.start_time)
-        const be = new Date(b.end_time)
-        return slotStart < be && bs < slotEnd
-      })
-
-    const duration = service?.duration_minutes || 60
-    const slots: TimeSlot[] = TIME_SLOTS.map(time => {
-      const [h, m] = time.split(':').map(Number)
-      const slotStart = new Date(selectedDate)
-      slotStart.setHours(h, m, 0, 0)
-      const slotEnd = new Date(slotStart.getTime() + duration * 60000)
-      return { time, available: !overlaps(slotStart, slotEnd) }
-    })
+    const availability = new Map<number, boolean>(
+      (Array.isArray(data) ? data : []).map((row: { slot_index: number; available: boolean }) => [
+        Number(row.slot_index),
+        row.available === true,
+      ])
+    )
+    const slots: TimeSlot[] = TIME_SLOTS.map((time, index) => ({
+      time,
+      available: availability.get(index) === true,
+    }))
 
     setAvailableSlots(slots)
-    setForm(prev => ({ ...prev, date: dateStr, time: '', staff_id: prev.staff_id || '' }))
+    setForm(prev => ({ ...prev, date: dateStr, time: '', staff_id: '' }))
   }
 
   async function submitBooking() {
