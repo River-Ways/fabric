@@ -135,7 +135,7 @@ SECURITY_NAME_PATTERNS = re.compile(
     r"auth|security|rate_limit|password|webauthn|mfa|totp|api_key|secret|"
     r"platform_admin|riverways|get_current_staff|get_current_accessible|"
     r"is_platform_admin|is_riverways_admin|rls|permission|tenant_guard|"
-    r"member_kind|role_immutability|structural_immutability|audit",
+    r"member_kind|role_immutability|structural_immutability|business_member|business_role|accessible_business|assert_business_access|membership|audit",
     re.IGNORECASE,
 )
 SECURITY_MIGRATION_HINTS = re.compile(
