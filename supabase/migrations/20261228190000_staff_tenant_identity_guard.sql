@@ -13,14 +13,14 @@ SET search_path = pg_catalog, public
 AS $function$
 BEGIN
   IF NEW.business_id IS DISTINCT FROM OLD.business_id
-     AND auth.role() IS DISTINCT FROM 'service_role' THEN
+     AND auth.jwt()->>'role' IS DISTINCT FROM 'service_role' THEN
     RAISE EXCEPTION 'Staff business membership cannot be changed by a client session.'
       USING ERRCODE = '42501';
   END IF;
 
   IF (NEW.role IS DISTINCT FROM OLD.role
       OR NEW.member_kind IS DISTINCT FROM OLD.member_kind)
-     AND auth.role() IS DISTINCT FROM 'service_role' THEN
+     AND auth.jwt()->>'role' IS DISTINCT FROM 'service_role' THEN
     PERFORM 1
       FROM public.get_current_staff() AS actor
      WHERE actor.business_id = OLD.business_id
@@ -63,7 +63,7 @@ BEGIN
     INTO v_definition;
 
   IF position('NEW.business_id' IN v_definition) = 0
-     OR position('auth.role()' IN v_definition) = 0
+     OR position('auth.jwt()' IN v_definition) = 0
      OR position('get_current_staff' IN v_definition) = 0 THEN
     RAISE EXCEPTION 'Staff identity guard does not contain all required authorization checks';
   END IF;
