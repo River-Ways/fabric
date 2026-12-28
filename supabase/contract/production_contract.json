@@ -4432,7 +4432,7 @@
     {
       "kind": "function",
       "name": "accept_invite",
-      "defined_in": "20260914171401_security_harden_invite_token_entrypoints_v1.sql",
+      "defined_in": "20261228200000_staff_invite_verified_mutation_context.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7815,7 +7815,7 @@
     {
       "kind": "function",
       "name": "guard_staff_identity_scope",
-      "defined_in": "20261228154153_staff_identity_scope_guard.sql",
+      "defined_in": "20261228200000_staff_invite_verified_mutation_context.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": false,
