@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   isNativeCheckoutReturnUrl,
   isNativeHandoffReturn,
   isValidPaymentReference,
   nativeCheckoutReturnUrl,
+  rememberPendingCheckout,
+  pendingCheckout,
+  clearPendingCheckout,
 } from '../../../src/lib/nativeCheckoutReturn'
 
 describe('native checkout return URL boundary', () => {
@@ -32,5 +35,36 @@ describe('native checkout return URL boundary', () => {
     expect(isNativeHandoffReturn('?nativeReturn=1&reference=AVZ_123')).toBe(true)
     expect(isNativeHandoffReturn('?nativeReturn=1&reference=https%3A%2F%2Fevil.example')).toBe(false)
     expect(isNativeHandoffReturn('?nativeReturn=1')).toBe(false)
+  })
+})
+
+describe('native pending checkout state', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('stores the provider with the pending reference for a cold-start return', () => {
+    const values = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value) },
+      removeItem: (key: string) => { values.delete(key) },
+    })
+    rememberPendingCheckout('AVZ_123', 'paddle')
+    expect(pendingCheckout()).toMatchObject({ reference: 'AVZ_123', provider: 'paddle' })
+  })
+
+  it('preserves legacy Paystack state and clears only the matching terminal reference', () => {
+    const values = new Map<string, string>([
+      ['avenize-pending-checkout', JSON.stringify({ reference: 'AVZ_123', startedAt: Date.now() })],
+    ])
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value) },
+      removeItem: (key: string) => { values.delete(key) },
+    })
+    expect(pendingCheckout()).toMatchObject({ reference: 'AVZ_123', provider: 'paystack' })
+    clearPendingCheckout('OTHER_REFERENCE')
+    expect(pendingCheckout()?.reference).toBe('AVZ_123')
+    clearPendingCheckout('AVZ_123')
+    expect(pendingCheckout()).toBeNull()
   })
 })
