@@ -30,7 +30,11 @@ Deno.serve(async req=>{
       const parsedAction=parseSarahExecutionAction(body.action)
       const intent=body.intent
       if(!question||question.length>2000||!nodeId||!parsedAction.ok||!intent||typeof intent!=='object'||Array.isArray(intent))return reply({error:'Valid question, node_id, action and intent are required.'},400)
-      if(Object.keys(intent as Record<string,unknown>).some(key=>!['requiresApproval','actionType','risk'].includes(key)))return reply({error:'Unknown intent fields'},400)
+      const intentFields=['actionType','target','affectedObject','requestedChange','risk','requiresApproval','missingFields','rationale','consequence','affects']
+      if(Object.keys(intent as Record<string,unknown>).some(key=>!intentFields.includes(key)))return reply({error:'Unknown intent fields'},400)
+      const intentRecord=intent as Record<string,unknown>
+      if(typeof intentRecord.target!=='string'||typeof intentRecord.affectedObject!=='string'||typeof intentRecord.requestedChange!=='string'||typeof intentRecord.rationale!=='string'||typeof intentRecord.consequence!=='string'||typeof intentRecord.affects!=='string'||!Array.isArray(intentRecord.missingFields)||intentRecord.missingFields.some(value=>typeof value!=='string'))return reply({error:'Invalid action intent'},400)
+      if(!['low','medium','high','critical'].includes(String(intentRecord.risk)))return reply({error:'Invalid action intent risk'},400)
       const plan=createSarahPlan({businessId:staff.business_id,userId:u.user.id,question,permissions:[],hasLiveData:true,dataSignals:['authenticated business membership']})
       const node=plan.nodes.find(n=>n.id===nodeId)
       if(!node)return reply({error:'Sarah plan node not found.'},400)

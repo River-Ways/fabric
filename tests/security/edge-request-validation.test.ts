@@ -36,6 +36,7 @@ describe('strict edge request validation', () => {
     const capture = readFileSync(resolve(root, 'supabase/functions/capture-process/index.ts'), 'utf8')
     const sarah = readFileSync(resolve(root, 'supabase/functions/ask-avenize/index.ts'), 'utf8')
     const plan = readFileSync(resolve(root, 'supabase/functions/sarah-plan/index.ts'), 'utf8')
+    const approval = readFileSync(resolve(root, 'supabase/functions/sarah-approval/index.ts'), 'utf8')
     const adjudicate = readFileSync(resolve(root, 'supabase/functions/sarah-adjudicate/index.ts'), 'utf8')
     const delegate = readFileSync(resolve(root, 'supabase/functions/sarah-delegate/index.ts'), 'utf8')
     const decision = readFileSync(resolve(root, 'supabase/functions/sarah-decision/index.ts'), 'utf8')
@@ -59,6 +60,8 @@ describe('strict edge request validation', () => {
       expect(endpoint).toContain("rejectUnknownFields(body,['question'])")
     }
     expect(plan).toContain(".eq('is_active',true)")
+    expect(approval).toContain("const intentFields=['actionType','target','affectedObject','requestedChange','risk','requiresApproval','missingFields','rationale','consequence','affects']")
+    expect(approval).toContain("intent.requiresApproval!==true")
     expect(decision).toContain('parseStrictJsonObject(req)')
     expect(decision).toContain("rejectUnknownFields(body, ['question', 'request_kind', 'deterministic_risk'])")
     expect(decision).toContain("'recommendation', 'planning', 'analysis'")
