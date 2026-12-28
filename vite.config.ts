@@ -1,9 +1,16 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath, URL } from 'node:url'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '')
+  return {
+    // Vercel's existing public Pixel setting was named META_PIXEL_ID. Accept
+    // that alias while keeping VITE_META_PIXEL_ID canonical for Vite builds.
+    define: {
+      'import.meta.env.VITE_META_PIXEL_ID': JSON.stringify(env.VITE_META_PIXEL_ID || env.META_PIXEL_ID || ''),
+    },
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
@@ -42,4 +49,5 @@ export default defineConfig({
   preview: {
     port: 4173,
   },
+  }
 })
