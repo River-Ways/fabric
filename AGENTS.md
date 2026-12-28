@@ -1,3 +1,9 @@
+## Current Avenize brand authority — 2026-12-28
+
+For all current Avenize implementation, design, marketing, agent and QA work, `AVENIZE-BRAND-CONSTITUTION.md` v4.0 is the single source of truth for identity. Older notes later in this file are historical implementation records and must not be treated as active brand requirements when they conflict with v4. The primary written lockup is lowercase text-first `avenize`; the public line is **Your business, in clear view.**; the palette is Forest `#12372A`, Parchment `#F5F1E6`, Obsidian `#101614`, Slate `#55615C`, Emerald `#0F7A55`, and sparse Gold `#D9A21B`. Typography roles are Fraunces/Newsreader (editorial), Plus Jakarta Sans/Inter (interface), and JetBrains Mono (technical), with robust fallbacks. The A-mark is secondary and must use approved supplied artwork. “The Avenue for Business,” Hanken-as-canonical, old navy/blue/cyan mark colors and symbol-first lockups are retired. Every active skill, agent prompt, CI check and design acceptance criterion must inherit v4.
+
+---
+
 ## Session (2026-10-09): Cross-module journey matrix finds the graph was silently empty
 
 The remaining §15 gap was not "more tests" — it was that no test asserted a
