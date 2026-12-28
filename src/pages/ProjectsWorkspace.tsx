@@ -35,6 +35,7 @@ type Project = {
 type ProjectTask = {
   id: string
   title: string
+  description: string | null
   status: TaskStatus
   priority: 'low' | 'medium' | 'high' | 'urgent'
   due_date: string | null
@@ -106,6 +107,9 @@ export default function ProjectsWorkspace() {
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null)
   const [savingProjectDetails, setSavingProjectDetails] = useState(false)
   const [taskTitle, setTaskTitle] = useState('')
+  const [taskDescription, setTaskDescription] = useState('')
+  const [editingTaskId, setEditingTaskId] = useState<string | null>(null)
+  const [savingTaskDetails, setSavingTaskDetails] = useState(false)
   const [taskAssigneeId, setTaskAssigneeId] = useState('')
   const [taskDueDate, setTaskDueDate] = useState('')
   const [taskPriority, setTaskPriority] = useState<ProjectTask['priority']>('medium')
@@ -131,7 +135,7 @@ export default function ProjectsWorkspace() {
           .order('created_at', { ascending: false }),
         supabase
           .from('tasks')
-          .select('id,title,status,priority,due_date,project_id,assignee_id')
+          .select('id,title,description,status,priority,due_date,project_id,assignee_id')
           .eq('business_id', businessId)
           .not('project_id', 'is', null)
           .order('created_at', { ascending: false }),
@@ -313,13 +317,14 @@ export default function ProjectsWorkspace() {
         business_id: businessId,
         project_id: selectedProject.id,
         title: taskTitle.trim(),
+        description: taskDescription.trim() || null,
         status: 'todo',
         priority: taskPriority,
         assignee_id: taskAssigneeId || null,
         due_date: taskDueDate || null,
         created_by: staff.id,
       })
-      .select('id,title,status,priority,due_date,project_id,assignee_id')
+      .select('id,title,description,status,priority,due_date,project_id,assignee_id')
       .single()
     setCreatingTask(false)
 
@@ -331,10 +336,69 @@ export default function ProjectsWorkspace() {
 
     setTasks((current) => [data as ProjectTask, ...current])
     setTaskTitle('')
+    setTaskDescription('')
     setTaskAssigneeId('')
     setTaskDueDate('')
     setTaskPriority('medium')
     showToast('Task added to project', 'success')
+  }
+
+  const startEditingTask = (task: ProjectTask) => {
+    setEditingTaskId(task.id)
+    setTaskTitle(task.title)
+    setTaskDescription(task.description ?? '')
+    setTaskAssigneeId(task.assignee_id ?? '')
+    setTaskDueDate(task.due_date ?? '')
+    setTaskPriority(task.priority)
+  }
+
+  const cancelEditingTask = () => {
+    setEditingTaskId(null)
+    setTaskTitle('')
+    setTaskDescription('')
+    setTaskAssigneeId('')
+    setTaskDueDate('')
+    setTaskPriority('medium')
+  }
+
+  const saveTaskDetails = async (task: ProjectTask) => {
+    if (!businessId || !taskTitle.trim()) {
+      showToast('A task title is required', 'error')
+      return
+    }
+    if (taskAssigneeId && !team.some((member) => member.id === taskAssigneeId)) {
+      showToast('Choose an active team member as task assignee', 'error')
+      return
+    }
+
+    setSavingTaskDetails(true)
+    const { data, error } = await supabase
+      .from('tasks')
+      .update({
+        title: taskTitle.trim(),
+        description: taskDescription.trim() || null,
+        assignee_id: taskAssigneeId || null,
+        due_date: taskDueDate || null,
+        priority: taskPriority,
+      })
+      .eq('id', task.id)
+      .eq('business_id', businessId)
+      .eq('project_id', selectedProject?.id ?? '')
+      .select('id')
+      .maybeSingle()
+    setSavingTaskDetails(false)
+
+    if (error || !data) {
+      console.error('Project task details update failed:', error ?? 'No tenant-scoped project task row was updated')
+      showToast('Task details could not be saved', 'error')
+      return
+    }
+
+    setTasks((current) => current.map((item) => item.id === task.id
+      ? { ...item, title: taskTitle.trim(), description: taskDescription.trim() || null, assignee_id: taskAssigneeId || null, due_date: taskDueDate || null, priority: taskPriority }
+      : item))
+    cancelEditingTask()
+    showToast('Task details saved', 'success')
   }
 
   const updateTaskStatus = async (task: ProjectTask, status: TaskStatus) => {
@@ -539,6 +603,7 @@ export default function ProjectsWorkspace() {
                 </div>
                 <form onSubmit={(event) => { event.preventDefault(); void createTask() }} className="mb-3 grid gap-2 sm:grid-cols-2">
                   <input value={taskTitle} onChange={(event) => setTaskTitle(event.target.value)} maxLength={180} placeholder="Add a task to this project…" aria-label="New project task" className="min-w-0 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2.5 text-sm sm:col-span-2" />
+                  <textarea value={taskDescription} onChange={(event) => setTaskDescription(event.target.value)} maxLength={2000} rows={2} placeholder="Add instructions or context (optional)…" aria-label="Project task description" className="min-w-0 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2.5 text-sm sm:col-span-2" />
                   <select value={taskAssigneeId} onChange={(event) => setTaskAssigneeId(event.target.value)} aria-label="Assign project task" className="min-w-0 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface)] px-3 py-2.5 text-sm">
                     <option value="">Unassigned</option>
                     {team.map((member) => <option key={member.id} value={member.id}>{memberLabel(member)}</option>)}
@@ -551,12 +616,29 @@ export default function ProjectsWorkspace() {
                 </form>
                 <div className="space-y-2">
                   {selectedTasks.map((task) => (
-                    <div key={task.id} className="flex items-center gap-3 rounded-xl border border-[var(--av-border)] p-3">
+                    <div key={task.id} className="flex items-start gap-3 rounded-xl border border-[var(--av-border)] p-3">
                       {task.status === 'done' ? <CheckCircle2 size={17} className="shrink-0 text-[var(--av-success)]" /> : <Circle size={17} className="shrink-0 text-[var(--av-text-muted)]" />}
                       <div className="min-w-0 flex-1">
-                        <p className={`truncate text-sm font-medium ${task.status === 'done' ? 'text-[var(--av-text-muted)] line-through' : 'text-[var(--av-text)]'}`}>{task.title}</p>
-                        <p className="text-xs text-[var(--av-text-muted)]">{task.assignee_id ? memberLabel(memberById.get(task.assignee_id)) : 'Unassigned'} · {task.due_date ? formatDate(task.due_date) : 'No due date'} · {task.priority} priority</p>
+                        {editingTaskId === task.id ? (
+                          <div className="space-y-2">
+                            <input value={taskTitle} onChange={(event) => setTaskTitle(event.target.value)} maxLength={180} aria-label="Edit task title" className="w-full rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-2 py-1.5 text-sm" />
+                            <textarea value={taskDescription} onChange={(event) => setTaskDescription(event.target.value)} maxLength={2000} rows={2} aria-label="Edit task description" className="w-full rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-2 py-1.5 text-sm" />
+                            <div className="grid grid-cols-2 gap-2">
+                              <select value={taskAssigneeId} onChange={(event) => setTaskAssigneeId(event.target.value)} aria-label="Edit task assignee" className="min-w-0 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-2 py-1.5 text-xs"><option value="">Unassigned</option>{team.map((member) => <option key={member.id} value={member.id}>{memberLabel(member)}</option>)}</select>
+                              <input type="date" value={taskDueDate} onChange={(event) => setTaskDueDate(event.target.value)} aria-label="Edit task due date" className="min-w-0 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-2 py-1.5 text-xs" />
+                              <select value={taskPriority} onChange={(event) => setTaskPriority(event.target.value as ProjectTask['priority'])} aria-label="Edit task priority" className="min-w-0 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-2 py-1.5 text-xs"><option value="low">Low priority</option><option value="medium">Medium priority</option><option value="high">High priority</option><option value="urgent">Urgent priority</option></select>
+                              <div className="flex justify-end gap-1"><button type="button" onClick={cancelEditingTask} className="rounded-lg border border-[var(--av-border)] px-2 py-1 text-xs">Cancel</button><button type="button" disabled={savingTaskDetails || !taskTitle.trim()} onClick={() => void saveTaskDetails(task)} className="rounded-lg bg-[var(--av-primary)] px-2 py-1 text-xs font-semibold text-[var(--av-primary-contrast)] disabled:opacity-50">{savingTaskDetails ? 'Saving…' : 'Save'}</button></div>
+                            </div>
+                          </div>
+                        ) : (
+                          <>
+                            <p className={`truncate text-sm font-medium ${task.status === 'done' ? 'text-[var(--av-text-muted)] line-through' : 'text-[var(--av-text)]'}`}>{task.title}</p>
+                            {task.description && <p className="mt-1 line-clamp-2 text-xs text-[var(--av-text-secondary)]">{task.description}</p>}
+                            <p className="text-xs text-[var(--av-text-muted)]">{task.assignee_id ? memberLabel(memberById.get(task.assignee_id)) : 'Unassigned'} · {task.due_date ? formatDate(task.due_date) : 'No due date'} · {task.priority} priority</p>
+                          </>
+                        )}
                       </div>
+                      {editingTaskId !== task.id && <button type="button" onClick={() => startEditingTask(task)} className="shrink-0 rounded-lg border border-[var(--av-border)] px-2 py-1 text-xs hover:bg-[var(--av-surface-2)]">Edit</button>}
                       <select aria-label={`Status for ${task.title}`} value={task.status} onChange={(event) => void updateTaskStatus(task, event.target.value as TaskStatus)} className="max-w-32 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-2 py-1.5 text-xs">
                         {TASK_STATUSES.map((status) => <option key={status.value} value={status.value}>{status.label}</option>)}
                       </select>
