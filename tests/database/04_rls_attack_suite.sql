@@ -582,6 +582,9 @@ $owner_admin_invite$;
 -- Inactive owners/admins must not create new invitations. Acceptance-time
 -- revalidation is a second line of defense, not a substitute for this check.
 RESET ROLE;
+SELECT set_config('request.jwt.claims',
+  json_build_object('sub','11111111-1111-1111-1111-111111111111','role','authenticated')::text,
+  true);
 UPDATE public.staff
    SET is_active = false, active = false
  WHERE id = 'aa000000-0000-0000-0000-000000000001';
