@@ -70,6 +70,19 @@ await render('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png'
   background: BRAND_FOREST,
 })
 
+console.log('iOS launch splash images')
+const IOS_SPLASH = [
+  ['splash-2732x2732-2.png', 910],
+  ['splash-2732x2732-1.png', 1821],
+  ['splash-2732x2732.png', 2732],
+]
+for (const [filename, size] of IOS_SPLASH) {
+  await render(`ios/App/App/Assets.xcassets/Splash.imageset/${filename}`, size, size, {
+    background: BRAND_PARCHMENT,
+    scale: 0.34,
+  })
+}
+
 console.log('Android splash screens — forest app mark on parchment')
 for (const [directory, [width, height]] of Object.entries(SPLASH)) {
   await render(`android/app/src/main/res/${directory}/splash.png`, width, height, {
