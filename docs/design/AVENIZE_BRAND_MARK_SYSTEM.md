@@ -14,6 +14,15 @@ The A-mark is a secondary asset for app icon, favicon, avatar and compact contex
 
 The brand palette is governed by the canonical brand constitution: Forest #12372A, Parchment #F5F1E6, Obsidian #101614, Slate #55615C, Emerald #0F7A55, and sparse Gold #D9A21B. Do not treat legacy navy/blue/cyan mark colors as Avenize brand tokens. Monochrome variants may use currentColor where the supplied asset supports it.
 
+## Supplied candidate artwork
+
+A candidate pair of v4 A-mark exports was found on branch `akinsify00511-cpu-patch-1` and visually inspected:
+
+- `public/brand/avenize-mark-dark.jpg` — blob `da04e2fda9904eeae4852a6869714f40cfca39d6`.
+- `public/brand/avenize-mark-light.jpg` — blob `c560c7225f1c4f9aec7b0207126039d4883fc567`.
+
+These show the supplied A-mark in forest/parchment with emerald and gold accents. They are candidate source assets only: they have not yet been copied into this branch, optimized for platform icon requirements, or validated in the running web/PWA/Android/iOS applications. Preserve the source artwork; do not treat this note as authorization to replace production assets.
+
 ## Asset governance
 
 - The supplied approved A-mark artwork is the only source for secondary symbol usage.
