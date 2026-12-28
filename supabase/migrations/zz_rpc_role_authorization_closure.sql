@@ -2220,6 +2220,14 @@ BEGIN
     RAISE EXCEPTION 'Invalid role. Allowed: admin, manager, team_lead, staff.' USING ERRCODE = '23514';
   END IF;
 
+  -- Managers may invite ordinary staff only. A SECURITY DEFINER role
+  -- gate must enforce this here; the earlier invite hardening migration
+  -- is superseded by this final RPC definition.
+  IF v_inviter.role = 'manager' AND lower(btrim(p_role)) IN ('admin', 'manager') THEN
+    RAISE EXCEPTION 'Managers cannot grant elevated administrative roles.'
+      USING ERRCODE = '42501';
+  END IF;
+
   -- 'owner' is never invitable; other kinds are.
   IF p_member_kind NOT IN ('staff', 'consultant', 'vendor', 'expert', 'partner') THEN
     RAISE EXCEPTION 'Invalid member kind. Allowed: staff, consultant, vendor, expert, partner.' USING ERRCODE = '23514';
