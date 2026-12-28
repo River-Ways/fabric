@@ -7,6 +7,7 @@ import { useSubscriptionData } from '../lib/useSubscriptionData'
 import { useAuth } from '../lib/AuthContext'
 import { startPlanCheckout, verifyPaymentReturn, type PaymentVerdict } from '../lib/payments'
 import { trackEvent } from '../lib/analytics'
+import { clearPendingCheckout } from '../lib/nativeCheckoutReturn'
 
 const PAYSTACK_TEST_PAYMENT_URL = 'https://paystack.shop/pay/testavenzie'
 
@@ -46,6 +47,9 @@ export default function Subscription() {
         setPaymentReturnError('Avenize could not verify this payment reference yet. The payment may have returned from a provider page outside the Avenize checkout, or the provider has not finished settling it. We have kept the reference so you can retry without losing the payment trail.')
         void trackEvent('payment_return_verification_error', { reference, provider }, { businessId: staff?.business_id, staffId: staff?.id, immediate: true })
         return
+      }
+      if (verdict.status === 'success' || verdict.status === 'failed' || verdict.status === 'refunded') {
+        clearPendingCheckout(reference)
       }
       void trackEvent('payment_returned', { reference, provider, providerStatus: verdict.providerStatus ?? null, status: verdict.status ?? null, plan: verdict.planCode ?? null, billingCycle: verdict.billingCycle ?? null }, { businessId: staff?.business_id, staffId: staff?.id, immediate: true })
       if (verdict.providerStatus === 'abandoned') void trackEvent('payment_abandoned', { reference, plan: verdict.planCode, billingCycle: verdict.billingCycle, amountCents: verdict.amountCents, currency: verdict.currency }, { businessId: staff?.business_id, staffId: staff?.id, immediate: true })
