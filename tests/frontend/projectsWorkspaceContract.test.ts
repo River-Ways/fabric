@@ -37,6 +37,19 @@ describe('Avenize Projects workspace contract', () => {
     expect(page).toContain('team.some((member) => member.id === projectOwnerId)')
   })
 
+  it('creates and edits project task details with active-business and project scoping', () => {
+    expect(page).toContain("description: taskDescription.trim() || null")
+    expect(page).toContain(".select('id,title,description,status,priority,due_date,project_id,assignee_id')")
+    expect(page).toContain('Edit task title')
+    expect(page).toContain('Edit task description')
+    expect(page).toContain('Edit task assignee')
+    expect(page).toContain('Edit task due date')
+    expect(page).toContain('Edit task priority')
+    expect(page).toMatch(/\.from\('tasks'\)[\\s\\S]*?\.update\(\{[\\s\\S]*?description: taskDescription\.trim\(\) \|\| null[\\s\\S]*?\.eq\('id', task\.id\)[\\s\\S]*?\.eq\('business_id', businessId\)[\\s\\S]*?\.eq\('project_id', selectedProject\?\.id \?\? ''\)[\\s\\S]*?\.select\('id'\)[\\s\\S]*?\.maybeSingle\(\)/)
+    expect(page).toContain('Choose an active team member as task assignee')
+    expect(page).toContain('team.some((member) => member.id === taskAssigneeId)')
+  })
+
   it('uses the canonical accessible sheet for project details', () => {
     expect(page).toContain("import { AvenizeOverlay } from '../components/ui'")
     expect(page).toContain('kind="sheet" side="right"')
