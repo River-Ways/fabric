@@ -23,7 +23,7 @@ AS $function$
     auth.role() = 'service_role'
     OR (
       auth.role() IS NULL
-      AND session_user IN ('postgres', 'supabase_admin')
+      AND current_user IN ('postgres', 'supabase_admin', 'service_role')
     )
   )
   OR EXISTS (
@@ -42,7 +42,7 @@ AS $function$
     auth.role() = 'service_role'
     OR (
       auth.role() IS NULL
-      AND session_user IN ('postgres', 'supabase_admin')
+      AND current_user IN ('postgres', 'supabase_admin', 'service_role')
     )
   )
   OR EXISTS (
@@ -220,9 +220,9 @@ BEGIN
     RAISE EXCEPTION 'Final create_invite definition is missing authorization or seat gates';
   END IF;
   IF position('auth.role()' IN v_member_definition) = 0
-     OR position('session_user' IN v_member_definition) = 0
+     OR position('current_user' IN v_member_definition) = 0
      OR position('auth.role()' IN v_role_definition) = 0
-     OR position('session_user' IN v_role_definition) = 0 THEN
+     OR position('current_user' IN v_role_definition) = 0 THEN
     RAISE EXCEPTION 'Business authorization helpers are missing the no-JWT/service-role distinction';
   END IF;
   IF position('v_is_internal' IN v_link_definition) = 0
