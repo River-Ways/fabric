@@ -61,7 +61,8 @@ CREATE OR REPLACE FUNCTION public.get_public_booking_availability_by_slug(
   p_business_slug text,
   p_service_id uuid,
   p_date date,
-  p_staff_id uuid DEFAULT NULL
+  p_staff_id uuid DEFAULT NULL,
+  p_timezone text DEFAULT 'UTC'
 )
 RETURNS TABLE (
   start_time timestamptz,
@@ -79,6 +80,12 @@ DECLARE
 BEGIN
   IF p_business_slug IS NULL OR btrim(p_business_slug) = '' OR p_date IS NULL THEN
     RAISE EXCEPTION 'booking page and date are required' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_timezone IS NULL OR NOT EXISTS (
+    SELECT 1 FROM pg_catalog.pg_timezone_names tz WHERE tz.name = p_timezone
+  ) THEN
+    RAISE EXCEPTION 'valid booking timezone is required' USING ERRCODE = '22023';
   END IF;
 
   SELECT b.id INTO v_business_id
@@ -104,13 +111,13 @@ BEGIN
   FROM public.appointments a
   WHERE a.business_id = v_business_id
     AND a.status IN ('confirmed', 'pending')
-    AND a.start_time < ((p_date + 1)::timestamp AT TIME ZONE current_setting('TIMEZONE'))
-    AND a.end_time > (p_date::timestamp AT TIME ZONE current_setting('TIMEZONE'))
+    AND a.start_time < ((p_date + 1)::timestamp AT TIME ZONE p_timezone)
+    AND a.end_time > (p_date::timestamp AT TIME ZONE p_timezone)
     AND (p_staff_id IS NULL OR a.staff_id IS NULL OR a.staff_id = p_staff_id);
 END;
 $$;
 
-COMMENT ON FUNCTION public.get_public_booking_availability_by_slug(text, uuid, date, uuid)
+COMMENT ON FUNCTION public.get_public_booking_availability_by_slug(text, uuid, date, uuid, text)
   IS 'Returns occupied appointment windows for one active service, business slug and date; exposes no client or appointment identifiers.';
 
 -- Retire the legacy anonymous policies. Public booking now goes through
@@ -137,7 +144,7 @@ REVOKE ALL ON TABLE public.appointments, public.businesses, public.clients,
   public.services, public.staff FROM PUBLIC;
 
 REVOKE ALL ON FUNCTION public.get_public_booking_page_by_slug(text) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.get_public_booking_availability_by_slug(text, uuid, date, uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION public.get_public_booking_availability_by_slug(text, uuid, date, uuid, text) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.book_appointment_by_slug(text, uuid, text, text, timestamptz, text, text, uuid) FROM PUBLIC;
 
 DO $$
@@ -145,15 +152,15 @@ BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
     EXECUTE 'REVOKE ALL ON TABLE public.appointments, public.businesses, public.clients, public.services, public.staff FROM anon';
     EXECUTE 'REVOKE ALL ON FUNCTION public.get_public_booking_page_by_slug(text) FROM anon';
-    EXECUTE 'REVOKE ALL ON FUNCTION public.get_public_booking_availability_by_slug(text, uuid, date, uuid) FROM anon';
+    EXECUTE 'REVOKE ALL ON FUNCTION public.get_public_booking_availability_by_slug(text, uuid, date, uuid, text) FROM anon';
     EXECUTE 'REVOKE ALL ON FUNCTION public.book_appointment_by_slug(text, uuid, text, text, timestamptz, text, text, uuid) FROM anon';
     GRANT EXECUTE ON FUNCTION public.get_public_booking_page_by_slug(text) TO anon;
-    GRANT EXECUTE ON FUNCTION public.get_public_booking_availability_by_slug(text, uuid, date, uuid) TO anon;
+    GRANT EXECUTE ON FUNCTION public.get_public_booking_availability_by_slug(text, uuid, date, uuid, text) TO anon;
     GRANT EXECUTE ON FUNCTION public.book_appointment_by_slug(text, uuid, text, text, timestamptz, text, text, uuid) TO anon;
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
     GRANT EXECUTE ON FUNCTION public.get_public_booking_page_by_slug(text) TO authenticated;
-    GRANT EXECUTE ON FUNCTION public.get_public_booking_availability_by_slug(text, uuid, date, uuid) TO authenticated;
+    GRANT EXECUTE ON FUNCTION public.get_public_booking_availability_by_slug(text, uuid, date, uuid, text) TO authenticated;
     GRANT EXECUTE ON FUNCTION public.book_appointment_by_slug(text, uuid, text, text, timestamptz, text, text, uuid) TO authenticated;
   END IF;
 END;
