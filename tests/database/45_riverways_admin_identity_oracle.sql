@@ -84,7 +84,7 @@ BEGIN
   IF NOT EXISTS (
        SELECT 1 FROM pg_proc p
        WHERE p.oid = to_regprocedure('public.usage_cross_business_adoption()')
-         AND p.proconfig @> ARRAY['search_path=']
+         AND EXISTS (SELECT 1 FROM unnest(p.proconfig) AS c(setting) WHERE c.setting IN ('search_path=', 'search_path=""'))
      ) THEN
     RAISE EXCEPTION 'usage_cross_business_adoption must use an empty search_path';
   END IF;
