@@ -60,6 +60,17 @@ describe('marketing landing excellence contract', () => {
     expect(reduceBlock).toContain('animation:none!important')
   })
 
+  it('uses the canonical lowercase text-only brand lockup and public tagline', () => {
+    expect(landing).toContain('className="av-home-nav__brand-name">avenize</span>')
+    expect(landing).toContain('Your business, in clear view')
+    expect(landing).not.toContain('>AVENIZE</span>')
+    expect(landing).not.toContain('The Home of Human Progress')
+  })
+
+  it('keeps JSX markup free of literal escaped line breaks', () => {
+    expect(landing).not.toContain('\\\\n          <div className="av-business-map"')
+  })
+
   it('labels illustrative business data and avoids implying live customer activity', () => {
     expect(landing).toContain('Illustrative product view')
     expect(landing).toContain('Illustrative example only.')
