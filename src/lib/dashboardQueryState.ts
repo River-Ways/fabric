@@ -1,11 +1,23 @@
+export type DashboardModule = 'finance' | 'crm' | 'inventory' | 'projects'
+
 /**
  * Supabase resolves query errors as result objects; Promise.all alone does not
- * reject. Keep source labels aligned with the dashboard's conditional queries
- * and fail closed rather than presenting an errored source as a real zero.
+ * reject. Core attention sources are handled separately from optional modules.
  */
 export function getDashboardQueryFailures(
   results: Array<{ data?: unknown; error?: unknown }>,
   sourceLabels: string[],
 ): string[] {
   return results.flatMap((result, index) => result?.error ? [sourceLabels[index] ?? `source ${index + 1}`] : [])
+}
+
+/** Collapse individual failed queries into the module whose figures depend on them. */
+export function getDashboardUnavailableModules(failedSources: string[]): DashboardModule[] {
+  const failed = new Set(failedSources)
+  const unavailable: DashboardModule[] = []
+  if (failed.has('finance')) unavailable.push('finance')
+  if (['CRM deals', 'leads', 'requests', 'quotes', 'orders'].some(source => failed.has(source))) unavailable.push('crm')
+  if (failed.has('inventory')) unavailable.push('inventory')
+  if (failed.has('projects')) unavailable.push('projects')
+  return unavailable
 }
