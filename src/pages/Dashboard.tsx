@@ -410,9 +410,8 @@ export default function Dashboard() {
     })
   }
   if (hasPeople && !isSolo) {
-    const unavailable = unavailableModules.includes('people')
     kpiCards.push({
-      label: 'People', value: unavailable ? 'Unavailable' : String(stats.people), icon: Users2,
+      label: 'People', value: String(stats.people), icon: Users2,
       sub: 'In your company', subColor: 'text-[var(--av-text-muted)]',
     })
   }
@@ -736,7 +735,7 @@ export default function Dashboard() {
               {attentionItems.length === 0 && (
                 <div className="py-8 text-center">
                   <div className="w-12 h-12 rounded-xl mx-auto mb-3 flex items-center justify-center" style={{ backgroundColor: 'var(--av-success-soft)' }}>
-                    <CheckCircle2 size={22} style={{ color: 'var(--av-success)' }} />
+                    {unavailableModules.length > 0 ? <CircleAlert size={22} style={{ color: 'var(--av-warning)' }} /> : <CheckCircle2 size={22} style={{ color: 'var(--av-success)' }} />}
                   </div>
                   {unavailableModules.length > 0 ? (
                     <><p className="text-sm font-medium" style={{ color: 'var(--av-text)' }}>Some attention signals are unavailable</p><p className="text-xs mt-1" style={{ color: 'var(--av-text-muted)' }}>Check the affected modules when their data is available again.</p></>
