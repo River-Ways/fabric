@@ -1,0 +1,2 @@
+# Pinned runtime dependency for allowlisted HTTPS governance probes.
+requests==2.32.5
