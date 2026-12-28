@@ -2,14 +2,31 @@
 -- No customer/payment fixtures are created and no external provider is called.
 DO $$
 DECLARE
-  v_oid oid := to_regprocedure('public.settle_provider_payment(text,text,text,timestamp with time zone,integer,integer,text,jsonb)');
+  v_oid oid;
+  v_signature text;
+  v_count integer;
   v_def text;
   v_secure boolean;
   v_config text[];
   v_provider_check text;
 BEGIN
-  IF v_oid IS NULL THEN
-    RAISE EXCEPTION 'settle_provider_payment RPC is missing';
+  SELECT count(*) INTO v_count
+  FROM pg_proc p
+  JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public' AND p.proname = 'settle_provider_payment' AND p.pronargs = 8;
+  IF v_count <> 1 THEN
+    RAISE EXCEPTION 'Expected exactly one eight-argument settle_provider_payment RPC; found %', v_count;
+  END IF;
+
+  SELECT p.oid INTO v_oid
+  FROM pg_proc p
+  JOIN pg_namespace n ON n.oid = p.pronamespace
+  WHERE n.nspname = 'public' AND p.proname = 'settle_provider_payment' AND p.pronargs = 8
+  LIMIT 1;
+  v_signature := pg_get_function_identity_arguments(v_oid);
+  IF position('p_expected_amount_cents integer' IN v_signature) = 0
+     OR position('p_provider_metadata jsonb' IN v_signature) = 0 THEN
+    RAISE EXCEPTION 'Unexpected settle_provider_payment signature: %', v_signature;
   END IF;
 
   SELECT pg_get_functiondef(v_oid), p.prosecdef, p.proconfig
