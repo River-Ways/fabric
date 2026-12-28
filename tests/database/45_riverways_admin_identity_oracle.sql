@@ -84,24 +84,30 @@ $$;
 -- Behavioural regression: a signed-in non-admin must not probe the status
 -- of a different River Ways administrator by supplying that user's UUID.
 -- Both synthetic identities and the allowlist row are rolled back.
+DO $fixture_setup$
+BEGIN
+  IF to_regclass('platform.riverways_admins') IS NULL THEN
+    RAISE EXCEPTION 'platform.riverways_admins is required for the live identity contract';
+  END IF;
+END;
+$fixture_setup$;
+
+INSERT INTO auth.users (id, email) VALUES
+  ('a4500000-0000-0000-0000-000000000001', 'synthetic-riverways-admin@identity-boundary.test'),
+  ('a4500000-0000-0000-0000-000000000002', 'synthetic-customer@identity-boundary.test')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO platform.riverways_admins (user_id, active, mfa_required)
+VALUES ('a4500000-0000-0000-0000-000000000001', true, false)
+ON CONFLICT (user_id) DO UPDATE SET active = true;
+
+SET LOCAL ROLE authenticated;
+
 DO $runtime_boundary$
 DECLARE
   v_admin uuid := 'a4500000-0000-0000-0000-000000000001';
   v_customer uuid := 'a4500000-0000-0000-0000-000000000002';
 BEGIN
-  IF to_regclass('platform.riverways_admins') IS NULL THEN
-    RAISE EXCEPTION 'platform.riverways_admins is required for the live identity contract';
-  END IF;
-
-  INSERT INTO auth.users (id, email) VALUES
-    (v_admin, 'synthetic-riverways-admin@identity-boundary.test'),
-    (v_customer, 'synthetic-customer@identity-boundary.test')
-  ON CONFLICT (id) DO NOTHING;
-
-  INSERT INTO platform.riverways_admins (user_id, active, mfa_required)
-  VALUES (v_admin, true, false)
-  ON CONFLICT (user_id) DO UPDATE SET active = true;
-
   -- Exercise the same role and JWT subject used by PostgREST.
   PERFORM set_config(
     'request.jwt.claims',
