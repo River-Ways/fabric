@@ -19,11 +19,10 @@
 --   * RETRYABILITY - a failed handler must be recorded, and the retry must be
 --                    exercised: it must re-fail honestly rather than quietly
 --                    succeed
---   * AUTHORIZATION- both caller classes behave as intended: an internal
---                    (no-JWT) caller may write to the graph, a non-member
---                    browser caller may not. Asserting only one half would
---                    pass a fix that unblocked internal callers by also
---                    unblocking everyone else.
+--   * AUTHORIZATION- trusted postgres/service-role callers may write; anonymous
+--                    and non-member browser callers may not. Asserting all
+--                    classes prevents an internal fix from opening the tenant
+--                    boundary to untrusted callers.
 --
 -- Every assertion is written to fail loudly. Run with ON_ERROR_STOP=1.
 --
@@ -333,13 +332,10 @@ begin
   -- JOURNEY 8: AUTHORIZATION OF BOTH CALLER CLASSES
   --
   -- The fix under test changes WHO may write to the graph, so the matrix must
-  -- assert both halves. A fix that unblocks internal callers by also
-  -- unblocking anonymous ones would pass every other journey here.
+  -- assert trusted internal and untrusted browser classes separately.
   --
-  -- Internal (no JWT): the event bus, cron jobs and edge functions carry no
-  -- claims. link_entities must write for them.
-  -- Browser (non-member): a session with claims for a different business must
-  -- be refused.
+  -- Internal postgres (no JWT) and service_role callers may write.
+  -- Anonymous and non-member browser callers must be refused.
   ---------------------------------------------------------------------------
   select count(*) into v_edges_before
   from public.entity_relationships where business_id = v_other_biz;
@@ -446,6 +442,6 @@ begin
   raise notice '  J5 tenant isolation    : 0 cross-tenant rows';
   raise notice '  J6 idempotent replay   : % edges stable across replay', v_rels_twice;
   raise notice '  J7 reporting surface   : graph_overview readable';
-  raise notice '  J8 caller authorization: internal(no-JWT) allowed, non-member refused';
+  raise notice '  J8 caller authorization: internal/service_role allowed; anon/non-member refused';
 end
 $journeys$;
