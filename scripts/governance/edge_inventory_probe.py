@@ -11,6 +11,7 @@ import sys
 import urllib.parse
 import urllib.request
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from security.safe_http import validate_avenize_asset_url, validate_supabase_base
 
 ROOT = Path(__file__).resolve().parent.parent.parent
