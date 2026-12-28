@@ -67,7 +67,7 @@ def via_management_api(token: str) -> dict | None:
         headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
     )
     try:
-        with urllib.request.urlopen(req, timeout=30) as res:
+        with urllib.request.urlopen(req, timeout=30) as res:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected — destination is allowlisted to api.supabase.com.
             return json.loads(res.read().decode())
     except Exception as e:  # noqa: BLE001
         return {"error": str(e)}
