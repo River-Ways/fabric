@@ -270,7 +270,7 @@ DECLARE
   v_is_service boolean := COALESCE(current_setting('request.jwt.claim.role', true), '') = 'service_role';
   v_last_queued timestamptz;
 BEGIN
-  IF p_digest_type NOT IN ('daily', 'weekly') THEN
+  IF p_digest_type IS NULL OR p_digest_type NOT IN ('daily', 'weekly') THEN
     RETURN jsonb_build_object('ok', false, 'error', 'INVALID_DIGEST_TYPE');
   END IF;
 
@@ -398,7 +398,7 @@ DECLARE
   v_queued integer := 0;
   v_skipped integer := 0;
 BEGIN
-  IF p_digest_type NOT IN ('daily', 'weekly') THEN
+  IF p_digest_type IS NULL OR p_digest_type NOT IN ('daily', 'weekly') THEN
     RAISE EXCEPTION 'Invalid digest type';
   END IF;
   PERFORM set_config('request.jwt.claim.role', 'service_role', true);
