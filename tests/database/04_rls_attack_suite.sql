@@ -514,6 +514,19 @@ SELECT tests.assert_results_eq(
   ARRAY['aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'],
   'Business owner cannot transfer a staff identity into another tenant'
 );
+-- A client can set a custom GUC, but cannot impersonate the SECURITY DEFINER
+-- owner required by the invite-only mutation context.
+SELECT set_config('app.avenize_staff_invite_verified', 'true', true);
+SELECT tests.attempt_write($q$
+  UPDATE public.staff SET business_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+  WHERE id = 'aa000000-0000-0000-0000-000000000003'
+$q$);
+SELECT set_config('app.avenize_staff_invite_verified', '', true);
+SELECT tests.assert_results_eq(
+  $q$SELECT business_id::text FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000003'$q$,
+  ARRAY['aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'],
+  'Client-set invite context cannot bypass staff tenant guard'
+);
 SELECT tests.attempt_write($q$
   UPDATE public.staff SET business_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
   WHERE id = 'aa000000-0000-0000-0000-000000000001'
