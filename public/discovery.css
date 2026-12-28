@@ -531,3 +531,18 @@ body.avenize-home .site-footer a{color:var(--av-parchment)!important}
 body.avenize-home{font-family:"Plus Jakarta Sans Variable",system-ui,sans-serif!important}
 body.avenize-home :is(h1,h2,h3,h4){font-family:"Newsreader Variable",Georgia,serif}
 body.avenize-home :is(p,li,small,label,input,button,select,textarea){font-family:"Plus Jakarta Sans Variable",system-ui,sans-serif}
+
+
+/* Canonical palette for every static SEO route using discovery.css. */
+body:not(.avenize-home){background:var(--av-parchment,#F5F1E6)!important;color:var(--av-obsidian,#101614)!important;font-family:"Plus Jakarta Sans Variable",system-ui,sans-serif!important}
+body:not(.avenize-home) :is(h1,h2,h3,h4){font-family:"Newsreader Variable",Georgia,serif;color:var(--av-obsidian,#101614)}
+body:not(.avenize-home) :is(p,li,small,label,input,button,select,textarea){font-family:"Plus Jakarta Sans Variable",system-ui,sans-serif}
+body:not(.avenize-home) .nav{background:var(--av-parchment,#F5F1E6)!important;border-color:var(--av-stone-line,#D8D3C7)!important;color:var(--av-obsidian,#101614)!important}
+body:not(.avenize-home) .navlinks a{color:var(--av-slate,#55615C)!important}
+body:not(.avenize-home) .navlinks a:hover{color:var(--av-forest,#12372A)!important}
+body:not(.avenize-home) .button{background:var(--av-forest,#12372A)!important;color:var(--av-parchment,#F5F1E6)!important;border-color:var(--av-forest,#12372A)!important}
+body:not(.avenize-home) .button.secondary{background:var(--av-aged-paper,#ECE7DB)!important;color:var(--av-obsidian,#101614)!important;border-color:var(--av-stone-line,#D8D3C7)!important}
+body:not(.avenize-home) :is(.card,.panel,article){background:var(--av-aged-paper,#ECE7DB);color:var(--av-obsidian,#101614);border-color:var(--av-stone-line,#D8D3C7)}
+body:not(.avenize-home) a{color:var(--av-forest,#12372A)}
+body:not(.avenize-home) :is(.muted,.eyebrow,.footer){color:var(--av-slate,#55615C)}
+body:not(.avenize-home) :is(input,select,textarea){background:var(--av-parchment,#F5F1E6);color:var(--av-obsidian,#101614);border-color:var(--av-stone-line,#D8D3C7)}
