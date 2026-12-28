@@ -155,7 +155,7 @@ describe('contract signature drift detection', () => {
       'spec.loader.exec_module(m)',
       'names = ["action_authority_rung_rank", "check_auth_rate_limit", "is_authorized_user"]',
       'print(json.dumps({name: m.is_security_sensitive(name, "function", "") for name in names}))',
-    ].join('\\n')
+    ].join('\n')
     const result = JSON.parse(execFileSync('python3', ['-c', script], { encoding: 'utf8' }))
     expect(result).toEqual({
       action_authority_rung_rank: false,
