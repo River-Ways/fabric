@@ -64,7 +64,21 @@ def main() -> int:
         if value not in tokens:
             failures.append(f"runtime token layer missing: {value}")
 
-    # Keep the standards layered: no obsolete umbrella document or conflicting visual law.\n    if "AVENIZE-BRAND-CONSTITUTION.md" not in design_constitution:\n        failures.append("product design constitution must defer brand identity to the brand constitution")\n    for family in ("Newsreader", "Plus Jakarta Sans", "JetBrains Mono"):\n        if family not in design_constitution or family not in visual_system:\n            failures.append(f"design/visual standards missing approved type role: {family}")\n    for legacy in ("neutral-first", "#111111", "#F5F5F5", "#71717A", "The Avenue for Business", "Hanken Grotesk Variable"):\n        if legacy in design_constitution or legacy in visual_system or legacy in ux_constitution:\n            failures.append(f"legacy design direction remains in governing standards: {legacy}")\n    if "AVENIZE-CONSTITUTION.md" in index_css or "AVENIZE-CONSTITUTION.md" in brand_css:\n        failures.append("runtime CSS must reference the brand constitution, not the removed umbrella document")\n    if "AVENIZE-BRAND-CONSTITUTION.md" not in index_css:\n        failures.append("runtime foundation must identify the brand constitution as its source of identity")\n\n    deps = package.get("dependencies", {})
+    # Keep the standards layered: no obsolete umbrella document or conflicting visual law.
+    if "AVENIZE-BRAND-CONSTITUTION.md" not in design_constitution:
+        failures.append("product design constitution must defer brand identity to the brand constitution")
+    for family in ("Newsreader", "Plus Jakarta Sans", "JetBrains Mono"):
+        if family not in design_constitution or family not in visual_system:
+            failures.append(f"design/visual standards missing approved type role: {family}")
+    for legacy in ("neutral-first", "#111111", "#F5F5F5", "#71717A", "The Avenue for Business", "Hanken Grotesk Variable"):
+        if legacy in design_constitution or legacy in visual_system or legacy in ux_constitution:
+            failures.append(f"legacy design direction remains in governing standards: {legacy}")
+    if "AVENIZE-CONSTITUTION.md" in index_css or "AVENIZE-CONSTITUTION.md" in brand_css:
+        failures.append("runtime CSS must reference the brand constitution, not the removed umbrella document")
+    if "AVENIZE-BRAND-CONSTITUTION.md" not in index_css:
+        failures.append("runtime foundation must identify the brand constitution as its source of identity")
+
+    deps = package.get("dependencies", {})
     expected_fonts = {
         "@fontsource-variable/newsreader": "5.3.1",
         "@fontsource-variable/plus-jakarta-sans": "5.3.1",
