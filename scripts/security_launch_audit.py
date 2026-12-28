@@ -114,8 +114,10 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
                 continue
             content = data.decode('utf-8', errors='ignore')
             for pattern in SECRET_PATTERNS:
-                if pattern.search(content):
-                    findings.append(f'{", ".join(sorted(paths)[:3])}: {pattern.pattern}')
+                match = pattern.search(content)
+                if match:
+                    line_number = content.count('\\n', 0, match.start()) + 1
+                    findings.append(f'{sha} {", ".join(sorted(paths)[:3])}:{line_number}: {pattern.pattern}')
                     break
     except Exception as exc:
         blocked.append(f'Git object scan incomplete: {type(exc).__name__}.')
