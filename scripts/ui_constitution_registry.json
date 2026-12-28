@@ -40,7 +40,8 @@
       "adapters": [
         "src/components/Modal.tsx",
         "src/components/AvenizeDialog.tsx",
-        "src/components/ui/dialog.tsx"
+        "src/components/ui/dialog.tsx",
+        "src/components/ui/sheet.tsx"
       ],
       "forbidden_names": [
         "ModalV2",
