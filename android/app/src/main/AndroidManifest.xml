@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Mirrors android/variables.gradle for source-only security scanners; Gradle remains authoritative. -->
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36" />
 
     <application
         android:allowBackup="false"
