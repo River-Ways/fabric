@@ -26,7 +26,9 @@ DECLARE
   ];
 BEGIN
   FOR v_fn IN
-    SELECT p.oid::regprocedure AS signature, p.proname
+    SELECT p.oid::regprocedure AS signature, p.proname,
+           has_function_privilege('authenticated', p.oid, 'EXECUTE') AS authenticated_exec,
+           has_function_privilege('service_role', p.oid, 'EXECUTE') AS service_exec
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public'
@@ -36,9 +38,14 @@ BEGIN
       )
   LOOP
     EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon', v_fn.signature);
-    -- Preserve the effective access authenticated/service-role callers had
-    -- through PUBLIC before narrowing the anonymous API surface.
-    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated, service_role', v_fn.signature);
+    -- Preserve only the effective grants each role had before narrowing
+    -- the anonymous API surface; do not broaden service-role access.
+    IF v_fn.authenticated_exec THEN
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated', v_fn.signature);
+    END IF;
+    IF v_fn.service_exec THEN
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', v_fn.signature);
+    END IF;
 
     IF v_fn.proname::text = ANY(v_public_allowlist) THEN
       EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO anon', v_fn.signature);
