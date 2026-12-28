@@ -69,7 +69,10 @@ export default function AttendanceQuickAction({ staffId }: { staffId: string }) 
 
   const saveTimerSettings = (next: WorkTimerSettings) => {
     setTimerSettings(next)
-    try { window.localStorage.setItem(TIMER_SETTINGS_KEY, JSON.stringify(next)) } catch { /* Settings remain usable for this view. */ }
+    try { window.localStorage.setItem(TIMER_SETTINGS_KEY, JSON.stringify(next)) } catch (error) {
+      console.error('attendance.timerSettings.persist', error)
+      showToast('Timer settings could not be saved to this browser. They will reset when you leave this session.', 'error')
+    }
   }
 
   const load = useCallback(async () => {
