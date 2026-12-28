@@ -77,6 +77,10 @@ BEGIN
        OR NOT has_function_privilege('service_role', v_oid, 'EXECUTE') THEN
       RAISE EXCEPTION 'authenticated/service_role currency helper grants were not preserved: %', v_signature;
     END IF;
+    SELECT * INTO v_function FROM pg_proc WHERE oid = v_oid;
+    IF NOT (COALESCE(v_function.proconfig, ARRAY[]::text[]) @> ARRAY['search_path=""']::text[]) THEN
+      RAISE EXCEPTION 'currency helper does not pin an empty search_path: %', v_signature;
+    END IF;
     IF EXISTS (
       SELECT 1 FROM pg_proc p
       CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) acl
@@ -147,4 +151,4 @@ BEGIN
 END;
 $$;
 
-SELECT 'PASS: public booking anonymous access is RPC-scoped; table privileges, legacy policies, PUBLIC execute, and search paths are verified.' AS result;
+SELECT 'PASS: public booking is RPC-scoped; anonymous tenant/XP table access and public currency RPC execution are closed; helper grants and search paths are verified.' AS result;
