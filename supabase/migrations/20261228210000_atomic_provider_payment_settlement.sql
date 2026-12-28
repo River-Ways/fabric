@@ -94,7 +94,6 @@ BEGIN
   v_metadata := coalesce(v_tx.metadata,'{}'::jsonb) || coalesce(p_provider_metadata,'{}'::jsonb);
   UPDATE public.payment_transactions
   SET status = 'success',
-      amount_cents = p_amount_cents,
       verified_at = now(),
       paid_at = p_paid_at,
       metadata = v_metadata || jsonb_build_object('provider_expected_amount_cents',p_expected_amount_cents,'provider_settled_amount_cents',p_amount_cents),
@@ -123,7 +122,7 @@ BEGIN
       v_tx.business_id, p_provider,
       NULLIF(p_provider_metadata->>'provider_customer_code',''),
       coalesce(v_tx.plan_code,'starter'), v_plan_name,
-      'active', v_cycle, p_amount_cents, v_tx.currency, p_paid_at,
+      'active', v_cycle, p_expected_amount_cents, v_tx.currency, p_paid_at,
       v_next_billing, false, null, p_provider_reference, now()
     )
     ON CONFLICT (business_id) DO UPDATE SET
