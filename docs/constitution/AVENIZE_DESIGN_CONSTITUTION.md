@@ -120,6 +120,8 @@ Every surface is designed mobile-first and remains usable on mobile, tablet and 
 
 Every runtime colour must resolve through `--av-*` tokens. Hardcoded colours in product UI are design drift.
 
+The structural component and route styles live in `src/styles/avenize-design-constitution.css`. Canonical brand tokens live in `src/styles/avenize-constitution.css`, imported last by `src/styles/avenize.css`. The structural stylesheet supplies geometry and component states; it does not own a competing palette or typography system.
+
 The existing drift gate remains active. The brand gate verifies all three approved type roles, self-hosted pinned assets, public identity, semantic palette mappings, and the public marketing surface.
 
 ## D14 — Brand constitution enforcement
