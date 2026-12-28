@@ -102,7 +102,8 @@ Each tag must call the corresponding Meta `fbq('track', ...)` event. Use Data La
 - Analytics-only consent must not initialize Meta Pixel or send Meta events.
 - Reject-all must send neither analytics nor marketing tags.
 - Withdrawal must revoke Meta consent and stop future Meta events immediately.
-- Do not enable a second direct GA4 or Meta snippet outside GTM.
+- Keep the existing first-party gtag bootstrap and direct GA4 sender as the only GA4 sender; do not add a duplicate GA4 tag in GTM.
+- Meta Pixel must be delivered only through GTM; do not add a direct Meta Pixel snippet to the app.
 
 ## Required preview tests before publishing
 
