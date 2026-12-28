@@ -92,6 +92,30 @@ describe('Purchase consent boundary', () => {
 
     expect(fbq.mock.calls.filter((c) => c[1] === 'Purchase')).toHaveLength(1)
   })
+
+  it('does not consume the dedupe key when Pixel initialization fails after the consent check', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+    const fbq = vi.fn()
+    // @ts-expect-error test stub
+    window.fbq = fbq
+    const mod = await loadModule()
+
+    const getItem = vi.spyOn(window.sessionStorage, 'getItem').mockImplementationOnce((key) => {
+      window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: false, functional: false }))
+      return null
+    })
+    expect(mod.trackPurchase(15000, 'NGN', 'avz_ref_init_retry')).toBe(false)
+    getItem.mockRestore()
+    expect(window.sessionStorage.getItem('avz_px_purchase_avz_ref_init_retry')).toBeNull()
+    expect(fbq.mock.calls.filter((call) => call[0] === 'track' && call[1] === 'Purchase')).toHaveLength(0)
+
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+    mod.setMarketingConsent(true)
+    expect(mod.trackPurchase(15000, 'NGN', 'avz_ref_init_retry')).toBe(true)
+    expect(window.sessionStorage.getItem('avz_px_purchase_avz_ref_init_retry')).toBe('1')
+    expect(fbq.mock.calls.filter((call) => call[0] === 'track' && call[1] === 'Purchase')).toHaveLength(1)
+  })
 })
 
 describe('Purchase dedupe (fires once per verified payment)', () => {
