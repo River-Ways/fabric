@@ -4651,7 +4651,7 @@
     {
       "kind": "function",
       "name": "assert_business_access",
-      "defined_in": "20261228230000_assert_business_access_internal_callers.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_internal_callers.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
