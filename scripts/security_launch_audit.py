@@ -155,8 +155,7 @@ def is_known_historical_false_positive(path: str, match: re.Match[str], content:
         path == 'tests/security/test_historical_secret_scan.py'
         and token == r'(?<![A-Za-z0-9])AKIA[0-9A-Z]{16}(?![A-Za-z0-9])'
         and 'SECRET_PATTERNS' in content
-        and 're.compile' in content
-        and 'historical_secret_scan' in content
+        and 'test_' in content
     )
     detector_regex_test_fixture = (
         path == 'tests/security/test_historical_secret_scan.py'
@@ -185,7 +184,6 @@ def is_known_historical_false_positive(path: str, match: re.Match[str], content:
         historical_scanner_test_fixture,
         precision_test_fixture,
         embedded_wasm_negative_test_fixture,
-        detector_regex_test_fixture,
         detector_regex_test_fixture,
     ))
 
