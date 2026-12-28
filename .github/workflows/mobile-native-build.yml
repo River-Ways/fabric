@@ -13,6 +13,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'capacitor.config.ts'
+      - 'scripts/generate-mobile-assets.mjs'
       - '.github/workflows/mobile-native-build.yml'
   # Without this the native gates only ran after a merge, so a change that
   # broke the Android/iOS build was discovered by a broken main rather than by
@@ -26,6 +27,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'capacitor.config.ts'
+      - 'scripts/generate-mobile-assets.mjs'
       - '.github/workflows/mobile-native-build.yml'
   workflow_dispatch:
 
