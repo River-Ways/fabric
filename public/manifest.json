@@ -2,7 +2,7 @@
   "name": "avenize — Your business, in clear view",
   "short_name": "avenize",
   "id": "https://app.avenize.com/app",
-  "description": "Your business, in clear view. Your business, in clear view.",
+  "description": "Your business, in clear view. See what is happening and know what to do next.",
   "start_url": "https://app.avenize.com/app",
   "scope": "https://app.avenize.com/",
   "display": "standalone",
