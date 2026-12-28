@@ -23,10 +23,14 @@ import json
 import os
 import re
 import sys
-from governance.safe_http import request_https
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+from governance.safe_http import request_https
+
+ROOT = SCRIPTS_DIR.parent
 SRC = ROOT / "src"
 
 # `.from('table')` then, within a bounded window, `.select('a,b,c')`. The window
