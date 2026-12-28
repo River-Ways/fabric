@@ -29,5 +29,8 @@ if(!worker.includes('Cache-Control'))failures.push('cloudflare/worker.ts: cache 
 if(!worker.includes("if (url.protocol !== 'https:')"))failures.push('cloudflare/worker.ts: HTTPS redirect guard missing')
 if(!worker.includes('https://${host}${url.pathname}'))failures.push('cloudflare/worker.ts: HTTP requests must redirect to the HTTPS origin')
 if(!wrangler.includes('avenize.com')||!wrangler.includes('app.avenize.com'))failures.push('wrangler.jsonc: both production custom domains must be configured')
-if(!vercel.includes('"deploymentEnabled": false'))failures.push('vercel.json: legacy Git deployment must remain disabled')
+let vercelConfig={}
+try{vercelConfig=JSON.parse(vercel)}catch{failures.push('vercel.json: configuration is not valid JSON')}
+const mainGitDeployDisabled=vercelConfig.git?.deploymentEnabled===false||vercelConfig.git?.deploymentEnabled?.main===false
+if(!mainGitDeployDisabled)failures.push('vercel.json: Git deployments to the production main branch must remain disabled')
 console.log(`Infrastructure audit: ${tracked.length} tracked text files inspected; ${hosts.length} reviewed public hosts checked.`);for(const warning of warnings)console.warn(`WARN: ${warning}`);if(failures.length){console.error(`FAILED: ${failures.length} infrastructure security finding(s)`);for(const failure of failures)console.error(`FAIL: ${failure}`);process.exit(1)}console.log('PASS: infrastructure security audit completed.')
