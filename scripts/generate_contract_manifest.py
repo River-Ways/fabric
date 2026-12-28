@@ -169,7 +169,7 @@ SECURITY_CRITICAL_FUNCTIONS = {
 
 # Capability grants and the authority graph are security data, even though
 # generic authority-ranking helper names are not automatically classified.
-SECURITY_CRITICAL_TABLES = {"ai_capability_authorities", "authority_graph"}
+SECURITY_CRITICAL_TABLES = {"ai_capability_authorities", "authority_graph", "businesses"}
 
 SKIP_TABLE_PREFIXES = ("pg_", "sql_")
 
