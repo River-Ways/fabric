@@ -99,7 +99,7 @@ def main() -> int:
         failures.append("internal ambition must not appear as public homepage copy")
     if "Illustrative example only." not in landing or "not Avenize customers or measured business results" not in landing:
         failures.append("illustrative business examples must be clearly disclosed")
-    if "\\n          <div className=\"av-business-map\"" in landing:
+    if r'\n          <div className="av-business-map"' in landing:
         failures.append("literal escaped newline remains in JSX markup")
 
     if "Your business, in clear view" not in index_html:
