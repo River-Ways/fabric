@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 
 def _try(url: str, key: str):
     try:
-        status, _body, _headers = request_https(url, allowed_hosts=("*.supabase.co",))
+        status, _body, _headers = request_https(url, allowed_hosts=("kgsgqvatyleetyquffya.supabase.co",))
         return status
     except Exception as e:
         return getattr(e, "status", getattr(e, "code", -1))
@@ -61,7 +61,7 @@ def probe() -> dict:
                     method="OPTIONS",
                     headers={"Authorization": f"Bearer {key}"},
                     timeout=20,
-                    allowed_hosts=("*.supabase.co",),
+                    allowed_hosts=("kgsgqvatyleetyquffya.supabase.co",),
                 )
             except Exception as e:
                 code = getattr(e, "status", -1)
