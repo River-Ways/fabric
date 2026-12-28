@@ -85,7 +85,7 @@ DECLARE
   v_business_id uuid;
   v_duration integer;
 BEGIN
-  IF p_business_slug IS NULL OR length(btrim(p_business_slug)) = 0 THEN
+  IF p_business_slug IS NULL OR length(btrim(p_business_slug)) = 0 OR length(btrim(p_business_slug)) > 128 THEN
     RAISE EXCEPTION 'booking page not found' USING ERRCODE = '22023';
   END IF;
   IF p_start_times IS NULL OR cardinality(p_start_times) = 0 OR cardinality(p_start_times) > 64 THEN
