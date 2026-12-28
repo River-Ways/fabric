@@ -117,16 +117,18 @@ STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $function$
-  SELECT EXISTS (
-    SELECT 1
-    FROM public.platform_admins AS pa
-    JOIN auth.users AS u ON lower(u.email) = lower(pa.email)
-    WHERE u.id = auth.uid()
-  );
+  -- One platform-operator authority source: the active River Ways roster.
+  -- The legacy platform_admins email table is not an authorization source.
+  SELECT COALESCE(public.is_riverways_admin(), false);
 $function$;
 
 REVOKE EXECUTE ON FUNCTION public.is_platform_admin() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_platform_admin() TO authenticated, service_role;
+
+-- platform_admins is a legacy compatibility table only. No API role may
+-- inspect or mutate the allowlist; the service role provisions it if needed.
+-- All platform-operator authorization is resolved by is_riverways_admin().
+ALTER TABLE public.platform_admins ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.platform_admins FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS platform_admins_read ON public.platform_admins;
@@ -136,16 +138,9 @@ DROP POLICY IF EXISTS platform_admins_insert ON public.platform_admins;
 DROP POLICY IF EXISTS platform_admins_update ON public.platform_admins;
 DROP POLICY IF EXISTS platform_admins_delete ON public.platform_admins;
 
-CREATE POLICY platform_admins_select ON public.platform_admins
-  FOR SELECT TO authenticated USING (public.is_platform_admin());
-CREATE POLICY platform_admins_insert ON public.platform_admins
-  FOR INSERT TO authenticated WITH CHECK (public.is_platform_admin());
-CREATE POLICY platform_admins_update ON public.platform_admins
-  FOR UPDATE TO authenticated USING (public.is_platform_admin())
-  WITH CHECK (public.is_platform_admin());
-CREATE POLICY platform_admins_delete ON public.platform_admins
-  FOR DELETE TO authenticated USING (public.is_platform_admin());
+REVOKE ALL ON TABLE public.platform_admins FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.platform_admins TO service_role;
 
-REVOKE ALL ON TABLE public.platform_admins FROM anon;
-GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.platform_admins TO authenticated;
+COMMENT ON TABLE public.platform_admins IS
+  'Legacy compatibility table only. Platform operator authorization is sourced exclusively from the active River Ways roster via public.is_riverways_admin(). Service-role managed; no client access.';
 COMMIT;
