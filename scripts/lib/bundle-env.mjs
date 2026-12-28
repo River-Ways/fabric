@@ -20,10 +20,11 @@ import { join } from 'node:path'
 export const PLACEHOLDER = 'placeholder.supabase.co'
 export const PROJECT_URL = /https:\/\/[a-z0-9]{15,}\.supabase\.co/g
 export const PUBLISHABLE_KEY = /(?:sb_(?:publishable|anon)_[A-Za-z0-9_-]{10,}|eyJ[A-Za-z0-9_-]{20,}\.)/
+const MODERN_PUBLISHABLE_KEY = /sb_(?:publishable|anon)_[A-Za-z0-9_-]{10,}/
 
 /** Accept current publishable keys or legacy Supabase JWTs with role=anon only. */
 export function isPublishableKey(value) {
-  if (PUBLISHABLE_KEY.test(value)) return true
+  if (MODERN_PUBLISHABLE_KEY.test(value)) return true
 
   const legacyJwt = /eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g
   for (const match of value.matchAll(legacyJwt)) {
