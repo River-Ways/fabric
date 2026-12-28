@@ -99,7 +99,7 @@ export default function UpdatePassword() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA]">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--av-color-parchment)]">
       <div className="w-full max-w-sm bg-white rounded-2xl border border-black/[0.06] p-8 space-y-5">
         <div className="text-center">
           <span className="inline-block text-2xl font-bold tracking-tight lowercase text-[var(--av-color-forest)] mb-4">avenize</span>
