@@ -2,8 +2,11 @@
 -- Run after migrations:
 --   psql "$DB_URL" -v ON_ERROR_STOP=1 -f tests/database/65_project_task_review_authorization.sql
 --
--- This is a catalog-level regression guard. Runtime cross-tenant behavior still
--- requires the isolated two-business journey in the preview environment.
+-- This is a catalog-level regression guard. The companion behavioral lifecycle
+-- suite in tests/database/04_rls_attack_suite.sql seeds two isolated businesses
+-- and exercises the review RPC, direct-write guard, approval, reopen, rework,
+-- dependent blockers and mandatory feedback under authenticated role context.
+-- Run both suites against a disposable test database after migrations.
 DO $project_task_review_contract$
 DECLARE
   v_rpc oid := to_regprocedure('public.review_project_task(uuid,text,text)');
