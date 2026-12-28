@@ -96,7 +96,7 @@ export default function LandingCanonical() {
             <Link to="/pricing"><b>04</b> Pricing</Link>
           </nav>
           <div className="av-home-nav__actions">
-            <span className="av-home-nav__status"><i /> Live operating system</span>
+            <span className="av-home-nav__status"><i /> Your business, in clear view</span>
             <Link to="/login" className="av-home-nav__login">Sign in</Link>
             <Link to="/signup" className="av-home-nav__cta">Enter Avenize <ArrowRight size={16} /></Link>
             <button type="button" className="av-home-nav__menu" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} onClick={() => setOpen(v => !v)}>
@@ -134,7 +134,7 @@ export default function LandingCanonical() {
             </div>
           </div>
 
-          <div className="av-business-stage" aria-label="Avenize connects the business">
+          <div className="av-business-stage" aria-label="Illustrative Avenize product experience"><span className="absolute left-1/2 top-2 z-10 -translate-x-1/2 rounded-full border border-[var(--av-border)] bg-[var(--av-surface)]/90 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--av-text-muted)]">Illustrative product view</span>
             <div className="av-business-stage__halo" aria-hidden="true" />
             <div className="av-business-stage__ring" aria-hidden="true" />
             <div className="av-flow-line av-flow-line--a" aria-hidden="true" />
@@ -199,7 +199,7 @@ export default function LandingCanonical() {
             <p className="av-home-section-copy">Avenize does not put your business into disconnected boxes. It shows the chain of cause and effect that makes the business move.</p>
           </div>
 
-          <div className="av-business-map" data-home-reveal aria-label="Connected business map">
+          <p className="mb-5 text-xs leading-relaxed text-[var(--av-text-muted)]">Illustrative example only. Names, amounts, owners and statuses shown below are fictional—not Avenize customers or measured business results.</p>\n          <div className="av-business-map" data-home-reveal aria-label="Illustrative connected business map">
             <svg className="av-map-svg" viewBox="0 0 1000 580" preserveAspectRatio="none" aria-hidden="true">
               <path className="av-map-path" d="M180 125 C330 125 350 260 500 290 C650 320 690 140 820 135" />
               <path className="av-map-path" d="M170 465 C320 465 355 340 500 290 C650 240 680 440 830 450" />
