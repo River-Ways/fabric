@@ -339,3 +339,16 @@ A page is not closed because its content was drafted. For each URL record:
 8. Full crawl, Search Console validation, and conversion measurement.
 
 **No production edits are made by this architecture document.** It is the page-by-page specification against which implementation and verification will be tracked.
+
+
+## Observed baseline from audit 61014b3a-37fa-4910-9c0b-f6104de94f92
+
+The audit completed 50 URL fetches without JavaScript rendering. All 50 returned records; 43 were below 150 extracted words, 13 had zero extracted words and zero H1s, and the crawl reached its 50-page budget. These are crawler observations, not proof that every affected page is empty in a real browser.
+
+- 29 URLs are explicitly served as static marketing HTML by `cloudflare/worker.ts` and the public asset tree (homepage, pricing, security, feature pages, answers, alternatives, comparisons and two resource articles).
+- Other audited public URLs are routed through the React SPA surface (including booking, growth, resources hub, knowledge, contact, privacy, terms, cookies and industry pages); they need rendered-browser verification.
+- `/signup` is routed to the app host and the audit recorded a 308 redirect to `https://app.avenize.com/signup`. Treat it as a conversion route, not a standalone indexable content page.
+- The worker's static marketing route allowlist and the sitemap must stay synchronized. The sitemap currently includes all 50 discovered URLs, so the redirecting signup URL and any authenticated/non-public help route need explicit indexability decisions.
+- `public/marketing/index.html` contains legacy “The Avenue for Business” wording. The current product positioning is “Your business, in clear view.” Confirm which homepage artifact is actually served before editing either copy source.
+
+The next review pass must inspect the actual rendered HTML for all 50 URLs and record the 8 audit parameters above. Do not infer rendered failure from the non-JavaScript audit alone.
