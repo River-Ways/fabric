@@ -62,6 +62,19 @@ class AndroidManifestSecurityTests(unittest.TestCase):
         self.assertTrue(any("must explicitly set android:exported=\"false\"" in issue for issue in issues))
         self.assertTrue(any("Exactly one component may be exported" in issue for issue in issues))
 
+    def test_external_entity_manifest_is_rejected(self) -> None:
+        malicious = """<?xml version="1.0"?>
+<!DOCTYPE manifest [<!ENTITY xxe SYSTEM "file:///etc/passwd">]>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application android:label="&xxe;" />
+</manifest>
+"""
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "AndroidManifest.xml"
+            path.write_text(malicious, encoding="utf-8")
+            issues = AUDIT.audit_manifest(path)
+        self.assertTrue(any("could not be parsed" in issue for issue in issues))
+
     def test_cleartext_network_traffic_is_rejected(self) -> None:
         def mutate(root):
             root.find("application").set(ANDROID + "usesCleartextTraffic", "true")
