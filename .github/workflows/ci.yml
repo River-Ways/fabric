@@ -290,6 +290,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/21_atomic_provider_payment_settlement.sql
+      - name: Atomic provider payment settlement runtime
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/22_atomic_provider_payment_settlement_runtime.sql
 
       - name: Security event isolation (own-account only)
         env:
