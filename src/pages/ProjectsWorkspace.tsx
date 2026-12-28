@@ -586,7 +586,7 @@ export default function ProjectsWorkspace() {
     if (!businessId || task.status === status) return
     const { data, error } = await supabase
       .from('tasks')
-.update({ status })
+      .update({ status })
       .eq('id', task.id)
       .eq('business_id', businessId)
       .select('id')
