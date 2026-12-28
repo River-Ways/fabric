@@ -13,6 +13,10 @@ BEGIN
     EXECUTE format('ALTER TABLE public.businesses DISABLE TRIGGER %I', r.tgname);
   END LOOP;
 
+  INSERT INTO auth.users (id, email) VALUES
+    ('f4000000-0000-0000-0000-000000000001', 'atomic-service-role@avenize.test')
+  ON CONFLICT (id) DO NOTHING;
+
   INSERT INTO public.organizations (id, name) VALUES
     ('f1000000-0000-0000-0000-000000000001', 'Atomic Settlement Test Org')
   ON CONFLICT (id) DO NOTHING;
@@ -66,7 +70,7 @@ INSERT INTO public.payment_webhook_events (provider, event_id, event_type, paylo
   ('paystack', 'atomic-test:underpayment:001', 'transaction.completed', '{}'::jsonb),
   ('paystack', 'atomic-test:invoice:001', 'transaction.completed', '{}'::jsonb);
 
-SELECT set_config('request.jwt.claims', '{"role":"service_role"}', true);
+SELECT set_config('request.jwt.claims', '{"sub":"f4000000-0000-0000-0000-000000000001","role":"service_role"}', true);
 SET LOCAL ROLE service_role;
 
 DO $settle$
