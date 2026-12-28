@@ -1,4 +1,66 @@
 import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+
+
+const staffInviteMutationMigration = readFileSync(
+  'supabase/migrations/20261228200000_staff_invite_verified_mutation_context.sql',
+  'utf8',
+)
+const staffInviteRoleGuardMigration = readFileSync(
+  'supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_staff_invite_role_guard.sql',
+  'utf8',
+)
+
+describe('Final-order invite role guard — regression contracts', () => {
+  it('reasserts manager elevation restrictions after the z RPC closure', () => {
+    expect(staffInviteRoleGuardMigration).toContain('Managers cannot grant elevated administrative roles.')
+    expect(staffInviteRoleGuardMigration).toContain('has_business_role')
+    expect(staffInviteRoleGuardMigration).toContain("COALESCE(auth.jwt()->>'role', '') = 'service_role'")
+    expect(staffInviteRoleGuardMigration).toContain("current_user IN ('postgres', 'supabase_admin', 'service_role')")
+    expect(staffInviteRoleGuardMigration).toContain("v_role := COALESCE(auth.jwt()->>'role', '');")
+    expect(staffInviteRoleGuardMigration).toContain("v_is_internal := v_role = 'service_role'")
+    expect(staffInviteRoleGuardMigration).toContain("v_claims := NULLIF(current_setting('request.jwt.claims', true), '')")
+    expect(staffInviteRoleGuardMigration).toContain("(v_claims IS NULL AND session_user IN ('postgres', 'supabase_admin'))")
+    expect(staffInviteRoleGuardMigration).toContain("auth.uid() IS NULL OR NOT EXISTS")
+    expect(staffInviteRoleGuardMigration).toContain('FROM public.staff s')
+    expect(staffInviteRoleGuardMigration).toContain('LANGUAGE plpgsql\nVOLATILE\nSECURITY INVOKER')
+    expect(staffInviteRoleGuardMigration).toContain('assert_business_access must be VOLATILE')
+    expect(staffInviteRoleGuardMigration).toContain("COALESCE(s.is_active, s.active, true)")
+    expect(staffInviteRoleGuardMigration).toContain("IF v_inviter.role = 'manager' AND v_role IN ('admin','manager') THEN")
+    expect(staffInviteRoleGuardMigration).toContain("IF v_inviter.role = 'admin' AND v_role = 'owner' THEN")
+    expect(staffInviteRoleGuardMigration).toContain('can_add_team_member')
+    expect(staffInviteRoleGuardMigration).toContain("v_role IN ('admin','manager')")
+    expect(staffInviteRoleGuardMigration).toContain("v_role IS NULL OR v_role NOT IN ('admin','manager','team_lead','staff')")
+    expect(staffInviteRoleGuardMigration).toContain("v_kind IS NULL OR v_kind NOT IN ('staff','consultant','vendor','expert','partner')")
+    expect(staffInviteRoleGuardMigration).toContain('LEAST(GREATEST(COALESCE(p_expires_days, 7), 1), 30)')
+    expect(staffInviteRoleGuardMigration).toContain('REVOKE ALL ON FUNCTION public.create_invite')
+  })
+})
+
+describe('Staff invite mutation migration — security regression contracts', () => {
+  it('locks the invite row and serializes seat checks per business', () => {
+    expect(staffInviteMutationMigration).toMatch(/FOR UPDATE/i)
+    expect(staffInviteMutationMigration).toContain('pg_advisory_xact_lock')
+    expect(staffInviteMutationMigration).toContain('can_add_team_member(v_invite.business_id)')
+    expect(staffInviteMutationMigration).toContain("USING ERRCODE='55006'")
+  })
+
+  it('rejects non-invitable roles and member kinds rather than coercing them', () => {
+    expect(staffInviteMutationMigration).toContain("v_invite.role NOT IN ('admin','manager','team_lead','staff')")
+    expect(staffInviteMutationMigration).toContain("v_invite.member_kind NOT IN ('staff','consultant','vendor','expert','partner')")
+  })
+
+  it('requires an existing same-business owner/admin to issue an admin invite', () => {
+    expect(staffInviteMutationMigration).toContain('s.id = v_invite.created_by')
+    expect(staffInviteMutationMigration).toContain('s.business_id = v_invite.business_id')
+    expect(staffInviteMutationMigration).toContain("v_inviter_role IS DISTINCT FROM 'owner' AND v_inviter_role IS DISTINCT FROM 'admin'")
+    expect(staffInviteMutationMigration).toContain("IF p_role IS NULL OR p_role NOT IN ('admin','manager','team_lead','staff') THEN")
+    expect(staffInviteMutationMigration).toContain("IF p_member_kind IS NULL OR p_member_kind NOT IN ('staff','consultant','vendor','expert','partner') THEN")
+    expect(staffInviteMutationMigration).toContain("IF p_role IN ('admin', 'manager') AND v_inviter.role NOT IN ('owner','admin') THEN")
+    expect(staffInviteMutationMigration).toContain("IF v_invite.role IS NULL OR v_invite.role NOT IN ('admin','manager','team_lead','staff') THEN")
+    expect(staffInviteMutationMigration).toContain("IF v_invite.member_kind IS NULL OR v_invite.member_kind NOT IN ('staff','consultant','vendor','expert','partner') THEN")
+  })
+})
 
 // Seat enforcement + invite flow + board roster (migration 20260818330000).
 // Locks the contracts that make a multi-entity org (1 parent + N subsidiaries

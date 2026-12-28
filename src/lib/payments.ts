@@ -4,7 +4,7 @@
 import { supabase } from './supabase'
 import { Capacitor } from '@capacitor/core'
 import { getStoredAttribution } from './attribution'
-import { trackPurchase as trackMetaPurchase } from './metaPixel'
+import { isMetaPixelEnabled, trackPurchase as trackMetaPurchase } from './metaPixel'
 import { trackPurchase as trackGaPurchase, trackSubscriptionStarted, trackPaymentVerified } from './ga4'
 import { rememberPendingCheckout } from './nativeCheckoutReturn'
 
@@ -31,6 +31,32 @@ export interface PaymentVerdict {
 }
 
 const trackedSuccessfulPayments = new Set<string>()
+const pendingMetaPurchaseVerifications = new Map<string, 'paystack' | 'paddle'>()
+const activeMetaPurchaseVerifications = new Set<string>()
+
+// If payment verification succeeds before marketing consent, retry the
+// server-side verification after the visitor explicitly grants consent.
+// This keeps the conversion payload out of browser storage and never trusts
+// a client-side checkout return as proof of payment.
+if (typeof window !== 'undefined') {
+  window.addEventListener('avenize:marketing-consent-changed', (event) => {
+    const granted = (event as CustomEvent<{ granted?: boolean }>).detail?.granted === true
+    if (!granted) {
+      // Keep only the in-memory reference/provider pair so a later explicit
+      // re-grant in this session can retry server-side verification.
+      return
+    }
+    for (const [reference, provider] of pendingMetaPurchaseVerifications) {
+      // Consent can be restored more than once (e.g. settings save + restore).
+      // Keep at most one server verification in flight for each payment.
+      if (activeMetaPurchaseVerifications.has(reference)) continue
+      activeMetaPurchaseVerifications.add(reference)
+      void verifyPaymentReturn(reference, provider).finally(() => {
+        activeMetaPurchaseVerifications.delete(reference)
+      })
+    }
+  })
+}
 
 export function checkoutProviderForCurrency(currency: CheckoutCurrency): 'paystack' | 'paddle' {
   return currency === 'USD' ? 'paddle' : 'paystack'
@@ -109,12 +135,19 @@ export async function startPlanCheckout(planCode: string, billingCycle: 'monthly
 export async function verifyPaymentReturn(reference: string, provider: 'paystack' | 'paddle' = 'paystack'): Promise<PaymentVerdict | null> {
   try {
     const verdict = await callPaymentFunction<PaymentVerdict>(provider === 'paddle' ? 'paddle-verify' : 'paystack-verify', { reference })
-    if (verdict.status === 'success' && verdict.amountCents != null && verdict.currency && !trackedSuccessfulPayments.has(verdict.reference)) {
-      trackedSuccessfulPayments.add(verdict.reference)
-      trackMetaPurchase(verdict.amountCents / 100, verdict.currency, verdict.reference)
-      trackGaPurchase({ transactionId: verdict.reference, value: verdict.amountCents / 100, currency: verdict.currency, plan: verdict.planCode, billingCycle: verdict.billingCycle })
-      trackPaymentVerified({ transactionId: verdict.reference, provider, value: verdict.amountCents / 100, currency: verdict.currency })
-      if (verdict.planCode) trackSubscriptionStarted({ transactionId: verdict.reference, plan: verdict.planCode, billingCycle: verdict.billingCycle, value: verdict.amountCents / 100, currency: verdict.currency })
+    if (verdict.status === 'success' && verdict.amountCents != null && verdict.currency) {
+      if (!trackedSuccessfulPayments.has(verdict.reference)) {
+        trackedSuccessfulPayments.add(verdict.reference)
+        trackGaPurchase({ transactionId: verdict.reference, value: verdict.amountCents / 100, currency: verdict.currency, plan: verdict.planCode, billingCycle: verdict.billingCycle })
+        trackPaymentVerified({ transactionId: verdict.reference, provider, value: verdict.amountCents / 100, currency: verdict.currency })
+        if (verdict.planCode) trackSubscriptionStarted({ transactionId: verdict.reference, plan: verdict.planCode, billingCycle: verdict.billingCycle, value: verdict.amountCents / 100, currency: verdict.currency })
+      }
+
+      if (isMetaPixelEnabled()) {
+        const pixelTracked = trackMetaPurchase(verdict.amountCents / 100, verdict.currency, verdict.reference)
+        if (pixelTracked) pendingMetaPurchaseVerifications.delete(verdict.reference)
+        else pendingMetaPurchaseVerifications.set(verdict.reference, provider)
+      }
     }
     return verdict
   } catch {

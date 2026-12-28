@@ -136,6 +136,7 @@ export function setMarketingConsent(granted: boolean): void {
       fbq('consent', 'revoke')
     }
     lastPageViewPath = null
+    window.dispatchEvent(new CustomEvent('avenize:marketing-consent-changed', { detail: { granted: false } }))
     return
   }
 
@@ -147,6 +148,7 @@ export function setMarketingConsent(granted: boolean): void {
     window.fbq('consent', 'grant')
   }
   trackPageView()
+  window.dispatchEvent(new CustomEvent('avenize:marketing-consent-changed', { detail: { granted: true } }))
 }
 
 export function trackPageView(): void {
@@ -182,20 +184,31 @@ export function trackInitiateCheckout(value: number, currency: string): void {
 }
 
 /** Purchase — only with a server-verified successful payment verdict. */
-export function trackPurchase(value: number, currency: string, dedupeKey: string): void {
+export function trackPurchase(value: number, currency: string, dedupeKey: string): boolean {
   // Do not consume the purchase dedupe key unless both consent and a Pixel ID
   // are present. A later permitted event must not be suppressed by an earlier
   // no-op attempt.
-  if (!isMetaPixelEnabled() || !hasMarketingConsent()) return
+  if (!isMetaPixelEnabled() || !hasMarketingConsent()) return false
 
   if (typeof window !== 'undefined') {
     try {
       const key = `avz_px_purchase_${dedupeKey}`
-      if (window.sessionStorage.getItem(key)) return
-      window.sessionStorage.setItem(key, '1')
+      if (window.sessionStorage.getItem(key)) return true
     } catch {
       // Storage unavailable — the server-verified purchase may still be sent.
     }
   }
-  track('Purchase', { value, currency })
+  // Consent may be withdrawn between the initial eligibility check and the
+  // sessionStorage dedupe lookup. Re-check immediately before enqueueing.
+  if (!hasMarketingConsent()) return false
+
+  const tracked = track('Purchase', { value, currency })
+  if (tracked && typeof window !== 'undefined') {
+    try {
+      window.sessionStorage.setItem(`avz_px_purchase_${dedupeKey}`, '1')
+    } catch {
+      // Storage unavailable — in-memory/server verification still dedupes this attempt.
+    }
+  }
+  return tracked
 }

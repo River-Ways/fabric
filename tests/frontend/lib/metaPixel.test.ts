@@ -75,7 +75,25 @@ describe('metaPixel gating', () => {
 })
 
 describe('Purchase consent boundary', () => {
-  it('does not consume the dedupe key before consent', async () => {
+  it('does not consume the dedupe key before consent, then tracks once after opt-in', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: false, marketing: false, functional: false }))
+    const fbq = vi.fn()
+    // @ts-expect-error test stub
+    window.fbq = fbq
+    const mod = await loadModule()
+
+    expect(mod.trackPurchase(15000, 'NGN', 'avz_ref_consent')).toBe(false)
+    expect(fbq.mock.calls.filter((c) => c[1] === 'Purchase')).toHaveLength(0)
+
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+    mod.setMarketingConsent(true)
+    expect(mod.trackPurchase(15000, 'NGN', 'avz_ref_consent')).toBe(true)
+
+    expect(fbq.mock.calls.filter((c) => c[1] === 'Purchase')).toHaveLength(1)
+  })
+
+  it('does not consume the dedupe key when Pixel initialization fails after the consent check', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
     window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
     const fbq = vi.fn()
@@ -83,11 +101,36 @@ describe('Purchase consent boundary', () => {
     window.fbq = fbq
     const mod = await loadModule()
 
-    mod.trackPurchase(15000, 'NGN', 'avz_ref_consent')
-    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
-    mod.trackPurchase(15000, 'NGN', 'avz_ref_consent')
+    // The initial eligibility check sees consent; the final check sees
+    // withdrawal. sessionStorage is read between those two checks.
+    const originalGetItem = Storage.prototype.getItem
+    let consentReadCount = 0
+    const consentGetItem = vi.spyOn(Storage.prototype, 'getItem')
+      .mockImplementation(function (this: Storage, key: string) {
+        // Only sequence the two consent reads. The intervening sessionStorage
+        // dedupe lookup must retain its real behavior and must not consume a
+        // mockImplementationOnce slot.
+        if (this === window.localStorage && key === 'cookie_consent') {
+          consentReadCount += 1
+          if (consentReadCount === 1) {
+            return JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false })
+          }
+          if (consentReadCount === 2) {
+            return JSON.stringify({ essential: true, analytics: true, marketing: false, functional: false })
+          }
+        }
+        return originalGetItem.call(this, key)
+      })
+    expect(mod.trackPurchase(15000, 'NGN', 'avz_ref_init_retry')).toBe(false)
+    consentGetItem.mockRestore()
+    expect(window.sessionStorage.getItem('avz_px_purchase_avz_ref_init_retry')).toBeNull()
+    expect(fbq.mock.calls.filter((call) => call[0] === 'track' && call[1] === 'Purchase')).toHaveLength(0)
 
-    expect(fbq.mock.calls.filter((c) => c[1] === 'Purchase')).toHaveLength(1)
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+    mod.setMarketingConsent(true)
+    expect(mod.trackPurchase(15000, 'NGN', 'avz_ref_init_retry')).toBe(true)
+    expect(window.sessionStorage.getItem('avz_px_purchase_avz_ref_init_retry')).toBe('1')
+    expect(fbq.mock.calls.filter((call) => call[0] === 'track' && call[1] === 'Purchase')).toHaveLength(1)
   })
 })
 

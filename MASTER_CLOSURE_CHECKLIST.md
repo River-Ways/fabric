@@ -200,7 +200,7 @@ The single source of truth for what is actually done, partial, or blocked — fo
 |---|---|---|
 | End-user | n/a | Not a customer surface. |
 | Business-owner | n/a | A business owner is NOT a platform admin and gets "unauthorized." |
-| Builder | ✅ | `/builder` — platform-wide onboarding conversion, module adoption, sector×module heatmap. `platform_admins` allowlist gate. Aggregate-only (#21). 11 tests. |
+| Builder | ✅ | `/builder` — platform-wide onboarding conversion, module adoption, sector×module heatmap. active River Ways operator gate (`is_platform_admin()` delegates to `is_riverways_admin()`). Aggregate-only (#21). 11 tests. |
 
 ### 20. Cross-module intelligence (deterministic)
 | Level | Status | Outcome |
