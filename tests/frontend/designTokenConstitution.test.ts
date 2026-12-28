@@ -84,6 +84,12 @@ describe('Avenize design-token constitution', () => {
     }
     expect(card).toContain("import { AvenizeCard } from './avenize-primitives'")
     expect(card).toContain('<AvenizeCard')
+    expect(card).toContain('export function CardHeader')
+    expect(card).toContain('export function CardTitle')
+    expect(card).toContain('export function CardDescription')
+    expect(card).toContain('<AvenizeCardHeader')
+    expect(card).toContain('<AvenizeCardContent')
+    expect(card).toContain('<AvenizeCardFooter')
     expect(registry.canonical.card.owner).toBe('src/components/ui/avenize-primitives.tsx')
     expect(registry.canonical.card.adapters).toContain('src/components/ui/card.tsx')
   })
