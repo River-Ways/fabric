@@ -91,8 +91,6 @@ jobs:
 
   contract-manifest:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -110,21 +108,6 @@ jobs:
             supabase/contract/production_contract.json
             supabase/migrations/20261228210000_contract_integrity_seed_refresh.sql
           if-no-files-found: error
-      - name: Commit regenerated artifacts to the owned Avenize workstream branch
-        if: >-
-          github.event_name == 'pull_request' &&
-          github.event.pull_request.head.repo.full_name == github.repository &&
-          contains(fromJSON('["fix/atomic-provider-payment-settlement-20261228","security/staff-tenant-identity-guard-20261228"]'), github.event.pull_request.head.ref)
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add supabase/contract/production_contract.json supabase/migrations/20261228210000_contract_integrity_seed_refresh.sql
-          if git diff --cached --quiet; then
-            echo "Generated contract artifacts are already current."
-            exit 0
-          fi
-          git commit -m 'chore(contract): regenerate production contract artifacts'
-          git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
       - name: Verify generated contract artifacts are committed
         run: |
           if ! git diff --exit-code -- supabase/contract/production_contract.json supabase/migrations/20261228210000_contract_integrity_seed_refresh.sql supabase/migrations/20260822160000_contract_integrity_seed.sql; then
