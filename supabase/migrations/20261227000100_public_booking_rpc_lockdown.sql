@@ -267,4 +267,20 @@ REVOKE UPDATE ON TABLE public.clients FROM anon;
 REVOKE SELECT ON TABLE public.services FROM anon;
 REVOKE SELECT ON TABLE public.staff FROM anon;
 
+-- Close two unrelated anonymous privilege leaks found by the live grant inventory.
+-- user_xp is user-owned gamification state; the application uses it only after
+-- authentication and the existing authenticated owner policy remains in place.
+REVOKE ALL ON TABLE public.user_xp FROM anon;
+DROP POLICY IF EXISTS "user_xp_own_delete" ON public.user_xp;
+DROP POLICY IF EXISTS "user_xp_own_insert" ON public.user_xp;
+DROP POLICY IF EXISTS "user_xp_own_select" ON public.user_xp;
+DROP POLICY IF EXISTS "user_xp_own_update" ON public.user_xp;
+
+-- Currency conversion is used by authenticated application flows, not public
+-- visitors. Remove inherited PUBLIC EXECUTE from these SECURITY DEFINER helpers.
+REVOKE ALL ON FUNCTION public.convert_currency(numeric, text, text) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION public.get_exchange_rate(text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.convert_currency(numeric, text, text) TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION public.get_exchange_rate(text, text) TO authenticated, service_role;
+
 NOTIFY pgrst, 'reload schema';
