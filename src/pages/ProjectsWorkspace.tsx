@@ -892,7 +892,7 @@ export default function ProjectsWorkspace() {
                               </div>
                               {task.review_comment && <p className="mt-2 text-xs text-[var(--av-text-secondary)]">{task.review_comment}</p>}
                               {task.reviewed_by && <p className="mt-1 text-xs text-[var(--av-text-muted)]">Reviewed by {memberLabel(memberById.get(task.reviewed_by))}{task.reviewed_at ? ` · ${formatDate(task.reviewed_at.slice(0, 10))}` : ''}</p>}
-                              {canReviewTasks && <div className="mt-2 space-y-2">
+                              {canReviewTasks && task.review_status !== 'satisfactory' && <div className="mt-2 space-y-2">
                                 <textarea value={reviewDrafts[task.id] ?? ''} onChange={(event) => setReviewDrafts((current) => ({ ...current, [task.id]: event.target.value }))} maxLength={2000} rows={2} placeholder="Review feedback or approval note (optional for approval)…" aria-label="Task review feedback" className="w-full rounded-lg border border-[var(--av-border)] bg-[var(--av-surface)] px-2 py-1.5 text-xs" />
                                 <div className="flex flex-wrap justify-end gap-2">
                                   <button type="button" disabled={savingReviewId === task.id || !(reviewDrafts[task.id] ?? '').trim()} onClick={() => void reviewTask(task, 'needs_rework')} className="rounded-lg border border-[var(--av-border)] px-2 py-1.5 text-xs disabled:opacity-50">Request rework</button>
