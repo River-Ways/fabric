@@ -501,6 +501,17 @@ SELECT tests.assert_results_eq(
   $q$SELECT count(*)::text FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000005'$q$,
   ARRAY['0'], 'Manager cannot create owner staff'
 );
+SELECT tests.attempt_write($q$
+  INSERT INTO public.staff (id, business_id, user_id, name, email, role, member_kind)
+  VALUES ('aa000000-0000-0000-0000-000000000006',
+          'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+          '66666666-6666-6666-6666-666666666666',
+          'Manager Attempt', 'manager-attempt@biz-a.test', 'manager', 'staff')
+$q$);
+SELECT tests.assert_results_eq(
+  $q$SELECT count(*)::text FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000006'$q$,
+  ARRAY['0'], 'Manager cannot create another manager directly'
+);
 
 -- Admin invitations must be rejected at creation by managers, and at
 -- redemption if a legacy/stale invite was created before this guard.
