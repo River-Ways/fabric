@@ -116,21 +116,14 @@ def _live_converged() -> tuple[bool, str]:
     Returns (converged, detail). Never raises — a probe that cannot run is NOT
     convergence.
     """
-    import subprocess
-
     try:
-        proc = subprocess.run(
-            [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],
-            capture_output=True,
-            text=True,
-            timeout=300,
-            shell=False,
-        )
+        # Reuse the fail-closed verifier in-process; its own fixed read-only
+        # probes own their subprocess boundaries and structured reports.
+        from probe_convergence_state import check as probe_convergence
+        code, detail = probe_convergence()
+        return code == 0, detail
     except Exception as e:  # noqa: BLE001
         return False, f"live probe could not run: {e}"
-    out = (proc.stdout or "").strip().splitlines()
-    detail = out[-1] if out else (proc.stderr or "").strip()[:200]
-    return proc.returncode == 0, detail
 
 
 def main() -> int:
