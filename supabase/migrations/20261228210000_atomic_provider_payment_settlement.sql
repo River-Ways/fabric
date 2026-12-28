@@ -43,6 +43,13 @@ BEGIN
     RAISE EXCEPTION 'Invalid provider settlement arguments' USING ERRCODE='22023';
   END IF;
 
+  PERFORM 1 FROM public.payment_webhook_events
+  WHERE provider = p_provider AND event_id = p_event_id
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Provider webhook event row not found' USING ERRCODE='P0002';
+  END IF;
+
   SELECT * INTO v_tx
   FROM public.payment_transactions
   WHERE provider = p_provider AND provider_reference = p_provider_reference
