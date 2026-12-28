@@ -30,13 +30,13 @@ BEGIN
     RETURN;
   END;
   RAISE EXCEPTION 'TEST FAIL: % -- call was NOT denied', p_description;
-END $;
+END $$;
 
 CREATE OR REPLACE FUNCTION tests.platform_assert_no_rows_or_denied(
   p_stmt text,
   p_description text
 )
-RETURNS void LANGUAGE plpgsql AS $
+RETURNS void LANGUAGE plpgsql AS $$
 DECLARE
   v_count bigint;
 BEGIN
@@ -52,7 +52,7 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: % -- exposed % row(s)', p_description, v_count;
   END IF;
   RAISE NOTICE 'ok (RLS returned no rows): %', p_description;
-END $;
+END $$;
 
 GRANT USAGE ON SCHEMA tests TO authenticated;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
