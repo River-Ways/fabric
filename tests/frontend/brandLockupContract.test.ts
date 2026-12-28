@@ -15,6 +15,12 @@ const files = [
 ]
 
 describe('Avenize primary wordmark contract', () => {
+  it('keeps the login primary lockup text-only', () => {
+    const login = readFileSync(resolve(process.cwd(), 'src/pages/Login.tsx'), 'utf8')
+    expect(login).toContain('avenize')
+    expect(login).not.toContain('AvenizeMark')
+  })
+
   it.each(files)('%s uses the lowercase text-only wordmark', (path) => {
     const source = readFileSync(resolve(process.cwd(), path), 'utf8')
     expect(source).toContain('avenize')
