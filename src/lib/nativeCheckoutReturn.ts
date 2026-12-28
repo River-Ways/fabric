@@ -26,6 +26,11 @@ export const NATIVE_RETURN_FLAG = 'nativeReturn'
 
 const PENDING_KEY = 'avenize-pending-checkout'
 const PENDING_TTL_MS = 30 * 60 * 1000
+const PAYMENT_REFERENCE_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/
+
+export function isValidPaymentReference(value: unknown): value is string {
+  return typeof value === 'string' && PAYMENT_REFERENCE_RE.test(value.trim())
+}
 
 export interface PendingCheckout {
   reference: string
@@ -33,8 +38,12 @@ export interface PendingCheckout {
 }
 
 /** The deep link the browser is bounced to after the provider redirect. */
-export function nativeCheckoutReturnUrl(reference: string): string {
-  return `${NATIVE_CHECKOUT_SCHEME}://${NATIVE_CHECKOUT_HOST}${NATIVE_CHECKOUT_PATH}?reference=${encodeURIComponent(reference)}`
+export function nativeCheckoutReturnUrl(reference: string): string | null {
+  const value = reference.trim()
+  if (!isValidPaymentReference(value)) return null
+  const target = new URL(`${NATIVE_CHECKOUT_SCHEME}://${NATIVE_CHECKOUT_HOST}${NATIVE_CHECKOUT_PATH}`)
+  target.searchParams.set('reference', value)
+  return target.toString()
 }
 
 /**
@@ -51,7 +60,7 @@ export function parseCheckoutReturn(url: string): string | null {
       parsed.pathname === NATIVE_CHECKOUT_PATH
     if (!isCustomScheme) return null
     const reference = parsed.searchParams.get('reference')
-    return reference ? reference.trim() || null : null
+    return isValidPaymentReference(reference) ? reference.trim() : null
   } catch {
     return null
   }
@@ -60,7 +69,7 @@ export function parseCheckoutReturn(url: string): string | null {
 /** True when a page load is a payment return that should be handed to the app. */
 export function isNativeHandoffReturn(search: string): boolean {
   const params = new URLSearchParams(search)
-  return params.get(NATIVE_RETURN_FLAG) === '1' && Boolean(params.get('reference'))
+  return params.get(NATIVE_RETURN_FLAG) === '1' && isValidPaymentReference(params.get('reference'))
 }
 
 export function rememberPendingCheckout(reference: string): void {
