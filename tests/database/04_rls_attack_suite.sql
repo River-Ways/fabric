@@ -634,8 +634,12 @@ END;
 $legacy_manager_manager_invite$;
 
 -- A pending privileged invite must stop working if its owner/admin inviter
--- loses that authority before the invitee redeems it.
+-- loses that authority before the invitee redeems it. Promote the fixture
+-- inviter, create the pending invite, then demote them before redemption.
 RESET ROLE;
+UPDATE public.staff
+   SET role = 'admin'
+ WHERE id = 'aa000000-0000-0000-0000-000000000003';
 INSERT INTO public.invites (
   business_id, email, role, member_kind, token, created_by, expires_at, used
 ) VALUES (
@@ -648,6 +652,9 @@ INSERT INTO public.invites (
   now() + interval '1 day',
   false
 );
+UPDATE public.staff
+   SET role = 'staff'
+ WHERE id = 'aa000000-0000-0000-0000-000000000003';
 SET LOCAL ROLE authenticated;
 SELECT tests.set_user('77777777-7777-7777-7777-777777777777');
 DO $demoted_inviter_manager_invite$
