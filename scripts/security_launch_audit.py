@@ -34,6 +34,18 @@ def read(path: Path) -> str:
         return ''
 
 
+def redact_embedded_wasm_payloads(content: str) -> str:
+    """Remove only base64-encoded WebAssembly modules before textual secret scanning.
+
+    Emscripten bundles embed the complete WASM binary as a multi-megabyte quoted
+    base64 string. Random binary-derived text can coincidentally resemble an AWS
+    access-key identifier (AKIA...). Keep scanning all executable JS surrounding
+    that payload; do not exclude the file or weaken any other secret pattern.
+    """
+    wasm_payload = re.compile(r'(["\\'])(AGFzb[A-Za-z0-9+/=]{100000,})\\1')
+    return wasm_payload.sub(lambda match: match.group(1) + '<embedded-wasm-payload>' + match.group(1), content)
+
+
 def source_files(files: list[Path]) -> list[Path]:
     """Sink checks inspect executable application code, not documentation/config prose."""
     return [p for p in files if p.suffix.lower() in SOURCE_EXTS and p.relative_to(ROOT).parts[0] in {'src','supabase'}]
@@ -56,7 +68,11 @@ def main() -> int:
         all_text,
         re.I,
     )
-    hits = [p.relative_to(ROOT).as_posix() for p in files if any(rx.search(read(p)) for rx in SECRET_PATTERNS)]
+    hits = [
+        p.relative_to(ROOT).as_posix()
+        for p in files
+        if any(rx.search(redact_embedded_wasm_payloads(read(p))) for rx in SECRET_PATTERNS)
+    ]
     results.append({'id':1,'name':'Hide API keys','status':'PASS' if not client_secret else 'FAIL','evidence':'No privileged secret exposed through VITE_* client configuration.' if not client_secret else 'Privileged secret-like VITE variable is assigned in tracked content.'})
     results.append({'id':2,'name':'Purge Git secrets','status':'BLOCKED','evidence':'Current tracked tree scanned; historical Git secret purge/rotation requires repository-history access. Current-tree hits: '+(', '.join(hits) if hits else 'none')})
     results.append({'id':3,'name':'Use public DB key','status':'PASS' if 'VITE_SUPABASE_ANON_KEY' in all_text and not client_secret else 'FAIL','evidence':'Frontend uses the publishable/anon Supabase key pattern; service-role key is not a client variable.'})
