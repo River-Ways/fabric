@@ -14,11 +14,11 @@ from urllib.parse import urljoin
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
-from safe_http import request_https
 
 ROOT = SCRIPT_DIR.parent.parent
 
 def _try(url: str, key: str):
+    from safe_http import request_https
     try:
         status, _body, _headers = request_https(url, allowed_hosts=("kgsgqvatyleetyquffya.supabase.co",))
         return status
@@ -41,6 +41,7 @@ DASHBOARD_DEPLOYED = [
 
 
 def probe() -> dict:
+    from safe_http import request_https
     base, key = self_calibrate()
     manifest_path = ROOT / "supabase" / "constitution" / "edge-function-manifest.json"
     manifest = json.loads(manifest_path.read_text())["directory"]
@@ -87,6 +88,7 @@ LIVE_PLAN = ROOT / "governance" / "edge_inventory.json"
 
 
 def parse_deployed(url: str) -> tuple[str, str]:
+    from safe_http import request_https
     try:
         status, html_bytes, _headers = request_https(
             url, timeout=30, allowed_hosts=("app.avenize.com",)
