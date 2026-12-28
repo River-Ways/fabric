@@ -50,9 +50,9 @@ describe('launch-security secret scanner precision', () => {
 
   it('redacts only the embedded WebAssembly payload, not surrounding JavaScript', () => {
     const payload = 'AGFzb' + 'A'.repeat(100_000)
-    const source = 'const wasm = "' + payload + '"; const key = "AKIAIOSFODNN7REALKEY";'
+    const source = 'const wasm = "' + payload + '"; const key = "' + REAL_KEY + '";'
     const redacted = probe(`m.redact_embedded_wasm_payloads(${JSON.stringify(source)})`)
     expect(redacted).not.toContain(payload)
-    expect(redacted).toContain('AKIAIOSFODNN7REALKEY')
+    expect(redacted).toContain(REAL_KEY)
   })
 })
