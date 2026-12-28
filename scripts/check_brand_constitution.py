@@ -126,10 +126,13 @@ def main() -> int:
     if 'import "../index.css"' not in css_entry or 'import "./avenize-brand-final.css"' not in css_entry or css_entry.find('import "../index.css"') > css_entry.find('import "./avenize-brand-final.css"'):
         fail("the canonical stylesheet entrypoint must load index.css before runtime overrides", failures)
 
-    if vercel.get("git", {}).get("deploymentEnabled") is not False:
-        fail("vercel.json must set git.deploymentEnabled=false", failures)
+    deployment_enabled = vercel.get("git", {}).get("deploymentEnabled", {})
+    if not isinstance(deployment_enabled, dict) or deployment_enabled.get("main") is not False:
+        fail("vercel.json must disable main/production Git deployments while allowing isolated Preview branches", failures)
     if vercel.get("github", {}).get("autoAlias") is not False:
         fail("vercel.json must set github.autoAlias=false", failures)
+    if "verify:vercel-build" not in vercel.get("buildCommand", ""):
+        fail("vercel.json must verify the Vercel Preview artifact before publication", failures)
     if package.get("scripts", {}).get("deploy") != "npm run deploy:cloudflare":
         fail("package.json deploy script must target Cloudflare", failures)
     if '"name": "avenize"' not in wrangler or '"main": "./cloudflare/worker.ts"' not in wrangler:
