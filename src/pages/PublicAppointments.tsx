@@ -454,6 +454,7 @@ export default function PublicAppointmentsPage() {
                   return (
                     <button
                       key={i}
+                      aria-label={`Select ${formatDate(date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}`}
                       onClick={() => selectable && setSelectedDate(date)}
                       disabled={!selectable}
                       className={`aspect-square flex items-center justify-center rounded-lg text-sm ${
@@ -488,6 +489,7 @@ export default function PublicAppointmentsPage() {
                   {availableSlots.map(slot => (
                     <button
                       key={slot.time}
+                      aria-label={`${slot.time}, ${slot.available ? 'available' : 'unavailable'}`}
                       onClick={() => slot.available && setForm(prev => ({ ...prev, time: slot.time }))}
                       disabled={!slot.available}
                       className={`py-2 px-3 rounded-lg text-sm font-medium ${
