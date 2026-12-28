@@ -1,3 +1,37 @@
+-- Prevent ordinary same-business task editors from bypassing reviewer roles
+-- by directly updating the review columns outside the review RPC.
+CREATE OR REPLACE FUNCTION public.guard_project_task_review_fields()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $$
+BEGIN
+  IF NEW.review_status IS DISTINCT FROM OLD.review_status
+     OR NEW.review_comment IS DISTINCT FROM OLD.review_comment
+     OR NEW.reviewed_by IS DISTINCT FROM OLD.reviewed_by
+     OR NEW.reviewed_at IS DISTINCT FROM OLD.reviewed_at THEN
+    IF auth.uid() IS NULL OR NOT public.has_business_role(
+      OLD.business_id,
+      ARRAY['owner', 'admin', 'manager', 'team_lead']
+    ) THEN
+      RAISE EXCEPTION 'Only business owners, admins, managers or team leads may change task review fields'
+        USING ERRCODE = '42501';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.guard_project_task_review_fields() FROM PUBLIC;
+
+DROP TRIGGER IF EXISTS trg_guard_project_task_review_fields ON public.tasks;
+CREATE TRIGGER trg_guard_project_task_review_fields
+BEFORE UPDATE OF review_status, review_comment, reviewed_by, reviewed_at
+ON public.tasks
+FOR EACH ROW
+EXECUTE FUNCTION public.guard_project_task_review_fields();
+
 -- Authorize task review decisions on the server, not only in the Projects UI.
 -- Uses the review columns introduced by 084_task_management_enhancements.sql.
 CREATE OR REPLACE FUNCTION public.review_project_task(
@@ -26,7 +60,7 @@ BEGIN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
   END IF;
 
-  IF p_decision NOT IN ('satisfactory', 'needs_rework') THEN
+  IF p_decision IS NULL OR p_decision NOT IN ('satisfactory', 'needs_rework') THEN
     RAISE EXCEPTION 'Unsupported task review decision' USING ERRCODE = '22023';
   END IF;
 
