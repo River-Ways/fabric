@@ -76,10 +76,17 @@ export default function PremiumMotion() {
   useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
     let context: gsap.Context | undefined
+    let removeInteractions: Array<() => void> = []
 
-    const applyMotionPreference = () => {
+    const disposeMotion = () => {
+      removeInteractions.forEach((remove) => remove())
+      removeInteractions = []
       context?.revert()
       context = undefined
+    }
+
+    const applyMotionPreference = () => {
+      disposeMotion()
       if (preference.matches || PUBLIC_PATHS.has(location.pathname) || location.pathname.startsWith('/landing')) return
 
       context = gsap.context(() => {
@@ -133,7 +140,7 @@ export default function PremiumMotion() {
           element.addEventListener('mouseleave', leave)
           element.addEventListener('focusin', enter)
           element.addEventListener('focusout', leave)
-          context?.add(() => {
+          removeInteractions.push(() => {
             element.removeEventListener('mouseenter', enter)
             element.removeEventListener('mouseleave', leave)
             element.removeEventListener('focusin', enter)
@@ -148,7 +155,7 @@ export default function PremiumMotion() {
     preference.addEventListener('change', applyMotionPreference)
     return () => {
       preference.removeEventListener('change', applyMotionPreference)
-      context?.revert()
+      disposeMotion()
     }
   }, [location.pathname, location.search])
 
