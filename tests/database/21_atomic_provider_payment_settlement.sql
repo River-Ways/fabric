@@ -70,6 +70,21 @@ BEGIN
   IF v_provider_check IS NULL OR position('paddle' in lower(v_provider_check)) = 0 THEN
     RAISE EXCEPTION 'business_subscriptions provider constraint must include Paddle';
   END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'business_entitlements'
+      AND column_name = 'feature' AND is_nullable = 'YES'
+  ) THEN
+    RAISE EXCEPTION 'business_entitlements.feature must remain nullable for the aggregate plan row';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE schemaname = 'public' AND tablename = 'business_entitlements'
+      AND indexdef ILIKE '%UNIQUE% (business_id)%'
+  ) THEN
+    RAISE EXCEPTION 'business_entitlements requires a unique business_id arbiter for subscription entitlement projection';
+  END IF;
 END $$;
 
 SELECT 'PASS: atomic provider settlement contract and service-role boundary' AS result;
