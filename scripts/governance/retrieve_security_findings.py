@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import json
 import os
-import urllib.request
+from safe_http import request_https
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -57,13 +57,16 @@ ADVISOR_LINTERS = {
 
 
 def via_management_api(token: str) -> dict | None:
-    req = urllib.request.Request(
-        f"https://api.supabase.com/v1/projects/{PROJECT_REF}/advisors/security/findings",
-        headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
-    )
     try:
-        with urllib.request.urlopen(req, timeout=30) as res:
-            return json.loads(res.read().decode())
+        status, body, _headers = request_https(
+            f"https://api.supabase.com/v1/projects/{PROJECT_REF}/advisors/security/findings",
+            headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
+            timeout=30,
+            allowed_hosts=("api.supabase.com",),
+        )
+        if status != 200:
+            return {"error": f"Supabase Management API returned HTTP {status}"}
+        return json.loads(body.decode("utf-8"))
     except Exception as e:  # noqa: BLE001
         return {"error": str(e)}
 
