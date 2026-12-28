@@ -49,6 +49,7 @@
     "20261228230000_assert_business_access_internal_callers.sql",
     "20261228240000_public_anon_privilege_hardening.sql",
     "20261228250000_public_rpc_execute_allowlist.sql",
+    "20261228260000_public_pricing_catalog_source_reconciliation.sql",
     "038_critical_infrastructure.sql",
     "039_operations_backbone.sql",
     "zzzaaa_demand_capture.sql",
@@ -461,6 +462,11 @@
       "assert_business_access"
     ],
     "20261228240000_public_anon_privilege_hardening.sql": [],
-    "20261228250000_public_rpc_execute_allowlist.sql": []
+    "20261228250000_public_rpc_execute_allowlist.sql": [],
+    "20261228260000_public_pricing_catalog_source_reconciliation.sql": [
+      "platform_country_pricing",
+      "get_public_country_options",
+      "get_public_regional_pricing"
+    ]
   }
 }
