@@ -22,6 +22,7 @@
   --av-color-soft-chalk: #F5F1E6;
   --av-color-muted-chalk: #55615C;
   --av-color-electric-emerald: #0F7A55;
+  --av-color-emerald: var(--av-color-electric-emerald);
   --av-color-deep-emerald: #0F7A55;
   --av-color-solar-gold: #D9A21B;
 
