@@ -13,6 +13,7 @@ DECLARE
   v_uuid_config text[];
   v_uuid_defaults text;
   v_count integer;
+  v_dashboard jsonb;
 BEGIN
   SELECT count(*) INTO v_count
     FROM pg_proc p
@@ -40,6 +41,13 @@ BEGIN
 
   IF v_uuid_defaults IS NULL OR position('auth.uid()' IN lower(v_uuid_defaults)) = 0 THEN
     RAISE EXCEPTION 'UUID function must preserve its auth.uid() default argument for no-argument RPC calls';
+  END IF;
+
+  IF NOT EXISTS (
+       SELECT 1 FROM pg_proc p
+       WHERE p.oid = v_uuid AND p.pronargs = 1 AND p.pronargdefaults = 1
+     ) THEN
+    RAISE EXCEPTION 'is_riverways_admin must expose one UUID argument with exactly one default';
   END IF;
 
   IF position('auth.uid()' IN lower(v_uuid_def)) = 0
@@ -160,11 +168,17 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: administrator can query a different user UUID';
   END IF;
 
-  IF (public.builder_dashboard()->>'authorized')::boolean IS DISTINCT FROM true THEN
+  v_dashboard := public.builder_dashboard();
+  IF (v_dashboard->>'authorized')::boolean IS DISTINCT FROM true THEN
     RAISE EXCEPTION 'TEST FAIL: River Ways administrator cannot access Builder Dashboard';
   END IF;
-  IF public.builder_dashboard()->>'data_scope' IS DISTINCT FROM 'aggregate_only_no_business_pii' THEN
+  IF v_dashboard->>'data_scope' IS DISTINCT FROM 'aggregate_only_no_business_pii' THEN
     RAISE EXCEPTION 'TEST FAIL: Builder Dashboard did not preserve aggregate-only data scope';
+  END IF;
+  IF position('business_id' IN lower(v_dashboard::text)) > 0
+     OR position('business_name' IN lower(v_dashboard::text)) > 0
+     OR position('owner_email' IN lower(v_dashboard::text)) > 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: Builder Dashboard payload contains business-level identifiers';
   END IF;
 
   RAISE NOTICE 'ok: default-argument and UUID membership checks are self-bound';
