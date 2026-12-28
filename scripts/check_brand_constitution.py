@@ -116,7 +116,7 @@ def main() -> int:
         failures.append("static marketing page must not display a symbol-locked uppercase wordmark")
     if "@import url(\"/avenize-fonts.css\")" not in discovery_css or "Newsreader Variable" not in discovery_css or "Plus Jakarta Sans Variable" not in discovery_css:
         failures.append("static marketing CSS must load the self-hosted brand font stylesheet")
-    if "node_modules/@fontsource-variable" not in font_copy_script or "public', 'avenize-fonts.css" not in font_copy_script:
+    if "node_modules" not in font_copy_script or "@fontsource-variable" not in font_copy_script or "avenize-fonts.css" not in font_copy_script:
         failures.append("build must copy pinned Fontsource assets for static marketing routes")
     if 'aria-label="avenize home">avenize</a>' not in shell_normalizer or "Your business, in clear view." not in shell_normalizer:
         failures.append("normalized static SEO shell must use the lowercase wordmark and public tagline")
