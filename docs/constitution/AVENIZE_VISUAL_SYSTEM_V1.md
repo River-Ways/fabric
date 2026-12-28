@@ -1,7 +1,8 @@
-# Avenize Visual System v1.0
+# Avenize Visual System v1.1
 
-Status: Active implementation layer
-Purpose: operationalize the approved Avenize visual direction without replacing the existing UX constitution.
+Status: Active implementation layer  
+Updated: 2026-12-28
+Purpose: operationalize `AVENIZE-BRAND-CONSTITUTION.md` and `docs/constitution/AVENIZE_DESIGN_CONSTITUTION.md` without replacing the UX/UI Constitution or AEEC.
 
 ## Visual thesis
 Avenize is editorial clarity + operational intelligence + human warmth.
@@ -16,7 +17,7 @@ The visual system is Typography + Color + Space + Shape + Surfaces + Iconography
 - One typographic hierarchy, multiple script implementations; never force one Latin font to cover every language.
 
 ## Color architecture
-Use four semantic layers: Brand, Module, Semantic, Data.
+Use four semantic layers: Brand, Module, Semantic, Data. Brand roles and values are fixed by `AVENIZE-BRAND-CONSTITUTION.md`; module colours never override the global shell, Avenize wordmark or consent/security surfaces.
 Use the forest-led brand palette with parchment work surfaces. Forest anchors navigation and primary actions; parchment is the default reading surface; obsidian and slate establish hierarchy; emerald and solar gold are reserved for meaningful status and emphasis.
 Color must never be the only carrier of meaning.
 
