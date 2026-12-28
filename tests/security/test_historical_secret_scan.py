@@ -36,6 +36,12 @@ class HistoricalSecretScanTests(unittest.TestCase):
         subprocess.run(["git", "add", "fixture.txt"], cwd=self.repo, check=True)
         subprocess.run(["git", "commit", "-qm", "fixture"], cwd=self.repo, check=True)
 
+    def test_aws_key_pattern_rejects_embedded_base64_like_substrings(self) -> None:
+        aws_pattern = next(pattern for pattern in AUDIT.SECRET_PATTERNS if "AKIA" in pattern.pattern)
+        # Vendored Tesseract WASM glue contains these random uppercase sequences.
+        self.assertIsNone(aws_pattern.search("A4gEDYCACA5IRQMAQsgDiAMKAKIATYCACAMLQCQAUEBRgRAIB"))
+        self.assertIsNotNone(aws_pattern.search('"AKIA1234567890ABCDEF"'))
+
     def test_clean_history_passes(self) -> None:
         self.commit_file("ordinary business configuration\n")
         findings, blocker = AUDIT.historical_secret_scan(self.repo)
