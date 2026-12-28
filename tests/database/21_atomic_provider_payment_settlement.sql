@@ -9,6 +9,10 @@ DECLARE
   v_secure boolean;
   v_config text[];
   v_provider_check text;
+  v_acl aclitem[];
+  v_anon_execute boolean;
+  v_authenticated_execute boolean;
+  v_service_execute boolean;
 BEGIN
   SELECT count(*) INTO v_count
   FROM pg_proc p
@@ -44,11 +48,18 @@ BEGIN
       RAISE EXCEPTION 'Atomic settlement contract missing required operation: %', v_def;
     END IF;
   END LOOP;
-  IF has_function_privilege('anon', v_oid, 'EXECUTE')
-     OR has_function_privilege('authenticated', v_oid, 'EXECUTE') THEN
+  SELECT p.proacl INTO v_acl FROM pg_proc p WHERE p.oid = v_oid;
+  v_anon_execute := has_function_privilege('anon', v_oid, 'EXECUTE');
+  v_authenticated_execute := has_function_privilege('authenticated', v_oid, 'EXECUTE');
+  v_service_execute := has_function_privilege('service_role', v_oid, 'EXECUTE');
+  RAISE NOTICE 'settle_provider_payment ACL=%, anon_execute=%, authenticated_execute=%, service_role_execute=%, anon_member_service_role=%, authenticated_member_service_role=%',
+    v_acl, v_anon_execute, v_authenticated_execute, v_service_execute,
+    pg_has_role('anon', 'service_role', 'MEMBER'),
+    pg_has_role('authenticated', 'service_role', 'MEMBER');
+  IF v_anon_execute OR v_authenticated_execute THEN
     RAISE EXCEPTION 'Untrusted roles must not execute provider settlement';
   END IF;
-  IF NOT has_function_privilege('service_role', v_oid, 'EXECUTE') THEN
+  IF NOT v_service_execute THEN
     RAISE EXCEPTION 'service_role must execute provider settlement';
   END IF;
 
