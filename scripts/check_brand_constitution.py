@@ -93,6 +93,29 @@ def main() -> int:
         if value not in tokens:
             failures.append(f"runtime token layer missing: {value}")
 
+    # Spatial and motion law must exist as executable runtime tokens, not documentation alone.
+    required_foundation_tokens = {
+        "--av-space-1: 4px", "--av-space-2: 8px", "--av-space-3: 12px",
+        "--av-space-4: 16px", "--av-space-5: 24px", "--av-space-6: 32px",
+        "--av-space-7: 48px", "--av-space-8: 64px", "--av-space-9: 96px",
+        "--av-space-10: 128px",
+        "--av-radius-control: 8px", "--av-radius-card: 12px",
+        "--av-radius-panel: 16px", "--av-radius-architectural: 24px",
+        "--av-motion-feedback: 100ms", "--av-motion-interaction: 200ms",
+        "--av-motion-structural: 280ms", "--av-motion-emphasis: 360ms",
+        "--av-transition-fast: var(--av-motion-feedback) var(--av-ease-standard)",
+        "--av-transition-normal: var(--av-motion-interaction) var(--av-ease-standard)",
+        "--av-transition-structural: var(--av-motion-structural) var(--av-ease-standard)",
+        "--av-transition-emphasis: var(--av-motion-emphasis) var(--av-ease-standard)",
+    }
+    for value in required_foundation_tokens:
+        if value not in tokens:
+            failures.append(f"runtime foundation token missing: {value}")
+    if "@media (prefers-reduced-motion: reduce)" not in tokens:
+        failures.append("canonical token layer must enforce prefers-reduced-motion")
+    if "animation-duration: 0.01ms !important" not in tokens or "transition-duration: 0.01ms !important" not in tokens:
+        failures.append("reduced-motion override must suppress animation and transition duration")
+
     # Keep the standards layered: no obsolete umbrella document or conflicting visual law.
     if "AVENIZE-BRAND-CONSTITUTION.md" not in design_constitution:
         failures.append("product design constitution must defer brand identity to the brand constitution")
