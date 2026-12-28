@@ -8,15 +8,17 @@ from __future__ import annotations
 import json
 import re
 import sys
-import urllib.parse
-import urllib.request
+from urllib.parse import urljoin
+
+from safe_http import request_https
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 
 def _try(url: str, key: str):
     try:
-        return urllib.request.urlopen(url).status
+        status, _body, _headers = request_https(url, allowed_hosts=("*.supabase.co",))
+        return status
     except Exception as e:
         return getattr(e, "status", getattr(e, "code", -1))
 
@@ -53,12 +55,16 @@ def probe() -> dict:
     }
     for fn in universe:
         if base and key:
-            req = urllib.request.Request(f"{base}/functions/v1/{fn}", method="OPTIONS")
-            req.add_header("Authorization", f"Bearer {key}")
             try:
-                code = urllib.request.urlopen(req, timeout=20).status
+                code, _body, _headers = request_https(
+                    f"{base}/functions/v1/{fn}",
+                    method="OPTIONS",
+                    headers={"Authorization": f"Bearer {key}"},
+                    timeout=20,
+                    allowed_hosts=("*.supabase.co",),
+                )
             except Exception as e:
-                code = getattr(e, "status", getattr(e, "code", -1))
+                code = getattr(e, "status", -1)
         else:
             code = -1
         results["http"][fn] = code
@@ -79,12 +85,21 @@ LIVE_PLAN = ROOT / "governance" / "edge_inventory.json"
 
 def parse_deployed(url: str) -> tuple[str, str]:
     try:
-        html = urllib.request.urlopen(url, timeout=30).read().decode()
+        status, html_bytes, _headers = request_https(
+            url, timeout=30, allowed_hosts=("app.avenize.com",)
+        )
+        if status != 200:
+            return ("", "")
+        html = html_bytes.decode("utf-8", errors="replace")
         assets = re.findall(r'src="([^"]+\.js)"', html)
         for n in assets[:50]:
-            data = urllib.request.urlopen(
-                url + n if n.startswith("/") else n, timeout=30
-            ).read().decode()
+            asset_url = urljoin(url.rstrip("/") + "/", n)
+            asset_status, asset_bytes, _asset_headers = request_https(
+                asset_url, timeout=30, allowed_hosts=("app.avenize.com",)
+            )
+            if asset_status != 200:
+                continue
+            data = asset_bytes.decode("utf-8", errors="replace")
             u = re.search(r"https://([a-z0-9]+)\.supabase\.co", data)
             k = re.search(r"sb_publishable_[A-Za-z0-9]+", data)
             if u and k:
