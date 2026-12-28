@@ -19,7 +19,7 @@ def read(path: str) -> str:
 def main() -> int:
     failures: list[str] = []
     try:
-        constitution = read("AVENIZE-CONSTITUTION.md")
+        constitution = read("AVENIZE-BRAND-CONSTITUTION.md")
         tokens = read("src/styles/avenize-constitution.css")
         homepage = read("src/styles/avenize-homepage-excellence.css")
         css_entry = read("src/styles/avenize.css")
