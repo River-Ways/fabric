@@ -1,5 +1,5 @@
 import { formatDate, formatNumber, formatCompactCurrency } from '../lib/format'
-import { getDashboardQueryFailures, getDashboardUnavailableModules, type DashboardModule } from '../lib/dashboardQueryState'
+import { getDashboardQueryFailures, getDashboardUnavailableModules, indexDashboardQueryResults, sortDashboardTasks, type DashboardModule, type DashboardTask } from '../lib/dashboardQueryState'
 import { useEffect, useMemo, useState } from 'react'
 import { AvenizeState } from '../components/AvenizeState'
 import { AvenizeRelationshipFlow, type AvenizeRelationshipStage } from '../components/ui/avenize-relationship-flow'
@@ -121,7 +121,7 @@ export default function Dashboard() {
   const [view, setView] = useState<View>('recommended')
   const [query, setQuery] = useState('')
   const [stats, setStats] = useState<DashboardStats>(EMPTY_STATS)
-  const [tasks, setTasks] = useState<any[]>([])
+  const [tasks, setTasks] = useState<DashboardTask[]>([])
   const [activities, setActivities] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
