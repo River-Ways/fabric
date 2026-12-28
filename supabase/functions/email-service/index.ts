@@ -66,12 +66,22 @@ serve(async (req) => {
     await admin.rpc('reconcile_email_campaign', { p_campaign_id: campaignId })
   }
 
+  const syncDigestDelivery = async (event: any, status: 'sent' | 'failed'): Promise<void> => {
+    const digestLogId = typeof event.payload?.digest_log_id === 'string' ? event.payload.digest_log_id : ''
+    if (!/^[0-9a-f-]{36}$/i.test(digestLogId)) return
+    const update = status === 'sent'
+      ? { delivery_status: 'sent', sent_at: new Date().toISOString(), error: null }
+      : { delivery_status: 'failed', error: event.error || 'Email delivery failed' }
+    await admin.from('business_digest_log').update(update)
+      .eq('id', digestLogId).eq('email_event_id', event.id)
+  }
+
   const sendOne = async (eventId: string): Promise<{ id: string; status: string; error?: string }> => {
     const { data: eventRows } = await admin.from('email_events').select('*').eq('id', eventId).limit(1)
     const event = eventRows?.[0]
     if (!event) return { id: eventId, status: 'missing' }
     if (event.status !== 'queued') {
-      if (event.status === 'sent' || event.status === 'failed') await syncCampaignDelivery(event, event.status)
+      if (event.status === 'sent' || event.status === 'failed') { await syncCampaignDelivery(event, event.status); await syncDigestDelivery(event, event.status) }
       return { id: eventId, status: event.status }
     }
 
@@ -99,6 +109,7 @@ serve(async (req) => {
     if (!template) {
       await admin.from('email_events').update({ status: 'failed', error: 'unknown template' }).eq('id', eventId).eq('status', 'processing')
       await syncCampaignDelivery(event, 'failed')
+      await syncDigestDelivery({ ...event, error: 'unknown template' }, 'failed')
       return { id: eventId, status: 'failed', error: 'unknown template' }
     }
 
@@ -120,6 +131,7 @@ serve(async (req) => {
     if (!resendKey) {
       await admin.from('email_events').update({ status: 'failed', error: 'RESEND_API_KEY not configured' }).eq('id', eventId).eq('status', 'processing')
       await syncCampaignDelivery(event, 'failed')
+      await syncDigestDelivery({ ...event, error: 'RESEND_API_KEY not configured' }, 'failed')
       return { id: eventId, status: 'failed', error: 'RESEND_API_KEY not configured' }
     }
 
@@ -156,6 +168,7 @@ serve(async (req) => {
       }
       await admin.from('email_events').update({ status: 'failed', error: message }).eq('id', eventId).eq('status', 'processing')
       await syncCampaignDelivery(event, 'failed')
+      await syncDigestDelivery({ ...event, error: message }, 'failed')
       return { id: eventId, status: 'failed', error: message }
     }
 
@@ -165,6 +178,7 @@ serve(async (req) => {
       .eq('id', eventId)
       .eq('status', 'processing')
     await syncCampaignDelivery(event, 'sent')
+    await syncDigestDelivery(event, 'sent')
     return { id: eventId, status: 'sent' }
   }
 
@@ -188,7 +202,7 @@ serve(async (req) => {
       const { data: failedRows } = await admin.from('email_events')
         .update({ status: 'failed', error: 'Delivery outcome unknown; idempotent retry window expired' })
         .eq('id', event.id).eq('status', 'processing').select('id')
-      if (failedRows?.length) await syncCampaignDelivery(event, 'failed')
+      if (failedRows?.length) { await syncCampaignDelivery(event, 'failed'); await syncDigestDelivery({ ...event, error: 'Delivery outcome unknown; idempotent retry window expired' }, 'failed') }
     }
 
     const { data: recoverable } = await admin.from('email_events')

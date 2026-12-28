@@ -24,8 +24,9 @@ digest opt-in per 7.4.
 **Database:** notifications 036/040 (category enum + type), 099 (intelligence
 notifications + dedup log), 20260822170000 (email subsystem, 19 templates).
 
-**APIs:** queue_email RPC; send_business_digest RPC; email-service edge fn (drains
-the queue; business verified domain overrides platform From); resend-webhook.
+**APIs:** `queue_email` is the canonical transactional email queue; `email-service` drains `email_events`; `resend-webhook` advances provider delivery state. Business digests use `business_digest_log` linked to the email event ID. A digest is **queued** when inserted into the email ledger, **sent** only after provider acceptance, and **delivered/opened/bounced/failed** only after the corresponding provider outcome. Historical digest rows without an email-event link are marked `unverified`, not assumed sent.
+
+**Digest cadence:** daily and weekly summaries are separate explicit opt-ins (`email_daily_digest`, `email_weekly_digest`), both default off for new preference rows. A scheduled service-role job composes owner-only summaries and queues them through `queue_email`; daily runs at 08:00 Lagos time and weekly runs Monday at 08:15 Lagos time. Delivery retries remain owned by the existing email-service recovery schedule.
 
 **Events:** notification triggers fire from domain events (critical recommendation,
 payment lifecycle, demand chain, meeting reports); NOTIFICATION_SENT/FAILED tracked

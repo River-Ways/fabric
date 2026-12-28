@@ -19,6 +19,7 @@ interface NotificationPreferences {
   email_payments: boolean
   email_reminders: boolean
   email_marketing: boolean
+  email_daily_digest: boolean
   email_weekly_digest: boolean
   email_monthly_report: boolean
   email_feature_updates: boolean
@@ -48,7 +49,8 @@ const defaultPreferences: NotificationPreferences = {
   email_payments: true,
   email_reminders: true,
   email_marketing: false,
-  email_weekly_digest: true,
+  email_daily_digest: false,
+  email_weekly_digest: false,
   email_monthly_report: true,
   email_feature_updates: false,
   email_tips_tricks: true,
@@ -267,10 +269,16 @@ export default function NotificationSettings() {
           />
           
           <div className="border-t border-black/[0.06] pt-4 mt-4">
-            <p className="text-sm font-medium text-black mb-3">Marketing Emails</p>
+            <p className="text-sm font-medium text-black mb-3">Email Preferences</p>
             <PreferenceToggle
-              label="Weekly Digest"
-              description="Summary of your week's activity"
+              label="Daily Business Summary"
+              description="A short, factual summary of your business each morning"
+              checked={preferences.email_daily_digest}
+              onChange={() => togglePreference('email_daily_digest')}
+            />
+            <PreferenceToggle
+              label="Weekly Business Summary"
+              description="A weekly view of business activity and items needing attention"
               checked={preferences.email_weekly_digest}
               onChange={() => togglePreference('email_weekly_digest')}
             />
