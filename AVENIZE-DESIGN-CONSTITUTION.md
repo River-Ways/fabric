@@ -304,6 +304,10 @@ shadcn-style composable primitives may be used where they fit the existing archi
 
 Runtime product colors, spacing, radii, typography and motion values must resolve through Avenize tokens.
 
+- Structural component and route primitives are implemented in `src/styles/avenize-design-constitution.css`.
+- Canonical brand tokens are defined in `src/styles/avenize-constitution.css` and imported last by `src/styles/avenize.css` so they govern the structural layer.
+- `src/styles/avenize-brand.css` is a compatibility entrypoint to the canonical token file; it is not a competing token authority.
+
 No arbitrary visual values should be introduced when an existing token exists.
 
 Design corrections must be centrally enforceable.
