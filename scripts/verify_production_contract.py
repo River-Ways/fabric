@@ -14,6 +14,10 @@ import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
+
+# The verifier is also imported by tests via spec_from_file_location, where
+# Python does not automatically add the scripts directory to sys.path.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from security.safe_http import validate_supabase_base, validate_supabase_request_url
 
 ROOT = Path(__file__).resolve().parent.parent
