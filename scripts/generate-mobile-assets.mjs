@@ -28,10 +28,7 @@ const SPLASH = {
 }
 
 const markUri = `data:image/svg+xml;base64,${Buffer.from(DARK_MARK).toString('base64')}`
-const browser = await chromium.launch({
-  executablePath: process.env.CHROMIUM_PATH || '/usr/bin/chromium',
-  args: ['--no-sandbox'],
-})
+const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] })
 
 async function render(out, width, height, {
   background = 'transparent',
