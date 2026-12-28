@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import subprocess
 import tempfile
 import unittest
@@ -63,6 +64,43 @@ class HistoricalSecretScanTests(unittest.TestCase):
         findings, blocker = AUDIT.historical_secret_scan(self.repo)
         self.assertEqual(findings, [])
         self.assertIn("shallow", blocker or "")
+
+    def test_truncated_git_object_stream_is_blocked(self) -> None:
+        self.commit_file("ordinary history content\\n")
+        blob_sha = subprocess.run(
+            ["git", "rev-parse", "HEAD:fixture.txt"],
+            cwd=self.repo,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+
+        class TruncatedProcess:
+            def __init__(self) -> None:
+                self.stdin = io.BytesIO()
+                self.stdout = io.BytesIO(f"{blob_sha} blob 128\\nshort".encode("ascii"))
+                self.returncode = 0
+
+            def wait(self, timeout: int | None = None) -> int:
+                return 0
+
+            def kill(self) -> None:
+                self.returncode = -9
+
+        real_popen = subprocess.Popen
+        calls = 0
+
+        def truncate_cat_file(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                return real_popen(*args, **kwargs)
+            return TruncatedProcess()
+
+        with patch.object(AUDIT.subprocess, "Popen", side_effect=truncate_cat_file):
+            findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertEqual(findings, [])
+        self.assertIn("Git object scan incomplete", blocker or "")
 
     def test_cat_file_start_failure_is_blocked_not_raised(self) -> None:
         self.commit_file("ordinary\n")
