@@ -5932,7 +5932,7 @@
     {
       "kind": "function",
       "name": "create_invite",
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_staff_invite_role_guard.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_staff_invite_role_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
