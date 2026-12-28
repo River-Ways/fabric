@@ -1,5 +1,5 @@
 import { formatDate, formatNumber, formatCompactCurrency } from '../lib/format'
-import { getDashboardQueryFailures } from '../lib/dashboardQueryState'
+import { getDashboardQueryFailures, getDashboardUnavailableModules, type DashboardModule } from '../lib/dashboardQueryState'
 import { useEffect, useMemo, useState } from 'react'
 import { AvenizeState } from '../components/AvenizeState'
 import { AvenizeRelationshipFlow, type AvenizeRelationshipStage } from '../components/ui/avenize-relationship-flow'
@@ -125,6 +125,7 @@ export default function Dashboard() {
   const [activities, setActivities] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [unavailableModules, setUnavailableModules] = useState<DashboardModule[]>([])
   const [digest, setDigest] = useState<BusinessDigest | null>(null)
   const [discovery, setDiscovery] = useState<FeatureDiscoveryResult | null>(null)
   const [commercialFlow, setCommercialFlow] = useState({ leads: 0, requests: 0, quotes: 0, acceptedQuotes: 0, orders: 0 })
@@ -146,6 +147,7 @@ export default function Dashboard() {
     const load = async () => {
       setLoading(true)
       setLoadError(null)
+      setUnavailableModules([])
       const bid = staff.business_id
       // Fetch only what the user's active tools need — a solo consultant with
       // no inventory doesn't pay the query cost for products. Tasks + staff
@@ -189,11 +191,13 @@ export default function Dashboard() {
       const results = await Promise.all(fetches)
       if (cancelled) return
       const failedSources = getDashboardQueryFailures(results, fetchLabels)
-      if (failedSources.length > 0) {
-        setLoadError(`We couldn't verify ${failedSources.join(', ')} data. Dashboard figures are hidden until those sources load successfully.`)
+      const coreFailures = failedSources.filter(source => source === 'tasks' || source === 'staff')
+      if (coreFailures.length > 0) {
+        setLoadError(`We couldn't verify ${coreFailures.join(' and ')} data. Your core business view is unavailable until those sources load successfully.`)
         setLoading(false)
         return
       }
+      setUnavailableModules(getDashboardUnavailableModules(failedSources))
       const [pending, people, invoices, deals, products, projects, leads, requests, quotes, orders] = results
 
       const now = new Date()
@@ -307,9 +311,9 @@ export default function Dashboard() {
   type AttentionItem = { id: string; label: string; to: string; tone: 'amber' | 'red' }
   const attentionItems: AttentionItem[] = []
   if (stats.overdue > 0) attentionItems.push({ id: 'tasks', label: `${stats.overdue} overdue task${stats.overdue > 1 ? 's' : ''}`, to: '/app/tasks', tone: 'red' })
-  if (hasFinance && stats.overdueInvoices > 0) attentionItems.push({ id: 'inv', label: `${stats.overdueInvoices} overdue invoice${stats.overdueInvoices > 1 ? 's' : ''}`, to: '/app/payments', tone: 'red' })
-  if (hasInventory && stats.lowStock > 0) attentionItems.push({ id: 'stock', label: `${stats.lowStock} low-stock product${stats.lowStock > 1 ? 's' : ''}`, to: '/app/inventory', tone: 'amber' })
-  if (hasCRM && stats.staleDeals > 0) attentionItems.push({ id: 'deals', label: `${stats.staleDeals} stale deal${stats.staleDeals > 1 ? 's' : ''} (>14d)`, to: '/app/crm', tone: 'amber' })
+  if (hasFinance && !unavailableModules.includes('finance') && stats.overdueInvoices > 0) attentionItems.push({ id: 'inv', label: `${stats.overdueInvoices} overdue invoice${stats.overdueInvoices > 1 ? 's' : ''}`, to: '/app/payments', tone: 'red' })
+  if (hasInventory && !unavailableModules.includes('inventory') && stats.lowStock > 0) attentionItems.push({ id: 'stock', label: `${stats.lowStock} low-stock product${stats.lowStock > 1 ? 's' : ''}`, to: '/app/inventory', tone: 'amber' })
+  if (hasCRM && !unavailableModules.includes('crm') && stats.staleDeals > 0) attentionItems.push({ id: 'deals', label: `${stats.staleDeals} stale deal${stats.staleDeals > 1 ? 's' : ''} (>14d)`, to: '/app/crm', tone: 'amber' })
   if (attentionItems.length === 0 && stats.pendingTasks > 0) attentionItems.push({ id: 'pending', label: `${stats.pendingTasks} pending task${stats.pendingTasks > 1 ? 's' : ''}`, to: '/app/tasks', tone: 'amber' })
 
   // ── Role-aware focus (#6) ───────────────────────────────────────────
@@ -334,28 +338,28 @@ export default function Dashboard() {
     }
     // Functional job cues shape the starting focus only when the matching
     // tool is already authorized and active. Job title never grants access.
-    if (/finance|accounting|bookkeep|payroll/.test(jobTitle) && hasFinance) {
+    if (/finance|accounting|bookkeep|payroll/.test(jobTitle) && hasFinance && !unavailableModules.includes('finance')) {
       return {
         label: 'Finance focus',
         metric: { label: 'Overdue invoices', value: stats.overdueInvoices, change: 0 },
         hint: 'Keep invoice follow-up and money-related work moving.',
       }
     }
-    if (/sales|account executive|business development/.test(jobTitle) && hasCRM) {
+    if (/sales|account executive|business development/.test(jobTitle) && hasCRM && !unavailableModules.includes('crm')) {
       return {
         label: 'Sales focus',
         metric: { label: 'Open pipeline', value: stats.pipeline, change: 0 },
         hint: 'Keep customer follow-ups and deals from going quiet.',
       }
     }
-    if (/project|delivery/.test(jobTitle) && hasProjects) {
+    if (/project|delivery/.test(jobTitle) && hasProjects && !unavailableModules.includes('projects')) {
       return {
         label: 'Project focus',
         metric: { label: 'Active projects', value: stats.activeProjects, change: 0 },
         hint: 'Keep deliverables, deadlines and blockers visible.',
       }
     }
-    if (/human resources|\bhr\b|people|recruit/.test(jobTitle) && hasPeople) {
+    if (/human resources|\bhr\b|people|recruit/.test(jobTitle) && hasPeople && !unavailableModules.includes('people')) {
       return {
         label: 'People focus',
         metric: { label: 'People in workspace', value: stats.people, change: 0 },
@@ -368,7 +372,7 @@ export default function Dashboard() {
       metric: { label: 'Tasks due', value: stats.pendingTasks, change: 0 },
       hint: 'Your assigned tasks and deadlines.',
     }
-  }, [role, jobTitle, hasFinance, hasCRM, hasProjects, hasPeople, stats])
+  }, [role, jobTitle, hasFinance, hasCRM, hasProjects, hasPeople, stats, unavailableModules])
 
   // ── Adaptive KPI cards ──────────────────────────────────────────────
   // Build the card set from the user's active tools. Always includes
@@ -376,44 +380,49 @@ export default function Dashboard() {
   type KpiCard = { label: string; value: string; sub: string; subColor: string; icon: typeof Wallet }
   const kpiCards: KpiCard[] = []
   if (hasFinance) {
+    const unavailable = unavailableModules.includes('finance')
     kpiCards.push({
-      label: 'Revenue', value: money(stats.revenue), icon: Wallet,
-      sub: `${stats.revenueChange >= 0 ? '+' : ''}${stats.revenueChange}% vs last month`,
+      label: 'Revenue', value: unavailable ? 'Unavailable' : money(stats.revenue), icon: Wallet,
+      sub: unavailable ? 'Finance data could not be loaded' : `${stats.revenueChange >= 0 ? '+' : ''}${stats.revenueChange}% vs last month`,
       subColor: 'text-emerald-600',
     })
   }
   if (hasCRM) {
+    const unavailable = unavailableModules.includes('crm')
     kpiCards.push({
-      label: 'Pipeline', value: money(stats.pipeline), icon: TrendingUp,
-      sub: `${stats.dealCount} open opportunities`, subColor: 'text-[var(--av-text-muted)]',
+      label: 'Pipeline', value: unavailable ? 'Unavailable' : money(stats.pipeline), icon: TrendingUp,
+      sub: unavailable ? 'CRM data could not be loaded' : `${stats.dealCount} open opportunities`, subColor: 'text-[var(--av-text-muted)]',
     })
   }
   if (hasProjects) {
+    const unavailable = unavailableModules.includes('projects')
     kpiCards.push({
-      label: 'Active Projects', value: String(stats.activeProjects), icon: FolderKanban,
-      sub: 'In progress', subColor: 'text-[var(--av-text-muted)]',
+      label: 'Active Projects', value: unavailable ? 'Unavailable' : String(stats.activeProjects), icon: FolderKanban,
+      sub: unavailable ? 'Project data could not be loaded' : 'In progress', subColor: 'text-[var(--av-text-muted)]',
     })
   }
   if (hasInventory) {
+    const unavailable = unavailableModules.includes('inventory')
     kpiCards.push({
-      label: 'Low Stock', value: String(stats.lowStock), icon: Package,
-      sub: stats.lowStock > 0 ? 'Needs reorder' : 'All healthy',
+      label: 'Low Stock', value: unavailable ? 'Unavailable' : String(stats.lowStock), icon: Package,
+      sub: unavailable ? 'Inventory data could not be loaded' : stats.lowStock > 0 ? 'Needs reorder' : 'All healthy',
       subColor: stats.lowStock > 0 ? 'text-[var(--av-warning)]' : 'text-emerald-600',
     })
   }
   if (hasPeople && !isSolo) {
+    const unavailable = unavailableModules.includes('people')
     kpiCards.push({
-      label: 'People', value: String(stats.people), icon: Users2,
+      label: 'People', value: unavailable ? 'Unavailable' : String(stats.people), icon: Users2,
       sub: 'In your company', subColor: 'text-[var(--av-text-muted)]',
     })
   }
   // Always show attention (universal) — counts every contextual attention
   // signal, not just overdue tasks, so a finance-only user sees their overdue
   // invoices reflected here too.
-  const totalAttention = stats.overdue + (hasFinance ? stats.overdueInvoices : 0) + (hasInventory ? stats.lowStock : 0) + (hasCRM ? stats.staleDeals : 0)
+  const totalAttention = stats.overdue + (hasFinance && !unavailableModules.includes('finance') ? stats.overdueInvoices : 0) + (hasInventory && !unavailableModules.includes('inventory') ? stats.lowStock : 0) + (hasCRM && !unavailableModules.includes('crm') ? stats.staleDeals : 0)
   kpiCards.push({
     label: 'Needs attention', value: String(totalAttention), icon: AlertTriangle,
-    sub: totalAttention > 0 ? 'Across your tools' : 'All caught up',
+    sub: unavailableModules.length > 0 ? 'Some sources unavailable' : totalAttention > 0 ? 'Across your tools' : 'All caught up',
     subColor: totalAttention > 0 ? 'text-[var(--av-warning)]' : 'text-emerald-600',
   })
 
@@ -423,9 +432,9 @@ export default function Dashboard() {
   // what THIS role should be watching.
   const primaryMetric: { label: string; value: number; change: number } =
     mode === 'focus' ? roleFocus.metric :
-    hasFinance && stats.revenue > 0 ? { label: 'Revenue', value: stats.revenue, change: stats.revenueChange } :
-    hasCRM && stats.pipeline > 0 ? { label: 'Pipeline', value: stats.pipeline, change: 0 } :
-    hasProjects && stats.activeProjects > 0 ? { label: 'Active Projects', value: stats.activeProjects, change: 0 } :
+    hasFinance && !unavailableModules.includes('finance') && stats.revenue > 0 ? { label: 'Revenue', value: stats.revenue, change: stats.revenueChange } :
+    hasCRM && !unavailableModules.includes('crm') && stats.pipeline > 0 ? { label: 'Pipeline', value: stats.pipeline, change: 0 } :
+    hasProjects && !unavailableModules.includes('projects') && stats.activeProjects > 0 ? { label: 'Active Projects', value: stats.activeProjects, change: 0 } :
     { label: 'Tasks', value: stats.pendingTasks, change: 0 }
 
   const recommended: View = view === 'recommended'
@@ -481,13 +490,19 @@ export default function Dashboard() {
         </div>
       </header>
 
+      {unavailableModules.length > 0 && (
+        <div role="status" className="rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-2)] px-4 py-3 text-sm text-[var(--av-text-secondary)]">
+          Some business information is temporarily unavailable. Affected module figures are marked unavailable; other parts of your workspace remain usable.
+        </div>
+      )}
+
       <BusinessBrief
         firstName={firstName}
         stats={stats}
-        hasFinance={hasFinance}
-        hasCRM={hasCRM}
-        hasInventory={hasInventory}
-        hasProjects={hasProjects}
+        hasFinance={hasFinance && !unavailableModules.includes('finance')}
+        hasCRM={hasCRM && !unavailableModules.includes('crm')}
+        hasInventory={hasInventory && !unavailableModules.includes('inventory')}
+        hasProjects={hasProjects && !unavailableModules.includes('projects')}
         attentionCount={totalAttention}
       />
 
@@ -598,7 +613,7 @@ export default function Dashboard() {
         })}
       </div>
 
-      {hasCRM && mode !== 'focus' && (
+      {hasCRM && !unavailableModules.includes('crm') && mode !== 'focus' && (
         <Card kind="relationship" className="p-5">
           <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
             <div>
