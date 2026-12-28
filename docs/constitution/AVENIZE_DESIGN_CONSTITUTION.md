@@ -1,8 +1,8 @@
 # AVENIZE DESIGN CONSTITUTION
 
-**Status:** Governing design law. **Version:** 3.0 (2026-09-17)
+**Status:** Governing product design law. **Version:** 3.1 (2026-12-28)
 
-The brand identity is governed by `AVENIZE-BRAND-CONSTITUTION.md`. This document governs its product implementation. If an implementation conflicts with the brand constitution, the brand constitution wins.
+The brand identity is governed by `AVENIZE-BRAND-CONSTITUTION.md` (v4.0). This document governs product visual implementation; `AVENIZE-DESIGN-CONSTITUTION.md` governs UX/UI and interaction quality; `docs/constitution/AVENIZE_VISUAL_SYSTEM_V1.md` operationalizes the visual system; AEEC governs evidence and cross-surface engineering certification. These standards are layered, not substitutes. Brand rules govern brand expression; UX/UI rules govern interaction and usability; this document governs product visual design; the Visual System defines implementation patterns.
 
 ---
 
@@ -120,7 +120,7 @@ Every surface is designed mobile-first and remains usable on mobile, tablet and 
 
 Every runtime colour must resolve through `--av-*` tokens. Hardcoded colours in product UI are design drift.
 
-The existing drift gate remains active, but enforcement now also verifies the brand typeface and core brand identity.
+The existing drift gate remains active. The brand gate verifies all three approved type roles, self-hosted pinned assets, public identity, semantic palette mappings, and the public marketing surface.
 
 ## D14 — Brand constitution enforcement
 
@@ -128,11 +128,14 @@ The existing drift gate remains active, but enforcement now also verifies the br
 
 The gate verifies:
 
-- the canonical type roles are Newsreader, Plus Jakarta Sans and JetBrains Mono;
+- the canonical type roles are Newsreader, Plus Jakarta Sans and JetBrains Mono, with no parallel primary type families;
 - Google Sans is not used in runtime brand styles;
 - the public tagline **Your business, in clear view.** is present in public metadata;
-- core identity styles remain forest-led with parchment surfaces;
-- prohibited purple/violet AI treatments are not reintroduced into the core brand layer;
+- core identity styles remain forest-led with parchment surfaces and token-only colour;
+- prohibited purple/violet AI treatments, decorative gradients and glass/blur treatments are not reintroduced into the public brand layer;
+- the public wordmark is lowercase `avenize` and text-only in the primary header;
+- the internal ambition is never emitted as public-facing copy;
+- the canonical token layer is loaded after legacy runtime styles.
 
 
 ## D15 — Final acceptance test
