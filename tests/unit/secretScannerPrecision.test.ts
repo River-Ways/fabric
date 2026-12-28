@@ -46,7 +46,7 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(['git', 'add', 'fixture.txt'], cwd=root, check=True)
     subprocess.run(['git', 'commit', '-qm', 'remove scanner fixture'], cwd=root, check=True)
     m.ROOT = root
-    hits, complete, scanned = m.history_secret_hits(limit_blobs=${limitBlobs})
+    hits, complete, scanned = m.historical_secret_hits(limit_blobs=${limitBlobs})
     print(json.dumps({'hit': bool(hits), 'complete': complete, 'scanned': scanned}))
 `
   return JSON.parse(execFileSync('python3', ['-c', script], { encoding: 'utf8' }).trim())
