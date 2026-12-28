@@ -9,7 +9,6 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
-        <!-- nosemgrep: java.android.security.exported_activity.exported_activity -->
         <!-- Required launcher entry point and fixed-scheme auth/checkout deep links; callbacks are re-verified server-side. -->
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
@@ -18,7 +17,7 @@
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
             android:taskAffinity=""
-            android:exported="true">
+            android:exported="true"> <!-- nosemgrep: java.android.security.exported_activity.exported_activity -->
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
