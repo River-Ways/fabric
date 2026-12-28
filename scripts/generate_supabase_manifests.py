@@ -36,6 +36,9 @@ RE_TRIGGER = re.compile(
     r"\bcreate\s+(?:or\s+replace\s+)?trigger\s+(\w+)\s+(?:before|after)\s+"
     r"(?:insert|update|delete)(?:\s+or\s+(?:insert|update|delete))*?\s+on\s+(?:public\.)?(\w+)",
     re.IGNORECASE)
+RE_DROP_TRIGGER = re.compile(
+    r"\bdrop\s+trigger\s+(?:if\s+exists\s+)?(\w+)\s+on\s+(?:public\.)?(\w+)",
+    re.IGNORECASE)
 RE_INDEX = re.compile(
     r"\bcreate\s+(?:unique\s+)?index\s+(?:if\s+not\s+exists\s+)?(\w+)\s+on\s+"
     r"(?:public\.)?(\w+)", re.IGNORECASE)
@@ -104,6 +107,10 @@ def scan_migration_patterns() -> dict:
     for path in sorted(MIGRATIONS.glob("*.sql")):
         text = strip_comments(path.read_text(encoding="utf-8"))
         rel = path.name
+        # Apply DROP TRIGGER before CREATE TRIGGER within each migration so
+        # the manifest reflects the final trigger set, not historical names.
+        for name, table in RE_DROP_TRIGGER.findall(text):
+            triggers.pop((table, name), None)
         for name, table in RE_POLICY.findall(text):
             policies[(table, name)] = {"table": table, "policy": name, "defined_in": rel}
         for name, table in RE_TRIGGER.findall(text):
