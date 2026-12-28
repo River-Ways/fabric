@@ -54,7 +54,7 @@ def probe() -> dict:
             req = urllib.request.Request(f"{base}/functions/v1/{fn}", method="OPTIONS")
             req.add_header("Authorization", f"Bearer {key}")
             try:
-                code = urllib.request.urlopen(req, timeout=20).status
+                code = urllib.request.urlopen(req, timeout=20).status  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected — base and function name are validated before this request.
             except Exception as e:
                 code = getattr(e, "status", getattr(e, "code", -1))
         else:
@@ -80,14 +80,14 @@ def parse_deployed(url: str) -> tuple[str, str]:
         safe_page = validate_avenize_asset_url(url)
         if not safe_page:
             return ("", "")
-        html = urllib.request.urlopen(safe_page, timeout=30).read().decode()
+        html = urllib.request.urlopen(safe_page, timeout=30).read().decode()  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected — safe_page is restricted to the HTTPS Avenize origin.
         assets = re.findall(r'src="([^"]+\.js)"', html)
         for n in assets[:50]:
             asset_url = urllib.parse.urljoin(safe_page, n)
             safe_asset = validate_avenize_asset_url(asset_url)
             if not safe_asset:
                 continue
-            data = urllib.request.urlopen(safe_asset, timeout=30).read().decode()
+            data = urllib.request.urlopen(safe_asset, timeout=30).read().decode()  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected — safe_asset is restricted to the HTTPS Avenize origin.
             u = re.search(r"https://([a-z0-9]+)\.supabase\.co", data)
             k = re.search(r"sb_publishable_[A-Za-z0-9]+", data)
             if u and k:
