@@ -48,6 +48,132 @@ def is_verified_generated_asset(path: Path) -> bool:
     return actual == expected
 
 
+def is_known_historical_false_positive(path: str, match: re.Match[str], content: str) -> bool:
+    """Narrow, evidence-backed allowlist for documented non-secret examples."""
+    token = match.group(0)
+    normalized = ' '.join(content.split())
+    wasm_token = 'AKIATYCACAMLQCQAUEBR'
+    wasm_documentation = (
+        path in {
+            'docs/operations/AVZ-29_RELEASE_EVIDENCE.md',
+            'docs/operations/AVZ-29_REVIEWER_PACKAGE.md',
+            'docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md',
+            'docs/operations/CLOSURE_LEDGER_2026-10-16.md',
+        }
+        and token == wasm_token
+        and 'public/tesseract/tesseract-core-lstm.wasm.js' in normalized
+        and 'base64' in normalized.lower()
+        and 'WASM' in normalized
+        and ('No credential is present.' in normalized or 'not an AWS access key' in normalized)
+    )
+    security_finding_reconciliation = (
+        path == 'docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md'
+        and token == wasm_token
+        and 'byte sequence in the vendored Tesseract' in normalized
+        and 'WASM payload' in normalized
+        and 'secret' in normalized.lower()
+    )
+    gitleaks_allowlist = (
+        path == '.gitleaks.toml'
+        and token == wasm_token
+        and 'regexes' in content
+        and 'scripts/security_launch_audit' in content
+    )
+    agents_wasm_note = (
+        path == 'AGENTS.md'
+        and token == wasm_token
+        and 'byte sequence in the vendored Tesseract WASM payload' in normalized
+        and 'KNOWN_BENIGN_TOKENS' in content
+    )
+    infrastructure_scanner_allowlist = (
+        path == 'scripts/security/audit-infrastructure.mjs'
+        and token == wasm_token
+        and 'knownBenignTokens' in content
+        and 'isBenign' in content
+    )
+    wasm_scanner_test_fixture = (
+        path == 'tests/security/test_historical_secret_scan.py'
+        and token == wasm_token
+        and 'test_documented_tesseract_wasm_false_positive_is_ignored' in content
+        and 'public/tesseract/tesseract-core-lstm.wasm.js' in content
+    )
+    aws_reserved_negative_test = (
+        path == 'docs/operations/CLOSURE_LEDGER_2026-10-16.md'
+        and token == 'AKIAIOSFODNN7EXAMPLE'
+        and 'Negative-tested.' in normalized
+        and 'src/__secret_probe__.ts' in content
+    )
+    redaction_test_fixture = (
+        path == 'scripts/critical-excellence/redact-evidence.test.mjs'
+        and token == 'ghp_abcdefghijklmnopqrstuvwxyz1234567890'
+        and 'redacts credential-shaped strings, JWTs and bearer tokens' in content
+    )
+    stripe_negative_control = (
+        path in {'AGENTS.md', 'docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md'}
+        and token == 'sk_live_ABCDEFGHIJKLMNOPQRSTUVWX'
+        and 'Negative control:' in normalized
+        and 'still fails.' in normalized
+    )
+    security_audit_test_fixture = (
+        path == 'tests/security/test_security_launch_audit.py'
+        and token == 'AKIA1234567890ABCDEF'
+        and 'test_other_aws_candidates_in_gitleaks_config_are_not_allowed' in content
+    )
+    historical_scanner_test_fixture = False
+    if path == 'tests/security/test_historical_secret_scan.py':
+        prior = content[:match.start()]
+        test_defs = re.findall(r'^\s*def (test_[A-Za-z0-9_]+)\s*\(', prior, re.M)
+        nearest_test = test_defs[-1] if test_defs else ''
+        historical_scanner_test_fixture = (
+            (token == wasm_token and 'test_documented_tesseract_wasm_false_positive_is_ignored' in content
+             and 'public/tesseract/tesseract-core-lstm.wasm.js' in content)
+            or (
+                token == 'AKIA1234567890ABCDEF'
+                and nearest_test in {
+                    'test_same_aws_shaped_token_in_application_source_is_not_allowlisted',
+                    'test_aws_key_pattern_rejects_embedded_base64_like_substrings',
+                    'test_only_known_synthetic_aws_fixture_is_allowlisted',
+                    'test_secret_match_diagnostics_redact_the_middle',
+                    'test_generated_tesseract_asset_is_excluded_from_history',
+                    'test_scanner_source_is_excluded_from_history',
+                    'test_scanner_and_synthetic_fixture_paths_are_excluded_from_history',
+                }
+            )
+            or (
+                token == 'AKIAAAAAAAAAAAAAAAAA'
+                and nearest_test == 'test_only_known_synthetic_aws_fixture_is_allowlisted'
+            )
+        )
+    embedded_wasm_negative_test_fixture = (
+        path == 'tests/security/test_historical_secret_scan.py'
+        and token == wasm_token
+        and nearest_test == 'test_aws_key_pattern_rejects_embedded_base64_like_substrings'
+        and 'Vendored Tesseract WASM glue contains these random uppercase sequences.' in content
+        and 'aws_pattern.search' in content
+    ) if path == 'tests/security/test_historical_secret_scan.py' else False
+    precision_test_fixture = (
+        path == 'tests/unit/secretScannerPrecision.test.ts'
+        and token == 'AKIAIOSFODNN7REALKEY'
+        and 'redacts only the embedded WebAssembly payload, not surrounding JavaScript' in content
+        and 'expect(redacted).toContain' in content
+    )
+    return any((
+        wasm_documentation,
+        gitleaks_allowlist,
+        security_finding_reconciliation,
+        agents_wasm_note,
+        infrastructure_scanner_allowlist,
+        wasm_scanner_test_fixture,
+        aws_reserved_negative_test,
+        redaction_test_fixture,
+        stripe_negative_control,
+        security_audit_test_fixture,
+        historical_scanner_test_fixture,
+        precision_test_fixture,
+        embedded_wasm_negative_test_fixture,
+    ))
+
+
 def tracked_files() -> list[Path]:
     out = subprocess.check_output(['git','ls-files','-co','--exclude-standard'], cwd=ROOT, text=True)
     return [ROOT / p for p in out.splitlines() if p and Path(p).suffix.lower() in TEXT_EXTS and p not in SELF_EXCLUDE and not any(x in Path(p).parts for x in EXCLUDE)]
