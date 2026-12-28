@@ -117,15 +117,38 @@ $function$;
 CREATE OR REPLACE FUNCTION public.accept_invite(p_token text, p_staff_name text DEFAULT NULL)
 RETURNS TABLE(p_business_id uuid, p_staff_id uuid, p_role text)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO public, extensions, auth, storage, pg_temp AS $function$
-DECLARE v_invite RECORD; v_staff_id uuid; v_user_email text; v_staff_name text; v_previous_staff_invite_context text;
+DECLARE v_invite RECORD; v_staff_id uuid; v_user_email text; v_staff_name text; v_previous_staff_invite_context text; v_seat_ok boolean; v_inviter_role text;
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE='42501'; END IF;
   IF p_token IS NULL OR length(btrim(p_token)) < 32 THEN RAISE EXCEPTION 'Invalid or expired invite'; END IF;
-  SELECT * INTO v_invite FROM public.invites i WHERE i.token=btrim(p_token) AND i.used=false AND (i.expires_at IS NULL OR i.expires_at>now());
+  SELECT * INTO v_invite FROM public.invites i WHERE i.token=btrim(p_token) AND i.used=false AND (i.expires_at IS NULL OR i.expires_at>now()) FOR UPDATE;
   IF v_invite IS NULL THEN RAISE EXCEPTION 'Invalid or expired invite'; END IF;
   SELECT u.email INTO v_user_email FROM auth.users u WHERE u.id=auth.uid();
   IF lower(btrim(v_invite.email)) IS DISTINCT FROM lower(btrim(v_user_email)) THEN RAISE EXCEPTION 'Email mismatch - use the invited email address'; END IF;
   IF EXISTS (SELECT 1 FROM public.staff s WHERE s.user_id=auth.uid() AND s.business_id=v_invite.business_id) THEN RAISE EXCEPTION 'Already a member of this business'; END IF;
+  IF v_invite.role NOT IN ('admin','manager','team_lead','staff') THEN
+    RAISE EXCEPTION 'Invite contains an invalid or non-invitable staff role.' USING ERRCODE='23514';
+  END IF;
+  IF v_invite.member_kind NOT IN ('staff','consultant','vendor','expert','partner') THEN
+    RAISE EXCEPTION 'Invite contains an invalid or non-invitable member kind.' USING ERRCODE='23514';
+  END IF;
+  IF v_invite.role = 'admin' THEN
+    SELECT s.role INTO v_inviter_role
+      FROM public.staff s
+     WHERE s.id = v_invite.created_by
+       AND s.business_id = v_invite.business_id;
+    IF v_inviter_role NOT IN ('owner','admin') THEN
+      RAISE EXCEPTION 'Only an owner or admin may issue an admin invitation.' USING ERRCODE='42501';
+    END IF;
+  END IF;
+  -- Serialize acceptance per business so concurrent invite redemptions cannot
+  -- both pass the seat check against the same remaining seat.
+  PERFORM pg_advisory_xact_lock(hashtextextended(v_invite.business_id::text, 0));
+  SELECT public.can_add_team_member(v_invite.business_id) INTO v_seat_ok;
+  IF v_seat_ok IS NOT TRUE THEN
+    RAISE EXCEPTION 'Seat limit reached for this plan. Ask an admin to upgrade or remove a seat.'
+      USING ERRCODE='55006';
+  END IF;
   v_staff_name:=COALESCE(NULLIF(trim(p_staff_name),''),(SELECT raw_user_meta_data->>'full_name' FROM auth.users WHERE id=auth.uid()),'Team member');
   v_previous_staff_invite_context := current_setting('app.avenize_staff_invite_verified', true);
   PERFORM set_config('app.avenize_staff_invite_verified', 'true', true);
