@@ -585,6 +585,21 @@ BEGIN
     END IF;
   END IF;
 
+  -- Supabase's supabase_admin role owns managed defaults that the
+  -- postgres migration role cannot alter. Application tables must remain
+  -- postgres-owned; a managed-role public table requires explicit review.
+  SELECT string_agg(c.relname, ', ' ORDER BY c.relname)
+  INTO v_offender
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  JOIN pg_roles owner_role ON owner_role.oid = c.relowner
+  WHERE n.nspname = 'public'
+    AND c.relkind IN ('r', 'p')
+    AND owner_role.rolname = 'supabase_admin';
+  IF v_offender IS NOT NULL THEN
+    RAISE EXCEPTION 'Supabase-managed role owns public tables with separate default ACLs: %', v_offender;
+  END IF;
+
   SELECT count(*)
   INTO v_default_offenders
   FROM pg_default_acl d
