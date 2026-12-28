@@ -449,7 +449,7 @@ def render_integrity_seed(objects):
     lines.append(
         "update public.integrity_rules set contract_status = 'registered'"
         + " where contract_status is null"
-        + " and rule_key like 'contract\\_%' escape '\\\\'"
+        + " and rule_key like 'contract\\_%' escape '\\'"
         + " and name like 'Contract: %'"
         + " and description like 'Production contract object defined in %';"
     )
@@ -457,7 +457,7 @@ def render_integrity_seed(objects):
     keys = ", ".join(sql_quote(k) for k in sorted(all_rule_keys))
     lines.append(
         "delete from public.integrity_rules where contract_status = 'registered'"
-        + " and rule_key like 'contract\\_%' escape '\\\\'"
+        + " and rule_key like 'contract\\_%' escape '\\'"
         + f" and rule_key <> all (array[{keys}]::text[]);"
     )
     lines.append("")
