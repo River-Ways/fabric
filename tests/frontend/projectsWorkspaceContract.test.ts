@@ -50,6 +50,21 @@ describe('Avenize Projects workspace contract', () => {
     expect(page).toContain('team.some((member) => member.id === taskAssigneeId)')
   })
 
+  it('reuses tenant-scoped task dependencies and prevents self, duplicate and cyclic blockers', () => {
+    expect(page).toContain(".from('work_dependencies')")
+    expect(page).toContain(".eq('business_id', businessId)")
+    expect(page).toContain("dependent_type: 'task'")
+    expect(page).toContain("prerequisite_type: 'task'")
+    expect(page).toContain("That dependency would create a cycle")
+    expect(page).toContain('That dependency already exists')
+    expect(page).toContain('The prerequisite must belong to this project')
+    expect(page).toContain('Add dependency')
+    expect(page).toContain('Blocked by')
+    expect(page).toContain("update({ satisfied: status === 'done' })")
+    expect(page).toContain(".eq('prerequisite_id', task.id)")
+    expect(page).toContain('Mark satisfied')
+  })
+
   it('uses the canonical accessible sheet for project details', () => {
     expect(page).toContain("import { AvenizeOverlay } from '../components/ui'")
     expect(page).toContain('kind="sheet" side="right"')
