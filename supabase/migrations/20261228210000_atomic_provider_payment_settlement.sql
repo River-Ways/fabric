@@ -181,19 +181,29 @@ BEGIN
     END IF;
   END IF;
 
-  INSERT INTO public.payments (
-    business_id, date, amount, type, method, description, reference,
-    status, allocation_status, invoice_id, provider, currency,
-    provider_reference, payment_type, payment_method
-  ) VALUES (
-    v_tx.business_id, p_paid_at::date, p_amount_cents::numeric / 100,
-    'income', p_provider,
-    CASE WHEN v_invoice_id IS NOT NULL THEN initcap(p_provider) || ' invoice payment'
-         ELSE initcap(p_provider) || ' subscription payment' END,
-    p_provider_reference, 'completed', 'unallocated', v_invoice_id,
-    p_provider, v_tx.currency, p_provider_reference,
-    'receive', p_provider
-  ) ON CONFLICT DO NOTHING;
+  -- The payment ledger row is locked above, so this check is serialized for
+  -- this provider reference. Also recognize legacy accounting rows created
+  -- before the atomic settlement RPC was introduced.
+  IF NOT EXISTS (
+    SELECT 1 FROM public.payments
+    WHERE business_id = v_tx.business_id
+      AND (provider = p_provider OR provider IS NULL)
+      AND (provider_reference = p_provider_reference OR reference = p_provider_reference)
+  ) THEN
+    INSERT INTO public.payments (
+      business_id, date, amount, type, method, description, reference,
+      status, allocation_status, invoice_id, provider, currency,
+      provider_reference, payment_type, payment_method
+    ) VALUES (
+      v_tx.business_id, p_paid_at::date, p_amount_cents::numeric / 100,
+      'income', p_provider,
+      CASE WHEN v_invoice_id IS NOT NULL THEN initcap(p_provider) || ' invoice payment'
+           ELSE initcap(p_provider) || ' subscription payment' END,
+      p_provider_reference, 'completed', 'unallocated', v_invoice_id,
+      p_provider, v_tx.currency, p_provider_reference,
+      'receive', p_provider
+    );
+  END IF;
 
   UPDATE public.payment_webhook_events
   SET processed_at = now(), processing_result = 'processed', error = NULL
