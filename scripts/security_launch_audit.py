@@ -116,7 +116,7 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
             for pattern in SECRET_PATTERNS:
                 match = pattern.search(content)
                 if match:
-                    line_number = content.count('\\n', 0, match.start()) + 1
+                    line_number = content.count('\n', 0, match.start()) + 1
                     findings.append(f'{sha} {", ".join(sorted(paths)[:3])}:{line_number}: {pattern.pattern}')
                     break
     except Exception as exc:
