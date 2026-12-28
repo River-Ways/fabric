@@ -7,8 +7,7 @@ explicitly validated request.
 """
 from __future__ import annotations
 
-import http.client
-import ssl
+import requests
 from urllib.parse import urlsplit
 
 
@@ -55,17 +54,22 @@ def request_https(
     timeout: int = 20,
 ) -> tuple[int, bytes, dict[str, str]]:
     """Make one HTTPS request to an allowlisted host; return status, body, headers."""
-    host, target = validate_https_url(url, allowed_hosts)
-    connection = http.client.HTTPSConnection(
-        host,
-        port=443,
-        timeout=timeout,
-        context=ssl.create_default_context(),
-    )
-    try:
-        connection.request(method, target, body=body, headers=headers or {})
-        response = connection.getresponse()
-        payload = response.read()
-        return response.status, payload, {k.lower(): v for k, v in response.getheaders()}
-    finally:
-        connection.close()
+    validate_https_url(url, allowed_hosts)
+    # No ambient proxy settings or redirect following: credentials and request
+    # bodies stay on the explicitly validated origin.
+    with requests.Session() as session:
+        session.trust_env = False
+        response = session.request(
+            method,
+            url,
+            headers=headers or {},
+            data=body,
+            timeout=timeout,
+            verify=True,
+            allow_redirects=False,
+        )
+        return (
+            response.status_code,
+            response.content,
+            {k.lower(): v for k, v in response.headers.items()},
+        )
