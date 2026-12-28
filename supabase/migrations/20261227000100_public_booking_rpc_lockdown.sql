@@ -275,6 +275,12 @@ DROP POLICY IF EXISTS "user_xp_own_delete" ON public.user_xp;
 DROP POLICY IF EXISTS "user_xp_own_insert" ON public.user_xp;
 DROP POLICY IF EXISTS "user_xp_own_select" ON public.user_xp;
 DROP POLICY IF EXISTS "user_xp_own_update" ON public.user_xp;
+CREATE POLICY "user_xp_own"
+  ON public.user_xp
+  FOR ALL
+  TO authenticated
+  USING (user_id = (SELECT auth.uid()))
+  WITH CHECK (user_id = (SELECT auth.uid()));
 
 -- Currency conversion is used by authenticated application flows, not public
 -- visitors. Remove inherited PUBLIC EXECUTE from these SECURITY DEFINER helpers.
