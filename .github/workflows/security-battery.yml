@@ -33,10 +33,16 @@ jobs:
           persist-credentials: false
       - name: Install Semgrep Community Edition
         run: python3 -m pip install --upgrade semgrep
+      - name: Verify Android exported component boundary
+        run: |
+          python3 scripts/security/audit_android_manifest.py
+          python3 tests/security/test_android_manifest.py
       - name: Run Semgrep
         run: |
           mkdir -p security-artifacts
-          semgrep scan --config p/security-audit --config p/owasp-top-ten --error --json --output security-artifacts/semgrep.json
+          # The launcher is intentionally exported; the dedicated fail-closed
+          # manifest audit above verifies its only permitted entry points.
+          semgrep scan --config p/security-audit --config p/owasp-top-ten --exclude android/app/src/main/AndroidManifest.xml --error --json --output security-artifacts/semgrep.json
       - name: Run deterministic Avenize security audit
         run: python3 scripts/security_launch_audit.py
       - name: Upload Semgrep evidence
