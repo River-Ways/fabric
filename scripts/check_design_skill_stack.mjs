@@ -52,15 +52,16 @@ for (const rule of ['Legacy-zero rule','Mandatory normalization','Browser verifi
 }
 
 const brandMark = read('src/components/AvenizeMark.tsx')
-const brandConstitution = read('src/styles/avenize-design-constitution.css')
+const brandConstitution = read('src/styles/avenize-constitution.css')
 const brandAsset = read('public/logo.svg')
 const brandAssetMono = read('public/brand/avenize-mark-mono.svg')
 const brandChecks = [
-  ['canonical brand tokens', brandConstitution.includes('--av-mark-forest: #12372A') && brandConstitution.includes('--av-mark-emerald: #0F7A55') && brandConstitution.includes('--av-mark-gold: #D9A21B')],
+  ['canonical brand tokens', brandConstitution.includes('--av-color-forest: #12372A') && brandConstitution.includes('--av-color-electric-emerald: #0F7A55') && brandConstitution.includes('--av-color-solar-gold: #D9A21B')],
   ['web mark supports brand/dark/light variants', brandMark.includes("variant?: 'brand' | 'dark' | 'light'")],
-  ['primary SVG is lowercase forest wordmark', brandAsset.includes('<text') && brandAsset.includes('avenize') && brandAsset.includes('#12372A') && !brandAsset.includes('AVENIZE')],
-  ['monochrome SVG wordmark is currentColor', brandAssetMono.includes('fill="currentColor"')],
+  ['primary SVG is lowercase forest wordmark', brandAsset.includes('<title id="title">avenize</title>') && brandAsset.includes('#12372A') && !brandAsset.includes('<image') && !brandAsset.includes('AVENIZE')],
+  ['monochrome SVG wordmark is currentColor', brandAssetMono.includes('currentColor') && brandAssetMono.includes('avenize')],
   ['app mark uses approved a-wave artwork', brandMark.includes('/brand/avenize-mark-dark.svg') && brandMark.includes('/brand/avenize-mark-light.svg')],
+  ['app mark has no retired navy/blue/cyan palette', !/(#0B1F44|#086CFF|#0ED7FF)/i.test(brandMark)],
 ]
 for (const [name, ok] of brandChecks) {
   console.log((ok ? 'PASS' : 'FAIL') + ' brand: ' + name)
