@@ -24,6 +24,8 @@ import os
 import re
 import sys
 import urllib.error
+
+HTTP_OPENER = urllib.request.build_opener(urllib.request.HTTPHandler(), urllib.request.HTTPSHandler())
 import urllib.request
 from pathlib import Path
 
@@ -90,7 +92,7 @@ def extract_frontend_columns() -> dict[str, set[str]]:
 def request(url: str, key: str, timeout: int = 20):
     req = urllib.request.Request(url, headers={"apikey": key, "Authorization": f"Bearer {key}"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with HTTP_OPENER.open(req, timeout=timeout) as r:
             return r.status, r.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode("utf-8", "replace")
