@@ -10,11 +10,13 @@ let bookingWriterTenantGuarded = false
 let bookingWriterClientSafe = false
 let bookingPageFailsClosed = false
 let userXpAnonRevoked = false
+let userXpAuthenticatedPolicy = false
 let currencyRpcGrantsScoped = false
 for (const file of migrations) {
   const text = readFileSync(file, 'utf8')
   if (/REVOKE ALL ON TABLE public\.appointments, public\.businesses, public\.clients, public\.services, public\.staff FROM anon/i.test(text)) allBookingTablePrivilegesRevoked = true
   if (/REVOKE ALL ON TABLE public\.user_xp FROM anon/i.test(text)) userXpAnonRevoked = true
+  if (/CREATE POLICY [\"']user_xp_own[\"']\s+ON public\.user_xp\s+FOR ALL\s+TO authenticated[\s\S]{0,300}?USING \(user_id = \(SELECT auth\.uid\(\)\)\)[\s\S]{0,200}?WITH CHECK \(user_id = \(SELECT auth\.uid\(\)\)\)/i.test(text)) userXpAuthenticatedPolicy = true
   if (/REVOKE ALL ON FUNCTION public\.convert_currency\(numeric, text, text\) FROM PUBLIC, anon/i.test(text)
       && /REVOKE ALL ON FUNCTION public\.get_exchange_rate\(text, text\) FROM PUBLIC, anon/i.test(text)
       && /GRANT EXECUTE ON FUNCTION public\.convert_currency\(numeric, text, text\) TO authenticated, service_role/i.test(text)
@@ -49,6 +51,7 @@ for (const rpc of ['get_public_booking_page', 'get_public_booking_availability',
 const failures = []
 if (!allBookingTablePrivilegesRevoked) failures.push('booking tables: anon has not been stripped of all table privileges')
 if (!userXpAnonRevoked) failures.push('user_xp: anonymous table privileges have not been revoked')
+if (!userXpAuthenticatedPolicy) failures.push('user_xp: authenticated owner-only policy has not been preserved')
 if (!currencyRpcGrantsScoped) failures.push('currency SECURITY DEFINER helpers: PUBLIC/anon execution has not been revoked and authenticated/service_role grants restored')
 if (!bookingWriterHardened) failures.push('booking writer RPC: PUBLIC execution or mutable search_path remains')
 if (!bookingWriterTenantGuarded) failures.push('booking writer RPC: tenant staff validation or serialized overlap check is missing')
