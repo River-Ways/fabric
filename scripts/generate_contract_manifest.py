@@ -128,15 +128,48 @@ RE_FE_EDGE_URL = re.compile(r"/functions/v1/([a-zA-Z0-9_-]+)\b")
 
 # Objects whose absence/mutation is a SECURITY event, never a silent repair.
 SECURITY_NAME_PATTERNS = re.compile(
-    r"auth|security|rate_limit|password|webauthn|mfa|totp|api_key|secret|"
+    r"(?:^|_)(?:"
+    r"auth(?:entication|orization|orized|enticate|enticates)?|security|rate_limit|password|webauthn|mfa|totp|api_key|secret|"
     r"platform_admin|riverways|get_current_staff|get_current_accessible|"
-    r"is_platform_admin|is_riverways_admin|rls|permission|tenant_guard|"
-    r"member_kind|role_immutability|structural_immutability|audit",
+    r"is_platform_admin|is_riverways_admin|is_business_member|has_business_role|"
+    r"assert_business_access|link_entities|rls|permission|tenant_guard|"
+    r"sso|session|otp|invite|token|portal|user_is_admin|user_in_business|"
+    r"can_access_module|can_add_team_member|can_approve|provision_sso_user|"
+    r"sync_entitlement_from_subscription|verify_custom_domain|set_active_role|"
+    r"clear_active_role|record_otp_verification|check_separation_of_duties|"
+    r"member_kind|role_immutability|structural_immutability|audit|"
+    r"approve|approval|payment|billing|subscription|invoice|ledger|cashflow|account|balance|"
+    r"payroll|salary|leave|time|timesheet|attendance|staff|employee|user|member|role|"
+    r"business|automation|webhook|notification|incident|migration|risk|feature|"
+    r"entitlement|refund|purchase|vendor|goods|expense|bank|reconciliation|delete|archive|"
+    r"transfer|grant|award|unlock|reward|financial|deal|customer|client|export|privacy|"
+    r"consent|data_subject|campaign|email|sms|document|storage|file|identity|oauth|"
+    r"circuit|trust|operational|subsidiary|contact|lead|order|message|conversation|chat|"
+    r"wallet|transaction|charge|payout|merchant|provider|credential|verification|"
+    r"invitation|passkey|access|membership|policy|data_protection|gdpr|compliance|"
+    r"company|team|channel|requisition|journal|compensation|organogram|people|agent|"
+    r"platform|protocol|action_step|action_protocol|direct_reports|purchase_order|persona"
+    r")(?![a-z0-9])",
     re.IGNORECASE,
 )
+
 SECURITY_MIGRATION_HINTS = re.compile(
     r"revoke|create\s+policy|drop\s+policy|security\s+definer", re.IGNORECASE
 )
+
+# Authorization RPCs are security boundaries even when their defining
+# migration does not contain an explicit GRANT/REVOKE or SECURITY DEFINER
+# statement. Never classify them as repairable from name heuristics alone.
+SECURITY_CRITICAL_FUNCTIONS = {
+    "is_business_member",
+    "has_business_role",
+    "assert_business_access",
+    "link_entities",
+}
+
+# Capability grants and the authority graph are security data, even though
+# generic authority-ranking helper names are not automatically classified.
+SECURITY_CRITICAL_TABLES = {"ai_capability_authorities", "authority_graph", "businesses"}
 
 SKIP_TABLE_PREFIXES = ("pg_", "sql_")
 
@@ -271,11 +304,40 @@ def parse_edge_functions():
     return out
 
 
+def function_definition_has_security_controls(name, migration_text):
+    """Inspect only this function's DDL/ACL, never unrelated statements in its migration."""
+    if not migration_text:
+        return False
+
+    text = strip_sql_comments(migration_text)
+    for match in RE_FUNCTION_HEAD.finditer(text):
+        if match.group(1).lower() != name.lower():
+            continue
+        args = extract_balanced_args(text, match.end())
+        after_args = match.end() + len(args) + 1
+        header = text[after_args:after_args + 1200]
+        as_match = re.search(r"\bas\s+\$[a-zA-Z_0-9]*\$", header, re.IGNORECASE)
+        if as_match and re.search(r"\bsecurity\s+definer\b", header[:as_match.start()], re.IGNORECASE):
+            return True
+
+    # ACL statements are function-scoped. A migration-wide REVOKE is not
+    # evidence that every function defined in that file is security-sensitive.
+    revoke = re.compile(
+        rf"\brevoke\s+(?:all|execute)\s+on\s+function\s+(?:public\.)?{re.escape(name)}\s*\(",
+        re.IGNORECASE,
+    )
+    return bool(revoke.search(text))
+
+
 def is_security_sensitive(name, kind, defining_migration_text):
+    if kind == "table" and name.lower() in SECURITY_CRITICAL_TABLES:
+        return True
+    if kind == "function" and name.lower() in SECURITY_CRITICAL_FUNCTIONS:
+        return True
     if SECURITY_NAME_PATTERNS.search(name):
         return True
-    if kind == "function" and defining_migration_text and SECURITY_MIGRATION_HINTS.search(
-        defining_migration_text
+    if kind == "function" and function_definition_has_security_controls(
+        name, defining_migration_text
     ):
         return True
     return False
