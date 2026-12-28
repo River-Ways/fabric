@@ -28,7 +28,10 @@ PUBLIC_BY_DESIGN = {
     'convert_currency', 'decline_signature',
     'get_enabled_sso_providers', 'get_exchange_rate',
     'get_pricing_tiers', 'get_public_country_options',
-    'get_public_regional_pricing', 'get_quote_by_token', 'mark_signature_viewed',
+    'get_public_regional_pricing', 'get_public_booking_page',
+    'get_public_booking_availability', 'book_appointment_by_slug',
+    'get_signature_request_by_token', 'record_signature',
+    'get_quote_by_token', 'mark_signature_viewed',
     'respond_to_quote', 'verify_portal_session',
 }
 
