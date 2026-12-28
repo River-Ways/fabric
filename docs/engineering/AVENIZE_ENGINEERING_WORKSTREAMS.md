@@ -1,6 +1,6 @@
 # Avenize engineering and product workstream register
 
-**Last reconciled:** 2026-12-27
+**Last reconciled:** 2026-12-28
 **Repository:** `River-Ways/fabric`
 **Rule:** Preserve these workstreams independently. A design task must not displace engineering infrastructure, security, Ads Gate or post-Ads product delivery.
 
@@ -34,11 +34,11 @@
 - **Architecture:** [AVENIZE_PROJECTS_KANEO_BENCHMARK.md](../product/AVENIZE_PROJECTS_KANEO_BENCHMARK.md)
 - **Implementation PR:** [#1151](https://github.com/River-Ways/fabric/pull/1151)
 - **Branch:** `feat/avenize-projects-kaneo-informed-20261227`
-- **Candidate SHA:** `381657522c0f1b90f0dc1bfb77d6442818c21fb2`
-- **Implemented slice:** Global Projects board/list, search and status filters, overview counts, project creation/status updates, and task creation with assignee, due date and priority plus task status updates using canonical `projects` and `tasks` tables. Project detail editing now covers name, description, owner and due date; owner/assignee choices are validated against the active business team; project/task writes are tenant-scoped and require a returned row before local state changes. Existing Nigeria-specific Jobs pipeline is preserved at `/app/projects/jobs`.
-- **Static source contract:** Source readback confirms canonical `assignee_id`, project/task linkage, business-scoped reads and confirmed status writes. The Vitest contract has been extended to cover project detail editing, active-team owner/assignee validation and task assignment/scheduling, but has not been executed.
-- **Verification state:** No workflow runs were returned for latest head `c056ac5046a619d0c4d90909ab43a01e72701d71`; typecheck, Vitest, browser journey, RLS negative tests, independent review and production verification are not certified. Earlier runs on a prior head had failures; see PR #1151 for exact failure categories and scope.
-- **Next:** Obtain exact-head CI execution, independently review, run a real tenant-scoped preview journey, then continue with detail editing, dependencies/subtasks, comments/files, calendar/Gantt, capacity and governed automation.
+- **Latest implementation SHA:** `415c975b40c04d4410042f21fba9a8658b2049dc` (task detail test update; source implementation commit `0449e4583a386552d5dfb5342593904b7fef41a0`).
+- **Implemented slice:** Global Projects board/list, search and status filters, overview counts, project creation/status updates, project detail editing (name, description, owner, due date), task creation (description, assignee, due date, priority), task status updates, and task detail editing (title, description, assignee, due date, priority). Uses canonical `projects` and `tasks`; active-team owner/assignee checks; tenant-scoped writes requiring a returned row; task edits additionally scope by project ID. Existing Nigeria-specific Jobs pipeline is preserved at `/app/projects/jobs`.
+- **Static source contract:** GitHub readback confirms the task form and edit controls, canonical description field, active-business + project-scoped update query and contract assertions. The Vitest contract has been extended but has not been executed.
+- **Verification state:** No workflow runs were returned for latest head `415c975b40c04d4410042f21fba9a8658b2049dc`; exact-head typecheck, Vitest, full build, browser journey, RLS negative tests, independent review and production verification remain uncertified. The PR's prior candidate checks had blockers; see PR #1151 for exact failure categories and scope. No CI pass is being claimed.
+- **Next:** Obtain exact-head CI execution, independently review, run a real tenant-scoped preview journey, then implement dependency/blocker visibility by reusing `work_dependencies` and existing task comments/time-log foundations.
 
 ## 4. Post-Ads development continuity
 
