@@ -50,7 +50,13 @@ if (Capacitor.isNativePlatform()) {
     try {
       const parsed = new URL(url)
       if (parsed.protocol !== 'com.avenize.app:' || parsed.host !== 'auth' || parsed.pathname !== '/callback') return
-      window.location.assign(`/auth/callback${parsed.search}${parsed.hash}`)
+      // Route only to the fixed same-origin callback. Preserve provider
+      // parameters, but never pass the deep-link URL itself to a navigation sink.
+      const callbackUrl = new URL('/auth/callback', window.location.origin)
+      callbackUrl.search = parsed.search
+      callbackUrl.hash = parsed.hash
+      window.history.replaceState({}, document.title, `${callbackUrl.pathname}${callbackUrl.search}${callbackUrl.hash}`)
+      window.dispatchEvent(new PopStateEvent('popstate'))
     } catch { /* Ignore unrelated or malformed native URLs. */ }
   })
 } else if (isNativeHandoffReturn(window.location.search)) {
