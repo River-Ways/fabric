@@ -60,6 +60,14 @@ describe('marketing landing excellence contract', () => {
     expect(reduceBlock).toContain('animation:none!important')
   })
 
+  it('labels illustrative business data and avoids implying live customer activity', () => {
+    expect(landing).toContain('Illustrative product view')
+    expect(landing).toContain('Illustrative example only.')
+    expect(landing).toContain('not Avenize customers or measured business results')
+    expect(landing).toContain('Your business, in clear view')
+    expect(landing).not.toContain('Live operating system')
+  })
+
   it('keeps the mobile navigation keyboard-addressable', () => {
     expect(landing).toContain('aria-label={open ? \'Close navigation\' : \'Open navigation\'}')
     expect(landing).toContain('aria-expanded={open}')
