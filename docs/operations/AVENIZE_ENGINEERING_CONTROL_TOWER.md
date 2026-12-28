@@ -37,7 +37,7 @@ The following was refreshed from GitHub on 2026-12-28. All listed PRs were open,
 | #1150 | Public booking / security lockdown and launch readiness | `a5679e8` | 106 | 49 | Active; Operationalization generated-diff reconciliation and security evidence remain open. |
 | #1149 | Unified River Ways administration | `c507b4b` | 85 | 41 | Active; overlaps #1152 and broad shared CI/auth/admin surfaces. |
 | #1151 | Avenize Projects workspace and task-review lifecycle | `6007c96` | 98 | 12 | Active; focused product feature; behavior and database verification still required. |
-| #1152 | Engineering governance, River Ways admin boundary, Builder analytics and brand-protocol reorientation | `71a193d` | 112 | 45 | Active; v4 brand protocols implemented; exact-head CI pending; database replay/Journey 8 and independent authorization review remain open. |
+| #1152 | Engineering governance, River Ways admin boundary, Builder analytics and brand-protocol reorientation | `35f725b` | 146 | 70 | Active; broad v4 protocol/runtime alignment implemented; latest exact-head workflows not yet returned; database replay/Journey 8 and independent authorization review remain open. |
 | #1154 | Business activity lifecycle direct-write lockdown | `60f5023` | 9 | 2 | Active; stacked on #1142; do not integrate independently of its parent migration context. |
 | #1146 | Preview/auth recovery and Ads validation | `5c3c5d7` | 146 | 89 | Active; stacked on #1140; broad shared workflows and runtime surfaces. |
 | #1148 | Dependency and authentication remediation | `bf9dfbd` | 25 | 11 | Active; overlaps auth, dependency and common release configuration with #1149/#1150. |
@@ -161,8 +161,8 @@ This section supersedes the earlier "Immediate next action" ordering wherever th
 
 | Order | Priority / workstream | PR / exact observed head | State | Exit condition / next action |
 |---:|---|---|---|---|
-| 0 | Register and evidence control | #1152 `71a193d90dcd9ce47dbdfea0cd0106dbe81f65a5` before this register update | ACTIVE | Refresh exact heads and checks after each commit; update this register when state or order changes. |
-| 0.5 | Brand constitution v4 protocol propagation | #1152 `71a193d90dcd9ce47dbdfea0cd0106dbe81f65a5` | IMPLEMENTED; EXACT-HEAD CI PENDING | Canonical constitution, brand guidelines, design constitution, brand checker, runtime brand CSS and public metadata updated. Active design skill stack, agent skill, CLAUDE instructions and Paperclip product-agent protocol now explicitly inherit v4. Run brand gate and remaining exact-head CI; audit other active prompts/automations and runtime font/logo loading before certification. |
+| 0 | Register and evidence control | #1152 `35f725bae34593eecec7e366635a40431f3473a4` before this register update | ACTIVE | Refresh exact heads and checks after each commit; update this register when state or order changes. |
+| 0.5 | Brand constitution v4 protocol propagation | #1152 `35f725bae34593eecec7e366635a40431f3473a4` | IMPLEMENTED; EXACT-HEAD CI PENDING | Canonical constitution, design authorities, skills, agent instructions, automated brand/design checks, authenticated-app theme, public/PWA metadata and launch-gate language now inherit v4. Typography roles are wired with fallbacks; approved font files are not yet bundled. Supplied v4 A-mark candidate files are identified on `akinsify00511-cpu-patch-1`, but not integrated; current mark primitive/assets remain uncertified. Exact-head workflow evidence and visual/platform asset verification remain exit conditions. |
 | 1 | Database authorization and cross-module RPC foundation | #1152 current code head `90aae06444c3f5a441a9e0668371f2d14e17de63` | IMPLEMENTATION CORRECTIONS COMMITTED; EXACT-HEAD VERIFICATION PENDING | Clean migration application and suites 44/45 passed on predecessor `8776978c`. The independent cross-module Journey 8 test then confirmed that `zz…tenant_rpc_authorization_closure.sql` overwrites the claims-aware `link_entities()` path with `assert_business_access()`. Repair is now appended to the still-unapplied forward migration `zzzz…riverways_admin_identity_and_builder_dashboard.sql` in commit `e43f2daba8e9b61ad0459fd623fce62df1fb9544`; the same function preserves authenticated business-membership checks and the trusted internal event-writer path. The production and staging migration ledgers were read-only checked and contain no entry for this migration version. Re-run clean migration, Journey 8, suites 44/45 and exact-head CI before closure. |
 | 2 | Business activity lifecycle direct-write lockdown | #1154 `60f5023ecbde6d8e33dfbb4bf7e10cd43493928f`, stacked on #1142 `67658f00b8e0e5735fa9daec4927f84240378db2` | IMPLEMENTED; VERIFICATION PENDING | Run full clean migration replay and lifecycle contract on the exact head; confirm the final lockdown migration sorts after all existing migrations; preserve SELECT, approved RPC and service-role access; independent review. |
 | 3 | Canonical River Ways administration consolidation | #1149 `c507b4b134968b21d1f2c71ce5642362f94b50b1` + #1152 above | BLOCKED BY ORDER 1 | Semantic diff of canonical roster, identity RPCs, Builder authorization/aggregate, routes and tests. Select one canonical implementation only after foundation tests pass; port compatible unique work. Customers must never obtain platform-admin rights. |
@@ -311,3 +311,41 @@ This update supersedes earlier #1152 exact-head descriptions above. The branch w
 **Current state:** brand governance implementation is committed; one predecessor brand workflow is green; latest exact-head verification is PENDING; independent visual validation, font asset validation and multi-platform logo audit are NOT TESTED; brand work is NOT CERTIFIED and NOT RELEASED.
 
 **Next actions:** obtain exact-head workflow evidence; sweep active agent prompts, automation protocols, tests and generated design acceptance criteria for stale identity requirements; then verify actual font loading and supplied logo usage across public web, app, PWA, Android and iOS. Do not update screenshots/baselines to hide drift.
+
+## 13. Brand v4 protocol and runtime alignment — continued implementation (2026-12-28)
+
+This section supersedes Section 12's earlier next-action snapshot. All implementation below is on PR #1152 branch governance/ads-gate-non-interference; no production deployment, DNS change or cutover was made.
+
+### 13.1 Additional active authorities reoriented
+
+| Area | Exact commit | Change |
+|---|---|---|
+| UX/UI constitution and implementation companion | 268bfd2b2e6ccbed6dcd1fd408d52d614eb7c03e, 81f70fb3185625b0d817668b648884769ae3ea60 | Removed Hanken-as-canonical; established v4 typography roles and brand authority hierarchy. |
+| Visual-system and reference registry | c424295a1c1d37e02170292ed27abbde2b235b01, ddcd4df4ae23707ff4fb88cdd53cb13733338a64 | Removed active Hanken/California direction; documented v4 identity constraints. |
+| Generic design skills | 2a2ee3c1eae4ab3b2fc38188b0476f588050a686, 7999849a699acee307f68942cffab3cfbed38e76, 71058855f93dce282a40be9ce701c38d955c2393 | Added mandatory Avenize-specific overrides to redesign, taste and minimalist skills; generic recommendations no longer override Avenize. |
+| Typography and visual QA standards | 46cb594da1dd2fe3a3117918834de68cc6967cbe, 72b9ed549bf9a5d46c953b92d02f761bd1ce3095 | Published v2 role contract; distinguishes CSS declarations from loaded font assets and requires rendered glyph/locale QA. |
+| Agent and design intelligence instructions | 8440208b75cbf44459d2d5f77bc881979be5638d, da3af49bec9b715ab7f51703969ac5f430c0d4c4, 370350d19dc583431e33dabcb99acc7bcabd7387 | Root AGENTS, design-intelligence standard and capability matrix now inherit v4; historical notes are not active authority. |
+| Automated design gate | 265cee34e7c28990a42a85777f652ff047be0054, 04e9f53674df12d5524abfd696a406c1a8e7c43 | Removed enforcement of retired mark colors/geometry and Hanken; validates v4 palette, typography roles, text-first lockup and PWA forest token. |
+| Runtime app theme and brand gate | e3de5a9ed8e18284e15b2b600adc369ae6097d55, 3498c66faca7645471c981327136ded23a00dfa3 | Authenticated app now inherits forest, parchment, obsidian, slate and interface typography; brand checker enforces this instead of allowing a black/white/Hanken override. |
+| Public/PWA metadata | ebec7e846e51f7a74082c2a00493041f02394517, b5ceb1a0589bebb0e163f9aa691cd738a1aed3e5 | PWA theme/background and JSON-LD descriptions aligned with tagline and brand palette. |
+| Legacy launch and mark assertions | f3b1deb94c15306387a4ad9d5cfada5ceba4b628, 88e0ef7b5a745fcd346a74ef84fbcd5fc0291184, 7c51cb79b9a402e6e8b1dec0770a6e5d286bea67 | Launch gate's Hanken/old-mark statements superseded; mark test no longer certifies retired layered geometry; component now labels itself a legacy compatibility primitive. |
+| Supplied secondary-mark candidate record | 35f725bae34593eecec7e366635a40431f3473a4 | Mark system records supplied dark/light candidate assets and exact blob SHAs without claiming they are integrated or certified. |
+
+### 13.2 Runtime and asset facts
+
+- src/main.tsx no longer imports Hanken; --av-font-product maps to the approved interface sans role and the CSS brand layer declares the approved editorial/sans/mono stacks.
+- The approved font assets Fraunces, Newsreader, Plus Jakarta Sans, Inter and JetBrains Mono are not yet confirmed bundled/loaded. The Hanken package may remain in package manifests pending lockfile-safe cleanup, but it is no longer the approved direction.
+- The authenticated app previously overrode the new brand with black/white neutral values and Hanken. That override now inherits v4 forest/parchment/obsidian/slate and the approved interface sans stack.
+- Candidate secondary A-mark assets on branch akinsify00511-cpu-patch-1: public/brand/avenize-mark-dark.jpg blob da04e2fda9904eeae4852a6869714f40cfca39d6; public/brand/avenize-mark-light.jpg blob c560c7225f1c4f9aec7b0207126039d4883fc567. They were inspected but have not been copied into #1152, optimized, or validated in platform builds. Current AvenizeMark, SVG and PWA icon assets are not certified as the v4 A-mark.
+- The primary lockup remains lowercase text-first avenize; the secondary A-mark must not be treated as a required primary logo.
+
+### 13.3 Exact-head verification
+
+- Brand Constitution workflow run 52284314083 passed on predecessor commit 0da84dcb843bb8e0e06c7ed9cd880a91b5e681f9; the Brand Constitution job and enforcement step concluded SUCCESS.
+- On commit 54184085f9a9504960f09e86109f383ab1562721, the Brand Constitution enforcement step succeeded while the job was still in progress at the last inspection.
+- Latest implementation head before this register update: 35f725bae34593eecec7e366635a40431f3473a4, PR #1152, 146 commits, 70 changed files. GitHub returned no workflow runs for that exact head at inspection. No exact-head brand/design/CI pass is claimed.
+- No local full-repository test execution was possible because the execution container could not resolve github.com for a clone. Repository CI remains the verification path; do not infer test success from source inspection.
+
+**Current state:** broad brand governance and runtime alignment IMPLEMENTED. Brand gate has predecessor PASS evidence; latest exact-head CI NOT RETURNED. Design skill gate, frontend unit tests, mobile build, and visual/browser verification are NOT CERTIFIED. Font assets and supplied mark integration are NOT TESTED. No release or production change.
+
+**Next actions:** (1) obtain workflow results on the current PR head and fix genuine failures without weakening checks; (2) inspect the complete branch diff for stale active protocols and generated gates; (3) reconcile supplied A-mark assets as a separate asset-level change, then verify web/PWA/Android/iOS; (4) bundle and render approved font families only after lockfile-safe installation and visual QA; (5) obtain independent design review before certification.
