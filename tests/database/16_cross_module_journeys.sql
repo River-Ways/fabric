@@ -343,6 +343,7 @@ begin
   -- Internal caller: clear all JWT claims, exactly as a database trigger or
   -- postgres-owned cron task would present.
   perform set_config('request.jwt.claims', '', false);
+  perform set_config('request.jwt.claim.sub', '', false);
   perform set_config('request.jwt.claim.role', '', false);
 
   perform public.link_entities(
@@ -358,6 +359,7 @@ begin
   -- A service-role edge function is trusted even though PostgREST uses the
   -- authenticator connection role for the request.
   delete from public.entity_relationships where business_id = v_other_biz;
+  perform set_config('request.jwt.claim.sub', '', false);
   perform set_config('request.jwt.claim.role', 'service_role', false);
   perform public.link_entities(
     v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
@@ -369,6 +371,7 @@ begin
 
   -- Anonymous callers must not inherit the no-JWT internal bypass.
   delete from public.entity_relationships where business_id = v_other_biz;
+  perform set_config('request.jwt.claim.sub', '', false);
   perform set_config('request.jwt.claim.role', 'anon', false);
   v_denied := false;
   begin
@@ -391,6 +394,7 @@ begin
   -- A member of v_biz is not a member of v_other_biz, so the write must not land.
   perform set_config(
     'request.jwt.claims', json_build_object('sub', v_user, 'role', 'authenticated')::text, false);
+  perform set_config('request.jwt.claim.sub', v_user::text, false);
 
   perform public.link_entities(
     v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
