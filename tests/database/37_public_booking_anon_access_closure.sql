@@ -11,25 +11,22 @@ DECLARE
   v_page_def text;
   v_availability_def text;
   v_booking_def text;
+  v_table text;
+  v_privilege text;
 BEGIN
-  -- Anonymous users must not read tenant tables or write booking/client rows.
-  IF has_table_privilege('anon', 'public.businesses', 'SELECT') THEN
-    RAISE EXCEPTION 'FAIL: anon can SELECT businesses';
-  END IF;
-  IF has_table_privilege('anon', 'public.services', 'SELECT') THEN
-    RAISE EXCEPTION 'FAIL: anon can SELECT services';
-  END IF;
-  IF has_table_privilege('anon', 'public.staff', 'SELECT') THEN
-    RAISE EXCEPTION 'FAIL: anon can SELECT staff';
-  END IF;
-  IF has_table_privilege('anon', 'public.appointments', 'SELECT')
-     OR has_table_privilege('anon', 'public.appointments', 'INSERT') THEN
-    RAISE EXCEPTION 'FAIL: anon retains appointment table access';
-  END IF;
-  IF has_table_privilege('anon', 'public.clients', 'INSERT')
-     OR has_table_privilege('anon', 'public.clients', 'UPDATE') THEN
-    RAISE EXCEPTION 'FAIL: anon retains client write access';
-  END IF;
+  -- Public booking is RPC-only: anon must hold no direct table privilege
+  -- on any tenant data table. Check every PostgreSQL table privilege because
+  -- hosted Supabase defaults and legacy grants can differ by environment.
+  FOR v_table, v_privilege IN
+    SELECT t.table_name, p.privilege
+    FROM (VALUES ('businesses'), ('services'), ('staff'), ('appointments'), ('clients')) AS t(table_name)
+    CROSS JOIN (VALUES ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'),
+                       ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) AS p(privilege)
+  LOOP
+    IF has_table_privilege('anon', format('public.%I', v_table), v_privilege) THEN
+      RAISE EXCEPTION 'FAIL: anon retains % privilege on public.%', v_privilege, v_table;
+    END IF;
+  END LOOP;
   RAISE NOTICE 'PASS: anonymous booking table privileges are closed';
 
   -- The three narrow RPCs are the only intended public entry points.
