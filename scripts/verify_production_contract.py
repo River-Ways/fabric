@@ -14,6 +14,7 @@ import sys
 import urllib.error
 import urllib.request
 from pathlib import Path
+from security.safe_http import validate_supabase_base, validate_supabase_request_url
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTRACT_PATH = ROOT / "supabase" / "contract" / "production_contract.json"
@@ -21,10 +22,13 @@ _OPENAPI_CACHE = None
 
 
 def request(url, key, method="GET", body=None, timeout=20):
+    safe_url = validate_supabase_request_url(url, ("/rest/v1/", "/storage/v1/"))
+    if not safe_url:
+        return 0, ""
     headers = {"apikey": key, "Accept": "application/json"}
     if body is not None:
         headers["Content-Type"] = "application/json"
-    req = urllib.request.Request(url, headers=headers, method=method, data=body)
+    req = urllib.request.Request(safe_url, headers=headers, method=method, data=body)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as res:
             return res.status, res.read().decode("utf-8", errors="replace")
@@ -204,7 +208,7 @@ def main():
                         help="also check RPCs referenced only by edge functions")
     args = parser.parse_args()
 
-    base = (os.environ.get("SUPABASE_URL") or os.environ.get("VITE_SUPABASE_URL") or "").rstrip("/")
+    base = validate_supabase_base(os.environ.get("SUPABASE_URL") or os.environ.get("VITE_SUPABASE_URL") or "") or ""
     service_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
     key = service_key or os.environ.get("SUPABASE_KEY") or os.environ.get("SUPABASE_ANON_KEY") or os.environ.get("VITE_SUPABASE_ANON_KEY") or ""
     if not base or not key:
