@@ -166,10 +166,10 @@ export default function Onboarding() {
 
   const [businessName, setBusinessName] = useState('')
   const [fullName, setFullName] = useState(() => {
-    // OAuth signups: AuthCallback stashes the provider profile so the wizard
-    // opens with the person's name already filled. Consumed once here.
+    // Prefill the wizard from authenticated provider metadata when available.
+    // The controlled input always starts with a string, including email signups.
     const metaName = (session?.user.user_metadata?.full_name as string | undefined) ?? ''
-    if (metaName) return metaName
+    return metaName
   })
   const [jobTitle, setJobTitle] = useState('')
   const [industry, setIndustry] = useState(initialIndustry)
