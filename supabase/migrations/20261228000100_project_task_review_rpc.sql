@@ -58,7 +58,7 @@ AS $$
 DECLARE
   v_business_id UUID;
   v_staff_id UUID;
-  v_reviewed_at TIMESTAMPTZ := NOW();
+  v_reviewed_at TIMESTAMPTZ := clock_timestamp();
 BEGIN
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
