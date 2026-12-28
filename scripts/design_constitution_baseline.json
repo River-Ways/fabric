@@ -347,10 +347,6 @@
     "hex": 24,
     "slop": 1
   },
-  "src/pages/PlatformOpsDashboard.tsx": {
-    "hex": 44,
-    "slop": 0
-  },
   "src/pages/Premium.tsx": {
     "hex": 0,
     "slop": 4
