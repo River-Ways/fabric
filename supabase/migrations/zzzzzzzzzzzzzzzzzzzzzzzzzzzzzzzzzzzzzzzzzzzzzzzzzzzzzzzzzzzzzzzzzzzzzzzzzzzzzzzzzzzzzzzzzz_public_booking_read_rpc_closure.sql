@@ -113,6 +113,24 @@ $$;
 COMMENT ON FUNCTION public.get_public_booking_availability_by_slug(text, uuid, date, uuid)
   IS 'Returns occupied appointment windows for one active service, business slug and date; exposes no client or appointment identifiers.';
 
+-- Retire the legacy anonymous policies. Public booking now goes through
+-- the narrowly-scoped RPCs above; these row policies exposed tenant tables.
+DROP POLICY IF EXISTS clients_public_update ON public.clients;
+DROP POLICY IF EXISTS clients_public_insert ON public.clients;
+DROP POLICY IF EXISTS appointments_public_select_by_ref ON public.appointments;
+DROP POLICY IF EXISTS appointments_public_insert ON public.appointments;
+
+-- Keep explicit, auditable anon revokes in the migration itself. These are
+-- intentionally separate from the PUBLIC revoke below because PUBLIC and
+-- anon are distinct grantees in PostgreSQL ACLs.
+REVOKE SELECT ON TABLE public.appointments FROM anon;
+REVOKE INSERT ON TABLE public.appointments FROM anon;
+REVOKE SELECT ON TABLE public.businesses FROM anon;
+REVOKE INSERT ON TABLE public.clients FROM anon;
+REVOKE UPDATE ON TABLE public.clients FROM anon;
+REVOKE SELECT ON TABLE public.services FROM anon;
+REVOKE SELECT ON TABLE public.staff FROM anon;
+
 -- Remove both direct role grants and inherited PUBLIC grants. Authenticated
 -- business users retain their own grants; the public booking surface uses RPC.
 REVOKE ALL ON TABLE public.appointments, public.businesses, public.clients,
