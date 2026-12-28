@@ -85,10 +85,29 @@ jobs:
 
   contract-manifest:
     runs-on: ubuntu-latest
+    # This job is narrowly authorized to commit only deterministic generated
+    # contract artifacts back to this same controlled integration branch.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Verify production contract coverage
         run: python3 scripts/generate_contract_manifest.py
+      - name: Commit canonical contract artifacts to the controlled PR branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'fix/shared-release-gate-baseline'
+        env:
+          GENERATED_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add supabase/contract/production_contract.json supabase/migrations/20261228210000_contract_integrity_seed_refresh.sql
+          if git diff --cached --quiet; then
+            echo "Canonical contract artifacts already match their source inputs."
+          else
+            git diff --cached --stat
+            git commit -m "chore(contract): regenerate canonical production artifacts"
+            git push origin "HEAD:${GENERATED_BRANCH}"
+          fi
       - name: Upload regenerated contract artifacts for review (temporary)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
