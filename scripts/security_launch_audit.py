@@ -47,6 +47,14 @@ def redact_secret_match(value: str) -> str:
     return value[:4] + ("*" * (len(value) - 8)) + value[-4:]
 
 
+def redact_secret_line(line: str) -> str:
+    """Return safe line context with every recognized secret-like value masked."""
+    redacted = line
+    for pattern in SECRET_PATTERNS:
+        redacted = pattern.sub("[REDACTED]", redacted)
+    return redacted[:240]
+
+
 def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | None]:
     """Scan every reachable Git blob, not just the checked-out tree.
 
@@ -125,9 +133,12 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
                 if match:
                     line_number = content.count('\n', 0, match.start()) + 1
                     preview = redact_secret_match(match.group(0))
+                    line_text = content.splitlines()[line_number - 1] if line_number <= len(content.splitlines()) else ""
+                    safe_context = redact_secret_line(line_text)
                     findings.append(
                         f'{sha} {", ".join(sorted(paths)[:3])}:{line_number}: '
-                        f'{pattern.pattern} matched={preview} length={len(match.group(0))}'
+                        f'{pattern.pattern} matched={preview} length={len(match.group(0))} '
+                        f'context={safe_context}'
                     )
                     break
     except Exception as exc:
