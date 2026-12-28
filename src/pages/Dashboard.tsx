@@ -1,4 +1,5 @@
 import { formatDate, formatNumber, formatCompactCurrency } from '../lib/format'
+import { getDashboardGreeting } from '../lib/dashboardGreeting'
 import { useEffect, useMemo, useState } from 'react'
 import { AvenizeState } from '../components/AvenizeState'
 import { AvenizeRelationshipFlow, type AvenizeRelationshipStage } from '../components/ui/avenize-relationship-flow'
@@ -14,7 +15,7 @@ import { composeBusinessDigest, fetchFeatureDiscovery, formatNaira, type Busines
 import {
   ArrowRight, Bell, BriefcaseBusiness, CheckCircle2, ChevronDown, CircleAlert,
   Clock3, LayoutGrid, PieChart, Search, Settings2, Table2, TrendingUp,
-  Package, FolderKanban, Users2, Wallet, AlertTriangle, Plus, Mail, Sparkles,
+  Package, FolderKanban, Users2, Wallet, AlertTriangle, Plus, Sparkles,
 } from 'lucide-react'
 
 type View = 'recommended' | 'number' | 'trend' | 'progress' | 'breakdown' | 'table'
@@ -281,6 +282,7 @@ export default function Dashboard() {
   }, [staff?.business_id, isPrivileged])
 
   const firstName = staff?.full_name?.split(' ')[0] || staff?.name?.split(' ')[0] || 'there'
+  const greeting = getDashboardGreeting()
   const filteredTasks = useMemo(() =>
     tasks.filter(t => !query || String(t.title).toLowerCase().includes(query.toLowerCase())),
   [tasks, query])
@@ -453,7 +455,7 @@ export default function Dashboard() {
       <header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <p className="text-sm text-[var(--av-text-secondary)]">{homePersona.label}</p>
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--av-text)]">Good morning, {firstName}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--av-text)]">{greeting}, {firstName}</h1>
           <p className="mt-1 text-sm text-[var(--av-text-secondary)]">{homePersona.summary}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -481,15 +483,13 @@ export default function Dashboard() {
 
       <PerspectiveExperienceStrip />
 
-      {/* §7.4: Today's digest — the plain-language summary the owner would
-          receive via email, surfaced on the Dashboard itself. Owner/admin
-          only. Each line is one fact with a one-tap action (§5.5). */}
+      {/* A composed, in-app business summary. Email delivery is a separate
+          opt-in workflow and is not implied by composing this preview. */}
       {digest?.authorized && digest.lines.length > 0 && (
         <div className="av-card-base av-visual-card av-visual-card--story rounded-2xl p-4">
           <div className="mb-2 flex items-center gap-2">
-            <Mail size={15} className="text-[#155BB4]" />
-            <h2 className="text-sm font-semibold text-[var(--av-text)]">Today's digest</h2>
-            <span className="text-xs text-[var(--av-text-muted)]">· arrives by email too</span>
+            <h2 className="text-sm font-semibold text-[var(--av-text)]">Today's business summary</h2>
+            <span className="text-xs text-[var(--av-text-muted)]">· based on your business data</span>
           </div>
           <ul className="space-y-1.5">
             {digest.lines.map((l, i) => (
