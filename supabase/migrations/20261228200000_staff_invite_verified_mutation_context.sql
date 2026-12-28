@@ -114,6 +114,80 @@ BEGIN
 END;
 $function$;
 
+-- Keep invite creation and acceptance authorization symmetric: managers may
+-- invite operational staff, but only owners/admins may issue admin invitations.
+CREATE OR REPLACE FUNCTION public.create_invite(
+  p_email text,
+  p_role text DEFAULT 'staff',
+  p_member_kind text DEFAULT 'staff',
+  p_business_id uuid DEFAULT NULL,
+  p_expires_days integer DEFAULT 7
+)
+RETURNS TABLE(p_token text, p_join_url text, p_business_name text, p_seat_available boolean)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO public, pg_temp
+AS $create_invite$
+DECLARE
+  v_business_id uuid;
+  v_inviter public.staff%ROWTYPE;
+  v_seat_ok boolean;
+  v_token text;
+BEGIN
+  SELECT * INTO v_inviter FROM public.staff s WHERE s.user_id = auth.uid() LIMIT 1;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Only business members can send invites.' USING ERRCODE='42501';
+  END IF;
+
+  v_business_id := COALESCE(p_business_id, v_inviter.business_id);
+  IF v_inviter.business_id IS DISTINCT FROM v_business_id
+     OR v_inviter.role NOT IN ('owner','admin','manager') THEN
+    RAISE EXCEPTION 'Not authorized to invite to this business.' USING ERRCODE='42501';
+  END IF;
+  IF p_email IS NULL OR btrim(p_email) = '' THEN
+    RAISE EXCEPTION 'Invitee email is required' USING ERRCODE='23502';
+  END IF;
+  IF p_role NOT IN ('admin','manager','team_lead','staff') THEN
+    RAISE EXCEPTION 'Invalid or non-invitable staff role.' USING ERRCODE='23514';
+  END IF;
+  IF p_role = 'admin' AND v_inviter.role NOT IN ('owner','admin') THEN
+    RAISE EXCEPTION 'Only an owner or admin may issue an admin invitation.' USING ERRCODE='42501';
+  END IF;
+  IF p_member_kind NOT IN ('staff','consultant','vendor','expert','partner') THEN
+    RAISE EXCEPTION 'Invalid or non-invitable member kind.' USING ERRCODE='23514';
+  END IF;
+
+  SELECT public.can_add_team_member(v_business_id) INTO v_seat_ok;
+  IF v_seat_ok IS NOT TRUE THEN
+    RETURN QUERY SELECT NULL::text, NULL::text, NULL::text, FALSE;
+    RETURN;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.invites i
+     WHERE i.business_id = v_business_id
+       AND i.email = lower(btrim(p_email))
+       AND i.used = FALSE
+       AND (i.expires_at IS NULL OR i.expires_at > now())
+  ) THEN
+    RAISE EXCEPTION 'A pending invite already exists for this email.' USING ERRCODE='23505';
+  END IF;
+
+  v_token := encode(gen_random_bytes(32), 'hex');
+  INSERT INTO public.invites (business_id,email,role,member_kind,token,created_by,expires_at)
+  VALUES (
+    v_business_id, lower(btrim(p_email)), p_role, p_member_kind, v_token, v_inviter.id,
+    CASE WHEN p_expires_days > 0 THEN now() + (p_expires_days || ' days')::interval ELSE NULL END
+  );
+
+  RETURN QUERY SELECT v_token, '/join/' || v_token,
+    (SELECT b.name FROM public.businesses b WHERE b.id = v_business_id), TRUE;
+END;
+$create_invite$;
+
+REVOKE EXECUTE ON FUNCTION public.create_invite(text,text,text,uuid,integer) FROM anon, public;
+GRANT EXECUTE ON FUNCTION public.create_invite(text,text,text,uuid,integer) TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.accept_invite(p_token text, p_staff_name text DEFAULT NULL)
 RETURNS TABLE(p_business_id uuid, p_staff_id uuid, p_role text)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path TO public, extensions, auth, storage, pg_temp AS $function$
