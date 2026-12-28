@@ -6,6 +6,7 @@ const browser = await chromium.launch({ headless: true })
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
 const consoleErrors = []
 const pageErrors = []
+const backendConfigMissing = !process.env.VITE_SUPABASE_URL || !process.env.VITE_SUPABASE_ANON_KEY
 await mkdir('artifacts/perf', { recursive: true })
 page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text()) })
 page.on('pageerror', (error) => pageErrors.push(error.message))
@@ -27,7 +28,15 @@ try {
   await page.getByRole('link', { name: /Start with Avenize/i }).first().click()
   await page.waitForURL(/\/signup(?:\?|$)/)
 
-  const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
+  const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => {
+    if (/favicon/i.test(message)) return false
+    // This job validates the public marketing/signup route, not authenticated
+    // backend connectivity. Treat only the app's explicit missing-public-env
+    // diagnostic as an environment limitation when CI supplied no public keys.
+    if (backendConfigMissing && message.startsWith('[Avenize] Missing VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY.')) return false
+    return true
+  })
   if (blockingErrors.length) throw new Error('Marketing smoke found runtime errors:\n' + blockingErrors.join('\n'))
   console.log('Marketing smoke passed for ' + baseUrl)
+  if (backendConfigMissing) console.warn('Backend/authenticated flows were not certified: public Supabase build variables are absent in this CI job.')
 } finally { await browser.close() }
