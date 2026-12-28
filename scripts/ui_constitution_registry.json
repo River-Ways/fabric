@@ -71,11 +71,14 @@
     },
     "skeleton": {
       "owner": "src/components/Skeleton.tsx",
-      "summary": "The one loading placeholder family.",
+      "summary": "src/components/Skeleton.tsx owns the canonical loading-placeholder family; src/components/ui/skeleton.tsx is a compatibility adapter.",
       "forbidden_names": [
         "SkeletonV2",
         "Shimmer",
         "Placeholder"
+      ],
+      "adapters": [
+        "src/components/ui/skeleton.tsx"
       ]
     },
     "command-surface": {
