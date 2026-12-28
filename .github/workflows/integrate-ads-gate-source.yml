@@ -1,0 +1,47 @@
+name: Controlled Ads Gate Source Integration
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: avenize-ads-gate-integration-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  integrate:
+    if: >-
+      github.event.pull_request.head.ref == 'integration/avenize-master-workstream-20261228' &&
+      github.event.pull_request.head.repo.full_name == 'River-Ways/fabric' &&
+      contains(github.event.pull_request.title, '[merge-ads-gate]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout master integration branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Fetch Ads Gate source branch
+        run: git fetch origin fix/continuous-operationalization-avenize-auth-ads-20261227
+      - name: Merge source without discarding conflicts
+        shell: bash
+        run: |
+          if git merge-base --is-ancestor origin/fix/continuous-operationalization-avenize-auth-ads-20261227 HEAD; then
+            echo 'Ads Gate source branch is already integrated.'
+            exit 0
+          fi
+          if ! git merge --no-ff --no-edit origin/fix/continuous-operationalization-avenize-auth-ads-20261227; then
+            echo 'Merge conflicts require explicit resolution:'
+            git diff --name-only --diff-filter=U
+            git merge --abort
+            exit 1
+          fi
+      - name: Push controlled integration merge
+        run: git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
