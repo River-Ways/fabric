@@ -20,8 +20,8 @@ SECRET_PATTERNS = [
     re.compile(r'(?<![A-Za-z0-9])gh[pousr]_[A-Za-z0-9_]{30,}(?![A-Za-z0-9_])'),
     re.compile(r'(?<![A-Za-z0-9])sk_live_[A-Za-z0-9]{20,}(?![A-Za-z0-9])'),
     re.compile(r'(?<![A-Za-z0-9])AKIA[0-9A-Z]{16}(?![A-Za-z0-9])'),
-    re.compile(r'SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*["\']?(?!\$|<|your[-_]|replace_|changeme|example|process\.env\.|Deno\.env\.get|import\.meta\.env\.)[A-Za-z0-9._-]{20,}', re.I),
-    re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*[:=]\s*["\']?(?!\$|<|your[-_]|replace_|changeme|example|process\.env\.|Deno\.env\.get|import\.meta\.env\.)[A-Za-z0-9._-]{20,}', re.I),
+    re.compile(r'SUPABASE_SERVICE_ROLE_KEY[ \t]*[:=][ \t]*["\']?(?!\$|<|your[-_]|replace_|changeme|example|process\.env\.|Deno\.env\.get|import\.meta\.env\.)[A-Za-z0-9._-]{20,}', re.I),
+    re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)[ \t]*[:=][ \t]*["\']?(?!\$|<|your[-_]|replace_|changeme|example|process\.env\.|Deno\.env\.get|import\.meta\.env\.)[A-Za-z0-9._-]{20,}', re.I),
 ]
 
 
@@ -36,34 +36,60 @@ def is_generated_asset_path(path: str) -> bool:
 def is_known_historical_false_positive(path: str, match: re.Match[str], content: str) -> bool:
     """Narrow, evidence-backed allowlist for documented non-secret examples."""
     token = match.group(0)
+    normalized = ' '.join(content.split())
+    wasm_token = 'AKIATYCACAMLQCQAUEBR'
     wasm_documentation = (
         path in {
             'docs/operations/AVZ-29_RELEASE_EVIDENCE.md',
             'docs/operations/AVZ-29_REVIEWER_PACKAGE.md',
             'docs/operations/CLOSURE_LEDGER_2026-10-16.md',
         }
-        and token == 'AKIATYCACAMLQCQAUEBR'
-        and 'public/tesseract/tesseract-core-lstm.wasm.js' in content
-        and 'base64' in content.lower()
-        and 'WASM' in content
-        and ('No credential is present.' in content or 'not an AWS access key' in content)
+        and token == wasm_token
+        and 'public/tesseract/tesseract-core-lstm.wasm.js' in normalized
+        and 'base64' in normalized.lower()
+        and 'WASM' in normalized
+        and ('No credential is present.' in normalized or 'not an AWS access key' in normalized)
     )
     gitleaks_allowlist = (
         path == '.gitleaks.toml'
-        and token == 'AKIATYCACAMLQCQAUEBR'
+        and token == wasm_token
         and 'regexes' in content
         and 'scripts/security_launch_audit' in content
+    )
+    agents_wasm_note = (
+        path == 'AGENTS.md'
+        and token == wasm_token
+        and 'byte sequence in the vendored Tesseract WASM payload' in normalized
+        and 'KNOWN_BENIGN_TOKENS' in content
+    )
+    infrastructure_scanner_allowlist = (
+        path == 'scripts/security/audit-infrastructure.mjs'
+        and token == wasm_token
+        and 'knownBenignTokens' in content
+        and 'isBenign' in content
+    )
+    wasm_scanner_test_fixture = (
+        path == 'tests/security/test_historical_secret_scan.py'
+        and token == wasm_token
+        and 'test_documented_tesseract_wasm_false_positive_is_ignored' in content
+        and 'public/tesseract/tesseract-core-lstm.wasm.js' in content
+    )
+    aws_reserved_negative_test = (
+        path == 'docs/operations/CLOSURE_LEDGER_2026-10-16.md'
+        and token == 'AKIAIOSFODNN7EXAMPLE'
+        and 'Negative-tested.' in normalized
+        and 'src/__secret_probe__.ts' in content
     )
     redaction_test_fixture = (
         path == 'scripts/critical-excellence/redact-evidence.test.mjs'
         and token == 'ghp_abcdefghijklmnopqrstuvwxyz1234567890'
         and 'redacts credential-shaped strings, JWTs and bearer tokens' in content
     )
-    documented_negative_control = (
-        path == 'AGENTS.md'
+    stripe_negative_control = (
+        path in {'AGENTS.md', 'docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md'}
         and token == 'sk_live_ABCDEFGHIJKLMNOPQRSTUVWX'
-        and 'Negative control:' in content
-        and 'still fails.' in content
+        and 'Negative control:' in normalized
+        and 'still fails.' in normalized
     )
     security_audit_test_fixture = (
         path == 'tests/security/test_security_launch_audit.py'
@@ -78,8 +104,12 @@ def is_known_historical_false_positive(path: str, match: re.Match[str], content:
     return any((
         wasm_documentation,
         gitleaks_allowlist,
+        agents_wasm_note,
+        infrastructure_scanner_allowlist,
+        wasm_scanner_test_fixture,
+        aws_reserved_negative_test,
         redaction_test_fixture,
-        documented_negative_control,
+        stripe_negative_control,
         security_audit_test_fixture,
         historical_scanner_test_fixture,
     ))
