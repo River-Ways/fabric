@@ -13,7 +13,6 @@ DECLARE
   v_uuid_config text[];
   v_uuid_defaults text;
   v_count integer;
-  v_dashboard jsonb;
 BEGIN
   SELECT count(*) INTO v_count
     FROM pg_proc p
@@ -135,6 +134,7 @@ DO $runtime_boundary$
 DECLARE
   v_admin uuid := 'a4500000-0000-0000-0000-000000000001';
   v_customer uuid := 'a4500000-0000-0000-0000-000000000002';
+  v_dashboard jsonb;
 BEGIN
   PERFORM set_config(
     'request.jwt.claims',
