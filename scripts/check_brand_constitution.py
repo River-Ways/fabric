@@ -25,6 +25,7 @@ def main() -> int:
         accessibility_css = read("src/styles/accessibility-overrides.css")
         design_refinement_css = read("src/styles/avenize-design-refinement.css")
         css_entry = read("src/styles/avenize.css")
+        design_foundation = read("src/styles/avenize-design-constitution.css")
         main_ts = read("src/main.tsx")
         landing = read("src/pages/LandingCanonical.tsx")
         index_html = read("index.html")
@@ -209,6 +210,12 @@ def main() -> int:
         failures.append("canonical stylesheet entrypoint must load constitution tokens")
     if css_entry.rfind('import "./avenize-constitution.css"') < css_entry.rfind('import "./avenize-homepage-excellence.css"'):
         failures.append("constitution token layer must load after homepage/runtime refinements")
+    if 'import "./avenize-design-constitution.css"' not in css_entry:
+        failures.append("product design structural foundation must be loaded by the canonical stylesheet entrypoint")
+    if re.search(r"#[0-9a-fA-F]{3,8}\\b", design_foundation) or re.search(r"(?:radial|linear)-gradient\\(", design_foundation) or "backdrop-filter" in design_foundation:
+        failures.append("structural design stylesheet must use canonical tokens without raw colours, gradients or glass blur")
+    if "Hanken Grotesk" in design_foundation or "neutral-first" in design_foundation:
+        failures.append("retired typography or neutral-first identity remains in the structural design stylesheet")
 
     if re.search(r"#[0-9a-fA-F]{3,8}\b", homepage):
         failures.append("homepage CSS contains raw hex colours instead of semantic tokens")
