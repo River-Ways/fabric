@@ -176,7 +176,7 @@
   --av-radius-md: 8px;
   --av-radius-lg: 12px;
   --av-radius-xl: 16px;
-  --av-radius-architectural: 20px;
+  --av-radius-architectural: 24px;
 
   --av-shadow-slab: 0 8px 28px rgba(16, 22, 20, 0.18);
   --av-gradient: var(--av-color-forest);
