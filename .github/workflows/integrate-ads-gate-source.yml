@@ -50,6 +50,10 @@ jobs:
             echo 'Ads Gate source applied as a provenance-labelled integration commit.'
           else
             echo 'Resolving the reviewed overlap set; any unknown conflict remains a hard failure.'
+            new_workflows="$(git diff --name-only --diff-filter=A -- .github/workflows)"
+            if [ -n "$new_workflows" ]; then
+              while IFS= read -r file; do git rm -f -- "$file"; done <<< "$new_workflows"
+            fi
             git checkout --ours -- .github/workflows
             git checkout --ours -- \
               scripts/check_brand_constitution.py \
