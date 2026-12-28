@@ -9,9 +9,9 @@ export type SarahPlan={runId:string;mode:SarahRunMode;objective:string;specialis
 const id=()=>`sarah_${crypto.randomUUID()}`;const hasAny=(v:string,t:string[])=>t.some(x=>v.includes(x))
 export function createSarahPlan(ctx:SarahContext):SarahPlan{
  const q=ctx.question.toLowerCase(),specialist=routeSarahSpecialist(ctx.question),delegation=createSarahDelegationPacket(specialist,ctx.question)
- const isSupport=specialist==='customer-service'||hasAny(q,['customer','support','ticket']),isInvestigation=hasAny(q,['why','risk','problem','fall','dropped','declined','investigate','what is happening']),isAction=hasAny(q,['create','send','update','assign','approve','close','refund','schedule','change','fix'])
- const mode:SarahRunMode=isAction?'execute':isSupport?'support':isInvestigation?'investigate':'answer'
  const explicitConsequential=/\b(delete|deleting|remove|removing|archive|cancel|cancelling|canceling|refund|refunding|pay|paying|transfer|transferring|approve|approving|reject|rejecting|change permission|permissions?|disable|disabling|deactivate|revoke|terminate|close deal|move deal|update deal|send externally|email externally|publish|sign|commit)\b/i.test(q)
+ const isSupport=specialist==='customer-service'||hasAny(q,['customer','support','ticket']),isInvestigation=hasAny(q,['why','risk','problem','fall','dropped','declined','investigate','what is happening']),isAction=hasAny(q,['create','send','update','assign','approve','close','refund','schedule','change','fix'])||explicitConsequential
+ const mode:SarahRunMode=isAction?'execute':isSupport?'support':isInvestigation?'investigate':'answer'
  const financial=/\b(pay|paying|payment|refund|refunding|transfer|transferring|invoice|invoicing|charge|salary|payroll|purchase|purchasing|withdraw)\b/i.test(q)
  const irreversible=/\b(delete|deleting|remove permanently|purge|destroy|terminate|revoke|archive permanently)\b/i.test(q)
  const external=/\b(external|client|customer|public|customer-facing|outside the business|send to the client)\b/i.test(q)

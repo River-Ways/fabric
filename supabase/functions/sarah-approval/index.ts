@@ -39,7 +39,7 @@ Deno.serve(async req=>{
       const node=plan.nodes.find(n=>n.id===nodeId)
       if(!node)return reply({error:'Sarah plan node not found.'},400)
       if(!node.requiresApproval && parsedAction.action.type!=='update_deal')return reply({error:'This action does not require approval.'},400)
-      if(intent.requiresApproval!==true || intent.actionType!==parsedAction.action.type)return reply({error:'Action intent does not match the requested approval.'},400)
+      if(intentRecord.requiresApproval!==true || intentRecord.actionType!==parsedAction.action.type)return reply({error:'Action intent does not match the requested approval.'},400)
       const risk=parsedAction.action.type==='update_deal'?'medium':node.risk
       const {data:runId,error}=await client.rpc('create_sarah_action_run',{p_business_id:staff.business_id,p_question:question,p_node_id:nodeId,p_action_type:parsedAction.action.type,p_action_payload:parsedAction.action,p_risk:risk,p_approval_required:true})
       if(error)throw error
@@ -56,7 +56,7 @@ Deno.serve(async req=>{
 
     if(operation==='reject'){
       if(rejectUnknownFields(body,['operation','run_id','reason']).length)return reply({error:'Unknown request fields'},400)
-      const runId=typeof body.run_id==='string'?body.run_id.trim():''; if(!/^[0-9a-f-]{36}$/i.test(runId))return reply({error:'run_id is invalid.'},400)
+      const runId=typeof body.run_id==='string'?body.run_id.trim():''; if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(runId))return reply({error:'run_id is invalid.'},400)
       if(body.reason!==undefined && (typeof body.reason!=='string'||body.reason.length>500))return reply({error:'reason is invalid.'},400)
       const {data,error}=await client.rpc('reject_sarah_action',{p_run_id:runId,p_reason:typeof body.reason==='string'?body.reason.trim()||null:null}); if(error)throw error
       const row=Array.isArray(data)?data[0]:data
