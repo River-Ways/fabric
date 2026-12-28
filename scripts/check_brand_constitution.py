@@ -61,7 +61,7 @@ def main() -> int:
         "Newsreader", "Plus Jakarta Sans", "JetBrains Mono",
         "Your business, in clear view",
         "internal only; never use as a public-facing brand line",
-        "Primary wordmark", "secondary app mark", "lowercase `a` wave monogram",
+        "primary marketing identity", "secondary app mark", "lowercase `a` wave monogram",
     ]
     for value in required_constitution:
         if value not in constitution:
