@@ -105,10 +105,15 @@ BEGIN
     OR (v_role = '' AND session_user IN ('postgres', 'supabase_admin'));
 
   IF NOT v_is_internal THEN
-    IF NOT EXISTS (
+    -- Do not use get_current_staff() here: its no-JWT internal behavior is
+    -- intentionally broader than browser membership and must not authorize
+    -- an anonymous role-only JWT.
+    IF auth.uid() IS NULL OR NOT EXISTS (
       SELECT 1
-        FROM public.get_current_staff() cs
-       WHERE cs.business_id = p_business_id
+        FROM public.staff s
+       WHERE s.user_id = auth.uid()
+         AND s.business_id = p_business_id
+         AND COALESCE(s.is_active, s.active, true)
     ) THEN
       RETURN;
     END IF;
@@ -256,7 +261,9 @@ BEGIN
   END IF;
   IF position('v_is_internal' IN v_link_definition) = 0
      OR position('auth.jwt()' IN v_link_definition) = 0
-     OR position('session_user' IN v_link_definition) = 0 THEN
+     OR position('session_user' IN v_link_definition) = 0
+     OR position('auth.uid() IS NULL' IN v_link_definition) = 0
+     OR position('public.staff' IN v_link_definition) = 0 THEN
     RAISE EXCEPTION 'link_entities is missing the safe internal caller classification';
   END IF;
   IF v_assert_volatility <> 'v' THEN
