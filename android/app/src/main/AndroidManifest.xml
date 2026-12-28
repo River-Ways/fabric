@@ -17,7 +17,7 @@
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
             android:taskAffinity=""
-            android:exported="true"> <!-- nosemgrep: java.android.security.exported_activity.exported_activity -->
+            android:exported="true">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
