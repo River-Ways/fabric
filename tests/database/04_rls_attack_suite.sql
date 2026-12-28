@@ -637,6 +637,9 @@ $legacy_manager_manager_invite$;
 -- loses that authority before the invitee redeems it. Promote the fixture
 -- inviter, create the pending invite, then demote them before redemption.
 RESET ROLE;
+-- Clear the prior authenticated impersonation before privileged fixture setup.
+-- The scope trigger intentionally requires a JWT-free trusted DB context.
+SELECT set_config('request.jwt.claims', '', true);
 UPDATE public.staff
    SET role = 'admin'
  WHERE id = 'aa000000-0000-0000-0000-000000000003';
