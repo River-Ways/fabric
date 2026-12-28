@@ -30,6 +30,9 @@ def main() -> int:
         package = json.loads(read("package.json"))
         favicon = read("public/favicon.svg")
         logo = read("public/logo.svg")
+        mark_component = read("src/components/AvenizeMark.tsx")
+        dark_mark = read("public/brand/avenize-mark-dark.svg")
+        light_mark = read("public/brand/avenize-mark-light.svg")
         design_constitution = read("docs/constitution/AVENIZE_DESIGN_CONSTITUTION.md")
         ux_constitution = read("AVENIZE-DESIGN-CONSTITUTION.md")
         visual_system = read("docs/constitution/AVENIZE_VISUAL_SYSTEM_V1.md")
@@ -46,6 +49,7 @@ def main() -> int:
         "Newsreader", "Plus Jakarta Sans", "JetBrains Mono",
         "Your business, in clear view",
         "internal only; never use as a public-facing brand line",
+        "Primary wordmark", "secondary app mark", "lowercase `a` wave monogram",
     ]
     for value in required_constitution:
         if value not in constitution:
@@ -137,6 +141,11 @@ def main() -> int:
         failures.append('public/favicon.svg must use the approved lowercase a-wave app mark')
     if 'avenize' not in logo or 'AVENIZE' in logo or '#12372A' not in logo:
         failures.append('public/logo.svg must remain the lowercase forest text-only wordmark')
+    for label, asset in (('dark', dark_mark), ('light', light_mark)):
+        if 'data:image/jpeg;base64,' not in asset or 'viewBox="0 0 1024 1024"' not in asset:
+            failures.append(f'approved {label} app mark asset is missing its original artwork')
+    if '/brand/avenize-mark-dark.svg' not in mark_component or '/brand/avenize-mark-light.svg' not in mark_component:
+        failures.append('AvenizeMark component must use the approved dark/light app mark assets')
 
     if failures:
         print("=== Avenize Brand Constitution: FAIL ===")
