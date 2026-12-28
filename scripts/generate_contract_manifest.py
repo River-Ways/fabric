@@ -28,6 +28,7 @@ Classification (used by the verifier + the DB scanner):
                                 human applies the canonical migration.
 """
 
+import argparse
 import json
 import re
 import sys
@@ -286,6 +287,14 @@ def sql_quote(value: str) -> str:
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Generate and validate the Avenize production contract.")
+    parser.add_argument(
+        "--skip-seed-validation",
+        action="store_true",
+        help="Validate frontend references and regenerate the manifest without comparing the immutable historical integrity seed. The deterministic release gate must run without this flag.",
+    )
+    args = parser.parse_args()
+
     tables, views, functions, buckets = parse_migrations()
     fe = parse_frontend()
     edge_functions = parse_edge_functions()
@@ -412,16 +421,19 @@ def main():
     is_seed_statement = lambda line: line.startswith("insert into public.integrity_rules(") or line.startswith("delete from public.integrity_rules ")
     generated_statements = [line for line in generated_seed.splitlines() if is_seed_statement(line)]
     applied_statements = [line for line in applied_seed.splitlines() if is_seed_statement(line)]
-    if generated_statements != applied_statements:
-        print(
-            "CONTRACT SEED DRIFT: generated integrity rules differ from the already-applied "
-            f"{SEED_MIGRATION.name}. Historical migrations are immutable. Generate a new "
-            "forward-only migration with 'supabase migration new <descriptive_name>', "
-            "then place the required additive integrity_rules updates in that new migration.",
-            file=sys.stderr,
-        )
-        sys.exit(1)
-    print(f"OK: historical integrity seed is unchanged ({SEED_MIGRATION.name})")
+    if not args.skip_seed_validation:
+        if generated_statements != applied_statements:
+            print(
+                "CONTRACT SEED DRIFT: generated integrity rules differ from the already-applied "
+                f"{SEED_MIGRATION.name}. Historical migrations are immutable. Generate a new "
+                "forward-only migration with 'supabase migration new <descriptive_name>', "
+                "then place the required additive integrity_rules updates in that new migration.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        print(f"OK: historical integrity seed is unchanged ({SEED_MIGRATION.name})")
+    else:
+        print("SKIP: historical seed comparison omitted for frontend-reference validation only")
 
     print(f"contract: {len(objects)} objects "
           f"({len(tables)} tables, {len(views)} views, {len(functions)} functions, "
