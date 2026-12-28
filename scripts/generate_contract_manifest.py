@@ -167,6 +167,10 @@ SECURITY_CRITICAL_FUNCTIONS = {
     "link_entities",
 }
 
+# Capability grants and the authority graph are security data, even though
+# generic authority-ranking helper names are not automatically classified.
+SECURITY_CRITICAL_TABLES = {"ai_capability_authorities", "authority_graph"}
+
 SKIP_TABLE_PREFIXES = ("pg_", "sql_")
 
 
@@ -326,6 +330,8 @@ def function_definition_has_security_controls(name, migration_text):
 
 
 def is_security_sensitive(name, kind, defining_migration_text):
+    if kind == "table" and name.lower() in SECURITY_CRITICAL_TABLES:
+        return True
     if kind == "function" and name.lower() in SECURITY_CRITICAL_FUNCTIONS:
         return True
     if SECURITY_NAME_PATTERNS.search(name):
