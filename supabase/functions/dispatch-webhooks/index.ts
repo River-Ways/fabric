@@ -14,7 +14,7 @@
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { isPublicWebhookTarget } from '../_shared/outbound-webhook-url.ts'
+import { isPublicWebhookTarget, readBoundedRequestBody } from '../_shared/outbound-webhook-url.ts'
 
 const MAX_BODY_BYTES = 256 * 1024
 const MAX_PAYLOAD_KEYS = 100
@@ -68,12 +68,8 @@ serve(async (req) => {
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
-    const contentLength = Number(req.headers.get('content-length') || 0)
-    if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
-      return new Response(JSON.stringify({ error: 'Request body is too large' }), { status: 413, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
-    }
-    const rawBody = await req.text()
-    if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
+    const rawBody = await readBoundedRequestBody(req, MAX_BODY_BYTES)
+    if (rawBody === null) {
       return new Response(JSON.stringify({ error: 'Request body is too large' }), { status: 413, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     }
     let parsed: DispatchRequest
