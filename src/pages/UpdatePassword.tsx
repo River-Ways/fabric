@@ -100,7 +100,7 @@ export default function UpdatePassword() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[var(--av-color-parchment)]">
-      <div className="w-full max-w-sm bg-white rounded-2xl border border-black/[0.06] p-8 space-y-5">
+      <div className="w-full max-w-sm bg-[var(--av-color-aged-paper)] rounded-2xl border border-[var(--av-color-stone-line)] p-8 space-y-5">
         <div className="text-center">
           <span className="inline-block text-2xl font-bold tracking-tight lowercase text-[var(--av-color-forest)] mb-4">avenize</span>
           <h2 className="text-xl font-semibold">Create new password</h2>
@@ -200,7 +200,7 @@ export default function UpdatePassword() {
           <button
             type="submit"
             disabled={loading || !sessionReady || !!error || !password || !confirmPassword}
-            className="w-full rounded-lg avenize-gradient text-white py-3 text-sm font-medium hover:opacity-90 transition disabled:opacity-50"
+            className="w-full rounded-lg bg-[var(--av-color-forest)] text-[var(--av-color-parchment)] py-3 text-sm font-medium hover:opacity-90 transition disabled:opacity-50"
           >
             {loading ? 'Updating...' : 'Update password'}
           </button>
