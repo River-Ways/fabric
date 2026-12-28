@@ -13,8 +13,9 @@ import re
 import sys
 import urllib.error
 import urllib.request
-from security_http import safe_urlopen
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from security_http import safe_urlopen
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTRACT_PATH = ROOT / "supabase" / "contract" / "production_contract.json"
