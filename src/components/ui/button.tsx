@@ -15,10 +15,10 @@ const variants: Record<Variant, string> = {
 }
 
 const sizes: Record<Size, string> = {
-  sm: 'min-h-9 rounded-[var(--av-design-radius-md)] px-3 text-xs',
-  default: 'min-h-11 rounded-[var(--av-design-radius-md)] px-4 text-sm',
-  lg: 'min-h-12 rounded-[var(--av-design-radius-lg)] px-5 text-sm',
-  icon: 'h-11 w-11 rounded-[var(--av-design-radius-md)]',
+  sm: 'min-h-11 rounded-[var(--av-radius-control)] px-3 text-xs',
+  default: 'min-h-11 rounded-[var(--av-radius-control)] px-4 text-sm',
+  lg: 'min-h-12 rounded-[var(--av-radius-card)] px-5 text-sm',
+  icon: 'min-h-11 min-w-11 rounded-[var(--av-radius-control)]',
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size }>(
