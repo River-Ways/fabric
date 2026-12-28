@@ -14,6 +14,11 @@ let currencyRpcGrantsScoped = false
 for (const file of migrations) {
   const text = readFileSync(file, 'utf8')
   if (/REVOKE ALL ON TABLE public\.appointments, public\.businesses, public\.clients, public\.services, public\.staff FROM anon/i.test(text)) allBookingTablePrivilegesRevoked = true
+  if (/REVOKE ALL ON TABLE public\.user_xp FROM anon/i.test(text)) userXpAnonRevoked = true
+  if (/REVOKE ALL ON FUNCTION public\.convert_currency\(numeric, text, text\) FROM PUBLIC, anon/i.test(text)
+      && /REVOKE ALL ON FUNCTION public\.get_exchange_rate\(text, text\) FROM PUBLIC, anon/i.test(text)
+      && /GRANT EXECUTE ON FUNCTION public\.convert_currency\(numeric, text, text\) TO authenticated, service_role/i.test(text)
+      && /GRANT EXECUTE ON FUNCTION public\.get_exchange_rate\(text, text\) TO authenticated, service_role/i.test(text)) currencyRpcGrantsScoped = true
   if (/ALTER FUNCTION public\.book_appointment_by_slug[\s\S]{0,220}?SET search_path = ''/i.test(text) && /REVOKE ALL ON FUNCTION public\.book_appointment_by_slug[\s\S]{0,180}?FROM PUBLIC/i.test(text)) bookingWriterHardened = true
   if (/CREATE OR REPLACE FUNCTION public\.book_appointment_by_slug[\s\S]{0,5000}?staff member not available[\s\S]{0,500}?pg_advisory_xact_lock/i.test(text)) bookingWriterTenantGuarded = true
   if (/CREATE OR REPLACE FUNCTION public\.book_appointment_by_slug[\s\S]{0,6000}?appointment start time must be in the future[\s\S]{0,6000}?ON CONFLICT \(business_id, email\) DO NOTHING/i.test(text) && !/DO UPDATE SET business_name/i.test(text)) bookingWriterClientSafe = true
