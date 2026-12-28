@@ -27,7 +27,15 @@ try {
   await page.waitForURL(/\/signup(?:[/?#]|$)/)
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
 
-  const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
+  // The marketing-only preview intentionally has no Supabase credentials.
+  // The app emits this one explicit diagnostic while keeping public pages
+  // available. Do not confuse this static landing-page smoke with backend,
+  // signup, or authenticated-session certification; those have separate
+  // fail-closed gates and require an isolated preview project.
+  const expectedMissingBackendConfig = /Missing VITE_SUPABASE_URL \/ VITE_SUPABASE_ANON_KEY\. The app will not connect\./
+  const blockingErrors = [...consoleErrors, ...pageErrors]
+    .filter((message) => !/favicon/i.test(message) && !expectedMissingBackendConfig.test(message))
   if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\n${blockingErrors.join('\n')}`)
-  console.log(`Marketing smoke passed for ${baseUrl}`)
+  const backendConfigAbsent = consoleErrors.some((message) => expectedMissingBackendConfig.test(message))
+  console.log(`Marketing smoke passed for ${baseUrl}${backendConfigAbsent ? ' (public-only; backend config absent, backend flows not certified)' : ''}`)
 } finally { await browser.close() }
