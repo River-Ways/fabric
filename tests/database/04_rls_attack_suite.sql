@@ -474,8 +474,23 @@ VALUES
    'bbcc0000-0000-0000-0000-000000000001',
    'Business B private task', 'done', 'medium',
    'bb000000-0000-0000-0000-000000000001',
+   'pending', NULL, NULL, NULL),
+  ('aabb0000-0000-0000-0000-000000000012',
+   'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+   'aabb0000-0000-0000-0000-000000000001',
+   'Dependent task blocked by review', 'todo', 'medium',
+   'aa000000-0000-0000-0000-000000000001',
    'pending', NULL, NULL, NULL)
 ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.work_dependencies
+  (business_id, dependent_type, dependent_id, prerequisite_type, prerequisite_id, satisfied)
+VALUES
+  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'task',
+   'aabb0000-0000-0000-0000-000000000012', 'task',
+   'aabb0000-0000-0000-0000-000000000011', TRUE)
+ON CONFLICT (dependent_type, dependent_id, prerequisite_type, prerequisite_id)
+DO UPDATE SET satisfied = EXCLUDED.satisfied;
 
 SET LOCAL ROLE authenticated;
 
@@ -584,6 +599,16 @@ BEGIN
        AND reviewed_at IS NOT NULL
   ) THEN
     RAISE EXCEPTION 'FAIL - rework decision was erased or reviewer attribution missing';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.work_dependencies
+     WHERE business_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+       AND dependent_id = 'aabb0000-0000-0000-0000-000000000012'
+       AND prerequisite_id = 'aabb0000-0000-0000-0000-000000000011'
+       AND satisfied = FALSE
+  ) THEN
+    RAISE EXCEPTION 'FAIL - dependent task blocker was not reopened by rework decision';
   END IF;
 
   -- A second review with the same decision must not be mistaken for an
