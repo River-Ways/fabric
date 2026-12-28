@@ -24,6 +24,7 @@ def main() -> int:
     guidelines = read("Avenize-Brand-Guidelines.md")
     design = read("docs/constitution/AVENIZE_DESIGN_CONSTITUTION.md")
     css = read("src/styles/avenize-brand-final.css")
+    app_css = read("src/styles/app-brand-overrides.css")
     index = read("index.html")
     main_ts = read("src/main.tsx")
 
@@ -57,6 +58,10 @@ def main() -> int:
         failures.append("retired slogan remains in public HTML metadata")
     if "Hanken Grotesk Variable" in css or "The Avenue for Business" in css:
         failures.append("retired font or slogan remains in canonical runtime brand CSS")
+    if "Hanken Grotesk Variable" in app_css or "--av-primary: var(--av-forest)" not in app_css:
+        failures.append("authenticated app theme must inherit v4 forest and must not restore Hanken")
+    if "--av-surface: var(--av-parchment)" not in app_css or "--av-font-sans: \"Plus Jakarta Sans\", Inter" not in app_css:
+        failures.append("authenticated app theme must inherit v4 parchment and interface typography")
     if "import './styles/avenize.css'" not in main_ts:
         failures.append("src/main.tsx must use the canonical stylesheet entrypoint")
 
