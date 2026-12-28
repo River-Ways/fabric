@@ -25,13 +25,13 @@ SECRET_PATTERNS = [
     re.compile(r'(?<![A-Za-z0-9])gh[pousr]_[A-Za-z0-9_]{30,}(?![A-Za-z0-9_])'),
     re.compile(r'(?<![A-Za-z0-9])sk_live_[A-Za-z0-9]{20,}(?![A-Za-z0-9])'),
     re.compile(r'(?<![A-Za-z0-9])AKIA[0-9A-Z]{16}(?![A-Za-z0-9])'),
-    re.compile(r'SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*["\']?(?!\$|<|your[-_]|replace_|changeme|example|process\\.env\\.|Deno\\.env\\.get|import\\.meta\\.env\\.)[A-Za-z0-9._-]{20,}', re.I),
-    re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*[:=]\s*["\']?(?!\$|<|your_|replace_|changeme|example)[A-Za-z0-9._-]{20,}', re.I),
+    re.compile(r'SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*["\']?(?!\$|<|your[-_]|replace_|changeme|example|process\.env\.|Deno\.env\.get|import\.meta\.env\.)[A-Za-z0-9._-]{20,}', re.I),
+    re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*[:=]\s*["\']?(?!\$|<|your[-_]|replace_|changeme|example|process\.env\.|Deno\.env\.get|import\.meta\.env\.)[A-Za-z0-9._-]{20,}', re.I),
 ]
 
 
 def is_generated_asset_path(path: str) -> bool:
-    normalized = path.replace('\\\\', '/').lower()
+    normalized = path.replace('\\', '/').lower()
     return (
         any(normalized.startswith(prefix) for prefix in GENERATED_ASSET_PREFIXES)
         or any(normalized.endswith(suffix) for suffix in GENERATED_ASSET_SUFFIXES)
@@ -150,7 +150,7 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
                         if not is_known_historical_false_positive(path, match, content)
                     ]
                     if report_paths:
-                        line_number = content.count('\\n', 0, match.start()) + 1
+                        line_number = content.count('\n', 0, match.start()) + 1
                         findings.append(f'{sha} {", ".join(report_paths[:3])}:{line_number}: {pattern.pattern}')
                         break
                 else:
