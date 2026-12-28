@@ -19,7 +19,7 @@ jobs:
       github.event.pull_request.head.repo.full_name == 'River-Ways/fabric' &&
       contains(github.event.pull_request.title, '[merge-ads-gate]')
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Checkout master integration branch
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -32,20 +32,57 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
       - name: Fetch Ads Gate source branch
         run: git fetch origin fix/continuous-operationalization-avenize-auth-ads-20261227
-      - name: Merge source without discarding conflicts
+      - name: Merge source and resolve reviewed overlaps
         shell: bash
         run: |
-          if git merge-base --is-ancestor origin/fix/continuous-operationalization-avenize-auth-ads-20261227 HEAD; then
+          SOURCE=origin/fix/continuous-operationalization-avenize-auth-ads-20261227
+          if git merge-base --is-ancestor "$SOURCE" HEAD; then
             echo 'Ads Gate source branch is already integrated.'
             exit 0
           fi
-          if ! git merge --no-ff --no-edit origin/fix/continuous-operationalization-avenize-auth-ads-20261227; then
-            echo 'Merge conflicts require explicit resolution:'
-            git diff --name-only --diff-filter=U
-            git merge --abort
-            exit 1
+          if git merge --no-ff --no-edit "$SOURCE"; then
+            echo 'Ads Gate source merged without conflicts.'
+          else
+            echo 'Resolving the reviewed overlap set; any unknown conflict remains a hard failure.'
+            git checkout --ours -- \
+              .github/workflows/operationalization.yml \
+              .github/workflows/schema-drift.yml \
+              scripts/check_brand_constitution.py \
+              scripts/generate_contract_manifest.py \
+              scripts/marketing-smoke.mjs \
+              scripts/vercel-ignore-command.mjs
+            git checkout --theirs -- \
+              index.html \
+              scripts/ads-readiness-gate.mjs \
+              scripts/security_launch_audit.py \
+              src/components/AttendanceQuickAction.tsx
+            node <<'NODE'
+          const fs = require('node:fs');
+          const cp = require('node:child_process');
+          const ours = JSON.parse(cp.execFileSync('git', ['show', 'HEAD:package.json'], { encoding: 'utf8' }));
+          const theirs = JSON.parse(cp.execFileSync('git', ['show', 'MERGE_HEAD:package.json'], { encoding: 'utf8' }));
+          const merged = { ...theirs, ...ours };
+          merged.scripts = { ...theirs.scripts, ...ours.scripts };
+          merged.dependencies = { ...theirs.dependencies, ...ours.dependencies };
+          merged.devDependencies = { ...theirs.devDependencies, ...ours.devDependencies };
+          fs.writeFileSync('package.json', JSON.stringify(merged, null, 2) + '\n');
+          NODE
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+            unresolved="$(git diff --name-only --diff-filter=U)"
+            if [ -n "$unresolved" ]; then
+              echo 'Unresolved conflicts remain:'
+              printf '%s\n' "$unresolved"
+              git merge --abort
+              exit 1
+            fi
+            git add -A
+            git commit -m 'merge: integrate Ads Gate and auth readiness workstream'
           fi
       - name: Push controlled integration merge
         run: git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
