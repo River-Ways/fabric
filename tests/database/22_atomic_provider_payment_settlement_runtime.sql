@@ -66,6 +66,7 @@ INSERT INTO public.payment_webhook_events (provider, event_id, event_type, paylo
   ('paystack', 'atomic-test:underpayment:001', 'transaction.completed', '{}'::jsonb),
   ('paystack', 'atomic-test:invoice:001', 'transaction.completed', '{}'::jsonb);
 
+SELECT set_config('request.jwt.claims', '{"role":"service_role"}', true);
 SET LOCAL ROLE service_role;
 
 DO $settle$
@@ -126,6 +127,7 @@ END;
 $settle$;
 
 RESET ROLE;
+SELECT set_config('request.jwt.claims', '', true);
 
 DO $assert$
 BEGIN
