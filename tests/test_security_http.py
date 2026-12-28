@@ -1,7 +1,8 @@
 import unittest
+from email.message import Message
 from urllib.request import Request
 
-from scripts.security_http import _validate_https_target
+from scripts.security_http import _AllowlistedRedirectHandler, _validate_https_target
 
 
 class SafeProbeUrlTests(unittest.TestCase):
@@ -29,6 +30,18 @@ class SafeProbeUrlTests(unittest.TestCase):
         ):
             with self.subTest(url=url), self.assertRaises(ValueError):
                 _validate_https_target(url)
+
+    def test_rejects_redirects_outside_allowlist(self):
+        handler = _AllowlistedRedirectHandler()
+        request = Request("https://app.avenize.com/")
+        headers = Message()
+        for target in (
+            "https://attacker.example/collect",
+            "http://app.avenize.com/",
+            "https://127.0.0.1/",
+        ):
+            with self.subTest(target=target), self.assertRaises(ValueError):
+                handler.redirect_request(request, None, 302, "Found", headers, target)
 
     def test_validates_request_url(self):
         request = Request("https://kgsgqvatyleetyquffya.supabase.co/rest/v1/")
