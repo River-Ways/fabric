@@ -9,7 +9,7 @@ describe('invitation callback security', () => {
   const login = read('src/pages/Login.tsx')
 
   it('does not persist invitation bearer tokens in browser storage', () => {
-    expect(join).toContain('/auth/callback?token=\${inviteId}')
+    expect(join).toContain('/auth/callback?token=${inviteId}')
     expect(join).not.toMatch(/localStorage\.(?:setItem|getItem)\s*\(\s*['"]avenize_pending_invite['"]/)
   })
 
