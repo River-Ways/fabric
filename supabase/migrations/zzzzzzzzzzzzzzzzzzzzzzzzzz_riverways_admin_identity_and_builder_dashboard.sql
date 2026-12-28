@@ -4,9 +4,10 @@
 -- Also restores the protected aggregate dependency and aligns Builder Dashboard
 -- with the canonical platform.riverways_admins roster.
 --
--- This migration is deliberately ordered after 998_create_all_missing_tables.sql.
--- The later zzz... blanket-grant reconciliation continues to enforce the
--- service-role-only ACL on usage_cross_business_adoption().
+-- ORDERING: 26 leading z characters place this migration after 998_create_all_missing_tables.sql
+-- and after every existing z-prefixed migration in this repository, including
+-- zzzzzzzzzz_reconcile_998_blanket_function_grant.sql. This final reconciliation
+-- reasserts the protected aggregate ACL after the broad 998 grants.
 
 -- The canonical roster was introduced in the live migration ledger, but its
 -- original source migration is absent from this repository snapshot. Recreate
