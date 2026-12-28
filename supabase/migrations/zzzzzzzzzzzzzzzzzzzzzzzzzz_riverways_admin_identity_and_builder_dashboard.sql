@@ -48,7 +48,7 @@ SECURITY DEFINER
 SET search_path = ''
 AS $function$
   SELECT
-    (auth.role() = 'service_role' OR p_user_id IS NULL OR p_user_id = auth.uid())
+    (COALESCE(auth.role() = 'service_role', false) OR (auth.uid() IS NOT NULL AND (p_user_id IS NULL OR p_user_id = auth.uid())))
     AND EXISTS (
       SELECT 1
       FROM platform.riverways_admins AS a
