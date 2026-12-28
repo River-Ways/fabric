@@ -25,6 +25,33 @@ print(json.dumps(${expression}))
   return JSON.parse(out.trim())
 }
 
+
+function historyProbe(secret: string, limitBlobs = 40000): { hit: boolean; complete: boolean; scanned: number } {
+  const script = `
+import importlib.util, json, subprocess, tempfile
+from pathlib import Path
+spec = importlib.util.spec_from_file_location('aud', 'scripts/security_launch_audit.py')
+m = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(m)
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    subprocess.run(['git', 'init', '-q'], cwd=root, check=True)
+    subprocess.run(['git', 'config', 'user.name', 'Security Test'], cwd=root, check=True)
+    subprocess.run(['git', 'config', 'user.email', 'security-test@example.invalid'], cwd=root, check=True)
+    fixture = root / 'fixture.txt'
+    fixture.write_text(${JSON.stringify(secret)})
+    subprocess.run(['git', 'add', 'fixture.txt'], cwd=root, check=True)
+    subprocess.run(['git', 'commit', '-qm', 'add scanner fixture'], cwd=root, check=True)
+    fixture.write_text('removed from current tree')
+    subprocess.run(['git', 'add', 'fixture.txt'], cwd=root, check=True)
+    subprocess.run(['git', 'commit', '-qm', 'remove scanner fixture'], cwd=root, check=True)
+    m.ROOT = root
+    hits, complete, scanned = m.history_secret_hits(limit_blobs=${limitBlobs})
+    print(json.dumps({'hit': bool(hits), 'complete': complete, 'scanned': scanned}))
+`
+  return JSON.parse(execFileSync('python3', ['-c', script], { encoding: 'utf8' }).trim())
+}
+
 describe('launch-security secret scanner precision', () => {
   it('does not flag the reviewed Tesseract byte sequence', () => {
     expect(probe(`m.find_secret(${JSON.stringify(TESSERACT_ARTIFACT)})`)).toBe(null)
@@ -46,6 +73,20 @@ describe('launch-security secret scanner precision', () => {
     const provider = 'PAYSTACK_SECRET_KEY=' + STRIPE
     expect(probe(`m.find_secret(${JSON.stringify(provider)})`)).toBe(STRIPE)
     expect(probe(`m.find_secret(${JSON.stringify(GITHUB_TOKEN)})`)).toBe(GITHUB_TOKEN)
+  })
+
+
+  it('finds a credential in a deleted Git blob, not only the current tree', () => {
+    const result = historyProbe(REAL_KEY)
+    expect(result.hit).toBe(true)
+    expect(result.complete).toBe(true)
+    expect(result.scanned).toBeGreaterThan(0)
+  })
+
+  it('fails closed when the history blob limit truncates the scan', () => {
+    const result = historyProbe('ordinary non-secret fixture', 0)
+    expect(result.hit).toBe(false)
+    expect(result.complete).toBe(false)
   })
 
   it('redacts only the embedded WebAssembly payload, not surrounding JavaScript', () => {
