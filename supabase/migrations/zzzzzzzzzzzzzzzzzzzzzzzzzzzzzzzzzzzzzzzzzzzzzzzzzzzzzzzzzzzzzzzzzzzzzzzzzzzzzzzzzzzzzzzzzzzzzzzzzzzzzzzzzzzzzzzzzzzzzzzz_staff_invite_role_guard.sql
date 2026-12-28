@@ -102,7 +102,7 @@ DECLARE
 BEGIN
   v_role := COALESCE(auth.jwt()->>'role', '');
   v_is_internal := v_role = 'service_role'
-    OR (v_role IS NULL AND session_user IN ('postgres', 'supabase_admin'));
+    OR (v_role = '' AND session_user IN ('postgres', 'supabase_admin'));
 
   IF NOT v_is_internal THEN
     IF NOT EXISTS (
