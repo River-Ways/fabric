@@ -94,7 +94,7 @@ def request(url: str, key: str, timeout: int = 20):
         return 0, ""
     req = urllib.request.Request(safe_url, headers={"apikey": key, "Authorization": f"Bearer {key}"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with urllib.request.urlopen(req, timeout=timeout) as r:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected — URL is HTTPS Supabase REST only.
             return r.status, r.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode("utf-8", "replace")
