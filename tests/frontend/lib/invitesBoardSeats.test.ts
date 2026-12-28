@@ -15,9 +15,9 @@ describe('Final-order invite role guard — regression contracts', () => {
   it('reasserts manager elevation restrictions after the z RPC closure', () => {
     expect(staffInviteRoleGuardMigration).toContain('Managers cannot grant elevated administrative roles.')
     expect(staffInviteRoleGuardMigration).toContain('has_business_role')
-    expect(staffInviteRoleGuardMigration).toContain("auth.role() = 'service_role'")
+    expect(staffInviteRoleGuardMigration).toContain("COALESCE(auth.jwt()->>'role', '') = 'service_role'")
     expect(staffInviteRoleGuardMigration).toContain("current_user IN ('postgres', 'supabase_admin', 'service_role')")
-    expect(staffInviteRoleGuardMigration).toContain('v_role := auth.role();')
+    expect(staffInviteRoleGuardMigration).toContain("v_role := COALESCE(auth.jwt()->>'role', '');")
     expect(staffInviteRoleGuardMigration).toContain("v_is_internal := v_role = 'service_role'")
     expect(staffInviteRoleGuardMigration).toContain('LANGUAGE plpgsql\nVOLATILE\nSECURITY INVOKER')
     expect(staffInviteRoleGuardMigration).toContain('assert_business_access must be VOLATILE')
