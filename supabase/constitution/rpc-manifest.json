@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 647
+    "functions": 648
   },
   "functions": [
     {
@@ -3948,6 +3948,13 @@
       "defined_in": "20260101000004_gap_fill_modules.sql",
       "frontend_referenced": false,
       "name": "set_updated_at",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261228210000_atomic_provider_payment_settlement.sql",
+      "frontend_referenced": false,
+      "name": "settle_provider_payment",
       "security_sensitive": true,
       "signature": ""
     },
