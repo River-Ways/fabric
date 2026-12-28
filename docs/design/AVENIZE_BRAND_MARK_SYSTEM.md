@@ -1,47 +1,27 @@
-# Avenize Brand Mark System
+# Avenize Brand Mark and Wordmark System v4.0
 
-## Temporary canonical mark — October 2026
+Authority: AVENIZE-BRAND-CONSTITUTION.md v4.0 (2026-12-28)
 
-The approved temporary Avenize mark is the **layered structural stack** selected from the October 2026 logo exploration.
+## Primary lockup
 
-It uses three geometric planes:
+The primary written identity is the lowercase, text-first **avenize** wordmark. It must remain legible and complete without a permanent icon. The public line is **Your business, in clear view.** Do not attach a symbol to every occurrence of the wordmark or make the symbol the primary recognition device.
 
-1. **Navy upper plane** — business foundation and structure.
-2. **Blue/cyan middle plane** — movement, value flow and energy.
-3. **Navy lower plane** — connected operating structure.
+## Secondary A-mark
 
-The stacked planes are deliberately simple so the symbol remains recognizable without the wordmark at favicon and app-icon scale. This is a temporary production mark, not a declaration that the final long-term Avenize identity has been approved.
+The A-mark is a secondary asset for app icon, favicon, avatar and compact contexts where a wordmark cannot fit. Use only approved supplied artwork. Do not redraw it, derive it from an old mark, invent geometry, or promote a temporary/legacy icon into the primary lockup. The mark must not displace the text-first wordmark on marketing, public pages or primary navigation when the wordmark fits.
 
-## Canonical mark colors
+## Color and artwork
 
-- Avenize Mark Navy: `#0B1F44`
-- Avenize Mark Blue: `#086CFF`
-- Avenize Mark Cyan: `#0ED7FF`
+The brand palette is governed by the canonical brand constitution: Forest #12372A, Parchment #F5F1E6, Obsidian #101614, Slate #55615C, Emerald #0F7A55, and sparse Gold #D9A21B. Do not treat legacy navy/blue/cyan mark colors as Avenize brand tokens. Monochrome variants may use currentColor where the supplied asset supports it.
 
-Use the CSS tokens `--av-mark-navy`, `--av-mark-blue` and `--av-mark-cyan` in product UI. Do not use the temporary mark's accent colors as a replacement for the broader module color taxonomy.
+## Asset governance
 
-## Variants
+- The supplied approved A-mark artwork is the only source for secondary symbol usage.
+- Before replacing web/PWA/Android/iOS assets, compare the exact source files and verify rendering at favicon, launcher, avatar and high-density sizes.
+- Do not claim cross-platform adoption from a source-file change alone; record platform build and runtime evidence.
+- Current repository mark assets must be treated as NOT CERTIFIED until compared with the approved supplied artwork and verified across web, PWA, Android and iOS.
+- Customer logos in branding.logo_url are customer-owned identity and must never be replaced by Avenize artwork.
 
-- **Brand:** navy + blue/cyan accent; preferred for marketing, navigation and brand surfaces.
-- **Mono:** currentColor; preferred when the surrounding interface controls color or when a single-color mark is required.
-- **Favicon/app icon:** white field with the structural symbol for small-size legibility.
+## Prohibited legacy rules
 
-## Lockups
-
-The symbol can appear:
-
-- by itself as the product/app icon;
-- beside the Avenize wordmark in navigation and marketing;
-- above the wordmark in centered/stacked compositions.
-
-The symbol is the primary recognition device. The wordmark is not required for recognition at app-icon or favicon scale.
-
-## Implementation rule
-
-All first-party Avenize product surfaces must consume `AvenizeMark` or the canonical SVG assets. Do not recreate the mark with ad-hoc CSS, text, icon-library geometry or old logo paths.
-
-Custom business logos stored in `branding.logo_url` are customer branding and must never be replaced by the Avenize mark.
-
-## Temporary-status rule
-
-This mark is the current production-safe placeholder while the final Avenize identity is being developed and approved. It may be replaced later through the same canonical primitive without changing business logic or product surfaces.
+The layered navy/blue/cyan stack, #0B1F44 / #086CFF / #0ED7FF as Avenize brand colors, and symbol-first lockups are retired. They may appear only in historical provenance, not active design criteria, metadata, scripts or automated checks.
