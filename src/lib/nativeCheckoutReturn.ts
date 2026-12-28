@@ -81,8 +81,9 @@ export function pendingCheckout(): PendingCheckout | null {
   }
 }
 
-export function clearPendingCheckout(): void {
+export function clearPendingCheckout(expectedReference?: string): void {
   try {
+    if (expectedReference && pendingCheckout()?.reference !== expectedReference) return
     localStorage.removeItem(PENDING_KEY)
   } catch {
     /* best effort */
