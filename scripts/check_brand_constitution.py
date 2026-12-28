@@ -151,6 +151,8 @@ def main() -> int:
         failures.append("Android, iOS and Capacitor display names must use the lowercase Avenize name")
     if "node scripts/generate-mobile-assets.mjs" not in mobile_build or "node scripts/generate-mobile-assets.mjs" not in mobile_materializer:
         failures.append("both native verification and materialization workflows must generate the approved app mark assets")
+    if package.get("scripts", {}).get("mobile:assets") != "node scripts/generate-mobile-assets.mjs":
+        failures.append("package scripts must expose the reproducible native brand-asset generator")
     if 'aria-label="Avenize home">Avenize</a>' in shell_normalizer or "© 2026 Avenize." in shell_normalizer:
         failures.append("normalized static SEO footer must not use title-case wordmark copy")
 
