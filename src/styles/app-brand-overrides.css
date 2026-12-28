@@ -1,24 +1,24 @@
 /* Avenize application visual correction layer. Scoped to the authenticated app. */
 [data-avenize-surface="app"] {
-  /* Canonical product palette: neutral-first, semantic colour only. */
-  --av-primary: #111111;
-  --av-primary-hover: #000000;
-  --av-primary-active: #000000;
-  --av-primary-soft: rgba(17,17,17,.08);
-  --av-primary-subtle: rgba(17,17,17,.04);
-  --av-text: #111111;
-  --av-text-secondary: #3F3F46;
-  --av-text-muted: #71717A;
-  --av-text-disabled: #A1A1AA;
-  --av-border: #E7E7E7;
-  --av-border-strong: #D4D4D8;
-  --av-surface: #FFFFFF;
-  --av-surface-2: #F5F5F5;
-  --av-surface-3: #E7E7E7;
-  --av-home-bg: #F5F5F5;
+  /* Canonical Avenize palette: forest controls, parchment surfaces, obsidian text. */
+  --av-primary: #12372A;
+  --av-primary-hover: #0D2B20;
+  --av-primary-active: #0A241B;
+  --av-primary-soft: rgba(18,55,42,.08);
+  --av-primary-subtle: rgba(18,55,42,.04);
+  --av-text: #101614;
+  --av-text-secondary: #55615C;
+  --av-text-muted: #738078;
+  --av-text-disabled: #A1AAA4;
+  --av-border: #DDD8CA;
+  --av-border-strong: #C9C2B2;
+  --av-surface: #F5F1E6;
+  --av-surface-2: #EEE8D9;
+  --av-surface-3: #E5DDCB;
+  --av-home-bg: #F5F1E6;
   --av-gradient: none;
-  --av-glass-bg: #FFFFFF;
-  --av-glass-bg-strong: #FFFFFF;
+  --av-glass-bg: #F9F6ED;
+  --av-glass-bg-strong: #F9F6ED;
   --av-glass-blur: 0px;
   --av-atmosphere: none;
   --av-font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -28,7 +28,7 @@
 [data-avenize-surface="app"] body,
 [data-avenize-surface="app"] #root { color: var(--av-text); background: var(--av-home-bg); }
 
-/* Normalize legacy utility colours into the canonical neutral hierarchy. */
+/* Normalize legacy utility colours into the canonical canonical palette hierarchy. */
 [data-avenize-surface="app"] .text-gray-300,
 [data-avenize-surface="app"] .text-gray-400,
 [data-avenize-surface="app"] .text-slate-300,
@@ -57,7 +57,7 @@
 [data-avenize-surface="app"] h3,
 [data-avenize-surface="app"] h4 { color: var(--av-text); letter-spacing: -0.018em; }
 
-/* Canonical button language: compact, deliberate, neutral. */
+/* Canonical button language: compact, deliberate, forest and parchment. */
 [data-avenize-surface="app"] button,
 [data-avenize-surface="app"] [role="button"] { -webkit-tap-highlight-color: transparent; }
 [data-avenize-surface="app"] .btn-filled,
