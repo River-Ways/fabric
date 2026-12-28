@@ -150,11 +150,11 @@ def edge_exists(base, name, key):
 
 
 def browser_preflight_ok(base, name, key, origin="https://app.avenize.com"):
-    from governance.safe_http import request_https
     """A browser calls an edge function cross-origin, so it must pass a CORS
     preflight. `edge_exists` cannot see this: it treats any non-404 as deployed,
     and a 405 (no OPTIONS handler) does NOT prove reachability from the app.
     Returns (verdict, http); verdict is True/False or None when unjudgeable."""
+    from governance.safe_http import request_https
     url = f"{base}/functions/v1/{name}"
     try:
         code, _payload, response_headers = request_https(
