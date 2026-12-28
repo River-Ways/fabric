@@ -618,6 +618,21 @@ BEGIN
     END IF;
   END IF;
 
+  SELECT string_agg(c.relname, ', ' ORDER BY c.relname)
+  INTO v_offender
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public'
+    AND c.relkind IN ('r', 'p')
+    AND (
+      has_table_privilege('anon', c.oid, 'INSERT')
+      OR has_table_privilege('anon', c.oid, 'UPDATE')
+      OR has_table_privilege('anon', c.oid, 'DELETE')
+    );
+  IF v_offender IS NOT NULL THEN
+    RAISE EXCEPTION 'Anonymous direct DML grants remain on public tables: %', v_offender;
+  END IF;
+
   IF NOT has_table_privilege('service_role', 'public.businesses', 'TRUNCATE') THEN
     RAISE EXCEPTION 'service_role administrative positive control failed';
   END IF;
