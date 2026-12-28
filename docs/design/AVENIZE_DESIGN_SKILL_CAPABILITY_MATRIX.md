@@ -3,7 +3,7 @@
 Review date: 2026-10-03
 Scope: current web + mobile product design system and implementation governance.
 
-External skills are used as lenses, not as competing design systems. Avenize constitutions remain authoritative.
+External skills are used as lenses, not as competing design systems. AVENIZE-BRAND-CONSTITUTION.md v4.0 is the identity authority; AVENIZE-DESIGN-CONSTITUTION.md governs product UX/UI. Skills must preserve the text-first wordmark, current tagline, forest/parchment palette and approved typography roles.
 
 | Skill | Capability expected | Current Avenize coverage | Gap found | Implementation |
 |---|---|---|---|---|
@@ -12,7 +12,7 @@ External skills are used as lenses, not as competing design systems. Avenize con
 | Emil Kowalski | interaction quality, timing/easing, purposeful motion, reduced motion | Partial: GSAP + Lenis + motion tokens + reduced-motion | PremiumMotion manually attached listeners without cleanup | Fixed listener cleanup; motion remains token-driven and reduced-motion aware |
 | shadcn/ui | project-aware component composition, semantic tokens, variants, existing-component-first | Partial/strong: components.json, canonical UI directory, registry, shared primitives | No dedicated gate checked project configuration + canonical primitive ownership | Added enforcement gate; Avenize remains the visual authority |
 | interaction-design | affordances, states, feedback, recovery, keyboard/touch behavior | Strong: AvenizeState has 12 states; focus/focus-trap patterns; taskbar and command surfaces | Mobile login had weak semantic/accessibility metadata | Strengthened login labels, alert semantics and disabled state |
-| interface-design | hierarchy, density, layout, relationship visibility, component consistency | Strong: visual system, relationship flow, density tokens, card primitives | Mobile authentication still used a stale brand mark | Replaced legacy A mark with canonical native Avenize mark |
+| interface-design | hierarchy, density, layout, relationship visibility, component consistency | Strong: visual system, relationship flow, density tokens, card primitives | Mobile authentication still used a stale brand mark | Replaced the retired letter mark with the then-current native AvenizeMark primitive; this does not certify that legacy artwork as the current secondary A-mark. The v4 supplied artwork audit is tracked separately. |
 | web-design-guidelines | semantic HTML, accessibility, responsive behavior, focus, touch, reduced motion | Partial/strong: axe dependency, UX tests, focus styles, reduced-motion CSS | No consolidated design-skill gate and evidence contract | Added consolidated gate + explicit evidence requirements |
 
 ## Implementation status
