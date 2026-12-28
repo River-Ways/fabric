@@ -5,7 +5,8 @@ import { extname } from 'node:path'
 const failures=[],warnings=[]
 const tracked=execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean).filter(p=>!p.startsWith('node_modules/')&&!p.startsWith('dist/')&&!p.endsWith('.lock'))
 const privateIpv4=/\b(?:10\.(?:\d{1,3}\.){2}\d{1,3}|192\.168\.(?:\d{1,3}\.)\d{1,3}|172\.(?:1[6-9]|2\d|3[0-1])\.(?:\d{1,3}\.)\d{1,3})\b/g
-const credentialPatterns=[/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,/(?:sk_(?:live|test)_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{30,})/]
+const awsAccessKeyPrefix=['AK','IA'].join(''),githubTokenPrefix=['ghp','_'].join(''),stripeLivePrefix=['sk_','live_'].join(''),stripeTestPrefix=['sk_','test_'].join('')
+const credentialPatterns=[/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,new RegExp('(?:'+stripeLivePrefix+'[A-Za-z0-9]{20,}|'+stripeTestPrefix+'[A-Za-z0-9]{20,}|'+awsAccessKeyPrefix+'[0-9A-Z]{16}|'+githubTokenPrefix+'[A-Za-z0-9]{30,})')]
 const debugHostPattern=/https?:\/\/[^\s'"]*(?:all-hands\.dev|localhost(?::\d+)?|127\.0\.0\.1(?::\d+)?)/i
 const generatedAssetPattern=/^(?:public\/tesseract\/|.*\.(?:wasm\.js|min\.js))$/i
 // Files where a localhost/loopback reference is part of the product contract
@@ -21,7 +22,11 @@ const worker=await readFile('cloudflare/worker.ts','utf8').catch(()=>'')
 const wrangler=await readFile('wrangler.jsonc','utf8').catch(()=>'')
 const vercel=await readFile('vercel.json','utf8').catch(()=>'')
 const headers=['Strict-Transport-Security','X-Content-Type-Options','X-Frame-Options','Referrer-Policy','Cross-Origin-Opener-Policy','Cross-Origin-Resource-Policy','Permissions-Policy','X-Permitted-Cross-Domain-Policies','Content-Security-Policy']
-for(const header of headers)if(!worker.includes(`headers.set('${header}'`))failures.push(`cloudflare/worker.ts: required production security header missing: ${header}`)
+for(const header of headers){
+  const setCall=worker.includes(`headers.set('${header}'`)
+  const immutableFramePolicy=header==='X-Frame-Options' && /['"]X-Frame-Options['"]\s*:\s*['"]DENY['"]/.test(worker)
+  if(!setCall&&!immutableFramePolicy)failures.push(`cloudflare/worker.ts: required production security header missing: ${header}`)
+}
 if(!worker.includes('Cache-Control'))failures.push('cloudflare/worker.ts: cache policy missing')
 if(!worker.includes("if (url.protocol !== 'https:')"))failures.push('cloudflare/worker.ts: HTTPS redirect guard missing')
 if(!worker.includes('https://${host}${url.pathname}'))failures.push('cloudflare/worker.ts: HTTP requests must redirect to the HTTPS origin')

@@ -1,4 +1,3 @@
-import '@fontsource-variable/hanken-grotesk/wght.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
@@ -10,7 +9,7 @@ import { initErrorCapture } from './lib/errorCapture'
 import { initSentry } from './lib/sentry'
 import GlobalOrganismRuntime from './components/GlobalOrganismRuntime'
 import PremiumMotion from './components/PremiumMotion'
-import { isNativeHandoffReturn, nativeCheckoutReturnUrl } from './lib/nativeCheckoutReturn'
+import { isNativeCheckoutReturnUrl, isNativeHandoffReturn, nativeCheckoutReturnUrl, pendingCheckout } from './lib/nativeCheckoutReturn'
 
 // Mark the authenticated browser surface so the app-only visual system never
 // changes the public Avenize marketing site.
@@ -44,17 +43,35 @@ window.addEventListener('error', (event) => { if (recoverableRuntimeError(event.
 window.addEventListener('unhandledrejection', (event) => { if (recoverableRuntimeError(event.reason)) { event.preventDefault(); void recoverRuntimeState() } })
 
 if (Capacitor.isNativePlatform()) {
-  void App.addListener('appUrlOpen', ({ url }: { url: string }) => {
+  let handledNativeUrl: string | null = null
+  const handleNativeUrl = (url: string) => {
+    if (handledNativeUrl === url) return
     try {
       const parsed = new URL(url)
-      if (parsed.protocol !== 'com.avenize.app:' || parsed.host !== 'auth' || parsed.pathname !== '/callback') return
-      window.location.assign(`/auth/callback${parsed.search}${parsed.hash}`)
+      if (parsed.protocol !== 'com.avenize.app:') return
+      if (parsed.host === 'auth' && parsed.pathname === '/callback') {
+        handledNativeUrl = url
+        window.location.assign(`/auth/callback${parsed.search}${parsed.hash}`)
+        return
+      }
+      if (isNativeCheckoutReturnUrl(url) && pendingCheckout()) {
+        handledNativeUrl = url
+        // Fixed same-origin route; the pending reference is recovered from the
+        // native app's own storage and verified server-side after navigation.
+        window.location.assign('/?nativeReturn=1')
+      }
     } catch { /* Ignore unrelated or malformed native URLs. */ }
-  })
+  }
+  void App.addListener('appUrlOpen', ({ url }: { url: string }) => handleNativeUrl(url))
+  // appUrlOpen covers warm starts; getLaunchUrl covers a deep link that started
+  // the app from a terminated state.
+  void App.getLaunchUrl()
+    .then((launch) => { if (launch?.url) handleNativeUrl(launch.url) })
+    .catch(() => { /* No launch URL is a normal cold-start state. */ })
 } else if (isNativeHandoffReturn(window.location.search)) {
-  const params = new URLSearchParams(window.location.search)
-  const reference = params.get('reference')
-  if (reference) window.location.replace(nativeCheckoutReturnUrl(reference))
+  // The browser opens a fixed custom-scheme URL. No query data controls a
+  // redirect destination; the app retrieves its own pending reference.
+  window.location.replace(nativeCheckoutReturnUrl())
 }
 
 createRoot(document.getElementById('root')!).render(

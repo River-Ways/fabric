@@ -65,7 +65,7 @@ describe('consent — observed gtag behaviour', () => {
 
   it('D2: a returning visitor who granted consent has it replayed to gtag on mount', () => {
     localStorage.setItem(
-      'cookie_consent',
+      'avenize_consent_preferences',
       JSON.stringify({ essential: true, analytics: true, marketing: true, functional: true, timestamp: '2026-01-01T00:00:00.000Z' }),
     )
     const calls = installGtagSpy()
@@ -84,7 +84,7 @@ describe('consent — observed gtag behaviour', () => {
 
   it('D2: a returning visitor who denied consent sends no granted update', () => {
     localStorage.setItem(
-      'cookie_consent',
+      'avenize_consent_preferences',
       JSON.stringify({ essential: true, analytics: false, marketing: false, functional: false, timestamp: '2026-01-01T00:00:00.000Z' }),
     )
     const calls = installGtagSpy()
@@ -154,7 +154,7 @@ describe('consent — withdrawal must be reachable (D3)', () => {
 
   const renderStored = (prefs: Record<string, boolean>) => {
     localStorage.setItem(
-      'cookie_consent',
+      'avenize_consent_preferences',
       JSON.stringify({ essential: true, ...prefs, timestamp: '2026-01-01T00:00:00.000Z' }),
     )
     const calls = installGtagSpy()
@@ -226,7 +226,7 @@ describe('consent — withdrawal must be reachable (D3)', () => {
   })
 
   it('D3b: malformed stored consent makes the UI reachable again', () => {
-    localStorage.setItem('cookie_consent', '{not valid json')
+    localStorage.setItem('avenize_consent_preferences', '{not valid json')
     const calls = installGtagSpy()
 
     vi.useFakeTimers()

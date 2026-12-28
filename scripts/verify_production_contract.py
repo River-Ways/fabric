@@ -11,26 +11,29 @@ import json
 import os
 import re
 import sys
-import urllib.error
-import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+ROOT = SCRIPTS_DIR.parent
 CONTRACT_PATH = ROOT / "supabase" / "contract" / "production_contract.json"
 _OPENAPI_CACHE = None
 
 
 def request(url, key, method="GET", body=None, timeout=20):
+    from governance.safe_http import request_https
     headers = {"apikey": key, "Accept": "application/json"}
     if body is not None:
         headers["Content-Type"] = "application/json"
-    req = urllib.request.Request(url, headers=headers, method=method, data=body)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as res:
-            return res.status, res.read().decode("utf-8", errors="replace")
-    except urllib.error.HTTPError as e:
-        return e.code, e.read().decode("utf-8", errors="replace")
-    except OSError:
+        status, payload, _response_headers = request_https(
+            url, method=method, headers=headers, body=body, timeout=timeout,
+            allowed_hosts=("kgsgqvatyleetyquffya.supabase.co",),
+        )
+        return status, payload.decode("utf-8", errors="replace")
+    except Exception:
         return 0, ""
 
 
@@ -151,19 +154,19 @@ def browser_preflight_ok(base, name, key, origin="https://app.avenize.com"):
     preflight. `edge_exists` cannot see this: it treats any non-404 as deployed,
     and a 405 (no OPTIONS handler) does NOT prove reachability from the app.
     Returns (verdict, http); verdict is True/False or None when unjudgeable."""
+    from governance.safe_http import request_https
     url = f"{base}/functions/v1/{name}"
-    req = urllib.request.Request(url, method="OPTIONS", headers={
-        "apikey": key,
-        "Origin": origin,
-        "Access-Control-Request-Method": "POST",
-        "Access-Control-Request-Headers": "authorization,content-type,apikey,x-client-info",
-    })
     try:
-        with urllib.request.urlopen(req, timeout=20) as res:
-            code, acao = res.status, res.headers.get("Access-Control-Allow-Origin")
-    except urllib.error.HTTPError as e:
-        code, acao = e.code, e.headers.get("Access-Control-Allow-Origin")
-    except OSError:
+        code, _payload, response_headers = request_https(
+            url, method="OPTIONS", headers={
+                "apikey": key,
+                "Origin": origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "authorization,content-type,apikey,x-client-info",
+            }, timeout=20, allowed_hosts=("kgsgqvatyleetyquffya.supabase.co",),
+        )
+        acao = response_headers.get("access-control-allow-origin")
+    except Exception:
         return None, 0
     if code in (0, 404):
         return None, code

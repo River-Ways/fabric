@@ -1,26 +1,27 @@
-# Avenize Typography v1
+# Avenize Typography v2.0
 
-## Product type
-Hanken Grotesk Variable is the Avenize Latin product font.
+Authority: AVENIZE-BRAND-CONSTITUTION.md v4.0 (2026-12-28)
 
-Runtime package: @fontsource-variable/hanken-grotesk 5.3.0.
+## Approved type roles
 
-The font is self-hosted through the application bundle. It is licensed under SIL OFL 1.1. Its published subsets include Latin, Latin Extended, Vietnamese and Cyrillic Extended; other scripts require explicit companion-font selection and visual QA.
+- Editorial display: Fraunces or Newsreader.
+- Interface and body: Plus Jakarta Sans or Inter.
+- Technical/data: JetBrains Mono, used sparingly for code, identifiers and technical values.
+- Fallbacks: every role must include robust system fallbacks; text must remain legible if preferred assets are unavailable.
 
-## Roles
-- Display: 700–800, restrained tracking.
-- Heading: 600–700.
-- Body: 400–500.
-- UI labels: 500–600.
-- Numeric/financial data: use tabular figures where alignment matters.
-- Technical: mono only where code/IDs/technical values benefit from it.
+## Runtime truth
 
-## Rules
-- Hanken is the default product font, not a mandate for every script.
-- Do not introduce another Latin UI font without documenting its role.
-- Never use a font that has not been bundled and verified.
-- Test NGN, USD, EUR, GBP, percentages, dates and large numbers.
-- Test long translated labels and mobile wrapping before declaring a typography change complete.
+The approved CSS role stacks are declared in src/styles/avenize-brand-final.css. The previous Hanken Grotesk import was removed from src/main.tsx; the old Hanken package may remain in the dependency manifest until lockfile-safe cleanup is completed, but it is not the approved product font direction. The approved Fraunces, Newsreader, Plus Jakarta Sans, Inter and JetBrains Mono font assets are not yet confirmed bundled or loaded by the app. Until that work is completed, system fallbacks are the actual runtime fonts. Never describe a family as bundled, self-hosted or loaded without bundle and browser evidence.
 
-## Editorial accent
-California remains pending exact family/foundry identification and licensing. Until then, no California dependency is introduced and no generic serif is presented as California.
+## Usage rules
+
+- Use the interface sans for normal product text, controls and navigation.
+- Use the editorial face selectively for display headings and narrative emphasis; never sacrifice scanability.
+- Use mono sparingly for code, identifiers and technical/data contexts; use tabular figures where financial alignment matters.
+- Do not force one Latin font to cover every script. Select and QA companion fonts where localization requires them.
+- Test NGN, USD, EUR, GBP, percentages, dates, large numbers, long translated labels, RTL and mobile wrapping.
+- Verify desktop/mobile, light/dark, focus states, variable weights and fallback behavior before certification.
+
+## Superseded direction
+
+Hanken Grotesk Variable, Geist-as-canonical, and California-as-an-unverified editorial direction are not active Avenize typography requirements. Historical references may remain in provenance, but no active skill, script or acceptance test may enforce them.

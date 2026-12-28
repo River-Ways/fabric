@@ -18,12 +18,13 @@ funnels (onboarding, workflow), feature activation, quick-turnoff, ignored
 automations, owner intelligence, builder dashboard, governed metrics engine.
 
 **User flows:** automatic (instrumentation) + surfaces: OwnerIntelligence
-(/app/owner-intelligence, owner-gated), BuilderDashboard (/builder, platform-admin),
+(/app/owner-intelligence, owner-gated), Builder adoption metrics inside River Ways Admin
+(/riverways-admin?section=operations&tab=analytics, canonical River Ways roster-gated),
 BusinessHome cards, ExecutiveCockpit, MonthlyReview.
 
 **Permissions:** per-business analytics membership-guarded (the #18 fix: SECURITY
 DEFINER + business param MUST verify membership); cross-business aggregates
-service-role only, surfaced only via is_platform_admin-gated aggregators.
+service-role only, surfaced to River Ways operators only through the is_riverways_admin()-gated builder_dashboard aggregator.
 
 **Database:** 20260101000007 (usage_events), ...000009 (self-instrumentation),
 ...000010 (owner intelligence + guard closure), ...000011 (sector benchmarks),

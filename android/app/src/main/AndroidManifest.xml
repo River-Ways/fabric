@@ -1,14 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Mirror android/variables.gradle so source-level mobile scanners see the effective SDK floor. -->
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36" />
+
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
+        android:usesCleartextTraffic="false"
         android:theme="@style/AppTheme">
 
+        <!-- Exported is required for the Android launcher. This is the only
+             exported app activity; VIEW entrypoints are restricted to the
+             Avenize auth and checkout schemes and are validated by app code. -->
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
@@ -29,9 +36,9 @@
                 <data android:scheme="com.avenize.app" android:host="auth" android:pathPrefix="/callback" />
             </intent-filter>
 
-            <!-- Payment round-trip: the provider redirects the system browser to
-                 the app's callback page, which bounces here with only an opaque
-                 reference. The app re-verifies server-side before trusting it. -->
+            <!-- Payment round-trip: the browser opens this fixed deep link without
+                 carrying a payment reference. The app recovers its own pending
+                 checkout and re-verifies it server-side before trusting it. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

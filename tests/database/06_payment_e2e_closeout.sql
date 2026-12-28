@@ -43,6 +43,9 @@ insert into auth.users (id, email) values
 on conflict (id) do nothing;
 insert into public.riverways_admins (email) values ('closeout-admin@riverways.test')
 on conflict (email) do nothing;
+insert into platform.riverways_admins (user_id, active, mfa_required)
+values (:'admin_user'::uuid, true, false)
+on conflict (user_id) do update set active = true;
 
 -- Production customer: fully reconciled (ledger = base+tax = requested, evidence present).
 insert into public.payment_transactions

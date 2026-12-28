@@ -1,6 +1,6 @@
 # Avenize Design Reference Registry
 
-Active implementation reference. Subordinate to the Avenize constitutions and DESIGN.md.
+Active implementation reference. Subordinate to `AVENIZE-BRAND-CONSTITUTION.md` v4.0 for identity, `AVENIZE-DESIGN-CONSTITUTION.md` for product UX/UI law, and DESIGN.md for implementation. External references never override the current brand.
 
 | Reference | Use it for | Never use it as |
 |---|---|---|
@@ -20,6 +20,10 @@ Never **reference → copy**.
 
 ## Review dimensions
 Hierarchy, clarity, next action, information density, business-object relationships, responsive/mobile transformation, keyboard/screen-reader behavior, contrast, touch targets, loading/error/empty/recovery states, motion purpose, reduced-motion behavior, performance, legacy UI leakage, and Avenize brand continuity.
+
+## Canonical brand constraint
+
+All reference-derived recommendations must preserve the lowercase text-first `avenize` wordmark, **Your business, in clear view.**, forest/parchment palette, and approved editorial/interface/technical typography roles. “The Avenue for Business” and Hanken-as-canonical are retired requirements.
 
 ## Avenize anchors
 - AVENIZE-DESIGN-CONSTITUTION.md

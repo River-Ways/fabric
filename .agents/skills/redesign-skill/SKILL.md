@@ -5,6 +5,10 @@ description: Upgrades existing websites and apps to premium quality. Audits curr
 
 # Redesign Skill
 
+## Mandatory Avenize project override
+
+When this skill is used in the Avenize repository, first read AVENIZE-BRAND-CONSTITUTION.md v4.0 and AVENIZE-DESIGN-CONSTITUTION.md. Those documents override every generic recommendation below. Preserve the lowercase text-first avenize wordmark and **Your business, in clear view.** Use Forest #12372A, Parchment #F5F1E6, Obsidian #101614, Slate #55615C, Emerald #0F7A55 and sparse Gold #D9A21B. Typography roles are Fraunces/Newsreader (editorial), Plus Jakarta Sans/Inter (interface), and JetBrains Mono (technical), with fallbacks. Do not substitute the generic skill's font suggestions, single-accent simplification, warm/cool palette heuristics or visual recipes for Avenize's actual identity. No electric lime, purple/violet AI identity or generic blue-purple signature gradient. The former line “The Avenue for Business” is retired. The A-mark is secondary; do not invent or promote an unapproved mark.
+
 ## How This Works
 
 When applied to an existing project, follow this sequence:

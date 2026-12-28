@@ -1,7 +1,8 @@
 name: Avenize Mobile Native Build
 
 # Release-gate workflow for the current web/native source of truth.
-# Artifacts are QA-only until signed store distribution is enabled.
+# QA builds require an isolated, fully migrated non-production Supabase project.
+# Artifacts remain QA-only until signed store distribution is enabled.
 
 on:
   push:

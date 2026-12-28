@@ -5,6 +5,11 @@ description: Clean editorial-style interfaces. Warm monochrome palette, typograp
 
 # Protocol: Premium Utilitarian Minimalism UI Architect
 
+## Mandatory Avenize project override
+
+When applied to Avenize, this generic minimalism protocol is subordinate to AVENIZE-BRAND-CONSTITUTION.md v4.0 and AVENIZE-DESIGN-CONSTITUTION.md. Preserve the approved brand rather than enforcing the generic warm-monochrome/pastel recipe: Forest #12372A, Parchment #F5F1E6, Obsidian #101614, Slate #55615C, Emerald #0F7A55, and sparse Gold #D9A21B. Use Fraunces/Newsreader for editorial display, Plus Jakarta Sans/Inter for interface/body, and JetBrains Mono for technical/data with robust fallbacks. Inter and brand green are approved in their defined roles. The primary wordmark is lowercase text-first avenize; **Your business, in clear view.** is the public line; the A-mark is secondary. Do not restore “The Avenue for Business,” warm monochrome/pastel palette requirements, or another project's typography as Avenize rules. No electric lime, purple/violet AI identity or generic blue-purple signature gradient.
+
+
 ## 1. Protocol Overview
 Name: Premium Utilitarian Minimalism & Editorial UI
 Description: An advanced frontend engineering directive for generating highly refined, ultra-minimalist, "document-style" web interfaces analogous to top-tier workspace platforms. This protocol strictly enforces a high-contrast warm monochrome palette, bespoke typographic hierarchies, meticulous structural macro-whitespace, bento-grid layouts, and an ultra-flat component architecture with deliberate muted pastel accents. It actively rejects standard generic SaaS design trends.

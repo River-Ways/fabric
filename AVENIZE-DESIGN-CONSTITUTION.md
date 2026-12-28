@@ -287,7 +287,7 @@ All product UI uses the Avenize design system.
 
 Canonical foundations:
 - Avenize tokens;
-- Hanken Grotesk Variable typography;
+- Brand-governed typography roles: editorial display (Fraunces/Newsreader), interface/body (Plus Jakarta Sans/Inter), and technical/data (JetBrains Mono), each with robust fallbacks;
 - semantic color;
 - 4px spacing grid;
 - controlled radius scale;
@@ -333,7 +333,7 @@ Avoid:
 
 ## 17 — TYPOGRAPHY
 
-Hanken Grotesk Variable is the canonical Avenize product typeface.
+Typography follows the canonical Avenize brand constitution: editorial display uses Fraunces or Newsreader; interface/body uses Plus Jakarta Sans or Inter; technical/data uses JetBrains Mono sparingly. Every role must include robust system fallbacks. Do not treat a CSS family declaration as proof that a font asset is installed or loaded; runtime font availability and multilingual rendering require separate verification.
 
 Typography must establish hierarchy through:
 - size;

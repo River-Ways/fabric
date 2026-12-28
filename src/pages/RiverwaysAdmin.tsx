@@ -87,12 +87,27 @@ function GlobalSearchBox() {
 export default function RiverwaysAdmin() {
   const [params, setParams] = useSearchParams()
   const section = (params.get('section') as Section) || 'operations'
-  const setSection = (s: Section) => setParams(prev => { prev.set('section', s); return prev }, { replace: true })
+  const setSection = (s: Section) => {
+    const nextTab: TabKey = s === 'governance' ? 'governance' : 'activity'
+    setTabState(nextTab)
+    setParams(prev => {
+      prev.set('section', s)
+      prev.set('tab', nextTab)
+      return prev
+    }, { replace: true })
+  }
   const [authorized, setAuthorized] = useState<boolean | null>(null)
   const [overview, setOverview] = useState<RiverwaysAdminOverview | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
-  const [tab, setTab] = useState<TabKey>('activity')
+  const [tab, setTabState] = useState<TabKey>(() => {
+    const requested = params.get('tab') as TabKey | null
+    return requested && TABS.some(item => item.key === requested) ? requested : 'activity'
+  })
+  const setTab = (next: TabKey) => {
+    setTabState(next)
+    setParams(prev => { prev.set('tab', next); return prev }, { replace: true })
+  }
 
   const load = async () => {
     setLoading(true); setError('')
@@ -129,7 +144,7 @@ export default function RiverwaysAdmin() {
               {(['operations','governance'] as Section[]).map(s => (
                 <button
                   key={s}
-                  onClick={() => { setSection(s); if (s === 'governance') setTab('governance'); if (s === 'operations') setTab('activity') }}
+                  onClick={() => setSection(s)}
                   className={`px-3 py-1 rounded-full capitalize ${section === s ? 'bg-white text-slate-950 font-medium' : 'text-slate-400'}`}
                 >
                   {s}

@@ -10,8 +10,8 @@ This document translates the Avenize UX/UI Constitution into implementation-leve
 
 Avenize design decisions follow this order:
 
-1. Avenize UX/UI Constitution
-2. Avenize brand constitution and brand guidelines
+1. `AVENIZE-BRAND-CONSTITUTION.md` v4.0 for identity and public expression
+2. `AVENIZE-DESIGN-CONSTITUTION.md` for product UX/UI law
 3. Avenize tokens and shared component system
 4. This DESIGN.md
 5. Evidence-based UX research and established platform guidance
@@ -43,7 +43,10 @@ Primary design qualities:
 - A surface exists to group meaningful information or action.
 
 ### Typography
-- Hanken Grotesk Variable is canonical for product UI.
+- Editorial display: Fraunces or Newsreader.
+- Interface and body: Plus Jakarta Sans or Inter.
+- Technical/data: JetBrains Mono, used sparingly.
+- Include robust system fallbacks. Do not claim a font is loaded unless its asset is bundled and runtime-verified.
 - Use sentence case.
 - Establish hierarchy through size, weight, line-height, tracking and measure.
 - Numeric business data may use tabular figures where useful.

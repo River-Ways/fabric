@@ -22,6 +22,7 @@ import type { ModuleKey } from './lib/useModuleAccess'
 import { getUserMfa, mfaRequired, isMfaVerified } from './lib/mfa'
 import { KeyboardShortcutsModal } from './components/KeyboardShortcuts'
 import OnboardingGate from './components/OnboardingGate'
+import { isValidPaymentReference, pendingCheckout } from './lib/nativeCheckoutReturn'
 
 // Initialize QC system on app load
 setupGlobalErrorHandlers()
@@ -111,8 +112,6 @@ const RiskRegister = lazy(() => import('./pages/RiskRegister'))
 const TrustRecovery = lazy(() => import('./pages/TrustRecovery'))
 const OwnerIntelligence = lazy(() => import('./pages/OwnerIntelligence'))
 const DiscoveryIntelligence = lazy(() => import('./pages/DiscoveryIntelligence'))
-const BuilderDashboard = lazy(() => import('./pages/BuilderDashboard'))
-const PlatformOpsDashboard = lazy(() => import('./pages/PlatformOpsDashboard'))
 const RiverwaysAdmin = lazy(() => import('./pages/RiverwaysAdmin'))
 const MonthlyReview = lazy(() => import('./pages/MonthlyReview'))
 const Meetings = lazy(() => import('./pages/Meetings'))
@@ -369,10 +368,15 @@ function mg(module: ModuleKey, el: React.ReactElement) {
 
 function PaymentReturnLanding() {
   const [params] = useSearchParams()
-  const reference = params.get('reference') || params.get('trxref')
+  const isNativeReturn = params.get('nativeReturn') === '1'
+  const pending = isNativeReturn ? pendingCheckout() : null
+  const candidate = params.get('reference') || params.get('trxref') || pending?.reference
+  const reference = isValidPaymentReference(candidate) ? candidate.trim() : null
   if (!reference) return <LandingCanonical />
-  const provider = params.get('provider') === 'paddle' ? 'paddle' : 'paystack'
-  const nativeReturn = params.get('nativeReturn') === '1' ? '&nativeReturn=1' : ''
+  const provider = params.get('provider') === 'paddle' || (!params.has('provider') && pending?.provider === 'paddle')
+    ? 'paddle'
+    : 'paystack'
+  const nativeReturn = isNativeReturn ? '&nativeReturn=1' : ''
   return <Navigate to={`/app/subscription?reference=${encodeURIComponent(reference)}&provider=${provider}${nativeReturn}`} replace />
 }
 
@@ -432,15 +436,16 @@ function AppRoutes() {
         <Route path="/sign/:token" element={guarded(<SignDocument />)} />
         {/* Public customer quote portal — the access token IS the authorization */}
         <Route path="/quote/:token" element={guarded(<QuotePortal />)} />
-        {/* Builder/board dashboard — platform-operator surface (#19/#34).
-            Gated by the builder_dashboard RPC (platform_admins allowlist), NOT
-            a business role. Requires a session to call the RPC. */}
-        <Route path="/builder" element={guarded(<RequireAuth><BuilderDashboard /></RequireAuth>)} />
-        {/* Riverwayse platform operations dashboard — separate system from
-            Owner Intelligence. "Is the platform working, right now, for
-            everyone." Gated by is_platform_admin() (same allowlist as
-            /builder). Not a business-owner surface. */}
-        <Route path="/platform-ops" element={guarded(<RequireAuth><PlatformOpsDashboard /></RequireAuth>)} />
+        {/* Legacy Builder Dashboard URL: its aggregate metrics now live in
+            River Ways Admin → Analytics. The destination applies the canonical
+            River Ways admin check; a business role or customer subscription
+            never grants platform-admin access. */}
+        <Route path="/builder" element={<Navigate to="/riverways-admin?section=operations&tab=analytics" replace />} />
+        {/* Legacy platform-ops URL: consolidate operator work under the
+            River Ways Admin Control Plane. Its is_riverways_admin() gate and
+            server-side RPC checks remain authoritative; customer/business
+            roles never gain platform-admin access from this redirect. */}
+        <Route path="/platform-ops" element={<Navigate to="/riverways-admin?section=operations" replace />} />
         {/* Riverways platform command center — backend gate
             (is_riverways_admin()) is the final authority. */}
         <Route path="/riverways-admin" element={guarded(<RequireAuth><RiverwaysAdmin /></RequireAuth>)} />

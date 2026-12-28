@@ -102,7 +102,7 @@ export async function startPlanCheckout(planCode: string, billingCycle: 'monthly
   if (!checkoutUrl || !data?.reference) {
     throw new Error(`${provider === 'paddle' ? 'Paddle' : 'Paystack'} ${currency} checkout did not return a payment URL`)
   }
-  if (data?.reference) rememberPendingCheckout(data.reference)
+  if (data?.reference) rememberPendingCheckout(data.reference, provider)
   return { ...data, authorizationUrl: checkoutUrl, provider, currency }
 }
 

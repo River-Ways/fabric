@@ -23,11 +23,13 @@ import json
 import os
 import re
 import sys
-import urllib.error
-import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+ROOT = SCRIPTS_DIR.parent
 SRC = ROOT / "src"
 
 # `.from('table')` then, within a bounded window, `.select('a,b,c')`. The window
@@ -88,12 +90,15 @@ def extract_frontend_columns() -> dict[str, set[str]]:
 
 
 def request(url: str, key: str, timeout: int = 20):
-    req = urllib.request.Request(url, headers={"apikey": key, "Authorization": f"Bearer {key}"})
+    from governance.safe_http import request_https
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            return r.status, r.read().decode("utf-8", "replace")
-    except urllib.error.HTTPError as e:
-        return e.code, e.read().decode("utf-8", "replace")
+        status, body, _headers = request_https(
+            url,
+            headers={"apikey": key, "Authorization": f"Bearer {key}"},
+            timeout=timeout,
+            allowed_hosts=("kgsgqvatyleetyquffya.supabase.co",),
+        )
+        return status, body.decode("utf-8", "replace")
     except Exception:
         return 0, ""
 

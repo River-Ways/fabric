@@ -6,11 +6,11 @@ interface AvenizeMarkProps extends SVGProps<SVGSVGElement> {
 }
 
 /**
- * Canonical Avenize structural mark.
+ * Legacy compatibility mark primitive.
  *
- * Three interlocking planes express connected business structure and movement.
- * The middle plane carries Avenize's blue energy; the mark remains geometric,
- * legible and standalone at app-icon/favicons sizes.
+ * This layered SVG is not the approved v4 A-mark artwork and is not a primary
+ * wordmark. Keep it only as a compatibility surface while the supplied v4
+ * secondary-mark assets are reconciled and verified across platforms.
  */
 export function AvenizeMark({
   size = 24,

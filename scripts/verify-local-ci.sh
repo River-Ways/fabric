@@ -213,6 +213,8 @@ if [ "$WITH_DB" = "1" ]; then
         41_multi_user_journeys
         42_written_column_runtime
         43_copilot_read_confidentiality
+        44_platform_admin_boundary
+        45_riverways_admin_identity_oracle
         44_offboard_actor_business_scope
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then

@@ -115,9 +115,14 @@ def check_contract_manifest_deterministic() -> CheckResult:
 
 
 def check_frontend_contract_backed() -> CheckResult:
-    # generate_contract_manifest.py exits 1 when a frontend reference lacks a
-    # canonical definition (same guarantee as the CI contract-manifest job).
-    code, out = _run([sys.executable, str(ROOT / "scripts/generate_contract_manifest.py")])
+    # Validate frontend references independently from historical seed drift.
+    # The deterministic gate still runs the generator without this flag and
+    # remains blocking when the applied seed differs from generated rules.
+    code, out = _run([
+        sys.executable,
+        str(ROOT / "scripts/generate_contract_manifest.py"),
+        "--skip-seed-validation",
+    ])
     if code != 0:
         return CheckResult("FAIL", "P1", True, {"unbacked_frontend_refs": out[-600:]})
     return CheckResult("PASS")

@@ -7,7 +7,7 @@ This document maps external design/agent skill families into the existing Aveniz
 
 ## Authority order
 
-Avenize constitutions and tokens remain authoritative. External skills are review lenses and execution/verification tooling only.
+The canonical brand authority is `AVENIZE-BRAND-CONSTITUTION.md` v4.0 (2026-12-28), supported by `Avenize-Brand-Guidelines.md` and the product implementation rules in `docs/constitution/AVENIZE_DESIGN_CONSTITUTION.md`. The v4 identity is lowercase text-first `avenize`, public line **Your business, in clear view.**, and the forest `#12372A` / parchment `#F5F1E6` system with obsidian, slate, emerald and sparse gold. Editorial display uses Fraunces or Newsreader; interface sans uses Plus Jakarta Sans or Inter; technical/data uses JetBrains Mono, all with robust fallbacks. The retired line “The Avenue for Business” is historical provenance only—not active copy, metadata, design criteria or automated requirements. External skills and references must inherit this identity and may not restore earlier brand rules.
 
 **Constitution → Design system → reference lens → implementation → runtime verification → legacy sweep → security gate**
 

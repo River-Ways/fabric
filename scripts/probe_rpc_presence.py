@@ -19,10 +19,12 @@ import json
 import pathlib
 import re
 import sys
-import urllib.error
-import urllib.request
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+SCRIPTS_DIR = pathlib.Path(__file__).resolve().parent
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+ROOT = SCRIPTS_DIR.parent
 CONTRACT = ROOT / "supabase" / "contract" / "production_contract.json"
 
 # A function whose parameter list is known but whose name never appears here is
@@ -49,21 +51,23 @@ def load_signatures(name: str):
 
 
 def probe(base: str, key: str, name: str, payload: dict) -> tuple[int, str]:
-    req = urllib.request.Request(
-        f"{base}/rest/v1/rpc/{name}",
-        data=json.dumps(payload).encode("utf-8"),
-        method="POST",
-        headers={
-            "apikey": key,
-            "Authorization": f"Bearer {key}",
-            "Content-Type": "application/json",
-        },
-    )
+    from governance.safe_http import request_https
+    if not re.fullmatch(r"[a-z_][a-z0-9_]*", name):
+        return 0, ""
     try:
-        with urllib.request.urlopen(req, timeout=20) as res:
-            return res.status, res.read().decode("utf-8", errors="replace")
-    except urllib.error.HTTPError as exc:
-        return exc.code, exc.read().decode("utf-8", errors="replace")
+        status, body, _headers = request_https(
+            f"{base}/rest/v1/rpc/{name}",
+            method="POST",
+            body=json.dumps(payload).encode("utf-8"),
+            headers={
+                "apikey": key,
+                "Authorization": f"Bearer {key}",
+                "Content-Type": "application/json",
+            },
+            timeout=20,
+            allowed_hosts=("kgsgqvatyleetyquffya.supabase.co",),
+        )
+        return status, body.decode("utf-8", errors="replace")
     except Exception:
         return 0, ""
 

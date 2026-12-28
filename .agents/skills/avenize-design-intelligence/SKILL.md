@@ -8,14 +8,17 @@ description: Governing design-intelligence workflow for Avenize UI/UX implementa
 Use this skill for product UI, UX, redesign, marketing-interface, responsive, accessibility, motion, and visual-polish work.
 
 ## Authority
-1. Avenize UX/UI Constitution
-2. Avenize brand constitution/guidelines
-3. Avenize tokens, shared primitives, and component contracts
-4. DESIGN.md
-5. This skill
-6. Evidence-based web/platform guidance
-7. External reference libraries
-8. Agent preference
+1. `AVENIZE-BRAND-CONSTITUTION.md` v4.0 (2026-12-28) for brand identity and public expression
+2. `docs/constitution/AVENIZE_DESIGN_CONSTITUTION.md` for product design implementation
+3. Avenize UX/UI Constitution and product contracts
+4. Avenize tokens, shared primitives, and component contracts
+5. `DESIGN.md`
+6. This skill
+7. Evidence-based web/platform guidance
+8. External reference libraries
+9. Agent preference
+
+The active brand is lowercase text-first `avenize`, with the public line **Your business, in clear view.** Use forest `#12372A`, parchment `#F5F1E6`, obsidian `#101614`, slate `#55615C`, emerald `#0F7A55` and sparse gold `#D9A21B`. Typography roles: Fraunces or Newsreader for editorial display; Plus Jakarta Sans or Inter for interface/body; JetBrains Mono for technical/data, with robust fallbacks. No electric lime, purple/violet AI identity or generic blue-purple signature gradient. “The Avenue for Business” is retired and must never be restored as active copy or acceptance criteria. When any lower-level skill, prompt, checklist or external reference conflicts with v4, v4 wins.
 
 External references are inputs, never authorities.
 

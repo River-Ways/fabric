@@ -2,22 +2,22 @@ import { render } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { AvenizeMark } from '../../../src/components/AvenizeMark'
 
-describe('AvenizeMark', () => {
-  it('renders the canonical layered structural geometry', () => {
+describe('AvenizeMark secondary primitive', () => {
+  it('renders an accessible, sized secondary-mark primitive without certifying artwork geometry', () => {
     const { container } = render(<AvenizeMark size={48} aria-label="Avenize" />)
     const svg = container.querySelector('svg')
 
-    expect(svg).toHaveAttribute('viewBox', '0 0 64 64')
+    expect(svg).toBeInTheDocument()
     expect(svg).toHaveAttribute('width', '48')
-    expect(svg?.querySelectorAll('path')).toHaveLength(3)
-    expect(svg?.querySelector('linearGradient')).toBeTruthy()
+    expect(svg).toHaveAttribute('height', '48')
+    expect(svg).toHaveAttribute('role', 'img')
     expect(svg?.querySelector('title')).toHaveTextContent('Avenize')
   })
 
-  it('supports a monochrome product mark', () => {
+  it('supports a monochrome rendering mode for compact contexts', () => {
     const { container } = render(<AvenizeMark variant="mono" />)
-    expect(container.querySelectorAll('svg path')).toHaveLength(3)
-    expect(container.querySelectorAll('svg path')[0]).toHaveAttribute('fill', 'currentColor')
-    expect(container.querySelector('linearGradient')).toBeNull()
+    const svg = container.querySelector('svg')
+    expect(svg).toBeInTheDocument()
+    expect(svg?.querySelector('path')).toHaveAttribute('fill', 'currentColor')
   })
 })

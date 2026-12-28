@@ -364,11 +364,31 @@ begin
   delete from public.entity_relationships where business_id = v_other_biz;
   perform set_config('request.jwt.claims', '', false);
 
-  -- Browser caller with claims for a DIFFERENT business must still be refused.
-  -- A member of v_biz is not a member of v_other_biz, so the write must not land.
+  -- Browser member: the authenticated user is active staff in v_biz and
+  -- must retain the ability to write within that same business.
   perform set_config(
     'request.jwt.claims', json_build_object('sub', v_user)::text, false);
 
+  perform public.link_entities(
+    v_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+
+  select count(*) into v_edges_after
+  from public.entity_relationships
+  where business_id = v_biz
+    and source_type = 'customer' and source_id = v_contact
+    and relationship = 'relates_to' and target_type = 'deal' and target_id = v_deal;
+
+  if coalesce(v_edges_after, 0) <> 1 then
+    v_fail := v_fail || E'\\nJOURNEY 8: active member browser caller could not write within its own business';
+  end if;
+
+  delete from public.entity_relationships
+  where business_id = v_biz
+    and source_type = 'customer' and source_id = v_contact
+    and relationship = 'relates_to' and target_type = 'deal' and target_id = v_deal;
+
+  -- Browser caller with claims for a DIFFERENT business must still be refused.
+  -- A member of v_biz is not a member of v_other_biz, so the write must not land.
   perform public.link_entities(
     v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
 

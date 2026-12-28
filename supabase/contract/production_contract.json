@@ -1,8 +1,8 @@
 {
   "counts": {
-    "tables": 543,
+    "tables": 545,
     "views": 6,
-    "functions": 644,
+    "functions": 647,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -213,7 +213,7 @@
       "defined_in": "043_signatures_appointments_schema.sql",
       "repairable": true,
       "security_sensitive": false,
-      "frontend_referenced": true
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -2841,6 +2841,14 @@
     },
     {
       "kind": "table",
+      "name": "platform",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_riverways_admin_identity_and_builder_dashboard.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
       "name": "platform_activity_events",
       "defined_in": "20260821150000_riverways_activity_ops.sql",
       "repairable": true,
@@ -3478,6 +3486,14 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "sarah_daily_usage",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -4943,7 +4959,7 @@
     {
       "kind": "function",
       "name": "book_appointment_by_slug",
-      "defined_in": "20260822000000_public_booking_rpc.sql",
+      "defined_in": "20261227000100_public_booking_rpc_lockdown.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -4988,7 +5004,7 @@
     {
       "kind": "function",
       "name": "builder_dashboard",
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_riverways_admin_identity_and_builder_dashboard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -5632,6 +5648,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "consume_sarah_daily_quota",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_business_id uuid, p_limit int4"
       ]
     },
     {
@@ -7518,6 +7545,28 @@
     },
     {
       "kind": "function",
+      "name": "get_public_booking_availability",
+      "defined_in": "20261227000100_public_booking_rpc_lockdown.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_slug text, p_service_id uuid, p_day_start timestamptz, p_day_end timestamptz, p_staff_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "get_public_booking_page",
+      "defined_in": "20261227000100_public_booking_rpc_lockdown.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_slug text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "get_public_profile",
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
@@ -8126,12 +8175,12 @@
     {
       "kind": "function",
       "name": "is_riverways_admin",
-      "defined_in": "20260821000000_riverways_admin.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_riverways_admin_identity_and_builder_dashboard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
-        ""
+        "p_user_id uuid"
       ]
     },
     {
@@ -8236,7 +8285,7 @@
     {
       "kind": "function",
       "name": "link_entities",
-      "defined_in": "zzzzzzzzzz_link_entities_internal_callers.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_riverways_admin_identity_and_builder_dashboard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -10355,7 +10404,7 @@
     {
       "kind": "function",
       "name": "seed_ai_roles",
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_seed_ai_roles_admin_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -11336,7 +11385,7 @@
     {
       "kind": "function",
       "name": "usage_cross_business_adoption",
-      "defined_in": "20260101000007_usage_telemetry.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_riverways_admin_identity_and_builder_dashboard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -11931,6 +11980,9 @@
     "consume_auth_rate_limit": [
       "p_identifier text, p_action text, p_max_attempts int4, p_window_seconds int4, p_lockout_seconds int4"
     ],
+    "consume_sarah_daily_quota": [
+      "p_business_id uuid, p_limit int4"
+    ],
     "continuity_status": [
       "p_business_id uuid"
     ],
@@ -12453,6 +12505,12 @@
     "get_pricing_tiers": [
       ""
     ],
+    "get_public_booking_availability": [
+      "p_business_slug text, p_service_id uuid, p_day_start timestamptz, p_day_end timestamptz, p_staff_id uuid"
+    ],
+    "get_public_booking_page": [
+      "p_business_slug text"
+    ],
     "get_public_profile": [
       "p_business_id uuid"
     ],
@@ -12621,7 +12679,7 @@
       ""
     ],
     "is_riverways_admin": [
-      ""
+      "p_user_id uuid"
     ],
     "is_scheduler_context": [
       ""
@@ -13603,7 +13661,6 @@
       "announcements",
       "anomaly_events",
       "api_keys",
-      "appointments",
       "approval_actions",
       "approval_decisions",
       "approval_requests",
@@ -13967,6 +14024,8 @@
       "get_organization_consolidation_scope",
       "get_organization_operating_structure",
       "get_pricing_tiers",
+      "get_public_booking_availability",
+      "get_public_booking_page",
       "get_quote_by_token",
       "get_signature_request_by_token",
       "get_staff_roles",
