@@ -13,6 +13,7 @@ import re
 import sys
 import urllib.error
 import urllib.request
+from security_http import safe_urlopen
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -26,7 +27,7 @@ def request(url, key, method="GET", body=None, timeout=20):
         headers["Content-Type"] = "application/json"
     req = urllib.request.Request(url, headers=headers, method=method, data=body)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as res:
+        with safe_urlopen(req, timeout=timeout) as res:
             return res.status, res.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode("utf-8", errors="replace")
