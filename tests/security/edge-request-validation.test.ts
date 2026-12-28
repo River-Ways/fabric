@@ -30,6 +30,24 @@ describe('strict edge request validation', () => {
     expect(rejectUnknownFields({ reference: 'ref_1', amount: 1 }, ['reference'])).toEqual(['amount'])
   })
 
+  it('routes every successful provider settlement path through the atomic database RPC', () => {
+    const root = process.cwd()
+    const paystackWebhook = readFileSync(resolve(root, 'supabase/functions/paystack-webhook/index.ts'), 'utf8')
+    const paddleWebhook = readFileSync(resolve(root, 'supabase/functions/paddle-webhook/index.ts'), 'utf8')
+    const paystackReconcile = readFileSync(resolve(root, 'supabase/functions/paystack-reconcile/index.ts'), 'utf8')
+    const paystackCron = readFileSync(resolve(root, 'supabase/functions/paystack-reconcile-cron/index.ts'), 'utf8')
+    const paystackVerify = readFileSync(resolve(root, 'supabase/functions/paystack-verify/index.ts'), 'utf8')
+
+    for (const source of [paystackWebhook, paddleWebhook, paystackReconcile, paystackCron, paystackVerify]) {
+      expect(source).toContain("admin.rpc('settle_provider_payment'")
+    }
+    expect(paystackReconcile).toContain("status:'processing'")
+    expect(paystackReconcile).toContain("p_expected_amount_cents:expectedAmount")
+    expect(paystackWebhook).toContain("requestedAmount===Number(ledger.amount_cents)")
+    expect(paystackCron).toContain("p_expected_amount_cents: Number(tx.amount_cents)")
+    expect(paddleWebhook).toContain("p_expected_amount_cents: expectedAmountCents")
+  })
+
   it('keeps payment reconciliation, capture processing and Sarah requests strict', () => {
     const root = process.cwd()
     const paystack = readFileSync(resolve(root, 'supabase/functions/paystack-reconcile/index.ts'), 'utf8')
