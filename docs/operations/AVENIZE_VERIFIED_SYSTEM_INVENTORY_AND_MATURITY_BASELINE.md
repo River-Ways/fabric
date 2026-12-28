@@ -433,3 +433,19 @@ The final migration now runs after 998 and the other existing z-prefixed closure
 Latest source commits for this continuation include migration creation `35033af`, migration replacement/deletion `bd2d125`, and regression test extension `9d52c70`. CI run `52262367279` (CI #13935) and Schema Drift run `52262367195` were queued at the latest poll. The clean migration job and suites 44/45 have not yet produced a result. No database was changed; the Supabase CLI remains unavailable, so migration generation still needs CLI-enabled reconciliation.
 
 No customer data, admin roster entries, provider settings, secrets, DNS, hosting, production traffic or Ads Gate evidence were changed.
+
+
+### 10.14 Builder analytics consolidated into River Ways Admin — 2026-12-28
+
+The separate `/builder` page has now been consolidated into the existing River Ways Admin Analytics tab:
+- `/builder` redirects to `/riverways-admin?section=operations&tab=analytics`.
+- River Ways Admin now persists the selected tab in the URL, so the redirect lands directly on Analytics.
+- The Analytics tab retains DAU/WAU/MAU, signups, organizations, module touches and AI events, and now includes the unique Builder metrics: onboarding signals, 30-day cross-business module adoption, and sector-by-module adoption.
+- The UI uses the same authenticated River Ways Admin shell. Its server-side RPC gate is the canonical `platform.riverways_admins` roster; customer/business roles, subscriptions and the legacy `public.platform_admins` allowlist do not grant platform access.
+- The UI explicitly labels the legacy `total_abandoned` metric as “Not linked to staff (proxy)” and explains it is not a measured abandonment event or cohort-based funnel. This prevents overclaiming from the current underlying query.
+- The dashboard presents only aggregate counts/rates and adds an empty/error state if the protected RPC is unavailable or does not authorize the caller.
+- The standalone `src/pages/BuilderDashboard.tsx` page and its lazy import were removed. The existing `/builder` route remains as a private redirect for old bookmarks.
+
+Updated frontend regression contract `tests/frontend/lib/builderDashboard.test.ts` now describes the canonical River Ways roster, not the legacy platform-admin allowlist. Domain documentation now places Builder metrics inside River Ways Admin Analytics.
+
+Source commits include ActivityPanels integration `345c0e3`, deep-linking `a7eb121`, route consolidation `2f7e933`, page retirement `8b3342e`, gate test update `556a6d6`, empty-state correction `e117055`, and URL-state correction `cebc888`. This UI integration depends on the final z-ordered migration in 10.13; it remains NOT VERIFIED until CI builds and the clean migration + suites 44/45 pass. No production or staging deployment occurred; Ads Gate remains untouched.
