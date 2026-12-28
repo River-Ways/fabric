@@ -48,7 +48,7 @@ SECURITY DEFINER
 SET search_path = ''
 AS $function$
   SELECT
-    (auth.uid() IS NULL OR p_user_id IS NULL OR p_user_id = auth.uid())
+    (auth.role() = 'service_role' OR p_user_id IS NULL OR p_user_id = auth.uid())
     AND EXISTS (
       SELECT 1
       FROM platform.riverways_admins AS a
@@ -156,7 +156,7 @@ REVOKE ALL ON FUNCTION public.builder_dashboard() FROM anon;
 GRANT EXECUTE ON FUNCTION public.builder_dashboard() TO authenticated;
 
 COMMENT ON FUNCTION public.is_riverways_admin(uuid) IS
-  'Self-scoped River Ways admin membership check. Authenticated callers can check only their own UUID; trusted server context may check an explicit UUID. Default auth.uid() preserves no-argument PostgREST RPC compatibility and UUID signature preserves RLS policy compatibility.';
+  'Self-scoped River Ways admin membership check. Authenticated callers can check only their own UUID; service_role may check an explicit UUID. Authenticated callers without a subject cannot probe another UUID. Default auth.uid() preserves no-argument PostgREST RPC compatibility and UUID signature preserves RLS policy compatibility.';
 COMMENT ON FUNCTION public.usage_cross_business_adoption() IS
   'Service-role-only aggregate of 30-day module usage across businesses; returns counts only and no business identifiers.';
 COMMENT ON FUNCTION public.builder_dashboard() IS
