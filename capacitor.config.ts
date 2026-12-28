@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
   appId: 'com.avenize.app',
-  appName: 'Avenize',
+  appName: 'avenize',
   webDir: 'dist',
   server: {
     androidScheme: 'https',
