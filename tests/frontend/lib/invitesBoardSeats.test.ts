@@ -24,6 +24,7 @@ describe('Staff invite mutation migration — security regression contracts', ()
     expect(staffInviteMutationMigration).toContain('s.id = v_invite.created_by')
     expect(staffInviteMutationMigration).toContain('s.business_id = v_invite.business_id')
     expect(staffInviteMutationMigration).toContain("v_inviter_role IS DISTINCT FROM 'owner' AND v_inviter_role IS DISTINCT FROM 'admin'")
+    expect(staffInviteMutationMigration).toContain("IF p_role = 'admin' AND v_inviter.role NOT IN ('owner','admin') THEN")
   })
 })
 
