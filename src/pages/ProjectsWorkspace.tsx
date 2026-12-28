@@ -106,6 +106,11 @@ export default function ProjectsWorkspace() {
   const [projects, setProjects] = useState<Project[]>([])
   const [tasks, setTasks] = useState<ProjectTask[]>([])
   const [taskDependencies, setTaskDependencies] = useState<TaskDependency[]>([])
+  const [taskComments, setTaskComments] = useState<TaskComment[]>([])
+  const [taskTimeLogs, setTaskTimeLogs] = useState<TaskTimeLog[]>([])
+  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({})
+  const [timeDrafts, setTimeDrafts] = useState<Record<string, { hours: string; note: string }>>({})
+  const [savingCollaboration, setSavingCollaboration] = useState(false)
   const [dependencySelections, setDependencySelections] = useState<Record<string, string>>({})
   const [savingDependency, setSavingDependency] = useState(false)
   const [team, setTeam] = useState<TeamMember[]>([])
@@ -137,6 +142,8 @@ export default function ProjectsWorkspace() {
       setProjects([])
       setTasks([])
       setTaskDependencies([])
+      setTaskComments([])
+      setTaskTimeLogs([])
       setTeam([])
       setLoading(false)
       return
@@ -145,7 +152,7 @@ export default function ProjectsWorkspace() {
     setLoading(true)
     setLoadError(false)
     try {
-      const [projectsResult, tasksResult, dependenciesResult, teamResult] = await Promise.all([
+      const [projectsResult, tasksResult, dependenciesResult, commentsResult, timeLogsResult, teamResult] = await Promise.all([
         supabase
           .from('projects')
           .select('id,name,description,status,owner_id,due_date,created_at,updated_at')
@@ -153,7 +160,7 @@ export default function ProjectsWorkspace() {
           .order('created_at', { ascending: false }),
         supabase
           .from('tasks')
-          .select('id,title,description,status,priority,due_date,project_id,assignee_id')
+          .select('id,title,description,status,priority,due_date,project_id,assignee_id,actual_hours,estimated_hours')
           .eq('business_id', businessId)
           .not('project_id', 'is', null)
           .order('created_at', { ascending: false }),
@@ -163,6 +170,16 @@ export default function ProjectsWorkspace() {
           .eq('business_id', businessId)
           .eq('dependent_type', 'task')
           .eq('prerequisite_type', 'task'),
+        supabase
+          .from('task_comments')
+          .select('id,task_id,business_id,author_id,body,created_at')
+          .eq('business_id', businessId)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('task_time_logs')
+          .select('id,task_id,business_id,staff_id,hours,note,logged_at')
+          .eq('business_id', businessId)
+          .order('logged_at', { ascending: false }),
         supabase
           .from('staff')
           .select('id,name,full_name')
@@ -182,6 +199,10 @@ export default function ProjectsWorkspace() {
       } else {
         setTaskDependencies((dependenciesResult.data ?? []) as TaskDependency[])
       }
+      setTaskComments(commentsResult.error ? [] : ((commentsResult.data ?? []) as TaskComment[]))
+      if (commentsResult.error) console.warn('Project task comments are unavailable:', commentsResult.error)
+      setTaskTimeLogs(timeLogsResult.error ? [] : ((timeLogsResult.data ?? []) as TaskTimeLog[]))
+      if (timeLogsResult.error) console.warn('Project task time logs are unavailable:', timeLogsResult.error)
       setTeam(teamResult.error ? [] : ((teamResult.data ?? []) as TeamMember[]))
     } catch (error) {
       console.error('Projects workspace could not load:', error)
