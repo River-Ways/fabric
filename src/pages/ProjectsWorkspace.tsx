@@ -519,6 +519,22 @@ export default function ProjectsWorkspace() {
       return
     }
     setTasks((current) => current.map((item) => item.id === task.id ? { ...item, status } : item))
+
+    const { data: dependencyRows, error: dependencyError } = await supabase
+      .from('work_dependencies')
+      .update({ satisfied: status === 'done' })
+      .eq('business_id', businessId)
+      .eq('dependent_type', 'task')
+      .eq('prerequisite_type', 'task')
+      .eq('prerequisite_id', task.id)
+      .select('id')
+    if (dependencyError) {
+      console.warn('Task status saved, but dependent blocker state could not be synchronized:', dependencyError)
+      return
+    }
+    if (dependencyRows?.length) {
+      setTaskDependencies((current) => current.map((item) => item.prerequisite_id === task.id ? { ...item, satisfied: status === 'done' } : item))
+    }
   }
 
   if (loading) {
@@ -716,6 +732,10 @@ export default function ProjectsWorkspace() {
                   </select>
                   <button type="submit" disabled={creatingTask || !taskTitle.trim()} className="inline-flex items-center justify-center gap-1 rounded-xl bg-[var(--av-primary)] px-3 py-2 text-sm font-semibold text-[var(--av-primary-contrast)] disabled:opacity-50"><Plus size={15} /> Add task</button>
                 </form>}
+                <div className="mb-3 rounded-xl border border-[var(--av-border)] bg-[var(--av-surface-2)] p-3">
+                  <div className="flex items-center justify-between gap-2"><h4 className="text-xs font-semibold text-[var(--av-text)]">Task blockers</h4><span className="text-xs text-[var(--av-text-muted)]">{selectedTasks.filter((task) => taskDependencies.some((item) => item.dependent_id === task.id && !item.satisfied && selectedTasks.some((candidate) => candidate.id === item.prerequisite_id))).length} blocked</span></div>
+                  <p className="mt-1 text-xs text-[var(--av-text-muted)]">Prerequisites are marked satisfied automatically when the prerequisite task is completed. You can also acknowledge an external prerequisite manually.</p>
+                </div>
                 <div className="space-y-2">
                   {selectedTasks.map((task) => (
                     <div key={task.id} className="flex items-start gap-3 rounded-xl border border-[var(--av-border)] p-3">
