@@ -419,3 +419,17 @@ A final source review also changed all three SECURITY DEFINER routines in this m
 Latest source commits: migration hardening `a776242`; regression assertions `c4dd540`. CI must be evaluated against the latest branch head, not the earlier cancelled runs. The migration remains NOT TESTED / NOT APPLIED pending a clean migration replay. The Supabase CLI is unavailable in this environment; the timestamped migration was authored through the GitHub file interface and that deviation from the CLI-generated workflow remains documented for CLI-enabled validation.
 
 No live database, admin roster, customer data, secrets, DNS, hosting or production traffic were changed. Ads Gate remains untouched.
+
+
+### 10.13 Migration ordering and clean-chain roster reconciliation — 2026-12-28
+
+A further source-chain review found two issues that required correction before replay:
+
+1. The dated migration prefix `202612...` sorts **before** `998_create_all_missing_tables.sql` under this repository's lexical migration ordering. Since 998 broadly re-grants function/table privileges, the security repair must sort after the existing z-prefixed closure migrations. The dated draft was removed and replaced by `supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzz_riverways_admin_identity_and_builder_dashboard.sql` (26 leading `z` characters), which sorts after the repository's current longest z-prefixed migrations (25 leading `z` characters).
+2. The canonical `platform.riverways_admins` table exists in the live catalog but its original source migration is absent from the repository snapshot. The schema manifest only records the legacy public roster. The forward migration now creates the verified five-column canonical roster idempotently when absent, enables RLS, creates the same active-self-read policy observed in the live catalog, and revokes direct browser-role table privileges. The membership helper reads it as SECURITY DEFINER.
+
+The final migration now runs after 998 and the other existing z-prefixed closures, so its revocations cannot be undone by the blanket grants. It also removes the legacy zero-argument helper before installing the single UUID/default-argument function. The aggregate is count-only and remains unavailable to browser roles; Builder Dashboard is River Ways-roster-gated and aggregate-only.
+
+Latest source commits for this continuation include migration creation `35033af`, migration replacement/deletion `bd2d125`, and regression test extension `9d52c70`. CI run `52262367279` (CI #13935) and Schema Drift run `52262367195` were queued at the latest poll. The clean migration job and suites 44/45 have not yet produced a result. No database was changed; the Supabase CLI remains unavailable, so migration generation still needs CLI-enabled reconciliation.
+
+No customer data, admin roster entries, provider settings, secrets, DNS, hosting, production traffic or Ads Gate evidence were changed.
