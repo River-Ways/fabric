@@ -102,6 +102,7 @@
   --av-glass-bg-strong: var(--av-color-aged-paper);
   --av-glass-border: var(--av-border);
   --av-glass-blur: 0px;
+  --av-overlay-blur: 0px;
   --av-chrome-bg: var(--av-color-forest);
   --av-chrome-surface: var(--av-color-obsidian);
   --av-chrome-surface-hover: var(--av-color-midnight-slate);
