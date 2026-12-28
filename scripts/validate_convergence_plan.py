@@ -128,6 +128,7 @@ def _live_converged() -> tuple[bool, str]:
             text=True,
             timeout=300,
             env=env,
+            shell=False,
         )
     except Exception as e:  # noqa: BLE001
         return False, f"live probe could not run: {e}"
