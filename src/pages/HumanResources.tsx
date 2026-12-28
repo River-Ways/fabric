@@ -114,7 +114,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
   if (loading) return <div className="flex justify-center py-12"><Loader2 className="animate-spin" style={{ color: 'var(--av-text)' }} /></div>
 
   const cards = [
-    { label: 'Total Staff', value: stats.totalStaff, icon: Users, color: '#111111', bg: 'rgba(17, 17, 17, 0.08)' },
+    { label: 'Total Staff', value: stats.totalStaff, icon: Users, color: 'var(--av-color-obsidian)', bg: 'rgba(17, 17, 17, 0.08)' },
     { label: 'Pending Leave', value: stats.pendingLeave, icon: Calendar, color: '#FBBC05', bg: 'rgba(251, 188, 5, 0.08)' },
     { label: 'Open Positions', value: stats.openPositions, icon: Briefcase, color: '#34A853', bg: 'rgba(52, 168, 83, 0.08)' },
     { label: 'Active Contracts', value: stats.activeContracts, icon: FileText, color: '#3F3F46', bg: 'rgba(63, 63, 70, 0.08)' },
@@ -157,7 +157,7 @@ function OverviewTab({ businessId }: { businessId?: string }) {
               className="w-full flex items-center gap-3 p-4 rounded-xl hover:bg-[var(--av-surface)] text-left transition-colors"
             >
               <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: 'rgba(66, 133, 244, 0.15)' }}>
-                <Clock size={20} style={{ color: '#111111' }} />
+                <Clock size={20} style={{ color: 'var(--av-color-obsidian)' }} />
               </div>
               <span style={{ color: 'var(--av-text)' }}>Check In Today</span>
             </button>
@@ -268,7 +268,7 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
         <h2 className="font-medium">My Leave Requests</h2>
         <button
           onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #111111)] text-white text-sm"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, var(--av-color-obsidian))] text-white text-sm"
         >
           <Plus size={16} /> Request Leave
         </button>
@@ -320,7 +320,7 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
               placeholder="Brief reason for leave..."
             />
           </div>
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #111111)] text-white">
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, var(--av-color-obsidian))] text-white">
             Submit Request
           </button>
         </form>
@@ -634,7 +634,7 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
         <h2 className="font-medium">Open Positions ({jobs.filter(j => j.status === 'open').length})</h2>
         <button
           onClick={() => setShowJobForm(!showJobForm)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #111111)] text-white text-sm"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, var(--av-color-obsidian))] text-white text-sm"
         >
           <Plus size={16} /> Post Job
         </button>
@@ -690,7 +690,7 @@ function RecruitmentTab({ businessId }: { businessId?: string }) {
             onChange={(e) => setJobForm({ ...jobForm, salary_range: e.target.value })}
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
           />
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #111111)] text-white">
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, var(--av-color-obsidian))] text-white">
             Publish Job
           </button>
         </form>
@@ -1193,7 +1193,7 @@ function TrainingTab(_props: { businessId?: string }) {
         <h2 className="font-medium">Training & Development</h2>
         <button
           onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, #111111)] text-white text-sm"
+          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[var(--av-primary, var(--av-color-obsidian))] text-white text-sm"
         >
           <Plus size={16} /> Add Training
         </button>
@@ -1258,7 +1258,7 @@ function TrainingTab(_props: { businessId?: string }) {
             onChange={(e) => setForm({ ...form, certificate: e.target.value })}
             className="w-full rounded-lg border border-black/10 px-3 py-2 text-sm"
           />
-          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, #111111)] text-white">
+          <button type="submit" className="w-full py-2 rounded-lg bg-[var(--av-primary, var(--av-color-obsidian))] text-white">
             Save Training
           </button>
         </form>
