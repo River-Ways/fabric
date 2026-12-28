@@ -115,12 +115,13 @@
     "schema-drift": "success",
     "contract-manifest": "success",
     "shadowed-columns": "success",
-    "migration-test": "in_progress at time of writing",
+    "migration-test": "success",
     "design-constitution": "success",
     "pricing-constitution": "success",
     "dead-ui": "failure (step: Verify no action handler fails silently)",
     "governance": "failure (step: Governance contracts gate)"
-   }
+   },
+   "final": "workflow 52240514871 completed: 7 jobs success (incl. convergence-plan-guards and the real-postgres migration-test), 2 failures identical to the pre-push baseline (dead-ui, governance)"
   },
   "head_7077b110_baseline": {
    "schema_drift_run_id": 50991542489,
