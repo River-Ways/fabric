@@ -28,7 +28,7 @@
 [data-avenize-surface="app"] body,
 [data-avenize-surface="app"] #root { color: var(--av-text); background: var(--av-home-bg); }
 
-/* Normalize legacy utility colours into the canonical canonical palette hierarchy. */
+/* Normalize legacy utility colours into the canonical palette hierarchy. */
 [data-avenize-surface="app"] .text-gray-300,
 [data-avenize-surface="app"] .text-gray-400,
 [data-avenize-surface="app"] .text-slate-300,
