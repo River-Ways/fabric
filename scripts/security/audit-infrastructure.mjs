@@ -23,7 +23,7 @@ const vercel=await readFile('vercel.json','utf8').catch(()=>'')
 const headers=['Strict-Transport-Security','X-Content-Type-Options','X-Frame-Options','Referrer-Policy','Cross-Origin-Opener-Policy','Cross-Origin-Resource-Policy','Permissions-Policy','X-Permitted-Cross-Domain-Policies','Content-Security-Policy']
 for(const header of headers){
   const setCall=worker.includes(`headers.set('${header}'`)
-  const immutableFramePolicy=header==='X-Frame-Options' && /['"]X-Frame-Options['"]\\s*:\\s*['"]DENY['"]/.test(worker)
+  const immutableFramePolicy=header==='X-Frame-Options' && /['"]X-Frame-Options['"]\s*:\s*['"]DENY['"]/.test(worker)
   if(!setCall&&!immutableFramePolicy)failures.push(`cloudflare/worker.ts: required production security header missing: ${header}`)
 }
 if(!worker.includes('Cache-Control'))failures.push('cloudflare/worker.ts: cache policy missing')
