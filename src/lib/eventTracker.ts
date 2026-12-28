@@ -73,7 +73,7 @@ class SessionManager {
       startTime: this.startTime,
     }
     
-    // Store in sessionStorage for cross-tab sync
+    // Keep the pseudonymous analytics visit ID across reloads in this tab
     try {
       sessionStorage.setItem('avenize_session_id', this.sessionId)
     } catch (e) { console.warn('[eventTracker]', e) }
