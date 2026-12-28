@@ -2,7 +2,7 @@
 -- No customer/payment fixtures are created and no external provider is called.
 DO $$
 DECLARE
-  v_oid oid := to_regprocedure('public.settle_provider_payment(text,text,text,timestamp with time zone,integer,text,jsonb)');
+  v_oid oid := to_regprocedure('public.settle_provider_payment(text,text,text,timestamp with time zone,integer,integer,text,jsonb)');
   v_def text;
   v_secure boolean;
   v_config text[];
