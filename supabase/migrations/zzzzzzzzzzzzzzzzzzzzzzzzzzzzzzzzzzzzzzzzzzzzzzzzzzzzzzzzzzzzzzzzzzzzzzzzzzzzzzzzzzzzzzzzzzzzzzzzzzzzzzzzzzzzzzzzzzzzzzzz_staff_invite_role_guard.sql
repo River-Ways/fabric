@@ -22,7 +22,7 @@ AS $function$
   SELECT (
     COALESCE(auth.jwt()->>'role', '') = 'service_role'
     OR (
-      auth.jwt()->>'role' IS NULL
+      NULLIF(current_setting('request.jwt.claims', true), '') IS NULL
       AND current_user IN ('postgres', 'supabase_admin', 'service_role')
     )
   )
@@ -41,7 +41,7 @@ AS $function$
   SELECT (
     COALESCE(auth.jwt()->>'role', '') = 'service_role'
     OR (
-      auth.jwt()->>'role' IS NULL
+      NULLIF(current_setting('request.jwt.claims', true), '') IS NULL
       AND current_user IN ('postgres', 'supabase_admin', 'service_role')
     )
   )
@@ -97,12 +97,14 @@ SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $link_entities$
 DECLARE
+  v_claims text;
   v_role text;
   v_is_internal boolean;
 BEGIN
+  v_claims := NULLIF(current_setting('request.jwt.claims', true), '');
   v_role := COALESCE(auth.jwt()->>'role', '');
   v_is_internal := v_role = 'service_role'
-    OR (v_role = '' AND session_user IN ('postgres', 'supabase_admin'));
+    OR (v_claims IS NULL AND session_user IN ('postgres', 'supabase_admin'));
 
   IF NOT v_is_internal THEN
     -- Do not use get_current_staff() here: its no-JWT internal behavior is
@@ -254,6 +256,7 @@ BEGIN
     RAISE EXCEPTION 'Final create_invite definition is missing authorization or seat gates';
   END IF;
   IF position('auth.jwt()' IN v_member_definition) = 0
+     OR position('request.jwt.claims' IN v_member_definition) = 0
      OR position('current_user' IN v_member_definition) = 0
      OR position('auth.jwt()' IN v_role_definition) = 0
      OR position('current_user' IN v_role_definition) = 0 THEN
@@ -261,6 +264,7 @@ BEGIN
   END IF;
   IF position('v_is_internal' IN v_link_definition) = 0
      OR position('auth.jwt()' IN v_link_definition) = 0
+     OR position('request.jwt.claims' IN v_link_definition) = 0
      OR position('session_user' IN v_link_definition) = 0
      OR position('auth.uid() IS NULL' IN v_link_definition) = 0
      OR position('public.staff' IN v_link_definition) = 0 THEN
