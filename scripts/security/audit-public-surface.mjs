@@ -9,6 +9,8 @@ let bookingWriterHardened = false
 let bookingWriterTenantGuarded = false
 let bookingWriterClientSafe = false
 let bookingPageFailsClosed = false
+let userXpAnonRevoked = false
+let currencyRpcGrantsScoped = false
 for (const file of migrations) {
   const text = readFileSync(file, 'utf8')
   if (/REVOKE ALL ON TABLE public\.appointments, public\.businesses, public\.clients, public\.services, public\.staff FROM anon/i.test(text)) allBookingTablePrivilegesRevoked = true
@@ -39,6 +41,8 @@ for (const rpc of ['get_public_booking_page', 'get_public_booking_availability',
 }
 const failures = []
 if (!allBookingTablePrivilegesRevoked) failures.push('booking tables: anon has not been stripped of all table privileges')
+if (!userXpAnonRevoked) failures.push('user_xp: anonymous table privileges have not been revoked')
+if (!currencyRpcGrantsScoped) failures.push('currency SECURITY DEFINER helpers: PUBLIC/anon execution has not been revoked and authenticated/service_role grants restored')
 if (!bookingWriterHardened) failures.push('booking writer RPC: PUBLIC execution or mutable search_path remains')
 if (!bookingWriterTenantGuarded) failures.push('booking writer RPC: tenant staff validation or serialized overlap check is missing')
 if (!bookingWriterClientSafe) failures.push('booking writer RPC: client profile overwrite or past appointment guard is missing')
@@ -49,4 +53,4 @@ if (appointmentsPublicSelect) failures.push('appointments: broad anonymous SELEC
 if (appointmentsPublicInsert) failures.push('appointments: anonymous INSERT policy remains active')
 for (const required of ['appointments:SELECT','appointments:INSERT','businesses:SELECT','clients:INSERT','clients:UPDATE','services:SELECT','staff:SELECT']) if (!revoked.has(required)) failures.push(`${required}: anonymous privilege has not been explicitly revoked`)
 if (failures.length) { console.error('SECURITY: public-surface audit failed:'); failures.forEach(f => console.error(`- ${f}`)); process.exit(1) }
-console.log('SECURITY: public-surface audit passed — public booking is RPC-scoped and anonymous access to tenant booking tables is explicitly closed.')
+console.log('SECURITY: public-surface audit passed — public booking is RPC-scoped, anonymous tenant and user XP table access is closed, and currency SECURITY DEFINER execution is scoped.')
