@@ -101,9 +101,13 @@ describe('Purchase consent boundary', () => {
     window.fbq = fbq
     const mod = await loadModule()
 
-    const getItem = vi.spyOn(window.sessionStorage, 'getItem').mockImplementationOnce((key) => {
-      window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: false, functional: false }))
-      return null
+    const originalGetItem = window.localStorage.getItem.bind(window.localStorage)
+    let consentReads = 0
+    const getItem = vi.spyOn(window.localStorage, 'getItem').mockImplementation((key) => {
+      if (key === 'cookie_consent' && ++consentReads === 2) {
+        return JSON.stringify({ essential: true, analytics: true, marketing: false, functional: false })
+      }
+      return originalGetItem(key)
     })
     expect(mod.trackPurchase(15000, 'NGN', 'avz_ref_init_retry')).toBe(false)
     getItem.mockRestore()
