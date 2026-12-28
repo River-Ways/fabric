@@ -619,7 +619,7 @@ export default function ProjectsWorkspace() {
     }
   }
 
-  const canReviewTasks = ['owner', 'admin', 'manager', 'team_lead'].includes(staff?.active_role ?? staff?.role ?? 'staff')
+  const canReviewTasks = ['owner', 'admin', 'manager', 'team_lead'].includes(staff?.role ?? 'staff')
 
   const reviewTask = async (task: ProjectTask, decision: 'satisfactory' | 'needs_rework') => {
     if (!businessId || !staff?.id || !canReviewTasks || !selectedProject) return
