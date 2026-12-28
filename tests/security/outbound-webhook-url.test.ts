@@ -3,6 +3,7 @@ import {
   isGloballyRoutableAddress,
   isPublicWebhookTarget,
   isSafeWebhookUrlSyntax,
+  readBoundedRequestBody,
   readBoundedResponseBody,
 } from '../../supabase/functions/_shared/outbound-webhook-url'
 
@@ -37,6 +38,22 @@ describe('outbound webhook URL SSRF boundary', () => {
       expect(isGloballyRoutableAddress(ip), ip).toBe(false)
     }
     expect(isGloballyRoutableAddress('2606:4700:4700::1111')).toBe(true)
+  })
+
+  it('bounds incoming request bodies while streaming, including missing content-length', async () => {
+    const small = new Request('https://example.com/webhook', { method: 'POST', body: 'small body' })
+    expect(await readBoundedRequestBody(small, 32)).toBe('small body')
+
+    const oversizedStream = {
+      headers: new Headers(),
+      body: new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new Uint8Array(33))
+          controller.close()
+        },
+      }),
+    } as Request
+    expect(await readBoundedRequestBody(oversizedStream, 32)).toBeNull()
   })
 
   it('bounds response bodies before buffering them for delivery logs', async () => {
