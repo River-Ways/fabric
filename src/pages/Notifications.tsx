@@ -161,7 +161,7 @@ export default function NotificationSettings() {
           <button
             onClick={savePreferences}
             disabled={saving}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #111111)] text-white text-sm disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, var(--av-color-obsidian))] text-white text-sm disabled:opacity-50"
           >
             <Save size={16} />
             {saving ? 'Saving...' : 'Save Changes'}
@@ -172,8 +172,8 @@ export default function NotificationSettings() {
       {/* In-App Notifications */}
       <section className="bg-white rounded-2xl border border-black/[0.06] p-6 mb-6">
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 rounded-xl bg-[#111111]/10 flex items-center justify-center">
-            <Bell size={20} className="text-[#111111]" />
+          <div className="w-10 h-10 rounded-xl bg-[var(--av-color-obsidian)]/10 flex items-center justify-center">
+            <Bell size={20} className="text-[var(--av-color-obsidian)]" />
           </div>
           <div>
             <h2 className="font-semibold">In-App Notifications</h2>
@@ -356,7 +356,7 @@ function PreferenceToggle({
         />
         <div className={`w-5 h-5 rounded border-2 flex items-center justify-center transition ${
           checked 
-            ? 'bg-[var(--av-primary, #111111)] border-[var(--av-primary, #111111)]' 
+            ? 'bg-[var(--av-primary, var(--av-color-obsidian))] border-[var(--av-primary, var(--av-color-obsidian))]' 
             : 'border-black/20'
         }`}>
           {checked && <Check size={12} className="text-white" />}
