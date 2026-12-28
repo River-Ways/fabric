@@ -252,7 +252,7 @@ button, input, textarea, select, [role="button"] {
 .av-loading-structure {
   background: var(--av-surface);
   background-size: 200% 100%;
-  animation: av-ledger-loading 1.35s ease-in-out infinite;
+  animation: av-ledger-loading var(--av-motion-loading) var(--av-ease-standard) infinite;
 }
 @keyframes av-ledger-loading { to { background-position: -200% 0; } }
 .av-state-loading { color: var(--av-text-secondary); }
