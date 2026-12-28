@@ -27,6 +27,11 @@ import { render, screen, fireEvent, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import CookieConsent from '../../../src/components/CookieConsent'
 
+const { setMarketingConsent } = vi.hoisted(() => ({
+  setMarketingConsent: vi.fn(),
+}))
+vi.mock('../../../src/lib/metaPixel', () => ({ setMarketingConsent }))
+
 type ConsentCall = { kind: 'update' | 'default'; payload: Record<string, unknown> }
 
 function installGtagSpy() {
@@ -111,6 +116,19 @@ describe('consent — observed gtag behaviour', () => {
       denied,
       'Rejection must be expressed explicitly. The component only ever sent "granted", so a visitor who granted and later rejects is left granted for the session.',
     ).toBe(true)
+  })
+
+  it('forwards marketing consent to Meta Pixel on acceptance and withdrawal', () => {
+    setMarketingConsent.mockClear()
+    installGtagSpy()
+    renderConsentAndShowBanner()
+    fireEvent.click(screen.getByRole('button', { name: /accept all/i }))
+    expect(setMarketingConsent).toHaveBeenLastCalledWith(true)
+
+    act(() => window.dispatchEvent(new CustomEvent('avenize:open-cookie-preferences')))
+    fireEvent.click(screen.getByRole('switch', { name: /marketing cookies/i }))
+    fireEvent.click(screen.getByRole('button', { name: /save preferences/i }))
+    expect(setMarketingConsent).toHaveBeenLastCalledWith(false)
   })
 
   it('accepting sends granted for analytics and marketing', () => {

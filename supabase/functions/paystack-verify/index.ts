@@ -153,6 +153,7 @@ Deno.serve(async (req) => {
       .eq('status', 'pending')
       .select('id')
 
+    if (pendingClaim.error) return json({ error: 'Could not claim payment settlement' }, 500, origin)
     let claimed = Boolean(pendingClaim.data?.length)
 
     if (!claimed && ledger.status === 'processing') {
@@ -162,6 +163,7 @@ Deno.serve(async (req) => {
         .eq('id', ledger.id)
         .eq('status', 'processing')
         .select('id')
+      if (processingClaim.error) return json({ error: 'Could not claim payment settlement' }, 500, origin)
       claimed = Boolean(processingClaim.data?.length)
     }
 

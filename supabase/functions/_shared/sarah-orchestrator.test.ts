@@ -33,6 +33,24 @@ Deno.test('Sarah marks consequential actions for approval', () => {
   assert(plan.nodes.some(node => node.id === 'act' && node.requiresApproval))
 })
 
+Deno.test('Sarah requires approval for externally visible and irreversible requests', () => {
+  const external = createSarahPlan({
+    businessId: 'b1',
+    userId: 'u1',
+    question: 'Send this update to the customer',
+    hasLiveData: true,
+  })
+  const irreversible = createSarahPlan({
+    businessId: 'b1',
+    userId: 'u1',
+    question: 'Delete this record permanently',
+    hasLiveData: true,
+  })
+  assertEquals(external.approvalRequired, true)
+  assertEquals(external.nodes.find(node => node.id === 'act')?.risk, 'high')
+  assertEquals(irreversible.nodes.find(node => node.id === 'act')?.risk, 'critical')
+})
+
 Deno.test('Sarah only exposes nodes whose dependencies are verified', () => {
   const plan = createSarahPlan({
     businessId: 'b1',

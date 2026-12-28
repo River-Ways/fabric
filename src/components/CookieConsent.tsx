@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Cookie, X, Settings } from 'lucide-react'
+import { setMarketingConsent } from '../lib/metaPixel'
 
 type CookiePreferences = {
   essential: boolean
@@ -68,6 +69,7 @@ export default function CookieConsent() {
     // Check if user has already made a choice
     const stored = localStorage.getItem('cookie_consent')
     if (!stored) {
+      setMarketingConsent(false)
       // Show banner after a short delay
       const timer = setTimeout(() => setShowBanner(true), 1000)
       return () => clearTimeout(timer)
@@ -87,10 +89,12 @@ export default function CookieConsent() {
       // Seed the panel with the stored decision so reopening it shows what the
       // visitor actually chose rather than defaults.
       setPreferences(restored)
+      setMarketingConsent(restored.marketing)
       applyConsentToGtag(restored)
       pushGtmConsentState(restored)
       ensureGtmLoaded(restored)
     } catch {
+      setMarketingConsent(false)
       // Malformed stored value: fall back to ASKING. Consent Mode stays at its
       // denied default, but suppressing the banner here would strand the
       // visitor with no way to ever make or change a choice.
@@ -153,6 +157,9 @@ export default function CookieConsent() {
       ...prefs,
       timestamp: new Date().toISOString(),
     }))
+    // Apply marketing consent to Meta Pixel as well as the Google consent
+    // signals. The Pixel remains hard-blocked until this explicit decision.
+    setMarketingConsent(prefs.marketing)
     // Apply the full decision — grant AND revoke — so a changed or withdrawn
     // preference is always reflected in Consent Mode.
     applyConsentToGtag(prefs)

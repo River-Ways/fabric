@@ -39,6 +39,8 @@ export default defineConfig({
   ...(externalBaseURL ? {} : {
     webServer: {
       command: 'npm run dev',
+      // Public test-only ID: the browser tests intercept the Pixel script and never send events to Meta.
+      env: { ...process.env, VITE_META_PIXEL_ID: process.env.VITE_META_PIXEL_ID ?? '123456789012345' },
       url: 'http://localhost:5173',
       reuseExistingServer: false,
       timeout: 180 * 1000,

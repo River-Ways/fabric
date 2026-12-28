@@ -13,9 +13,10 @@
 //      EMAIL_FROM (default platform From), EMAIL_SERVICE_CRON_SECRET (optional).
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@^2.111.0'
 import { renderEmail } from '../_shared/emailRender.ts'
 import { getCorsHeaders } from '../_shared/security.ts'
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 
 const RESEND_TIMEOUT_MS = 10000
 
@@ -50,9 +51,17 @@ serve(async (req) => {
   const isCron = cronSecret && req.headers.get('x-cron-secret') === cronSecret
   if (!isService && !isCron) return json({ error: 'Unauthorized' }, 401, corsHeaders)
 
+  const parsedBody = await parseStrictJsonObject(req)
+  if (!parsedBody.ok) return json({ error: parsedBody.error }, parsedBody.status, corsHeaders)
+  const body = parsedBody.value
+  const action = body.action === undefined ? 'process' : body.action
+  if (typeof action !== 'string' || !['send','process'].includes(action)) return json({ error: 'Unknown action' }, 400, corsHeaders)
+  const allowedFields = action === 'send' ? ['action','emailEventId'] : ['action','limit']
+  if (rejectUnknownFields(body, allowedFields).length) return json({ error: 'Unknown request fields' }, 400, corsHeaders)
+  if (action === 'send' && (typeof body.emailEventId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.emailEventId))) return json({ error: 'emailEventId is invalid' }, 400, corsHeaders)
+  if (action === 'process' && body.limit !== undefined && (!Number.isInteger(body.limit) || Number(body.limit) < 1 || Number(body.limit) > 100)) return json({ error: 'limit must be an integer between 1 and 100' }, 400, corsHeaders)
+
   const admin = createClient(supabaseUrl, serviceKey)
-  const body = await req.json().catch(() => ({}))
-  const action = String(body.action || 'process')
 
   const syncCampaignDelivery = async (event: any, status: 'sent' | 'failed'): Promise<void> => {
     const campaignId = typeof event.payload?.campaign_id === 'string' ? event.payload.campaign_id : ''
@@ -169,13 +178,12 @@ serve(async (req) => {
   }
 
   if (action === 'send') {
-    const emailEventId = String(body.emailEventId || '')
-    if (!emailEventId) return json({ error: 'emailEventId is required' }, 400, corsHeaders)
+    const emailEventId = body.emailEventId as string
     return json(await sendOne(emailEventId), 200, corsHeaders)
   }
 
   if (action === 'process') {
-    const limit = Math.min(Number(body.limit) || 25, 100)
+    const limit = body.limit === undefined ? 25 : Number(body.limit)
     const now = Date.now()
     const staleBefore = new Date(now - 5 * 60 * 1000).toISOString()
     // Resend retains idempotency keys for 24h. Stop automatic retries well
