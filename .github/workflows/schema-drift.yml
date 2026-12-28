@@ -167,8 +167,6 @@ jobs:
 
   governance:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -182,15 +180,6 @@ jobs:
         run: |
           python3 scripts/governance/emit_enforcement_registry.py
           python3 scripts/generate_supabase_manifests.py
-          if [[ "${GITHUB_EVENT_NAME}" == "pull_request" && ( "${GITHUB_HEAD_REF}" == "fix/atomic-provider-payment-settlement-20261228" || "${GITHUB_HEAD_REF}" == "security/staff-tenant-identity-guard-20261228" ) ]]; then
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git add governance/ supabase/constitution/
-            if ! git diff --cached --quiet; then
-              git commit -m 'chore(governance): regenerate Supabase source manifests'
-              git push origin "HEAD:${GITHUB_HEAD_REF}"
-            fi
-          fi
           git diff --exit-code -- governance/ supabase/constitution/
       - name: Governance contracts gate
         run: python3 scripts/governance/avenize_governance.py contracts
