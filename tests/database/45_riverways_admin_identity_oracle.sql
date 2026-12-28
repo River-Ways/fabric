@@ -68,7 +68,7 @@ BEGIN
   IF v_uuid_config IS NULL
      OR NOT EXISTS (
        SELECT 1 FROM unnest(v_uuid_config) AS c(setting)
-       WHERE c.setting = 'search_path='
+       WHERE c.setting IN ('search_path=', 'search_path=""')
      ) THEN
     RAISE EXCEPTION 'is_riverways_admin must use an empty search_path';
   END IF;
@@ -76,7 +76,7 @@ BEGIN
   IF NOT EXISTS (
        SELECT 1 FROM pg_proc p
        WHERE p.oid = to_regprocedure('public.builder_dashboard()')
-         AND p.proconfig @> ARRAY['search_path=']
+         AND EXISTS (SELECT 1 FROM unnest(p.proconfig) AS c(setting) WHERE c.setting IN ('search_path=', 'search_path=""'))
      ) THEN
     RAISE EXCEPTION 'builder_dashboard must use an empty search_path';
   END IF;
