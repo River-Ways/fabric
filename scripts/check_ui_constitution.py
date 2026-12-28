@@ -16,7 +16,7 @@ Three measurable rules, all read from scripts/ui_constitution_registry.json:
   R2  NO UNDEFINED CLASSES. Every `av-*` / `avenize-*` class used in TSX must
       be defined in a stylesheet that is actually reachable from an entry
       point (index.css, main.tsx, or index.html — including transitive
-      @imports, because avenize-brand.css re-exports 12 files).
+      @imports, because avenize-brand.css re-exports the canonical avenize-constitution.css token layer).
 
   R3  NO DUPLICATE PRIMITIVES. For each registered primitive, its owner must
       exist, and no file may export the forbidden alternative names. This is
