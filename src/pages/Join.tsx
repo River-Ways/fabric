@@ -350,9 +350,7 @@ export default function Join() {
       <div className="w-full max-w-md bg-[var(--av-color-aged-paper)] rounded-2xl border border-[var(--av-color-stone-line)] p-8 space-y-6">
         {/* Header */}
         <div className="text-center">
-          <div className="w-16 h-16 rounded-2xl avenize-gradient flex items-center justify-center mx-auto mb-4">
-            <span className="text-white font-bold text-3xl">A</span>
-          </div>
+          <div className="mb-4"><span className="inline-block text-2xl font-bold tracking-tight lowercase text-[var(--av-color-forest)]">avenize</span></div>
           <h1 className="text-2xl font-bold lowercase">avenize</h1>
           <p className="text-sm text-[var(--av-color-obsidian)] mt-1">You're invited!</p>
         </div>
