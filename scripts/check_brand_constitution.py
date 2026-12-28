@@ -4,7 +4,7 @@
 This gate protects the v3 Avenize identity:
 - Your business, in clear view.
 - Hanken Grotesk Variable typography
-- neutral-first brand treatment
+- forest-and-parchment Avenize brand treatment
 - no purple/violet AI identity treatment in the canonical layer
 - Cloudflare as the production serving path
 - Vercel Preview permitted; main production deployment disabled
@@ -108,9 +108,9 @@ def main() -> int:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
 
     required_css_fragments = [
-        "--av-primary: #111111",
-        "--av-surface: #FFFFFF",
-        "--av-surface-2: #F5F5F5",
+        "--av-primary: #12372A",
+        "--av-surface: #F5F1E6",
+        "--av-surface-2: #EEE8D9",
         "--av-gradient: none",
         "--av-atmosphere: none",
         "--av-glass-blur: 0px",
@@ -118,7 +118,7 @@ def main() -> int:
     ]
     for fragment in required_css_fragments:
         if fragment not in brand_css:
-            fail(f"canonical brand CSS missing required neutral-first rule: {fragment}", failures)
+            fail(f"canonical brand CSS missing required canonical Avenize palette rule: {fragment}", failures)
     for retired in ("#8B5CF6", "#6366F1", "from-purple-", "via-purple-", "to-purple-"):
         if retired.lower() in brand_css.lower() or retired.lower() in app_css.lower():
             fail(f"retired AI/gradient identity token remains in canonical app brand CSS: {retired}", failures)
