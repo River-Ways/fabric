@@ -40,6 +40,9 @@ describe('strict edge request validation', () => {
     const delegate = readFileSync(resolve(root, 'supabase/functions/sarah-delegate/index.ts'), 'utf8')
     const decision = readFileSync(resolve(root, 'supabase/functions/sarah-decision/index.ts'), 'utf8')
     const clientOrchestrator = readFileSync(resolve(root, 'src/lib/sarahOrchestrator.ts'), 'utf8')
+    const automation = readFileSync(resolve(root, 'supabase/functions/execute-automation/index.ts'), 'utf8')
+    const intentGateway = readFileSync(resolve(root, 'supabase/functions/parse-intent/index.ts'), 'utf8')
+    const specialistRun = readFileSync(resolve(root, 'supabase/functions/sarah-specialist-run/index.ts'), 'utf8')
 
     expect(paystack).toContain('parseStrictJsonObject(req)')
     expect(paystack).toContain("rejectUnknownFields(body,['reference','planCode','billingCycle','currency','testReference'])")
@@ -62,6 +65,12 @@ describe('strict edge request validation', () => {
     expect(clientOrchestrator).toContain("invoke('sarah-plan',{body:{question}})")
     expect(clientOrchestrator).not.toContain('body:{question,permissions}')
     expect(clientOrchestrator).toContain('assignee_id?:string')
+    expect(automation).toContain('parseStrictJsonObject(req)')
+    expect(automation).toContain("rejectUnknownFields(body, ['trigger','payload','automation_id'])")
+    expect(intentGateway).toContain('parseStrictJsonObject(req)')
+    expect(intentGateway).toContain("rejectUnknownFields(body, ['text','agent_id'])")
+    expect(specialistRun).toContain('parseStrictJsonObject(req)')
+    expect(specialistRun).toContain("rejectUnknownFields(body,['question'])")
   })
   it('validates Sarah state-changing actions with action-specific allowlists', async () => {
     const { parseSarahExecutionAction } = await import('../../supabase/functions/_shared/sarah-execution')

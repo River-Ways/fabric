@@ -1,4 +1,5 @@
 import { createClient } from 'npm:@supabase/supabase-js@^2.111.0'
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 import { createSarahPlan } from '../_shared/sarah-orchestrator.ts'
 import { runSarahSpecialist } from '../_shared/sarah-specialist-runtime.ts'
 import type { SarahSpecialist } from '../_shared/sarah-specialists.ts'
@@ -19,9 +20,10 @@ Deno.serve(async req=>{
     const {data:u}=await client.auth.getUser(); if(!u?.user) return reply({error:'Unauthorized'},401)
     const {data:staff}=await client.from('staff').select('business_id').eq('user_id',u.user.id).eq('is_active',true).limit(1).maybeSingle()
     if(!staff?.business_id) return reply({error:'No active business membership.'},403)
-    const body=await req.json().catch(()=>null)
-    const question=String(body?.question||'').trim()
-    if(!question) return reply({error:'Question is required.'},400)
+    const parsed=await parseStrictJsonObject(req);if(!parsed.ok)return reply({error:parsed.error},parsed.status)
+    const body=parsed.value;if(rejectUnknownFields(body,['question']).length)return reply({error:'Unknown request fields'},400)
+    if(typeof body.question!=='string')return reply({error:'Question is required.'},400)
+    const question=body.question.trim();if(!question) return reply({error:'Question is required.'},400)
     if(question.length>2000) return reply({error:'Question too long.'},400)
 
     const plan=createSarahPlan({businessId:staff.business_id,userId:u.user.id,question,permissions:[],hasLiveData:true,dataSignals:['authenticated business membership']})

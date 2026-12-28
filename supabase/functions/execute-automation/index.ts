@@ -22,6 +22,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'npm:@supabase/supabase-js@^2.111.0'
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@^2.111.0'
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -82,9 +83,19 @@ serve(async (req) => {
         return new Response(JSON.stringify({ error: 'No active business membership' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
       }
     }
-    
-    const { trigger, payload, automation_id }: AutomationPayload = await req.json()
-    
+
+    if (req.method !== 'POST') return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    const parsedBody = await parseStrictJsonObject(req)
+    if (!parsedBody.ok) return new Response(JSON.stringify({ error: parsedBody.error }), { status: parsedBody.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    const body = parsedBody.value
+    if (rejectUnknownFields(body, ['trigger','payload','automation_id']).length) return new Response(JSON.stringify({ error: 'Unknown request fields' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    if (typeof body.trigger !== 'string' || !body.trigger.trim() || body.trigger.length > 100 || !/^[a-z0-9_.-]+$/i.test(body.trigger)) return new Response(JSON.stringify({ error: 'Invalid trigger' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    if (body.automation_id !== undefined && (typeof body.automation_id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.automation_id))) return new Response(JSON.stringify({ error: 'Invalid automation_id' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    if (body.payload !== undefined && (!body.payload || typeof body.payload !== 'object' || Array.isArray(body.payload))) return new Response(JSON.stringify({ error: 'payload must be an object' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    const trigger = body.trigger.trim()
+    const payload = (body.payload ?? {}) as Record<string, unknown>
+    const automation_id = body.automation_id as string | undefined
+
     if (!trigger) {
       return new Response(
         JSON.stringify({ error: 'Missing trigger parameter' }),
