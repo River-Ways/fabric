@@ -29,7 +29,7 @@ if (missing.length || legacyMissing.length || bridgePresent) {
 const brand = fs.readFileSync(path.join(root, 'src/styles/avenize-brand.css'), 'utf8')
 const redesign = fs.readFileSync(path.join(root, 'src/styles/avenize-design-constitution.css'), 'utf8')
 const checks = [
-  ['Hanken product font', /--av-font-product:\s*['"]Hanken Grotesk Variable['"]/i.test(fs.readFileSync(path.join(root, 'src/styles/avenize-visual-system.css'), 'utf8'))],
+  ['brand typography roles', (() => { const visual = fs.readFileSync(path.join(root, 'src/styles/avenize-visual-system.css'), 'utf8'); const brandV4 = fs.readFileSync(path.join(root, 'src/styles/avenize-brand-final.css'), 'utf8'); return /--av-font-product:\s*var\(--av-font-sans\)/i.test(visual) && /--av-font-editorial:\s*var\(--av-font-display\)/i.test(visual) && /--av-font-display:\s*['\"]Fraunces['\"].*['\"]Newsreader['\"]/i.test(brandV4) && /--av-font-sans:\s*['\"]Plus Jakarta Sans['\"].*Inter/i.test(brandV4) && /--av-font-mono:\s*['\"]JetBrains Mono['\"]/i.test(brandV4) } )()],
   ['design constitution wired', /avenize-design-constitution\.css/.test(brand)],
   ['mobile reduced motion', /prefers-reduced-motion/.test(redesign)],
   ['four-state classes', /av-state-loading/.test(redesign) && /av-state-error/.test(redesign) && /av-state-empty/.test(redesign)],
