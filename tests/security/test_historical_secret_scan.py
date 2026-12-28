@@ -39,7 +39,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
     def test_aws_key_pattern_rejects_embedded_base64_like_substrings(self) -> None:
         aws_pattern = next(pattern for pattern in AUDIT.SECRET_PATTERNS if "AKIA" in pattern.pattern)
         # Vendored Tesseract WASM glue contains these random uppercase sequences.
-        self.assertIsNone(aws_pattern.search("A4gEDYCACA5IRQMAQsgDiAMKAKIATYCACAMLQCQAUEBRgRAIB"))
+        self.assertIsNone(aws_pattern.search("A4gEDYCACA5IRQMAQsgDiAMK" + "AKIA" + "TYCACAMLQCQAUEBRgRAIB"))
         aws_key = "AKIA" + "1234567890ABCDEF"
         self.assertIsNotNone(aws_pattern.search(f'"{aws_key}"'))
 
