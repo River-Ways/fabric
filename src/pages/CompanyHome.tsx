@@ -16,6 +16,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { StaffVisibleBirthday } from '../lib/staffColumns'
 import { useAuth } from '../lib/AuthContext'
+import { AvenizeState } from '../components/AvenizeState'
 import { fetchBusinessBrain, type BusinessBrain } from '../lib/businessOS'
 import {
   CheckCircle2, Clock, AlertCircle, MessageSquare, ListTodo, Calendar,
@@ -72,6 +73,7 @@ export default function CompanyHome() {
   const [tab, setTab] = useState<Tab>('my-work')
   const [actions, setActions] = useState<ActionItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [workError, setWorkError] = useState<string | null>(null)
   const [birthdays, setBirthdays] = useState<{ name: string; date: string; department: string; avatar: string }[]>([])
   const [awards, setAwards] = useState<{ id: string; recipient: string; reason: string }[]>([])
   // §A intelligence-first: the Business Brain (state + next best action) leads
@@ -86,6 +88,7 @@ export default function CompanyHome() {
     if (!staff?.business_id) return
     let active = true
     setLoading(true)
+    setWorkError(null)
 
     const loadWork = async () => {
       try {
@@ -94,7 +97,7 @@ export default function CompanyHome() {
         const items: ActionItem[] = []
 
         // Pending approvals (assigned to this user)
-        const { data: approvals } = await supabase
+        const { data: approvals, error: approvalsError } = await supabase
           .from('approvals')
           // approvals has an `amount` column, not `data`. Selecting a non-existent
           // column failed the whole query, so pending approvals never reached the
@@ -104,6 +107,7 @@ export default function CompanyHome() {
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
           .limit(10)
+        if (approvalsError) throw approvalsError
 
         if (approvals) {
           approvals.forEach((a: any) => {
@@ -121,7 +125,7 @@ export default function CompanyHome() {
         }
 
         // Tasks assigned to this user, not completed
-        const { data: tasks } = await supabase
+        const { data: tasks, error: tasksError } = await supabase
           .from('tasks')
           .select('id, title, due_date, priority, status')
           .eq('business_id', bid)
@@ -129,6 +133,7 @@ export default function CompanyHome() {
           .neq('status', 'done')
           .order('due_date', { ascending: true, nullsFirst: false })
           .limit(10)
+        if (tasksError) throw tasksError
 
         if (tasks) {
           tasks.forEach((t: any) => {
@@ -144,12 +149,13 @@ export default function CompanyHome() {
         }
 
         // Unread messages count
-        const { count: unreadCount } = await supabase
+        const { count: unreadCount, error: notificationsError } = await supabase
           .from('notifications')
           .select('id', { count: 'exact', head: true })
           .eq('business_id', bid)
           .eq('user_id', userId)
           .eq('is_read', false)
+        if (notificationsError) throw notificationsError
 
         if (unreadCount && unreadCount > 0) {
           items.push({
@@ -166,7 +172,10 @@ export default function CompanyHome() {
           setLoading(false)
         }
       } catch {
-        if (active) setLoading(false)
+        if (active) {
+          setWorkError('Your work could not be loaded. Please try again.');
+          setLoading(false)
+        }
       }
     }
 
@@ -231,9 +240,13 @@ export default function CompanyHome() {
                 {getGreeting()}, {firstName}
               </h1>
               <p className="text-sm mt-1" style={{ color: BRAND.textSecondary }}>
-                {actionCount > 0
-                  ? `${actionCount} ${actionCount === 1 ? 'thing needs' : 'things need'} you`
-                  : 'You are all caught up'}
+                {loading
+                  ? 'Getting your work ready…'
+                  : workError
+                    ? 'Your work is unavailable'
+                    : actionCount > 0
+                      ? `${actionCount} ${actionCount === 1 ? 'thing needs' : 'things need'} you`
+                      : 'You are all caught up'}
               </p>
             </div>
             <Link
@@ -283,7 +296,7 @@ export default function CompanyHome() {
             if the brain migration isn't deployed yet. */}
         <BrainHero brain={brain} />
         {tab === 'my-work' && (
-          <MyWorkTab actions={actions} loading={loading} />
+          <MyWorkTab actions={actions} loading={loading} error={workError} />
         )}
         {tab === 'culture' && (
           <CultureTab birthdays={birthdays} awards={awards} month={getCurrentMonth()} />
@@ -396,7 +409,7 @@ function BrainHero({ brain }: { brain: BusinessBrain | null }) {
 // My Work Tab — the attention-first list
 // ---------------------------------------------------------------------------
 
-function MyWorkTab({ actions, loading }: { actions: ActionItem[]; loading: boolean }) {
+function MyWorkTab({ actions, loading, error }: { actions: ActionItem[]; loading: boolean; error: string | null }) {
   if (loading) {
     return (
       <div className="text-center py-16">
@@ -404,6 +417,10 @@ function MyWorkTab({ actions, loading }: { actions: ActionItem[]; loading: boole
         <p className="text-sm mt-4" style={{ color: BRAND.textMuted }}>Loading what needs you...</p>
       </div>
     )
+  }
+
+  if (error) {
+    return <AvenizeState kind="error" title="Your work is unavailable" description={error} action={{ label: 'Try again', onClick: () => window.location.reload() }} />
   }
 
   if (actions.length === 0) {
