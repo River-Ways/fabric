@@ -108,12 +108,18 @@ jobs:
           name: generated-contract-artifacts
           path: |
             supabase/contract/production_contract.json
-            supabase/migrations/20261228210000_contract_integrity_seed_refresh.sql
+            supabase/constitution/schema-manifest.json
+            supabase/constitution/rpc-manifest.json
+            supabase/constitution/policy-manifest.json
+            supabase/constitution/trigger-manifest.json
+            supabase/constitution/index-manifest.json
+            supabase/constitution/edge-function-manifest.json
           if-no-files-found: error
+          retention-days: 7
       - name: Verify generated contract artifacts are committed
         run: |
-          if ! git diff --exit-code -- supabase/contract/production_contract.json supabase/migrations/20261228210000_contract_integrity_seed_refresh.sql supabase/migrations/20260822160000_contract_integrity_seed.sql; then
-            echo "::error::Contract artifacts are stale. Run: python3 scripts/generate_contract_manifest.py and commit the result."
+          if ! git diff --exit-code -- supabase/contract/production_contract.json supabase/constitution/; then
+            echo "::error::Contract artifacts are stale. Run the contract and Supabase manifest generators, review the output, and commit the artifacts."
             exit 1
           fi
 
