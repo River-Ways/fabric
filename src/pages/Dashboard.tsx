@@ -15,7 +15,7 @@ import { composeBusinessDigest, fetchFeatureDiscovery, formatNaira, type Busines
 import {
   ArrowRight, Bell, BriefcaseBusiness, CheckCircle2, ChevronDown, CircleAlert,
   Clock3, LayoutGrid, PieChart, Search, Settings2, Table2, TrendingUp,
-  Package, FolderKanban, Users2, Wallet, AlertTriangle, Plus, Mail, Sparkles,
+  Package, FolderKanban, Users2, Wallet, AlertTriangle, Plus, Sparkles,
 } from 'lucide-react'
 
 type View = 'recommended' | 'number' | 'trend' | 'progress' | 'breakdown' | 'table'
@@ -483,15 +483,13 @@ export default function Dashboard() {
 
       <PerspectiveExperienceStrip />
 
-      {/* §7.4: Today's digest — the plain-language summary the owner would
-          receive via email, surfaced on the Dashboard itself. Owner/admin
-          only. Each line is one fact with a one-tap action (§5.5). */}
+      {/* A composed, in-app business summary. Email delivery is a separate
+          opt-in workflow and is not implied by composing this preview. */}
       {digest?.authorized && digest.lines.length > 0 && (
         <div className="av-card-base av-visual-card av-visual-card--story rounded-2xl p-4">
           <div className="mb-2 flex items-center gap-2">
-            <Mail size={15} className="text-[#155BB4]" />
-            <h2 className="text-sm font-semibold text-[var(--av-text)]">Today's digest</h2>
-            <span className="text-xs text-[var(--av-text-muted)]">· arrives by email too</span>
+            <h2 className="text-sm font-semibold text-[var(--av-text)]">Today's business summary</h2>
+            <span className="text-xs text-[var(--av-text-muted)]">· based on your business data</span>
           </div>
           <ul className="space-y-1.5">
             {digest.lines.map((l, i) => (
