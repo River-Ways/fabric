@@ -29,13 +29,29 @@ FAIL=0
 COUNT=0
 for f in supabase/functions/*/index.ts; do
   COUNT=$((COUNT+1))
-  if "$DENO" check --node-modules-dir=none "$f" > /tmp/edge-check.log 2>&1; then
-    echo "PASS  $f"
-  else
+  attempt=1
+  while :; do
+    if "$DENO" check --node-modules-dir=none "$f" > /tmp/edge-check.log 2>&1; then
+      echo "PASS  $f"
+      break
+    fi
+
+    # Deno's npm cache can fail on a transient registry/body-read interruption.
+    # Retry only that known transport/cache failure; real type errors fail fast.
+    if [ "$attempt" -lt 3 ] && grep -Eqi \
+      "Failed caching npm package|error reading a body from connection|connection reset|timed out" \
+      /tmp/edge-check.log; then
+      echo "RETRY $f (transient npm registry/cache failure, attempt $attempt/3)"
+      attempt=$((attempt+1))
+      sleep 2
+      continue
+    fi
+
     echo "FAIL  $f"
-    tail -8 /tmp/edge-check.log
+    tail -20 /tmp/edge-check.log
     FAIL=1
-  fi
+    break
+  done
 done
 
 echo ""
