@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   ShieldCheck, Activity, AlertTriangle, RefreshCw, Search, Radio, Users,
@@ -40,12 +40,26 @@ function GlobalSearchBox() {
   const [q, setQ] = useState('')
   const [res, setRes] = useState<GlobalSearchResult | null>(null)
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const requestId = useRef(0)
 
   const run = async () => {
-    if (!q.trim()) { setRes(null); return }
+    const query = q.trim()
+    if (!query) { setRes(null); setError(''); return }
+    const currentRequest = ++requestId.current
     setBusy(true)
-    setRes(await globalSearch(q.trim()))
-    setBusy(false)
+    setError('')
+    try {
+      const result = await globalSearch(query)
+      if (currentRequest === requestId.current) setRes(result)
+    } catch (cause) {
+      if (currentRequest === requestId.current) {
+        setError(cause instanceof Error ? cause.message : 'Search is temporarily unavailable. Please try again.')
+        setRes(null)
+      }
+    } finally {
+      if (currentRequest === requestId.current) setBusy(false)
+    }
   }
 
   const hasResults = res && (res.users.length + res.organizations.length + res.events.length + res.incidents.length + res.rpcs.length) > 0
@@ -63,6 +77,7 @@ function GlobalSearchBox() {
           {busy ? 'Searching…' : 'Search'}
         </button>
       </div>
+      {error && <p role="alert" className="mt-2 text-sm text-red-300">{error}</p>}
       {res && (
         <div className="absolute left-0 right-0 top-full z-20 mt-2 max-h-96 overflow-y-auto rounded-xl border border-white/10 bg-slate-900 p-4 shadow-2xl">
           {!hasResults && <p className="text-sm text-slate-500">No matches across users, organizations, RPCs, incidents or events.</p>}
@@ -138,8 +153,8 @@ export default function RiverwaysAdmin() {
   useEffect(() => { void load() }, [])
 
   if (loading) return <div className="min-h-screen grid place-items-center bg-slate-950 text-white">Loading Riverways Admin…</div>
-  if (!authorized) return <div className="min-h-screen grid place-items-center bg-slate-950 px-6"><div className="max-w-md rounded-2xl bg-white p-8 text-center"><ShieldCheck className="mx-auto mb-4 text-red-600" size={40}/><h1 className="text-xl font-semibold">Access denied</h1><p className="mt-2 text-sm text-slate-500">This console is restricted to authorized Riverways platform administrators.</p></div></div>
   if (error) return <div className="min-h-screen grid place-items-center bg-slate-950 px-6"><div className="max-w-md rounded-2xl bg-white p-8 text-center"><AlertTriangle className="mx-auto mb-4 text-amber-600" size={40}/><h1 className="text-xl font-semibold">Command center unavailable</h1><p className="mt-2 text-sm text-slate-500">{error}</p><button onClick={() => void load()} className="mt-5 inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2 text-sm font-medium text-white"><RefreshCw size={16}/> Retry</button></div></div>
+  if (!authorized) return <div className="min-h-screen grid place-items-center bg-slate-950 px-6"><div className="max-w-md rounded-2xl bg-white p-8 text-center"><ShieldCheck className="mx-auto mb-4 text-red-600" size={40}/><h1 className="text-xl font-semibold">Access denied</h1><p className="mt-2 text-sm text-slate-500">This console is restricted to authorized Riverways platform administrators.</p></div></div>
 
   const d = overview?.dependencies
   const healthy = d ? d.total > 0 && d.healthy === d.total : true
