@@ -528,6 +528,34 @@ SELECT tests.assert_results_eq(
   $q$SELECT role FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000003'$q$,
   ARRAY['manager'], 'Business owner can assign a business role'
 );
+
+-- Trusted River Ways service-role operations retain the controlled ability to
+-- transfer a membership; customer JWTs cannot assume this role.
+RESET ROLE;
+SELECT set_config('request.jwt.claims',
+  json_build_object('sub','99999999-9999-9999-9999-999999999999','role','service_role')::text,
+  false);
+SET LOCAL ROLE service_role;
+UPDATE public.staff
+   SET business_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+ WHERE id = 'aa000000-0000-0000-0000-000000000003';
+DO $service_role_positive$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.staff
+     WHERE id = 'aa000000-0000-0000-0000-000000000003'
+       AND business_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: trusted service_role could not transfer a staff membership';
+  END IF;
+END;
+$service_role_positive$;
+UPDATE public.staff
+   SET business_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+ WHERE id = 'aa000000-0000-0000-0000-000000000003';
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+
 SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
 SELECT tests.assert_results_eq(
   $q$SELECT count(*)::text FROM public.platform_admins$q$,
