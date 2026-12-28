@@ -96,7 +96,7 @@ jobs:
         name: Install pinned governance probe dependencies
       - run: python3 scripts/check_schema_drift.py
         name: Check frontend references have backing migrations
-      - run: python3 -m unittest discover -s tests/security -p 'test_safe_http.py' -v
+      - run: python3 -m unittest discover -s tests/security -p 'test_*.py' -v
         name: Verify HTTPS-only outbound probe URL policy
 
   session-lifecycle:
