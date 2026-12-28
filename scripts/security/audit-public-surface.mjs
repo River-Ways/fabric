@@ -16,7 +16,7 @@ for (const file of migrations) {
   const text = readFileSync(file, 'utf8')
   if (/REVOKE ALL ON TABLE public\.appointments, public\.businesses, public\.clients, public\.services, public\.staff FROM anon/i.test(text)) allBookingTablePrivilegesRevoked = true
   if (/REVOKE ALL ON TABLE public\.user_xp FROM anon/i.test(text)) userXpAnonRevoked = true
-  if (/CREATE POLICY [\"']user_xp_own[\"']\s+ON public\.user_xp\s+FOR ALL\s+TO authenticated[\s\S]{0,300}?USING \(user_id = \(SELECT auth\.uid\(\)\)\)[\s\S]{0,200}?WITH CHECK \(user_id = \(SELECT auth\.uid\(\)\)\)/i.test(text)) userXpAuthenticatedPolicy = true
+  if (/CREATE POLICY ["']user_xp_own["']\s+ON public\.user_xp\s+FOR ALL\s+TO authenticated[\s\S]{0,300}?USING \(user_id = \(SELECT auth\.uid\(\)\)\)[\s\S]{0,200}?WITH CHECK \(user_id = \(SELECT auth\.uid\(\)\)\)/i.test(text)) userXpAuthenticatedPolicy = true
   if (/REVOKE ALL ON FUNCTION public\.convert_currency\(numeric, text, text\) FROM PUBLIC, anon/i.test(text)
       && /REVOKE ALL ON FUNCTION public\.get_exchange_rate\(text, text\) FROM PUBLIC, anon/i.test(text)
       && /GRANT EXECUTE ON FUNCTION public\.convert_currency\(numeric, text, text\) TO authenticated, service_role/i.test(text)
