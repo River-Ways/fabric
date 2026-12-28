@@ -18,7 +18,8 @@ funnels (onboarding, workflow), feature activation, quick-turnoff, ignored
 automations, owner intelligence, builder dashboard, governed metrics engine.
 
 **User flows:** automatic (instrumentation) + surfaces: OwnerIntelligence
-(/app/owner-intelligence, owner-gated), BuilderDashboard (/builder, platform-admin),
+(/app/owner-intelligence, owner-gated), Builder adoption metrics inside River Ways Admin
+(/riverways-admin?section=operations&tab=analytics, canonical River Ways roster-gated),
 BusinessHome cards, ExecutiveCockpit, MonthlyReview.
 
 **Permissions:** per-business analytics membership-guarded (the #18 fix: SECURITY
