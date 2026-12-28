@@ -98,12 +98,14 @@ async function fetchStaticMarketingPage(request: Request, url: URL, env: Env): P
 }
 
 function withSecurityHeaders(response: Response, host: string, pathname: string): Response {
-  const headers = new Headers(response.headers)
+  const headers = new Headers({
+    ...Object.fromEntries(response.headers.entries()),
+    'X-Frame-Options': 'DENY',
+  })
   headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains')
   headers.set('X-Content-Type-Options', 'nosniff')
   headers.set('X-DNS-Prefetch-Control', 'off')
   headers.set('Origin-Agent-Cluster', '?1')
-  headers.set('X-Frame-Options', 'DENY')
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
   headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
   headers.set('X-Permitted-Cross-Domain-Policies', 'none')
