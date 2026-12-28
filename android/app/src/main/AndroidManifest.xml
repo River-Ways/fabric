@@ -11,6 +11,7 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity -- MainActivity is the required public launcher and handles browser-visible app/deep-link callbacks; privileged FileProvider remains exported=false. -->
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
