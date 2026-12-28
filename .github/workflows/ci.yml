@@ -345,7 +345,7 @@ jobs:
       # The refreshed lock is uploaded for review and committed, then this step
       # is removed so ordinary CI remains strictly lock-verified.
       - name: Refresh stale tslib integrity entry (one-time)
-        run: deno cache --reload --lock=deno.lock --lock-write --node-modules-dir=none https://esm.sh/tslib@2.8.1/denonext/tslib.mjs
+        run: deno cache --reload --lock=deno.lock --node-modules-dir=none https://esm.sh/tslib@2.8.1/denonext/tslib.mjs
       - name: Upload refreshed Deno lock for review
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
