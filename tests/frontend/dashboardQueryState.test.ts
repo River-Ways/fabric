@@ -1,7 +1,29 @@
 import { describe, expect, it } from 'vitest'
-import { getDashboardQueryFailures, getDashboardUnavailableModules } from '../../src/lib/dashboardQueryState'
+import { getDashboardQueryFailures, getDashboardUnavailableModules, indexDashboardQueryResults } from '../../src/lib/dashboardQueryState'
 
 describe('dashboard query result integrity', () => {
+  it('keeps conditional query results aligned with their source labels', () => {
+    const labels = ['tasks', 'staff', 'CRM deals', 'leads', 'requests', 'quotes', 'orders']
+    const results = ['task rows', 'staff rows', 'deal rows', 'lead rows', 'request rows', 'quote rows', 'order rows']
+    const indexed = indexDashboardQueryResults(results, labels)
+
+    expect(indexed.tasks).toBe('task rows')
+    expect(indexed.staff).toBe('staff rows')
+    expect(indexed['CRM deals']).toBe('deal rows')
+    expect(indexed.quotes).toBe('quote rows')
+    expect(indexed.finance).toBeUndefined()
+  })
+
+  it('does not shift CRM data into finance when finance is not enabled', () => {
+    const labels = ['tasks', 'staff', 'CRM deals', 'leads', 'requests', 'quotes', 'orders']
+    const results = [{ data: [] }, { data: [] }, { data: [{ value: 500 }] }, { data: [{ id: 'lead-1' }] }, { data: [] }, { data: [] }, { data: [] }]
+    const indexed = indexDashboardQueryResults(results, labels)
+
+    expect(indexed.finance).toBeUndefined()
+    expect(indexed['CRM deals']?.data).toEqual([{ value: 500 }])
+    expect(indexed.leads?.data).toEqual([{ id: 'lead-1' }])
+  })
+
   it('returns no failures when all Supabase sources succeed', () => {
     expect(getDashboardQueryFailures([{ data: [] }, { data: [] }], ['tasks', 'staff'])).toEqual([])
   })
