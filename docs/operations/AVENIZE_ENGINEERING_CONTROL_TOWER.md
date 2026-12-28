@@ -151,3 +151,51 @@ Direct GitHub compare results confirm the following branch relationships:
 The #1152 branch was refreshed after adding this register: head `0500d086`, 74 commits, 23 changed files, base main. Its compare against main reports 74 ahead and 0 behind.
 
 **Immediate consequence:** the two River Ways administration PRs (#1149 and #1152) are independent competing implementations from the same main base, not parent/child PRs. The large #1114 branch is also not a safe integration base for #1150 or #1146. Keep the PRs open while performing semantic reconciliation. No merge, rebase, force-push or branch rewrite was performed.
+
+
+## 11. Live execution register — 2026-12-28 (authoritative order)
+
+This section supersedes the earlier "Immediate next action" ordering wherever the two differ. It is an execution register, not merge or release authorization. All PR heads below were refreshed from GitHub for this update; all remain open, draft and unmerged.
+
+### 11.1 Ordered work queue
+
+| Order | Priority / workstream | PR / exact observed head | State | Exit condition / next action |
+|---:|---|---|---|---|
+| 0 | Register and evidence control | #1152 documentation branch, `27447101c815b9d00a9490ebef9e31695230a00c` at time of update | ACTIVE | Refresh exact heads and checks after each commit; update this register when state or order changes. |
+| 1 | Database authorization and cross-module RPC foundation | #1152 `27447101c815b9d00a9490ebef9e31695230a00c` | BLOCKED / FAILED CHECK | Resolve the migration-chain `link_entities()` internal-caller authorization conflict with a forward-only migration; investigate the protected `platform` schema permission failure; restore the missing protected `public.usage_cross_business_adoption()` aggregate and align Builder Dashboard authorization to canonical `is_riverways_admin()`. Preserve tenant isolation and narrow grants. Then run clean replay, suites 44/45, cross-module journeys and relevant RPC tests. |
+| 2 | Business activity lifecycle direct-write lockdown | #1154 `60f5023ecbde6d8e33dfbb4bf7e10cd43493928f`, stacked on #1142 `67658f00b8e0e5735fa9daec4927f84240378db2` | IMPLEMENTED; VERIFICATION PENDING | Run full clean migration replay and lifecycle contract on the exact head; confirm the final lockdown migration sorts after all existing migrations; preserve SELECT, approved RPC and service-role access; independent review. |
+| 3 | Canonical River Ways administration consolidation | #1149 `c507b4b134968b21d1f2c71ce5642362f94b50b1` + #1152 above | BLOCKED BY ORDER 1 | Semantic diff of canonical roster, identity RPCs, Builder authorization/aggregate, routes and tests. Select one canonical implementation only after foundation tests pass; port compatible unique work. Customers must never obtain platform-admin rights. |
+| 4 | Dependency and shared security remediation | #1148 `6066e1cfbc02c9980bdf8b2f33e005e48f983a62` | IMPLEMENTED; EXACT-HEAD VERIFICATION PENDING | SPDX identifiers in Dependency Review policy corrected; retain pinned action SHAs and severity threshold. Run exact-head CI, npm audit inventory and targeted remediation. Do not use blind `npm audit fix`, suppress findings, or weaken gates. |
+| 5 | Avenize Projects task/review lifecycle | #1151 `36a01d9403d83fbcb0e6aade686b48febc81c3b0` | IMPLEMENTED; BEHAVIORAL VERIFICATION PENDING | Recheck TypeScript and frontend contract tests on current head; run migration/catalog and lifecycle behavior tests, including cross-business and inactive-reviewer denial, then two-business Preview journey and independent review. |
+| 6 | Public booking and launch security | #1150 `a5679e841bbdfae356715e43a559ad38ccae9562` | ACTIVE; SECURITY GAPS OPEN | Reconcile generated operationalization diffs without committing unsafe historical migration edits; investigate browser-storage findings in CookieConsent, metaPixel, Join and Onboarding; review 48 npm audit findings and remaining auth/RLS/rate-limit evidence. Preserve already passing subchecks; no false-green claims. |
+| 7 | Authentication, Preview and Ads validation | #1146 `5c3c5d711a9beed9d6af4e7d3e48c495007a4841`, stacked on #1140 `4bd452b8450becaba139f32743611ceafe7a2115` | ACTIVE; DEPENDENCY / PREVIEW VALIDATION | Refresh parent/child ancestry; reconcile auth recovery and preview environment without production mutation; exact-head signup, verification, login, recovery, role and session checks. |
+| 8 | Integrated Ads Gate baseline and final measurement | #1114 `3f7768c40bf1daeaf2575f3b3e7bfd2913f3672d` | NOT CERTIFIED | Reconcile unique baseline work only after upstream foundations. Run consent denied/analytics-only/granted/withdrawal, duplicate suppression, signup attribution, payment attribution and revenue reconciliation on one integrated exact candidate; independent reviewer required. |
+| 9 | Independent certification and approved release | Integrated candidate SHA: NOT YET SELECTED | NOT STARTED | One exact candidate must pass all required gates, database/security journeys, Preview and Ads Gate evidence; independent certification; then separately obtain production release approval. |
+
+### 11.2 Work closed in this update
+
+**No workstream is certified or released by this update.** The following implementation action is recorded but is not counted as closed until exact-head CI passes:
+
+- #1148: corrected `.github/workflows/dependency-review.yml` to use canonical SPDX identifiers for GPL-2.0 and GPL-3.0 only/or-later variants, retaining `fail-on-severity: high` and pinned action SHAs. Commit: `6066e1cfbc02c9980bdf8b2f33e005e48f983a62`. State: IMPLEMENTED, NOT YET VERIFIED on the exact head.
+
+### 11.3 Current failure and evidence register
+
+| Finding | Observed evidence | Classification / handling |
+|---|---|---|
+| Cross-module journey fails with `NOT_AUTHORIZED` in `link_entities()` | Migration-chain CI log | Authorization contract conflict between internal event processing and a later generic tenant-guard migration. Implement forward-only; preserve browser tenant checks. |
+| Protected platform schema access denied | #1152 database migration test output: `permission denied for schema platform` | Inspect caller, function security mode, schema USAGE and EXECUTE grants. Do not grant broad platform schema access to authenticated users. |
+| Builder aggregate missing from live catalog | #1152 investigation: `public.usage_cross_business_adoption()` referenced by Builder Dashboard but absent from live catalog | Restore via reviewed forward migration; aggregate-only output and protected execution. |
+| Lifecycle direct-write lockdown not certified | #1154 current head has implementation but no confirmed clean-replay/lifecycle pass in this register | Run exact-head clean replay and lifecycle contract; no production application. |
+| Browser storage audit findings | #1150 CI log: CookieConsent (2), metaPixel (1), Join (1), Onboarding (2) | Inspect data sensitivity, purpose, consent and persistence. Do not silence scanner or move sensitive state to another persistent browser store without contract review. |
+| Dependency audit reports 48 vulnerabilities | #1150 observed CI: 12 moderate, 33 high, 3 critical | Produce package/path/fix-availability inventory; prioritize reachable high/critical issues and test controlled updates. |
+| Generated contract/governance artifacts stale | #1150 Schema Drift subchecks: contract manifest and governance failures | Run canonical generators, review output and source-of-truth; never rewrite applied historical migrations. |
+| Attendance timer settings persistence error | #1150/#1149 patch already provides user-visible failure feedback; #1114 variant retains previous settings on failed persistence | Existing fixes identified; do not duplicate. Confirm selected implementation during semantic reconciliation. |
+
+### 11.4 Rules for updating this register
+
+- Keep this ordered queue current after every material commit, test result, blocker resolution or dependency change.
+- Move an item to **CLOSED — VERIFIED** only when required checks pass on the exact current head. Move it to **CLOSED — INDEPENDENTLY VALIDATED** only with separate review evidence. Certification and release remain separate states.
+- Record newly committed SHA, changed paths, tests and failures; if a later commit changes the tested tree, mark earlier evidence STALE until rerun.
+- Keep completed items in the register with their evidence; do not erase them when moving to the next priority.
+- Reorder downstream work when a dependency changes, and state why.
+- No PR merge, production migration, customer-data/payment change, DNS change, production cutover, paid plan or secret disclosure is authorized by this register.
