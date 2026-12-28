@@ -34,6 +34,8 @@ export function getDashboardUnavailableModules(failedSources: string[]): Dashboa
 }
 
 export interface DashboardTask {
+  id?: string | number
+  title?: string
   due_date?: string | null
   priority?: string | null
   created_at?: string | null
