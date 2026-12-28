@@ -44,8 +44,8 @@ describe('authenticated daily operating loop contract', () => {
 
   it('uses the canonical Avenize palette without legacy blue, pink or decorative gradients', () => {
     for (const source of [dashboard, companyHome]) {
-      expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\\b/)
-      expect(source).not.toMatch(/(?:linear|radial)-gradient\\(/)
+      expect(source).not.toMatch(/#[0-9a-fA-F]{3,8}\b/)
+      expect(source).not.toMatch(/(?:linear|radial)-gradient\(/)
       expect(source).not.toContain('#155BB4')
       expect(source).not.toContain('#BE185D')
     }
