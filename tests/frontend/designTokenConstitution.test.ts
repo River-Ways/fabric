@@ -48,6 +48,22 @@ describe('Avenize design-token constitution', () => {
     expect(alert).not.toMatch(/bg-red-50|border-red-200|text-red-900/)
   })
 
+  it('routes Sheet through the canonical overlay engine', () => {
+    const sheet = read('src/components/ui/sheet.tsx')
+    const overlay = read('src/components/ui/avenize-primitives.tsx')
+    const styles = read('src/styles/avenize-design-constitution.css')
+    const registry = JSON.parse(read('scripts/ui_constitution_registry.json')) as {
+      canonical: { modal: { adapters?: string[] } }
+    }
+    expect(sheet).toContain("import { AvenizeOverlay } from './avenize-primitives'")
+    expect(sheet).toContain('<AvenizeOverlay')
+    expect(sheet).not.toContain("document.addEventListener('keydown'")
+    expect(sheet).not.toContain("document.body.style.overflow")
+    expect(overlay).toContain("'top'")
+    expect(styles).toContain(".av-overlay-panel[data-side='top']")
+    expect(registry.canonical.modal.adapters).toContain('src/components/ui/sheet.tsx')
+  })
+
   it('routes the shared Skeleton API through the canonical loading family', () => {
     const adapter = read('src/components/ui/skeleton.tsx')
     const canonical = read('src/components/Skeleton.tsx')
