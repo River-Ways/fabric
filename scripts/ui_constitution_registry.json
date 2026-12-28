@@ -92,7 +92,8 @@
     "runtime_layers": [
       "src/styles/avenize-visual-system.css",
       "src/styles/organism.css"
-    ]
+    ],
+    "structural": "src/styles/avenize-design-constitution.css"
   },
   "baseline": {
     "$comment": "Ratchet. Records permitted known exceptions that only burn down. Keys are check ids.",
