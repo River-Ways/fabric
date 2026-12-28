@@ -22,6 +22,8 @@ Ensure Avenize feels complete, coherent, and understandable to a non-technical b
 - Turn observed UX defects into implementation tasks with explicit acceptance criteria.
 - Perform design review on critical surfaces: score hierarchy, typography, spacing, interaction quality, responsiveness, accessibility, brand coherence, and visual polish from 0–10.
 - Treat any critical dimension below 10 as an actionable finding; do not average away a severe defect.
+- Read `AVENIZE-BRAND-CONSTITUTION.md` v4.0 and `docs/constitution/AVENIZE_DESIGN_CONSTITUTION.md` before design decisions; treat v4 as canonical identity authority.
+- Enforce the text-first `avenize` wordmark, “Your business, in clear view.”, forest/parchment palette and current typography roles. Do not restore “The Avenue for Business” or retired palette rules.
 - Compare the actual rendered surface against the current Avenize constitution and perform a legacy-zero sweep.
 
 ## Design review gate
