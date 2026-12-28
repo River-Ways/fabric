@@ -84,7 +84,7 @@ $$;
 -- represents an authenticated user; a truly absent JWT has no role so internal
 -- no-JWT tests can be distinguished from anonymous browser JWTs.
 CREATE OR REPLACE FUNCTION auth.role() RETURNS TEXT
-LANGUAGE sql STABLE AS $
+LANGUAGE sql STABLE AS $role$
   SELECT COALESCE(
     NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role',
     CASE
@@ -94,7 +94,7 @@ LANGUAGE sql STABLE AS $
       ELSE NULL
     END
   );
-$;
+$role$;
 
 
 -- update_updated_at_column() — defined in 025/026/027 but referenced by
