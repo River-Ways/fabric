@@ -12,7 +12,10 @@ BEGIN
      AND NEW.status IS DISTINCT FROM 'done'
      -- A review RPC may intentionally move the task to in_progress while
      -- recording needs_rework. Do not erase that new decision.
-     AND NEW.review_status IS NOT DISTINCT FROM OLD.review_status THEN
+     AND NEW.review_status IS NOT DISTINCT FROM OLD.review_status
+     AND NEW.review_comment IS NOT DISTINCT FROM OLD.review_comment
+     AND NEW.reviewed_by IS NOT DISTINCT FROM OLD.reviewed_by
+     AND NEW.reviewed_at IS NOT DISTINCT FROM OLD.reviewed_at THEN
     NEW.review_status := 'pending';
     NEW.review_comment := NULL;
     NEW.reviewed_by := NULL;
