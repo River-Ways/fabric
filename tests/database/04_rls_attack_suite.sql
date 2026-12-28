@@ -574,6 +574,36 @@ BEGIN
 END;
 $owner_admin_invite$;
 
+-- Inactive owners/admins must not create new invitations. Acceptance-time
+-- revalidation is a second line of defense, not a substitute for this check.
+RESET ROLE;
+UPDATE public.staff
+   SET is_active = false, active = false
+ WHERE id = 'aa000000-0000-0000-0000-000000000001';
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+DO $inactive_owner_invite$
+DECLARE
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM * FROM public.create_invite(
+      'inactive-owner-target@biz-a.test', 'staff', 'staff',
+      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 7
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: inactive owner created a staff invitation';
+  END IF;
+END;
+$inactive_owner_invite$;
+RESET ROLE;
+UPDATE public.staff
+   SET is_active = true, active = true
+ WHERE id = 'aa000000-0000-0000-0000-000000000001';
+
 RESET ROLE;
 INSERT INTO public.invites (
   business_id, email, role, member_kind, token, created_by, expires_at, used
