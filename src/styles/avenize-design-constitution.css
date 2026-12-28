@@ -2941,11 +2941,9 @@ button, a, input, select, textarea {
 /* ===== CONSOLIDATED: src/styles/avenize-motion-system.css ===== */
 /* Avenize Motion + Surface System — inspired by purposeful motion, semantic iconography and restrained glass. */
 :root {
-  --av-motion-fast: 100ms;
-  --av-motion-normal: 200ms;
-  --av-motion-structural: 280ms;
-  --av-motion-emphasis: 360ms;
-  --av-motion-ease: cubic-bezier(.2, 0, 0, 1);
+  --av-motion-fast: var(--av-motion-feedback);
+  --av-motion-normal: var(--av-motion-interaction);
+  --av-motion-ease: var(--av-ease-standard);
   --av-glass-bg: color-mix(in srgb, var(--av-surface-elevated, var(--av-color-parchment)) 72%, transparent);
   --av-glass-border: color-mix(in srgb, var(--av-border, var(--av-color-stone-line)) 72%, transparent);
   --av-glass-blur: blur(18px) saturate(135%);
