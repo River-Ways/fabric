@@ -327,3 +327,17 @@ The latest completed PR workflow evidence available at assessment time is for th
 At branch head `4d0869c23332dd278c9711990b69866cd42e6b22`, CI run `52256031356` started. At the latest check, its `Migrations Apply Clean` job was queued, so suites 44 and 45 had not yet executed. Edge Functions Type Check had failed on the Deno lockfile integrity mismatch and UI/UX Constitution had failed at the R5 dead-page-modules check; other workflow runs were queued/in progress or had reported failures. No final CI conclusion is recorded here. No local Supabase CLI, Docker or psql is available in the current execution environment; local GitHub DNS resolution also fails. The forward migration has therefore not been generated through \`supabase migration new\`, and no disposable database test has been run.
 
 No production SQL, grants, admin roster entries, customer data, secrets, provider configuration, DNS, hosting or traffic were changed. Ads Gate source, criteria, evidence and release state remain untouched.
+
+### 10.8 Regression harness correction and legacy page retirement — 2026-12-28
+
+The first execution of suite 44 in the clean-migration CI job stopped at the platform-admin allowlist read assertion. The test attempted a direct count query against public.platform_admins; the database correctly denied the table privilege before RLS could return an empty result. The assertion was therefore testing an exception path as if it were a zero-row path.
+
+The test now accepts either safe database behavior:
+- table-level privilege denial (insufficient_privilege); or
+- a permitted query filtered to zero rows by RLS.
+
+Any returned row remains a hard failure. This is a test correction only; no grants or RLS policies were changed. The correction is committed in 86cc550 and has not yet been executed by CI.
+
+The UI constitution failure identified src/pages/PlatformOpsDashboard.tsx as an unimported/dead page. The /platform-ops route already redirects to /riverways-admin?section=operations, and the component had no remaining runtime import. The retired component and its stale design-baseline entry have now been removed in commits 8f621de and c9d62b6. This removes dead code rather than suppressing the R5 check.
+
+Current PR head at the time of this addendum was 86cc55055feab85fc9de99b44641e34944f55d38. No workflow run has yet been created for that head, so both corrections remain NOT TESTED. The previous CI retry on 4d0869c failed suite 44 at the old assertion; its later jobs were cancelled after the migration job failed. The new suite 45 expectations remain deliberately red until the tracked forward migration aligns the Builder Dashboard gate and restores its protected aggregate dependency.
