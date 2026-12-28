@@ -100,7 +100,9 @@ jobs:
           repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
           persist-credentials: true
       - name: Verify production contract coverage
-        run: python3 scripts/generate_contract_manifest.py
+        run: |
+          python3 scripts/generate_contract_manifest.py
+          python3 scripts/generate_supabase_manifests.py
       - name: Commit generated artifacts on the controlled staff-guard PR only
         if: >-
           github.event_name == 'pull_request' &&
@@ -108,13 +110,13 @@ jobs:
           github.event.pull_request.head.ref == 'security/staff-tenant-identity-guard-20261228'
         shell: bash
         run: |
-          if git diff --quiet -- supabase/contract/production_contract.json supabase/migrations/20261228210000_contract_integrity_seed_refresh.sql; then
+          if git diff --quiet -- supabase/contract/production_contract.json supabase/migrations/20261228210000_contract_integrity_seed_refresh.sql supabase/constitution/rpc-manifest.json; then
             echo "Generated contract artifacts are already current."
             exit 0
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- supabase/contract/production_contract.json supabase/migrations/20261228210000_contract_integrity_seed_refresh.sql
+          git add -- supabase/contract/production_contract.json supabase/migrations/20261228210000_contract_integrity_seed_refresh.sql supabase/constitution/rpc-manifest.json
           git commit -m 'chore(contract): refresh generated contract artifacts'
           git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
       - name: Upload generated contract artifacts for review
