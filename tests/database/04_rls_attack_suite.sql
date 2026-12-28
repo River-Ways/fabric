@@ -513,6 +513,16 @@ SELECT tests.assert_results_eq(
   ARRAY['0'], 'Manager cannot create another manager directly'
 );
 
+-- Invite redemption RPC must not be executable by anonymous users.
+SELECT tests.assert_results_eq(
+  $q$SELECT has_function_privilege('anon', 'public.accept_invite(text,text)', 'EXECUTE')::text$q$,
+  ARRAY['false'], 'Anonymous role cannot execute accept_invite'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT has_function_privilege('authenticated', 'public.accept_invite(text,text)', 'EXECUTE')::text$q$,
+  ARRAY['true'], 'Authenticated role can execute accept_invite'
+);
+
 -- Admin invitations must be rejected at creation by managers, and at
 -- redemption if a legacy/stale invite was created before this guard.
 DO $manager_admin_invite$
@@ -529,6 +539,19 @@ BEGIN
   END;
   IF NOT v_denied THEN
     RAISE EXCEPTION 'TEST FAIL: manager created an admin invitation';
+  END IF;
+
+  v_denied := false;
+  BEGIN
+    PERFORM * FROM public.create_invite(
+      'manager-target@biz-a.test', 'manager', 'staff',
+      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 7
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: manager created a manager invitation';
   END IF;
 END;
 $manager_admin_invite$;
