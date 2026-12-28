@@ -220,7 +220,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
                 self.assertIsNone(blocker)
 
     def test_wasm_token_in_application_source_is_not_allowlisted(self) -> None:
-        wasm_token = "AKIA" + "TYCACACAMLQCQAUEBR"
+        wasm_token = "AKIA" + "TYCACAMLQCQAUEBR"
         self.commit_path("src/secret.ts", f"const token = '{wasm_token}';")
         findings, blocker = AUDIT.historical_secret_scan(self.repo)
         self.assertIsNone(blocker)
