@@ -1088,3 +1088,40 @@ New exact-head workflows have started on `003a008677f13713b78b968300f14d8e4d1ac4
 | 10+ | #1154, #1149, #1151, #1146, #1114 | Dependency order unchanged | Resume after canonical security/schema foundations are certified. |
 
 **Protected boundaries unchanged:** no production migration/deployment/cutover, DNS changes, customer/payment mutation, secret disclosure/rotation, Worker disablement, Vercel production promotion, paid Vercel upgrade, historical migration edit, CI/security/RLS weakening or fabricated customer data.
+
+
+## 29. Credential-pattern self-match remediation and current-head rerun (2026-12-28)
+
+### Additional implementation after Section 28
+
+- `scripts/security_launch_audit.py`: constructed AWS, GitHub and Stripe detection prefixes from fragments rather than embedding complete credential-shaped prefixes in scanner regex literals. Detection coverage is intended to remain equivalent; no rule was removed and no candidate was allowlisted.
+- `scripts/security/audit-infrastructure.mjs`: changed the credential-pattern expressions to assemble the same prefixes at runtime. This addresses the infrastructure audit's exact self-match on `scripts/security_launch_audit.py` without exempting scanner files or broadening path exclusions.
+- The prior test API correction remains in place: `tests/unit/secretScannerPrecision.test.ts` calls `historical_secret_hits()` for both deleted-blob detection and scan-limit fail-closed coverage.
+
+Commits:
+- `003a008677f13713b78b968300f14d8e4d1ac47a` — correct scanner test API calls.
+- `1602d8906af93beca1a91c745ef0d41f0f11f0c6` — assemble credential prefixes in the history scanner.
+- `ac3733ae5057332a9efb39c12d9896faa02fede0` — assemble credential prefixes in the infrastructure audit.
+
+### Exact-head reruns
+
+Current code head before this register update: `ac3733ae5057332a9efb39c12d9896faa02fede0`.
+- New PR workflow batch is present and queued/pending, including CI, Launch Security, Security Invariants, Free Security Certification, Chain Verification, Schema Drift, Android/iOS native builds, Preview and Operationalization.
+- No current-head pass is claimed yet. The next review must inspect Unit Tests, the infrastructure audit, Launch Security, Gitleaks, TruffleHog and MobSF logs on this head.
+- The forward-only contract migration remains blocked on the user's exact Supabase CLI-generated filename. No historical migration was edited or applied.
+
+### Revised ordered execution register
+
+| Priority | Workstream | State | Next action |
+|---:|---|---|---|
+| 1 | #1152 exact-head validation | Test API and scanner self-match corrections implemented; current-head workflows queued/pending | Verify CI Unit Tests, Security Invariants, Launch Security, Gitleaks, TruffleHog, MobSF and migration chain on the next exact head. |
+| 2 | #1152 secret candidate review | Gitleaks predecessor report: 80 findings; TruffleHog: 0 verified / 21 unverified | Review redacted findings and exact source contexts; remediate test/example false positives at source where safe. Keep real candidates unresolved until verified. |
+| 3 | #1152 Android baseline | MobSF min-SDK ERROR at API 24; Semgrep exported launcher finding | Review supported OS/device analytics and app/plugin compatibility before deciding whether API 24 remains supported or the minimum can safely move. |
+| 4 | #1152 forward-only contract migration | Applied historical seed restored byte-for-byte; generator reports integrity-rule drift | Wait for exact CLI-created migration filename; add only forward-only SQL, with no production apply. |
+| 5 | #1152 isolated Preview/mobile backend | Incomplete staging project remains unsuitable | Complete isolated backend and security review before configuring Preview/mobile secrets. |
+| 6 | #1152 external production inspection | Cloudflare Managed Challenge blocks unauthenticated probes | Obtain approved authenticated/allowlisted inspection path; do not disable challenge. |
+| 7 | Ads Gate payment and attribution | No controlled production transaction | Proceed only after explicit approval; reconcile provider, customer/business, webhook and revenue records. |
+| 8 | Ads Gate independent certification | Not complete | Independent reviewer after preceding gates pass. |
+| 9+ | #1154, #1149, #1151, #1146, #1114 | Dependency order unchanged | Resume after canonical security/schema foundations are certified. |
+
+**Protected boundaries unchanged:** no production migration/deployment/cutover, DNS changes, customer/payment mutation, secret disclosure/rotation, Worker disablement, Vercel production promotion, paid Vercel upgrade, historical migration edit, CI/security/RLS weakening or fabricated customer data.
