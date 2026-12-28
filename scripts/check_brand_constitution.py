@@ -121,7 +121,7 @@ def main() -> int:
         failures.append("reduced-motion override must suppress animation and transition duration")
 
     # Structural CSS may provide aliases, but must not redefine constitution-owned primitives.
-    foundation_owned = re.compile(r"(--av-space-(?:[1-9]|10)|--av-radius-(?:control|card|panel|architectural)|--av-motion-(?:feedback|interaction|structural|emphasis)|--av-ease-(?:standard|enter|exit))\\s*:")
+    foundation_owned = re.compile(r"(--av-space-(?:[1-9]|10)|--av-radius-(?:control|card|panel|architectural)|--av-motion-(?:feedback|interaction|structural|emphasis)|--av-ease-(?:standard|enter|exit))\s*:")
     duplicate_foundation_tokens = sorted(set(foundation_owned.findall(design_foundation)))
     if duplicate_foundation_tokens:
         failures.append("structural stylesheet redefines foundation-owned tokens: " + ", ".join(duplicate_foundation_tokens))
