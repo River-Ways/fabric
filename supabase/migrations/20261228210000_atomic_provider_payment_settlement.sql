@@ -185,7 +185,7 @@ BEGIN
   INSERT INTO public.payments (
     business_id, date, amount, type, method, description, reference,
     status, allocation_status, invoice_id, provider, currency,
-    provider_reference, payment_type, payment_method, idempotency_key
+    provider_reference, payment_type, payment_method
   ) VALUES (
     v_tx.business_id, p_paid_at::date, p_amount_cents::numeric / 100,
     'receive', p_provider,
@@ -193,7 +193,7 @@ BEGIN
          ELSE initcap(p_provider) || ' subscription payment' END,
     p_provider_reference, 'completed', 'unallocated', v_invoice_id,
     p_provider, v_tx.currency, p_provider_reference,
-    'receive', p_provider, p_provider || ':' || p_provider_reference
+    'receive', p_provider
   ) ON CONFLICT DO NOTHING;
 
   UPDATE public.payment_webhook_events
