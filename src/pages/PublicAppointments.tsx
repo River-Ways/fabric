@@ -136,16 +136,15 @@ export default function PublicAppointmentsPage() {
   async function loadAvailableSlots() {
     if (!selectedDate || !form.service_id || !business) return
 
-    const dateStr = selectedDate.toISOString().split('T')[0]
+    // Keep the calendar date selected in the viewer's local timezone.
+    // toISOString() can shift local midnight to the previous UTC date.
+    const dateStr = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${String(selectedDate.getDate()).padStart(2, '0')}`
     const service = services.find(s => s.id === form.service_id)
 
     // Real availability: query existing appointments for this business on the
     // selected date (+ optional staff filter) and mark any slot whose window
     // overlaps an existing appointment as taken. A booker never sees a slot
     // they can't actually have.
-    const dayStart = new Date(dateStr + 'T00:00:00')
-    const dayEnd = new Date(dateStr + 'T23:59:59')
-
     const { data: booked, error: availabilityError } = await supabase.rpc(
       'get_public_booking_availability_by_slug',
       {
@@ -153,6 +152,7 @@ export default function PublicAppointmentsPage() {
         p_service_id: form.service_id,
         p_date: dateStr,
         p_staff_id: form.staff_id || null,
+        p_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
       }
     )
 
