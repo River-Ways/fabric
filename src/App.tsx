@@ -22,6 +22,7 @@ import type { ModuleKey } from './lib/useModuleAccess'
 import { getUserMfa, mfaRequired, isMfaVerified } from './lib/mfa'
 import { KeyboardShortcutsModal } from './components/KeyboardShortcuts'
 import OnboardingGate from './components/OnboardingGate'
+import { isValidPaymentReference, pendingCheckout } from './lib/nativeCheckoutReturn'
 
 // Initialize QC system on app load
 setupGlobalErrorHandlers()
@@ -367,10 +368,15 @@ function mg(module: ModuleKey, el: React.ReactElement) {
 
 function PaymentReturnLanding() {
   const [params] = useSearchParams()
-  const reference = params.get('reference') || params.get('trxref')
+  const isNativeReturn = params.get('nativeReturn') === '1'
+  const pending = isNativeReturn ? pendingCheckout() : null
+  const candidate = params.get('reference') || params.get('trxref') || pending?.reference
+  const reference = isValidPaymentReference(candidate) ? candidate.trim() : null
   if (!reference) return <LandingCanonical />
-  const provider = params.get('provider') === 'paddle' ? 'paddle' : 'paystack'
-  const nativeReturn = params.get('nativeReturn') === '1' ? '&nativeReturn=1' : ''
+  const provider = params.get('provider') === 'paddle' || (!params.has('provider') && pending?.provider === 'paddle')
+    ? 'paddle'
+    : 'paystack'
+  const nativeReturn = isNativeReturn ? '&nativeReturn=1' : ''
   return <Navigate to={`/app/subscription?reference=${encodeURIComponent(reference)}&provider=${provider}${nativeReturn}`} replace />
 }
 
