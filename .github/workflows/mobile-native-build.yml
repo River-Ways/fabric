@@ -58,7 +58,11 @@ jobs:
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
-      - name: Install pinned Chromium for app-mark rasterization
+      - name: Install pinned Chromium and Linux dependencies for app-mark rasterization
+        if: runner.os == 'Linux'
+        run: npx playwright install --with-deps chromium --only-shell
+      - name: Install pinned Chromium for macOS app-mark rasterization
+        if: runner.os == 'macOS'
         run: npx playwright install chromium --only-shell
       - name: Generate approved Avenize native icons and splash screens
         run: node scripts/generate-mobile-assets.mjs
@@ -99,7 +103,11 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
-      - name: Install pinned Chromium for app-mark rasterization
+      - name: Install pinned Chromium and Linux dependencies for app-mark rasterization
+        if: runner.os == 'Linux'
+        run: npx playwright install --with-deps chromium --only-shell
+      - name: Install pinned Chromium for macOS app-mark rasterization
+        if: runner.os == 'macOS'
         run: npx playwright install chromium --only-shell
       - name: Generate approved Avenize native icons and splash screens
         run: node scripts/generate-mobile-assets.mjs
