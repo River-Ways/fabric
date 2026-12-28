@@ -1,42 +1,28 @@
 name: Create Staff Identity Scope Guard Migration
 
 on:
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize, reopened]
+  workflow_dispatch:
 
 permissions:
-  contents: write
-
-concurrency:
-  group: avenize-staff-guard-migration-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
+  contents: read
 
 jobs:
   create-migration:
-    if: >-
-      github.event.pull_request.head.ref == 'integration/avenize-master-workstream-20261228' &&
-      github.event.pull_request.head.repo.full_name == 'River-Ways/fabric' &&
-      contains(github.event.pull_request.title, '[create-staff-guard]')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Checkout integration branch
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ github.event.pull_request.head.ref }}
-          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: integration/avenize-master-workstream-20261228
+          repository: River-Ways/fabric
           fetch-depth: 0
-          persist-credentials: true
-      - name: Configure commit identity
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          persist-credentials: false
       - name: Setup Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
-      - name: Create migration with Supabase CLI and apply reviewed edits
+      - name: Generate migration for human review
         shell: bash
         run: |
           npx --yes supabase@latest migration new staff_identity_scope_guard
@@ -46,8 +32,14 @@ jobs:
           python3 scripts/create_staff_guard_migration.py "$MIGRATION_FILE"
           grep -q 'guard_staff_identity_scope' "$MIGRATION_FILE"
           grep -q 'TEST GROUP 6: staff role and tenant identity escalation' tests/database/04_rls_attack_suite.sql
-      - name: Commit forward-only security fix
-        run: |
-          git add supabase/migrations tests/database/04_rls_attack_suite.sql LAUNCH_GATE.md
-          git commit -m 'fix(security): guard staff role and tenant identity mutations'
-          git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
+          echo "MIGRATION_FILE=$MIGRATION_FILE" >> "$GITHUB_ENV"
+      - name: Upload generated migration and regression suite for review
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: staff-identity-scope-guard-review
+          path: |
+            ${{ env.MIGRATION_FILE }}
+            tests/database/04_rls_attack_suite.sql
+            LAUNCH_GATE.md
+          if-no-files-found: error
+          retention-days: 7
