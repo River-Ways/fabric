@@ -65,6 +65,18 @@ describe('Avenize Projects workspace contract', () => {
     expect(page).toContain('Mark satisfied')
   })
 
+  it('reuses canonical task comments and time logs with active-business scoping', () => {
+    expect(page).toContain(".from('task_comments')")
+    expect(page).toContain(".from('task_time_logs')")
+    expect(page).toContain(".eq('business_id', businessId)")
+    expect(page).toContain("author_id: staff.id")
+    expect(page).toContain("staff_id: staff.id")
+    expect(page).toContain('Add a comment…')
+    expect(page).toContain('Log time')
+    expect(page).toContain('Number.isFinite(hours)')
+    expect(page).toContain('actual_hours: Number(item.actual_hours ?? 0) + hours')
+  })
+
   it('uses the canonical accessible sheet for project details', () => {
     expect(page).toContain("import { AvenizeOverlay } from '../components/ui'")
     expect(page).toContain('kind="sheet" side="right"')
