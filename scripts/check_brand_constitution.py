@@ -49,6 +49,7 @@ def main() -> int:
         typography_doc = read("docs/constitution/AVENIZE_TYPOGRAPHY.md")
         static_marketing = read("public/marketing/index.html")
         discovery_css = read("public/discovery.css")
+        static_tokens = read("public/avenize-static-tokens.css")
         font_copy_script = read("scripts/copy-public-brand-fonts.mjs")
         shell_normalizer = read("scripts/normalize-marketing-shells.mjs")
     except (OSError, json.JSONDecodeError) as exc:
@@ -112,6 +113,15 @@ def main() -> int:
         failures.append("static marketing page must not expose internal ambition or uppercase wordmark")
     if "body:not(.avenize-home)" not in discovery_css or "var(--av-forest" not in discovery_css or "Newsreader Variable" not in discovery_css:
         failures.append("shared static SEO stylesheet must apply the canonical palette and editorial typography to every route")
+    if '@import url("/avenize-static-tokens.css")' not in discovery_css:
+        failures.append("static SEO stylesheet must import the canonical static token layer")
+    for value in ("--av-color-forest: #12372A", "--av-color-parchment: #F5F1E6", "--av-color-obsidian: #101614", "--av-color-midnight-slate: #55615C", "--av-color-electric-emerald: #0F7A55", "--av-color-solar-gold: #D9A21B"):
+        if value not in static_tokens:
+            failures.append(f"static token layer missing canonical palette value: {value}")
+    if re.search(r"#[0-9a-fA-F]{3,8}\b", discovery_css):
+        failures.append("static SEO stylesheet contains raw hex colours instead of semantic tokens")
+    if re.search(r"(?:radial|linear)-gradient\(", discovery_css) or "backdrop-filter" in discovery_css or "rgba(" in discovery_css:
+        failures.append("static SEO stylesheet contains prohibited gradients, glass or raw alpha colours")
     if "brand-symbol" in static_marketing or ">AVENIZE<" in static_marketing:
         failures.append("static marketing page must not display a symbol-locked uppercase wordmark")
     if "@import url(\"/avenize-fonts.css\")" not in discovery_css or "Newsreader Variable" not in discovery_css or "Plus Jakarta Sans Variable" not in discovery_css:
@@ -120,6 +130,8 @@ def main() -> int:
         failures.append("build must copy pinned Fontsource assets for static marketing routes")
     if 'aria-label="avenize home">avenize</a>' not in shell_normalizer or "Your business, in clear view." not in shell_normalizer:
         failures.append("normalized static SEO shell must use the lowercase wordmark and public tagline")
+    if 'aria-label="Avenize home">Avenize</a>' in shell_normalizer or "© 2026 Avenize." in shell_normalizer:
+        failures.append("normalized static SEO footer must not use title-case wordmark copy")
 
     deps = package.get("dependencies", {})
     expected_fonts = {
