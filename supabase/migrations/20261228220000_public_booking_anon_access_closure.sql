@@ -254,6 +254,9 @@ BEGIN
 END;
 $$;
 
+COMMENT ON FUNCTION public.book_appointment_by_slug(text, uuid, text, text, timestamptz, text, text, uuid)
+  IS 'Public booking write path. Validates inputs, serializes per-business booking writes, prevents overlapping appointments, reuses client rows without overwriting existing identity details, and inserts the appointment.';
+
 REVOKE ALL ON FUNCTION public.book_appointment_by_slug(text, uuid, text, text, timestamptz, text, text, uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.book_appointment_by_slug(text, uuid, text, text, timestamptz, text, text, uuid) TO anon, authenticated;
 
