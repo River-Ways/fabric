@@ -267,3 +267,29 @@ The legacy `/platform-ops` route was therefore changed on the isolated branch to
 The feature registry and observability/architecture documentation now identify `/platform-ops` as a legacy redirect. `/builder` remains a separate legacy platform surface pending a complete permission and capability comparison; it was not redirected because its feature set and server-side contract have not yet been reconciled with the River Ways console.
 
 **Verification status:** source changes were fetched back from GitHub and inspected. No route/browser test, typecheck, lint, build or production session was run. This is an implementation change on the isolated branch only, not a production release.
+
+
+### 10.5 Identity oracle dependency and Builder Dashboard boundary
+
+A follow-up dependency query identified two live RLS policies that explicitly call `is_riverways_admin(auth.uid())`:
+
+- `platform.account_type_assignments` — policy `riverways_admin_account_type_read`
+- `platform.riverways_admin_audit` — policy `riverways_admin_audit_read`
+
+This means dropping the UUID signature outright would break existing policy dependencies. The safe correction is to preserve the current UUID signature for compatibility but make it self-binding whenever `auth.uid()` is non-null. The function should only honour a caller-supplied different UUID when there is no authenticated user identity and the caller has the separately restricted service-role EXECUTE grant. The existing ACL denies `anon`, while authenticated users retain the self-check needed by the browser console and RLS policies.
+
+The new runtime regression now inserts two synthetic identities and one synthetic River Ways roster entry inside a transaction, then exercises the function as the `authenticated` role with simulated JWT subjects. It asserts:
+- a customer cannot probe the synthetic administrator's UUID;
+- a customer cannot self-assert River Ways membership;
+- an administrator can verify their own membership;
+- an administrator cannot query another identity's membership.
+
+The fixture is rolled back. The test has not been executed yet.
+
+The Builder Dashboard is a separate unresolved consolidation item:
+- `/builder` calls `public.builder_dashboard()`, which is currently authenticated-callable but internally checks `public.is_platform_admin()`.
+- `is_platform_admin()` checks the separate `public.platform_admins` email allowlist, while the River Ways Control Plane uses `public.is_riverways_admin()` and `platform.riverways_admins`.
+- The dashboard contains onboarding conversion, cross-business module adoption and sector-by-module adoption. The River Ways Analytics tab already contains DAU/WAU/MAU, signups, organizations, module touches and AI activity, so there is a meaningful but incomplete overlap.
+- Do not redirect or embed the Builder Dashboard until its server-side authorization is aligned to the River Ways roster and its unique analytics are integrated without exposing business PII. This requires a tracked forward migration and a UI integration change.
+
+**Tooling constraint:** this environment has no Supabase CLI, Docker or psql, and cannot resolve GitHub from the local container. Therefore no new migration was generated with `supabase migration new`, no disposable Postgres was started, and no SQL test was executed. The SQL migration remains a BLOCKED implementation item rather than being fabricated or applied directly to production.
