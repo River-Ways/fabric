@@ -172,7 +172,7 @@ const [automations, setAutomations] = useState<Automation[]>([])
 
   const runAutomation = async (automation: Automation) => {
     const { data, error } = await supabase.functions.invoke('execute-automation', {
-      body: { trigger: automation.trigger_type, payload: { user_id: staff?.user_id || staff?.id }, automation_id: automation.id },
+      body: { trigger: automation.trigger_type, payload: { user_id: staff?.user_id, staff_id: staff?.id }, automation_id: automation.id },
     })
     if (error || data?.error) {
       showToast(data?.error || error?.message || 'Automation could not run', 'error')
