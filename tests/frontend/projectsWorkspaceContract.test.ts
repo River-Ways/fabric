@@ -45,7 +45,7 @@ describe('Avenize Projects workspace contract', () => {
     expect(page).toContain('Edit task assignee')
     expect(page).toContain('Edit task due date')
     expect(page).toContain('Edit task priority')
-    expect(page).toMatch(/\.from\('tasks'\)[\\s\\S]*?\.update\(\{[\\s\\S]*?description: taskDescription\.trim\(\) \|\| null[\\s\\S]*?\.eq\('id', task\.id\)[\\s\\S]*?\.eq\('business_id', businessId\)[\\s\\S]*?\.eq\('project_id', selectedProject\?\.id \?\? ''\)[\\s\\S]*?\.select\('id'\)[\\s\\S]*?\.maybeSingle\(\)/)
+    expect(page).toMatch(/\.from\('tasks'\)[\s\\S]*?\.update\(\{[\s\\S]*?description: taskDescription\.trim\(\) \|\| null[\s\\S]*?\.eq\('id', task\.id\)[\s\\S]*?\.eq\('business_id', businessId\)[\s\\S]*?\.eq\('project_id', selectedProject\?\.id \?\? ''\)[\s\\S]*?\.select\('id'\)[\s\\S]*?\.maybeSingle\(\)/)
     expect(page).toContain('Choose an active team member as task assignee')
     expect(page).toContain('team.some((member) => member.id === taskAssigneeId)')
   })
