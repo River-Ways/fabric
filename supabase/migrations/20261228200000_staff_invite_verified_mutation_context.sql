@@ -135,7 +135,11 @@ DECLARE
   v_seat_ok boolean;
   v_token text;
 BEGIN
-  SELECT * INTO v_inviter FROM public.staff s WHERE s.user_id = auth.uid() LIMIT 1;
+  SELECT * INTO v_inviter
+    FROM public.staff s
+   WHERE s.user_id = auth.uid()
+     AND COALESCE(s.is_active, s.active, true)
+   LIMIT 1;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Only business members can send invites.' USING ERRCODE='42501';
   END IF;
