@@ -12,6 +12,8 @@ operator allowlist for the governance probe, then removed before exit.
 from __future__ import annotations
 import json, os, subprocess, time
 from pathlib import Path
+import urllib.request
+HTTP_OPENER = urllib.request.build_opener(urllib.request.HTTPHandler(), urllib.request.HTTPSHandler())
 ROOT = Path(__file__).resolve().parent.parent.parent
 ENV_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 ENV_KEY = os.environ.get("SUPABASE_KEY", "") or os.environ.get("SUPABASE_ANON_KEY", "")
@@ -26,12 +28,12 @@ TEMP_EMAIL = ""
 TEMP_ADMIN = False
 
 def http_probe(base: str, key: str, endpoint: str, method: str = "GET", body: bytes | None = None, bearer: str | None = None):
-    import urllib.error, urllib.request
+    import urllib.error
     headers = {"apikey": key, "Authorization": f"Bearer {bearer or key}"}
     if body is not None: headers["Content-Type"] = "application/json"
     req = urllib.request.Request(base + endpoint, headers=headers, method=method, data=body)
     try:
-        with urllib.request.urlopen(req, timeout=20) as resp: return resp.status, resp.read().decode("utf-8", errors="replace")
+        with HTTP_OPENER.open(req, timeout=20) as resp: return resp.status, resp.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as e: return e.code, e.read().decode("utf-8", errors="replace")
     except Exception as e: return None, str(e)
 
