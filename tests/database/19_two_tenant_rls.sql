@@ -32,6 +32,7 @@ SELECT set_config(
   true
 );
 SELECT set_config('request.jwt.claim.role', 'authenticated', true);
+SELECT set_config('request.jwt.claim.sub', 'cc000000-0000-4000-8000-000000000019', true);
 
 DO $$
 DECLARE
