@@ -66,7 +66,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
         self.assertIn("shallow", blocker or "")
 
     def test_truncated_git_object_stream_is_blocked(self) -> None:
-        self.commit_file("ordinary history content\\n")
+        self.commit_file("ordinary history content" + chr(10))
         blob_sha = subprocess.run(
             ["git", "rev-parse", "HEAD:fixture.txt"],
             cwd=self.repo,
@@ -78,7 +78,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
         class TruncatedProcess:
             def __init__(self) -> None:
                 self.stdin = io.BytesIO()
-                self.stdout = io.BytesIO(f"{blob_sha} blob 128\\nshort".encode("ascii"))
+                self.stdout = io.BytesIO(f"{blob_sha} blob 128".encode("ascii") + bytes([10]) + b"short")
                 self.returncode = 0
 
             def wait(self, timeout: int | None = None) -> int:
