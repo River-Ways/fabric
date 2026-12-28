@@ -134,6 +134,12 @@ BEGIN
   VALUES ('river-ways-admin@avenize.test', 'rls-attack-suite')
   ON CONFLICT (email) DO NOTHING;
 
+  -- Deliberately seed a customer into the retired email allowlist. The
+  -- unified platform gate must still deny this business owner.
+  INSERT INTO public.platform_admins (email, label)
+  VALUES ('owner-a@biz-a.test', 'legacy-only regression fixture')
+  ON CONFLICT (email) DO NOTHING;
+
   -- Organizations first (businesses.organization_id is NOT NULL after the
   -- org-hierarchy migration).
   INSERT INTO public.organizations (id, name) VALUES
