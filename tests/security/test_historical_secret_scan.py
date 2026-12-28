@@ -46,6 +46,12 @@ class HistoricalSecretScanTests(unittest.TestCase):
     def test_secret_match_diagnostics_redact_the_middle(self) -> None:
         self.assertEqual(AUDIT.redact_secret_match("AKIA1234567890ABCDEF"), "AKIA************CDEF")
 
+    def test_historical_context_masks_secret_values(self) -> None:
+        aws_key = "AKIA" + "1234567890ABCDEF"
+        context = AUDIT.redact_secret_line(f"AWS_ACCESS_KEY_ID={aws_key}")
+        self.assertNotIn(aws_key, context)
+        self.assertIn("[REDACTED]", context)
+
     def test_clean_history_passes(self) -> None:
         self.commit_file("ordinary business configuration\n")
         findings, blocker = AUDIT.historical_secret_scan(self.repo)
