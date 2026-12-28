@@ -1,0 +1,137 @@
+# Avenize Engineering Control Tower
+
+**Status:** Initial live reconciliation snapshot  
+**Snapshot date:** 2026-12-28  
+**Authority:** Coordination register only; it does not supersede the Product Constitution, Engineering Excellence Constitution, security controls, PR checks, or production release authority.  
+**Owner:** Avenize engineering integration lead  
+**Protected workstreams:** Ads Gate, customer data, payments, production infrastructure and DNS.
+
+## 1. Purpose and operating rule
+
+This register is the shared coordination point for parallel Avenize engineering work. A conversation is not an independent source of truth. Every implementation claim must resolve to a repository branch, pull request, exact commit, changed files, check evidence and explicit release state.
+
+No PR is selected as the winner merely because it is newer, has more commits, has more files, or was discussed in a more recent conversation. Preserve useful work; do not blindly merge, close, rebase, cherry-pick or overwrite overlapping branches.
+
+**Repository is authoritative for code state.** This register records the observed GitHub state at the snapshot date. Refresh PR heads and checks before every integration decision.
+
+## 2. Completion vocabulary
+
+Use these states consistently:
+
+1. **Proposed** — scoped, no implementation claim.
+2. **Implementing** — source changes underway.
+3. **Implemented** — source committed to a named branch; no test implication.
+4. **Verified** — relevant tests/checks pass on the exact head SHA.
+5. **Independently validated** — separate reviewer or independent test evidence confirms the critical contract.
+6. **Certified** — all required gates and evidence are current; blockers closed.
+7. **Released** — approved deployment/cutover completed and production smoke evidence captured.
+
+Also record **BLOCKED**, **NOT TESTED**, **STALE**, **FAILED**, and **CANCELLED**. A later commit invalidates earlier head-specific test evidence unless the workflow explicitly proves the same tested tree.
+
+## 3. Live pull-request register
+
+The following was refreshed from GitHub on 2026-12-28. All listed PRs were open, draft and unmerged at the time of inspection.
+
+| PR | Workstream | Head (short SHA) | Commits | Files | Coordination status |
+|---|---|---:|---:|---:|---|
+| #1150 | Public booking / security lockdown and launch readiness | `a5679e8` | 106 | 49 | Active; Operationalization generated-diff reconciliation and security evidence remain open. |
+| #1149 | Unified River Ways administration | `c507b4b` | 85 | 41 | Active; overlaps #1152 and broad shared CI/auth/admin surfaces. |
+| #1151 | Avenize Projects workspace and task-review lifecycle | `6007c96` | 98 | 12 | Active; focused product feature; behavior and database verification still required. |
+| #1152 | Engineering governance, River Ways admin boundary and Builder analytics consolidation | `83c18f4` | 73 | 22 | Active; migration replay, suites 44/45, frontend checks and independent authorization review remain unverified. |
+| #1154 | Business activity lifecycle direct-write lockdown | `60f5023` | 9 | 2 | Active; stacked on #1142; do not integrate independently of its parent migration context. |
+| #1146 | Preview/auth recovery and Ads validation | `5c3c5d7` | 146 | 89 | Active; stacked on #1140; broad shared workflows and runtime surfaces. |
+| #1148 | Dependency and authentication remediation | `bf9dfbd` | 25 | 11 | Active; overlaps auth, dependency and common release configuration with #1149/#1150. |
+| #1114 | Broad Ads Gate / release and platform hardening baseline | `3f7768c` | 389 | 190 | Active; very broad legacy baseline with extensive overlap. Requires full ancestry and scope review before any integration decision. |
+
+**Additional parent/context PRs to track:** #1140 (engineering standards; known parent/base of #1146) and #1142 (database security audit; known parent of #1154). They must remain in the dependency graph until their current GitHub state and exact heads are refreshed.
+
+### Important freshness note
+
+PR metadata is a point-in-time observation, not a claim that all checks are green. In particular, PR #1150's head and PR #1152's head were observed as above; newer conversation-reported commits must be confirmed against GitHub before being treated as current. Do not copy a SHA from a chat transcript when GitHub reports a different head.
+
+## 4. File-overlap map
+
+Changed-file overlap was computed from the current PR changed-file lists. The largest overlaps are:
+
+| PR pair | Shared changed files | Coordination implication |
+|---|---:|---|
+| #1150 / #1114 | 42 | Highest-risk broad overlap: workflows, release/security scripts, package config and platform surfaces. |
+| #1146 / #1114 | 41 | Preview/auth work overlaps the broad baseline across workflows, deploy config, scripts and edge functions. |
+| #1149 / #1114 | 28 | River Ways administration overlaps broad governance, workflows, frontend and registry files. |
+| #1150 / #1149 | 20 | Public security and River Ways admin share CI, package, auth/security and readiness files. |
+| #1150 / #1146 | 14 | Shared launch/security workflows, package/config, auth and journey tests. |
+| #1150 / #1148 | 11 | Shared auth pages, package/dependency and security configuration. |
+| #1149 / #1152 | 10 | Direct admin consolidation overlap: CI, architecture, feature registry, App.tsx, businessOS, Builder/PlatformOps/RiverwaysAdmin and tests. |
+| #1149 / #1148 | 10 | Shared auth and dependency surfaces. |
+| #1149 / #1146 | 9 | Shared operationalization, package, launch and runtime surfaces. |
+| #1146 / #1148 | 5 | Shared auth/dependency and release config. |
+| #1149 / #1151 | 3 | Shared App.tsx and identity/constitution surfaces. |
+| #1150 / #1152 | 2 | CI and local verification script. |
+| #1151 / #1152 | 1 | App.tsx. |
+
+A shared filename is a collision warning, not proof of a semantic conflict. Before integrating a pair, compare the exact base/head blobs and commit ancestry for each shared path. Record whether the changes are identical, compatible, superseding, or conflicting.
+
+## 5. Known dependency and integration relationships
+
+- **#1146 depends on #1140** (stacked work). Verify the parent remains the intended base before changing either branch.
+- **#1154 depends on #1142** (stacked lifecycle security work). Validate parent migration semantics before integrating #1154.
+- **#1149 and #1152 are competing/overlapping River Ways administration tracks.** Do not merge both blindly. Compare their canonical roster, admin gate, Builder route consolidation, aggregate RPC, tests and frontend authorization. Select a single canonical implementation after evidence review; port only non-conflicting improvements.
+- **#1150 and #1146/#1148/#1149/#1114 share security, workflow, auth or package surfaces.** Resolve these overlaps at file/contract level; never let one PR weaken another's security controls to obtain green CI.
+- **#1151 is comparatively focused**, but shares App.tsx and brand/constitution files. It should be integrated only after checking route registration, authorization and review RPC compatibility with the selected admin/auth baseline.
+- **#1114 is a broad legacy baseline**, not an automatic parent or winner. Its 190-file surface and high overlap make it a high-risk integration candidate. Establish its ancestry, unique value and superseded content before deciding its fate.
+
+## 6. Recommended integration sequence
+
+This is a dependency-aware review order, not merge authorization:
+
+1. **Freeze scope and refresh evidence.** Refresh all PR heads, bases, commit graphs, changed files, check runs and branch protection. Record exact SHAs and tested SHAs.
+2. **Establish common security and schema foundations.** Review #1142 → #1154 and the public booking/auth controls in #1150. Resolve migration ordering, grants, RLS, SECURITY DEFINER search_path, RPC execution rights and negative tests. Do not apply to production.
+3. **Resolve River Ways administration as one design.** Compare #1149 with #1152. Preserve the canonical `platform.riverways_admins` boundary; customers must never receive platform administration through signup, business ownership or subscription. Keep aggregate analytics count-only and service-role protected. One resulting implementation should own the relevant routes, RPCs, migrations and tests.
+4. **Reconcile Preview/auth and dependency work.** Review #1140 → #1146 and #1148 against the selected security baseline. Verify that preview configuration does not mutate production settings or weaken Ads Gate.
+5. **Integrate Projects workspace.** Review #1151 against the selected route/admin/security base; require clean migration replay, RLS tests, reviewer authorization tests and cross-business negative controls.
+6. **Reconcile #1114 last.** Treat it as a source of potentially valuable unique work, not a merge target. Extract only changes not already superseded and independently verify each extracted change.
+7. **Certify one integrated candidate.** Run the full CI, database migration chain, RLS/tenant-isolation suites, frontend journeys, security gates, mobile builds and Preview checks on one exact candidate SHA. Then obtain independent review.
+8. **Release only through the separate approved release process.** This register does not authorize production promotion, DNS, secret rotation, payment changes or customer-data changes.
+
+## 7. Mandatory change protocol for every conversation
+
+Before changing code, identify:
+
+- Assigned PR and branch.
+- Current PR head SHA and base SHA.
+- Exact files and contracts in scope.
+- Parent/stack dependencies.
+- Other active PRs touching those files.
+- Relevant required checks and the exact tested commit.
+- Protected workstreams and prohibited actions.
+
+After changing code, report:
+
+- Commit SHA and files changed.
+- Tests run and exact results (including failures/skips).
+- Whether CI tested that exact SHA.
+- Any generated artifacts and generator provenance.
+- Migration ordering, clean-replay result and production application status.
+- New overlaps or downstream PRs made stale.
+- Current implementation/verification/review/certification/release state.
+
+No conversation may independently declare the integrated programme complete. Only the shared repository evidence and approved release process determine that.
+
+## 8. Protected boundaries
+
+- **Production:** no migration, schema mutation, customer-data change, payment mutation, DNS change, hosting cutover or production deployment without the required explicit approval.
+- **Ads Gate:** no modification, weakening, reset, or substitution of Ads Gate evidence as a side effect of unrelated work.
+- **Cost:** remain on approved free/zero-cost paths; no paid provider plan or infrastructure creation without explicit approval.
+- **Secrets:** never expose secret values in logs, reports or this register. Historical secret purge/rotation requires independent evidence and controlled authorization.
+- **Generated files:** regenerate from canonical generators; review diffs. Never rewrite an already-applied historical migration to deliver new SQL. Use a forward-only migration.
+- **Repository hygiene:** do not blindly merge, close, delete, force-push, rebase or overwrite active PRs.
+
+## 9. Current programme decision
+
+**Decision:** establish this control tower as the shared coordination register, use PR #1152 as its initial documentation home, and do not merge any active PR yet.
+
+**Immediate next action:** refresh #1140 and #1142 parent state, then produce exact commit-graph comparisons and semantic diffs for the highest-risk pairs (#1149/#1152, #1150/#1114, #1146/#1114). Only after that choose the canonical integration order.
+
+**Current certification:** NOT CERTIFIED.  
+**Current release state:** NOT RELEASED by this programme.  
+**Production impact:** none authorised or performed by this register update.
