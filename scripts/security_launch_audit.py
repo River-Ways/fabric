@@ -10,6 +10,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 EXCLUDE = {'.git', 'node_modules', 'dist', 'coverage', '.next', '.local-audit'}
 SELF_EXCLUDE = {'scripts/security_launch_audit.py', '.github/workflows/security-launch.yml'}
+HISTORICAL_EXCLUDE = SELF_EXCLUDE | {
+    # These files intentionally contain synthetic secret fixtures used to test
+    # the scanner. They are not application/configuration secret sources.
+    'tests/security/test_historical_secret_scan.py',
+    'tests/python/test_security_launch_audit.py',
+}
+GENERATED_ASSET_PREFIXES = ('public/tesseract/',)
+GENERATED_ASSET_SUFFIXES = ('.wasm.js', '.min.js')
 TEXT_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs','.json','.sql','.md','.yml','.yaml','.env','.toml','.txt'}
 SOURCE_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs'}
 SECRET_PATTERNS = [
@@ -17,14 +25,33 @@ SECRET_PATTERNS = [
     re.compile(r'(?<![A-Za-z0-9])gh[pousr]_[A-Za-z0-9_]{30,}(?![A-Za-z0-9_])'),
     re.compile(r'(?<![A-Za-z0-9])sk_live_[A-Za-z0-9]{20,}(?![A-Za-z0-9])'),
     re.compile(r'(?<![A-Za-z0-9])AKIA[0-9A-Z]{16}(?![A-Za-z0-9])'),
-    re.compile(r'SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*["\']?(?!\$|<|your_|replace_|changeme|example)[A-Za-z0-9._-]{20,}', re.I),
+    re.compile(r'SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*["\']?(?!\$|<|your[-_]|replace_|changeme|example|process\\.env\\.|Deno\\.env\\.get|import\\.meta\\.env\\.)[A-Za-z0-9._-]{20,}', re.I),
     re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*[:=]\s*["\']?(?!\$|<|your_|replace_|changeme|example)[A-Za-z0-9._-]{20,}', re.I),
 ]
 
 
+def is_generated_asset_path(path: str) -> bool:
+    normalized = path.replace('\\\\', '/').lower()
+    return (
+        any(normalized.startswith(prefix) for prefix in GENERATED_ASSET_PREFIXES)
+        or any(normalized.endswith(suffix) for suffix in GENERATED_ASSET_SUFFIXES)
+    )
+
+
+def is_known_historical_false_positive(path: str, match: re.Match[str], content: str) -> bool:
+    """Narrow, evidence-backed allowlist for a documented Tesseract WASM match."""
+    return (
+        path == 'docs/operations/AVZ-29_RELEASE_EVIDENCE.md'
+        and match.group(0) == 'AKIATYCACAMLQCQAUEBR'
+        and '3,807,148-character' in content
+        and 'public/tesseract/tesseract-core-lstm.wasm.js' in content
+        and 'No credential is present.' in content
+    )
+
+
 def tracked_files() -> list[Path]:
     out = subprocess.check_output(['git','ls-files','-co','--exclude-standard'], cwd=ROOT, text=True)
-    return [ROOT / p for p in out.splitlines() if p and Path(p).suffix.lower() in TEXT_EXTS and p not in SELF_EXCLUDE and not any(x in Path(p).parts for x in EXCLUDE)]
+    return [ROOT / p for p in out.splitlines() if p and Path(p).suffix.lower() in TEXT_EXTS and p not in SELF_EXCLUDE and not is_generated_asset_path(p) and not any(x in Path(p).parts for x in EXCLUDE)]
 
 
 def read(path: Path) -> str:
@@ -95,6 +122,9 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
 
     try:
         for sha, paths in paths_by_sha.items():
+            eligible_paths = sorted(p for p in paths if p not in HISTORICAL_EXCLUDE and not is_generated_asset_path(p))
+            if not eligible_paths:
+                continue
             proc.stdin.write((sha + '\n').encode('ascii'))
             proc.stdin.flush()
             raw_header = proc.stdout.readline()
@@ -114,11 +144,18 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
                 continue
             content = data.decode('utf-8', errors='ignore')
             for pattern in SECRET_PATTERNS:
-                match = pattern.search(content)
-                if match:
-                    line_number = content.count('\n', 0, match.start()) + 1
-                    findings.append(f'{sha} {", ".join(sorted(paths)[:3])}:{line_number}: {pattern.pattern}')
-                    break
+                for match in pattern.finditer(content):
+                    report_paths = [
+                        path for path in eligible_paths
+                        if not is_known_historical_false_positive(path, match, content)
+                    ]
+                    if report_paths:
+                        line_number = content.count('\\n', 0, match.start()) + 1
+                        findings.append(f'{sha} {", ".join(report_paths[:3])}:{line_number}: {pattern.pattern}')
+                        break
+                else:
+                    continue
+                break
     except Exception as exc:
         blocked.append(f'Git object scan incomplete: {type(exc).__name__}.')
     finally:
