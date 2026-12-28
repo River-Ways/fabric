@@ -35,6 +35,7 @@ def main() -> int:
         visual_system = read("docs/constitution/AVENIZE_VISUAL_SYSTEM_V1.md")
         index_css = read("src/index.css")
         brand_css = read("src/styles/avenize-brand.css")
+        legacy_final_css = read("src/styles/avenize-brand-final.css")
     except (OSError, json.JSONDecodeError) as exc:
         print(f"ERROR: cannot read required brand source: {exc}")
         return 1
@@ -77,6 +78,11 @@ def main() -> int:
         failures.append("runtime CSS must reference the brand constitution, not the removed umbrella document")
     if "AVENIZE-BRAND-CONSTITUTION.md" not in index_css:
         failures.append("runtime foundation must identify the brand constitution as its source of identity")
+    for retired in ("Hanken Grotesk Variable", "#111111", "#F5F5F5", "#71717A", "The Avenue for Business"):
+        if retired in legacy_final_css:
+            failures.append(f"retired palette/font remains in compatibility override: {retired}")
+    if '@import "./avenize-constitution.css";' not in brand_css or '@import "./avenize-constitution.css";' not in legacy_final_css:
+        failures.append("brand compatibility entrypoints must both resolve to the canonical token layer")
 
     deps = package.get("dependencies", {})
     expected_fonts = {
