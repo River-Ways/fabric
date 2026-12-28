@@ -22,6 +22,8 @@ def main() -> int:
         constitution = read("AVENIZE-BRAND-CONSTITUTION.md")
         tokens = read("src/styles/avenize-constitution.css")
         homepage = read("src/styles/avenize-homepage-excellence.css")
+        accessibility_css = read("src/styles/accessibility-overrides.css")
+        design_refinement_css = read("src/styles/avenize-design-refinement.css")
         css_entry = read("src/styles/avenize.css")
         main_ts = read("src/main.tsx")
         landing = read("src/pages/LandingCanonical.tsx")
