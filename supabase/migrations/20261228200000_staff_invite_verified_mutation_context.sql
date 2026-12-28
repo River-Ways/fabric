@@ -47,10 +47,10 @@ BEGIN
       RAISE EXCEPTION 'Staff cannot be created outside the actor business' USING ERRCODE = '42501';
     END IF;
     IF v_actor_role = 'manager' THEN
-      IF NEW.role IN ('owner', 'admin')
+      IF NEW.role IN ('owner', 'admin', 'manager')
          OR NEW.member_kind IN ('owner', 'admin')
-         OR NEW.active_role IN ('owner', 'admin') THEN
-        RAISE EXCEPTION 'Managers cannot create owner or admin staff' USING ERRCODE = '42501';
+         OR NEW.active_role IN ('owner', 'admin', 'manager') THEN
+        RAISE EXCEPTION 'Managers cannot create elevated administrative or manager staff' USING ERRCODE = '42501';
       END IF;
     ELSIF v_actor_role NOT IN ('owner', 'admin') THEN
       RAISE EXCEPTION 'Only business owners, admins, or managers can create staff' USING ERRCODE = '42501';
