@@ -56,8 +56,8 @@ class AndroidExportSurfaceTests(unittest.TestCase):
         self.assertIsNotNone(sdk)
 
         variables = (ROOT / "android/variables.gradle").read_text()
-        min_sdk = re.search(r"minSdkVersion\\s*=\\s*(\\d+)", variables)
-        target_sdk = re.search(r"targetSdkVersion\\s*=\\s*(\\d+)", variables)
+        min_sdk = re.search(r"minSdkVersion\s*=\s*(\d+)", variables)
+        target_sdk = re.search(r"targetSdkVersion\s*=\s*(\d+)", variables)
         self.assertIsNotNone(min_sdk)
         self.assertIsNotNone(target_sdk)
         self.assertEqual(sdk.get(f"{ANDROID}minSdkVersion"), min_sdk.group(1))
