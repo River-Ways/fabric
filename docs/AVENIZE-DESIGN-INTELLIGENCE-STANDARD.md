@@ -1,5 +1,10 @@
 # Avenize Design Intelligence Standard
 
+## Governing brand override
+
+This standard is subordinate to AVENIZE-BRAND-CONSTITUTION.md v4.0 for identity and AVENIZE-DESIGN-CONSTITUTION.md for product UX/UI law. All reference-derived work must preserve the lowercase text-first avenize wordmark, **Your business, in clear view.**, the Forest/Parchment palette and approved editorial/interface/technical typography roles. No external pattern, design tool or agent preference may restore “The Avenue for Business,” Hanken-as-canonical, the retired navy/blue/cyan mark palette or a symbol-first lockup.
+
+
 This standard incorporates useful principles from Mobbin, Kombai and design engineering into the existing Avenize motion/glass system without copying third-party UI.
 
 ## Reference roles
