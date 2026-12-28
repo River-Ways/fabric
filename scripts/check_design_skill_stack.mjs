@@ -95,17 +95,17 @@ if (!motionCleanup) failures.push('motion-listener-cleanup')
 
 const motionStyles = [brandConstitution, structuralMotionStyles, visualMotionStyles]
 const motionDeclarations = motionStyles.flatMap((styles) =>
-  [...styles.matchAll(/(?:transition(?:-[\\w-]+)?|animation(?:-[\\w-]+)?)\\s*:\\s*([^;}]+)/g)]
+  [...styles.matchAll(/(?:transition(?:-[\w-]+)?|animation(?:-[\w-]+)?)\s*:\s*([^;}]+)/g)]
     .map((match) => match[1].trim())
 )
 const unapprovedMotionDurations = motionDeclarations.flatMap((declaration) =>
-  [...declaration.matchAll(/(?:\\d*\\.?\\d+)(?:ms|s)\\b/g)]
+  [...declaration.matchAll(/(?:\d*\.?\d+)(?:ms|s)\b/g)]
     .map((match) => match[0])
     .filter((duration) => !['0ms', '1ms', '.01ms', '0.01ms'].includes(duration))
 )
 const unapprovedMotionEasing = motionDeclarations.filter((declaration) =>
-  /cubic-bezier\\(|(?<![\\w-])(?:ease|ease-in|ease-out|ease-in-out|linear)(?![\\w-])/.test(declaration) &&
-  !/var\\(--av-[\\w-]*ease/.test(declaration)
+  /cubic-bezier\(|(?<![\w-])(?:ease|ease-in|ease-out|ease-in-out|linear)(?![\w-])/.test(declaration) &&
+  !/var\(--av-[\w-]*ease/.test(declaration)
 )
 const motionTokenContract =
   brandConstitution.includes('--av-motion-feedback: 100ms') &&
@@ -119,7 +119,7 @@ const motionTokenContract =
   motion.includes("getPropertyValue('--av-ease-standard')") &&
   motion.includes("preference.addEventListener('change', applyMotionPreference)") &&
   motion.includes("preference.addEventListener('change', start)") &&
-  !/duration:\\s*0\\.\\d+/.test(motion) &&
+  !/duration:\s*0\.\d+/.test(motion) &&
   unapprovedMotionDurations.length === 0 &&
   unapprovedMotionEasing.length === 0
 console.log((motionTokenContract ? 'PASS' : 'FAIL') + ' tokenized CSS/JS motion and live reduced-motion contract')
