@@ -56,7 +56,7 @@ const brandAssetMono = read('public/brand/avenize-mark-mono.svg')
 const manifest = read('public/manifest.json')
 const brandChecks = [
   ['canonical v4 palette', ['#12372A','#F5F1E6','#101614','#55615C','#0F7A55','#D9A21B'].every(token => brandCss.includes(token))],
-  ['approved typography roles', /--av-font-display:\\s*['\"]Fraunces['\"].*['\"]Newsreader['\"]/i.test(brandCss) && /--av-font-sans:\\s*['\"]Plus Jakarta Sans['\"].*Inter/i.test(brandCss) && /--av-font-mono:\\s*['\"]JetBrains Mono['\"]/i.test(brandCss)],
+  ['approved typography roles', /--av-font-display:\s*['\"]Fraunces['\"].*['\"]Newsreader['\"]/i.test(brandCss) && /--av-font-sans:\s*['\"]Plus Jakarta Sans['\"].*Inter/i.test(brandCss) && /--av-font-mono:\s*['\"]JetBrains Mono['\"]/i.test(brandCss)],
   ['text-first wordmark and secondary A-mark policy', brandConstitution.includes('lowercase text-first') && brandConstitution.includes('A-mark is secondary')],
   ['public tagline is canonical', brandConstitution.includes('Your business, in clear view.')],
   ['web mark component remains a secondary-capable primitive', brandMark.includes("variant?: 'brand' | 'mono'")],
@@ -110,7 +110,7 @@ const manifestJson = read('public/manifest.json')
 const metadataChecks = [
   ['Apple touch icon uses canonical mark', indexHtml.includes('<link rel="apple-touch-icon" href="/logo.svg" />')],
   ['Organization schema uses canonical mark', indexHtml.includes('"logo":"https://avenize.com/logo.svg"')],
-  ['PWA theme uses Avenize navy', manifestJson.includes('"theme_color": "#0B1F44"')],
+  ['PWA theme uses canonical forest', manifestJson.includes('"theme_color": "#12372A"')],
   ['PWA no longer references legacy icon PNGs', !manifestJson.includes('/icons/icon-')],
 ]
 for (const [name, ok] of metadataChecks) {
