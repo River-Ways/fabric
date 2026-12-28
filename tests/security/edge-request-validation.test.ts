@@ -59,4 +59,12 @@ describe('strict edge request validation', () => {
     expect(decision).toContain("'recommendation', 'planning', 'analysis'")
     expect(decision).toContain("'critical', 'severe'")
   })
+  it('validates Sarah state-changing actions with action-specific allowlists', async () => {
+    const { parseSarahExecutionAction } = await import('../../supabase/functions/_shared/sarah-execution')
+    expect(parseSarahExecutionAction({ type: 'create_task', title: 'Follow up' })).toMatchObject({ ok: true })
+    expect(parseSarahExecutionAction({ type: 'create_task', title: 'Follow up', business_id: 'other-tenant' })).toMatchObject({ ok: false })
+    expect(parseSarahExecutionAction({ type: 'send_notification', user_id: 'not-a-uuid', title: 'Hi', message: 'Hello' })).toMatchObject({ ok: false })
+    expect(parseSarahExecutionAction({ type: 'update_deal', deal_id: '11111111-1111-4111-8111-111111111111', amount: 100 })).toMatchObject({ ok: false })
+  })
+
 })

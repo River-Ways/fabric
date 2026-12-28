@@ -1,7 +1,9 @@
 import { createClient } from 'npm:@supabase/supabase-js@^2.111.0'
 import { getCorsHeaders } from '../_shared/security.ts'
 import { createSarahPlan } from '../_shared/sarah-orchestrator.ts'
-import { executeSarahNode, type SarahExecutionAction } from '../_shared/sarah-execution.ts'
+import { executeSarahNode, parseSarahExecutionAction } from '../_shared/sarah-execution.ts'
+import type { SarahExecutionAction } from '../_shared/sarah-execution.ts'
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 
 const reply = (body: unknown, status = 200, headers: Record<string, string> = getCorsHeaders()) =>
   new Response(JSON.stringify(body), { status, headers: { ...headers, 'Content-Type': 'application/json' } })
@@ -40,14 +42,16 @@ Deno.serve(async req => {
 
     if (!staff?.business_id) return reply({ error: 'No active business membership.' }, 403, cors)
 
-    const b = await req.json().catch(() => null)
-    const question = String(b?.question || '').trim()
-    const nodeId = String(b?.node_id || '').trim()
-    const runId = b?.run_id ? String(b.run_id) : undefined
-    const action = b?.action as SarahExecutionAction | undefined
-
-    if (!question || !nodeId || !action) return reply({ error: 'question, node_id and action are required.' }, 400, cors)
-    if (question.length > 2000) return reply({ error: 'Question too long.' }, 400, cors)
+    const parsedBody = await parseStrictJsonObject(req)
+    if (!parsedBody.ok) return reply({ error: parsedBody.error }, parsedBody.status, cors)
+    const b = parsedBody.value
+    if (rejectUnknownFields(b, ['question','node_id','run_id','action']).length) return reply({ error: 'Unknown request fields' }, 400, cors)
+    const question = typeof b.question === 'string' ? b.question.trim() : ''
+    const nodeId = typeof b.node_id === 'string' ? b.node_id.trim() : ''
+    const runId = b.run_id === undefined ? undefined : typeof b.run_id === 'string' ? b.run_id.trim() : ''
+    const parsedAction = parseSarahExecutionAction(b.action)
+    if (!question || question.length > 2000 || !nodeId || !parsedAction.ok || runId === '') return reply({ error: 'Valid question, node_id and action are required.' }, 400, cors)
+    const action: SarahExecutionAction = parsedAction.action
 
     const p = createSarahPlan({
       businessId: staff.business_id,
