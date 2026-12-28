@@ -30,7 +30,29 @@ BEGIN
     RETURN;
   END;
   RAISE EXCEPTION 'TEST FAIL: % -- call was NOT denied', p_description;
-END $$;
+END $;
+
+CREATE OR REPLACE FUNCTION tests.platform_assert_no_rows_or_denied(
+  p_stmt text,
+  p_description text
+)
+RETURNS void LANGUAGE plpgsql AS $
+DECLARE
+  v_count bigint;
+BEGIN
+  BEGIN
+    EXECUTE format('SELECT count(*) FROM (%s) AS protected_rows', p_stmt)
+      INTO v_count;
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'ok (privilege denied): %', p_description;
+    RETURN;
+  END;
+
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: % -- exposed % row(s)', p_description, v_count;
+  END IF;
+  RAISE NOTICE 'ok (RLS returned no rows): %', p_description;
+END $;
 
 GRANT USAGE ON SCHEMA tests TO authenticated;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
@@ -74,10 +96,10 @@ SELECT set_config('request.jwt.claims',
 -- The owner is a valid tenant owner, but neither platform allowlist grants access.
 -- Some snapshots deny table privileges before RLS evaluation. Either denial is
 -- the intended boundary; a successful read would expose the roster.
-SELECT tests.platform_assert_denied(
+SELECT tests.platform_assert_no_rows_or_denied(
   $q$SELECT * FROM public.platform_admins$q$,
   'customer cannot read platform-admin allowlist');
-SELECT tests.platform_assert_denied(
+SELECT tests.platform_assert_no_rows_or_denied(
   $q$SELECT * FROM public.riverways_admins$q$,
   'customer cannot read legacy public River Ways admin allowlist');
 
