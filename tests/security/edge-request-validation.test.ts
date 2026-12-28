@@ -77,7 +77,7 @@ describe('strict edge request validation', () => {
     expect(automation).toContain('Task assignee is not an active member of this business')
     expect(automation).toContain("eq('business_id', automation.business_id)")
     expect(automation).toContain('Target channel is not in the automation business')
-    expect(automation).toContain('Target deal is not in the automation business')
+    expect(automation).toContain('Deal not found in the automation business')
     expect(automationPage).toContain('payload: { user_id: staff?.user_id, staff_id: staff?.id }')
     expect(intentGateway).toContain('parseStrictJsonObject(req)')
     expect(intentGateway).toContain("rejectUnknownFields(body, ['text','agent_id'])")
