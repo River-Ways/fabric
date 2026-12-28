@@ -1,7 +1,30 @@
 import { describe, expect, it } from 'vitest'
-import { getDashboardQueryFailures, getDashboardUnavailableModules, indexDashboardQueryResults } from '../../src/lib/dashboardQueryState'
+import { getDashboardQueryFailures, getDashboardUnavailableModules, indexDashboardQueryResults, sortDashboardTasks } from '../../src/lib/dashboardQueryState'
 
 describe('dashboard query result integrity', () => {
+  it('prioritizes overdue, today, and near-term tasks before later or undated work', () => {
+    const tasks = [
+      { id: 'later', due_date: '2027-01-05', priority: 'urgent' },
+      { id: 'undated', due_date: null, priority: 'high' },
+      { id: 'today-low', due_date: '2026-12-28', priority: 'low' },
+      { id: 'overdue', due_date: '2026-12-27', priority: 'low' },
+      { id: 'today-high', due_date: '2026-12-28', priority: 'high' },
+      { id: 'soon', due_date: '2026-12-30', priority: 'medium' },
+    ]
+    const sorted = sortDashboardTasks(tasks, new Date(2026, 11, 28, 12))
+    expect(sorted.map(task => task.id)).toEqual(['overdue', 'today-high', 'today-low', 'soon', 'later', 'undated'])
+    expect(tasks[0].id).toBe('later')
+  })
+
+  it('keeps invalid or missing dates visible at the end', () => {
+    const tasks = [
+      { id: 'invalid', due_date: 'not-a-date' },
+      { id: 'dated', due_date: '2026-12-29' },
+      { id: 'missing', due_date: null },
+    ]
+    expect(sortDashboardTasks(tasks, new Date(2026, 11, 28)).map(task => task.id)).toEqual(['dated', 'invalid', 'missing'])
+  })
+
   it('keeps conditional query results aligned with their source labels', () => {
     const labels = ['tasks', 'staff', 'CRM deals', 'leads', 'requests', 'quotes', 'orders']
     const results = ['task rows', 'staff rows', 'deal rows', 'lead rows', 'request rows', 'quote rows', 'order rows']
