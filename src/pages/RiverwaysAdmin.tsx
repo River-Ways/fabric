@@ -92,7 +92,14 @@ export default function RiverwaysAdmin() {
   const [overview, setOverview] = useState<RiverwaysAdminOverview | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
-  const [tab, setTab] = useState<TabKey>('activity')
+  const [tab, setTabState] = useState<TabKey>(() => {
+    const requested = params.get('tab') as TabKey | null
+    return requested && TABS.some(item => item.key === requested) ? requested : 'activity'
+  })
+  const setTab = (next: TabKey) => {
+    setTabState(next)
+    setParams(prev => { prev.set('tab', next); return prev }, { replace: true })
+  }
 
   const load = async () => {
     setLoading(true); setError('')
