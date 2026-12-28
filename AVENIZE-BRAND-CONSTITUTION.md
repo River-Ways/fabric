@@ -23,12 +23,12 @@ The identity is not a generic SaaS dashboard, an AI aesthetic, or a visual imita
 
 ## 2. Governing visual direction
 
-**Lagos Kinetic Engine — Archival Sahelian Synthesis** is the governing visual direction.
+**Avenize Kinetic Clarity — Archival Civic Ledger Synthesis** is the governing visual direction.
 
 Its character combines:
 - the speed and precision of a modern operational command centre;
 - the gravitas and clarity of archival civic ledgers;
-- the warmth of parchment and sun-baked Sahelian stone;
+- the warmth of parchment and natural stone;
 - the composure of architectural massing and generous breathing room;
 - the energy of meaningful, live progress.
 
