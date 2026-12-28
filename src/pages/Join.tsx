@@ -118,7 +118,7 @@ export default function Join() {
 
   if (loadingInfo) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA]">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-color-parchment)]">
         <div className="text-center">
           <div className="mx-auto mb-4"><span className="text-2xl font-semibold tracking-tight text-[var(--av-primary)]">avenize</span></div>
           <div className="w-8 h-8 border-2 border-[var(--av-primary, #4285F4)] border-t-transparent rounded-full animate-spin mx-auto" />
@@ -130,7 +130,7 @@ export default function Join() {
 
   if (!info?.valid) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA] px-4">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-color-parchment)] px-4">
         <div className="w-full max-w-md bg-white rounded-2xl border border-black/[0.06] p-8 text-center space-y-6">
           <div className="w-20 h-20 rounded-full bg-red-100 flex items-center justify-center mx-auto">
             <svg className="w-10 h-10 text-[var(--av-danger)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -161,7 +161,7 @@ export default function Join() {
 
   if (step === 'success') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA] px-4">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-color-parchment)] px-4">
         <div className="w-full max-w-md bg-white rounded-2xl border border-black/[0.06] p-8 text-center space-y-6">
           <div className="w-20 h-20 rounded-full bg-green-100 flex items-center justify-center mx-auto">
             <svg className="w-10 h-10 text-[var(--av-success)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -204,7 +204,7 @@ export default function Join() {
 
   if (step === 'account') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA] px-4 py-8">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-color-parchment)] px-4 py-8">
         <div className="w-full max-w-md bg-white rounded-2xl border border-black/[0.06] p-8 space-y-6">
           <div className="text-center">
             <div className="mx-auto mb-4"><span className="text-2xl font-semibold tracking-tight text-[var(--av-primary)]">avenize</span></div>
@@ -342,7 +342,7 @@ export default function Join() {
 
   // Review invitation screen
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA] px-4 py-8">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--av-color-parchment)] px-4 py-8">
       <div className="w-full max-w-md bg-white rounded-2xl border border-black/[0.06] p-8 space-y-6">
         {/* Header */}
         <div className="text-center">
