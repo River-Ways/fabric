@@ -135,3 +135,19 @@ No conversation may independently declare the integrated programme complete. Onl
 **Current certification:** NOT CERTIFIED.  
 **Current release state:** NOT RELEASED by this programme.  
 **Production impact:** none authorised or performed by this register update.
+
+
+## 10. Commit-graph evidence — refreshed 2026-12-28
+
+Direct GitHub compare results confirm the following branch relationships:
+
+| Comparison (base → head) | Result | Ahead / behind | Merge base | Meaning |
+|---|---|---:|---|---|
+| #1149 `feat/riverways-unified-admin` → #1152 `governance/ads-gate-non-interference` | DIVERGED | 74 / 85 | `ee853666` | Both branches independently advanced from main. They are not a clean stack; reconcile semantic differences before integration. |
+| #1150 `a5679e8` → #1114 `3f7768c` | DIVERGED | 389 / 106 | `ee853666` | Broad baseline and public security work diverged from the same main base. Do not merge one into the other without a deliberate reconciliation. |
+| #1146 `5c3c5d7` → #1114 `3f7768c` | DIVERGED | 389 / 158 | `ee853666` | Preview/auth branch and broad baseline also independently diverged from main. |
+| #1142 `67658f0` → #1154 `60f5023` | AHEAD | 9 / 0 | `67658f0` | #1154 is a clean nine-commit stack on #1142, consistent with its declared dependency. |
+
+The #1152 branch was refreshed after adding this register: head `0500d086`, 74 commits, 23 changed files, base main. Its compare against main reports 74 ahead and 0 behind.
+
+**Immediate consequence:** the two River Ways administration PRs (#1149 and #1152) are independent competing implementations from the same main base, not parent/child PRs. The large #1114 branch is also not a safe integration base for #1150 or #1146. Keep the PRs open while performing semantic reconciliation. No merge, rebase, force-push or branch rewrite was performed.
