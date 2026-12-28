@@ -1,4 +1,5 @@
 import { formatDate, formatNumber, formatCompactCurrency } from '../lib/format'
+import { getDashboardGreeting } from '../lib/dashboardGreeting'
 import { useEffect, useMemo, useState } from 'react'
 import { AvenizeState } from '../components/AvenizeState'
 import { AvenizeRelationshipFlow, type AvenizeRelationshipStage } from '../components/ui/avenize-relationship-flow'
@@ -281,6 +282,7 @@ export default function Dashboard() {
   }, [staff?.business_id, isPrivileged])
 
   const firstName = staff?.full_name?.split(' ')[0] || staff?.name?.split(' ')[0] || 'there'
+  const greeting = getDashboardGreeting()
   const filteredTasks = useMemo(() =>
     tasks.filter(t => !query || String(t.title).toLowerCase().includes(query.toLowerCase())),
   [tasks, query])
@@ -453,7 +455,7 @@ export default function Dashboard() {
       <header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <p className="text-sm text-[var(--av-text-secondary)]">{homePersona.label}</p>
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--av-text)]">Good morning, {firstName}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--av-text)]">{greeting}, {firstName}</h1>
           <p className="mt-1 text-sm text-[var(--av-text-secondary)]">{homePersona.summary}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
