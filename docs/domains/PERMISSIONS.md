@@ -50,7 +50,7 @@ Precedence rule: deny > allow; server > client.
 
 **Performance:** module access cached per business:module; cache cleared on signOut.
 
-**Tests:** ownerIntelligence/builderDashboard gate suites; RLS attack suite;
+**Tests:** ownerIntelligence and River Ways admin analytics gate suites; RLS attack suite;
 memberKinds suite; apiKeyGateway suite.
 
 **Definition of Done:** unauthorized access PROVEN to fail (not inspected — tested)
