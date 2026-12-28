@@ -66,6 +66,11 @@ describe('payment purchase attribution consent retry', () => {
     expect(mocks.trackGaPurchase).toHaveBeenCalledTimes(1)
     expect(fetch).toHaveBeenCalledTimes(1)
 
+    // Withdrawal must not discard the in-memory retry; a later explicit
+    // re-grant in the same tab should still permit server-side verification.
+    window.dispatchEvent(new CustomEvent('avenize:marketing-consent-changed', {
+      detail: { granted: false },
+    }))
     window.dispatchEvent(new CustomEvent('avenize:marketing-consent-changed', {
       detail: { granted: true },
     }))
