@@ -76,6 +76,6 @@ jobs:
           if [[ "${{ steps.dependency_audit.outcome }}" != "success" ]]; then failures+=("dependency audit"); fi
           if [[ "${{ steps.secret_scan.outcome }}" != "success" ]]; then failures+=("secret-pattern scan"); fi
           if (("${#failures[@]}" > 0)); then
-            printf 'Launch security gate remains blocked: %s\\n' "${failures[@]}"
+            echo "Launch security gate remains blocked: ${failures[*]}"
             exit 1
           fi
