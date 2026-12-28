@@ -48,6 +48,19 @@ describe('Avenize design-token constitution', () => {
     expect(alert).not.toMatch(/bg-red-50|border-red-200|text-red-900/)
   })
 
+  it('routes the shared Skeleton API through the canonical loading family', () => {
+    const adapter = read('src/components/ui/skeleton.tsx')
+    const canonical = read('src/components/Skeleton.tsx')
+    const registry = JSON.parse(read('scripts/ui_constitution_registry.json')) as {
+      canonical: { skeleton: { owner: string; adapters?: string[] } }
+    }
+    expect(adapter).toContain("import { Skeleton as CanonicalSkeleton } from '../Skeleton'")
+    expect(adapter).toContain('<CanonicalSkeleton')
+    expect(canonical).toContain('export interface SkeletonProps')
+    expect(registry.canonical.skeleton.owner).toBe('src/components/Skeleton.tsx')
+    expect(registry.canonical.skeleton.adapters).toContain('src/components/ui/skeleton.tsx')
+  })
+
   it('routes the shared Card API through the canonical AvenizeCard primitive', () => {
     const card = read('src/components/ui/card.tsx')
     const registry = JSON.parse(read('scripts/ui_constitution_registry.json')) as {
