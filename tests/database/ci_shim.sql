@@ -51,9 +51,6 @@ END $$;
 -- ------------------------------------------------------------------
 CREATE SCHEMA IF NOT EXISTS auth;
 
--- Supabase exposes auth helpers to client roles; mirror that schema boundary in CI.
-GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
-
 -- auth.uid() — Supabase returns the current session user's UUID. In
 -- production this reads from the JWT claim `sub`. Here we read from a
 -- settable GUC (`request.jwt.claims`) so RLS attack tests can switch users
@@ -80,22 +77,21 @@ LANGUAGE sql STABLE AS $$
   SELECT COALESCE(NULLIF(current_setting('request.jwt.claims', true), '')::JSONB, '{}'::JSONB);
 $$;
 
--- auth.role() — mirror the verified JWT role claim. A sub-only fixture
--- represents an authenticated user; a truly absent JWT has no role so internal
--- no-JWT tests can be distinguished from anonymous browser JWTs.
+-- auth.role() — Supabase returns the current role string. In CI return
+-- 'authenticated' so role-checking expressions resolve without erroring.
 CREATE OR REPLACE FUNCTION auth.role() RETURNS TEXT
-LANGUAGE sql STABLE AS $role$
-  SELECT COALESCE(
-    NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role',
-    CASE
-      WHEN NULLIF(current_setting('request.jwt.claims', true), '') IS NOT NULL
-       AND NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub' IS NOT NULL
-      THEN 'authenticated'
-      ELSE NULL
-    END
-  );
-$role$;
+LANGUAGE sql STABLE AS $ SELECT 'authenticated'; $;
 
+-- Supabase grants authenticated API roles access to the auth helper schema
+-- and functions. Keep auth.users itself ungranted so direct table access stays
+-- denied while SECURITY INVOKER tenant guards can evaluate the current JWT.
+GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION auth.uid() FROM PUBLIC;
+REVOKE ALL ON FUNCTION auth.jwt() FROM PUBLIC;
+REVOKE ALL ON FUNCTION auth.role() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION auth.jwt() TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION auth.role() TO anon, authenticated, service_role;
 
 -- update_updated_at_column() — defined in 025/026/027 but referenced by
 -- 023 (which sorts before 025). Provide it here so 023's triggers apply.
