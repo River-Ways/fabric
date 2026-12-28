@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 645
+    "functions": 647
   },
   "functions": [
     {
@@ -347,7 +347,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260822000000_public_booking_rpc.sql",
+      "defined_in": "20261227000100_public_booking_rpc_lockdown.sql",
       "frontend_referenced": true,
       "name": "book_appointment_by_slug",
       "security_sensitive": true,
@@ -1981,6 +1981,20 @@
       "defined_in": "20260924215000_align_usd_pricing_catalog_rpc.sql",
       "frontend_referenced": true,
       "name": "get_pricing_tiers",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261227000100_public_booking_rpc_lockdown.sql",
+      "frontend_referenced": true,
+      "name": "get_public_booking_availability",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261227000100_public_booking_rpc_lockdown.sql",
+      "frontend_referenced": true,
+      "name": "get_public_booking_page",
       "security_sensitive": true,
       "signature": ""
     },
