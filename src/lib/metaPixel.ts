@@ -1,36 +1,30 @@
 /**
- * Meta Pixel — consent-gated marketing conversion tracking.
+ * Meta Pixel event bridge — events are distributed through Google Tag Manager.
  *
- * The remote script is hard-blocked until affirmative marketing consent.
- * On initialization, Meta's consent API starts revoked before the pixel is
- * initialized and is granted only after the stored/user choice is confirmed.
- * Withdrawal revokes immediately and drops events still waiting in the async
- * loader queue.
+ * The application never injects fbevents.js directly. It emits a typed,
+ * consent-gated dataLayer event; the GTM container owns the Meta Pixel tag.
+ * This keeps GA4 and Meta on one governed event-distribution layer while
+ * preserving separate analytics and marketing consent.
  *
  * Purchase is ONLY emitted after server-verified payment success.
  * Internal /app workspace pages never fire the public marketing funnel.
  */
 
+let lastPageViewPath: string | null = null
+
 declare global {
   interface Window {
-    fbq?: ((...args: unknown[]) => void) & {
-      callMethod?: (...args: unknown[]) => void
-      queue?: unknown[][]
-      loaded?: boolean
-      version?: string
-      push?: (...args: unknown[]) => void
-    }
-    _fbq?: Window['fbq']
+    dataLayer?: unknown[]
   }
 }
 
-let injected = false
-let initDone = false
-let lastPageViewPath: string | null = null
-
 // Only these public acquisition routes may emit automatic PageView events.
-// The consent manager is mounted globally, including inside authenticated /app.
 const PUBLIC_FUNNEL_PATHS = new Set(['/pricing', '/signup', '/upgrade'])
+
+function pixelId(): string | undefined {
+  const value = import.meta.env.VITE_META_PIXEL_ID
+  return typeof value === 'string' && value.length > 0 ? value : undefined
+}
 
 function hasMarketingConsent(): boolean {
   if (typeof window === 'undefined') return false
@@ -44,116 +38,62 @@ function hasMarketingConsent(): boolean {
   }
 }
 
-function pixelId(): string | undefined {
-  const value = import.meta.env.VITE_META_PIXEL_ID
-  return typeof value === 'string' && value.length > 0 ? value : undefined
+function dataLayer(): unknown[] | null {
+  if (typeof window === 'undefined') return null
+  window.dataLayer = window.dataLayer || []
+  return window.dataLayer
 }
 
 export function isMetaPixelEnabled(): boolean {
   return pixelId() !== undefined
 }
 
-/** Install the standard Meta async stub so fbevents.js can drain fbq.queue. */
-function installFbqStub(): void {
-  if (typeof window.fbq === 'function') return
-
-  const fbq = ((...args: unknown[]) => {
-    if (typeof fbq.callMethod === 'function') {
-      fbq.callMethod.apply(fbq, args)
-    } else {
-      fbq.queue?.push(args)
-    }
-  }) as NonNullable<Window['fbq']>
-
-  fbq.queue = []
-  fbq.loaded = true
-  fbq.version = '2.0'
-  fbq.push = fbq
-  window.fbq = fbq
-  if (!window._fbq) window._fbq = fbq
-}
-
-function inject(): void {
-  if (injected || typeof document === 'undefined') return
-  injected = true
-
-  const script = document.createElement('script')
-  script.async = true
-  script.src = 'https://connect.facebook.net/en_US/fbevents.js'
-  script.onerror = () => {
-    injected = false
-    initDone = false
-    script.remove()
-    // Only remove the stub installed by this module. A successfully loaded
-    // Meta function exposes callMethod and must be left intact.
-    if (window.fbq && !window.fbq.callMethod) {
-      delete window.fbq
-      delete window._fbq
-    }
-  }
-  document.head.appendChild(script)
-}
-
-function ensureInit(): boolean {
-  const id = pixelId()
-  if (!id || !hasMarketingConsent() || typeof window === 'undefined') return false
-  if (initDone) return true
-
-  installFbqStub()
-  inject()
-
-  const fbq = window.fbq
-  if (typeof fbq !== 'function') return false
-
-  // Meta recommends revoking before init on every page, then granting only
-  // after affirmative marketing consent is known.
-  fbq('consent', 'revoke')
-  fbq('init', id)
-  fbq('consent', 'grant')
-  initDone = true
-  return true
-}
-
-function track(event: string, params?: Record<string, unknown>): boolean {
-  if (!ensureInit()) return false
-  window.fbq!('track', event, params)
-  return true
-}
-
-/**
- * Called by the consent manager on initial restore and every saved change.
- * A grant also records the current page view; route-level calls are deduped.
- */
+/** Publish the explicit consent transition for the GTM-managed Meta tag. */
 export function setMarketingConsent(granted: boolean): void {
   if (typeof window === 'undefined') return
+  const id = pixelId()
+  if (!id) return
+
+  const layer = dataLayer()
+  if (!layer) return
+  layer.push({
+    event: 'avenizeMetaConsentUpdate',
+    avenizeMarketingConsent: granted,
+    metaPixelId: id,
+  })
 
   if (!granted) {
-    const fbq = window.fbq
-    if (typeof fbq === 'function') {
-      // If fbevents.js is still loading, remove any not-yet-sent marketing
-      // events before queuing the revocation command.
-      if (Array.isArray(fbq.queue)) fbq.queue.length = 0
-      fbq('consent', 'revoke')
-    }
+    // A withdrawal cannot retract a request already sent to Meta, but it
+    // prevents future events and tells the GTM tag to revoke Pixel consent.
     lastPageViewPath = null
     return
   }
 
-  const wasInitialized = initDone
-  if (!ensureInit()) return
-  // ensureInit sends revoke -> init -> grant on first initialization.
-  // A later re-consent after withdrawal needs a fresh grant.
-  if (wasInitialized && typeof window.fbq === 'function') {
-    window.fbq('consent', 'grant')
-  }
+  // The consent event is queued before the first permitted marketing event.
   trackPageView()
+}
+
+/** Send a Meta-standard event through the shared GTM dataLayer. */
+function track(eventName: string, params?: Record<string, unknown>): boolean {
+  const id = pixelId()
+  if (!id || !hasMarketingConsent()) return false
+  const layer = dataLayer()
+  if (!layer) return false
+
+  layer.push({
+    event: 'avenizeMetaEvent',
+    avenizeMarketingConsent: true,
+    metaPixelId: id,
+    metaEventName: eventName,
+    metaEventParams: params ?? {},
+  })
+  return true
 }
 
 export function trackPageView(): void {
   if (typeof window === 'undefined') return
   const path = window.location.pathname
-  if (!PUBLIC_FUNNEL_PATHS.has(path)) return
-  if (lastPageViewPath === path) return
+  if (!PUBLIC_FUNNEL_PATHS.has(path) || lastPageViewPath === path) return
   if (track('PageView')) lastPageViewPath = path
 }
 
@@ -183,19 +123,21 @@ export function trackInitiateCheckout(value: number, currency: string): void {
 
 /** Purchase — only with a server-verified successful payment verdict. */
 export function trackPurchase(value: number, currency: string, dedupeKey: string): void {
-  // Do not consume the purchase dedupe key unless both consent and a Pixel ID
-  // are present. A later permitted event must not be suppressed by an earlier
-  // no-op attempt.
   if (!isMetaPixelEnabled() || !hasMarketingConsent()) return
+  if (typeof window === 'undefined') return
 
-  if (typeof window !== 'undefined') {
-    try {
-      const key = `avz_px_purchase_${dedupeKey}`
-      if (window.sessionStorage.getItem(key)) return
-      window.sessionStorage.setItem(key, '1')
-    } catch {
-      // Storage unavailable — the server-verified purchase may still be sent.
-    }
+  const key = `avz_px_purchase_${dedupeKey}`
+  try {
+    if (window.sessionStorage.getItem(key)) return
+  } catch {
+    // Storage unavailable — continue; the provider-verified event is valid.
   }
-  track('Purchase', { value, currency })
+
+  if (!track('Purchase', { value, currency })) return
+  try {
+    window.sessionStorage.setItem(key, '1')
+  } catch {
+    // Storage unavailable — the event is still sent; server-side dedupe remains
+    // authoritative for payment lifecycle and future Conversions API delivery.
+  }
 }
