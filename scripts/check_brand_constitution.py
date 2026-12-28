@@ -134,6 +134,10 @@ def main() -> int:
             failures.append(f"shared {label} primitive must enforce a minimum 44px control height")
     if "min-w-11" not in shared_button:
         failures.append("icon-only shared Button must enforce a minimum 44px width")
+    if "bg-[var(--av-primary)] text-[var(--av-color-parchment)]" not in shared_button:
+        failures.append("primary shared Button must pair the forest primary surface with parchment foreground")
+    if "bg-[var(--av-danger)] text-[var(--av-color-obsidian)]" not in shared_button:
+        failures.append("destructive shared Button must use high-contrast obsidian foreground")
     if "border-red-200" in shared_alert or "bg-red-50" in shared_alert or "text-red-900" in shared_alert:
         failures.append("shared Alert destructive variant must use semantic Avenize status tokens")
 
