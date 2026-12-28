@@ -590,7 +590,7 @@ BEGIN
   FROM pg_default_acl d
   CROSS JOIN LATERAL aclexplode(d.defaclacl) acl
   WHERE d.defaclrole = 'postgres'::regrole
-    AND d.defaclnamespace = 'public'::regnamespace
+    AND d.defaclnamespace IN (0, 'public'::regnamespace)
     AND d.defaclobjtype = 'r'
     AND (acl.grantee = 0 OR acl.grantee IN (
       SELECT oid FROM pg_roles WHERE rolname IN ('anon', 'authenticated')
@@ -607,7 +607,7 @@ BEGIN
     FROM pg_default_acl d
     CROSS JOIN LATERAL aclexplode(d.defaclacl) acl
     WHERE d.defaclrole = 'postgres'::regrole
-      AND d.defaclnamespace = 'public'::regnamespace
+      AND d.defaclnamespace IN (0, 'public'::regnamespace)
       AND d.defaclobjtype = 'r'
       AND (acl.grantee = 0 OR acl.grantee IN (
         SELECT oid FROM pg_roles WHERE rolname IN ('anon', 'authenticated')
