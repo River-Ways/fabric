@@ -1,117 +1,107 @@
 -- River Ways authorization function contract.
--- The client-callable gate must be self-scoped: callers may only ask whether
--- the current authenticated actor is a River Ways administrator. A UUID
--- parameter would let any authenticated user probe another user's admin
--- membership. If a UUID overload is retained for internal compatibility, its
--- authenticated path must bind the requested UUID to auth.uid().
+-- Keep a zero-argument PostgREST entry point and the UUID signature used by
+-- existing RLS policies. The UUID form must self-bind authenticated callers;
+-- it must never become a cross-user membership oracle.
 --
--- This is a schema contract test. It does not read or mutate customer rows.
+-- This test intentionally requires both overloads. The forward migration must
+-- reconcile the clean migration chain and the live schema without dropping the
+-- UUID signature or leaving PostgREST's no-argument call ambiguous.
 
 BEGIN;
 
 DO $$
 DECLARE
-  v_oid oid;
-  v_count integer;
-  v_args text;
+  v_noarg oid;
+  v_uuid oid;
+  v_noarg_def text;
+  v_uuid_def text;
   v_config text[];
-  v_definition text;
+  v_count integer;
 BEGIN
-  SELECT count(*)
-    INTO v_count
+  SELECT count(*) INTO v_count
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
-   WHERE n.nspname = 'public'
-     AND p.proname = 'is_riverways_admin';
+   WHERE n.nspname = 'public' AND p.proname = 'is_riverways_admin';
 
-  IF v_count <> 1 THEN
+  IF v_count <> 2 THEN
     RAISE EXCEPTION
-      'Expected exactly one public.is_riverways_admin overload; found %',
+      'Expected exactly two is_riverways_admin entry points (no-arg API and UUID policy compatibility); found %',
       v_count;
   END IF;
 
-  SELECT p.oid,
-         pg_get_function_identity_arguments(p.oid),
-         p.proconfig,
-         pg_get_functiondef(p.oid)
-    INTO v_oid, v_args, v_config, v_definition
-    FROM pg_proc p
-    JOIN pg_namespace n ON n.oid = p.pronamespace
-   WHERE n.nspname = 'public'
-     AND p.proname = 'is_riverways_admin';
-
-  IF coalesce(v_args, '') NOT IN ('', 'p_user_id uuid') THEN
-    RAISE EXCEPTION
-      'Unexpected is_riverways_admin identity arguments: %',
-      v_args;
+  v_noarg := to_regprocedure('public.is_riverways_admin()');
+  v_uuid := to_regprocedure('public.is_riverways_admin(uuid)');
+  IF v_noarg IS NULL OR v_uuid IS NULL THEN
+    RAISE EXCEPTION 'Both is_riverways_admin() and is_riverways_admin(uuid) must exist';
   END IF;
 
-  IF v_args = 'p_user_id uuid'
-     AND (
-       position('auth.uid() is null' IN lower(v_definition)) = 0
-       OR position('p_user_id = auth.uid()' IN lower(v_definition)) = 0
+  SELECT pg_get_functiondef(v_noarg) INTO v_noarg_def;
+  SELECT pg_get_functiondef(v_uuid), p.proconfig
+    INTO v_uuid_def, v_config
+    FROM pg_proc p WHERE p.oid = v_uuid;
+
+  IF NOT (SELECT prosecdef FROM pg_proc WHERE oid = v_noarg)
+     OR NOT (SELECT prosecdef FROM pg_proc WHERE oid = v_uuid) THEN
+    RAISE EXCEPTION 'Both is_riverways_admin overloads must remain SECURITY DEFINER';
+  END IF;
+
+  IF position('is_riverways_admin(' IN lower(v_noarg_def)) = 0
+     OR position('auth.uid()' IN lower(v_noarg_def)) = 0 THEN
+    RAISE EXCEPTION 'No-argument entry point must delegate using the current auth.uid()';
+  END IF;
+
+  IF position('auth.uid() is null' IN lower(v_uuid_def)) = 0
+     OR position('p_user_id = auth.uid()' IN lower(v_uuid_def)) = 0 THEN
+    RAISE EXCEPTION
+      'UUID overload must permit non-authenticated service context and bind authenticated requests to auth.uid()';
+  END IF;
+
+  IF NOT has_function_privilege('authenticated', v_noarg, 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', v_uuid, 'EXECUTE') THEN
+    RAISE EXCEPTION 'authenticated must execute both self-scoped admin-status entry points';
+  END IF;
+
+  IF has_function_privilege('anon', v_noarg, 'EXECUTE')
+     OR has_function_privilege('anon', v_uuid, 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon must not execute either is_riverways_admin overload';
+  END IF;
+
+  IF v_config IS NULL
+     OR NOT EXISTS (
+       SELECT 1 FROM unnest(v_config) WITH ORDINALITY AS c(setting, ord)
+       WHERE c.setting LIKE 'search_path=%'
+         AND c.setting LIKE '%pg_temp'
      ) THEN
-    RAISE EXCEPTION
-      'UUID overload must allow non-authenticated service-role context only and bind authenticated requests to auth.uid()';
+    RAISE EXCEPTION 'UUID is_riverways_admin must set explicit search_path with pg_temp last';
   END IF;
 
-  IF NOT (SELECT prosecdef FROM pg_proc WHERE oid = v_oid) THEN
-    RAISE EXCEPTION 'is_riverways_admin must remain SECURITY DEFINER';
-  END IF;
-
-  -- The Builder Dashboard is part of the River Ways operator control plane.
-  -- It must use the canonical River Ways roster, not a separate legacy
-  -- platform_admins allowlist.
+  -- Builder Dashboard is part of the River Ways control plane, not the
+  -- separate legacy platform_admins allowlist.
   IF position(
        'is_riverways_admin()' IN lower(pg_get_functiondef(
          to_regprocedure('public.builder_dashboard()')
        ))
      ) = 0 THEN
-    RAISE EXCEPTION
-      'builder_dashboard must authorize through the canonical is_riverways_admin() gate';
+    RAISE EXCEPTION 'builder_dashboard must authorize through is_riverways_admin()';
   END IF;
 
   IF to_regprocedure('public.usage_cross_business_adoption()') IS NULL THEN
-    RAISE EXCEPTION
-      'builder_dashboard dependency usage_cross_business_adoption() is missing';
+    RAISE EXCEPTION 'builder_dashboard dependency usage_cross_business_adoption() is missing';
   END IF;
 
   IF has_function_privilege('authenticated', 'public.usage_cross_business_adoption()', 'EXECUTE')
      OR has_function_privilege('anon', 'public.usage_cross_business_adoption()', 'EXECUTE') THEN
-    RAISE EXCEPTION
-      'cross-business usage aggregate must remain unavailable to browser roles';
+    RAISE EXCEPTION 'cross-business usage aggregate must remain unavailable to browser roles';
   END IF;
 
   IF NOT has_function_privilege('service_role', 'public.usage_cross_business_adoption()', 'EXECUTE') THEN
-    RAISE EXCEPTION
-      'service_role must retain access to the protected cross-business aggregate';
-  END IF;
-
-  IF NOT has_function_privilege('authenticated', v_oid, 'EXECUTE') THEN
-    RAISE EXCEPTION 'authenticated must be able to call its own admin-status gate';
-  END IF;
-
-  IF has_function_privilege('anon', v_oid, 'EXECUTE') THEN
-    RAISE EXCEPTION 'anon must not be able to call is_riverways_admin';
-  END IF;
-
-  IF v_config IS NULL
-     OR NOT EXISTS (
-       SELECT 1
-       FROM unnest(v_config) WITH ORDINALITY AS c(setting, ord)
-       WHERE c.setting LIKE 'search_path=%'
-         AND c.setting LIKE '%pg_temp'
-     ) THEN
-    RAISE EXCEPTION
-      'is_riverways_admin must set an explicit search_path with pg_temp last';
+    RAISE EXCEPTION 'service_role must retain access to the protected cross-business aggregate';
   END IF;
 END;
 $$;
 
-
--- Behavioural regression: a signed-in non-admin must not probe the status
--- of a different River Ways administrator by supplying that user's UUID.
--- Both synthetic identities and the allowlist row are rolled back.
+-- Behavioural regression: a signed-in non-admin must not probe the status of
+-- a different River Ways administrator. Synthetic fixtures are rolled back.
 DO $fixture_setup$
 BEGIN
   IF to_regclass('platform.riverways_admins') IS NULL THEN
@@ -136,21 +126,20 @@ DECLARE
   v_admin uuid := 'a4500000-0000-0000-0000-000000000001';
   v_customer uuid := 'a4500000-0000-0000-0000-000000000002';
 BEGIN
-  -- Exercise the same role and JWT subject used by PostgREST.
   PERFORM set_config(
     'request.jwt.claims',
     json_build_object('sub', v_customer, 'role', 'authenticated')::text,
     true
   );
 
-  IF public.is_riverways_admin(v_admin) IS DISTINCT FROM false THEN
-    RAISE EXCEPTION
-      'TEST FAIL: ordinary authenticated customer can probe a different River Ways admin UUID';
+  IF public.is_riverways_admin() IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'TEST FAIL: ordinary customer unexpectedly has River Ways admin access';
   END IF;
-
+  IF public.is_riverways_admin(v_admin) IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'TEST FAIL: ordinary customer can probe a different admin UUID';
+  END IF;
   IF public.is_riverways_admin(v_customer) IS DISTINCT FROM false THEN
-    RAISE EXCEPTION
-      'TEST FAIL: ordinary authenticated customer unexpectedly has River Ways admin access';
+    RAISE EXCEPTION 'TEST FAIL: ordinary customer can self-assert River Ways admin status';
   END IF;
 
   PERFORM set_config(
@@ -159,29 +148,24 @@ BEGIN
     true
   );
 
+  IF public.is_riverways_admin() IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'TEST FAIL: authorized River Ways administrator cannot verify own membership';
+  END IF;
   IF public.is_riverways_admin(v_admin) IS DISTINCT FROM true THEN
-    RAISE EXCEPTION
-      'TEST FAIL: authorized River Ways administrator cannot verify their own membership';
+    RAISE EXCEPTION 'TEST FAIL: UUID self-check rejected the authorized administrator';
   END IF;
-
   IF public.is_riverways_admin(v_customer) IS DISTINCT FROM false THEN
-    RAISE EXCEPTION
-      'TEST FAIL: River Ways administrator check accepted a different user UUID';
+    RAISE EXCEPTION 'TEST FAIL: administrator can query a different user UUID';
   END IF;
 
-  -- The canonical River Ways administrator must be able to reach the Builder
-  -- Dashboard through the same server-side identity source.
   IF (public.builder_dashboard()->>'authorized')::boolean IS DISTINCT FROM true THEN
-    RAISE EXCEPTION
-      'TEST FAIL: River Ways administrator cannot access the Builder Dashboard';
+    RAISE EXCEPTION 'TEST FAIL: River Ways administrator cannot access Builder Dashboard';
   END IF;
-
   IF public.builder_dashboard()->>'data_scope' IS DISTINCT FROM 'aggregate_only_no_business_pii' THEN
-    RAISE EXCEPTION
-      'TEST FAIL: Builder Dashboard did not preserve aggregate-only data scope';
+    RAISE EXCEPTION 'TEST FAIL: Builder Dashboard did not preserve aggregate-only data scope';
   END IF;
 
-  RAISE NOTICE 'ok: authenticated River Ways membership check is self-bound';
+  RAISE NOTICE 'ok: no-argument and UUID membership checks are self-bound';
   RAISE NOTICE 'ok: River Ways admin reaches aggregate-only Builder Dashboard';
 END;
 $runtime_boundary$;
