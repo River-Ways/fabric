@@ -30,7 +30,7 @@ DECLARE
   v_business_id uuid;
   v_business_name text;
 BEGIN
-  IF p_business_slug IS NULL OR length(btrim(p_business_slug)) = 0 THEN
+  IF p_business_slug IS NULL OR length(btrim(p_business_slug)) = 0 OR length(btrim(p_business_slug)) > 128 THEN
     RETURN NULL;
   END IF;
 
