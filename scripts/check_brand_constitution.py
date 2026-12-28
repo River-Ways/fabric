@@ -103,6 +103,33 @@ def main() -> int:
         failures.append("runtime CSS must reference the brand constitution, not the removed umbrella document")
     if "AVENIZE-BRAND-CONSTITUTION.md" not in index_css:
         failures.append("runtime foundation must identify the brand constitution as its source of identity")
+
+    # Sweep all authenticated/public React page and component sources for retired identity.
+    retired_runtime_values = (
+        "#0B1F44", "#086CFF", "#0ED7FF", "#111111", "#F5F5F5", "#71717A",
+        "Hanken Grotesk Variable",
+    )
+    for surface in ("src/pages", "src/components"):
+        surface_root = ROOT / surface
+        if not surface_root.exists():
+            failures.append(f"required UI surface directory missing: {surface}")
+            continue
+        for candidate in surface_root.rglob("*"):
+            if candidate.suffix not in {".tsx", ".ts", ".jsx", ".js", ".css"}:
+                continue
+            source = candidate.read_text(encoding="utf-8", errors="ignore")
+            for retired in retired_runtime_values:
+                if retired in source:
+                    failures.append(f"retired brand value {retired} remains in {candidate.relative_to(ROOT)}")
+            if "The Home of Human Progress" in source:
+                failures.append(f"internal ambition appears in public/product source: {candidate.relative_to(ROOT)}")
+            if re.search(r"font-family\\s*:\\s*['\\"]?(?:Inter|Hanken Grotesk)", source, re.IGNORECASE):
+                failures.append(f"retired primary font family remains in {candidate.relative_to(ROOT)}")
+
+    for candidate in (ROOT / "public").rglob("*.html"):
+        source = candidate.read_text(encoding="utf-8", errors="ignore")
+        if "The Home of Human Progress" in source or re.search(r">\\s*AVENIZE\\s*<", source):
+            failures.append(f"public static HTML exposes internal ambition or uppercase wordmark: {candidate.relative_to(ROOT)}")
     for retired in ("Hanken Grotesk Variable", "#111111", "#F5F5F5", "#71717A", "The Avenue for Business"):
         if retired in legacy_final_css:
             failures.append(f"retired palette/font remains in compatibility override: {retired}")
