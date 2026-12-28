@@ -7,7 +7,7 @@ This gate protects the v3 Avenize identity:
 - neutral-first brand treatment
 - no purple/violet AI identity treatment in the canonical layer
 - Cloudflare as the production serving path
-- Vercel Git deployments disabled
+- Vercel Preview permitted; main production deployment disabled
 
 It deliberately checks effective brand files instead of historical design notes
 or agent skills, which may contain retired references for provenance.
@@ -128,8 +128,11 @@ def main() -> int:
     if 'import "../index.css"' not in css_entry or 'import "./avenize-brand-final.css"' not in css_entry or css_entry.find('import "../index.css"') > css_entry.find('import "./avenize-brand-final.css"'):
         fail("the canonical stylesheet entrypoint must load index.css before runtime overrides", failures)
 
-    if vercel.get("git", {}).get("deploymentEnabled") is not False:
-        fail("vercel.json must set git.deploymentEnabled=false", failures)
+    deployment_enabled = vercel.get("git", {}).get("deploymentEnabled")
+    if not isinstance(deployment_enabled, dict) or deployment_enabled.get("main") is not False:
+        fail("vercel.json must keep main production deployment disabled while allowing isolated Preview deployments", failures)
+    if vercel.get("ignoreCommand") != "node scripts/vercel-ignore-command.mjs":
+        fail("vercel.json must use the fail-closed Vercel Preview ignore command", failures)
     if vercel.get("github", {}).get("autoAlias") is not False:
         fail("vercel.json must set github.autoAlias=false", failures)
     if package.get("scripts", {}).get("deploy") != "npm run deploy:cloudflare":
@@ -146,7 +149,7 @@ def main() -> int:
     print("brand: Your business, in clear view.")
     print("typeface: Hanken Grotesk Variable (self-hosted)")
     print("visual identity: neutral-first, human, non-AI")
-    print("production route: Cloudflare; Vercel Git deployments disabled")
+    print("deployment boundary: Cloudflare production unchanged; Vercel Preview only pending certification")
 
     failures.extend(check_runtime_identity())
 
