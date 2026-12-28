@@ -108,6 +108,10 @@ def main() -> int:
         failures.append("authenticated app compatibility layer must use the canonical UI font token")
     if "Your business, in clear view" not in static_marketing or 'aria-label="avenize home"' not in static_marketing:
         failures.append("static marketing page must use the public tagline and lowercase wordmark")
+    if "The Home of Human Progress" in static_marketing or "AVENIZE" in static_marketing:
+        failures.append("static marketing page must not expose internal ambition or uppercase wordmark")
+    if "body:not(.avenize-home)" not in discovery_css or "var(--av-forest" not in discovery_css or "Newsreader Variable" not in discovery_css:
+        failures.append("shared static SEO stylesheet must apply the canonical palette and editorial typography to every route")
     if "brand-symbol" in static_marketing or ">AVENIZE<" in static_marketing:
         failures.append("static marketing page must not display a symbol-locked uppercase wordmark")
     if "@import url(\"/avenize-fonts.css\")" not in discovery_css or "Newsreader Variable" not in discovery_css or "Plus Jakarta Sans Variable" not in discovery_css:
