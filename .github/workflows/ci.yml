@@ -253,6 +253,11 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/17_money_table_write_lockdown.sql
 
+      - name: Public booking anonymous table-access closure
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/37_public_booking_anon_access_closure.sql
+
       - name: Pre-auth account lockout RPC grant and side-effect regression
         env:
           PGPASSWORD: postgres
