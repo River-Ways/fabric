@@ -1,21 +1,21 @@
 # AVENIZE DESIGN CONSTITUTION
 
-**Status:** Governing design law. **Version:** 3.0 (2026-09-17)
+**Status:** Governing product design law. **Version:** 3.1 (2026-12-28)
 
-The brand identity is governed by `AVENIZE-BRAND-CONSTITUTION.md`. This document governs its product implementation. If an implementation conflicts with the brand constitution, the brand constitution wins.
+The brand identity is governed by `AVENIZE-BRAND-CONSTITUTION.md` (v4.0). This document governs product visual implementation; `AVENIZE-DESIGN-CONSTITUTION.md` governs UX/UI and interaction quality; `docs/constitution/AVENIZE_VISUAL_SYSTEM_V1.md` operationalizes the visual system; AEEC governs evidence and cross-surface engineering certification. These standards are layered, not substitutes. Brand rules govern brand expression; UX/UI rules govern interaction and usability; this document governs product visual design; the Visual System defines implementation patterns.
 
 ---
 
 ## D1 — Human-first brand expression
 
-1. Avenize is **The Avenue for Business**.
+1. Avenize's public promise is **Your business, in clear view.** The Home of Human Progress is an internal ambition only, not public-facing copy.
 2. The product should feel human, clear, calm, capable, thoughtful, confident, warm and precise.
 3. AI is capability, not visual identity. Avoid AI-themed visual language, terminology and effects.
 4. The desired user feeling is: **I understand my business.**
 
-## D2 — Neutral-first visual system (HARD RULE)
+## D2 — Forest-led visual system (HARD RULE)
 
-1. Core identity uses Avenize Black `#111111`, White `#FFFFFF`, Mist `#F5F5F5`, Stone `#E7E7E7`, and Slate `#71717A` through `--av-*` tokens.
+1. Core identity uses forest `#12372A`, parchment `#F5F1E6`, obsidian `#101614`, slate `#55615C`, emerald `#0F7A55`, and solar gold `#D9A21B` through semantic `--av-*` tokens.
 2. Semantic colours are reserved for meaningful state: success, attention, error and information.
 3. Purple/violet is not the Avenize brand identity or AI treatment.
 4. Cards use subtle elevation; borders are reserved for controls, tables and dividers.
@@ -24,9 +24,9 @@ The brand identity is governed by `AVENIZE-BRAND-CONSTITUTION.md`. This document
 
 ## D3 — Typography (HARD RULE)
 
-1. **Hanken Grotesk Variable is the single Avenize typeface.**
-2. System fallbacks are permitted for resilience.
-3. A second display family is not part of the Avenize identity.
+1. **Newsreader** is the editorial display family; **Plus Jakarta Sans** is the product/UI family; **JetBrains Mono** is the operational-data family.
+2. Self-hosted, pinned font assets and system fallbacks are required for resilience.
+3. Do not interchange the three type roles; do not introduce Hanken Grotesk, Manrope, Geist or another parallel primary family.
 4. Google Sans is not an Avenize runtime font.
 5. Weight guidance: 400 body, 500 controls/emphasis, 600 headings, 700 only for rare high-priority display metrics.
 
@@ -73,10 +73,13 @@ Motion communicates direction, continuity, state, progress or completion.
 - 280ms structural transition
 - 360ms emphasis
 - Default easing: `cubic-bezier(0.2, 0, 0, 1)`
+- JavaScript animation engines (including GSAP) must read durations from the canonical `--av-motion-*` tokens and easing from `--av-ease-standard`; literal per-component timing/easing values are prohibited.
+- Scroll smoothing is a separate behaviour governed by `--av-motion-scroll`, not an undocumented transition duration.
+- Runtime motion controllers must subscribe to changes in `prefers-reduced-motion`, stop active motion when reduction is enabled, and restore normal behaviour only when the preference is disabled again.
 
 No bounce, flashing, ornamental particle systems or decorative motion.
 
-`prefers-reduced-motion` is mandatory.
+`prefers-reduced-motion` is mandatory in both CSS and JavaScript.
 
 ## D8 — One visual language across surfaces
 
@@ -120,7 +123,9 @@ Every surface is designed mobile-first and remains usable on mobile, tablet and 
 
 Every runtime colour must resolve through `--av-*` tokens. Hardcoded colours in product UI are design drift.
 
-The existing drift gate remains active, but enforcement now also verifies the brand typeface and core brand identity.
+The structural component and route styles live in `src/styles/avenize-design-constitution.css`. Canonical brand tokens live in `src/styles/avenize-constitution.css`, imported last by `src/styles/avenize.css`. The structural stylesheet supplies geometry and component states; it does not own a competing palette or typography system.
+
+The existing drift gate remains active. The brand gate verifies all three approved type roles, self-hosted pinned assets, public identity, semantic palette mappings, and the public marketing surface.
 
 ## D14 — Brand constitution enforcement
 
@@ -128,18 +133,21 @@ The existing drift gate remains active, but enforcement now also verifies the br
 
 The gate verifies:
 
-- the canonical font is Hanken Grotesk Variable;
+- the canonical type roles are Newsreader, Plus Jakarta Sans and JetBrains Mono, with no parallel primary type families;
 - Google Sans is not used in runtime brand styles;
-- the canonical line **The Avenue for Business** is present in public metadata;
-- core identity styles remain neutral-first;
-- prohibited purple/violet AI treatments are not reintroduced into the core brand layer;
-- the Cloudflare-controlled release path keeps Vercel Git deployments disabled.
+- the public tagline **Your business, in clear view.** is present in public metadata;
+- core identity styles remain forest-led with parchment surfaces and token-only colour;
+- prohibited purple/violet AI treatments, decorative gradients and glass/blur treatments are not reintroduced into the public brand layer;
+- the public wordmark is lowercase `avenize` and text-only in the primary header;
+- the internal ambition is never emitted as public-facing copy;
+- the canonical token layer is loaded after legacy runtime styles.
+
 
 ## D15 — Final acceptance test
 
 A new screen must answer yes to all of the following:
 
-1. Does it feel like **The Avenue for Business**?
+1. Does it express **Your business, in clear view** through the approved Avenize identity?
 2. Does it feel human rather than AI-styled?
 3. Is its purpose immediately clear?
 4. Are business objects and relationships understandable?
