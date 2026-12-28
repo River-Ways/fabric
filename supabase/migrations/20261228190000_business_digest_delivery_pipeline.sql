@@ -2,6 +2,9 @@
 -- Explicit cadence opt-in, canonical email queue, truthful delivery states.
 BEGIN;
 
+-- Scheduled digests execute under service_role and use the canonical queue.
+GRANT EXECUTE ON FUNCTION public.queue_email(UUID, TEXT, TEXT, JSONB, UUID) TO service_role;
+
 ALTER TABLE public.notification_preferences
   ADD COLUMN IF NOT EXISTS email_daily_digest boolean NOT NULL DEFAULT false;
 ALTER TABLE public.notification_preferences
@@ -30,7 +33,7 @@ INSERT INTO public.transactional_email_templates (key, subject, body_html, body_
 VALUES (
   'business_digest',
   '{{digest_label}} from {{business_name}}',
-  '<h1>{{digest_label}}</h1><p>{{business_name}}</p><div>{{digest_summary_html}}</div><p><a href="{{app_url}}">Open your Avenize workspace</a></p>',
+  '<h1>{{digest_label}}</h1><p>{{business_name_html}}</p><div>{{digest_summary_html}}</div><p><a href="{{app_url}}">Open your Avenize workspace</a></p>',
   '{{digest_label}} — {{business_name}}' || E'\n\n' || '{{digest_summary_text}}' || E'\n\n' || 'Open your Avenize workspace: {{app_url}}',
   'digest',
   true
@@ -58,13 +61,15 @@ DECLARE
   v_stale_deals INT;
   v_tasks_due INT;
   v_lines JSONB[];
+  v_incomplete_sources TEXT[] := ARRAY[]::TEXT[];
   v_result JSONB;
 BEGIN
   -- (a) Business health (Session 13/14 compute_business_health).
   BEGIN
     SELECT * INTO v_health FROM current_business_health WHERE business_id = p_business_id;
   EXCEPTION WHEN OTHERS THEN
-    v_health := NULL;  -- health layer not deployed yet (§24 graceful)
+    v_health := NULL;
+    v_incomplete_sources := array_append(v_incomplete_sources, 'business health');
   END;
 
   -- (b) Open recommendations (Session 13/14 open_recommendations).
@@ -82,6 +87,7 @@ BEGIN
       ) sub;
   EXCEPTION WHEN OTHERS THEN
     v_recs := '[]'::jsonb;
+    v_incomplete_sources := array_append(v_incomplete_sources, 'recommendations');
   END;
 
   -- (c) Overdue invoices (real data, §22).
@@ -95,6 +101,7 @@ BEGIN
        AND due_date < CURRENT_DATE;
   EXCEPTION WHEN OTHERS THEN
     v_overdue_count := 0; v_overdue_total := 0;
+    v_incomplete_sources := array_append(v_incomplete_sources, 'invoices');
   END;
 
   -- (d) Low stock (real data).
@@ -105,6 +112,7 @@ BEGIN
        AND stock <= low_stock_threshold;
   EXCEPTION WHEN OTHERS THEN
     v_low_stock_count := 0;
+    v_incomplete_sources := array_append(v_incomplete_sources, 'inventory');
   END;
 
   -- (e) Stale deals > 14 days (the intelligence threshold).
@@ -115,6 +123,7 @@ BEGIN
        AND updated_at < NOW() - INTERVAL '14 days';
   EXCEPTION WHEN OTHERS THEN
     v_stale_deals := 0;
+    v_incomplete_sources := array_append(v_incomplete_sources, 'CRM deals');
   END;
 
   -- (f) Tasks due soon / overdue (real data).
@@ -125,6 +134,7 @@ BEGIN
        AND due_date < NOW() + INTERVAL '2 days';
   EXCEPTION WHEN OTHERS THEN
     v_tasks_due := 0;
+    v_incomplete_sources := array_append(v_incomplete_sources, 'tasks');
   END;
 
   -- ---- Compose plain-language lines (§0.2: sentences, not numbers). ----
@@ -187,7 +197,17 @@ BEGIN
     );
   END IF;
 
-  -- If nothing needs attention, the digest says so (honest, not empty).
+  -- Report partial coverage explicitly; failed source reads must never become a false all-clear.
+  IF COALESCE(array_length(v_incomplete_sources, 1), 0) > 0 THEN
+    v_lines := v_lines || jsonb_build_array(
+      jsonb_build_object(
+        'text', 'Some business information could not be checked (' || array_to_string(v_incomplete_sources, ', ') || '). Open Avenize to review the latest records.',
+        'source', 'data_integrity', 'action', 'Review workspace', 'route', '/app'
+      )
+    );
+  END IF;
+
+  -- If nothing needs attention and every source was checked, say so honestly.
   IF jsonb_array_length(v_lines) = 0 THEN
     v_lines := v_lines || jsonb_build_array(
       jsonb_build_object('text', 'Nothing needs your attention right now. All clear.', 'source', 'digest')
@@ -214,7 +234,8 @@ BEGIN
       'low_stock', v_low_stock_count,
       'stale_deals', v_stale_deals,
       'tasks_due', v_tasks_due,
-      'open_recommendations', jsonb_array_length(COALESCE(v_recs, '[]'::jsonb))
+      'open_recommendations', jsonb_array_length(COALESCE(v_recs, '[]'::jsonb)),
+      'unavailable_sources', to_jsonb(v_incomplete_sources)
     ),
     'recommendations', v_recs,
     'composed_at', NOW()
@@ -264,6 +285,7 @@ DECLARE
   v_log_id uuid;
   v_email_event_id uuid;
   v_business_name text;
+  v_business_name_html text;
   v_summary_text text;
   v_summary_html text;
   v_digest_label text;
@@ -337,6 +359,7 @@ BEGIN
   SELECT COALESCE(b.name, 'Your business') INTO v_business_name
     FROM public.businesses b WHERE b.id = p_business_id;
   v_business_name := COALESCE(v_business_name, 'Your business');
+  v_business_name_html := replace(replace(replace(v_business_name, '&', '&amp;'), '<', '&lt;'), '>', '&gt;');
   v_digest_label := CASE WHEN p_digest_type = 'daily' THEN 'Your daily business summary' ELSE 'Your weekly business summary' END;
 
   SELECT COALESCE(string_agg(item.line->>'text', E'\n' ORDER BY item.ord), 'No new business updates.')
@@ -358,6 +381,7 @@ BEGIN
     v_owner.email,
     jsonb_build_object(
       'business_name', v_business_name,
+      'business_name_html', v_business_name_html,
       'digest_label', v_digest_label,
       'digest_summary_html', v_summary_html,
       'digest_summary_text', COALESCE(v_summary_text, 'No new business updates.'),
