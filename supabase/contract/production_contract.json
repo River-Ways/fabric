@@ -4643,7 +4643,7 @@
     {
       "kind": "function",
       "name": "assert_business_access",
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_trusted_internal_rpc_access.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_staff_invite_role_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
