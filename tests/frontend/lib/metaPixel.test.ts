@@ -83,12 +83,12 @@ describe('Purchase consent boundary', () => {
     window.fbq = fbq
     const mod = await loadModule()
 
-    mod.trackPurchase(15000, 'NGN', 'avz_ref_consent')
+    expect(mod.trackPurchase(15000, 'NGN', 'avz_ref_consent')).toBe(false)
     expect(fbq.mock.calls.filter((c) => c[1] === 'Purchase')).toHaveLength(0)
 
     window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
     mod.setMarketingConsent(true)
-    mod.trackPurchase(15000, 'NGN', 'avz_ref_consent')
+    expect(mod.trackPurchase(15000, 'NGN', 'avz_ref_consent')).toBe(true)
 
     expect(fbq.mock.calls.filter((c) => c[1] === 'Purchase')).toHaveLength(1)
   })
