@@ -20,11 +20,11 @@ LANGUAGE sql
 STABLE
 AS $function$
   SELECT (
-    NULLIF(current_setting('request.jwt.claims', true), '') IS NULL
-    OR COALESCE(
-      NULLIF(current_setting('request.jwt.claims', true), '')::jsonb->>'role',
-      ''
-    ) = 'service_role'
+    auth.role() = 'service_role'
+    OR (
+      auth.role() IS NULL
+      AND session_user IN ('postgres', 'supabase_admin')
+    )
   )
   OR EXISTS (
     SELECT 1
@@ -39,11 +39,11 @@ LANGUAGE sql
 STABLE
 AS $function$
   SELECT (
-    NULLIF(current_setting('request.jwt.claims', true), '') IS NULL
-    OR COALESCE(
-      NULLIF(current_setting('request.jwt.claims', true), '')::jsonb->>'role',
-      ''
-    ) = 'service_role'
+    auth.role() = 'service_role'
+    OR (
+      auth.role() IS NULL
+      AND session_user IN ('postgres', 'supabase_admin')
+    )
   )
   OR EXISTS (
     SELECT 1
@@ -73,13 +73,12 @@ SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $link_entities$
 DECLARE
-  v_claims text;
   v_role text;
   v_is_internal boolean;
 BEGIN
-  v_claims := NULLIF(current_setting('request.jwt.claims', true), '');
-  v_role := COALESCE(v_claims::jsonb->>'role', '');
-  v_is_internal := v_claims IS NULL OR v_role = 'service_role';
+  v_role := auth.role();
+  v_is_internal := v_role = 'service_role'
+    OR (v_role IS NULL AND session_user IN ('postgres', 'supabase_admin'));
 
   IF NOT v_is_internal THEN
     IF NOT EXISTS (
@@ -220,14 +219,15 @@ BEGIN
      OR position('has_business_role' IN v_definition) = 0 THEN
     RAISE EXCEPTION 'Final create_invite definition is missing authorization or seat gates';
   END IF;
-  IF position('service_role' IN v_member_definition) = 0
-     OR position('request.jwt.claims' IN v_member_definition) = 0
-     OR position('service_role' IN v_role_definition) = 0
-     OR position('request.jwt.claims' IN v_role_definition) = 0 THEN
+  IF position('auth.role()' IN v_member_definition) = 0
+     OR position('session_user' IN v_member_definition) = 0
+     OR position('auth.role()' IN v_role_definition) = 0
+     OR position('session_user' IN v_role_definition) = 0 THEN
     RAISE EXCEPTION 'Business authorization helpers are missing the no-JWT/service-role distinction';
   END IF;
   IF position('v_is_internal' IN v_link_definition) = 0
-     OR position('service_role' IN v_link_definition) = 0 THEN
+     OR position('auth.role()' IN v_link_definition) = 0
+     OR position('session_user' IN v_link_definition) = 0 THEN
     RAISE EXCEPTION 'link_entities is missing the safe internal caller classification';
   END IF;
 END;
