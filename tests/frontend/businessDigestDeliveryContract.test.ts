@@ -17,6 +17,8 @@ describe('business digest delivery contract', () => {
     expect(notifications).toContain('email_weekly_digest: false')
     expect(notifications).toContain('Daily Business Summary')
     expect(notifications).toContain('Weekly Business Summary')
+    expect(notifications).toContain('Email Preferences')
+    expect(notifications).not.toContain('Marketing Emails')
   })
 
   it('queues digest mail through the canonical transactional email ledger', () => {
