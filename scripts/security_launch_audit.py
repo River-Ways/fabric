@@ -51,6 +51,13 @@ def is_known_historical_false_positive(path: str, match: re.Match[str], content:
         and 'WASM' in normalized
         and ('No credential is present.' in normalized or 'not an AWS access key' in normalized)
     )
+    security_finding_reconciliation = (
+        path == 'docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md'
+        and token == wasm_token
+        and 'byte sequence in the vendored Tesseract' in normalized
+        and 'WASM payload' in normalized
+        and 'secret' in normalized.lower()
+    )
     gitleaks_allowlist = (
         path == '.gitleaks.toml'
         and token == wasm_token
@@ -127,6 +134,7 @@ def is_known_historical_false_positive(path: str, match: re.Match[str], content:
     return any((
         wasm_documentation,
         gitleaks_allowlist,
+        security_finding_reconciliation,
         agents_wasm_note,
         infrastructure_scanner_allowlist,
         wasm_scanner_test_fixture,
