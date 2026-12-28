@@ -85,7 +85,7 @@
     }
   },
   "tokens": {
-    "$comment": "The token foundation. Components consume the canonical foundation and brand alias; no later stylesheet owns a competing runtime override. runtime_layers lists the only permitted sheets that may derive or alias foundation tokens.",
+    "$comment": "Canonical brand tokens are the foundation; the structural product-design stylesheet supplies component/route primitives; the brand alias preserves older import paths; runtime_layers are the only permitted derivative token layers.",
     "foundation": "src/styles/avenize-constitution.css",
     "brand": "src/styles/avenize-brand.css",
     "runtime_override": null,
