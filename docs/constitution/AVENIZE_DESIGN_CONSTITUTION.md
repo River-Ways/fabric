@@ -73,10 +73,13 @@ Motion communicates direction, continuity, state, progress or completion.
 - 280ms structural transition
 - 360ms emphasis
 - Default easing: `cubic-bezier(0.2, 0, 0, 1)`
+- JavaScript animation engines (including GSAP) must read durations from the canonical `--av-motion-*` tokens and easing from `--av-ease-standard`; literal per-component timing/easing values are prohibited.
+- Scroll smoothing is a separate behaviour governed by `--av-motion-scroll`, not an undocumented transition duration.
+- Runtime motion controllers must subscribe to changes in `prefers-reduced-motion`, stop active motion when reduction is enabled, and restore normal behaviour only when the preference is disabled again.
 
 No bounce, flashing, ornamental particle systems or decorative motion.
 
-`prefers-reduced-motion` is mandatory.
+`prefers-reduced-motion` is mandatory in both CSS and JavaScript.
 
 ## D8 — One visual language across surfaces
 
