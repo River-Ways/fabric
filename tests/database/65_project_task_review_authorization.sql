@@ -8,6 +8,7 @@ DO $project_task_review_contract$
 DECLARE
   v_rpc oid := to_regprocedure('public.review_project_task(uuid,text,text)');
   v_trigger oid := to_regprocedure('public.guard_project_task_review_fields()');
+  v_reset_trigger oid := to_regprocedure('public.reset_project_task_review_on_reopen()');
   v_rpc_def text;
   v_trigger_def text;
   v_trigger_enabled "char";
@@ -18,6 +19,10 @@ BEGIN
 
   IF v_trigger IS NULL THEN
     RAISE EXCEPTION 'guard_project_task_review_fields() is missing';
+  END IF;
+
+  IF v_reset_trigger IS NULL THEN
+    RAISE EXCEPTION 'reset_project_task_review_on_reopen() is missing';
   END IF;
 
   IF NOT has_function_privilege('authenticated', v_rpc, 'EXECUTE')
@@ -60,6 +65,25 @@ BEGIN
     RAISE EXCEPTION 'task review field guard trigger is missing or not enabled';
   END IF;
 
-  RAISE NOTICE 'ok: project task review RPC and reviewer trigger are installed with explicit active-role authorization contracts';
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_trigger AS t
+     WHERE t.tgrelid = 'public.tasks'::regclass
+       AND t.tgname = 'trg_reset_project_task_review_on_reopen'
+       AND NOT t.tgisinternal
+       AND t.tgenabled = 'O'
+  ) THEN
+    RAISE EXCEPTION 'task review reset-on-reopen trigger is missing or disabled';
+  END IF;
+
+  SELECT pg_get_functiondef(v_reset_trigger) INTO v_trigger_def;
+  IF position('OLD.status' IN v_trigger_def) = 0
+     OR position('NEW.status' IN v_trigger_def) = 0
+     OR position('review_status' IN v_trigger_def) = 0
+     OR position('reviewed_by' IN v_trigger_def) = 0
+     OR position('reviewed_at' IN v_trigger_def) = 0 THEN
+    RAISE EXCEPTION 'review reset trigger does not clear stale review metadata when reopening completed work';
+  END IF;
+
+  RAISE NOTICE 'ok: task review RPC, reviewer guard and reset-on-reopen trigger contracts are installed';
 END
 $project_task_review_contract$;
