@@ -8,7 +8,11 @@ SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
 BEGIN
-  IF OLD.status = 'done' AND NEW.status IS DISTINCT FROM 'done' THEN
+  IF OLD.status = 'done'
+     AND NEW.status IS DISTINCT FROM 'done'
+     -- A review RPC may intentionally move the task to in_progress while
+     -- recording needs_rework. Do not erase that new decision.
+     AND NEW.review_status IS NOT DISTINCT FROM OLD.review_status THEN
     NEW.review_status := 'pending';
     NEW.review_comment := NULL;
     NEW.reviewed_by := NULL;
