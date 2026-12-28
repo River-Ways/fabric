@@ -45,6 +45,47 @@ BEGIN
     RAISE EXCEPTION 'legacy anonymous public-booking policy remains installed';
   END IF;
 
+  IF has_table_privilege('anon', 'public.user_xp', 'SELECT')
+     OR has_table_privilege('anon', 'public.user_xp', 'INSERT')
+     OR has_table_privilege('anon', 'public.user_xp', 'UPDATE')
+     OR has_table_privilege('anon', 'public.user_xp', 'DELETE')
+     OR has_table_privilege('anon', 'public.user_xp', 'TRUNCATE')
+     OR has_table_privilege('anon', 'public.user_xp', 'REFERENCES')
+     OR has_table_privilege('anon', 'public.user_xp', 'TRIGGER') THEN
+    RAISE EXCEPTION 'anon retains direct privileges on user-owned gamification state';
+  END IF;
+
+  IF NOT has_table_privilege('authenticated', 'public.user_xp', 'SELECT')
+     OR NOT has_table_privilege('authenticated', 'public.user_xp', 'INSERT')
+     OR NOT has_table_privilege('authenticated', 'public.user_xp', 'UPDATE')
+     OR NOT has_table_privilege('authenticated', 'public.user_xp', 'DELETE') THEN
+    RAISE EXCEPTION 'authenticated gamification access was not preserved';
+  END IF;
+
+  FOREACH v_signature IN ARRAY ARRAY[
+    'public.convert_currency(numeric,text,text)',
+    'public.get_exchange_rate(text,text)'
+  ] LOOP
+    v_oid := to_regprocedure(v_signature);
+    IF v_oid IS NULL THEN
+      RAISE EXCEPTION 'expected currency helper is missing: %', v_signature;
+    END IF;
+    IF has_function_privilege('anon', v_oid, 'EXECUTE') THEN
+      RAISE EXCEPTION 'anon retains EXECUTE on authenticated currency helper: %', v_signature;
+    END IF;
+    IF NOT has_function_privilege('authenticated', v_oid, 'EXECUTE')
+       OR NOT has_function_privilege('service_role', v_oid, 'EXECUTE') THEN
+      RAISE EXCEPTION 'authenticated/service_role currency helper grants were not preserved: %', v_signature;
+    END IF;
+    IF EXISTS (
+      SELECT 1 FROM pg_proc p
+      CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) acl
+      WHERE p.oid = v_oid AND acl.grantee = 0 AND acl.privilege_type = 'EXECUTE'
+    ) THEN
+      RAISE EXCEPTION 'PUBLIC retains EXECUTE on currency helper: %', v_signature;
+    END IF;
+  END LOOP;
+
   FOREACH v_signature IN ARRAY ARRAY[
     'public.get_public_booking_page(text)',
     'public.get_public_booking_availability(text,uuid,timestamptz,timestamptz,uuid)',
