@@ -127,9 +127,10 @@ def main() -> int:
         failures.append("HTML theme colour must use the forest token")
     if manifest.get("short_name") != "avenize" or manifest.get("theme_color") != "#12372A" or manifest.get("background_color") != "#F5F1E6":
         failures.append("PWA manifest must use lowercase wordmark and approved forest/parchment tokens")
-    for path, asset in (("public/favicon.svg", favicon), ("public/logo.svg", logo)):
-        if "avenize" not in asset or "AVENIZE" in asset or "#12372A" not in asset:
-            failures.append(f"{path} must use the lowercase forest Avenize wordmark")
+    if '/brand/avenize-mark-dark.svg' not in favicon or 'avenize app icon' not in favicon:
+        failures.append('public/favicon.svg must use the approved lowercase a-wave app mark')
+    if 'avenize' not in logo or 'AVENIZE' in logo or '#12372A' not in logo:
+        failures.append('public/logo.svg must remain the lowercase forest text-only wordmark')
 
     if failures:
         print("=== Avenize Brand Constitution: FAIL ===")
