@@ -71,7 +71,7 @@
 
 
 /* ===== src/styles/avenize-feedback.css ===== */
-.av-feedback-region{position:fixed;right:16px;bottom:16px;z-index:var(--av-layer-critical);display:flex;flex-direction:column;gap:8px;max-width:min(420px,calc(100vw - 32px));pointer-events:none}.av-feedback-region>*{pointer-events:auto}.animate-slide-in{animation:av-toast-in var(--av-motion-interaction) var(--av-ease-enter) both}.animate-slide-out{animation:av-toast-out var(--av-motion-interaction) var(--av-ease-exit) both}.toast-progress{animation:av-toast-progress linear both}@keyframes av-toast-in{from{opacity:0;transform:translate3d(12px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}@keyframes av-toast-out{from{opacity:1;transform:translate3d(0,0,0)}to{opacity:0;transform:translate3d(12px,0,0)}}@keyframes av-toast-progress{from{transform:scaleX(1)}to{transform:scaleX(0)}}@media(max-width:767px){.av-feedback-region{left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));max-width:none}}@media(prefers-reduced-motion:reduce){.animate-slide-in,.animate-slide-out,.toast-progress{animation-duration:1ms!important}}
+.av-feedback-region{position:fixed;right:16px;bottom:16px;z-index:var(--av-layer-critical);display:flex;flex-direction:column;gap:8px;max-width:min(420px,calc(100vw - 32px));pointer-events:none}.av-feedback-region>*{pointer-events:auto}.animate-slide-in{animation:av-toast-in var(--av-motion-interaction) var(--av-ease-enter) both}.animate-slide-out{animation:av-toast-out var(--av-motion-interaction) var(--av-ease-exit) both}.toast-progress{animation:av-toast-progress var(--av-motion-loading) var(--av-ease-linear) both}@keyframes av-toast-in{from{opacity:0;transform:translate3d(12px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}@keyframes av-toast-out{from{opacity:1;transform:translate3d(0,0,0)}to{opacity:0;transform:translate3d(12px,0,0)}}@keyframes av-toast-progress{from{transform:scaleX(1)}to{transform:scaleX(0)}}@media(max-width:767px){.av-feedback-region{left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));max-width:none}}@media(prefers-reduced-motion:reduce){.animate-slide-in,.animate-slide-out,.toast-progress{animation-duration:1ms!important}}
 
 
 /* ===== src/styles/avenize-interface-system.css ===== */
@@ -1719,7 +1719,7 @@ textarea {
   --av-warm: var(--av-warning);
   --av-display-max: 1180px;
   --av-public-radius: 28px;
-  --av-public-ease: cubic-bezier(.16,1,.3,1);
+  --av-public-ease: var(--av-ease-enter);
 }
 
 /* Human / editorial surfaces: less dashboard-like, more intentional. */
@@ -1854,7 +1854,7 @@ textarea {
   --av-design-radius-xl: 24px;
   --av-design-shadow: 0 1px 2px rgba(32,33,36,.05), 0 8px 24px rgba(32,33,36,.045);
   --av-design-shadow-hover: 0 2px 4px rgba(32,33,36,.06), 0 14px 34px rgba(32,33,36,.075);
-  --av-design-ease: cubic-bezier(.2,0,0,1);
+  --av-design-ease: var(--av-ease-standard);
 }
 
 /* Runtime role correction: the redesign must not create a second brand palette. */
