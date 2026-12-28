@@ -1,5 +1,6 @@
 import { formatDate, formatDateTime } from '../lib/format'
 import { useState, useEffect, useCallback } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   Plus, Check, Circle, Clock, Trash2, X, MessageSquare, Timer,
   CheckCircle2, AlertCircle, User, GitBranch,
@@ -71,6 +72,8 @@ const REVIEW_BADGE: Record<ReviewStatus, { label: string; cls: string; icon: typ
 export default function Tasks() {
   const { staff } = useAuth()
   const { showToast } = useToast()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const requestedTaskId = searchParams.get('id')
   const [tasks, setTasks] = useState<Task[]>([])
   const [teamMembers, setTeamMembers] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
@@ -143,6 +146,32 @@ export default function Tasks() {
   useEffect(() => {
     loadData()
   }, [loadData])
+
+  // A task link is a resumable pointer: reopening /app/tasks?id=... restores
+  // the same task detail after navigation, refresh, or sharing within the business.
+  useEffect(() => {
+    if (loading || !requestedTaskId) return
+    const requestedTask = tasks.find((task) => task.id === requestedTaskId)
+    if (requestedTask) setSelectedTask(requestedTask)
+  }, [loading, requestedTaskId, tasks])
+
+  const openTask = (task: Task) => {
+    setSelectedTask(task)
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      next.set('id', task.id)
+      return next
+    }, { replace: false })
+  }
+
+  const closeTask = () => {
+    setSelectedTask(null)
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current)
+      next.delete('id')
+      return next
+    }, { replace: true })
+  }
 
   const resetForm = () => {
     setNewTitle('')
@@ -419,7 +448,7 @@ export default function Tasks() {
                 <div
                   key={task.id}
                   className="p-4 hover:bg-black/[0.02] group cursor-pointer"
-                  onClick={() => setSelectedTask(task)}
+                  onClick={() => openTask(task)}
                 >
                   <div className="flex items-center gap-3">
                     <button
@@ -504,7 +533,7 @@ export default function Tasks() {
           memberName={memberName}
           canManage={canManage}
           currentUserId={staff?.id}
-          onClose={() => setSelectedTask(null)}
+          onClose={closeTask}
           onUpdate={(patch) => updateTask(selectedTask.id, patch)}
           onToast={showToast}
           businessId={staff?.business_id}
