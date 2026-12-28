@@ -83,47 +83,72 @@ def historical_secret_hits(limit_blobs: int = 40000) -> tuple[list[str], bool, i
     except Exception:
         return [], False, 0
 
-    hits: list[str] = []
+    objects: list[tuple[str, str]] = []
     seen: set[str] = set()
-    scanned = 0
     for line in listing.splitlines():
         parts = line.split(' ', 1)
         if len(parts) != 2:
             continue
         sha, path = parts
-        if sha in seen:
+        if sha in seen or path.startswith('public/tesseract/'):
             continue
-        if path.startswith('public/tesseract/'):
-            continue
-        if scanned >= limit_blobs:
-            return hits, False, scanned
         seen.add(sha)
-        try:
-            kind = subprocess.check_output(
-                ['git', 'cat-file', '-t', sha], cwd=ROOT, text=True,
-                stderr=subprocess.DEVNULL
-            ).strip()
-            if kind != 'blob':
+        objects.append((sha, path))
+
+    hits: list[str] = []
+    scanned = 0
+    complete = True
+    proc = subprocess.Popen(
+        ['git', 'cat-file', '--batch'],
+        cwd=ROOT,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        assert proc.stdin is not None and proc.stdout is not None
+        for sha, path in objects:
+            proc.stdin.write(sha.encode('ascii') + b'\n')
+            proc.stdin.flush()
+            header = proc.stdout.readline()
+            if not header:
+                complete = False
+                break
+            fields = header.split()
+            if len(fields) != 3 or fields[1] == b'missing':
+                complete = False
+                break
+            kind = fields[1]
+            size = int(fields[2])
+            if kind == b'blob':
+                if size > 8_000_000 or scanned >= limit_blobs:
+                    complete = False
+                    break
+            data = proc.stdout.read(size)
+            if len(data) != size or proc.stdout.read(1) != b'\n':
+                complete = False
+                break
+            if kind != b'blob':
                 continue
-            size = int(subprocess.check_output(
-                ['git', 'cat-file', '-s', sha], cwd=ROOT, text=True,
-                stderr=subprocess.DEVNULL
-            ).strip())
-            if size > 8_000_000:
-                # Large non-vendored blobs are not silently skipped: the scan is
-                # incomplete until their content can be inspected safely.
-                return hits, False, scanned
-            data = subprocess.check_output(
-                ['git', 'cat-file', 'blob', sha], cwd=ROOT,
-                stderr=subprocess.DEVNULL
-            )
-        except Exception:
-            return hits, False, scanned
-        scanned += 1
-        decoded = redact_embedded_wasm_payloads(data.decode('utf-8', errors='ignore'))
-        if find_secret(decoded):
-            hits.append(f'{path}@{sha[:12]}')
-    return hits, True, scanned
+            scanned += 1
+            decoded = redact_embedded_wasm_payloads(data.decode('utf-8', errors='ignore'))
+            if find_secret(decoded):
+                hits.append(f'{path}@{sha[:12]}')
+        if proc.stdin:
+            proc.stdin.close()
+        if proc.wait() != 0:
+            complete = False
+    except Exception:
+        complete = False
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        if proc.stdin and not proc.stdin.closed:
+            proc.stdin.close()
+        if proc.stdout:
+            proc.stdout.close()
+        proc.wait()
+    return hits, complete, scanned
 
 
 def source_files(files: list[Path]) -> list[Path]:
