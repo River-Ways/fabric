@@ -947,3 +947,65 @@ The staging publishable key was retrieved for assessment only; it was **not** co
 | 9+ | #1154, #1149, #1151, #1146, #1114 | Dependency order unchanged | Continue after the canonical security/schema foundations are certified. |
 
 **Protected boundaries unchanged:** no production migration/deployment/cutover, DNS changes, customer/payment mutations, secret disclosure/rotation, Worker disablement, Vercel production promotion, paid Vercel upgrade, historical migration edits, CI/security/RLS weakening or fabricated customer data.
+
+
+## 26. Historical seed restoration, secret-scan precision, Requests remediation and Android hardening (2026-12-28)
+
+### Applied migration immutability restored
+
+A full comparison found that `supabase/migrations/20260822160000_contract_integrity_seed.sql` still differed from `main` despite the generator guard. The working branch has now been restored to the exact `main` blob:
+- Main blob: `98dc8b774910ad0adb80607e41e3cffcb278c035`
+- Working branch blob: `98dc8b774910ad0adb80607e41e3cffcb278c035`
+- The migration is no longer in PR #1152's changed-file list.
+
+This is a source-history correction only; no database migration was applied. The generator still correctly stops because generated integrity rules differ from the applied seed. The only safe continuation is a new Supabase CLI-generated forward migration.
+
+### Secret-scan evidence and precision
+
+- The earlier TruffleHog full-history scan reported **0 verified** and **21 unverified** candidates. All reviewed source contexts are test fixtures, documentation examples, placeholder database URLs, environment indirections or synthetic test identifiers. They are not being silently allowlisted in TruffleHog; the check remains visible and fail-closed pending full independent review.
+- The earlier Gitleaks scan reported **80 findings**, but its workflow did not preserve a machine-readable report. The workflow now pins Gitleaks v8.30.1 to the verified Linux AMD64 image digest and uploads a redacted JSON report on every run. No findings are suppressed.
+- The Launch Security history scan was changed from a raw diff-regex scan (which over-counted scanner definitions and examples) to a blob-level scan of Git objects reachable from fetched refs. It uses `git cat-file --batch` to avoid spawning a process per blob, scans deleted history as well as the current tree, redacts the embedded Tesseract WASM payload, and fails closed on shallow history, unreadable objects, oversized blobs or the scan limit.
+- A narrow reviewed benign-value set handles the known Tesseract byte-sequence false positive and AWS documentation example; real-shaped AWS, provider and GitHub credentials remain negative controls.
+- `tests/unit/secretScannerPrecision.test.ts` now tests real-shaped token detection, environment indirection, placeholders, WASM payload redaction, detection of a credential in a deleted Git blob, and fail-closed behavior when the scan limit truncates history.
+
+The new history scanner and tests are implemented; their exact-head CI result is still pending.
+
+### Dependency and Android security changes
+
+- `requirements.txt` now pins Requests `2.34.2`, replacing vulnerable `2.32.5`. GitHub advisory GHSA-gc5v-m9x4-r6x2 identifies Requests versions before `2.33.0` as affected. The Dependency Review job passed on head `4d6941bec961b61a31c5b4d5a914a196b7751829`; current-head dependency and Python tests must still rerun.
+- MobSF's previous source scan flagged the Android manifest because the source XML omitted SDK values even though `android/variables.gradle` sets min SDK 24 and target SDK 36. It also found `allowBackup=true`.
+- The manifest now declares the same SDK values as Gradle, disables Android backup, and disables cleartext traffic. A Python regression test asserts the manifest and Gradle SDK values remain aligned.
+- MobSF is now explicitly scoped to native Android source; Semgrep and CodeQL continue to scan the TypeScript/JavaScript application. This separates the mobile-native checks from web-source checks; it does not suppress findings.
+
+These changes are implemented, not yet certified. The MobSF scan, Android build, new Python regression test and current-head Semgrep run must all pass or produce a reviewed residual finding.
+
+### Exact-head evidence and current status
+
+On the immediately preceding tested head `4d6941bec961b61a31c5b4d5a914a196b7751829`:
+- Dependency Review: **passed** after the Requests upgrade.
+- Lint: **passed**.
+- Operationalization: **failed safely** on the expected historical contract-seed drift; generated manifests remained unchanged.
+- The earlier completed CI run on `c9a9d2ddafcfbcc2e2bf4db0c7526b726b435cb3` had Fresh Migration Chain, Migrations Apply Clean, Edge Functions Type Check and Launch Performance pass; those are predecessor-head results only.
+- The earlier MobSF scan found the SDK/backup issues now addressed; its other findings included test-only HTTP URLs, client-side UI authorization checks and session telemetry storage. The native-only scan will rerun separately.
+- The Semgrep residual on the previous completed scan was the required exported Android launcher activity. It remains visible for review; no Semgrep suppression was added.
+- TruffleHog and Gitleaks remain unresolved as described above.
+
+**Current code head before this Control Tower update:** `c5eb8dff8b71cf99498a2976e0aac26c3e2749c8`. Workflows were queued/in progress. This documentation commit will advance the head and requires fresh exact-head validation.
+
+### Revised ordered execution register
+
+| Priority | Workstream | State | Next action |
+|---:|---|---|---|
+| 1 | #1152 exact-head CI/security certification | New scanner, test, Android and Requests changes implemented; exact-head runs pending | Require CI Unit Tests, Type Check, Android build, MobSF native scan, Semgrep, CodeQL, Gitleaks report, TruffleHog, Launch Security and migration chain on the new head. |
+| 2 | #1152 forward-only contract-integrity migration | Applied seed restored byte-for-byte to main; generator still detects integrity-rule drift | Run `supabase migration new contract_integrity_rule_reconciliation` in the repository and provide the exact generated filename. Put only additive SQL in that new migration; do not edit the applied seed. |
+| 3 | #1152 historical secret evidence | TruffleHog 0 verified / 21 unverified; Gitleaks 80 findings on predecessor, redacted report capture now implemented | Inspect the new Gitleaks report and exact TruffleHog candidates; no broad ignores, secret rotation or history rewrite without confirmed exposure and approval. |
+| 4 | #1152 Android native security | SDK/backup/cleartext hardening and test implemented; MobSF native-only rerun pending | Confirm merged manifest/build behavior and require Android build plus MobSF scan. Keep the exported launcher finding visible. |
+| 5 | #1152 dependency security | npm production audit previously 0 high/critical; Requests 2.34.2 Dependency Review passed on predecessor | Confirm exact-head npm audit, Python HTTPS regression tests and Dependency Review. |
+| 6 | #1152 isolated Preview/mobile backend | Existing staging project remains incomplete and has Security Advisor warnings | Do not use it. Configure only a complete isolated non-production Supabase project and publishable key after its schema/security review. |
+| 7 | #1152 Launch Security route/RPC controls | Generic auth, tenant-isolation, mass-assignment, throttling, bot-protection and strict-input evidence still incomplete | Build the route/RPC matrix and two-tenant negative tests; verify native Supabase Auth limits and trusted IP/bot controls. |
+| 8 | #1152 external production probe | Cloudflare Managed Challenge returns 403 to unauthenticated probes | Obtain an approved authenticated/allowlisted inspection path; do not disable the challenge. |
+| 9 | Ads Gate payment and revenue attribution | No production transaction performed | Prepare a controlled test only after explicit approval; reconcile provider, customer/business, webhook and revenue records. |
+| 10 | Ads Gate independent certification | Not complete | Obtain outside reviewer evidence after all preceding gates pass. |
+| 11+ | #1154, #1149, #1151, #1146, #1114 | Dependency order unchanged | Resume after canonical security/schema foundations are verified. |
+
+**Protected boundaries unchanged:** no production migration/deployment/cutover, DNS changes, customer/payment mutations, secret disclosure/rotation, Worker disablement, Vercel production promotion, paid Vercel upgrade, historical migration edits, CI/security/RLS weakening or fabricated customer data.
