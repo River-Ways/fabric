@@ -54,6 +54,7 @@ if (Capacitor.isNativePlatform()) {
 } else if (isNativeHandoffReturn(window.location.search)) {
   const params = new URLSearchParams(window.location.search)
   const reference = params.get('reference')
+  // nosemgrep: javascript.browser.security.open-redirect.js-open-redirect — the destination is a fixed app-owned custom scheme/host/path; the only variable is URL-encoded opaque provider reference, and the app re-verifies it server-side.
   if (reference) window.location.replace(nativeCheckoutReturnUrl(reference))
 }
 
