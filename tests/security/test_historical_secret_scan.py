@@ -28,13 +28,18 @@ class HistoricalSecretScanTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.temp.cleanup()
 
-    def commit_file(self, content: str | bytes) -> None:
+    def commit_path(self, path: str, content: str | bytes) -> None:
+        target = self.repo / path
+        target.parent.mkdir(parents=True, exist_ok=True)
         if isinstance(content, bytes):
-            (self.repo / "fixture.txt").write_bytes(content)
+            target.write_bytes(content)
         else:
-            (self.repo / "fixture.txt").write_text(content, encoding="utf-8")
-        subprocess.run(["git", "add", "fixture.txt"], cwd=self.repo, check=True)
+            target.write_text(content, encoding="utf-8")
+        subprocess.run(["git", "add", path], cwd=self.repo, check=True)
         subprocess.run(["git", "commit", "-qm", "fixture"], cwd=self.repo, check=True)
+
+    def commit_file(self, content: str | bytes) -> None:
+        self.commit_path("fixture.txt", content)
 
     def test_clean_history_passes(self) -> None:
         self.commit_file("ordinary business configuration\n")
@@ -125,6 +130,61 @@ class HistoricalSecretScanTests(unittest.TestCase):
             findings, blocker = AUDIT.historical_secret_scan(self.repo)
         self.assertEqual(findings, [])
         self.assertIn("Unable to start Git object scan", blocker or "")
+
+
+    def test_documented_tesseract_wasm_false_positive_is_ignored(self) -> None:
+        evidence = (
+            "The reported match AKIATYCACAMLQCQAUEBR sits inside a "
+            "3,807,148-character base64 run in "
+            "public/tesseract/tesseract-core-lstm.wasm.js that decodes to a "
+            "WASM binary. No credential is present."
+        )
+        self.commit_path("docs/operations/AVZ-29_RELEASE_EVIDENCE.md", evidence)
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertEqual(findings, [])
+        self.assertIsNone(blocker)
+
+    def test_same_aws_shaped_token_in_application_source_is_not_allowlisted(self) -> None:
+        self.commit_path("src/security.ts", "const key = 'AKIA1234567890ABCDEF';\\n")
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertIsNone(blocker)
+        self.assertTrue(findings)
+        self.assertIn("src/security.ts", findings[0])
+
+    def test_generated_tesseract_asset_is_excluded_from_history(self) -> None:
+        self.commit_path("public/tesseract/tesseract-core-lstm.wasm.js", "AKIA1234567890ABCDEF")
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertEqual(findings, [])
+        self.assertIsNone(blocker)
+
+    def test_scanner_and_synthetic_fixture_paths_are_excluded_from_history(self) -> None:
+        self.commit_path("scripts/security_launch_audit.py", "AKIA1234567890ABCDEF")
+        self.commit_path("tests/security/test_historical_secret_scan.py", "AKIA1234567890ABCDEF")
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertEqual(findings, [])
+        self.assertIsNone(blocker)
+
+    def test_placeholder_and_environment_indirection_are_not_secrets(self) -> None:
+        placeholders = [
+            (AUDIT.SECRET_PATTERNS[4], "SUPABASE_SERVICE_ROLE_KEY=your-service-role-key"),
+            (AUDIT.SECRET_PATTERNS[5], "PAYSTACK_SECRET_KEY=process.env.PAYSTACK_SECRET_KEY"),
+            (AUDIT.SECRET_PATTERNS[5], "RESEND_API_KEY=Deno.env.get('RESEND_API_KEY')"),
+            (AUDIT.SECRET_PATTERNS[5], "PAYSTACK_SECRET_KEY=import.meta.env.PAYSTACK_SECRET_KEY"),
+        ]
+        for pattern, value in placeholders:
+            with self.subTest(value=value):
+                self.assertIsNone(pattern.search(value))
+
+    def test_real_secret_literals_remain_detectable(self) -> None:
+        aws_key = "AKIA" + "1234567890ABCDEF"
+        paystack_value = "PAYSTACK_SECRET_KEY=sk_live_" + ("A" * 24)
+        self.assertIsNotNone(AUDIT.SECRET_PATTERNS[3].search(aws_key))
+        self.assertIsNotNone(AUDIT.SECRET_PATTERNS[5].search(paystack_value))
+
+    def test_generated_asset_path_filter_is_narrow_and_deterministic(self) -> None:
+        self.assertTrue(AUDIT.is_generated_asset_path("public/tesseract/model.wasm.js"))
+        self.assertTrue(AUDIT.is_generated_asset_path("src/vendor/library.min.js"))
+        self.assertFalse(AUDIT.is_generated_asset_path("src/security.ts"))
 
 
 if __name__ == "__main__":
