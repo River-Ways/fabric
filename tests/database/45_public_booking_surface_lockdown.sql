@@ -62,6 +62,21 @@ BEGIN
     RAISE EXCEPTION 'authenticated gamification access was not preserved';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'user_xp'
+      AND policyname = 'user_xp_own'
+      AND cmd = 'ALL'
+      AND roles @> ARRAY['authenticated']::name[]
+      AND qual ILIKE '%user_id%'
+      AND qual ILIKE '%auth.uid%'
+      AND with_check ILIKE '%user_id%'
+      AND with_check ILIKE '%auth.uid%'
+  ) THEN
+    RAISE EXCEPTION 'authenticated user_xp owner policy is missing or not scoped to auth.uid()';
+  END IF;
+
   FOREACH v_signature IN ARRAY ARRAY[
     'public.convert_currency(numeric,text,text)',
     'public.get_exchange_rate(text,text)'
