@@ -149,7 +149,7 @@ SECURITY_NAME_PATTERNS = re.compile(
     r"invitation|passkey|access|membership|policy|data_protection|gdpr|compliance|"
     r"company|team|channel|requisition|journal|compensation|organogram|people|agent|"
     r"platform|protocol|action_step|action_protocol|direct_reports|purchase_order|persona"
-    r")(?:_|$)",
+    r")",
     re.IGNORECASE,
 )
 
