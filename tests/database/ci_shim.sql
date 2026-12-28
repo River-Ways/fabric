@@ -80,16 +80,21 @@ LANGUAGE sql STABLE AS $$
   SELECT COALESCE(NULLIF(current_setting('request.jwt.claims', true), '')::JSONB, '{}'::JSONB);
 $$;
 
--- auth.role() — mirror the role claim carried by the test JWT. This lets
--- database tests exercise the service_role-only trusted path as well as normal
--- authenticated sessions; absent claims default to authenticated for safety.
+-- auth.role() — mirror the verified JWT role claim. A sub-only fixture
+-- represents an authenticated user; a truly absent JWT has no role so internal
+-- no-JWT tests can be distinguished from anonymous browser JWTs.
 CREATE OR REPLACE FUNCTION auth.role() RETURNS TEXT
-LANGUAGE sql STABLE AS $$
+LANGUAGE sql STABLE AS $
   SELECT COALESCE(
     NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role',
-    'authenticated'
+    CASE
+      WHEN NULLIF(current_setting('request.jwt.claims', true), '') IS NOT NULL
+       AND NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub' IS NOT NULL
+      THEN 'authenticated'
+      ELSE NULL
+    END
   );
-$$;
+$;
 
 
 -- update_updated_at_column() — defined in 025/026/027 but referenced by
