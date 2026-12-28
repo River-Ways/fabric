@@ -19,13 +19,6 @@ interface Service {
   color?: string
 }
 
-interface Staff {
-  id: string
-  full_name: string
-  avatar_url?: string
-  bio?: string
-}
-
 interface TimeSlot {
   time: string
   available: boolean
@@ -54,7 +47,6 @@ export default function PublicAppointmentsPage() {
 
   const [business, setBusiness] = useState<any>(null)
   const [services, setServices] = useState<Service[]>([])
-  const [,setStaffMembers] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
   const [step, setStep] = useState(1)
 
