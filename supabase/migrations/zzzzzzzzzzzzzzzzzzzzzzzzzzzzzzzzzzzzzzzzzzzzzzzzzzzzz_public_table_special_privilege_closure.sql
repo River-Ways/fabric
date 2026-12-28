@@ -23,6 +23,15 @@ BEGIN
              REVOKE MAINTAIN ON TABLES FROM PUBLIC, anon, authenticated';
   END IF;
 
+  -- These two legacy tables have no anonymous write policy. Their
+  -- authenticated business flows are already scoped by RLS or trusted RPCs.
+  IF to_regclass('public.businesses') IS NOT NULL THEN
+    REVOKE INSERT, UPDATE, DELETE ON TABLE public.businesses FROM anon;
+  END IF;
+  IF to_regclass('public.user_xp') IS NOT NULL THEN
+    REVOKE INSERT, UPDATE, DELETE ON TABLE public.user_xp FROM anon;
+  END IF;
+
   FOR v_table IN
     SELECT c.relname
     FROM pg_class c
@@ -85,6 +94,21 @@ BEGIN
     IF v_offender IS NOT NULL THEN
       RAISE EXCEPTION 'Client MAINTAIN privileges remain after closure: %', v_offender;
     END IF;
+  END IF;
+
+  SELECT string_agg(c.relname, ', ' ORDER BY c.relname)
+  INTO v_offender
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public'
+    AND c.relkind IN ('r', 'p')
+    AND (
+      has_table_privilege('anon', c.oid, 'INSERT')
+      OR has_table_privilege('anon', c.oid, 'UPDATE')
+      OR has_table_privilege('anon', c.oid, 'DELETE')
+    );
+  IF v_offender IS NOT NULL THEN
+    RAISE EXCEPTION 'Anonymous direct DML grants remain on public tables: %', v_offender;
   END IF;
 
   IF NOT has_table_privilege('service_role', 'public.businesses', 'TRUNCATE') THEN
