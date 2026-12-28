@@ -1,11 +1,11 @@
 /* Avenize public marketing surfaces — shared polish, no runtime dependencies. */
 .av-marketing-nav {
   padding: 10px 0 !important;
-  background: rgba(251,251,250,.88) !important;
-  border-bottom: 1px solid rgba(17,24,39,.08);
-  box-shadow: 0 4px 20px rgba(17,24,39,.035);
-  backdrop-filter: blur(18px) saturate(130%);
-  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  background: rgba(245,241,230,.92) !important;
+  border-bottom: 1px solid rgba(16,22,20,.10);
+  box-shadow: 0 4px 20px rgba(16,22,20,.05);
+  
+  
 }
 .av-marketing-nav__inner { min-height: 58px; }
 .av-marketing-nav__link {
@@ -13,21 +13,22 @@
   padding: 0 12px; border-radius: 9px; font-size: 13px;
   transition: color .2s ease, background .2s ease, transform .2s ease;
 }
-.av-marketing-nav__link:hover { background: #f0f2ef; transform: translateY(-1px); }
+.av-marketing-nav__link:hover { background: var(--av-color-aged-paper); transform: translateY(-1px); }
 .av-marketing-nav__cta {
   min-height: 42px; display: inline-flex; align-items: center; gap: 8px;
   padding: 0 16px; border-radius: 10px; font-size: 12px; font-weight: 700;
+  background: var(--av-color-forest); color: var(--av-color-parchment);
   box-shadow: none !important;
   transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
 }
-.av-marketing-nav__cta:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(17,24,39,.12) !important; }
-.av-marketing-mobile-menu { margin-top: 8px; padding: 8px; border: 1px solid rgba(17,24,39,.09); border-radius: 14px; background: #fff; box-shadow: 0 12px 32px rgba(17,24,39,.08); }
+.av-marketing-nav__cta:hover { background: var(--av-color-deep-emerald); color: var(--av-color-parchment); transform: translateY(-2px); box-shadow: 0 8px 20px rgba(16,22,20,.12) !important; }
+.av-marketing-mobile-menu { margin-top: 8px; padding: 8px; border: 1px solid rgba(16,22,20,.10); border-radius: 14px; background: var(--av-color-parchment); box-shadow: 0 12px 32px rgba(16,22,20,.10); }
 .av-marketing-mobile-menu > * { min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 8px; transition: background .18s ease; }
-.av-marketing-mobile-menu > *:hover { background: #f4f5f3; }
-.av-pricing-page { background: #fbfbfa !important; }
+.av-marketing-mobile-menu > *:hover { background: var(--av-color-aged-paper); }
+.av-pricing-page { background: var(--av-color-parchment) !important; }
 .av-pricing-page main > section:first-child {
-  border-bottom-color: rgba(17,24,39,.09) !important;
-  background: linear-gradient(180deg,#fbfbfa 0%,#f4f5f3 100%) !important;
+  border-bottom-color: rgba(16,22,20,.10) !important;
+  background: var(--av-color-parchment) !important;
 }
 .av-pricing-page main > section:first-child > div[aria-hidden="true"] { display: none; }
 .av-pricing-page main > section:first-child h1 {
@@ -35,17 +36,17 @@
   line-height: 1.02; letter-spacing: -.06em; font-weight: 680;
 }
 .av-pricing-page main > section:first-child p { line-height: 1.75; }
-.av-pricing-page main > section:nth-child(2) { background: #fbfbfa; }
+.av-pricing-page main > section:nth-child(2) { background: var(--av-color-parchment); }
 .av-pricing-page main > section:nth-child(2) article {
   position: relative; overflow: hidden;
-  border-radius: 18px !important; box-shadow: 0 4px 18px rgba(17,24,39,.035) !important;
+  border-radius: 18px !important; box-shadow: 0 4px 18px rgba(16,22,20,.05) !important;
   transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease !important;
   animation: av-marketing-card-arrive .55s cubic-bezier(.2,.7,.2,1) both;
 }
 .av-pricing-page main > section:nth-child(2) article:nth-child(2) { animation-delay: 70ms; }
 .av-pricing-page main > section:nth-child(2) article:nth-child(3) { animation-delay: 140ms; }
 .av-pricing-page main > section:nth-child(2) article:hover {
-  transform: translateY(-3px) !important; box-shadow: 0 12px 30px rgba(17,24,39,.075) !important;
+  transform: translateY(-3px) !important; box-shadow: 0 12px 30px rgba(16,22,20,.075) !important;
 }
 .av-pricing-page main > section:nth-child(2) article h3 { font-size: 20px; letter-spacing: -.035em; }
 .av-pricing-page main > section:nth-child(2) article .text-3xl { letter-spacing: -.055em; }
@@ -56,20 +57,20 @@
 .av-pricing-page main > section:nth-child(2) article a:hover,
 .av-pricing-page main > section:nth-child(2) article button:hover { transform: translateY(-1px); }
 .av-pricing-page main > section:nth-child(2) > div > div:last-child {
-  border-radius: 14px; border-color: rgba(17,24,39,.09);
+  border-radius: 14px; border-color: rgba(16,22,20,.10);
 }
-.av-pricing-page main > section:nth-child(3) { background: #fff; border-color: rgba(17,24,39,.08); }
+.av-pricing-page main > section:nth-child(3) { background: var(--av-color-parchment); border-color: rgba(16,22,20,.10); }
 .av-pricing-page main > section:nth-child(3) h2 { letter-spacing: -.045em; font-weight: 670; }
-.av-pricing-page main > section:nth-child(3) .divide-y { border-color: rgba(17,24,39,.09); }
+.av-pricing-page main > section:nth-child(3) .divide-y { border-color: rgba(16,22,20,.10); }
 .av-pricing-page main > section:nth-child(3) .divide-y > div { padding-block: 5px; }
 .av-pricing-page main > section:nth-child(3) .divide-y button {
   min-height: 56px; transition: color .18s ease, background .18s ease;
 }
-.av-pricing-page main > section:nth-child(3) .divide-y button:hover { color: #171a19; background: rgba(17,24,39,.018); }
-.av-pricing-page footer { background: #fbfbfa !important; border-color: rgba(17,24,39,.09) !important; }
-.av-pricing-page footer > div { border-color: rgba(17,24,39,.07) !important; }
+.av-pricing-page main > section:nth-child(3) .divide-y button:hover { color: var(--av-color-obsidian); background: rgba(16,22,20,.018); }
+.av-pricing-page footer { background: var(--av-color-parchment) !important; border-color: rgba(16,22,20,.10) !important; }
+.av-pricing-page footer > div { border-color: rgba(16,22,20,.07) !important; }
 [data-avenize-surface="public"] :is(a,button):focus-visible {
-  outline: 2px solid var(--av-primary, #111214); outline-offset: 3px;
+  outline: 2px solid var(--av-primary, var(--av-color-forest)); outline-offset: 3px;
 }
 @keyframes av-marketing-card-arrive {
   from { opacity: .65; transform: translateY(9px); }
@@ -88,8 +89,8 @@
 }
 [data-avenize-surface="public"] :is(input,select,textarea):focus-visible {
   outline: none;
-  border-color: rgba(36,55,43,.58);
-  box-shadow: 0 0 0 3px rgba(115,145,121,.15);
+  border-color: rgba(18,55,42,.58);
+  box-shadow: 0 0 0 3px rgba(15,122,85,.15);
 }
 @media (max-width: 767px) {
   .av-marketing-nav { padding-block: 6px !important; }
@@ -108,3 +109,4 @@
   }
   .av-pricing-page main > section:nth-child(2) article { animation: none !important; }
 }
+
