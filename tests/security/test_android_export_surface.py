@@ -1,4 +1,5 @@
 """Constrain Android exported entrypoints to the documented launcher/deep links."""
+import re
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -46,6 +47,23 @@ class AndroidExportSurfaceTests(unittest.TestCase):
             self.assertEqual(data.get(f"{ANDROID}scheme"), "com.avenize.app")
             observed.add((data.get(f"{ANDROID}host"), data.get(f"{ANDROID}pathPrefix")))
         self.assertEqual(observed, allowed)
+
+    def test_manifest_sdk_and_backup_match_native_security_baseline(self):
+        manifest = ET.parse(ROOT / "android/app/src/main/AndroidManifest.xml").getroot()
+        application = manifest.find("application")
+        self.assertIsNotNone(application)
+        sdk = manifest.find("uses-sdk")
+        self.assertIsNotNone(sdk)
+
+        variables = (ROOT / "android/variables.gradle").read_text()
+        min_sdk = re.search(r"minSdkVersion\\s*=\\s*(\\d+)", variables)
+        target_sdk = re.search(r"targetSdkVersion\\s*=\\s*(\\d+)", variables)
+        self.assertIsNotNone(min_sdk)
+        self.assertIsNotNone(target_sdk)
+        self.assertEqual(sdk.get(f"{ANDROID}minSdkVersion"), min_sdk.group(1))
+        self.assertEqual(sdk.get(f"{ANDROID}targetSdkVersion"), target_sdk.group(1))
+        self.assertEqual(application.get(f"{ANDROID}allowBackup"), "false")
+        self.assertEqual(application.get(f"{ANDROID}usesCleartextTraffic"), "false")
 
     def test_no_other_component_is_exported(self):
         manifest = ET.parse(ROOT / "android/app/src/main/AndroidManifest.xml").getroot()
