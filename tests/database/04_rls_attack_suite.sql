@@ -586,7 +586,25 @@ BEGIN
     RAISE EXCEPTION 'FAIL - rework decision was erased or reviewer attribution missing';
   END IF;
 
-  RAISE NOTICE 'ok - approval, reopen reset, and rework lifecycle work';
+  -- A second review with the same decision must not be mistaken for an
+  -- ordinary reopen. The review RPC refreshes reviewer metadata/timestamp.
+  UPDATE public.tasks
+     SET status = 'done'
+   WHERE id = 'aabb0000-0000-0000-0000-000000000011';
+  SELECT * INTO v_row
+    FROM public.review_project_task(
+      'aabb0000-0000-0000-0000-000000000011',
+      'needs_rework',
+      'Second review: another correction is required'
+    );
+  IF v_row.review_status <> 'needs_rework'
+     OR v_row.status <> 'in_progress'
+     OR v_row.review_comment <> 'Second review: another correction is required'
+     OR v_row.reviewed_by <> 'aa000000-0000-0000-0000-000000000001' THEN
+    RAISE EXCEPTION 'FAIL - repeated rework decision was erased by reopen trigger';
+  END IF;
+
+  RAISE NOTICE 'ok - approval, reopen reset, first and repeated rework lifecycle work';
 END
 $review_lifecycle$;
 
