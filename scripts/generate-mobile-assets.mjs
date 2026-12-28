@@ -56,7 +56,7 @@ console.log('Android launcher icons — approved lowercase a-wave app mark')
 for (const [dpi, size] of Object.entries(LEGACY_SIZES)) {
   const dir = `android/app/src/main/res/mipmap-${dpi}`
   await render(`${dir}/ic_launcher.png`, size, size, { background: BRAND_FOREST })
-  await render(`${dir}/ic_launcher_round.png`, size, size, { background: BRAND_FOREST, circle: true })
+  await render(`${dir}/ic_launcher_round.png`, size, size, { background: 'transparent', circle: true })
   // The app-mark artwork includes a forest field. At 66% it sits inside the
   // Android adaptive safe zone and blends into the forest background layer.
   await render(`${dir}/ic_launcher_foreground.png`, FOREGROUND_SIZES[dpi], FOREGROUND_SIZES[dpi], {
