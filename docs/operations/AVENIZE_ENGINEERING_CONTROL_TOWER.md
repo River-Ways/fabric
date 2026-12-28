@@ -1125,3 +1125,48 @@ Current code head before this register update: `ac3733ae5057332a9efb39c12d9896fa
 | 9+ | #1154, #1149, #1151, #1146, #1114 | Dependency order unchanged | Resume after canonical security/schema foundations are certified. |
 
 **Protected boundaries unchanged:** no production migration/deployment/cutover, DNS changes, customer/payment mutation, secret disclosure/rotation, Worker disablement, Vercel production promotion, paid Vercel upgrade, historical migration edit, CI/security/RLS weakening or fabricated customer data.
+
+
+## 30. Contract-gate separation and exact-head validation (2026-12-28)
+
+### New implementation
+
+The preceding Schema Drift and Governance run showed two governance failures with a shared cause: both the deterministic contract check and the frontend-reference check invoked the same generator, which exited early on immutable historical seed drift. That caused the frontend-reference check to report a false secondary blocker before it could independently establish whether frontend references were backed by canonical migrations.
+
+Implemented:
+- `scripts/generate_contract_manifest.py` now accepts `--skip-seed-validation` for the isolated frontend-reference validation path. The default behavior remains unchanged and still fails when the generated integrity rules differ from the applied historical seed.
+- `scripts/governance/checks.py` now invokes the generator with that flag only in `check_frontend_contract_backed()`. `check_contract_manifest_deterministic()` continues to run without the flag and remains blocking on historical seed drift.
+- `tests/frontend/lib/contractSignatureDrift.test.ts` adds a regression assertion that the frontend-only path is separated while the deterministic path retains the default seed validation.
+
+Commits:
+- `f4a73de576c39fd67ea3f12070a067e39e036b98` — separate frontend-reference validation from seed comparison.
+- `67b290f2e70f36071fe6724f56820dcdf8f4394a` — use the isolated validation mode in governance.
+- `b4ea7b27d85cbc52226549a1ff7bd80275b2dc35` — add regression coverage.
+
+This does not mark the contract seed as reconciled. The deterministic gate and standalone contract-manifest job must continue to fail until a proper forward-only migration is created from the exact Supabase CLI-generated filename.
+
+### Latest exact-head batch
+
+Current code head: `b4ea7b27d85cbc52226549a1ff7bd80275b2dc35`. PR #1152 remains open, draft and unmerged.
+- The new exact-head batch is queued/in progress for CI, Schema Drift, Operationalization, Launch Security, ASAL-5, acquisition readiness, mobile native builds and the free security certification suite.
+- The immediately preceding Operationalization run still failed on the expected immutable-seed drift; it is not evidence against the new isolated frontend-validation change.
+- Prior mobile logs confirmed both Android and iOS artifacts built but failed the native bundle gate because `VITE_SUPABASE_ANON_KEY` was absent at build time. The QA workflow correctly does not borrow production credentials. A reviewed, isolated non-production Supabase URL and publishable key are still required.
+- Prior ASAL-5 evidence confirmed the secret scan and static contracts passed, but the external production probe remained blocked by Cloudflare Managed Challenge on all three inspected endpoints. No challenge was disabled.
+- The acquisition readiness source gate remains fail-closed while required live evidence is blocked or absent.
+- Do not claim current-head CI, frontend-reference, secret-scan, mobile or security certification until the exact-head jobs finish and their logs are reviewed.
+
+### Revised ordered execution register
+
+| Priority | Workstream | State | Next action |
+|---:|---|---|---|
+| 1 | #1152 exact-head CI/security certification | Contract-gate separation and regression test implemented; exact-head workflows queued/in progress | Review current-head Unit Tests, Type Check, Governance, Schema Drift, clean migration chain, Launch Security, ASAL-5 and all security artifacts. |
+| 2 | #1152 immutable contract seed reconciliation | Historical seed remains byte-identical to main; deterministic contract gate correctly remains blocked | Obtain exact filename created by `supabase migration new contract_integrity_rule_reconciliation`; add only additive SQL to that file; do not apply to production. |
+| 3 | #1152 secret scanning | Gitleaks/TruffleHog historical candidate review remains open; prior scanner self-match fixes implemented | Inspect current-head redacted artifacts and exact historical blob contexts. No broad allowlists, secret rotation or history rewrite without confirmed exposure and approval. |
+| 4 | #1152 mobile QA environment | Android/iOS builds reach native bundle verification but fail because the isolated QA publishable key is absent | Complete a separate, fully migrated non-production Supabase project and provide only its browser-safe URL/publishable key to the QA environment. Do not use production keys. |
+| 5 | #1152 Android native security | Prior MobSF minimum-SDK finding remains unresolved; launcher export finding remains visible | Review device-support baseline and deep-link boundary; no SDK floor change or scanner suppression without evidence. |
+| 6 | #1152 external production inspection | Cloudflare Managed Challenge blocks unauthenticated origin inspection | Obtain an approved authenticated/allowlisted inspection path; do not disable challenge. |
+| 7 | Ads Gate payment/revenue attribution | No controlled production transaction performed | Prepare a controlled test only after explicit approval; reconcile provider, customer/business, webhook and revenue evidence. |
+| 8 | Ads Gate independent certification | Not complete | Obtain outside reviewer evidence after all preceding gates pass. |
+| 9+ | #1154, #1149, #1151, #1146, #1114 | Dependency order unchanged | Resume only after canonical security/schema foundations are verified. |
+
+**Protected boundaries unchanged:** no production migration/deployment/cutover, DNS changes, customer/payment mutation, secret disclosure/rotation, Worker disablement, Vercel production promotion, paid Vercel upgrade, historical migration edit, CI/security/RLS weakening or fabricated customer data.
