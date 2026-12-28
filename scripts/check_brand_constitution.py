@@ -29,6 +29,8 @@ def main() -> int:
         shared_button = read("src/components/ui/button.tsx")
         shared_input = read("src/components/ui/input.tsx")
         shared_select = read("src/components/ui/select.tsx")
+        shared_checkbox = read("src/components/ui/checkbox.tsx")
+        shared_switch = read("src/components/ui/switch.tsx")
         shared_alert = read("src/components/ui/alert.tsx")
         main_ts = read("src/main.tsx")
         landing = read("src/pages/LandingCanonical.tsx")
@@ -134,6 +136,9 @@ def main() -> int:
             failures.append(f"shared {label} primitive must enforce a minimum 44px control height")
     if "min-w-11" not in shared_button:
         failures.append("icon-only shared Button must enforce a minimum 44px width")
+    for label, source in (("Checkbox", shared_checkbox), ("Switch", shared_switch)):
+        if "h-11 w-11" not in source:
+            failures.append(f"shared {label} primitive must expose a 44px minimum pointer target")
     if "bg-[var(--av-primary)] text-[var(--av-color-parchment)]" not in shared_button:
         failures.append("primary shared Button must pair the forest primary surface with parchment foreground")
     if "bg-[var(--av-danger)] text-[var(--av-color-obsidian)]" not in shared_button:
