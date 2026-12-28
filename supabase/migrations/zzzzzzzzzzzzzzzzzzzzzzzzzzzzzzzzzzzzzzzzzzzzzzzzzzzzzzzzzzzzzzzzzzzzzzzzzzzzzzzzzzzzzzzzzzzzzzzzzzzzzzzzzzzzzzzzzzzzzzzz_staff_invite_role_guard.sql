@@ -53,6 +53,30 @@ AS $function$
   );
 $function$;
 
+-- The guard reads request-scoped identity, which may change between
+-- statements inside a transaction (for example, a webhook/test harness). It
+-- must be VOLATILE so PostgreSQL never reuses an earlier internal-context
+-- decision for a later browser caller in the same transaction.
+CREATE OR REPLACE FUNCTION public.assert_business_access(p_business_id uuid)
+RETURNS void
+LANGUAGE plpgsql
+VOLATILE
+SECURITY INVOKER
+SET search_path = public, extensions, auth, storage, pg_temp
+AS $assert_business_access$
+BEGIN
+  IF p_business_id IS NULL THEN
+    RAISE EXCEPTION 'NOT_AUTHORIZED' USING ERRCODE = '42501';
+  END IF;
+  IF NOT public.is_business_member(p_business_id) THEN
+    RAISE EXCEPTION 'NOT_AUTHORIZED' USING ERRCODE = '42501';
+  END IF;
+END;
+$assert_business_access$;
+
+REVOKE EXECUTE ON FUNCTION public.assert_business_access(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.assert_business_access(uuid) TO authenticated, service_role;
+
 -- The context graph writer follows the same caller classification. It allows
 -- true no-JWT internal jobs and service_role, but never treats a role-only
 -- anonymous JWT as an internal caller.
@@ -204,6 +228,7 @@ DECLARE
   v_member_definition text;
   v_role_definition text;
   v_link_definition text;
+  v_assert_volatility "char";
 BEGIN
   SELECT pg_get_functiondef('public.create_invite(text,text,text,uuid,integer)'::regprocedure)
     INTO v_definition;
@@ -213,6 +238,10 @@ BEGIN
     INTO v_role_definition;
   SELECT pg_get_functiondef('public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)'::regprocedure)
     INTO v_link_definition;
+  SELECT p.provolatile
+    INTO v_assert_volatility
+    FROM pg_proc p
+   WHERE p.oid = 'public.assert_business_access(uuid)'::regprocedure;
 
   IF position('Managers cannot grant elevated administrative roles.' IN v_definition) = 0
      OR position('can_add_team_member' IN v_definition) = 0
@@ -229,6 +258,9 @@ BEGIN
      OR position('auth.role()' IN v_link_definition) = 0
      OR position('session_user' IN v_link_definition) = 0 THEN
     RAISE EXCEPTION 'link_entities is missing the safe internal caller classification';
+  END IF;
+  IF v_assert_volatility <> 'v' THEN
+    RAISE EXCEPTION 'assert_business_access must be VOLATILE to avoid stale JWT decisions';
   END IF;
 END;
 $verify$;
