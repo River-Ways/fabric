@@ -37,8 +37,8 @@ BEGIN
     RAISE EXCEPTION 'Both is_riverways_admin() and is_riverways_admin(uuid) must exist';
   END IF;
 
-  SELECT pg_get_functiondef(v_noarg) INTO v_noarg_def;
-  SELECT pg_get_functiondef(v_uuid), p.proconfig,
+  SELECT p.prosrc INTO v_noarg_def FROM pg_proc p WHERE p.oid = v_noarg;
+  SELECT p.prosrc, p.proconfig,
          pg_get_expr(p.proargdefaults, 0)
     INTO v_uuid_def, v_uuid_config, v_uuid_defaults
     FROM pg_proc p WHERE p.oid = v_uuid;
