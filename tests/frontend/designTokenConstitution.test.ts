@@ -21,7 +21,7 @@ describe('Avenize design-token constitution', () => {
   })
 
   it('does not let the structural layer redefine foundation-owned tokens', () => {
-    const owned = /--av-(?:space-(?:[1-9]|10)|radius-(?:control|card|panel|architectural)|motion-(?:feedback|interaction|structural|emphasis)|ease-(?:standard|enter|exit))\\s*:/g
+    const owned = /--av-(?:space-(?:[1-9]|10)|radius-(?:control|card|panel|architectural)|motion-(?:feedback|interaction|structural|emphasis)|ease-(?:standard|enter|exit))\s*:/g
     expect([...new Set(structural.match(owned) ?? [])]).toEqual([])
   })
 
