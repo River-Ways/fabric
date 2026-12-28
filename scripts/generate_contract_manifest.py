@@ -128,10 +128,11 @@ RE_FE_EDGE_URL = re.compile(r"/functions/v1/([a-zA-Z0-9_-]+)\b")
 
 # Objects whose absence/mutation is a SECURITY event, never a silent repair.
 SECURITY_NAME_PATTERNS = re.compile(
-    r"auth|security|rate_limit|password|webauthn|mfa|totp|api_key|secret|"
+    r"(?:^|_)(?:auth|security|rate_limit|password|webauthn|mfa|totp|otp|api_key|secret|"
     r"platform_admin|riverways|get_current_staff|get_current_accessible|"
-    r"is_platform_admin|is_riverways_admin|rls|permission|tenant_guard|"
-    r"member_kind|role_immutability|structural_immutability|audit",
+    r"is_platform_admin|is_riverways_admin|is_authorized|is_admin|user_in_business|"
+    r"invite|portal_session|sso|entitlement|access_module|custom_domain|active_role|"
+    r"rls|permission|tenant_guard|member_kind|role_immutability|structural_immutability|audit)(?:_|$)",
     re.IGNORECASE,
 )
 SECURITY_MIGRATION_HINTS = re.compile(
@@ -274,10 +275,26 @@ def parse_edge_functions():
 def is_security_sensitive(name, kind, defining_migration_text):
     if SECURITY_NAME_PATTERNS.search(name):
         return True
-    if kind == "function" and defining_migration_text and SECURITY_MIGRATION_HINTS.search(
-        defining_migration_text
-    ):
+    if kind != "function" or not defining_migration_text:
+        return False
+
+    # Security classification is per function, never inherited from unrelated
+    # policies/revokes elsewhere in a shared migration file.
+    revoke = re.compile(
+        rf"\\brevoke\\b[^;]*\\bfunction\\s+(?:public\\.)?{re.escape(name)}\\s*\\(",
+        re.IGNORECASE | re.DOTALL,
+    )
+    if revoke.search(defining_migration_text):
         return True
+
+    matches = list(RE_FUNCTION_HEAD.finditer(defining_migration_text))
+    for index, match in enumerate(matches):
+        if match.group(1).lower() != name.lower():
+            continue
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(defining_migration_text)
+        definition = defining_migration_text[match.start():end]
+        if re.search(r"\\bsecurity\\s+definer\\b", definition, re.IGNORECASE):
+            return True
     return False
 
 
@@ -395,7 +412,9 @@ def main():
             f"{sql_quote(severity)},{auto_repair},"
             + sql_quote("apply_canonical_migration" if obj["repairable"] else "security_repair_required")
             + f",{sql_quote(contract_json)}::jsonb) on conflict(rule_key) do update"
-            + " set contract = excluded.contract, contract_status = 'registered', updated_at = now();"
+            + " set name = excluded.name, description = excluded.description, severity = excluded.severity, "
+            + "auto_repair = excluded.auto_repair, repair_action = excluded.repair_action, "
+            + "contract = excluded.contract, contract_status = 'registered', updated_at = now();"
         )
     # The rules table mirrors the contract exactly: remove rules for objects
     # that left the contract (dropped objects, parser refinements). Only
