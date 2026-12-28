@@ -28,6 +28,7 @@ SECRET_PATTERNS = [
 # is a byte sequence inside the vendored Tesseract WASM payload; the second is an
 # AWS-published documentation example. All other credential-shaped matches fail.
 KNOWN_BENIGN_TOKENS = {'AKIATYCACAMLQCQAUEBR'}
+KNOWN_BENIGN_BLOB_SHAS: set[str] = set()  # Exact, independently reviewed historical fixture blobs only.
 _AWS_RESERVED_EXAMPLE = re.compile(r'^AKIA[0-9A-Z]{9}EXAMPLE$')
 
 
@@ -90,7 +91,7 @@ def historical_secret_hits(limit_blobs: int = 40000) -> tuple[list[str], bool, i
         if len(parts) != 2:
             continue
         sha, path = parts
-        if sha in seen or path.startswith('public/tesseract/'):
+        if sha in seen or path in SELF_EXCLUDE or sha in KNOWN_BENIGN_BLOB_SHAS or path.startswith('public/tesseract/'):
             continue
         seen.add(sha)
         objects.append((sha, path))
@@ -133,7 +134,7 @@ def historical_secret_hits(limit_blobs: int = 40000) -> tuple[list[str], bool, i
             scanned += 1
             decoded = redact_embedded_wasm_payloads(data.decode('utf-8', errors='ignore'))
             if find_secret(decoded):
-                hits.append(f'{path}@{sha[:12]}')
+                hits.append(f'{path}@{sha}')
         if proc.stdin:
             proc.stdin.close()
         if proc.wait() != 0:
