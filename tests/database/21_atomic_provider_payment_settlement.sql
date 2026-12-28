@@ -22,7 +22,7 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM unnest(coalesce(v_config, ARRAY[]::text[])) c WHERE c LIKE 'search_path=pg_catalog, public%') THEN
     RAISE EXCEPTION 'settle_provider_payment must pin its search_path';
   END IF;
-  FOREACH v_def IN ARRAY ARRAY['FOR UPDATE','payment_transactions','business_subscriptions','subscription_payments','public.payments','public.invoices','payment_webhook_events','Provider settlement is below the expected ledger amount','Invoice payment is missing its invoice identifier','provider_expected_amount_cents','provider_settled_amount_cents','income','receive'] LOOP
+  FOREACH v_def IN ARRAY ARRAY['FOR UPDATE','payment_transactions','business_subscriptions','subscription_payments','public.payments','public.invoices','payment_webhook_events','Provider settlement is below the expected ledger amount','Invoice payment is missing its invoice identifier','provider_expected_amount_cents','provider_settled_amount_cents','income','receive','online'] LOOP
     IF position(upper(v_def) in upper(pg_get_functiondef(v_oid))) = 0 THEN
       RAISE EXCEPTION 'Atomic settlement contract missing required operation: %', v_def;
     END IF;
