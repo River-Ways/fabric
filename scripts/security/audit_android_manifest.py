@@ -4,7 +4,8 @@
 from __future__ import annotations
 
 import sys
-import xml.etree.ElementTree as ET
+import defusedxml.ElementTree as ET
+from defusedxml.common import DefusedXmlException
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -21,7 +22,7 @@ def audit_manifest(path: Path = DEFAULT_MANIFEST) -> list[str]:
     issues: list[str] = []
     try:
         root = ET.parse(path).getroot()
-    except (OSError, ET.ParseError) as exc:
+    except (OSError, ET.ParseError, DefusedXmlException) as exc:
         return [f"Android manifest could not be parsed: {exc}"]
 
     if root.tag != "manifest":
