@@ -19,6 +19,8 @@ const requiredFiles = [
   'public/logo.svg',
   'public/brand/avenize-mark.svg',
   'public/brand/avenize-mark-mono.svg',
+  'public/brand/avenize-mark-dark.svg',
+  'public/brand/avenize-mark-light.svg',
 ]
 
 for (const file of requiredFiles) {
@@ -54,10 +56,11 @@ const brandConstitution = read('src/styles/avenize-design-constitution.css')
 const brandAsset = read('public/logo.svg')
 const brandAssetMono = read('public/brand/avenize-mark-mono.svg')
 const brandChecks = [
-  ['canonical brand tokens', brandConstitution.includes('--av-mark-navy: #0B1F44') && brandConstitution.includes('--av-mark-blue: #086CFF') && brandConstitution.includes('--av-mark-cyan: #0ED7FF')],
-  ['web mark supports brand/mono variants', brandMark.includes("variant?: 'brand' | 'mono'")],
-  ['canonical SVG uses approved geometry', brandAsset.includes('M7 18 32 4') && brandAsset.includes('#0B1F44') && brandAsset.includes('#086CFF') && brandAsset.includes('#0ED7FF')],
-  ['monochrome SVG is currentColor', brandAssetMono.includes('fill="currentColor"')],
+  ['canonical brand tokens', brandConstitution.includes('--av-mark-forest: #12372A') && brandConstitution.includes('--av-mark-emerald: #0F7A55') && brandConstitution.includes('--av-mark-gold: #D9A21B')],
+  ['web mark supports brand/dark/light variants', brandMark.includes("variant?: 'brand' | 'dark' | 'light'")],
+  ['primary SVG is lowercase forest wordmark', brandAsset.includes('<text') && brandAsset.includes('avenize') && brandAsset.includes('#12372A') && !brandAsset.includes('AVENIZE')],
+  ['monochrome SVG wordmark is currentColor', brandAssetMono.includes('fill="currentColor"')],
+  ['app mark uses approved a-wave artwork', brandMark.includes('/brand/avenize-mark-dark.svg') && brandMark.includes('/brand/avenize-mark-light.svg')],
 ]
 for (const [name, ok] of brandChecks) {
   console.log((ok ? 'PASS' : 'FAIL') + ' brand: ' + name)
@@ -104,10 +107,10 @@ if (!loginSemantics) failures.push('login-semantics')
 const indexHtml = read('index.html')
 const manifestJson = read('public/manifest.json')
 const metadataChecks = [
-  ['Apple touch icon uses canonical mark', indexHtml.includes('<link rel="apple-touch-icon" href="/logo.svg" />')],
+  ['Apple touch icon uses canonical mark', indexHtml.includes('<link rel="apple-touch-icon" href="/brand/avenize-mark-light.svg" />')],
   ['Organization schema uses canonical mark', indexHtml.includes('"logo":"https://avenize.com/logo.svg"')],
-  ['PWA theme uses Avenize navy', manifestJson.includes('"theme_color": "#0B1F44"')],
-  ['PWA no longer references legacy icon PNGs', !manifestJson.includes('/icons/icon-')],
+  ['PWA theme uses Avenize forest', manifestJson.includes('"theme_color": "#12372A"')],
+  ['PWA uses approved a-wave app mark', manifestJson.includes('/brand/avenize-mark-dark.svg') && !manifestJson.includes('maskable')],
 ]
 for (const [name, ok] of metadataChecks) {
   console.log((ok ? 'PASS' : 'FAIL') + ' metadata: ' + name)
