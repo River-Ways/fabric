@@ -6,14 +6,14 @@
  * `zzzzzzzzzzzzzzzzzzzzz_staff_directory_field_privacy.sql`). Selecting `*` or
  * naming those columns fails outright, so every staff read must use this list.
  *
- * The explicit literal type is deliberate: Supabase's `select()` only infers the
- * row shape when it receives a string *literal*, and a computed `.join()` widens
- * to `string`. Keeping the annotation preserves type inference at every call site.
+ * The literal assertion is deliberate: Supabase's `select()` only infers the row
+ * shape when it receives a string literal, and a computed `.join()` widens to
+ * `string`. Keeping this value literal preserves inference at every call site.
  *
  * Use `staff_visible_birthdays()` for the birthday projection and
  * `staff_hr_sensitive()` for the member's own or an owner/admin HR read.
  */
-export const STAFF_DIRECTORY_COLUMNS: 'id, business_id, user_id, name, email, role, created_at, updated_at, full_name, job_title, active, is_active, phone, department, avatar_url, functional_role_id, is_beta_tester, onboarding_completed, bio, hobbies, location, pronouns, active_role, member_kind' = 'id, business_id, user_id, name, email, role, created_at, updated_at, full_name, job_title, active, is_active, phone, department, avatar_url, functional_role_id, is_beta_tester, onboarding_completed, bio, hobbies, location, pronouns, active_role, member_kind';
+export const STAFF_DIRECTORY_COLUMNS = 'id, business_id, user_id, name, email, role, created_at, updated_at, full_name, job_title, active, is_active, phone, department, avatar_url, functional_role_id, is_beta_tester, onboarding_completed, bio, hobbies, location, pronouns, active_role, member_kind' as const;
 
 export type StaffVisibleBirthday = {
   staff_id: string;
