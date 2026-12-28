@@ -80,6 +80,9 @@ BEGIN
      OR position('NEW.status' IN v_trigger_def) = 0
      OR position('review_status' IN v_trigger_def) = 0
      OR position('IS NOT DISTINCT FROM OLD.review_status' IN upper(v_trigger_def)) = 0
+     OR position('IS NOT DISTINCT FROM OLD.REVIEW_COMMENT' IN upper(v_trigger_def)) = 0
+     OR position('IS NOT DISTINCT FROM OLD.REVIEWED_BY' IN upper(v_trigger_def)) = 0
+     OR position('IS NOT DISTINCT FROM OLD.REVIEWED_AT' IN upper(v_trigger_def)) = 0
      OR position('reviewed_by' IN v_trigger_def) = 0
      OR position('reviewed_at' IN v_trigger_def) = 0 THEN
     RAISE EXCEPTION 'review reset trigger does not clear stale review metadata when reopening completed work';
