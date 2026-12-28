@@ -5,6 +5,11 @@ description: Anti-slop frontend skill for landing pages, portfolios, and redesig
 
 # tasteskill: Anti-Slop Frontend Skill
 
+## Mandatory Avenize project override
+
+For work in the Avenize repository, the approved brand brief is already settled. Read AVENIZE-BRAND-CONSTITUTION.md v4.0 and AVENIZE-DESIGN-CONSTITUTION.md before applying this generic skill. Their rules override conflicting heuristics below: text-first lowercase avenize; public line **Your business, in clear view.**; Forest #12372A, Parchment #F5F1E6, Obsidian #101614, Slate #55615C, Emerald #0F7A55, sparse Gold #D9A21B; Fraunces/Newsreader editorial, Plus Jakarta Sans/Inter interface, JetBrains Mono technical. The generic ban on Fraunces, discouragement of Inter, and palette rotation rules do not apply to Avenize. Never invent a new palette or override the brand with a reference aesthetic. No electric lime, purple/violet AI identity or generic blue-purple signature gradient. “The Avenue for Business” is retired. The A-mark is secondary to the text-first wordmark.
+
+
 > Landing pages, portfolios, and redesigns. Not dashboards, not data tables, not multi-step product UI.
 > Every rule below is **contextual**. None of it fires automatically. First read the brief, then pull only what fits.
 
