@@ -6,6 +6,20 @@ const staffInviteMutationMigration = readFileSync(
   new URL('../../../supabase/migrations/20261228200000_staff_invite_verified_mutation_context.sql', import.meta.url),
   'utf8',
 )
+const staffInviteRoleGuardMigration = readFileSync(
+  new URL('../../../supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzz_staff_invite_role_guard.sql', import.meta.url),
+  'utf8',
+)
+
+describe('Final-order invite role guard — regression contracts', () => {
+  it('reasserts manager elevation restrictions after the z RPC closure', () => {
+    expect(staffInviteRoleGuardMigration).toContain('Managers cannot grant elevated administrative roles.')
+    expect(staffInviteRoleGuardMigration).toContain('has_business_role')
+    expect(staffInviteRoleGuardMigration).toContain('can_add_team_member')
+    expect(staffInviteRoleGuardMigration).toContain("v_role IN ('admin','manager')")
+    expect(staffInviteRoleGuardMigration).toContain('REVOKE ALL ON FUNCTION public.create_invite')
+  })
+})
 
 describe('Staff invite mutation migration — security regression contracts', () => {
   it('locks the invite row and serializes seat checks per business', () => {
