@@ -33,6 +33,12 @@ def main() -> int:
         mark_component = read("src/components/AvenizeMark.tsx")
         dark_mark = read("public/brand/avenize-mark-dark.svg")
         light_mark = read("public/brand/avenize-mark-light.svg")
+        public_lockups = {path: read(path) for path in (
+            "src/components/MarketingFooter.tsx", "src/pages/IndustryPage.tsx",
+            "src/pages/Pricing.tsx", "src/pages/PublicCompare.tsx",
+            "src/pages/PublicAnswers.tsx", "src/pages/GrowthTools.tsx",
+            "src/pages/GrowthResources.tsx", "src/pages/Login.tsx", "src/pages/Signup.tsx",
+        )}
         design_constitution = read("docs/constitution/AVENIZE_DESIGN_CONSTITUTION.md")
         ux_constitution = read("AVENIZE-DESIGN-CONSTITUTION.md")
         visual_system = read("docs/constitution/AVENIZE_VISUAL_SYSTEM_V1.md")
@@ -160,6 +166,9 @@ def main() -> int:
         failures.append("HTML theme colour must use the forest token")
     if manifest.get("short_name") != "avenize" or manifest.get("theme_color") != "#12372A" or manifest.get("background_color") != "#F5F1E6":
         failures.append("PWA manifest must use lowercase wordmark and approved forest/parchment tokens")
+    for path, source in public_lockups.items():
+        if 'AvenizeMark' in source or '>Avenize</span>' in source or 'avenize' not in source:
+            failures.append(f'{path} must use the lowercase text-only primary wordmark')
     if '/brand/avenize-mark-dark.svg' not in favicon or 'avenize app icon' not in favicon:
         failures.append('public/favicon.svg must use the approved lowercase a-wave app mark')
     if 'avenize' not in logo or 'AVENIZE' in logo or '#12372A' not in logo:
