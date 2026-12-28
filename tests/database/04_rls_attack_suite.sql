@@ -572,6 +572,32 @@ BEGIN
 END;
 $legacy_manager_admin_invite$;
 
+-- A legacy manager invitation must also be rejected at redemption. This
+-- covers pending invitations created before the final-order role guard.
+RESET ROLE;
+UPDATE public.invites
+   SET role = 'manager'
+ WHERE token = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('55555555-5555-5555-5555-555555555555');
+DO $legacy_manager_manager_invite$
+DECLARE
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM * FROM public.accept_invite(
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'New Staff'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: invitee redeemed a manager invitation created by a manager';
+  END IF;
+END;
+$legacy_manager_manager_invite$;
+
 SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
 -- Even a business owner may manage roles inside the tenant, but cannot move
 -- either another member or their own auth identity into a different tenant.
