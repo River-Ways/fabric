@@ -18,6 +18,7 @@ import json
 import os
 import urllib.request
 from pathlib import Path
+from security.safe_http import validate_supabase_management_url
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 OUT = ROOT / "governance" / "security_findings.json"
@@ -57,8 +58,12 @@ ADVISOR_LINTERS = {
 
 
 def via_management_api(token: str) -> dict | None:
+    url = f"https://api.supabase.com/v1/projects/{PROJECT_REF}/advisors/security/findings"
+    safe_url = validate_supabase_management_url(url)
+    if not safe_url:
+        return {"error": "blocked unsafe Supabase Management API URL"}
     req = urllib.request.Request(
-        f"https://api.supabase.com/v1/projects/{PROJECT_REF}/advisors/security/findings",
+        safe_url,
         headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
     )
     try:
