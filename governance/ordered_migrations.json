@@ -48,6 +48,7 @@
     "20261228220000_public_booking_anon_access_closure.sql",
     "20261228230000_assert_business_access_internal_callers.sql",
     "20261228240000_public_anon_privilege_hardening.sql",
+    "20261228250000_public_rpc_execute_allowlist.sql",
     "038_critical_infrastructure.sql",
     "039_operations_backbone.sql",
     "zzzaaa_demand_capture.sql",
@@ -459,6 +460,7 @@
     "20261228230000_assert_business_access_internal_callers.sql": [
       "assert_business_access"
     ],
-    "20261228240000_public_anon_privilege_hardening.sql": []
+    "20261228240000_public_anon_privilege_hardening.sql": [],
+    "20261228250000_public_rpc_execute_allowlist.sql": []
   }
 }
