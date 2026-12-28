@@ -11,7 +11,7 @@ BEGIN
      OR NEW.review_comment IS DISTINCT FROM OLD.review_comment
      OR NEW.reviewed_by IS DISTINCT FROM OLD.reviewed_by
      OR NEW.reviewed_at IS DISTINCT FROM OLD.reviewed_at THEN
-    IF auth.uid() IS NULL OR NOT public.has_business_role(
+    IF auth.uid() IS NOT NULL AND NOT public.has_business_role(
       OLD.business_id,
       ARRAY['owner', 'admin', 'manager', 'team_lead']
     ) THEN
