@@ -85,9 +85,25 @@ for (const state of stateKinds) {
 }
 console.log((stateKinds.every(s => states.includes("'" + s + "'")) ? 'PASS' : 'FAIL') + ' interaction state vocabulary')
 
-const motionCleanup = motion.includes('removeEventListener') && motion.includes('ctx.add')
+const motionCleanup = motion.includes('removeEventListener') &&
+  motion.includes('removeInteractions.push') &&
+  motion.includes('disposeMotion()')
 console.log((motionCleanup ? 'PASS' : 'FAIL') + ' motion listener cleanup')
 if (!motionCleanup) failures.push('motion-listener-cleanup')
+
+const motionTokenContract =
+  brandConstitution.includes('--av-motion-feedback: 100ms') &&
+  brandConstitution.includes('--av-motion-interaction: 200ms') &&
+  brandConstitution.includes('--av-motion-structural: 280ms') &&
+  brandConstitution.includes('--av-motion-emphasis: 360ms') &&
+  brandConstitution.includes('--av-motion-scroll: 1050ms') &&
+  motion.includes('motionSeconds(') &&
+  motion.includes("getPropertyValue('--av-ease-standard')") &&
+  motion.includes("preference.addEventListener('change', applyMotionPreference)") &&
+  motion.includes("preference.addEventListener('change', start)") &&
+  !/duration:\\s*0\\.\\d+/.test(motion)
+console.log((motionTokenContract ? 'PASS' : 'FAIL') + ' tokenized motion and live reduced-motion contract')
+if (!motionTokenContract) failures.push('motion-token-contract')
 
 // The login surface uses the primary lowercase text-only wordmark.
 // The secondary a-wave mark belongs to app-icon placements, not a permanent lockup.
