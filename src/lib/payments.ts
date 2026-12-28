@@ -41,7 +41,8 @@ if (typeof window !== 'undefined') {
   window.addEventListener('avenize:marketing-consent-changed', (event) => {
     const granted = (event as CustomEvent<{ granted?: boolean }>).detail?.granted === true
     if (!granted) {
-      pendingMetaPurchaseVerifications.clear()
+      // Keep only the in-memory reference/provider pair so a later explicit
+      // re-grant in this session can retry server-side verification.
       return
     }
     for (const [reference, provider] of pendingMetaPurchaseVerifications) {
