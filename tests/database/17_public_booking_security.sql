@@ -42,7 +42,11 @@ BEGIN
   SELECT count(*) INTO v_public_exec
   FROM pg_proc p
   CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl, acldefault('f', p.proowner))) acl
-  WHERE p.oid = 'public.get_public_booking_page(text)'::regprocedure
+  WHERE p.oid IN (
+      'public.get_public_booking_page(text)'::regprocedure,
+      'public.get_public_booking_availability(text, uuid, timestamptz[])'::regprocedure,
+      'public.book_appointment_by_slug(text, uuid, text, text, timestamptz, text, text, uuid)'::regprocedure
+    )
     AND acl.grantee = 0
     AND acl.privilege_type = 'EXECUTE';
 
