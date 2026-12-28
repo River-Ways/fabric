@@ -120,6 +120,9 @@
   --av-motion-emphasis: 360ms;
   /* Distinct scroll-smoothing time; not a component transition duration. */
   --av-motion-scroll: 1050ms;
+  --av-motion-loading: 1200ms;
+  --av-motion-spinner: 640ms;
+  --av-ease-linear: linear;
   --av-transition-fast: var(--av-motion-feedback) var(--av-ease-standard);
   --av-transition-normal: var(--av-motion-interaction) var(--av-ease-standard);
   --av-transition-structural: var(--av-motion-structural) var(--av-ease-standard);
