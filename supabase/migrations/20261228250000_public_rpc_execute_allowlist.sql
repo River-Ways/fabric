@@ -30,7 +30,10 @@ BEGIN
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public'
-      AND has_function_privilege('anon', p.oid, 'EXECUTE')
+      AND (
+        has_function_privilege('anon', p.oid, 'EXECUTE')
+        OR p.proname::text = ANY(v_public_allowlist)
+      )
   LOOP
     EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon', v_fn.signature);
     -- Preserve the effective access authenticated/service-role callers had
