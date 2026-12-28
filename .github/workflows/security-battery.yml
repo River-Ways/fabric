@@ -54,7 +54,9 @@ jobs:
     steps:
       - name: Install Nuclei
         run: |
-          curl -fsSL https://raw.githubusercontent.com/projectdiscovery/nuclei/main/install.sh | bash
+          go version
+          go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@v3.4.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
           nuclei -version
       - name: Run Nuclei against authorized Avenize target
         env:

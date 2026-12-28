@@ -1,39 +1,39 @@
 import { describe, it, expect } from 'vitest'
 
 // Builder / Board Dashboard authorization + privacy contract (#19/#34).
-// Locks: (1) the platform-admin gate (NOT a business role — a business owner is
+// Locks: (1) the River Ways administrator gate (NOT a business role — a business owner is
 // NOT a platform admin), (2) the aggregate-only privacy boundary (#21 — no
 // business PII), (3) the §22 anti-fabrication boundary.
 
-// Mirrors the builder_dashboard RPC gate: is_platform_admin() checks the
-// platform_admins email allowlist via auth.uid() — NOT the business staff.role.
-function platformAdminGate(isInAllowlist: boolean): boolean {
+// Mirrors the builder_dashboard RPC gate: is_riverways_admin() checks the
+// River Ways administrator email allowlist via auth.uid() — NOT the business staff.role.
+function riverwaysAdminGate(isInAllowlist: boolean): boolean {
   return isInAllowlist
 }
 
 // Mirrors the role confusion the gate MUST prevent: a business owner/admin
 // is NOT a platform admin. They get authorized=false (empty payload).
-function businessRoleIsPlatformAdmin(role: string | undefined): boolean {
+function businessRoleIsRiverwaysAdmin(role: string | undefined): boolean {
   // The RPC does NOT check staff.role at all — it checks the email allowlist.
   // A business owner passing their own role must NOT gain platform access.
   return false
 }
 
-describe('Builder Dashboard — platform-admin gate (#19, NOT a business role)', () => {
-  it('authorizes an email in the platform_admins allowlist', () => {
-    expect(platformAdminGate(true)).toBe(true)
+describe('Builder Dashboard — River Ways admin gate (#19, NOT a business role)', () => {
+  it('authorizes an email in the River Ways administrator allowlist', () => {
+    expect(riverwaysAdminGate(true)).toBe(true)
   })
   it('denies an email NOT in the allowlist', () => {
-    expect(platformAdminGate(false)).toBe(false)
+    expect(riverwaysAdminGate(false)).toBe(false)
   })
-  it('a business owner is NOT a platform admin (role is irrelevant)', () => {
-    expect(businessRoleIsPlatformAdmin('owner')).toBe(false)
+  it('a business owner is NOT a River Ways platform admin (role is irrelevant)', () => {
+    expect(businessRoleIsRiverwaysAdmin('owner')).toBe(false)
   })
-  it('a business admin is NOT a platform admin', () => {
-    expect(businessRoleIsPlatformAdmin('admin')).toBe(false)
+  it('a business admin is NOT a River Ways platform admin', () => {
+    expect(businessRoleIsRiverwaysAdmin('admin')).toBe(false)
   })
   it('undefined role (no staff record) is not a platform admin', () => {
-    expect(businessRoleIsPlatformAdmin(undefined)).toBe(false)
+    expect(businessRoleIsRiverwaysAdmin(undefined)).toBe(false)
   })
 })
 

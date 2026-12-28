@@ -24,10 +24,6 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  SUPABASE_TEST_URL: ${{ secrets.SUPABASE_TEST_URL }}
-  SUPABASE_TEST_KEY: ${{ secrets.SUPABASE_TEST_KEY }}
-
 jobs:
   agent-harness:
     name: Agent Harness
@@ -335,6 +331,14 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
+
+      # Platform administration belongs only to River Ways. A tenant owner
+      # or legacy platform_admins entry must not authorize these RPCs.
+      - name: River Ways admin surface authorization boundary
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_riverways_admin_surface_authorization.sql
 
   edge-functions:
     name: Edge Functions Type Check

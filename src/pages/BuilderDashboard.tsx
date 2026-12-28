@@ -4,10 +4,10 @@
 // patterns: which modules get adopted/abandoned platform-wide, onboarding
 // conversion, sector×module adoption — for sprint/product decisions.
 //
-// NOT a business-owner feature. The RPC gates on a platform_admins email
-// allowlist (verified server-side via auth.uid), NOT a business role. A
-// business owner/admin is NOT a platform admin and gets an "unauthorized"
-// payload. This is the real boundary — the client check is UX-only.
+// NOT a business-owner feature. The RPC gates on the River Ways administrator
+// allowlist through is_riverways_admin() (verified server-side via auth.uid),
+// NOT a business role. Customer accounts cannot receive this access.
+// This is the real boundary — the client check is UX-only.
 //
 // #21 boundary: aggregate only. Never business names, owner emails, customer
 // data, or walled content (legal, disciplinary, payroll, litigation). The
@@ -40,7 +40,7 @@ export default function BuilderDashboardPage() {
       } catch (e: any) {
         console.error('builder_dashboard failed (non-blocking):', e)
         if (/could not find the function|PGRST202/i.test(e?.message || '')) {
-          setError('The builder dashboard is not yet configured on this deployment.')
+          setError('Product Insights is not yet configured on this deployment.')
         } else {
           setError('Could not load platform analytics. Please try again.')
         }
@@ -62,7 +62,7 @@ export default function BuilderDashboardPage() {
   if (error || !data) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-12">
-        <h1 className="text-xl font-semibold text-gray-900 mb-4">Builder Dashboard</h1>
+        <h1 className="text-xl font-semibold text-gray-900 mb-4">Product Insights</h1>
         <div className="rounded-xl border border-gray-200 bg-gray-50 p-6">
           <p className="text-sm text-gray-600">{error || 'No platform analytics available yet.'}</p>
         </div>
@@ -70,20 +70,20 @@ export default function BuilderDashboardPage() {
     )
   }
 
-  // The RPC gate: non-platform-admins get authorized=false.
+  // The RPC gate: non-River-Ways administrators get authorized=false.
   if (!data.authorized) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-12">
         <div className="flex items-center gap-3 mb-4">
           <Lock className="w-6 h-6 text-[var(--av-warning)]" />
-          <h1 className="text-xl font-semibold text-gray-900">Builder Dashboard</h1>
+          <h1 className="text-xl font-semibold text-gray-900">Product Insights</h1>
         </div>
         <div className="rounded-xl border border-[var(--av-warning)]/30 bg-[var(--av-warning-soft)] p-6">
           <ShieldCheck className="w-8 h-8 text-[var(--av-warning)] mb-3" />
           <p className="text-sm text-amber-800">
             This is the platform-operator dashboard for the Avenize team. It is
             not available to business accounts. Access is controlled by a
-            platform-admin allowlist, verified server-side.
+            River Ways administrator allowlist, verified server-side.
           </p>
           {userEmail && (
             <p className="text-xs text-[var(--av-warning)] mt-3">Signed in as {userEmail}.</p>
@@ -104,7 +104,7 @@ export default function BuilderDashboardPage() {
         <div>
           <h1 className="text-2xl font-semibold text-gray-900 flex items-center gap-2">
             <BarChart3 className="w-6 h-6 text-[var(--av-primary)]" />
-            Builder Dashboard
+            Product Insights
           </h1>
           <p className="text-sm text-gray-500 mt-1">
             Platform-wide patterns across all businesses — aggregate only, for product decisions.
@@ -249,7 +249,7 @@ export default function BuilderDashboardPage() {
 
       <div className="flex items-center gap-2 text-xs text-gray-400 pt-2">
         <Users className="w-3 h-3" />
-        <span>Builder dashboard — platform-operator surface. Aggregate only, no business PII.</span>
+        <span>Product Insights — River Ways platform-operator surface. Aggregate only, no business PII.</span>
       </div>
     </div>
   )

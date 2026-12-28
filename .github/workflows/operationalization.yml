@@ -42,6 +42,21 @@ jobs:
           python3 scripts/generate_supabase_manifests.py
       - name: Apply safe source lint fixes in verification workspace
         run: npx oxlint --fix src supabase mobile scripts tests
+      - name: Capture generated operationalization diff for review
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/avenize-operationalization-artifacts"
+          git diff --binary > "$RUNNER_TEMP/avenize-operationalization-artifacts/operationalization.patch"
+          git status --short > "$RUNNER_TEMP/avenize-operationalization-artifacts/status.txt"
+          cat "$RUNNER_TEMP/avenize-operationalization-artifacts/operationalization.patch"
+      - name: Upload generated operationalization diff
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: avenize-operationalization-diff
+          path: ${{ runner.temp }}/avenize-operationalization-artifacts/
+          if-no-files-found: ignore
+          retention-days: 1
       - name: Reject uncommitted automated changes
         run: |
           if [[ -n "$(git status --porcelain)" ]]; then

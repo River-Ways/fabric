@@ -19,8 +19,8 @@ Source of truth for object existence/signatures: `supabase/contract/production_c
 | Current staff resolver | `get_current_staff()` → returns the staff row(s) for `auth.uid()`; base of nearly all RLS |
 | Accessible businesses | `get_current_accessible_businesses()` (staff rows + org memberships) |
 | Tenant isolation | every business-scoped policy: `business_id IN (SELECT business_id FROM get_current_staff())` |
-| Platform operator | `is_platform_admin()` (email allowlist `platform_admins`; service-role managed) |
-| Riverways operator | `is_riverways_admin()` (email allowlist; RLS-denied to all clients) |
+| Legacy platform operator gate | `is_platform_admin()` remains for separately scoped legacy governance functions; it does not grant access to the unified administration centre. |
+| Riverways operator | `is_riverways_admin()` (email allowlist; RLS-denied to all clients); sole authorization source for River Ways Admin, Platform Operations, and Product Insights. |
 
 ## Canonical entities
 

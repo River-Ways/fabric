@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   ShieldCheck, Activity, AlertTriangle, RefreshCw, Search, Radio, Users,
   Building2, Bot, CreditCard, ShieldAlert, Wrench, BarChart3, HeartPulse,
-  Sliders,
+  Server, Blocks,
 } from 'lucide-react'
 import { getRiverwaysAdminOverview, isRiverwaysAdmin, type RiverwaysAdminOverview } from '../lib/riverwaysAdmin'
 import { globalSearch, type GlobalSearchResult } from '../lib/riverwaysActivity'
@@ -14,8 +14,10 @@ import {
 import RiverwaysAdminAccounts from './RiverwaysAdminAccounts'
 import PaymentInvestigationPanel from '../components/riverways/PaymentInvestigationPanel'
 import SystemGovernanceSection from '../components/riverways/SystemGovernanceSection'
+import PlatformOpsDashboard from './PlatformOpsDashboard'
+import BuilderDashboard from './BuilderDashboard'
 
-type TabKey = 'activity' | 'accounts' | 'users' | 'orgs' | 'ai' | 'billing' | 'payments' | 'security' | 'errors' | 'healing' | 'analytics' | 'governance'
+type TabKey = 'activity' | 'accounts' | 'users' | 'orgs' | 'ai' | 'billing' | 'payments' | 'security' | 'errors' | 'healing' | 'analytics' | 'platform-ops' | 'builder'
 type Section = 'operations' | 'governance'
 
 const TABS: Array<{ key: TabKey; label: string; icon: typeof Activity }> = [
@@ -30,19 +32,34 @@ const TABS: Array<{ key: TabKey; label: string; icon: typeof Activity }> = [
   { key: 'errors', label: 'Errors', icon: AlertTriangle },
   { key: 'healing', label: 'Self-Healing', icon: Wrench },
   { key: 'analytics', label: 'Analytics', icon: BarChart3 },
-  { key: 'governance', label: 'System Governance', icon: Sliders },
+  { key: 'platform-ops', label: 'Platform Operations', icon: Server },
+  { key: 'builder', label: 'Product Insights', icon: Blocks },
 ]
 
 function GlobalSearchBox() {
   const [q, setQ] = useState('')
   const [res, setRes] = useState<GlobalSearchResult | null>(null)
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const requestId = useRef(0)
 
   const run = async () => {
-    if (!q.trim()) { setRes(null); return }
+    const query = q.trim()
+    if (!query) { setRes(null); setError(''); return }
+    const currentRequest = ++requestId.current
     setBusy(true)
-    setRes(await globalSearch(q.trim()))
-    setBusy(false)
+    setError('')
+    try {
+      const result = await globalSearch(query)
+      if (currentRequest === requestId.current) setRes(result)
+    } catch (cause) {
+      if (currentRequest === requestId.current) {
+        setError(cause instanceof Error ? cause.message : 'Search is temporarily unavailable. Please try again.')
+        setRes(null)
+      }
+    } finally {
+      if (currentRequest === requestId.current) setBusy(false)
+    }
   }
 
   const hasResults = res && (res.users.length + res.organizations.length + res.events.length + res.incidents.length + res.rpcs.length) > 0
@@ -60,6 +77,7 @@ function GlobalSearchBox() {
           {busy ? 'Searching…' : 'Search'}
         </button>
       </div>
+      {error && <p role="alert" className="mt-2 text-sm text-red-300">{error}</p>}
       {res && (
         <div className="absolute left-0 right-0 top-full z-20 mt-2 max-h-96 overflow-y-auto rounded-xl border border-white/10 bg-slate-900 p-4 shadow-2xl">
           {!hasResults && <p className="text-sm text-slate-500">No matches across users, organizations, RPCs, incidents or events.</p>}
@@ -86,13 +104,39 @@ function GlobalSearchBox() {
 
 export default function RiverwaysAdmin() {
   const [params, setParams] = useSearchParams()
-  const section = (params.get('section') as Section) || 'operations'
-  const setSection = (s: Section) => setParams(prev => { prev.set('section', s); return prev }, { replace: true })
+  const section: Section = params.get('section') === 'governance' ? 'governance' : 'operations'
   const [authorized, setAuthorized] = useState<boolean | null>(null)
   const [overview, setOverview] = useState<RiverwaysAdminOverview | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
-  const [tab, setTab] = useState<TabKey>('activity')
+  const initialView = params.get('view')
+  const [tab, setTab] = useState<TabKey>(initialView === 'platform-ops' || initialView === 'builder' ? initialView : 'activity')
+  useEffect(() => {
+    const view = params.get('view')
+    const selectedTab = params.get('tab')
+    const nextTab = view === 'platform-ops' || view === 'builder'
+      ? view
+      : TABS.find(({ key }) => key === selectedTab)?.key ?? 'activity'
+    setTab(nextTab)
+  }, [params])
+  const selectTab = (next: TabKey) => {
+    setTab(next)
+    setParams(prev => {
+      prev.set('section', 'operations')
+      prev.set('tab', next)
+      prev.delete('view')
+      return prev
+    })
+  }
+  const selectSection = (next: Section) => {
+    setTab('activity')
+    setParams(prev => {
+      prev.set('section', next)
+      prev.delete('view')
+      prev.delete('tab')
+      return prev
+    })
+  }
 
   const load = async () => {
     setLoading(true); setError('')
@@ -109,8 +153,8 @@ export default function RiverwaysAdmin() {
   useEffect(() => { void load() }, [])
 
   if (loading) return <div className="min-h-screen grid place-items-center bg-slate-950 text-white">Loading Riverways Admin…</div>
-  if (!authorized) return <div className="min-h-screen grid place-items-center bg-slate-950 px-6"><div className="max-w-md rounded-2xl bg-white p-8 text-center"><ShieldCheck className="mx-auto mb-4 text-red-600" size={40}/><h1 className="text-xl font-semibold">Access denied</h1><p className="mt-2 text-sm text-slate-500">This console is restricted to authorized Riverways platform administrators.</p></div></div>
   if (error) return <div className="min-h-screen grid place-items-center bg-slate-950 px-6"><div className="max-w-md rounded-2xl bg-white p-8 text-center"><AlertTriangle className="mx-auto mb-4 text-amber-600" size={40}/><h1 className="text-xl font-semibold">Command center unavailable</h1><p className="mt-2 text-sm text-slate-500">{error}</p><button onClick={() => void load()} className="mt-5 inline-flex items-center gap-2 rounded-lg bg-slate-950 px-4 py-2 text-sm font-medium text-white"><RefreshCw size={16}/> Retry</button></div></div>
+  if (!authorized) return <div className="min-h-screen grid place-items-center bg-slate-950 px-6"><div className="max-w-md rounded-2xl bg-white p-8 text-center"><ShieldCheck className="mx-auto mb-4 text-red-600" size={40}/><h1 className="text-xl font-semibold">Access denied</h1><p className="mt-2 text-sm text-slate-500">This console is restricted to authorized Riverways platform administrators.</p></div></div>
 
   const d = overview?.dependencies
   const healthy = d ? d.total > 0 && d.healthy === d.total : true
@@ -129,7 +173,7 @@ export default function RiverwaysAdmin() {
               {(['operations','governance'] as Section[]).map(s => (
                 <button
                   key={s}
-                  onClick={() => { setSection(s); if (s === 'governance') setTab('governance'); if (s === 'operations') setTab('activity') }}
+                  onClick={() => selectSection(s)}
                   className={`px-3 py-1 rounded-full capitalize ${section === s ? 'bg-white text-slate-950 font-medium' : 'text-slate-400'}`}
                 >
                   {s}
@@ -149,7 +193,7 @@ export default function RiverwaysAdmin() {
         <nav className="border-b border-white/10 px-6">
           <div className="mx-auto flex max-w-7xl gap-1 overflow-x-auto py-2">
             {TABS.map(({ key, label, icon: Icon }) => (
-              <button key={key} onClick={() => setTab(key)}
+              <button key={key} onClick={() => selectTab(key)}
                 className={`flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-sm ${tab === key ? 'bg-white text-slate-950 font-medium' : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'}`}>
                 <Icon size={15} /> {label}
               </button>
@@ -173,6 +217,8 @@ export default function RiverwaysAdmin() {
             {tab === 'errors' && <ErrorsPanel />}
             {tab === 'healing' && <HealingPanel />}
             {tab === 'analytics' && <AnalyticsPanel />}
+            {tab === 'platform-ops' && <PlatformOpsDashboard />}
+            {tab === 'builder' && <BuilderDashboard />}
 
             <section className="mt-10 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
               <h2 className="text-lg font-medium">Privacy boundary</h2>

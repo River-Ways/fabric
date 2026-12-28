@@ -5,7 +5,7 @@
       "blocking": true,
       "escalation": "human_decision",
       "layer": "autonomy",
-      "requirement": "Autonomy policies complete (precondition\u2192rollback\u2192escalation)",
+      "requirement": "Autonomy policies complete (precondition→rollback→escalation)",
       "rule_id": "autonomy.registry",
       "severity": "P2",
       "validator": "scripts/governance/checks.py::check_autonomy_registry",
@@ -165,7 +165,7 @@
       "blocking": true,
       "escalation": "human_decision",
       "layer": "supabase",
-      "requirement": "Zero frontend\u2194schema drift",
+      "requirement": "Zero frontend↔schema drift",
       "rule_id": "supabase.drift",
       "severity": "P1",
       "validator": "scripts/governance/checks.py::check_schema_drift",
@@ -225,6 +225,16 @@
       "blocking": true,
       "escalation": "human_decision",
       "layer": "design",
+      "requirement": "Every button has an accessible name (WCAG 2.2 AA 4.1.2)",
+      "rule_id": "ux.accessible_button_names",
+      "severity": "P1",
+      "validator": "scripts/governance/checks.py::check_accessible_button_names",
+      "verification": "avenize_governance.py:ux.accessible_button_names"
+    },
+    {
+      "blocking": true,
+      "escalation": "human_decision",
+      "layer": "design",
       "requirement": "No interactive control without a consequence (reviewed exceptions documented)",
       "rule_id": "ux.no_dead_ui",
       "severity": "P1",
@@ -233,11 +243,11 @@
     }
   ],
   "severity_ladder": {
-    "P0": "catastrophic \u2014 immediate containment",
-    "P1": "critical \u2014 release/production blocked",
-    "P2": "major \u2014 incident created, prioritized remediation",
-    "P3": "minor \u2014 tracked defect",
-    "P4": "improvement \u2014 optimization"
+    "P0": "catastrophic — immediate containment",
+    "P1": "critical — release/production blocked",
+    "P2": "major — incident created, prioritized remediation",
+    "P3": "minor — tracked defect",
+    "P4": "improvement — optimization"
   },
   "version": 1
 }

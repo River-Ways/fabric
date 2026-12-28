@@ -54,7 +54,11 @@ if (Capacitor.isNativePlatform()) {
 } else if (isNativeHandoffReturn(window.location.search)) {
   const params = new URLSearchParams(window.location.search)
   const reference = params.get('reference')
-  if (reference) window.location.replace(nativeCheckoutReturnUrl(reference))
+  // Payment references are opaque provider identifiers, never arbitrary URL data.
+  // Reject unexpected characters before constructing a native deep link.
+  if (reference && /^[A-Za-z0-9_-]{1,128}$/.test(reference)) {
+    window.location.replace(nativeCheckoutReturnUrl(reference))
+  }
 }
 
 createRoot(document.getElementById('root')!).render(

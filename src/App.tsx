@@ -111,8 +111,6 @@ const RiskRegister = lazy(() => import('./pages/RiskRegister'))
 const TrustRecovery = lazy(() => import('./pages/TrustRecovery'))
 const OwnerIntelligence = lazy(() => import('./pages/OwnerIntelligence'))
 const DiscoveryIntelligence = lazy(() => import('./pages/DiscoveryIntelligence'))
-const BuilderDashboard = lazy(() => import('./pages/BuilderDashboard'))
-const PlatformOpsDashboard = lazy(() => import('./pages/PlatformOpsDashboard'))
 const RiverwaysAdmin = lazy(() => import('./pages/RiverwaysAdmin'))
 const MonthlyReview = lazy(() => import('./pages/MonthlyReview'))
 const Meetings = lazy(() => import('./pages/Meetings'))
@@ -432,15 +430,11 @@ function AppRoutes() {
         <Route path="/sign/:token" element={guarded(<SignDocument />)} />
         {/* Public customer quote portal — the access token IS the authorization */}
         <Route path="/quote/:token" element={guarded(<QuotePortal />)} />
-        {/* Builder/board dashboard — platform-operator surface (#19/#34).
-            Gated by the builder_dashboard RPC (platform_admins allowlist), NOT
-            a business role. Requires a session to call the RPC. */}
-        <Route path="/builder" element={guarded(<RequireAuth><BuilderDashboard /></RequireAuth>)} />
-        {/* Riverwayse platform operations dashboard — separate system from
-            Owner Intelligence. "Is the platform working, right now, for
-            everyone." Gated by is_platform_admin() (same allowlist as
-            /builder). Not a business-owner surface. */}
-        <Route path="/platform-ops" element={guarded(<RequireAuth><PlatformOpsDashboard /></RequireAuth>)} />
+        {/* Legacy admin URLs now open their corresponding workspace inside the
+            single River Ways Administration Centre. The destination retains
+            its own server-side authorization checks. */}
+        <Route path="/builder" element={<Navigate to="/riverways-admin?view=builder" replace />} />
+        <Route path="/platform-ops" element={<Navigate to="/riverways-admin?view=platform-ops" replace />} />
         {/* Riverways platform command center — backend gate
             (is_riverways_admin()) is the final authority. */}
         <Route path="/riverways-admin" element={guarded(<RequireAuth><RiverwaysAdmin /></RequireAuth>)} />

@@ -1,14 +1,13 @@
-// Riverwayse Platform Operations Dashboard
+// River Ways Platform Operations Dashboard
 //
 // A SEPARATE system from Owner Intelligence (#18). Owner Intelligence answers
 // "is THIS business healthy" for one tenant. This answers "is THE PLATFORM
 // working, right now, for everyone" across all tenants.
 //
-// Audience: Riverwayse on-call, NOT business owners. Sits behind the
-// is_platform_admin() boundary (migration 20260101000012) — the platform-owner
-// authorization boundary is the prerequisite the scope flagged, and it exists.
-// A business owner/admin is NOT a platform admin and gets an "unauthorized"
-// screen. The RPC gate is the real boundary; the client check is UX-only.
+// Audience: River Ways on-call, NOT business owners. Sits behind the
+// is_riverways_admin() boundary (River Ways admin allowlist). Customer and
+// business roles do not grant platform access. The RPC gate is the real boundary;
+// the client check is UX-only.
 //
 // Privacy boundary (critical): ops visibility is NOT data access. Defaults to
 // aggregate + structural (error counts, which endpoint, which integration) —
@@ -214,8 +213,8 @@ export default function PlatformOpsDashboardPage() {
           Restricted — Platform operators only
         </h1>
         <p style={{ color: 'var(--av-text-secondary)', lineHeight: 1.6 }}>
-          This is the Riverwayse platform operations surface. It is not a business-owner
-          feature. Access is granted via the platform-admin email allowlist
+          This is the River Ways platform operations surface. It is not a business-owner
+          feature. Access is granted via the River Ways administrator allowlist
           (server-side), not a business role.
         </p>
         {userEmail && (
