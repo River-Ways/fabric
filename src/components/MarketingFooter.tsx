@@ -1,4 +1,3 @@
-import { AvenizeMark } from './AvenizeMark'
 import { Link } from 'react-router-dom'
 
 /** Shared public-site footer keeps the marketing and checkout journey in one brand system. */
@@ -7,11 +6,10 @@ export default function MarketingFooter() {
     <footer data-avenize-surface="public" className="border-t border-black/10 bg-white text-[var(--av-text)]">
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr] md:items-start">
         <div className="max-w-sm">
-          <Link to="/" aria-label="Avenize home" className="inline-flex items-center gap-2.5">
-            <AvenizeMark size={30} aria-label="Avenize" />
-            <span className="text-base font-semibold tracking-tight">Avenize</span>
+          <Link to="/" aria-label="avenize home" className="inline-flex items-center gap-2.5">
+            <span className="text-base font-semibold tracking-tight">avenize</span>
           </Link>
-          <p className="mt-3 max-w-xs text-sm leading-6 text-[var(--av-text-muted)]">The Business Operating System. See what matters, understand what is connected, and move the business forward.</p>
+          <p className="mt-3 max-w-xs text-sm leading-6 text-[var(--av-text-muted)]">Your business, in clear view. See what is happening and know what to do next.</p>
           <p className="mt-4 text-xs text-[var(--av-text-muted)]">Built for doers who want better results.</p>
         </div>
         <div>
