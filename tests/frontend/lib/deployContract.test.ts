@@ -45,16 +45,22 @@ describe('deployment contract', () => {
     })
   })
 
-  describe('Vercel is disabled and cannot contradict the Worker', () => {
+  describe('Vercel Preview is isolated and cannot contradict the Worker', () => {
     const vercel = JSON.parse(read('vercel.json'))
 
-    it('git deployments stay disabled and the ignore hook skips', () => {
-      expect(vercel.git.deploymentEnabled).toBe(false)
+    it('disables main deployments while allowing isolated feature-branch Previews', () => {
+      expect(vercel.git.deploymentEnabled).toEqual({ main: false })
+      expect(vercel.github.autoAlias).toBe(false)
       expect(vercel.ignoreCommand).toContain('vercel-ignore-command.mjs')
+      expect(vercel.buildCommand).toContain('verify:vercel-build')
     })
 
-    it('the ignore hook always exits 0 (fail-closed to skip)', () => {
-      expect(read('scripts/vercel-ignore-command.mjs')).toMatch(/process\.exit\(0\)/)
+    it('the ignore hook skips main and allows only runtime-changing feature branches', () => {
+      const hook = read('scripts/vercel-ignore-command.mjs')
+      expect(hook).toContain('shouldBuildPreview')
+      expect(hook).toMatch(/process\.exit\(0\)/)
+      expect(hook).toMatch(/process\.exit\(1\)/)
+      expect(hook).toContain("branch === 'main'")
     })
 
     // The old file declared `Cache-Control: no-store` on every route, which
