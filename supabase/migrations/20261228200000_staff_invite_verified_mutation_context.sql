@@ -137,7 +137,7 @@ BEGIN
       FROM public.staff s
      WHERE s.id = v_invite.created_by
        AND s.business_id = v_invite.business_id;
-    IF v_inviter_role NOT IN ('owner','admin') THEN
+    IF v_inviter_role IS DISTINCT FROM 'owner' AND v_inviter_role IS DISTINCT FROM 'admin' THEN
       RAISE EXCEPTION 'Only an owner or admin may issue an admin invitation.' USING ERRCODE='42501';
     END IF;
   END IF;
