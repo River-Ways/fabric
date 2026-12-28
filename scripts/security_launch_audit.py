@@ -42,7 +42,7 @@ def redact_embedded_wasm_payloads(content: str) -> str:
     access-key identifier (AKIA...). Keep scanning all executable JS surrounding
     that payload; do not exclude the file or weaken any other secret pattern.
     """
-    wasm_payload = re.compile(r"([\'\"])(AGFzb[A-Za-z0-9+/=]{100000,})\\1")
+    wasm_payload = re.compile(r"""(["\'])(AGFzb[A-Za-z0-9+/=]{100000,})\1""")
     return wasm_payload.sub(lambda match: match.group(1) + '<embedded-wasm-payload>' + match.group(1), content)
 
 
