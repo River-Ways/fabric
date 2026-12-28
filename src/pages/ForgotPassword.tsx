@@ -1,4 +1,3 @@
-import { AvenizeMark } from '../components/AvenizeMark'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -70,7 +69,7 @@ export default function ForgotPassword() {
     <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA]">
       <div className="w-full max-w-sm bg-white rounded-2xl border border-black/[0.06] p-8 space-y-5">
         <div className="text-center">
-          <AvenizeMark size={48} aria-label="Avenize" className="text-[var(--av-primary)] mx-auto mb-4" />
+          <span className="text-2xl font-semibold tracking-tight text-[var(--av-primary)] mx-auto mb-4">avenize</span>
           <h2 className="text-xl font-semibold">Reset password</h2>
           <p className="text-sm text-black mt-1">
             Enter your email and we'll send you a reset link
