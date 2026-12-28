@@ -116,7 +116,7 @@ BEGIN
       SELECT 1
       FROM public.appointments a
       WHERE a.business_id = v_business_id
-        AND a.status IN ('confirmed', 'pending')
+        AND a.status IS DISTINCT FROM 'cancelled'
         AND a.start_time < candidate.slot_start + make_interval(mins => COALESCE(v_duration, 60))
         AND a.end_time > candidate.slot_start
     ) AS available
@@ -192,7 +192,7 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM public.appointments a
     WHERE a.business_id = v_business_id
-      AND a.status IN ('confirmed', 'pending')
+      AND a.status IS DISTINCT FROM 'cancelled'
       AND (p_staff_id IS NULL OR a.staff_id IS NULL OR a.staff_id = p_staff_id)
       AND a.start_time < v_end
       AND a.end_time > p_start_time
