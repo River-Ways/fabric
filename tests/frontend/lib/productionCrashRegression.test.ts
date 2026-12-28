@@ -38,7 +38,7 @@ describe('production crash and tenant-switch regressions', () => {
     const src = read('src/lib/eventTracker.ts')
     expect(src).toMatch(/from\('analytics_events'\)[\s\S]{0,300}\.eq\('business_id', businessId\)/)
     expect(src).not.toMatch(/from\('user_activity_daily'\)/)
-    expect(src).not.toMatch(/\.select\(['\"][^'\"]*user:staff\(/)
+    expect(src).not.toMatch(/\.select\(['"][^'"]*user:staff\(/)
     expect(src).toMatch(/normalizeStoredAnalyticsEvent/)
   })
 
