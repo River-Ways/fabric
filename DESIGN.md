@@ -1,22 +1,26 @@
 # Avenize Design System Constitution
 
 **Status:** Governing implementation companion to `AVENIZE-DESIGN-CONSTITUTION.md`  
-**Version:** 1.0  
-**Effective:** 2026-09-20
+**Version:** 1.1  
+**Effective:** 2026-12-28
 
 This document translates the Avenize UX/UI Constitution into implementation-level design rules. It does not replace the Constitution. When a rule conflicts with the Constitution, the Constitution wins.
 
 ## 1. Design hierarchy
 
-Avenize design decisions follow this order:
+Avenize design decisions follow this domain-aware order:
 
-1. Avenize UX/UI Constitution
-2. Avenize brand constitution and brand guidelines
-3. Avenize tokens and shared component system
-4. This DESIGN.md
-5. Evidence-based UX research and established platform guidance
-6. Carefully selected external references
-7. Local implementation preference
+1. `AVENIZE-DESIGN-CONSTITUTION.md` — UX, interaction, information architecture, accessibility and usability.
+2. `AVENIZE-BRAND-CONSTITUTION.md` — naming, public messaging, logo hierarchy, palette and typography.
+3. `docs/constitution/AVENIZE_DESIGN_CONSTITUTION.md` — product visual implementation and component styling.
+4. `docs/constitution/AVENIZE_VISUAL_SYSTEM_V1.md` — operational visual-system patterns and responsive density.
+5. Canonical runtime tokens and shared components — implementation of the domain standards.
+6. This `DESIGN.md` — practical implementation companion.
+7. Evidence-based UX research and established platform guidance.
+8. Carefully selected external references.
+9. Local implementation preference.
+
+A higher-ranked document does not take over another document's domain. Brand rules govern brand expression; UX rules govern interaction and usability; product design rules govern visual implementation; the Visual System operationalizes them; AEEC governs evidence, cross-surface engineering and certification. External references are inputs, not authorities.
 
 External references are inputs, not authorities.
 
