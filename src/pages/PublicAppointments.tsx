@@ -24,6 +24,12 @@ interface TimeSlot {
   available: boolean
 }
 
+interface PublicBookingWindow {
+  status: string | null
+  start_time: string
+  end_time: string
+}
+
 interface BookingForm {
   service_id: string
   staff_id?: string
@@ -157,8 +163,9 @@ export default function PublicAppointmentsPage() {
       return
     }
 
+    const bookedWindows = (booked ?? []) as PublicBookingWindow[]
     const overlaps = (slotStart: Date, slotEnd: Date) =>
-      (booked || []).some(b => {
+      bookedWindows.some((b: PublicBookingWindow) => {
         if (b.status === 'cancelled') return false
         const bs = new Date(b.start_time)
         const be = new Date(b.end_time)
