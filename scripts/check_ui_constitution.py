@@ -206,7 +206,7 @@ def declared_token_layers() -> list[str]:
     if not isinstance(tokens, dict):
         return []
     layers: list[str] = []
-    for key in ("foundation", "brand", "runtime_override"):
+    for key in ("foundation", "structural", "brand", "runtime_override"):
         value = tokens.get(key)
         if isinstance(value, str):
             layers.append(value)
