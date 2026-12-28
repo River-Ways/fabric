@@ -41,7 +41,12 @@ type ProjectTask = {
   due_date: string | null
   project_id: string | null
   assignee_id: string | null
+  actual_hours?: number | null
+  estimated_hours?: number | null
 }
+
+type TaskComment = { id: string; task_id: string; business_id: string; author_id: string | null; body: string; created_at: string }
+type TaskTimeLog = { id: string; task_id: string; business_id: string; staff_id: string | null; hours: number; note: string | null; logged_at: string }
 
 type TaskDependency = {
   id: string
