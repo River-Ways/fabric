@@ -34,7 +34,7 @@
 - **Architecture:** [AVENIZE_PROJECTS_KANEO_BENCHMARK.md](../product/AVENIZE_PROJECTS_KANEO_BENCHMARK.md)
 - **Implementation PR:** [#1151](https://github.com/River-Ways/fabric/pull/1151)
 - **Branch:** `feat/avenize-projects-kaneo-informed-20261227`
-- **Latest implementation SHA:** `e14835ebc0e5bebe3aae1633713c1b79f6d49faf` (latest source-contract update; preceding commits added dependency/blocker synchronization, comments/time logs, and server-authorized task review).
+- **Latest implementation SHA:** `ecbd5a4db31dd4763ffa2b25b53a5732271b82e2` (latest source-contract update; preceding commits added dependency/blocker synchronization, comments/time logs, and server-authorized task review).
 - **Implemented slice:** Global Projects board/list, search and status filters, overview counts, project creation/status updates, project detail editing (name, description, owner, due date), task creation/editing, and task status updates. Reuses canonical `projects`, `tasks`, `work_dependencies`, `task_comments`, and `task_time_logs`; Nigeria-specific Jobs remains at `/app/projects/jobs`.
 - **Dependency/blocker slice:** Same-project prerequisites, self/duplicate/cycle prevention, blocker display, manual external prerequisite satisfaction, and automatic prerequisite synchronization when a task is completed or reopened.
 - **Collaboration and effort slice:** Existing `task_comments` and `task_time_logs` provide discussion and time entries; hours are validated and the existing trigger maintains `tasks.actual_hours`. Latest three comments and time entries are displayed.
