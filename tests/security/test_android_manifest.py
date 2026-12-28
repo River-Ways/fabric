@@ -60,7 +60,7 @@ class AndroidManifestSecurityTests(unittest.TestCase):
             provider.set(ANDROID + "exported", "true")
         issues = self.audit_mutation(mutate)
         self.assertTrue(any("must explicitly set android:exported=\"false\"" in issue for issue in issues))
-        self.assertTrue(any("FileProvider must remain non-exported" in issue for issue in issues))
+        self.assertTrue(any("Exactly one component may be exported" in issue for issue in issues))
 
     def test_cleartext_network_traffic_is_rejected(self) -> None:
         def mutate(root):
