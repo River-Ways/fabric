@@ -89,6 +89,7 @@ describe('Avenize Projects workspace contract', () => {
     expect(reviewMigration).toContain("public.has_business_role(")
     expect(reviewMigration).toContain("trg_guard_project_task_review_fields")
     expect(reviewMigration).toContain("Only business owners, admins, managers or team leads may change task review fields")
+    expect(reviewMigration).toContain("IF auth.uid() IS NOT NULL AND NOT public.has_business_role(")
     expect(reviewMigration).toContain("ARRAY['owner', 'admin', 'manager', 'team_lead']")
     expect(reviewMigration).toContain("reviewed_by = v_staff_id")
     expect(reviewMigration).toContain("reviewed_at = v_reviewed_at")
