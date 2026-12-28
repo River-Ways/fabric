@@ -61,7 +61,7 @@ def probe(base: str, key: str, name: str, payload: dict) -> tuple[int, str]:
                 "Content-Type": "application/json",
             },
             timeout=20,
-            allowed_hosts=("*.supabase.co",),
+            allowed_hosts=("kgsgqvatyleetyquffya.supabase.co",),
         )
         return status, body.decode("utf-8", errors="replace")
     except Exception:
