@@ -19,9 +19,13 @@ import json
 import pathlib
 import re
 import sys
+
+SCRIPTS_DIR = pathlib.Path(__file__).resolve().parent
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
 from governance.safe_http import request_https
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = SCRIPTS_DIR.parent
 CONTRACT = ROOT / "supabase" / "contract" / "production_contract.json"
 
 # A function whose parameter list is known but whose name never appears here is
