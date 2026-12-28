@@ -26,14 +26,17 @@ TEMP_EMAIL = ""
 TEMP_ADMIN = False
 
 def http_probe(base: str, key: str, endpoint: str, method: str = "GET", body: bytes | None = None, bearer: str | None = None):
-    import urllib.error, urllib.request
+    from safe_http import request_https
     headers = {"apikey": key, "Authorization": f"Bearer {bearer or key}"}
     if body is not None: headers["Content-Type"] = "application/json"
-    req = urllib.request.Request(base + endpoint, headers=headers, method=method, data=body)
     try:
-        with urllib.request.urlopen(req, timeout=20) as resp: return resp.status, resp.read().decode("utf-8", errors="replace")
-    except urllib.error.HTTPError as e: return e.code, e.read().decode("utf-8", errors="replace")
-    except Exception as e: return None, str(e)
+        status, payload, _response_headers = request_https(
+            base + endpoint, method=method, headers=headers, body=body,
+            timeout=20, allowed_hosts=("*.supabase.co",),
+        )
+        return status, payload.decode("utf-8", errors="replace")
+    except Exception as e:
+        return None, str(e)
 
 def ensure_e2e_identity(base: str) -> tuple[str, str, str]:
     global TEMP_USER_ID, TEMP_EMAIL, TEMP_ADMIN
