@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const packages = ['newsreader', 'plus-jakarta-sans', 'jetbrains-mono']
-const destination = path.join(root, 'public', 'fonts')
+const destination = path.join(root, 'dist', 'fonts')
 await mkdir(destination, { recursive: true })
 
 const output = []
@@ -31,5 +31,5 @@ for (const family of packages) {
   }
   output.push(css)
 }
-await writeFile(path.join(root, 'public', 'avenize-fonts.css'), output.join('\n\n'), 'utf8')
+await writeFile(path.join(root, 'dist', 'avenize-fonts.css'), output.join('\n\n'), 'utf8')
 console.log(`Copied ${copied} self-hosted font assets for ${packages.join(', ')}.`)
