@@ -256,12 +256,11 @@ async function executeSendNotification(
   const notificationTitle = interpolate(title || getDefaultNotificationTitle(automation.trigger_type, payload), payload)
   const notificationMessage = interpolate(message || getDefaultNotificationMessage(automation.trigger_type, payload), payload)
 
-  // Get user from payload or use specified user
-  const targetUserId = user_id || (payload.user_id as string) || (payload.staff_id as string)
-
-  if (!targetUserId) {
-    throw new Error('No target user specified for notification')
-  }
+  // Resolve either a user ID or staff ID to an active member of this business.
+  const targetUserId = await resolveBusinessMemberUserId(supabase, automation.business_id, {
+    userId: user_id || payload.user_id,
+    staffId: payload.staff_id,
+  })
 
   const { error } = await supabase.from('notifications').insert({
     user_id: targetUserId,
@@ -291,12 +290,26 @@ async function executeCreateTask(
 
   const taskTitle = interpolate(config.title || `Follow up from ${getDefaultNotificationTitle(automation.trigger_type, payload)}`, payload)
   const taskDescription = interpolate(config.description || getDefaultNotificationMessage(automation.trigger_type, payload), payload)
+  const requestedAssignee = config.assignee_id || payload.assignee_id || payload.assigned_to
+  let assigneeId: string | null = null
+  if (requestedAssignee !== undefined && requestedAssignee !== null && requestedAssignee !== '') {
+    if (typeof requestedAssignee !== 'string') throw new Error('Task assignee must be a staff ID')
+    const { data: assignee, error: assigneeError } = await supabase.from('staff')
+      .select('id')
+      .eq('id', requestedAssignee)
+      .eq('business_id', automation.business_id)
+      .eq('is_active', true)
+      .maybeSingle()
+    if (assigneeError) throw assigneeError
+    if (!assignee) throw new Error('Task assignee is not an active member of this business')
+    assigneeId = assignee.id
+  }
 
   const { error } = await supabase.from('tasks').insert({
     business_id: automation.business_id,
     title: taskTitle,
     description: taskDescription,
-    assignee_id: config.assignee_id || (payload.assignee_id as string) || (payload.assigned_to as string) || null,
+    assignee_id: assigneeId,
     due_date: config.due_date || getDefaultDueDate(automation.trigger_type),
     priority: config.priority || 'medium',
     status: 'todo',
@@ -339,10 +352,10 @@ async function executeAwardMerit(
     reason?: string
   }
 
-  const targetUserId = (payload.user_id || payload.staff_id) as string
-  if (!targetUserId) {
-    throw new Error('No target user for merit award')
-  }
+  const targetUserId = await resolveBusinessMemberUserId(supabase, automation.business_id, {
+    userId: payload.user_id,
+    staffId: payload.staff_id,
+  })
 
   const { error } = await supabase.from('recognition').insert({
     user_id: targetUserId,
@@ -431,6 +444,23 @@ async function executeUpdateDeal(
 }
 
 // HELPERS
+
+async function resolveBusinessMemberUserId(
+  supabase: SupabaseClient,
+  businessId: string,
+  identity: { userId?: unknown; staffId?: unknown },
+): Promise<string> {
+  const userId = typeof identity.userId === 'string' ? identity.userId.trim() : ''
+  const staffId = typeof identity.staffId === 'string' ? identity.staffId.trim() : ''
+  if (!userId && !staffId) throw new Error('No target business member specified')
+  let query = supabase.from('staff').select('id,user_id').eq('business_id', businessId).eq('is_active', true)
+  if (userId) query = query.eq('user_id', userId)
+  if (staffId) query = query.eq('id', staffId)
+  const { data: member, error } = await query.maybeSingle()
+  if (error) throw error
+  if (!member?.user_id) throw new Error('Target user is not an active member of this business')
+  return member.user_id
+}
 
 function interpolate(template: string, payload: Record<string, unknown>): string {
   return template.replace(/\\{\\{\\s*([a-zA-Z0-9_.-]+)\\s*\\}\\}/g, (_match, key) => {
