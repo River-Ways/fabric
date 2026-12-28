@@ -19,6 +19,8 @@ describe('Final-order invite role guard — regression contracts', () => {
     expect(staffInviteRoleGuardMigration).toContain("current_user IN ('postgres', 'supabase_admin', 'service_role')")
     expect(staffInviteRoleGuardMigration).toContain("v_role := COALESCE(auth.jwt()->>'role', '');")
     expect(staffInviteRoleGuardMigration).toContain("v_is_internal := v_role = 'service_role'")
+    expect(staffInviteRoleGuardMigration).toContain("auth.uid() IS NULL OR NOT EXISTS")
+    expect(staffInviteRoleGuardMigration).toContain('FROM public.staff s')
     expect(staffInviteRoleGuardMigration).toContain('LANGUAGE plpgsql\nVOLATILE\nSECURITY INVOKER')
     expect(staffInviteRoleGuardMigration).toContain('assert_business_access must be VOLATILE')
     expect(staffInviteRoleGuardMigration).toContain("COALESCE(s.is_active, s.active, true)")
