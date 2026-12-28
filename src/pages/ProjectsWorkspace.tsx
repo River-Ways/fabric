@@ -452,6 +452,53 @@ export default function ProjectsWorkspace() {
     showToast('Task details saved', 'success')
   }
 
+  const addTaskComment = async (task: ProjectTask) => {
+    if (!businessId || !staff?.id) return
+    const body = (commentDrafts[task.id] ?? '').trim()
+    if (!body) return
+    setSavingCollaboration(true)
+    const { data, error } = await supabase
+      .from('task_comments')
+      .insert({ task_id: task.id, business_id: businessId, author_id: staff.id, body })
+      .select('id,task_id,business_id,author_id,body,created_at')
+      .single()
+    setSavingCollaboration(false)
+    if (error || !data) {
+      console.error('Project task comment could not be saved:', error)
+      showToast('Comment could not be added', 'error')
+      return
+    }
+    setTaskComments((current) => [data as TaskComment, ...current])
+    setCommentDrafts((current) => ({ ...current, [task.id]: '' }))
+    showToast('Comment added', 'success')
+  }
+
+  const addTaskTimeLog = async (task: ProjectTask) => {
+    if (!businessId || !staff?.id) return
+    const draft = timeDrafts[task.id] ?? { hours: '', note: '' }
+    const hours = Number(draft.hours)
+    if (!Number.isFinite(hours) || hours <= 0 || hours > 9999.99) {
+      showToast('Enter a valid number of hours greater than zero', 'error')
+      return
+    }
+    setSavingCollaboration(true)
+    const { data, error } = await supabase
+      .from('task_time_logs')
+      .insert({ task_id: task.id, business_id: businessId, staff_id: staff.id, hours, note: draft.note.trim() || null })
+      .select('id,task_id,business_id,staff_id,hours,note,logged_at')
+      .single()
+    setSavingCollaboration(false)
+    if (error || !data) {
+      console.error('Project task time log could not be saved:', error)
+      showToast('Time entry could not be added', 'error')
+      return
+    }
+    setTaskTimeLogs((current) => [data as TaskTimeLog, ...current])
+    setTasks((current) => current.map((item) => item.id === task.id ? { ...item, actual_hours: Number(item.actual_hours ?? 0) + hours } : item))
+    setTimeDrafts((current) => ({ ...current, [task.id]: { hours: '', note: '' } }))
+    showToast('Time logged', 'success')
+  }
+
   const addTaskDependency = async (task: ProjectTask) => {
     if (!businessId || !selectedProject) return
     const prerequisiteId = dependencySelections[task.id]
