@@ -21,4 +21,15 @@
   --av-static-line: var(--av-color-stone-line);
   --av-static-soft: var(--av-color-aged-paper);
   --av-static-accent: var(--av-color-forest);
+  --av-font-display: "Newsreader Variable", Georgia, serif;
+  --av-font-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  --av-font-mono: "JetBrains Mono Variable", monospace;
+  --av-color-forest: #12372A;
+  --av-color-parchment: #F5F1E6;
+  --av-color-obsidian: #101614;
+  --av-color-midnight-slate: #55615C;
+  --av-color-electric-emerald: #0F7A55;
+  --av-color-solar-gold: #D9A21B;
+  --av-color-aged-paper: #ECE7DB;
+  --av-color-stone-line: #D8D3C7;
 }
