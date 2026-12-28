@@ -15,7 +15,7 @@ contain, derived from the canonical sources:
 
 Outputs:
   supabase/contract/production_contract.json   - the machine-readable contract
-  supabase/migrations/20260822160000_contract_integrity_seed.sql
+  supabase/migrations/20261227210000_contract_integrity_seed_refresh.sql
       - seeds integrity_rules rows (one per contract object) so the DB-side
         scanner (run_integrity_scan) checks the SAME contract server-side.
 
@@ -39,7 +39,7 @@ MIGRATIONS = ROOT / "supabase" / "migrations"
 FUNCTIONS_DIR = ROOT / "supabase" / "functions"
 SRC = ROOT / "src"
 CONTRACT_DIR = ROOT / "supabase" / "contract"
-SEED_MIGRATION = MIGRATIONS / "20260822160000_contract_integrity_seed.sql"
+SEED_MIGRATION = MIGRATIONS / "20261227210000_contract_integrity_seed_refresh.sql"
 
 RE_TABLE = re.compile(
     r"create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
@@ -128,15 +128,48 @@ RE_FE_EDGE_URL = re.compile(r"/functions/v1/([a-zA-Z0-9_-]+)\b")
 
 # Objects whose absence/mutation is a SECURITY event, never a silent repair.
 SECURITY_NAME_PATTERNS = re.compile(
-    r"auth|security|rate_limit|password|webauthn|mfa|totp|api_key|secret|"
+    r"(?:^|_)(?:"
+    r"auth(?:entication|orization|orized|enticate|enticates)?|security|rate_limit|password|webauthn|mfa|totp|api_key|secret|"
     r"platform_admin|riverways|get_current_staff|get_current_accessible|"
-    r"is_platform_admin|is_riverways_admin|rls|permission|tenant_guard|"
-    r"member_kind|role_immutability|structural_immutability|audit",
+    r"is_platform_admin|is_riverways_admin|is_business_member|has_business_role|"
+    r"assert_business_access|link_entities|rls|permission|tenant_guard|"
+    r"sso|session|otp|invite|token|portal|user_is_admin|user_in_business|"
+    r"can_access_module|can_add_team_member|can_approve|provision_sso_user|"
+    r"sync_entitlement_from_subscription|verify_custom_domain|set_active_role|"
+    r"clear_active_role|record_otp_verification|check_separation_of_duties|"
+    r"member_kind|role_immutability|structural_immutability|audit|"
+    r"approve|approval|payment|billing|subscription|invoice|ledger|cashflow|account|balance|"
+    r"payroll|salary|leave|time|timesheet|attendance|staff|employee|user|member|role|"
+    r"business|automation|webhook|notification|incident|migration|risk|feature|"
+    r"entitlement|refund|purchase|vendor|goods|expense|bank|reconciliation|delete|archive|"
+    r"transfer|grant|award|unlock|reward|financial|deal|customer|client|export|privacy|"
+    r"consent|data_subject|campaign|email|sms|document|storage|file|identity|oauth|"
+    r"circuit|trust|operational|subsidiary|contact|lead|order|message|conversation|chat|"
+    r"wallet|transaction|charge|payout|merchant|provider|credential|verification|"
+    r"invitation|passkey|access|membership|policy|data_protection|gdpr|compliance|"
+    r"company|team|channel|requisition|journal|compensation|organogram|people|agent|"
+    r"platform|protocol|action_step|action_protocol|direct_reports|purchase_order|persona"
+    r")(?![a-z0-9])",
     re.IGNORECASE,
 )
+
 SECURITY_MIGRATION_HINTS = re.compile(
     r"revoke|create\s+policy|drop\s+policy|security\s+definer", re.IGNORECASE
 )
+
+# Authorization RPCs are security boundaries even when their defining
+# migration does not contain an explicit GRANT/REVOKE or SECURITY DEFINER
+# statement. Never classify them as repairable from name heuristics alone.
+SECURITY_CRITICAL_FUNCTIONS = {
+    "is_business_member",
+    "has_business_role",
+    "assert_business_access",
+    "link_entities",
+}
+
+# Capability grants and the authority graph are security data, even though
+# generic authority-ranking helper names are not automatically classified.
+SECURITY_CRITICAL_TABLES = {"ai_capability_authorities", "authority_graph", "businesses"}
 
 SKIP_TABLE_PREFIXES = ("pg_", "sql_")
 
@@ -271,11 +304,40 @@ def parse_edge_functions():
     return out
 
 
+def function_definition_has_security_controls(name, migration_text):
+    """Inspect only this function's DDL/ACL, never unrelated statements in its migration."""
+    if not migration_text:
+        return False
+
+    text = strip_sql_comments(migration_text)
+    for match in RE_FUNCTION_HEAD.finditer(text):
+        if match.group(1).lower() != name.lower():
+            continue
+        args = extract_balanced_args(text, match.end())
+        after_args = match.end() + len(args) + 1
+        header = text[after_args:after_args + 1200]
+        as_match = re.search(r"\bas\s+\$[a-zA-Z_0-9]*\$", header, re.IGNORECASE)
+        if as_match and re.search(r"\bsecurity\s+definer\b", header[:as_match.start()], re.IGNORECASE):
+            return True
+
+    # ACL statements are function-scoped. A migration-wide REVOKE is not
+    # evidence that every function defined in that file is security-sensitive.
+    revoke = re.compile(
+        rf"\brevoke\s+(?:all|execute)\s+on\s+function\s+(?:public\.)?{re.escape(name)}\s*\(",
+        re.IGNORECASE,
+    )
+    return bool(revoke.search(text))
+
+
 def is_security_sensitive(name, kind, defining_migration_text):
+    if kind == "table" and name.lower() in SECURITY_CRITICAL_TABLES:
+        return True
+    if kind == "function" and name.lower() in SECURITY_CRITICAL_FUNCTIONS:
+        return True
     if SECURITY_NAME_PATTERNS.search(name):
         return True
-    if kind == "function" and defining_migration_text and SECURITY_MIGRATION_HINTS.search(
-        defining_migration_text
+    if kind == "function" and function_definition_has_security_controls(
+        name, defining_migration_text
     ):
         return True
     return False
@@ -369,13 +431,11 @@ def main():
         "",
     ]
     seen_keys = set()
-    all_rule_keys = []
     for obj in objects:
         rule_key = f"contract_{obj['kind']}__{obj['name']}"
         if rule_key in seen_keys:
             continue
         seen_keys.add(rule_key)
-        all_rule_keys.append(rule_key)
         contract_json = json.dumps(
             {
                 "object_type": obj["kind"],
@@ -395,16 +455,16 @@ def main():
             f"{sql_quote(severity)},{auto_repair},"
             + sql_quote("apply_canonical_migration" if obj["repairable"] else "security_repair_required")
             + f",{sql_quote(contract_json)}::jsonb) on conflict(rule_key) do update"
-            + " set contract = excluded.contract, contract_status = 'registered', updated_at = now();"
+            + " set name = excluded.name, description = excluded.description, severity = excluded.severity, "
+            + "auto_repair = excluded.auto_repair, repair_action = excluded.repair_action, "
+            + "contract = excluded.contract, contract_status = 'registered', updated_at = now();"
         )
-    # The rules table mirrors the contract exactly: remove rules for objects
-    # that left the contract (dropped objects, parser refinements). Only
-    # contract-registered rules are deleted; bespoke + repairable rules stay.
-    keys = ", ".join(sql_quote(k) for k in sorted(all_rule_keys))
-    lines.append(
-        "delete from public.integrity_rules where rule_key like 'contract\\_%' escape '\\'"
-        + f" and rule_key <> all (array[{keys}]::text[]);"
-    )
+    # Do not delete stale contract_* rows from this generated migration.
+    # Production may contain contract rules that are not represented in the
+    # current repository snapshot (for example, production-only objects or
+    # manually reviewed safeguards). A generated allowlist is not sufficient
+    # evidence that such rows are safe to remove. Upsert the current contract
+    # entries and report stale rows for a separate, evidence-backed cleanup.
     lines.append("")
     SEED_MIGRATION.write_text("\n".join(lines), encoding="utf-8")
 

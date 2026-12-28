@@ -20,8 +20,9 @@
  */
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@^2.111.0'
+import type { SupabaseClient } from 'npm:@supabase/supabase-js@^2.111.0'
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -82,9 +83,19 @@ serve(async (req) => {
         return new Response(JSON.stringify({ error: 'No active business membership' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
       }
     }
-    
-    const { trigger, payload, automation_id }: AutomationPayload = await req.json()
-    
+
+    if (req.method !== 'POST') return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    const parsedBody = await parseStrictJsonObject(req)
+    if (!parsedBody.ok) return new Response(JSON.stringify({ error: parsedBody.error }), { status: parsedBody.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    const body = parsedBody.value
+    if (rejectUnknownFields(body, ['trigger','payload','automation_id']).length) return new Response(JSON.stringify({ error: 'Unknown request fields' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    if (typeof body.trigger !== 'string' || !body.trigger.trim() || body.trigger.length > 100 || !/^[a-z0-9_.-]+$/i.test(body.trigger)) return new Response(JSON.stringify({ error: 'Invalid trigger' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    if (body.automation_id !== undefined && (typeof body.automation_id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.automation_id))) return new Response(JSON.stringify({ error: 'Invalid automation_id' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    if (body.payload !== undefined && body.payload !== null && (typeof body.payload !== 'object' || Array.isArray(body.payload))) return new Response(JSON.stringify({ error: 'payload must be an object' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    const trigger = body.trigger.trim()
+    const payload = (body.payload ?? {}) as Record<string, unknown>
+    const automation_id = body.automation_id as string | undefined
+
     if (!trigger) {
       return new Response(
         JSON.stringify({ error: 'Missing trigger parameter' }),
@@ -245,12 +256,11 @@ async function executeSendNotification(
   const notificationTitle = interpolate(title || getDefaultNotificationTitle(automation.trigger_type, payload), payload)
   const notificationMessage = interpolate(message || getDefaultNotificationMessage(automation.trigger_type, payload), payload)
 
-  // Get user from payload or use specified user
-  const targetUserId = user_id || (payload.user_id as string) || (payload.staff_id as string)
-
-  if (!targetUserId) {
-    throw new Error('No target user specified for notification')
-  }
+  // Resolve either a user ID or staff ID to an active member of this business.
+  const targetUserId = await resolveBusinessMemberUserId(supabase, automation.business_id, {
+    userId: user_id || payload.user_id,
+    staffId: payload.staff_id,
+  })
 
   const { error } = await supabase.from('notifications').insert({
     user_id: targetUserId,
@@ -280,12 +290,26 @@ async function executeCreateTask(
 
   const taskTitle = interpolate(config.title || `Follow up from ${getDefaultNotificationTitle(automation.trigger_type, payload)}`, payload)
   const taskDescription = interpolate(config.description || getDefaultNotificationMessage(automation.trigger_type, payload), payload)
+  const requestedAssignee = config.assignee_id || payload.assignee_id || payload.assigned_to
+  let assigneeId: string | null = null
+  if (requestedAssignee !== undefined && requestedAssignee !== null && requestedAssignee !== '') {
+    if (typeof requestedAssignee !== 'string') throw new Error('Task assignee must be a staff ID')
+    const { data: assignee, error: assigneeError } = await supabase.from('staff')
+      .select('id')
+      .eq('id', requestedAssignee)
+      .eq('business_id', automation.business_id)
+      .eq('is_active', true)
+      .maybeSingle()
+    if (assigneeError) throw assigneeError
+    if (!assignee) throw new Error('Task assignee is not an active member of this business')
+    assigneeId = assignee.id
+  }
 
   const { error } = await supabase.from('tasks').insert({
     business_id: automation.business_id,
     title: taskTitle,
     description: taskDescription,
-    assignee_id: config.assignee_id || (payload.assignee_id as string) || (payload.assigned_to as string) || null,
+    assignee_id: assigneeId,
     due_date: config.due_date || getDefaultDueDate(automation.trigger_type),
     priority: config.priority || 'medium',
     status: 'todo',
@@ -306,8 +330,16 @@ async function executePostToChat(
 
   const message = interpolate(config.message || getDefaultNotificationMessage(automation.trigger_type, payload), payload)
   const channelId = config.channel_id || (payload.channel_id as string)
-  if (!channelId) throw new Error('No target channel for chat action')
-  const { data: membership } = await supabase.from('channel_members').select('staff_id').eq('channel_id', channelId).eq('staff_id', automation.created_by).maybeSingle()
+  if (typeof channelId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(channelId)) throw new Error('A valid target channel is required')
+  const { data: channel, error: channelError } = await supabase.from('channels')
+    .select('id')
+    .eq('id', channelId)
+    .eq('business_id', automation.business_id)
+    .maybeSingle()
+  if (channelError) throw channelError
+  if (!channel) throw new Error('Target channel is not in the automation business')
+  const { data: membership, error: membershipError } = await supabase.from('channel_members').select('staff_id').eq('channel_id', channelId).eq('staff_id', automation.created_by).maybeSingle()
+  if (membershipError) throw membershipError
   if (!membership) throw new Error('Automation owner is not a member of the selected channel')
   const { error } = await supabase.from('messages').insert({
     channel_id: channelId,
@@ -328,10 +360,10 @@ async function executeAwardMerit(
     reason?: string
   }
 
-  const targetUserId = (payload.user_id || payload.staff_id) as string
-  if (!targetUserId) {
-    throw new Error('No target user for merit award')
-  }
+  const targetUserId = await resolveBusinessMemberUserId(supabase, automation.business_id, {
+    userId: payload.user_id,
+    staffId: payload.staff_id,
+  })
 
   const { error } = await supabase.from('recognition').insert({
     user_id: targetUserId,
@@ -391,11 +423,13 @@ async function executeUpdateDeal(
     updates.notes = interpolate(config.notes, payload)
   }
   if (config.value_change) {
-    const { data: current } = await supabase
+    const { data: current, error: currentError } = await supabase
       .from('deals')
       .select('value')
       .eq('id', dealId)
-      .single()
+      .eq('business_id', automation.business_id)
+      .maybeSingle()
+    if (currentError) throw currentError
     
     if (current) {
       updates.value = current.value + config.value_change
@@ -420,6 +454,23 @@ async function executeUpdateDeal(
 }
 
 // HELPERS
+
+async function resolveBusinessMemberUserId(
+  supabase: SupabaseClient,
+  businessId: string,
+  identity: { userId?: unknown; staffId?: unknown },
+): Promise<string> {
+  const userId = typeof identity.userId === 'string' ? identity.userId.trim() : ''
+  const staffId = typeof identity.staffId === 'string' ? identity.staffId.trim() : ''
+  if (!userId && !staffId) throw new Error('No target business member specified')
+  let query = supabase.from('staff').select('id,user_id').eq('business_id', businessId).eq('is_active', true)
+  if (userId) query = query.eq('user_id', userId)
+  if (staffId) query = query.eq('id', staffId)
+  const { data: member, error } = await query.maybeSingle()
+  if (error) throw error
+  if (!member?.user_id) throw new Error('Target user is not an active member of this business')
+  return member.user_id
+}
 
 function interpolate(template: string, payload: Record<string, unknown>): string {
   return template.replace(/\\{\\{\\s*([a-zA-Z0-9_.-]+)\\s*\\}\\}/g, (_match, key) => {

@@ -58,11 +58,22 @@ const paymentProof = await read('scripts/payment-production-proof.mjs')
 const authFunnel = await read('scripts/run-production-auth-funnel.mjs')
 const runnerSmoke = await read('.github/workflows/runner-smoke.yml')
 
-if (pkg?.includes('"deploy": "npm run deploy:cloudflare"')) pass('Authoritative deploy path is Cloudflare')
-else fail('Authoritative deploy path is Cloudflare')
+const vercelArtifactGate = await read('scripts/verify-vercel-build.mjs')
+if (pkg?.includes('"verify:vercel-build": "node scripts/verify-vercel-build.mjs"') && vercelArtifactGate) {
+  pass('Vercel Preview artifact-integrity gate is installed')
+} else {
+  fail('Vercel Preview artifact-integrity gate is missing')
+}
 
-if (wrangler?.includes('"pattern": "app.avenize.com"') && wrangler?.includes('"custom_domain": true')) pass('app.avenize.com is declared as a Cloudflare custom domain')
-else fail('app.avenize.com Cloudflare route declaration')
+// Cloudflare remains the existing production-serving path until a Vercel
+// candidate is independently verified and an explicit production cutover is
+// approved. This is an operational fact, not evidence that Cloudflare remains
+// the intended long-term deployment platform.
+if (pkg?.includes('"deploy:cloudflare"') && wrangler?.includes('"custom_domain": true')) {
+  note('Cloudflare custom-domain serving remains in place; Vercel production cutover is pending independent verification and approval')
+} else {
+  note('Existing Cloudflare serving configuration requires reconciliation before any production cutover')
+}
 
 note('Native Android/iOS store readiness and signed mobile releases are deferred and are not web paid-acquisition blockers')
 
@@ -115,10 +126,17 @@ const runnerTargetsFree = runnerSmoke?.includes('runs-on: [self-hosted, avenize-
 const runnerTargetsFreeProof = freeCiProof?.includes('runs-on: [self-hosted, avenize-free]')
 if ((runnerTargetsHostedFallback && runnerProofTargetsHostedFallback) || (runnerTargetsFree && runnerTargetsFreeProof)) pass('Release-critical CI has an executable runner path (hosted fallback or avenize-free self-hosted)')
 else fail('Release-critical CI runner wiring')
-if (freeSelfHostedCertification?.includes('runs-on: [self-hosted, avenize-free]')) pass('Full free self-hosted certification workflow targets avenize-free')
+const freeSelfHostedRunnerConfigured = /runs-on:\s*\[(?=[^\]]*\bself-hosted\b)(?=[^\]]*\bavenize-free\b)[^\]]*\]/m.test(freeSelfHostedCertification ?? '')
+if (freeSelfHostedRunnerConfigured) pass('Full free self-hosted certification workflow targets avenize-free')
 else fail('Full free self-hosted certification workflow wiring')
 note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
-block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
+if (process.env.ADS_CI_EVIDENCE === 'PASS') {
+  pass('Exact-head GitHub Actions CI workflow completed successfully')
+} else if (process.env.ADS_CI_EVIDENCE === 'FAIL') {
+  fail('Exact-head GitHub Actions CI workflow failed')
+} else {
+  block('Exact-head GitHub Actions CI workflow success was not observed')
+}
 
 for (const [path, label] of [
   ['.github/workflows/free-security-certification.yml', 'Free security certification workflow'],

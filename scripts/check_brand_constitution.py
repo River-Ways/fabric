@@ -2,12 +2,12 @@
 """Avenize Brand Constitution — runtime identity and release-route gate.
 
 This gate protects the v3 Avenize identity:
-- The Avenue for Business
+- Your business, in clear view.
 - Hanken Grotesk Variable typography
-- neutral-first brand treatment
+- forest and parchment brand treatment
 - no purple/violet AI identity treatment in the canonical layer
-- Cloudflare as the production serving path
-- Vercel Git deployments disabled
+- Cloudflare remains the production serving path until an approved cutover
+- Vercel Preview deployments are allowed; main production deployments and auto-aliasing remain disabled
 
 It deliberately checks effective brand files instead of historical design notes
 or agent skills, which may contain retired references for provenance.
@@ -100,15 +100,18 @@ def main() -> int:
         if re.search(r"Google Sans", text, re.IGNORECASE):
             fail(f"retired Google Sans runtime reference found in {path}", failures)
 
-    if "The Avenue for Business" not in index_html:
-        fail("index.html must expose the canonical brand line: The Avenue for Business", failures)
+    if "Your business, in clear view." not in index_html:
+        fail("index.html must expose the public brand line: Your business, in clear view.", failures)
     if "The Business Operating System" not in index_html:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
 
     required_css_fragments = [
-        "--av-primary: #111111",
-        "--av-surface: #FFFFFF",
-        "--av-surface-2: #F5F5F5",
+        "--av-primary: #12372A",
+        "--av-surface: #F5F1E6",
+        "--av-text: #101614",
+        "--av-text-secondary: #55615C",
+        "--av-success: #0F7A55",
+        "--av-highlight: #D9A21B",
         "--av-gradient: none",
         "--av-atmosphere: none",
         "--av-glass-blur: 0px",
@@ -116,7 +119,7 @@ def main() -> int:
     ]
     for fragment in required_css_fragments:
         if fragment not in brand_css:
-            fail(f"canonical brand CSS missing required neutral-first rule: {fragment}", failures)
+            fail(f"canonical brand CSS missing required constitutional brand token: {fragment}", failures)
     for retired in ("#8B5CF6", "#6366F1", "from-purple-", "via-purple-", "to-purple-"):
         if retired.lower() in brand_css.lower() or retired.lower() in app_css.lower():
             fail(f"retired AI/gradient identity token remains in canonical app brand CSS: {retired}", failures)
@@ -126,8 +129,9 @@ def main() -> int:
     if 'import "../index.css"' not in css_entry or 'import "./avenize-brand-final.css"' not in css_entry or css_entry.find('import "../index.css"') > css_entry.find('import "./avenize-brand-final.css"'):
         fail("the canonical stylesheet entrypoint must load index.css before runtime overrides", failures)
 
-    if vercel.get("git", {}).get("deploymentEnabled") is not False:
-        fail("vercel.json must set git.deploymentEnabled=false", failures)
+    deployment_enabled = vercel.get("git", {}).get("deploymentEnabled")
+    if not isinstance(deployment_enabled, dict) or deployment_enabled.get("main") is not False:
+        fail("vercel.json must disable Git deployments for main while permitting Preview branches", failures)
     if vercel.get("github", {}).get("autoAlias") is not False:
         fail("vercel.json must set github.autoAlias=false", failures)
     if package.get("scripts", {}).get("deploy") != "npm run deploy:cloudflare":
@@ -141,10 +145,10 @@ def main() -> int:
             fail("Cloudflare production promotion must remain restricted to main + PROMOTE", failures)
 
     print("=== Avenize Brand Constitution gate ===")
-    print("brand: The Avenue for Business")
+    print("brand: Your business, in clear view.")
     print("typeface: Hanken Grotesk Variable (self-hosted)")
-    print("visual identity: neutral-first, human, non-AI")
-    print("production route: Cloudflare; Vercel Git deployments disabled")
+    print("visual identity: forest and parchment, human, non-AI")
+    print("production route: Cloudflare pending approved cutover; Vercel Preview-only")
 
     failures.extend(check_runtime_identity())
 
