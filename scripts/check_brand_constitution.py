@@ -132,7 +132,7 @@ def main() -> int:
 
     # Sweep all authenticated/public React page and component sources for retired identity.
     retired_runtime_values = (
-        "#0B1F44", "#086CFF", "#0ED7FF", "#111111", "#F5F5F5", "#71717A",
+        "#0B1F44", "#086CFF", "#0ED7FF", "#111111", "#F5F5F5", "#F8F9FA", "#71717A",
         "Hanken Grotesk Variable",
     )
     for surface in ("src/pages", "src/components"):
