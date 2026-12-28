@@ -13,9 +13,11 @@ export function parseSarahExecutionAction(value: unknown): SarahExecutionActionP
   const input = value as Record<string, unknown>
   const stringField = (key: string, required: boolean, max: number): string | undefined => {
     const raw = input[key]
-    if (raw === undefined && !required) return undefined
-    if (typeof raw !== 'string' || !raw.trim() || raw.length > max) throw new Error(`Invalid action field: ${key}`)
-    return raw.trim()
+    if ((raw === undefined || raw === null) && !required) return undefined
+    if (typeof raw !== 'string' || raw.length > max) throw new Error(`Invalid action field: ${key}`)
+    const normalized = raw.trim()
+    if (required && !normalized) throw new Error(`Invalid action field: ${key}`)
+    return normalized || undefined
   }
   try {
     if (input.type === 'create_task') {

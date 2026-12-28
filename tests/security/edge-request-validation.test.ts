@@ -79,6 +79,7 @@ describe('strict edge request validation', () => {
   it('validates Sarah state-changing actions with action-specific allowlists', async () => {
     const { parseSarahExecutionAction } = await import('../../supabase/functions/_shared/sarah-execution')
     expect(parseSarahExecutionAction({ type: 'create_task', title: 'Follow up' })).toMatchObject({ ok: true })
+    expect(parseSarahExecutionAction({ type: 'create_task', title: 'Follow up', description: '', assignee_id: null })).toMatchObject({ ok: true, action: { type: 'create_task', title: 'Follow up' } })
     expect(parseSarahExecutionAction({ type: 'create_task', title: 'Follow up', assigned_to: '11111111-1111-4111-8111-111111111111' })).toMatchObject({ ok: true, action: { assignee_id: '11111111-1111-4111-8111-111111111111' } })
     expect(parseSarahExecutionAction({ type: 'create_task', title: 'Follow up', assignee_id: '11111111-1111-4111-8111-111111111111' })).toMatchObject({ ok: true, action: { assignee_id: '11111111-1111-4111-8111-111111111111' } })
     expect(parseSarahExecutionAction({ type: 'create_task', title: 'Follow up', business_id: 'other-tenant' })).toMatchObject({ ok: false })
