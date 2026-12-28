@@ -26,7 +26,7 @@ BEGIN
     RETURN;
   END IF;
 
-  IF auth.uid() IS NULL AND session_user IN ('postgres', 'supabase_admin') THEN
+  IF v_jwt_role = '' AND auth.uid() IS NULL AND session_user IN ('postgres', 'supabase_admin') THEN
     RETURN;
   END IF;
 
