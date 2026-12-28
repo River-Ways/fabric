@@ -542,6 +542,9 @@ SELECT tests.assert_results_eq(
   $q$SELECT role FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000003'$q$,
   ARRAY['manager'], 'Business owner can assign a business role'
 );
+-- Restore the fixture role before the following staff-self-escalation cases.
+UPDATE public.staff SET role = 'staff', member_kind = 'staff'
+ WHERE id = 'aa000000-0000-0000-0000-000000000003';
 
 -- Trusted River Ways service-role operations retain the controlled ability to
 -- transfer a membership; customer JWTs cannot assume this role.
