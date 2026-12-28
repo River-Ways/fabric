@@ -119,7 +119,7 @@ BEGIN
       v_tx.business_id, p_provider,
       NULLIF(p_provider_metadata->>'provider_customer_code',''),
       coalesce(v_tx.plan_code,'starter'), v_plan_name,
-      'active', v_cycle, v_tx.amount_cents, v_tx.currency, p_paid_at,
+      'active', v_cycle, p_amount_cents, v_tx.currency, p_paid_at,
       v_next_billing, false, null, p_provider_reference, now()
     )
     ON CONFLICT (business_id) DO UPDATE SET
@@ -148,7 +148,7 @@ BEGIN
         amount_cents, currency, status, description, paid_at
       ) VALUES (
         v_tx.business_id, v_subscription_id, p_provider, p_provider_reference,
-        v_tx.amount_cents, v_tx.currency, 'successful',
+        p_amount_cents, v_tx.currency, 'successful',
         v_plan_name || ' plan (' || v_cycle || ')', p_paid_at
       );
     END IF;
@@ -161,7 +161,7 @@ BEGIN
       IF NOT FOUND THEN
         RAISE EXCEPTION 'Invoice does not belong to payment business or does not exist' USING ERRCODE='23503';
       END IF;
-      v_paid := coalesce(v_invoice.amount_paid,0) + (v_tx.amount_cents::numeric / 100);
+      v_paid := coalesce(v_invoice.amount_paid,0) + (p_amount_cents::numeric / 100);
       v_balance := greatest(0, coalesce(v_invoice.total,0) - v_paid);
       UPDATE public.invoices
       SET amount_paid = v_paid,
@@ -177,7 +177,7 @@ BEGIN
     status, allocation_status, invoice_id, provider, currency,
     provider_reference, payment_type, payment_method, idempotency_key
   ) VALUES (
-    v_tx.business_id, p_paid_at::date, v_tx.amount_cents::numeric / 100,
+    v_tx.business_id, p_paid_at::date, p_amount_cents::numeric / 100,
     'receive', p_provider,
     CASE WHEN v_invoice_id IS NOT NULL THEN initcap(p_provider) || ' invoice payment'
          ELSE initcap(p_provider) || ' subscription payment' END,
