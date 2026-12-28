@@ -37,13 +37,13 @@ Primary design qualities:
 ## 3. Visual language
 
 ### Surfaces
-- Neutral-first.
+- Forest-led with parchment work surfaces; obsidian and slate establish hierarchy, while emerald and solar gold are reserved for meaningful status and emphasis.
 - Use hierarchy through contrast, spacing and elevation rather than decoration.
 - Avoid excessive glass, glow, gradients, nested cards and ornamental effects.
 - A surface exists to group meaningful information or action.
 
 ### Typography
-- Hanken Grotesk Variable is canonical for product UI.
+- Plus Jakarta Sans is canonical for product UI, Newsreader for editorial display, and JetBrains Mono for operational data.
 - Use sentence case.
 - Establish hierarchy through size, weight, line-height, tracking and measure.
 - Numeric business data may use tabular figures where useful.
