@@ -77,10 +77,16 @@ LANGUAGE sql STABLE AS $$
   SELECT COALESCE(NULLIF(current_setting('request.jwt.claims', true), '')::JSONB, '{}'::JSONB);
 $$;
 
--- auth.role() — Supabase returns the current role string. In CI return
--- 'authenticated' so role-checking expressions resolve without erroring.
+-- auth.role() — mirror the role claim carried by the test JWT. This lets
+-- database tests exercise the service_role-only trusted path as well as normal
+-- authenticated sessions; absent claims default to authenticated for safety.
 CREATE OR REPLACE FUNCTION auth.role() RETURNS TEXT
-LANGUAGE sql STABLE AS $$ SELECT 'authenticated'; $$;
+LANGUAGE sql STABLE AS $
+  SELECT COALESCE(
+    NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role',
+    'authenticated'
+  );
+$;
 
 -- update_updated_at_column() — defined in 025/026/027 but referenced by
 -- 023 (which sorts before 025). Provide it here so 023's triggers apply.
