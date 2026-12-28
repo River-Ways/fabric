@@ -22,7 +22,6 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
-from safe_http import request_https
 
 ROOT = SCRIPT_DIR.parent.parent
 OUT = ROOT / "governance" / "security_findings.json"
