@@ -75,6 +75,11 @@ BEGIN
   END IF;
   RAISE NOTICE 'PASS: public booking write validates staff tenant ownership';
 
+  IF position('pg_advisory_xact_lock' IN v_booking_def) = 0 THEN
+    RAISE EXCEPTION 'FAIL: booking write RPC lacks transaction-scoped concurrency serialization';
+  END IF;
+  RAISE NOTICE 'PASS: concurrent booking writes are serialized before overlap checks';
+
   -- The broad legacy policies must not be recreated under their old names.
   IF EXISTS (
     SELECT 1 FROM pg_policies
