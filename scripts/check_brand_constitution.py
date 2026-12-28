@@ -212,7 +212,7 @@ def main() -> int:
         failures.append("constitution token layer must load after homepage/runtime refinements")
     if 'import "./avenize-design-constitution.css"' not in css_entry:
         failures.append("product design structural foundation must be loaded by the canonical stylesheet entrypoint")
-    if re.search(r"#[0-9a-fA-F]{3,8}\\b", design_foundation) or re.search(r"(?:radial|linear)-gradient\\(", design_foundation) or "backdrop-filter" in design_foundation:
+    if re.search(r"#[0-9a-fA-F]{3,8}\b", design_foundation) or re.search(r"(?:radial|linear)-gradient\(", design_foundation) or "backdrop-filter" in design_foundation:
         failures.append("structural design stylesheet must use canonical tokens without raw colours, gradients or glass blur")
     if "Hanken Grotesk" in design_foundation or "neutral-first" in design_foundation:
         failures.append("retired typography or neutral-first identity remains in the structural design stylesheet")
