@@ -2,7 +2,7 @@
   "counts": {
     "tables": 544,
     "views": 6,
-    "functions": 647,
+    "functions": 648,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -99,8 +99,8 @@
       "kind": "table",
       "name": "ai_capability_authorities",
       "defined_in": "067_ai_guardrails_drift_config_impact.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false
     },
     {
@@ -187,8 +187,8 @@
       "kind": "table",
       "name": "api_keys",
       "defined_in": "015_api_webhooks.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": true
     },
     {
@@ -379,8 +379,8 @@
       "kind": "table",
       "name": "authority_graph",
       "defined_in": "064_org_memory_authority_multicompany.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": true
     },
     {
@@ -2147,8 +2147,8 @@
       "kind": "table",
       "name": "kb_page_permissions",
       "defined_in": "006_knowledge_base.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false
     },
     {
@@ -2683,8 +2683,8 @@
       "kind": "table",
       "name": "otp_requests",
       "defined_in": "20260101000003_sms_tables.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
@@ -2851,8 +2851,8 @@
       "kind": "table",
       "name": "platform_admins",
       "defined_in": "20260903150000_production_contract_reconciliation.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false
     },
     {
@@ -3219,8 +3219,8 @@
       "kind": "table",
       "name": "rate_limits",
       "defined_in": "038_critical_infrastructure.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false
     },
     {
@@ -3699,24 +3699,24 @@
       "kind": "table",
       "name": "sso_connections",
       "defined_in": "014_sso_auth.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
       "kind": "table",
       "name": "sso_providers",
       "defined_in": "053_sso_providers.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
       "kind": "table",
       "name": "sso_sessions",
       "defined_in": "014_sso_auth.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
@@ -4490,8 +4490,8 @@
       "kind": "function",
       "name": "action_authority_rung_rank",
       "defined_in": "067_ai_guardrails_drift_config_impact.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_rung text"
@@ -4501,8 +4501,8 @@
       "kind": "function",
       "name": "action_protocol_steps",
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -4975,8 +4975,8 @@
       "kind": "function",
       "name": "br_set_risk_score",
       "defined_in": "095_risk_register.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -5008,8 +5008,8 @@
       "kind": "function",
       "name": "bulk_transition_operational_intelligence_cases",
       "defined_in": "20260915113000_operational_intelligence_saved_views_and_bulk_actions.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_case_ids uuid[], p_status text, p_owner_user_id uuid, p_note text"
@@ -5063,8 +5063,8 @@
       "kind": "function",
       "name": "calculate_level",
       "defined_in": "011_gamification.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_xp int4"
@@ -5316,8 +5316,8 @@
       "kind": "function",
       "name": "check_deal_automations",
       "defined_in": "20260818160000_ebitda_automation_idempotency.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -5349,8 +5349,8 @@
       "kind": "function",
       "name": "check_invoice_automations",
       "defined_in": "007_automations.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -5371,8 +5371,8 @@
       "kind": "function",
       "name": "check_staff_automations",
       "defined_in": "007_automations.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -5382,8 +5382,8 @@
       "kind": "function",
       "name": "check_task_automations",
       "defined_in": "007_automations.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -5492,8 +5492,8 @@
       "kind": "function",
       "name": "col_text",
       "defined_in": "059_event_emitter_triggers.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "r record, c text"
@@ -5679,8 +5679,8 @@
       "kind": "function",
       "name": "contract_normalize_args",
       "defined_in": "20260822140000_contract_scan_extension.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_args text"
@@ -5855,8 +5855,8 @@
       "kind": "function",
       "name": "create_default_channel",
       "defined_in": "zzz_auth_protocol_repair.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -5866,8 +5866,8 @@
       "kind": "function",
       "name": "create_default_kb_space",
       "defined_in": "006_knowledge_base.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -6035,8 +6035,8 @@
       "kind": "function",
       "name": "create_project_from_template",
       "defined_in": "20260928230100_project_templates_closeout.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": true,
       "signatures": [
         "p_business_id uuid, p_template_id uuid, p_project_name text, p_description text, p_owner_id uuid, p_due_date date"
@@ -6223,8 +6223,8 @@
       "kind": "function",
       "name": "deal_stage_age_days",
       "defined_in": "20260101000006_applied_intelligence.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_deal_id uuid"
@@ -6312,8 +6312,8 @@
       "kind": "function",
       "name": "demand_notify",
       "defined_in": "zzzaaa_demand_capture.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -6697,8 +6697,8 @@
       "kind": "function",
       "name": "enforce_content_quality_gate",
       "defined_in": "20260819090000_discovery_intelligence.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -6730,8 +6730,8 @@
       "kind": "function",
       "name": "enforce_payment_transaction_transition",
       "defined_in": "20260822150000_payment_provider_ledger.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -6740,7 +6740,7 @@
     {
       "kind": "function",
       "name": "enforce_staff_role_immutability",
-      "defined_in": "20260819060000_staff_role_immutability.sql",
+      "defined_in": "20261228190000_staff_tenant_identity_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -6796,8 +6796,8 @@
       "kind": "function",
       "name": "ensure_business_approval_config",
       "defined_in": "20260818170000_business_approval_config.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -7072,8 +7072,8 @@
       "kind": "function",
       "name": "generate_po_number",
       "defined_in": "045_purchase_vendor_workflow.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -7094,8 +7094,8 @@
       "kind": "function",
       "name": "generate_property_slug",
       "defined_in": "039_operations_backbone.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "title text, business_id uuid"
@@ -7405,8 +7405,8 @@
       "kind": "function",
       "name": "get_mime_category",
       "defined_in": "013_notifications_calendar.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_mime_type text"
@@ -7660,8 +7660,8 @@
       "kind": "function",
       "name": "get_team_count",
       "defined_in": "028_business_entitlements.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid"
@@ -7739,8 +7739,8 @@
       "kind": "function",
       "name": "get_webhook_events",
       "defined_in": "015_api_webhooks.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -7814,6 +7814,17 @@
     },
     {
       "kind": "function",
+      "name": "guard_staff_identity_scope",
+      "defined_in": "20261228154153_staff_identity_scope_guard.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "handle_new_business_defaults",
       "defined_in": "20260909232000_seed_default_nigeria_vat_configuration.sql",
       "repairable": false,
@@ -7870,9 +7881,9 @@
     {
       "kind": "function",
       "name": "has_business_role",
-      "defined_in": "zz_rpc_role_authorization_closure.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzz_anon_jwt_membership_guards.sql",
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid, p_roles text[]"
@@ -7937,8 +7948,8 @@
       "kind": "function",
       "name": "increment",
       "defined_in": "040_payments_email_whatsapp.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_x int4"
@@ -7970,8 +7981,8 @@
       "kind": "function",
       "name": "increment_email_clicks",
       "defined_in": "040_payments_email_whatsapp.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_email_id uuid"
@@ -7981,8 +7992,8 @@
       "kind": "function",
       "name": "increment_email_opens",
       "defined_in": "040_payments_email_whatsapp.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_email_id uuid"
@@ -8113,8 +8124,8 @@
       "kind": "function",
       "name": "is_business_in_trial",
       "defined_in": "zz_rpc_role_authorization_closure.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid"
@@ -8123,9 +8134,9 @@
     {
       "kind": "function",
       "name": "is_business_member",
-      "defined_in": "zz_rpc_role_authorization_closure.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzz_anon_jwt_membership_guards.sql",
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid"
@@ -8156,7 +8167,7 @@
     {
       "kind": "function",
       "name": "is_platform_admin",
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "20261228154153_staff_identity_scope_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8277,7 +8288,7 @@
     {
       "kind": "function",
       "name": "link_entities",
-      "defined_in": "zzzzzzzzzz_link_entities_internal_callers.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzz_link_entities_internal_callers_reassert.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8300,8 +8311,8 @@
       "kind": "function",
       "name": "list_accessible_modules",
       "defined_in": "20260101000005_two_flag_module_gate.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": true,
       "signatures": [
         "p_business_id uuid"
@@ -8542,8 +8553,8 @@
       "kind": "function",
       "name": "market_voice_overview",
       "defined_in": "20260928210000_market_voice_intelligence_closeout.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": true,
       "signatures": [
         "p_business_id uuid, p_days int4"
@@ -8720,8 +8731,8 @@
       "kind": "function",
       "name": "on_business_created",
       "defined_in": "026_job_types.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -8896,8 +8907,8 @@
       "kind": "function",
       "name": "plan_price_cents",
       "defined_in": "20260822125000_manual_payment_flow.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_plan_code text, p_billing_cycle text"
@@ -9604,8 +9615,8 @@
       "kind": "function",
       "name": "resolve_feature_flag",
       "defined_in": "029_beta_testing_infrastructure.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": true,
       "signatures": [
         "p_key text, p_business_id uuid, p_is_beta boolean"
@@ -10045,8 +10056,8 @@
       "kind": "function",
       "name": "run_operational_intelligence_escalations",
       "defined_in": "20260915110000_operational_intelligence_notifications_escalations.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -10210,8 +10221,8 @@
       "kind": "function",
       "name": "sanitize_platform_payload",
       "defined_in": "20260821150000_riverways_activity_ops.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_payload jsonb"
@@ -10287,8 +10298,8 @@
       "kind": "function",
       "name": "save_operational_intelligence_view",
       "defined_in": "20260915110000_operational_intelligence_notifications_escalations.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_desk text, p_name text, p_filters jsonb, p_is_default boolean"
@@ -10408,8 +10419,8 @@
       "kind": "function",
       "name": "seed_default_functional_roles",
       "defined_in": "027_functional_roles.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid"
@@ -10419,8 +10430,8 @@
       "kind": "function",
       "name": "seed_default_job_types",
       "defined_in": "026_job_types.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid"
@@ -10430,8 +10441,8 @@
       "kind": "function",
       "name": "seed_default_pipeline_stages",
       "defined_in": "026_job_types.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid"
@@ -10551,8 +10562,8 @@
       "kind": "function",
       "name": "set_first_response",
       "defined_in": "008_support_tickets.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -10584,8 +10595,8 @@
       "kind": "function",
       "name": "set_operational_intelligence_case_owner",
       "defined_in": "20260915100000_operational_intelligence_case_lifecycle.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_case_id uuid, p_owner_user_id uuid"
@@ -10595,8 +10606,8 @@
       "kind": "function",
       "name": "set_operational_intelligence_cases_updated_at",
       "defined_in": "20260914221000_operational_intelligence_desks.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -10628,8 +10639,8 @@
       "kind": "function",
       "name": "set_updated_at",
       "defined_in": "20260101000004_gap_fill_modules.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -10815,8 +10826,8 @@
       "kind": "function",
       "name": "sync_business_location_point",
       "defined_in": "20260817110000_presence_field_schema.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -10859,8 +10870,8 @@
       "kind": "function",
       "name": "sync_field_visit_point",
       "defined_in": "20260817110000_presence_field_schema.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -10925,8 +10936,8 @@
       "kind": "function",
       "name": "sync_staff_active_flag",
       "defined_in": "zzzzzzzzzzzzzzzz_staff_active_flag_consistency_closure.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -10969,8 +10980,8 @@
       "kind": "function",
       "name": "touch_email_events_updated_at",
       "defined_in": "20261010100000_email_events_processing_claim.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -10980,8 +10991,8 @@
       "kind": "function",
       "name": "touch_quotes_updated_at",
       "defined_in": "048_quotes_table.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -10991,8 +11002,8 @@
       "kind": "function",
       "name": "touch_workspace_selections_updated_at",
       "defined_in": "zz_live_console_drift_reconciliation.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -11069,8 +11080,8 @@
       "kind": "function",
       "name": "trigger_deal_automation",
       "defined_in": "20240101000001_automation_webhook_tables.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -11091,8 +11102,8 @@
       "kind": "function",
       "name": "trigger_task_automation",
       "defined_in": "20240101000001_automation_webhook_tables.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -11168,8 +11179,8 @@
       "kind": "function",
       "name": "update_daily_activity",
       "defined_in": "037_analytics_events_system.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_user_id uuid, p_date date"
@@ -11179,8 +11190,8 @@
       "kind": "function",
       "name": "update_daily_summary",
       "defined_in": "018_time_tracking.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_date date"
@@ -11201,8 +11212,8 @@
       "kind": "function",
       "name": "update_feature_flag_timestamp",
       "defined_in": "029_beta_testing_infrastructure.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -11300,8 +11311,8 @@
       "kind": "function",
       "name": "update_subsidiary_profile_timestamp",
       "defined_in": "20260818310000_subsidiary_crm_architecture.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -11311,8 +11322,8 @@
       "kind": "function",
       "name": "update_updated_at",
       "defined_in": "046_missing_table_backfill.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -11322,8 +11333,8 @@
       "kind": "function",
       "name": "update_updated_at_column",
       "defined_in": "040_payments_email_whatsapp.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -11345,8 +11356,8 @@
       "kind": "function",
       "name": "update_user_streak",
       "defined_in": "037_analytics_events_system.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_user_id uuid"
@@ -12572,6 +12583,9 @@
       "p_business_id uuid, p_days int4"
     ],
     "guard_handoff_status_transition": [
+      ""
+    ],
+    "guard_staff_identity_scope": [
       ""
     ],
     "handle_new_business_defaults": [
