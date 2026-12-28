@@ -187,6 +187,13 @@ BEGIN
     RAISE EXCEPTION 'staff member is not available for this business' USING ERRCODE = '22023';
   END IF;
 
+  -- Serialize public booking writes within a business before checking
+  -- overlap. Without a transaction-scoped lock, two concurrent requests can
+  -- both observe a free slot and insert overlapping confirmed appointments.
+  -- This conservative per-business lock favours correctness over parallel
+  -- booking throughput; it is released automatically at transaction end.
+  PERFORM pg_advisory_xact_lock(hashtextextended(v_business_id::text, 0));
+
   v_end := p_start_time + make_interval(mins => COALESCE(v_duration, 60));
 
   IF EXISTS (
