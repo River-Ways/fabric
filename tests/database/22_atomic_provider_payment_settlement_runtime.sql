@@ -52,6 +52,16 @@ INSERT INTO public.payment_transactions (
   ('f2000000-0000-0000-0000-000000000002', 'paddle', 'ATOMIC-PADDLE-001', 'subscription_checkout', 'starter', 'monthly', 10000, 'USD', 'processing', '{}'::jsonb),
   ('f2000000-0000-0000-0000-000000000002', 'paystack', 'ATOMIC-UNDERPAYMENT-001', 'subscription_checkout', 'starter', 'monthly', 10000, 'NGN', 'processing', '{}'::jsonb),
   ('f2000000-0000-0000-0000-000000000001', 'paystack', 'ATOMIC-INVOICE-001', 'invoice', NULL, 'monthly', 10000, 'NGN', 'processing', jsonb_build_object('invoice_id', 'f3000000-0000-0000-0000-000000000001'));
+ 
+-- A delayed, older payment must not roll the active subscription back to an
+-- earlier plan after a newer payment has already settled.
+INSERT INTO public.payment_transactions (
+  business_id, provider, provider_reference, kind, plan_code, billing_cycle,
+  amount_cents, currency, status, metadata
+) VALUES (
+  'f2000000-0000-0000-0000-000000000001', 'paystack', 'ATOMIC-PAYSTACK-OLDER-001',
+  'subscription_checkout', 'starter', 'monthly', 5000, 'NGN', 'processing', '{}'::jsonb
+);
 
 -- A legacy accounting row may already exist from an older non-atomic path.
 -- Settlement must reuse it rather than create a duplicate.
@@ -69,6 +79,9 @@ INSERT INTO public.payment_webhook_events (provider, event_id, event_type, paylo
   ('paddle', 'atomic-test:paddle:001', 'transaction.completed', '{}'::jsonb),
   ('paystack', 'atomic-test:underpayment:001', 'transaction.completed', '{}'::jsonb),
   ('paystack', 'atomic-test:invoice:001', 'transaction.completed', '{}'::jsonb);
+ 
+INSERT INTO public.payment_webhook_events (provider, event_id, event_type, payload)
+VALUES ('paystack', 'atomic-test:paystack:older:001', 'transaction.completed', '{}'::jsonb);
 
 SELECT set_config('request.jwt.claims', '{"sub":"f4000000-0000-0000-0000-000000000001","role":"service_role"}', true);
 SET LOCAL ROLE service_role;
@@ -94,6 +107,15 @@ BEGIN
   );
   IF v_result->>'status' <> 'already_settled' THEN
     RAISE EXCEPTION 'Duplicate Paystack event was not idempotent: %', v_result;
+  END IF;
+
+  v_result := public.settle_provider_payment(
+    'paystack', 'ATOMIC-PAYSTACK-OLDER-001', 'atomic-test:paystack:older:001',
+    now() - interval '2 days', 5000, 5000, 'NGN',
+    jsonb_build_object('business_id','f2000000-0000-0000-0000-000000000001','plan_code','starter','source','ci_delayed_old_payment')
+  );
+  IF v_result->>'status' <> 'processed' THEN
+    RAISE EXCEPTION 'Delayed older Paystack payment was not recorded: %', v_result;
   END IF;
 
   v_result := public.settle_provider_payment(
@@ -146,6 +168,15 @@ BEGIN
     WHERE business_id = 'f2000000-0000-0000-0000-000000000001'
       AND provider = 'paystack' AND plan_code = 'team' AND status = 'active'
   ) THEN RAISE EXCEPTION 'Paystack subscription was not activated'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.business_subscriptions
+    WHERE business_id = 'f2000000-0000-0000-0000-000000000001'
+      AND provider = 'paystack' AND plan_code = 'team'
+  ) THEN RAISE EXCEPTION 'Delayed older payment rolled the active subscription back'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.payment_transactions
+    WHERE provider_reference = 'ATOMIC-PAYSTACK-OLDER-001' AND status = 'success'
+  ) THEN RAISE EXCEPTION 'Delayed older payment was not recorded in the canonical ledger'; END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.payment_webhook_events
     WHERE provider = 'paystack' AND event_id = 'atomic-test:paystack:001'
