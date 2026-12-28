@@ -89,6 +89,16 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - name: Verify production contract coverage
         run: python3 scripts/generate_contract_manifest.py
+      - name: Upload generated contract artifacts for review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02a5
+        with:
+          name: generated-contract-artifacts
+          path: |
+            supabase/contract/production_contract.json
+            supabase/migrations/20260822160000_contract_integrity_seed.sql
+          if-no-files-found: error
+          retention-days: 7
       - name: Verify generated contract artifacts are committed
         run: |
           if ! git diff --exit-code -- supabase/contract/production_contract.json supabase/migrations/20260822160000_contract_integrity_seed.sql; then
