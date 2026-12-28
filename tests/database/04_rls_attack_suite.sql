@@ -121,7 +121,8 @@ BEGIN
 
   INSERT INTO auth.users (id, email) VALUES
     ('11111111-1111-1111-1111-111111111111', 'owner-a@biz-a.test'),
-    ('22222222-2222-2222-2222-222222222222', 'owner-b@biz-b.test')
+    ('22222222-2222-2222-2222-222222222222', 'owner-b@biz-b.test'),
+    ('44444444-4444-4444-4444-444444444444', 'inactive-owner-a@biz-a.test')
   ON CONFLICT (id) DO NOTHING;
 
   -- Organizations first (businesses.organization_id is NOT NULL after the
@@ -136,11 +137,12 @@ BEGIN
     ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'Business B Test', 'bbb00000-0000-0000-0000-000000000001')
   ON CONFLICT (id) DO NOTHING;
 
-  INSERT INTO public.staff (id, business_id, user_id, name, email, role, member_kind)
+  INSERT INTO public.staff (id, business_id, user_id, name, email, role, member_kind, active, is_active)
   VALUES
     ('aa000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '11111111-1111-1111-1111-111111111111', 'Owner A', 'owner-a@biz-a.test', 'owner', 'owner'),
     ('bb000000-0000-0000-0000-000000000001', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '22222222-2222-2222-2222-222222222222', 'Owner B', 'owner-b@biz-b.test', 'owner', 'owner'),
-    ('aa000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '33333333-3333-3333-3333-333333333333', 'Staff A', 'staff-a@biz-a.test', 'staff', 'staff')
+    ('aa000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '33333333-3333-3333-3333-333333333333', 'Staff A', 'staff-a@biz-a.test', 'staff', 'staff'),
+    ('aa000000-0000-0000-0000-000000000004', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '44444444-4444-4444-4444-444444444444', 'Inactive Owner A', 'inactive-owner-a@biz-a.test', 'owner', 'owner', FALSE, FALSE)
   ON CONFLICT (id) DO NOTHING;
 
   -- Seed rows in both scopes (superuser: bypasses RLS).
@@ -515,6 +517,27 @@ BEGIN
   RAISE NOTICE 'ok - cross-business task review is denied';
 END
 $cross_business_review$;
+
+-- A deactivated former owner must not retain review authority.
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+DO $inactive_reviewer$
+DECLARE v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM * FROM public.review_project_task(
+      'aabb0000-0000-0000-0000-000000000011',
+      'satisfactory',
+      NULL
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'FAIL - deactivated owner retained task review authority';
+  END IF;
+  RAISE NOTICE 'ok - deactivated former owner cannot review tasks';
+END
+$inactive_reviewer$;
 
 -- A non-reviewer in Business A cannot write review metadata directly.
 SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
