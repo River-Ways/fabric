@@ -160,3 +160,6 @@ COMMENT ON FUNCTION public.usage_cross_business_adoption() IS
   'Service-role-only aggregate of 30-day module usage across businesses; returns counts only and no business identifiers.';
 COMMENT ON FUNCTION public.builder_dashboard() IS
   'River Ways operator dashboard. Gated by the canonical platform.riverways_admins roster and returns aggregate-only metrics without business PII.';
+
+-- Refresh PostgREST's RPC catalog after replacing the membership signature.
+NOTIFY pgrst, 'reload schema';
