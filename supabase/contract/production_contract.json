@@ -4432,7 +4432,7 @@
     {
       "kind": "function",
       "name": "accept_invite",
-      "defined_in": "20260914171401_security_harden_invite_token_entrypoints_v1.sql",
+      "defined_in": "20261228231735_staff_identity_scope_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -6739,17 +6739,6 @@
     },
     {
       "kind": "function",
-      "name": "enforce_staff_role_immutability",
-      "defined_in": "20260819060000_staff_role_immutability.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": false,
-      "signatures": [
-        ""
-      ]
-    },
-    {
-      "kind": "function",
       "name": "enforce_subscription_checkout_rate_limit",
       "defined_in": "20260914195000_harden_payment_checkout_rate_limit.sql",
       "repairable": false,
@@ -7814,6 +7803,17 @@
     },
     {
       "kind": "function",
+      "name": "guard_staff_identity_scope",
+      "defined_in": "20261228231735_staff_identity_scope_guard.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "handle_new_business_defaults",
       "defined_in": "20260909232000_seed_default_nigeria_vat_configuration.sql",
       "repairable": false,
@@ -7870,7 +7870,7 @@
     {
       "kind": "function",
       "name": "has_business_role",
-      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzz_anon_jwt_membership_guards.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8123,7 +8123,7 @@
     {
       "kind": "function",
       "name": "is_business_member",
-      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzz_anon_jwt_membership_guards.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8156,7 +8156,7 @@
     {
       "kind": "function",
       "name": "is_platform_admin",
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "20261228231735_staff_identity_scope_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8277,7 +8277,7 @@
     {
       "kind": "function",
       "name": "link_entities",
-      "defined_in": "zzzzzzzzzz_link_entities_internal_callers.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzz_link_entities_internal_callers_reassert.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -12275,9 +12275,6 @@
     "enforce_payment_transaction_transition": [
       ""
     ],
-    "enforce_staff_role_immutability": [
-      ""
-    ],
     "enforce_subscription_checkout_rate_limit": [
       ""
     ],
@@ -13600,6 +13597,9 @@
     ],
     "workflow_funnel": [
       "p_business_id uuid"
+    ],
+    "guard_staff_identity_scope": [
+      ""
     ]
   },
   "edge_functions": [
