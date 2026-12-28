@@ -33,9 +33,11 @@ Deno.serve(async req=>{
  const client=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${jwt}`}}})
  try{
   const {data:userData}=await client.auth.getUser();const user=userData?.user;if(!user)return reply({error:'Unauthorized'},401)
-  const {data:staff}=await client.from('staff').select('id,business_id').eq('user_id',user.id).limit(1).maybeSingle();if(!staff?.business_id)return reply({error:'No business membership.'},403)
-  let body:any;try{body=await req.json()}catch{return reply({error:'Invalid JSON'},400)}
-  const question=String(body.question||'').trim();if(!question)return reply({error:'Ask Sarah what you want to accomplish.'},400);if(question.length>2000)return reply({error:'Question too long.'},400)
+  const {data:staff}=await client.from('staff').select('id,business_id').eq('user_id',user.id).eq('is_active',true).limit(1).maybeSingle();if(!staff?.business_id)return reply({error:'No active business membership.'},403)
+  const parsed=await parseStrictJsonObject(req);if(!parsed.ok)return reply({error:parsed.error},parsed.status)
+  const body=parsed.value;if(rejectUnknownFields(body,['question']).length)return reply({error:'Unknown request fields'},400)
+  if(typeof body.question!=='string')return reply({error:'Ask Sarah what you want to accomplish.'},400)
+  const question=body.question.trim();if(!question)return reply({error:'Ask Sarah what you want to accomplish.'},400);if(question.length>2000)return reply({error:'Question too long.'},400)
   const q=question.toLowerCase(),sp=specialist(q),skill=skillFor(sp,q)
   const terms=q.split(/[^a-z0-9]+/).filter(Boolean).slice(0,8)
   let mq:any=client.from('ai_memory_entries').select('id,subject_type,subject_id,predicate,object_text,object_id,source_type,source_id,confidence,valid_from,valid_to,metadata,created_at').eq('business_id',staff.business_id).is('deleted_at',null).order('created_at',{ascending:false}).limit(20)
