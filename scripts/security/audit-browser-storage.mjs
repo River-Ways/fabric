@@ -14,7 +14,6 @@ const sensitiveValue = /localStorage\.(setItem|getItem)\s*\(\s*['"][^'"]*(?:emai
 const legacyStorageAccess = /(?:localStorage|window\.localStorage)\.(?:setItem|getItem)\s*\(\s*['"]avenize_(?:pending_business|oauth_pending|pending_invite)['"]/i
 // This key is a random, pseudonymous analytics correlation ID, not an auth
 // session token or credential. It is tab-scoped and is never accepted for auth.
-const approvedPseudonymousKeys = new Set(['avenize_session_id'])
 const storageCall = /(?:window\.)?(?:localStorage|sessionStorage)\.(?:setItem|getItem|removeItem)\s*\(\s*(['"])([^'"]+)\1/gi
 
 for (const file of files) {
@@ -23,7 +22,7 @@ for (const file of files) {
     const lineNo = index + 1
     for (const match of line.matchAll(storageCall)) {
       const key = match[2]
-      if (sensitiveKey.test(key) && !approvedPseudonymousKeys.has(key)) {
+      if (sensitiveKey.test(key)) {
         findings.push(`${file}:${lineNo}: sensitive browser-storage key '${key}'`)
       }
     }
