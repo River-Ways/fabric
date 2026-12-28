@@ -644,13 +644,10 @@ INSERT INTO public.invites (
   'manager',
   'staff',
   'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
-  'aa000000-0000-0000-0000-000000000001',
+  'aa000000-0000-0000-0000-000000000003',
   now() + interval '1 day',
   false
 );
-ALTER TABLE public.staff DISABLE TRIGGER staff_role_immutability;
-UPDATE public.staff SET role = 'staff' WHERE id = 'aa000000-0000-0000-0000-000000000001';
-ALTER TABLE public.staff ENABLE TRIGGER staff_role_immutability;
 SET LOCAL ROLE authenticated;
 SELECT tests.set_user('77777777-7777-7777-7777-777777777777');
 DO $demoted_inviter_manager_invite$
@@ -670,11 +667,6 @@ BEGIN
   END IF;
 END;
 $demoted_inviter_manager_invite$;
-
-RESET ROLE;
-ALTER TABLE public.staff DISABLE TRIGGER staff_role_immutability;
-UPDATE public.staff SET role = 'owner' WHERE id = 'aa000000-0000-0000-0000-000000000001';
-ALTER TABLE public.staff ENABLE TRIGGER staff_role_immutability;
 
 SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
 -- Even a business owner may manage roles inside the tenant, but cannot move
