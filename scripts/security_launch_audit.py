@@ -121,6 +121,7 @@ def is_known_historical_false_positive(path: str, match: re.Match[str], content:
                     'test_secret_match_diagnostics_redact_the_middle',
                     'test_generated_tesseract_asset_is_excluded_from_history',
                     'test_scanner_source_is_excluded_from_history',
+                    'test_scanner_and_synthetic_fixture_paths_are_excluded_from_history',
                 }
             )
             or (
