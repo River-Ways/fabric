@@ -198,6 +198,10 @@ export function trackPurchase(value: number, currency: string, dedupeKey: string
       // Storage unavailable — the server-verified purchase may still be sent.
     }
   }
+  // Consent may be withdrawn between the initial eligibility check and the
+  // sessionStorage dedupe lookup. Re-check immediately before enqueueing.
+  if (!hasMarketingConsent()) return false
+
   const tracked = track('Purchase', { value, currency })
   if (tracked && typeof window !== 'undefined') {
     try {
