@@ -35,19 +35,54 @@ def is_generated_asset_path(path: str) -> bool:
 
 def is_known_historical_false_positive(path: str, match: re.Match[str], content: str) -> bool:
     """Narrow, evidence-backed allowlist for documented non-secret examples."""
-    documented_wasm_match = (
-        path == 'docs/operations/AVZ-29_RELEASE_EVIDENCE.md'
-        and match.group(0) == 'AKIATYCACAMLQCQAUEBR'
-        and '3,807,148-character' in content
+    token = match.group(0)
+    wasm_documentation = (
+        path in {
+            'docs/operations/AVZ-29_RELEASE_EVIDENCE.md',
+            'docs/operations/AVZ-29_REVIEWER_PACKAGE.md',
+            'docs/operations/CLOSURE_LEDGER_2026-10-16.md',
+        }
+        and token == 'AKIATYCACAMLQCQAUEBR'
         and 'public/tesseract/tesseract-core-lstm.wasm.js' in content
-        and 'No credential is present.' in content
+        and 'base64' in content.lower()
+        and 'WASM' in content
+        and ('No credential is present.' in content or 'not an AWS access key' in content)
     )
-    synthetic_test_fixture = (
+    gitleaks_allowlist = (
+        path == '.gitleaks.toml'
+        and token == 'AKIATYCACAMLQCQAUEBR'
+        and 'regexes' in content
+        and 'scripts/security_launch_audit.py' in content
+    )
+    redaction_test_fixture = (
+        path == 'scripts/critical-excellence/redact-evidence.test.mjs'
+        and token == 'ghp_abcdefghijklmnopqrstuvwxyz1234567890'
+        and 'redacts credential-shaped strings, JWTs and bearer tokens' in content
+    )
+    documented_negative_control = (
+        path == 'AGENTS.md'
+        and token == 'sk_live_ABCDEFGHIJKLMNOPQRSTUVWX'
+        and 'Negative control:' in content
+        and 'still fails.' in content
+    )
+    security_audit_test_fixture = (
+        path == 'tests/security/test_security_launch_audit.py'
+        and token == 'AKIA1234567890ABCDEF'
+        and 'test_other_aws_candidates_in_gitleaks_config_are_not_allowed' in content
+    )
+    historical_scanner_test_fixture = (
         path == 'tests/security/test_historical_secret_scan.py'
-        and match.group(0) == 'AKIA1234567890ABCDEF'
+        and token == 'AKIA1234567890ABCDEF'
         and 'test_aws_key_pattern_rejects_embedded_base64_like_substrings' in content
     )
-    return documented_wasm_match or synthetic_test_fixture
+    return any((
+        wasm_documentation,
+        gitleaks_allowlist,
+        redaction_test_fixture,
+        documented_negative_control,
+        security_audit_test_fixture,
+        historical_scanner_test_fixture,
+    ))
 
 
 def tracked_files() -> list[Path]:
