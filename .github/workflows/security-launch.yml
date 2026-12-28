@@ -37,6 +37,12 @@ jobs:
         id: scanner_tests
         if: always() && steps.npm_ci.outcome == 'success'
         run: python tests/security/test_historical_secret_scan.py
+      - name: Verify Android exported component boundary
+        id: android_manifest
+        if: always() && steps.npm_ci.outcome == 'success'
+        run: |
+          python3 scripts/security/audit_android_manifest.py
+          python3 tests/security/test_android_manifest.py
       - name: Static 20-point audit
         id: static_audit
         if: always() && steps.npm_ci.outcome == 'success'
@@ -72,6 +78,7 @@ jobs:
           failures=()
           if [[ "${{ steps.npm_ci.outcome }}" != "success" ]]; then failures+=("npm ci"); fi
           if [[ "${{ steps.scanner_tests.outcome }}" != "success" ]]; then failures+=("historical scanner tests"); fi
+          if [[ "${{ steps.android_manifest.outcome }}" != "success" ]]; then failures+=("Android exported-component boundary"); fi
           if [[ "${{ steps.static_audit.outputs.exit_code }}" != "0" ]]; then failures+=("static 20-point audit (exit ${{ steps.static_audit.outputs.exit_code }})"); fi
           if [[ "${{ steps.dependency_audit.outcome }}" != "success" ]]; then failures+=("dependency audit"); fi
           if [[ "${{ steps.secret_scan.outcome }}" != "success" ]]; then failures+=("secret-pattern scan"); fi
