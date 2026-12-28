@@ -144,43 +144,65 @@ export default function Dashboard() {
     let cancelled = false
     const load = async () => {
       setLoading(true)
+      setLoadError(null)
       const bid = staff.business_id
       // Fetch only what the user's active tools need — a solo consultant with
       // no inventory doesn't pay the query cost for products. Tasks + staff
       // are always fetched (core attention + company-size signal).
       // Supabase query builders are thenables, not Promise instances; cast
       // through unknown so Promise.all accepts the mixed conditional array.
-      const fetches: Promise<any>[] = [
-        supabase.from('tasks').select('id,title,due_date,priority,status,created_at')
-          .eq('business_id', bid).in('status', ['todo', 'in_progress'])
-          .order('due_date', { ascending: true }).limit(8) as unknown as Promise<any>,
-        supabase.from('staff').select('id').eq('business_id', bid) as unknown as Promise<any>,
-      ]
-      if (hasFinance) {
-        fetches.push(supabase.from('invoices').select('total,status,created_at').eq('business_id', bid) as unknown as Promise<any>)
+      const businessWideRole = ['owner', 'admin', 'manager', 'team_lead'].includes(role)
+      let tasksQuery = supabase.from('tasks').select('id,title,due_date,priority,status,created_at')
+        .eq('business_id', bid).in('status', ['todo', 'in_progress'])
+        .order('due_date', { ascending: true }).limit(8)
+      // Ordinary staff see their assigned work, not every task in the business.
+      // Owners and team leads retain the wider operational view.
+      if (!businessWideRole) {
+        if (!staff.id) throw new Error('Staff identity is unavailable')
+        tasksQuery = tasksQuery.eq('assignee_id', staff.id)
       }
-      if (hasCRM) {
-        fetches.push(supabase.from('deals').select('value,stage,created_at').eq('business_id', bid) as unknown as Promise<any>)
+
+      // Keep every source in a named slot. Conditional array pushes followed by
+      // positional destructuring silently assigned CRM rows to Finance/Inventory
+      // when a business had a different combination of active modules.
+      const emptyResult: Promise<any> = Promise.resolve({ data: [], error: null })
+      const queries: Record<string, Promise<any>> = {
+        pending: tasksQuery as unknown as Promise<any>,
+        people: supabase.from('staff').select('id').eq('business_id', bid) as unknown as Promise<any>,
+        invoices: hasFinance
+          ? supabase.from('invoices').select('total,status,created_at').eq('business_id', bid) as unknown as Promise<any>
+          : emptyResult,
+        deals: hasCRM
+          ? supabase.from('deals').select('value,stage,created_at').eq('business_id', bid) as unknown as Promise<any>
+          : emptyResult,
+        products: hasInventory
+          ? supabase.from('products').select('stock,low_stock_threshold').eq('business_id', bid) as unknown as Promise<any>
+          : emptyResult,
+        projects: hasProjects
+          ? supabase.from('projects').select('id,status').eq('business_id', bid) as unknown as Promise<any>
+          : emptyResult,
+        leads: hasCRM
+          ? supabase.from('leads').select('id').eq('business_id', bid) as unknown as Promise<any>
+          : emptyResult,
+        requests: hasCRM
+          ? supabase.from('lead_requests').select('id').eq('business_id', bid) as unknown as Promise<any>
+          : emptyResult,
+        quotes: hasCRM
+          ? supabase.from('quotes').select('id,status').eq('business_id', bid) as unknown as Promise<any>
+          : emptyResult,
+        orders: hasCRM
+          ? supabase.from('sales_orders').select('id').eq('business_id', bid) as unknown as Promise<any>
+          : emptyResult,
       }
-      if (hasInventory) {
-        fetches.push(supabase.from('products').select('stock,low_stock_threshold').eq('business_id', bid) as unknown as Promise<any>)
+      const entries = await Promise.all(
+        Object.entries(queries).map(async ([key, query]) => [key, await query] as const),
+      )
+      const results = Object.fromEntries(entries) as Record<string, any>
+      if (Object.values(results).some((result: any) => result?.error)) {
+        throw new Error('One or more dashboard data sources could not be read')
       }
-      if (hasProjects) {
-        fetches.push(supabase.from('projects').select('id,status').eq('business_id', bid) as unknown as Promise<any>)
-      }
-      // Commercial relationship counts make the business journey visible rather
-      // than forcing the owner to reconstruct it across CRM, Requests, Quotes and Orders.
-      if (hasCRM) {
-        fetches.push(
-          supabase.from('leads').select('id').eq('business_id', bid) as unknown as Promise<any>,
-          supabase.from('lead_requests').select('id').eq('business_id', bid) as unknown as Promise<any>,
-          supabase.from('quotes').select('id,status').eq('business_id', bid) as unknown as Promise<any>,
-          supabase.from('sales_orders').select('id').eq('business_id', bid) as unknown as Promise<any>,
-        )
-      }
-      const results = await Promise.all(fetches)
       if (cancelled) return
-      const [pending, people, invoices, deals, products, projects, leads, requests, quotes, orders] = results
+      const { pending, people, invoices, deals, products, projects, leads, requests, quotes, orders } = results
 
       const now = new Date()
       const month = now.getMonth(), year = now.getFullYear()
@@ -254,9 +276,9 @@ export default function Dashboard() {
       setActivities(dealActs.length > 0 ? dealActs : invActs)
       setLoading(false)
     }
-    load().catch(() => { setLoadError('Dashboard data could not be loaded. Metrics are unavailable until the source is reachable.'); setLoading(false) })
+    load().catch(() => { if (!cancelled) { setLoadError('Dashboard data could not be loaded. Metrics are unavailable until the source is reachable.'); setLoading(false) } })
     return () => { cancelled = true }
-  }, [staff?.business_id, hasFinance, hasCRM, hasInventory, hasProjects])
+  }, [staff?.business_id, staff?.id, role, hasFinance, hasCRM, hasInventory, hasProjects])
 
   // §7.4: load the composed business digest preview (owner/admin only, best-effort).
   // Surfaces the plain-language summary the owner would receive via email, so
