@@ -90,19 +90,30 @@ function GlobalSearchBox() {
 
 export default function RiverwaysAdmin() {
   const [params, setParams] = useSearchParams()
-  const section = (params.get('section') as Section) || 'operations'
-  const setSection = (s: Section) => setParams(prev => { prev.set('section', s); return prev }, { replace: true })
+  const section: Section = params.get('section') === 'governance' ? 'governance' : 'operations'
   const [authorized, setAuthorized] = useState<boolean | null>(null)
   const [overview, setOverview] = useState<RiverwaysAdminOverview | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const initialView = params.get('view')
   const [tab, setTab] = useState<TabKey>(initialView === 'platform-ops' || initialView === 'builder' ? initialView : 'activity')
+  useEffect(() => {
+    const view = params.get('view')
+    setTab(view === 'platform-ops' || view === 'builder' ? view : 'activity')
+  }, [params])
   const selectTab = (next: TabKey) => {
     setTab(next)
     setParams(prev => {
       if (next === 'platform-ops' || next === 'builder') prev.set('view', next)
       else prev.delete('view')
+      return prev
+    }, { replace: true })
+  }
+  const selectSection = (next: Section) => {
+    setTab(next === 'governance' ? 'governance' : 'activity')
+    setParams(prev => {
+      prev.set('section', next)
+      prev.delete('view')
       return prev
     }, { replace: true })
   }
@@ -142,7 +153,7 @@ export default function RiverwaysAdmin() {
               {(['operations','governance'] as Section[]).map(s => (
                 <button
                   key={s}
-                  onClick={() => { setSection(s); if (s === 'governance') selectTab('governance'); if (s === 'operations') selectTab('activity') }}
+                  onClick={() => selectSection(s)}
                   className={`px-3 py-1 rounded-full capitalize ${section === s ? 'bg-white text-slate-950 font-medium' : 'text-slate-400'}`}
                 >
                   {s}
