@@ -3,11 +3,11 @@ import { readFileSync } from 'node:fs'
 
 
 const staffInviteMutationMigration = readFileSync(
-  new URL('../../../supabase/migrations/20261228200000_staff_invite_verified_mutation_context.sql', import.meta.url),
+  'supabase/migrations/20261228200000_staff_invite_verified_mutation_context.sql',
   'utf8',
 )
 const staffInviteRoleGuardMigration = readFileSync(
-  new URL('../../../supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_staff_invite_role_guard.sql', import.meta.url),
+  'supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_staff_invite_role_guard.sql',
   'utf8',
 )
 
