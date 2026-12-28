@@ -114,7 +114,7 @@ export default function RiverwaysAdmin() {
     }, { replace: true })
   }
   const selectSection = (next: Section) => {
-    setTab(next === 'governance' ? 'governance' : 'activity')
+    setTab('activity')
     setParams(prev => {
       prev.set('section', next)
       prev.delete('view')
