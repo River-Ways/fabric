@@ -1,6 +1,5 @@
 -- Avenize business digest delivery pipeline.
--- Compose real business facts, require explicit per-cadence opt-in, enqueue
--- through the canonical email_events ledger, and distinguish queued/sent/delivered.
+-- Explicit cadence opt-in, canonical email queue, truthful delivery states.
 BEGIN;
 
 ALTER TABLE public.notification_preferences
@@ -16,8 +15,8 @@ ALTER TABLE public.business_digest_log
   ALTER COLUMN sent_at DROP DEFAULT,
   ALTER COLUMN delivery_status SET DEFAULT 'queued';
 
--- Historical rows were written as "sent" before an email event existed.
--- Their actual provider outcome cannot be reconstructed from this ledger.
+-- Legacy rows were marked sent without a linked provider event. Their outcome
+-- cannot be reconstructed, so explicitly preserve them as unverified.
 UPDATE public.business_digest_log
    SET delivery_status = 'unverified', sent_at = NULL
  WHERE delivery_status = 'sent' AND email_event_id IS NULL;
@@ -43,6 +42,213 @@ ON CONFLICT (key) DO UPDATE SET
   category = EXCLUDED.category,
   active = true;
 
+CREATE OR REPLACE FUNCTION public.compose_business_digest_internal(
+  p_business_id UUID,
+  p_digest_type TEXT DEFAULT 'daily'
+) RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp
+AS $$
+DECLARE
+  v_owner RECORD;
+  v_health JSONB;
+  v_recs JSONB;
+  v_overdue_count INT;
+  v_overdue_total NUMERIC;
+  v_low_stock_count INT;
+  v_stale_deals INT;
+  v_tasks_due INT;
+  v_lines JSONB[];
+  v_result JSONB;
+BEGIN
+  -- (a) Business health (Session 13/14 compute_business_health).
+  BEGIN
+    SELECT * INTO v_health FROM current_business_health WHERE business_id = p_business_id;
+  EXCEPTION WHEN OTHERS THEN
+    v_health := NULL;  -- health layer not deployed yet (§24 graceful)
+  END;
+
+  -- (b) Open recommendations (Session 13/14 open_recommendations).
+  BEGIN
+    SELECT COALESCE(jsonb_agg(r) FILTER (WHERE r->>'status' = 'open'), '[]'::jsonb)
+      INTO v_recs
+      FROM (
+        SELECT row_to_json(x) AS r FROM (
+          SELECT claim_id, rule_id, statement, severity, expected_impact
+            FROM claims
+           WHERE business_id = p_business_id AND status = 'open'
+           ORDER BY (CASE severity WHEN 'critical' THEN 0 WHEN 'warning' THEN 1 ELSE 2 END), created_at DESC
+           LIMIT 5
+        ) x
+      ) sub;
+  EXCEPTION WHEN OTHERS THEN
+    v_recs := '[]'::jsonb;
+  END;
+
+  -- (c) Overdue invoices (real data, §22).
+  BEGIN
+    SELECT count(*), COALESCE(sum(balance), 0)
+      INTO v_overdue_count, v_overdue_total
+      FROM invoices
+     WHERE business_id = p_business_id
+       AND status NOT IN ('draft', 'cancelled', 'paid')
+       AND balance > 0
+       AND due_date < CURRENT_DATE;
+  EXCEPTION WHEN OTHERS THEN
+    v_overdue_count := 0; v_overdue_total := 0;
+  END;
+
+  -- (d) Low stock (real data).
+  BEGIN
+    SELECT count(*) INTO v_low_stock_count FROM products
+     WHERE business_id = p_business_id
+       AND low_stock_threshold IS NOT NULL
+       AND stock <= low_stock_threshold;
+  EXCEPTION WHEN OTHERS THEN
+    v_low_stock_count := 0;
+  END;
+
+  -- (e) Stale deals > 14 days (the intelligence threshold).
+  BEGIN
+    SELECT count(*) INTO v_stale_deals FROM deals
+     WHERE business_id = p_business_id
+       AND stage NOT IN ('won', 'lost')
+       AND updated_at < NOW() - INTERVAL '14 days';
+  EXCEPTION WHEN OTHERS THEN
+    v_stale_deals := 0;
+  END;
+
+  -- (f) Tasks due soon / overdue (real data).
+  BEGIN
+    SELECT count(*) INTO v_tasks_due FROM tasks
+     WHERE business_id = p_business_id
+       AND status NOT IN ('done', 'cancelled')
+       AND due_date < NOW() + INTERVAL '2 days';
+  EXCEPTION WHEN OTHERS THEN
+    v_tasks_due := 0;
+  END;
+
+  -- ---- Compose plain-language lines (§0.2: sentences, not numbers). ----
+  v_lines := '{}';
+  IF v_health IS NOT NULL AND v_health ? 'overall_score' THEN
+    v_lines := v_lines || jsonb_build_array(
+      jsonb_build_object(
+        'text', CASE
+          WHEN (v_health->>'overall_score')::int >= 80 THEN 'Your business is healthy — score ' || (v_health->>'overall_score') || '/100.'
+          WHEN (v_health->>'overall_score')::int >= 60 THEN 'Your business needs attention — score ' || (v_health->>'overall_score') || '/100.'
+          ELSE 'Your business is at risk — score ' || (v_health->>'overall_score') || '/100.'
+        END,
+        'source', 'business_health_scores'
+      )
+    );
+  END IF;
+  IF v_overdue_count > 0 THEN
+    v_lines := v_lines || jsonb_build_array(
+      jsonb_build_object(
+        'text', v_overdue_count || ' overdue invoice' || (CASE WHEN v_overdue_count > 1 THEN 's' ELSE '' END)
+                 || ' totalling ' || to_char(v_overdue_total, 'FM999,999,999') || '.',
+        'source', 'invoices', 'action', 'Send reminders', 'route', '/app/finance'
+      )
+    );
+  END IF;
+  IF v_low_stock_count > 0 THEN
+    v_lines := v_lines || jsonb_build_array(
+      jsonb_build_object(
+        'text', v_low_stock_count || ' product' || (CASE WHEN v_low_stock_count > 1 THEN 's are' ELSE ' is' END)
+                 || ' running low on stock.',
+        'source', 'products', 'action', 'Reorder', 'route', '/app/inventory'
+      )
+    );
+  END IF;
+  IF v_stale_deals > 0 THEN
+    v_lines := v_lines || jsonb_build_array(
+      jsonb_build_object(
+        'text', v_stale_deals || ' deal' || (CASE WHEN v_stale_deals > 1 THEN 's have' ELSE ' has' END)
+                 || ' gone cold (no activity in 14+ days).',
+        'source', 'deals', 'action', 'Follow up', 'route', '/app/crm'
+      )
+    );
+  END IF;
+  IF v_tasks_due > 0 THEN
+    v_lines := v_lines || jsonb_build_array(
+      jsonb_build_object(
+        'text', v_tasks_due || ' task' || (CASE WHEN v_tasks_due > 1 THEN 's need' ELSE ' needs' END)
+                 || ' attention in the next 2 days.',
+        'source', 'tasks', 'action', 'Review', 'route', '/app/tasks'
+      )
+    );
+  END IF;
+  IF jsonb_array_length(COALESCE(v_recs, '[]'::jsonb)) > 0 THEN
+    v_lines := v_lines || jsonb_build_array(
+      jsonb_build_object(
+        'text', jsonb_array_length(v_recs) || ' recommendation' || (CASE WHEN jsonb_array_length(v_recs) > 1 THEN 's' ELSE '' END)
+                 || ' open on your Executive Cockpit.',
+        'source', 'claims', 'action', 'Review', 'route', '/app/cockpit'
+      )
+    );
+  END IF;
+
+  -- If nothing needs attention, the digest says so (honest, not empty).
+  IF jsonb_array_length(v_lines) = 0 THEN
+    v_lines := v_lines || jsonb_build_array(
+      jsonb_build_object('text', 'Nothing needs your attention right now. All clear.', 'source', 'digest')
+    );
+  END IF;
+
+  -- Get the owner's email for delivery.
+  SELECT u.email, s.name INTO v_owner
+    FROM staff s JOIN auth.users u ON s.user_id = u.id
+   WHERE s.business_id = p_business_id AND s.role = 'owner'
+   LIMIT 1;
+
+  v_result := jsonb_build_object(
+    'authorized', true,
+    'business_id', p_business_id,
+    'digest_type', p_digest_type,
+    'recipient_email', v_owner.email,
+    'recipient_name', v_owner.name,
+    'lines', v_lines,
+    'stats', jsonb_build_object(
+      'overall_score', CASE WHEN v_health ? 'overall_score' THEN (v_health->>'overall_score') ELSE NULL END,
+      'overdue_invoices', v_overdue_count,
+      'overdue_total', v_overdue_total,
+      'low_stock', v_low_stock_count,
+      'stale_deals', v_stale_deals,
+      'tasks_due', v_tasks_due,
+      'open_recommendations', jsonb_array_length(COALESCE(v_recs, '[]'::jsonb))
+    ),
+    'recommendations', v_recs,
+    'composed_at', NOW()
+  );
+  RETURN v_result;
+EXCEPTION WHEN OTHERS THEN
+  RAISE NOTICE 'compose_business_digest failed: %', SQLERRM;
+  RETURN jsonb_build_object('authorized', false, 'error', 'DIGEST_COMPOSE_FAILED');
+END;
+$$;
+REVOKE ALL ON FUNCTION public.compose_business_digest_internal(UUID, TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.compose_business_digest_internal(UUID, TEXT) TO service_role;
+
+CREATE OR REPLACE FUNCTION public.compose_business_digest(
+  p_business_id uuid,
+  p_digest_type text DEFAULT 'daily'
+) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+DECLARE
+  v_staff record;
+BEGIN
+  SELECT * INTO v_staff FROM public.get_current_staff()
+   WHERE business_id = p_business_id LIMIT 1;
+  IF NOT FOUND OR v_staff.role NOT IN ('owner', 'admin') THEN
+    RETURN jsonb_build_object('authorized', false);
+  END IF;
+  RETURN public.compose_business_digest_internal(p_business_id, p_digest_type);
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.compose_business_digest(UUID, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.compose_business_digest(UUID, TEXT) TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.send_business_digest(
   p_business_id uuid,
   p_digest_type text DEFAULT 'daily'
@@ -53,8 +259,8 @@ AS $function$
 DECLARE
   v_staff record;
   v_owner record;
-  v_digest jsonb;
   v_preferences record;
+  v_digest jsonb;
   v_log_id uuid;
   v_email_event_id uuid;
   v_business_name text;
@@ -84,8 +290,6 @@ BEGIN
     END IF;
   END IF;
 
-  -- Serialize cadence checks so concurrent dashboard/cron calls cannot queue
-  -- duplicate digests for the same business and cadence.
   PERFORM pg_advisory_xact_lock(hashtextextended(p_business_id::text || ':' || p_digest_type, 0));
 
   SELECT s.user_id, u.email, s.name
@@ -95,7 +299,7 @@ BEGIN
    WHERE s.business_id = p_business_id
      AND s.role = 'owner'
      AND COALESCE(s.is_active, s.active, true) = true
-   ORDER BY s.created_at ASC
+   ORDER BY s.id
    LIMIT 1;
 
   IF v_owner.user_id IS NULL OR v_owner.email IS NULL THEN
@@ -125,13 +329,9 @@ BEGIN
     RETURN jsonb_build_object('ok', true, 'skipped', 'recently_queued', 'last_queued', v_last_queued);
   END IF;
 
-  v_digest := public.compose_business_digest(p_business_id, p_digest_type);
+  v_digest := public.compose_business_digest_internal(p_business_id, p_digest_type);
   IF COALESCE((v_digest->>'authorized')::boolean, false) = false THEN
-    -- The service scheduler is authorized here; compose_business_digest's
-    -- owner check is bypassed only for the service-role claim.
-    IF NOT v_is_service THEN
-      RETURN v_digest;
-    END IF;
+    RETURN jsonb_build_object('ok', false, 'error', 'DIGEST_COMPOSITION_FAILED');
   END IF;
 
   SELECT COALESCE(b.name, 'Your business') INTO v_business_name
@@ -139,11 +339,10 @@ BEGIN
   v_business_name := COALESCE(v_business_name, 'Your business');
   v_digest_label := CASE WHEN p_digest_type = 'daily' THEN 'Your daily business summary' ELSE 'Your weekly business summary' END;
 
-  SELECT COALESCE(string_agg(line->>'text', E'\n' ORDER BY ord), 'No new business updates.')
+  SELECT COALESCE(string_agg(item.line->>'text', E'\n' ORDER BY item.ord), 'No new business updates.')
     INTO v_summary_text
     FROM jsonb_array_elements(COALESCE(v_digest->'lines', '[]'::jsonb)) WITH ORDINALITY AS item(line, ord);
 
-  -- Escape all database-derived text before inserting it into the HTML template.
   v_summary_html := replace(replace(replace(COALESCE(v_summary_text, 'No new business updates.'), '&', '&amp;'), '<', '&lt;'), '>', '&gt;');
   v_summary_html := replace(v_summary_html, E'\n', '<br>');
 
@@ -185,41 +384,62 @@ EXCEPTION WHEN OTHERS THEN
   RETURN jsonb_build_object('ok', false, 'error', 'DIGEST_QUEUE_FAILED');
 END;
 $function$;
+REVOKE ALL ON FUNCTION public.send_business_digest(UUID, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.send_business_digest(UUID, TEXT) TO authenticated, service_role;
 
--- The composer must also support the trusted service scheduler. Authenticated
--- callers remain owner/admin and tenant-membership gated.
-CREATE OR REPLACE FUNCTION public.compose_business_digest(
-  p_business_id uuid,
-  p_digest_type text DEFAULT 'daily'
-) RETURNS jsonb
+CREATE OR REPLACE FUNCTION public.run_scheduled_business_digests(p_digest_type text)
+RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER
-SET search_path = public, auth, pg_temp
+SET search_path = public, pg_temp
 AS $function$
 DECLARE
-  v_staff record;
-  v_is_service boolean := COALESCE(current_setting('request.jwt.claim.role', true), '') = 'service_role';
+  v_business record;
+  v_result jsonb;
+  v_queued integer := 0;
+  v_skipped integer := 0;
 BEGIN
-  IF v_is_service THEN
-    IF NOT EXISTS (
-      SELECT 1 FROM public.staff s
-       WHERE s.business_id = p_business_id AND s.role = 'owner'
-         AND COALESCE(s.is_active, s.active, true) = true
-    ) THEN
-      RETURN jsonb_build_object('authorized', false, 'error', 'OWNER_NOT_FOUND');
+  IF p_digest_type NOT IN ('daily', 'weekly') THEN
+    RAISE EXCEPTION 'Invalid digest type';
+  END IF;
+  PERFORM set_config('request.jwt.claim.role', 'service_role', true);
+  FOR v_business IN
+    SELECT DISTINCT s.business_id
+      FROM public.staff s
+     WHERE s.role = 'owner'
+       AND COALESCE(s.is_active, s.active, true) = true
+     ORDER BY s.business_id
+  LOOP
+    v_result := public.send_business_digest(v_business.business_id, p_digest_type);
+    IF COALESCE((v_result->>'queued')::boolean, false) THEN
+      v_queued := v_queued + 1;
+    ELSE
+      v_skipped := v_skipped + 1;
     END IF;
-    -- Run the canonical composer with the owner's membership context supplied
-    -- by the service-only scheduled RPC below.
-    RETURN public.compose_business_digest_for_delivery(p_business_id, p_digest_type);
-  END IF;
-
-  SELECT * INTO v_staff FROM public.get_current_staff()
-   WHERE business_id = p_business_id LIMIT 1;
-  IF NOT FOUND OR v_staff.role NOT IN ('owner', 'admin') THEN
-    RETURN jsonb_build_object('authorized', false);
-  END IF;
-  RETURN public.compose_business_digest_for_delivery(p_business_id, p_digest_type);
+  END LOOP;
+  RETURN jsonb_build_object('digest_type', p_digest_type, 'queued', v_queued, 'skipped', v_skipped);
 END;
 $function$;
+REVOKE ALL ON FUNCTION public.run_scheduled_business_digests(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.run_scheduled_business_digests(text) TO service_role;
 
--- Preserve the existing full composer body under an internal name so both
--- authenticated owners and the trusted scheduler use identical calculations.
+-- Lagos is UTC+1: 07:00 UTC delivers at 08:00 local time.
+DO $schedule$
+BEGIN
+  IF to_regnamespace('cron') IS NOT NULL THEN
+    BEGIN
+      PERFORM cron.unschedule('avenize-business-digest-daily');
+    EXCEPTION WHEN OTHERS THEN NULL;
+    END;
+    BEGIN
+      PERFORM cron.unschedule('avenize-business-digest-weekly');
+    EXCEPTION WHEN OTHERS THEN NULL;
+    END;
+    PERFORM cron.schedule('avenize-business-digest-daily', '0 7 * * *',
+      $$SELECT public.run_scheduled_business_digests('daily');$$);
+    PERFORM cron.schedule('avenize-business-digest-weekly', '15 7 * * 1',
+      $$SELECT public.run_scheduled_business_digests('weekly');$$);
+  END IF;
+END;
+$schedule$;
+
+COMMIT;
