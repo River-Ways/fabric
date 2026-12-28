@@ -91,6 +91,26 @@ describe('contract signature drift detection', () => {
     expect(empty).toEqual({})
   })
 
+  it('frontend reference validation is independent from immutable seed drift', () => {
+    const gen = readFileSync(
+      resolve(root, 'scripts/generate_contract_manifest.py'),
+      'utf8',
+    )
+    const checks = readFileSync(
+      resolve(root, 'scripts/governance/checks.py'),
+      'utf8',
+    )
+
+    // Frontend-only validation must still run the canonical parser and report
+    // missing references, while deterministic validation keeps the default
+    // immutable-seed comparison enabled.
+    expect(gen).toContain('--skip-seed-validation')
+    expect(gen).toMatch(/if not args\.skip_seed_validation:[\s\S]{0,500}CONTRACT SEED DRIFT/)
+    expect(gen).toContain('if missing:')
+    expect(checks).toMatch(/def check_frontend_contract_backed\(\)[\s\S]{0,500}--skip-seed-validation/)
+    expect(checks).toMatch(/def check_contract_manifest_deterministic\(\)[\s\S]{0,300}generate_contract_manifest\.py/)
+  })
+
   it('a signature-scoped DROP removes only that overload from the manifest', () => {
     // transition_demand legitimately has two overloads. A DROP naming one of
     // them must not erase the other — doing so erased a definition that is
