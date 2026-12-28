@@ -107,7 +107,8 @@ serve(async (req) => {
     const expectedPrice = String(custom.paddle_price_id || data.items?.[0]?.price?.id || '')
     const currency = String(data.currency_code || data.details?.totals?.currency_code || '')
     const amountCents = Number(data.details?.totals?.total || 0)
-    if (!transactionId || !businessId || !VALID_PLANS.includes(planCode) || currency !== 'USD' || amountCents <= 0) {
+    const expectedAmountCents = Number(data.details?.totals?.subtotal ?? data.items?.[0]?.price?.unit_price?.amount ?? 0)
+    if (!transactionId || !businessId || !VALID_PLANS.includes(planCode) || currency !== 'USD' || amountCents <= 0 || expectedAmountCents <= 0) {
       await finish('failed', 'invalid transaction payload')
       return json({ error: 'Invalid transaction payload' }, 400)
     }
@@ -142,6 +143,7 @@ serve(async (req) => {
       p_event_id: eventId,
       p_paid_at: paidAt,
       p_amount_cents: amountCents,
+      p_expected_amount_cents: expectedAmountCents,
       p_currency: currency,
       p_provider_metadata: providerMetadata,
     })
