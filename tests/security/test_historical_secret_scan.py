@@ -153,12 +153,20 @@ class HistoricalSecretScanTests(unittest.TestCase):
         self.assertTrue(findings)
         self.assertIn("src/security.ts", findings[0])
 
-    def test_generated_tesseract_asset_is_excluded_from_history(self) -> None:
+    def test_modified_generated_tesseract_asset_is_not_excluded_from_history(self) -> None:
         aws_token = "AKIA" + "1234567890ABCDEF"
         self.commit_path("public/tesseract/tesseract-core-lstm.wasm.js", aws_token)
         findings, blocker = AUDIT.historical_secret_scan(self.repo)
-        self.assertEqual(findings, [])
         self.assertIsNone(blocker)
+        self.assertTrue(findings)
+        self.assertIn("public/tesseract/tesseract-core-lstm.wasm.js", findings[0])
+
+    def test_generated_asset_allowlist_requires_exact_path_and_blob_sha(self) -> None:
+        path = "public/tesseract/tesseract-core-lstm.wasm.js"
+        expected = AUDIT.GENERATED_ASSET_BLOB_SHA[path]
+        self.assertTrue(AUDIT.is_verified_generated_asset_blob(path, expected))
+        self.assertFalse(AUDIT.is_verified_generated_asset_blob(path, "0" * 40))
+        self.assertFalse(AUDIT.is_verified_generated_asset_blob("src/security.ts", expected))
 
     def test_scanner_source_is_excluded_from_history(self) -> None:
         self.commit_path("scripts/security_launch_audit.py", "AKIA" + "1234567890ABCDEF")
@@ -248,9 +256,10 @@ class HistoricalSecretScanTests(unittest.TestCase):
         self.assertTrue(findings)
         self.assertIn("src/secret.ts", findings[0])
 
-    def test_generated_asset_path_filter_is_narrow_and_deterministic(self) -> None:
-        self.assertTrue(AUDIT.is_generated_asset_path("public/tesseract/model.wasm.js"))
-        self.assertTrue(AUDIT.is_generated_asset_path("src/vendor/library.min.js"))
+    def test_generated_asset_path_filter_is_exact_and_deterministic(self) -> None:
+        self.assertTrue(AUDIT.is_generated_asset_path("public/tesseract/tesseract-core-lstm.wasm.js"))
+        self.assertFalse(AUDIT.is_generated_asset_path("public/tesseract/model.wasm.js"))
+        self.assertFalse(AUDIT.is_generated_asset_path("src/vendor/library.min.js"))
         self.assertFalse(AUDIT.is_generated_asset_path("src/security.ts"))
 
 
