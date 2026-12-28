@@ -606,6 +606,31 @@ SELECT tests.assert_results_eq(
   ARRAY['aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'],
   'Business owner cannot transfer their own identity into another tenant'
 );
+
+-- A role-only anonymous JWT must not inherit the no-JWT postgres maintenance
+-- bypass even when this fixture is executing with current_user=postgres.
+RESET ROLE;
+SELECT set_config('request.jwt.claims', json_build_object('role','anon')::text, false);
+DO $anonymous_staff_guard$
+DECLARE
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    UPDATE public.staff
+       SET name = name
+     WHERE id = 'aa000000-0000-0000-0000-000000000001';
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: role-only anonymous JWT inherited the internal staff mutation bypass';
+  END IF;
+END;
+$anonymous_staff_guard$;
+SELECT set_config('request.jwt.claims', '', false);
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+
 UPDATE public.staff SET role = 'manager', member_kind = 'staff'
 WHERE id = 'aa000000-0000-0000-0000-000000000003';
 SELECT tests.assert_results_eq(
