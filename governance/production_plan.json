@@ -2557,6 +2557,39 @@
       "signatures": [
         "p_business_slug text, p_service_id uuid, p_start_times timestamptz[]"
       ]
+    },
+    {
+      "order": 218,
+      "name": "platform_country_pricing",
+      "kind": "table",
+      "defined_in": "20261228260000_public_pricing_catalog_source_reconciliation.sql",
+      "frontend_referenced": false,
+      "security_sensitive": true,
+      "repairable": false
+    },
+    {
+      "order": 219,
+      "name": "get_public_country_options",
+      "kind": "function",
+      "defined_in": "20261228260000_public_pricing_catalog_source_reconciliation.sql",
+      "frontend_referenced": false,
+      "security_sensitive": true,
+      "repairable": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "order": 220,
+      "name": "get_public_regional_pricing",
+      "kind": "function",
+      "defined_in": "20261228260000_public_pricing_catalog_source_reconciliation.sql",
+      "frontend_referenced": false,
+      "security_sensitive": true,
+      "repairable": false,
+      "signatures": [
+        "p_country_code text, p_billing_cycle text"
+      ]
     }
   ],
   "intentional_absent": [],
