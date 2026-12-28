@@ -50,9 +50,8 @@ jobs:
             echo 'Ads Gate source merged without conflicts.'
           else
             echo 'Resolving the reviewed overlap set; any unknown conflict remains a hard failure.'
+            git checkout --ours -- .github/workflows
             git checkout --ours -- \
-              .github/workflows/operationalization.yml \
-              .github/workflows/schema-drift.yml \
               scripts/check_brand_constitution.py \
               scripts/generate_contract_manifest.py \
               scripts/marketing-smoke.mjs \
@@ -74,9 +73,8 @@ jobs:
           fs.writeFileSync('package.json', JSON.stringify(merged, null, 2) + '\n');
           NODE
             npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+            git add -- .github/workflows
             git add -- \
-              .github/workflows/operationalization.yml \
-              .github/workflows/schema-drift.yml \
               index.html package.json package-lock.json \
               scripts/ads-readiness-gate.mjs \
               scripts/check_brand_constitution.py \
