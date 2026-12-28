@@ -155,6 +155,9 @@ def main() -> int:
     for value in ("--av-color-forest: #12372A", "--av-color-parchment: #F5F1E6", "--av-color-obsidian: #101614", "--av-color-midnight-slate: #55615C", "--av-color-electric-emerald: #0F7A55", "--av-color-solar-gold: #D9A21B"):
         if value not in static_tokens:
             failures.append(f"static token layer missing canonical palette value: {value}")
+    for value in ('--av-font-display: "Newsreader Variable"', '--av-font-sans: "Plus Jakarta Sans Variable"', '--av-font-mono: "JetBrains Mono Variable"'):
+        if value not in static_tokens:
+            failures.append(f"static token layer missing canonical typography value: {value}")
     if re.search(r"#[0-9a-fA-F]{3,8}\b", discovery_css):
         failures.append("static SEO stylesheet contains raw hex colours instead of semantic tokens")
     if re.search(r"(?:radial|linear)-gradient\(", discovery_css) or "backdrop-filter" in discovery_css or "rgba(" in discovery_css:
