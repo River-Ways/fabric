@@ -330,8 +330,16 @@ async function executePostToChat(
 
   const message = interpolate(config.message || getDefaultNotificationMessage(automation.trigger_type, payload), payload)
   const channelId = config.channel_id || (payload.channel_id as string)
-  if (!channelId) throw new Error('No target channel for chat action')
-  const { data: membership } = await supabase.from('channel_members').select('staff_id').eq('channel_id', channelId).eq('staff_id', automation.created_by).maybeSingle()
+  if (typeof channelId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(channelId)) throw new Error('A valid target channel is required')
+  const { data: channel, error: channelError } = await supabase.from('channels')
+    .select('id')
+    .eq('id', channelId)
+    .eq('business_id', automation.business_id)
+    .maybeSingle()
+  if (channelError) throw channelError
+  if (!channel) throw new Error('Target channel is not in the automation business')
+  const { data: membership, error: membershipError } = await supabase.from('channel_members').select('staff_id').eq('channel_id', channelId).eq('staff_id', automation.created_by).maybeSingle()
+  if (membershipError) throw membershipError
   if (!membership) throw new Error('Automation owner is not a member of the selected channel')
   const { error } = await supabase.from('messages').insert({
     channel_id: channelId,
@@ -415,11 +423,13 @@ async function executeUpdateDeal(
     updates.notes = interpolate(config.notes, payload)
   }
   if (config.value_change) {
-    const { data: current } = await supabase
+    const { data: current, error: currentError } = await supabase
       .from('deals')
       .select('value')
       .eq('id', dealId)
-      .single()
+      .eq('business_id', automation.business_id)
+      .maybeSingle()
+    if (currentError) throw currentError
     
     if (current) {
       updates.value = current.value + config.value_change
