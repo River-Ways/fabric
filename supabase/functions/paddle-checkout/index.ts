@@ -122,7 +122,7 @@ serve(async (req) => {
     kind: 'subscription_checkout',
     plan_code: planCode,
     billing_cycle: billingCycle,
-    amount_cents: null,
+    amount_cents: catalogCents,
     currency: 'USD',
     status: 'pending',
     metadata: { ...customData, paddle_price_id: priceId, environment },
