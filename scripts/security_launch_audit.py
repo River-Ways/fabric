@@ -46,6 +46,42 @@ def redact_embedded_wasm_payloads(content: str) -> str:
     return wasm_payload.sub(lambda match: match.group(1) + '<embedded-wasm-payload>' + match.group(1), content)
 
 
+
+def historical_secret_hits() -> list[str]:
+    """Scan added and removed lines across fetched Git history for high-confidence secrets."""
+    pattern = (
+        r'(-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----'
+        r'|gh[pousr]_[A-Za-z0-9]{30,}'
+        r'|sk_live_[A-Za-z0-9]{20,}'
+        r'|AKIA[0-9A-Z]{16}'
+        r'|(SUPABASE_SERVICE_ROLE_KEY|PAYSTACK_SECRET_KEY|RESEND_API_KEY)[[:space:]]*[:=])'
+    )
+    proc = subprocess.run(
+        ['git', 'log', '--all', '--format=commit:%H', '--unified=0', '-G', pattern, '--', '.'],
+        cwd=ROOT,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f'Git history secret scan failed: {proc.stderr.strip()}')
+
+    commit = 'unknown'
+    path = 'unknown'
+    hits: set[str] = set()
+    for line in proc.stdout.splitlines():
+        if line.startswith('commit:'):
+            commit = line.removeprefix('commit:')[:12]
+        elif line.startswith('diff --git '):
+            parts = line.split(' b/', 1)
+            path = parts[1] if len(parts) == 2 else 'unknown'
+        elif line.startswith(('+', '-')) and not line.startswith(('+++', '---')):
+            changed = redact_embedded_wasm_payloads(line[1:])
+            if any(rx.search(changed) for rx in SECRET_PATTERNS):
+                hits.add(f'{commit}:{path}')
+    return sorted(hits)
+
+
 def source_files(files: list[Path]) -> list[Path]:
     """Sink checks inspect executable application code, not documentation/config prose."""
     return [p for p in files if p.suffix.lower() in SOURCE_EXTS and p.relative_to(ROOT).parts[0] in {'src','supabase'}]
@@ -73,8 +109,15 @@ def main() -> int:
         for p in files
         if any(rx.search(redact_embedded_wasm_payloads(read(p))) for rx in SECRET_PATTERNS)
     ]
+    history_hits = historical_secret_hits()
     results.append({'id':1,'name':'Hide API keys','status':'PASS' if not client_secret else 'FAIL','evidence':'No privileged secret exposed through VITE_* client configuration.' if not client_secret else 'Privileged secret-like VITE variable is assigned in tracked content.'})
-    results.append({'id':2,'name':'Purge Git secrets','status':'BLOCKED','evidence':'Current tracked tree scanned; historical Git secret purge/rotation requires repository-history access. Current-tree hits: '+(', '.join(hits) if hits else 'none')})
+    history_status = 'BLOCKED' if history_hits else 'PASS'
+    history_evidence = (
+        'High-confidence secret patterns found in Git history at '+', '.join(history_hits)+'. Review, revoke/rotate any exposed credentials, and purge only with an approved history-rewrite plan.'
+        if history_hits else
+        'Full fetched Git history scanned for high-confidence secret patterns; no matching added or removed lines found. Current tracked-tree hits: '+(', '.join(hits) if hits else 'none')
+    )
+    results.append({'id':2,'name':'Purge Git secrets','status':history_status,'evidence':history_evidence})
     results.append({'id':3,'name':'Use public DB key','status':'PASS' if 'VITE_SUPABASE_ANON_KEY' in all_text and not client_secret else 'FAIL','evidence':'Frontend uses the publishable/anon Supabase key pattern; service-role key is not a client variable.'})
 
     sql = '\n'.join(read(p) for p in files if p.suffix.lower()=='.sql')
