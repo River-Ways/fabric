@@ -42,12 +42,12 @@ jobs:
         shell: bash
         run: |
           SOURCE=origin/fix/continuous-operationalization-avenize-auth-ads-20261227
-          if git merge-base --is-ancestor "$SOURCE" HEAD; then
-            echo 'Ads Gate source branch is already integrated.'
+          if git log --format=%B -n 30 | grep -q 'Source-PR: #1146'; then
+            echo 'Ads Gate source branch has already been integrated.'
             exit 0
           fi
-          if git merge --no-ff --no-edit "$SOURCE"; then
-            echo 'Ads Gate source merged without conflicts.'
+          if git merge --squash "$SOURCE"; then
+            echo 'Ads Gate source applied as a provenance-labelled integration commit.'
           else
             echo 'Resolving the reviewed overlap set; any unknown conflict remains a hard failure.'
             git checkout --ours -- .github/workflows
@@ -61,11 +61,12 @@ jobs:
               scripts/ads-readiness-gate.mjs \
               scripts/security_launch_audit.py \
               src/components/AttendanceQuickAction.tsx
-            node <<'NODE'
+            SOURCE_REF="$SOURCE" node <<'NODE'
           const fs = require('node:fs');
           const cp = require('node:child_process');
           const ours = JSON.parse(cp.execFileSync('git', ['show', 'HEAD:package.json'], { encoding: 'utf8' }));
-          const theirs = JSON.parse(cp.execFileSync('git', ['show', 'MERGE_HEAD:package.json'], { encoding: 'utf8' }));
+          const source = process.env.SOURCE_REF;
+          const theirs = JSON.parse(cp.execFileSync('git', ['show', source + ':package.json'], { encoding: 'utf8' }));
           const merged = { ...theirs, ...ours };
           merged.scripts = { ...theirs.scripts, ...ours.scripts };
           merged.dependencies = { ...theirs.dependencies, ...ours.dependencies };
@@ -91,7 +92,7 @@ jobs:
               exit 1
             fi
             git add -A
-            git commit -m 'merge: integrate Ads Gate and auth readiness workstream'
+            git commit -m 'integrate: Ads Gate and auth readiness workstream' -m 'Source-PR: #1146' -m 'Source-Head: 5c3c5d711a9beed9d6af4e7d3e48c495007a4841'
           fi
       - name: Push controlled integration merge
         run: git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
