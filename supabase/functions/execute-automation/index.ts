@@ -91,7 +91,7 @@ serve(async (req) => {
     if (rejectUnknownFields(body, ['trigger','payload','automation_id']).length) return new Response(JSON.stringify({ error: 'Unknown request fields' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     if (typeof body.trigger !== 'string' || !body.trigger.trim() || body.trigger.length > 100 || !/^[a-z0-9_.-]+$/i.test(body.trigger)) return new Response(JSON.stringify({ error: 'Invalid trigger' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     if (body.automation_id !== undefined && (typeof body.automation_id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.automation_id))) return new Response(JSON.stringify({ error: 'Invalid automation_id' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
-    if (body.payload !== undefined && (!body.payload || typeof body.payload !== 'object' || Array.isArray(body.payload))) return new Response(JSON.stringify({ error: 'payload must be an object' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    if (body.payload !== undefined && body.payload !== null && (typeof body.payload !== 'object' || Array.isArray(body.payload))) return new Response(JSON.stringify({ error: 'payload must be an object' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     const trigger = body.trigger.trim()
     const payload = (body.payload ?? {}) as Record<string, unknown>
     const automation_id = body.automation_id as string | undefined

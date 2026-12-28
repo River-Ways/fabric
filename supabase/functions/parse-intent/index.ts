@@ -106,7 +106,7 @@ serve(async (req) => {
     if (!parsedBody.ok) return new Response(JSON.stringify({ error: parsedBody.error }), { status: parsedBody.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     const body = parsedBody.value
     if (rejectUnknownFields(body, ['text','agent_id']).length) return new Response(JSON.stringify({ error: 'Unknown request fields' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
-    if (body.agent_id !== undefined && (typeof body.agent_id !== 'string' || body.agent_id.length > 120)) return new Response(JSON.stringify({ error: 'agent_id is invalid' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    if (body.agent_id !== undefined && body.agent_id !== null && (typeof body.agent_id !== 'string' || body.agent_id.length > 120)) return new Response(JSON.stringify({ error: 'agent_id is invalid' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     const text = typeof body.text === 'string' ? body.text.trim() : ''
     if (text.length > 4000) return new Response(JSON.stringify({ error: 'text is too long' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     if (!text) return new Response(JSON.stringify({ error: 'text required' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
