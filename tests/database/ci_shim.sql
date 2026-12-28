@@ -51,6 +51,9 @@ END $$;
 -- ------------------------------------------------------------------
 CREATE SCHEMA IF NOT EXISTS auth;
 
+-- Supabase exposes auth helpers to client roles; mirror that schema boundary in CI.
+GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
+
 -- auth.uid() — Supabase returns the current session user's UUID. In
 -- production this reads from the JWT claim `sub`. Here we read from a
 -- settable GUC (`request.jwt.claims`) so RLS attack tests can switch users
@@ -80,7 +83,13 @@ $$;
 -- auth.role() — Supabase returns the current role string. In CI return
 -- 'authenticated' so role-checking expressions resolve without erroring.
 CREATE OR REPLACE FUNCTION auth.role() RETURNS TEXT
-LANGUAGE sql STABLE AS $$ SELECT 'authenticated'; $$;
+LANGUAGE sql STABLE AS $$
+  SELECT COALESCE(
+    NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role',
+    'authenticated'
+  );
+$$;
+
 
 -- update_updated_at_column() — defined in 025/026/027 but referenced by
 -- 023 (which sorts before 025). Provide it here so 023's triggers apply.

@@ -125,6 +125,7 @@ BEGIN
   END IF;
 
   -- ------------------------------------------------------------------ teardown
+  PERFORM set_config('request.jwt.claims', '', true);
   DELETE FROM public.meeting_decisions WHERE meeting_id = v_meeting;
   DELETE FROM public.meetings WHERE id = v_meeting;
   DELETE FROM public.staff WHERE id IN (v_a_staff, v_b_staff);

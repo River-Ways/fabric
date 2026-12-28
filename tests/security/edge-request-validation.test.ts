@@ -30,6 +30,24 @@ describe('strict edge request validation', () => {
     expect(rejectUnknownFields({ reference: 'ref_1', amount: 1 }, ['reference'])).toEqual(['amount'])
   })
 
+  it('routes every successful provider settlement path through the atomic database RPC', () => {
+    const root = process.cwd()
+    const paystackWebhook = readFileSync(resolve(root, 'supabase/functions/paystack-webhook/index.ts'), 'utf8')
+    const paddleWebhook = readFileSync(resolve(root, 'supabase/functions/paddle-webhook/index.ts'), 'utf8')
+    const paystackReconcile = readFileSync(resolve(root, 'supabase/functions/paystack-reconcile/index.ts'), 'utf8')
+    const paystackCron = readFileSync(resolve(root, 'supabase/functions/paystack-reconcile-cron/index.ts'), 'utf8')
+    const paystackVerify = readFileSync(resolve(root, 'supabase/functions/paystack-verify/index.ts'), 'utf8')
+
+    for (const source of [paystackWebhook, paddleWebhook, paystackReconcile, paystackCron, paystackVerify]) {
+      expect(source).toContain("admin.rpc('settle_provider_payment'")
+    }
+    expect(paystackReconcile).toContain("status:'processing'")
+    expect(paystackReconcile).toContain("p_expected_amount_cents:expectedAmount")
+    expect(paystackWebhook).toContain("requestedAmount===Number(ledger.amount_cents)")
+    expect(paystackCron).toContain("p_expected_amount_cents: Number(tx.amount_cents)")
+    expect(paddleWebhook).toContain("p_expected_amount_cents: expectedAmountCents")
+  })
+
   it('keeps payment reconciliation, capture processing and Sarah requests strict', () => {
     const root = process.cwd()
     const paystack = readFileSync(resolve(root, 'supabase/functions/paystack-reconcile/index.ts'), 'utf8')
@@ -51,8 +69,11 @@ describe('strict edge request validation', () => {
     expect(paystack).toContain('parseStrictJsonObject(req)')
     expect(paystack).toContain("rejectUnknownFields(body,['reference','planCode','billingCycle','currency','testReference'])")
     expect(paystack).toContain("Provide either reference or testReference, not both")
-    expect(paystackVerify).toContain("if (pendingClaim.error) return json({ error: 'Could not claim payment settlement' }, 500, origin)")
-    expect(paystackVerify).toContain("if (processingClaim.error) return json({ error: 'Could not claim payment settlement' }, 500, origin)")
+    expect(paystackVerify).toContain("admin.rpc('settle_provider_payment'")
+    expect(paystackVerify).toContain("p_expected_amount_cents: Number(ledger.amount_cents)")
+    expect(paystackVerify).toContain("if (settlementError || !['processed', 'already_settled'].includes(String(settlement?.status)))")
+    expect(paystackVerify).not.toContain('pendingClaim')
+    expect(paystackVerify).not.toContain('processingClaim')
     expect(capture).toContain('parseStrictJsonObject(req)')
     expect(capture).toContain('rejectUnknownFields(body, ["capture_id"])')
     expect(capture).toContain('capture_id is invalid')

@@ -4,6 +4,10 @@ const paystackLegacy = readFileSync('supabase/functions/paystack-initialize/inde
 const subscriptionLegacy = readFileSync('supabase/functions/subscription-checkout/index.ts', 'utf8')
 const canonical = readFileSync('supabase/functions/subscription-management/index.ts', 'utf8')
 const webhook = readFileSync('supabase/functions/paystack-webhook/index.ts', 'utf8')
+const reconcile = readFileSync('supabase/functions/paystack-reconcile/index.ts', 'utf8')
+const reconcileCron = readFileSync('supabase/functions/paystack-reconcile-cron/index.ts', 'utf8')
+const paddleWebhook = readFileSync('supabase/functions/paddle-webhook/index.ts', 'utf8')
+const atomicSettlement = readFileSync('supabase/migrations/20261228210000_atomic_provider_payment_settlement.sql', 'utf8')
 const verify = readFileSync('supabase/functions/paystack-verify/index.ts', 'utf8')
 const paddleVerify = readFileSync('supabase/functions/paddle-verify/index.ts', 'utf8')
 const email = readFileSync('supabase/functions/email-service/index.ts', 'utf8')
@@ -40,13 +44,15 @@ const billingStatusIndex = canonical.indexOf("if(action==='status')")
 if (billingRoleGuardIndex < 0 || billingStatusIndex < 0 || billingRoleGuardIndex > billingStatusIndex) failures.push('subscription-management billing status must be authorized before returning subscription and payment ledger data')
 if (/body\.(amount|amountKobo|amount_kobo|price|priceCents)/.test(canonical)) failures.push('subscription-management must not trust client-supplied payment amounts')
 if (!/payment_transactions/.test(canonical) || !/status:\s*'pending'/.test(canonical)) failures.push('subscription-management must create a pending server-side payment ledger before provider initialization')
-// The claim assertion must tolerate formatting: requiring minified spacing
-// made a correctly written, prettier-formatted claim fail the gate.
-const claimsPending = (text) =>
-  /\.eq\(\s*['"]status['"]\s*,\s*['"]pending['"]\s*\)/.test(text) &&
-  /\.select\(\s*['"]id['"]\s*\)/.test(text)
-if (!claimsPending(webhook)) failures.push('paystack-webhook must atomically claim a pending ledger row before settlement side effects')
-if (!claimsPending(verify)) failures.push('paystack-verify must atomically claim a pending ledger row before settlement side effects')
+if (!/admin\.rpc\(\s*['\"]settle_provider_payment['\"]/.test(webhook)) failures.push('paystack-webhook success must use the atomic database settlement RPC')
+if (!/admin\.rpc\(\s*['\"]settle_provider_payment['\"]/.test(paddleWebhook)) failures.push('paddle-webhook success must use the atomic database settlement RPC')
+if (!/amount_cents:\s*catalogCents/.test(paddleCheckout)) failures.push('paddle-checkout must persist the verified catalogue amount before creating the provider transaction')
+if (!/persistError \|\| !persistedLedger/.test(paddleCheckout)) failures.push('paddle-checkout must fail closed unless the provider transaction reference is persisted to the canonical ledger')
+if (!/p_expected_amount_cents/.test(paddleWebhook + webhook + verify + reconcile + reconcileCron)) failures.push('all provider settlement paths must pass expected amounts separately from settled totals')
+if (/from\(['"]business_subscriptions['"]\)\.upsert/.test(webhook + paddleWebhook + verify + reconcile + reconcileCron)) failures.push('provider settlement paths must not write subscriptions outside the atomic settlement RPC')
+if (/from\(['"]payment_transactions['"]\)\.update\(\s*\{\s*status:\s*['"]success['"]/.test(reconcile + reconcileCron + verify)) failures.push('Paystack reconciliation and verification paths must not mark the payment ledger successful outside the atomic settlement RPC')
+const directMoneyWrite = /from\(['"](?:subscription_payments|payments)['"]\)\s*\.\s*(?:insert|upsert|update)\s*\(/
+if (directMoneyWrite.test(webhook + paddleWebhook + verify + reconcile + reconcileCron)) failures.push('provider settlement paths must not write subscription receipts or accounting payments outside the atomic settlement RPC')
 if (!/provider_reference/.test(webhook) || !/provider_reference/.test(verify)) failures.push('payment settlement must remain tied to the provider reference')
 if (!/AbortController/.test(canonical) || !/signal:\s*controller\.signal/.test(canonical)) failures.push('subscription-management Paystack initialization must have a hard request timeout')
 // Payment-return contract: every hosted checkout must land on the same authenticated Avenize subscription surface.

@@ -1,6 +1,6 @@
 {
   "counts": {
-    "triggers": 255
+    "triggers": 256
   },
   "triggers": [
     {
@@ -1082,6 +1082,11 @@
       "defined_in": "007_automations.sql",
       "table": "staff",
       "trigger": "on_staff_created_automation"
+    },
+    {
+      "defined_in": "20261228154153_staff_identity_scope_guard.sql",
+      "table": "staff",
+      "trigger": "staff_identity_scope_guard"
     },
     {
       "defined_in": "20260819060000_staff_role_immutability.sql",
