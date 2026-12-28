@@ -49,6 +49,17 @@ INSERT INTO public.payment_transactions (
   ('f2000000-0000-0000-0000-000000000002', 'paystack', 'ATOMIC-UNDERPAYMENT-001', 'subscription_checkout', 'starter', 'monthly', 10000, 'NGN', 'processing', '{}'::jsonb),
   ('f2000000-0000-0000-0000-000000000001', 'paystack', 'ATOMIC-INVOICE-001', 'invoice', NULL, 'monthly', 10000, 'NGN', 'processing', jsonb_build_object('invoice_id', 'f3000000-0000-0000-0000-000000000001'));
 
+-- A legacy accounting row may already exist from an older non-atomic path.
+-- Settlement must reuse it rather than create a duplicate.
+INSERT INTO public.payments (
+  business_id, date, amount, type, method, description, reference, status,
+  allocation_status, provider, currency, provider_reference, payment_type, payment_method
+) VALUES (
+  'f2000000-0000-0000-0000-000000000002', CURRENT_DATE, 105, 'income', 'paddle',
+  'Legacy pre-existing Paddle payment', 'ATOMIC-PADDLE-001', 'completed',
+  'unallocated', 'paddle', 'USD', 'ATOMIC-PADDLE-001', 'receive', 'paddle'
+);
+
 INSERT INTO public.payment_webhook_events (provider, event_id, event_type, payload) VALUES
   ('paystack', 'atomic-test:paystack:001', 'transaction.completed', '{}'::jsonb),
   ('paddle', 'atomic-test:paddle:001', 'transaction.completed', '{}'::jsonb),
