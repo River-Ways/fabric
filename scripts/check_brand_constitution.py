@@ -267,6 +267,8 @@ def main() -> int:
         "src/pages/UpdatePassword.tsx",
         "src/pages/Onboarding.tsx",
         "src/pages/LeadCapture.tsx",
+        "src/pages/Signup.tsx",
+        "src/pages/Join.tsx",
         "src/components/SignupEntryChoice.tsx",
     )
     for surface in primary_wordmark_surfaces:
