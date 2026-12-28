@@ -277,6 +277,7 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/16_cross_module_journeys.sql
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/17_public_booking_security.sql
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/18_public_schema_security.sql
       - name: RPC authorization audit
         env:
           AVENIZE_AUDIT_DB_URL: postgresql://postgres:postgres@localhost:5432/test_avenize
