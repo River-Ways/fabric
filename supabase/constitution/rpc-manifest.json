@@ -18,7 +18,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260914171401_security_harden_invite_token_entrypoints_v1.sql",
+      "defined_in": "20261228200000_staff_invite_verified_mutation_context.sql",
       "frontend_referenced": true,
       "name": "accept_invite",
       "security_sensitive": true,
@@ -2160,7 +2160,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20261228154153_staff_identity_scope_guard.sql",
+      "defined_in": "20261228200000_staff_invite_verified_mutation_context.sql",
       "frontend_referenced": false,
       "name": "guard_staff_identity_scope",
       "security_sensitive": false,
