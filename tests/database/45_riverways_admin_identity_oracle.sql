@@ -82,6 +82,11 @@ BEGIN
       'cross-business usage aggregate must remain unavailable to browser roles';
   END IF;
 
+  IF NOT has_function_privilege('service_role', 'public.usage_cross_business_adoption()', 'EXECUTE') THEN
+    RAISE EXCEPTION
+      'service_role must retain access to the protected cross-business aggregate';
+  END IF;
+
   IF NOT has_function_privilege('authenticated', v_oid, 'EXECUTE') THEN
     RAISE EXCEPTION 'authenticated must be able to call its own admin-status gate';
   END IF;
