@@ -118,6 +118,9 @@ def is_known_historical_false_positive(path: str, match: re.Match[str], content:
                     'test_same_aws_shaped_token_in_application_source_is_not_allowlisted',
                     'test_aws_key_pattern_rejects_embedded_base64_like_substrings',
                     'test_only_known_synthetic_aws_fixture_is_allowlisted',
+                    'test_secret_match_diagnostics_redact_the_middle',
+                    'test_generated_tesseract_asset_is_excluded_from_history',
+                    'test_scanner_source_is_excluded_from_history',
                 }
             )
             or (
