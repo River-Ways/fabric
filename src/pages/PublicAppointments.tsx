@@ -89,6 +89,8 @@ export default function PublicAppointmentsPage() {
       setBusiness(null)
       setServices([])
       setAvailableSlots([])
+      setSelectedDate(null)
+      setForm(prev => ({ ...prev, service_id: '', date: '', time: '', staff_id: '' }))
 
       // Public booking is always scoped to an explicit business slug. Never
       // choose an arbitrary tenant when /book is opened without a slug.
@@ -129,6 +131,7 @@ export default function PublicAppointmentsPage() {
 
   async function loadAvailableSlots() {
     if (!selectedDate || !form.service_id || !business?.slug) return
+    setError(null)
 
     // Use local calendar components; toISOString() on local midnight can shift
     // the selected date into the previous UTC day for some time zones.
