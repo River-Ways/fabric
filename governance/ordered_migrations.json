@@ -45,7 +45,7 @@
     "20260824200000_meeting_lifecycle_compliance.sql",
     "20260825160000_governance_engine.sql",
     "20260825201000_step_up_human_decisions.sql",
-    "20261228210000_public_booking_anon_access_closure.sql",
+    "20261228220000_public_booking_anon_access_closure.sql",
     "038_critical_infrastructure.sql",
     "039_operations_backbone.sql",
     "zzzaaa_demand_capture.sql",
@@ -449,7 +449,7 @@
     "082_schema_drift_repair.sql": [
       "signatures"
     ],
-    "20261228210000_public_booking_anon_access_closure.sql": [
+    "20261228220000_public_booking_anon_access_closure.sql": [
       "get_public_booking_page",
       "get_public_booking_availability"
     ]
