@@ -5,7 +5,7 @@ Enforces the constitution's critical rule: every screen uses the design
 system; no one-off styling. Two measurable rules:
 
   R1  Hardcoded hex colors (#abc / #a1b2c3 / #a1b2c3d4) in app UI files.
-      Colors must resolve through the --av-* tokens (avenize-brand.css).
+      Colors must resolve through the --av-* tokens (avenize-constitution.css).
   R2  Anti-slop utility classes: purple gradient washes + bounce animation
       (constitution A2 #3, #6).
 
@@ -115,7 +115,7 @@ def main():
         print("\nCONSTITUTION VIOLATIONS:")
         for f in failures:
             print(f"  ✗ {f}")
-        print("\nFix by routing colors through --av-* tokens (avenize-brand.css)")
+        print("\nFix by routing colors through --av-* tokens (avenize-constitution.css)")
         print("and removing anti-slop classes (constitution A2).")
         return 1
 
