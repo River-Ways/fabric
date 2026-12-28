@@ -39,6 +39,12 @@ def main() -> int:
         index_css = read("src/index.css")
         brand_css = read("src/styles/avenize-brand.css")
         legacy_final_css = read("src/styles/avenize-brand-final.css")
+        app_css = read("src/styles/app-brand-overrides.css")
+        typography_doc = read("docs/constitution/AVENIZE_TYPOGRAPHY.md")
+        static_marketing = read("public/marketing/index.html")
+        discovery_css = read("public/discovery.css")
+        font_copy_script = read("scripts/copy-public-brand-fonts.mjs")
+        shell_normalizer = read("scripts/normalize-marketing-shells.mjs")
     except (OSError, json.JSONDecodeError) as exc:
         print(f"ERROR: cannot read required brand source: {exc}")
         return 1
@@ -87,6 +93,23 @@ def main() -> int:
             failures.append(f"retired palette/font remains in compatibility override: {retired}")
     if '@import "./avenize-constitution.css";' not in brand_css or '@import "./avenize-constitution.css";' not in legacy_final_css:
         failures.append("brand compatibility entrypoints must both resolve to the canonical token layer")
+    if "Newsreader" not in typography_doc or "Plus Jakarta Sans" not in typography_doc or "JetBrains Mono" not in typography_doc or "Hanken Grotesk Variable" in typography_doc:
+        failures.append("typography constitution must describe only the three approved self-hosted type roles")
+    for retired in ("neutral-first", "#111111", "#F5F5F5", "#71717A", "Hanken Grotesk Variable"):
+        if retired in app_css:
+            failures.append(f"retired app palette/font remains in compatibility layer: {retired}")
+    if 'font-family: var(--av-font-sans)' not in app_css:
+        failures.append("authenticated app compatibility layer must use the canonical UI font token")
+    if "Your business, in clear view" not in static_marketing or 'aria-label="avenize home"' not in static_marketing:
+        failures.append("static marketing page must use the public tagline and lowercase wordmark")
+    if "brand-symbol" in static_marketing or ">AVENIZE<" in static_marketing:
+        failures.append("static marketing page must not display a symbol-locked uppercase wordmark")
+    if "@import url(\"/avenize-fonts.css\")" not in discovery_css or "Newsreader Variable" not in discovery_css or "Plus Jakarta Sans Variable" not in discovery_css:
+        failures.append("static marketing CSS must load the self-hosted brand font stylesheet")
+    if "node_modules/@fontsource-variable" not in font_copy_script or "public', 'avenize-fonts.css" not in font_copy_script:
+        failures.append("build must copy pinned Fontsource assets for static marketing routes")
+    if 'aria-label="avenize home">avenize</a>' not in shell_normalizer or "Your business, in clear view." not in shell_normalizer:
+        failures.append("normalized static SEO shell must use the lowercase wordmark and public tagline")
 
     deps = package.get("dependencies", {})
     expected_fonts = {
