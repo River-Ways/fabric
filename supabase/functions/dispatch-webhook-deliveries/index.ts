@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { isPublicWebhookTarget } from "../_shared/outbound-webhook-url.ts";
+import { isPublicWebhookTarget, readBoundedResponseBody } from "../_shared/outbound-webhook-url.ts";
 
 const MAX = 50;
 const TIMEOUT = 30_000;
@@ -99,7 +99,7 @@ Deno.serve(async (req) => {
         status = response.status;
         success = response.ok;
         if (!success) {
-          responseBody = (await response.text()).slice(0, 8192);
+          responseBody = await readBoundedResponseBody(response, 8 * 1024);
           errorMessage = `HTTP ${response.status}: ${response.statusText}`;
         }
       } catch (error) {
