@@ -4,7 +4,7 @@
  * and fail closed rather than presenting an errored source as a real zero.
  */
 export function getDashboardQueryFailures(
-  results: Array<{ error?: unknown }>,
+  results: Array<{ data?: unknown; error?: unknown }>,
   sourceLabels: string[],
 ): string[] {
   return results.flatMap((result, index) => result?.error ? [sourceLabels[index] ?? `source ${index + 1}`] : [])
