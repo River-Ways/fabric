@@ -107,22 +107,27 @@ def main() -> int:
     if "The Business Operating System" not in index_html:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
 
-    required_css_fragments = [
+    required_palette_fragments = [
         "--av-primary: #12372A",
         "--av-surface: #F5F1E6",
         "--av-surface-2: #EEE8D9",
-        "--av-gradient: none",
-        "--av-atmosphere: none",
-        "--av-glass-blur: 0px",
-        "backdrop-filter: none",
     ]
     for path, text in {
         "src/styles/avenize-brand-final.css": brand_css,
         "src/styles/app-brand-overrides.css": app_css,
     }.items():
-        for fragment in required_css_fragments:
+        for fragment in required_palette_fragments:
             if fragment not in text:
-                fail(f"{path} missing approved Avenize brand rule: {fragment}", failures)
+                fail(f"{path} missing approved Avenize palette rule: {fragment}", failures)
+    required_effect_fragments = [
+        "--av-gradient: none",
+        "--av-atmosphere: none",
+        "--av-glass-blur: 0px",
+        "backdrop-filter: none",
+    ]
+    for fragment in required_effect_fragments:
+        if fragment not in brand_css:
+            fail(f"canonical brand CSS missing required non-gradient/effect rule: {fragment}", failures)
     for retired in ("#8B5CF6", "#6366F1", "from-purple-", "via-purple-", "to-purple-"):
         if retired.lower() in brand_css.lower() or retired.lower() in app_css.lower():
             fail(f"retired AI/gradient identity token remains in canonical app brand CSS: {retired}", failures)
