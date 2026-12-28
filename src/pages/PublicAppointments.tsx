@@ -1,8 +1,8 @@
 // Public Appointments Page
 // Unauthenticated customer booking
 
-import { formatDate, formatNumber, formatCurrency } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { formatDate, formatCurrency } from '../lib/format'
+import { useState, useEffect, useCallback } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import {
@@ -72,17 +72,7 @@ export default function PublicAppointmentsPage() {
   const [bookingRef, setBookingRef] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    loadBusinessData()
-  }, [slug])
-
-  useEffect(() => {
-    if (selectedDate) {
-      loadAvailableSlots()
-    }
-  }, [selectedDate, form.service_id, form.staff_id])
-
-  async function loadBusinessData() {
+  const loadBusinessData = useCallback(async () => {
     try {
       setLoading(true)
       setError(null)
@@ -125,9 +115,9 @@ export default function PublicAppointmentsPage() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [slug, searchParams])
 
-  async function loadAvailableSlots() {
+  const loadAvailableSlots = useCallback(async () => {
     if (!selectedDate || !form.service_id || !business?.slug) return
 
     // Use local calendar components; toISOString() on local midnight can shift
@@ -167,7 +157,15 @@ export default function PublicAppointmentsPage() {
 
     setAvailableSlots(slots)
     setForm(prev => ({ ...prev, date: dateStr, time: '', staff_id: '' }))
-  }
+  }, [selectedDate, form.service_id, business, services])
+
+  useEffect(() => {
+    void loadBusinessData()
+  }, [loadBusinessData])
+
+  useEffect(() => {
+    if (selectedDate) void loadAvailableSlots()
+  }, [selectedDate, loadAvailableSlots])
 
   async function submitBooking() {
     if (!business || !form.service_id || !form.date || !form.time) {
