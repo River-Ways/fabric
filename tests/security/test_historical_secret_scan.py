@@ -44,7 +44,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
         self.assertIsNotNone(aws_pattern.search(f'"{aws_key}"'))
 
     def test_secret_match_diagnostics_redact_the_middle(self) -> None:
-        self.assertEqual(AUDIT.redact_secret_match("AKIA1234567890ABCDEF"), "AKIA************CDEF")
+        self.assertEqual(AUDIT.redact_secret_match("AKIA" + "1234567890ABCDEF"), "AKIA" + ("*" * 12) + "CDEF")
 
     def test_historical_context_masks_secret_values(self) -> None:
         aws_key = "AKIA" + "1234567890ABCDEF"
