@@ -37,7 +37,7 @@ The following was refreshed from GitHub on 2026-12-28. All listed PRs were open,
 | #1150 | Public booking / security lockdown and launch readiness | `a5679e8` | 106 | 49 | Active; Operationalization generated-diff reconciliation and security evidence remain open. |
 | #1149 | Unified River Ways administration | `c507b4b` | 85 | 41 | Active; overlaps #1152 and broad shared CI/auth/admin surfaces. |
 | #1151 | Avenize Projects workspace and task-review lifecycle | `6007c96` | 98 | 12 | Active; focused product feature; behavior and database verification still required. |
-| #1152 | Engineering governance, River Ways admin boundary and Builder analytics consolidation | `83c18f4` | 73 | 22 | Active; migration replay, suites 44/45, frontend checks and independent authorization review remain unverified. |
+| #1152 | Engineering governance, River Ways admin boundary, Builder analytics and brand-protocol reorientation | `71a193d` | 112 | 45 | Active; v4 brand protocols implemented; exact-head CI pending; database replay/Journey 8 and independent authorization review remain open. |
 | #1154 | Business activity lifecycle direct-write lockdown | `60f5023` | 9 | 2 | Active; stacked on #1142; do not integrate independently of its parent migration context. |
 | #1146 | Preview/auth recovery and Ads validation | `5c3c5d7` | 146 | 89 | Active; stacked on #1140; broad shared workflows and runtime surfaces. |
 | #1148 | Dependency and authentication remediation | `bf9dfbd` | 25 | 11 | Active; overlaps auth, dependency and common release configuration with #1149/#1150. |
@@ -161,7 +161,8 @@ This section supersedes the earlier "Immediate next action" ordering wherever th
 
 | Order | Priority / workstream | PR / exact observed head | State | Exit condition / next action |
 |---:|---|---|---|---|
-| 0 | Register and evidence control | #1152 documentation branch; refreshed head `9ab758f8c2654f0635e43473bdbd2373f590b7ac` before this register update | ACTIVE | Refresh exact heads and checks after each commit; update this register when state or order changes. |
+| 0 | Register and evidence control | #1152 `71a193d90dcd9ce47dbdfea0cd0106dbe81f65a5` before this register update | ACTIVE | Refresh exact heads and checks after each commit; update this register when state or order changes. |
+| 0.5 | Brand constitution v4 protocol propagation | #1152 `71a193d90dcd9ce47dbdfea0cd0106dbe81f65a5` | IMPLEMENTED; EXACT-HEAD CI PENDING | Canonical constitution, brand guidelines, design constitution, brand checker, runtime brand CSS and public metadata updated. Active design skill stack, agent skill, CLAUDE instructions and Paperclip product-agent protocol now explicitly inherit v4. Run brand gate and remaining exact-head CI; audit other active prompts/automations and runtime font/logo loading before certification. |
 | 1 | Database authorization and cross-module RPC foundation | #1152 current code head `90aae06444c3f5a441a9e0668371f2d14e17de63` | IMPLEMENTATION CORRECTIONS COMMITTED; EXACT-HEAD VERIFICATION PENDING | Clean migration application and suites 44/45 passed on predecessor `8776978c`. The independent cross-module Journey 8 test then confirmed that `zz…tenant_rpc_authorization_closure.sql` overwrites the claims-aware `link_entities()` path with `assert_business_access()`. Repair is now appended to the still-unapplied forward migration `zzzz…riverways_admin_identity_and_builder_dashboard.sql` in commit `e43f2daba8e9b61ad0459fd623fce62df1fb9544`; the same function preserves authenticated business-membership checks and the trusted internal event-writer path. The production and staging migration ledgers were read-only checked and contain no entry for this migration version. Re-run clean migration, Journey 8, suites 44/45 and exact-head CI before closure. |
 | 2 | Business activity lifecycle direct-write lockdown | #1154 `60f5023ecbde6d8e33dfbb4bf7e10cd43493928f`, stacked on #1142 `67658f00b8e0e5735fa9daec4927f84240378db2` | IMPLEMENTED; VERIFICATION PENDING | Run full clean migration replay and lifecycle contract on the exact head; confirm the final lockdown migration sorts after all existing migrations; preserve SELECT, approved RPC and service-role access; independent review. |
 | 3 | Canonical River Ways administration consolidation | #1149 `c507b4b134968b21d1f2c71ce5642362f94b50b1` + #1152 above | BLOCKED BY ORDER 1 | Semantic diff of canonical roster, identity RPCs, Builder authorization/aggregate, routes and tests. Select one canonical implementation only after foundation tests pass; port compatible unique work. Customers must never obtain platform-admin rights. |
@@ -276,3 +277,37 @@ This update supersedes earlier #1152 exact-head descriptions above. The branch w
 **CI status:** no workflow runs were returned for exact implementation head `f624237a9ca6cffeae3d4c366adb5fa1b4f611b4` at the time of this record. Therefore the updated checker is IMPLEMENTED and statically inspected, but not yet executed/verified by CI. The branch's latest head at this checkpoint is `f624237a9ca6cffeae3d4c366adb5fa1b4f611b4`; PR #1152 remains open/draft/unmerged.
 
 **Scope boundary:** this aligns governing documents, gate logic, runtime brand tokens and public metadata. It does not certify every screen, install fonts, verify logo files across all clients, or release the brand to production. Visual audit across web/PWA/Android/iOS and asset verification remain open. Do not restore the retired slogan to satisfy stale checks; update any remaining active protocol to the v4 constitution.
+
+
+## 12. Brand constitution v4 — active protocol reorientation (2026-12-28)
+
+**Canonical identity authority:** `AVENIZE-BRAND-CONSTITUTION.md` v4.0. The former “The Avenue for Business” line is retired and may appear only as historical provenance. The public line is **Your business, in clear view.** The primary wordmark is lowercase text-first `avenize`; the A-mark is secondary. The canonical palette is Forest `#12372A`, Parchment `#F5F1E6`, Obsidian `#101614`, Slate `#55615C`, Emerald `#0F7A55`, and sparse Gold `#D9A21B`. Typography roles are Fraunces/Newsreader (editorial), Plus Jakarta Sans/Inter (interface), and JetBrains Mono (technical), with fallbacks. These are the current design constraints; agent and skill preferences never override them.
+
+### Implementation evidence
+
+| Commit | Scope | Status |
+|---|---|---|
+| `b55d2513888ecd5d987a9cad623ef4a5c1bc7d9c` | Brand constitution v4.0 | IMPLEMENTED |
+| `caeaa35be3bb1b09c6c1a81aed679aabd694d371` | Brand guidelines aligned to v4 | IMPLEMENTED |
+| `c35d82988e63663d65fec8a75a23c3f09e1e41bf` | Product design constitution D1–D3/D14 aligned | IMPLEMENTED |
+| `43a9bbcc59896426427929bd6065170192aa9d39` | Brand checker v4 rules | IMPLEMENTED |
+| `44799db0e30397db4c4b8e058cabdd32e1b341c2` | Runtime brand CSS v4 tokens/type roles | IMPLEMENTED |
+| `f624237a9ca6cffeae3d4c366adb5fa1b4f611b4` | Public metadata/tagline | IMPLEMENTED |
+| `33915fa40351cf388c0e8db9d1a21e97ed4ded33` | Design skill stack protocol | IMPLEMENTED |
+| `760f820dd05223041e547d4f11bd61a24296e007` | Avenize design-intelligence agent skill | IMPLEMENTED |
+| `813a4d3787123018592229ca6ce3837b757649b3` | CLAUDE.md agent instructions | IMPLEMENTED |
+| `71a193d90dcd9ce47dbdfea0cd0106dbe81f65a5` | Paperclip product-agent protocol | IMPLEMENTED |
+
+### Verification evidence and limits
+
+- The Brand Constitution workflow passed on commit `0da84dcb843bb8e0e06c7ed9cd880a91b5e681f9`, run `52284314083`; its Brand Constitution job and enforcement step both concluded SUCCESS.
+- That is predecessor evidence, not exact-head verification for the latest protocol commits.
+- GitHub reported no pull-request workflow runs for latest implementation head `71a193d90dcd9ce47dbdfea0cd0106dbe81f65a5` at the time of this register update.
+- Other workflows on predecessor `0da84dc`: Dependency Review, Schema Drift, CodeQL, Capability Foundation, Agent Harness, UX Tests and Standalone Feature Completeness succeeded; Launch Security, Launch Performance, Cloudflare PR Preview, Chain Verification, Operationalization, ASAL-5, Free Security Certification and Free Adversarial Security Battery failed; CI was still in progress at inspection. These are not blanket brand failures, but they remain programme blockers where relevant.
+- Static inspection confirmed the current brand constitution/guidelines/design constitution and the active skill stack, agent skill, CLAUDE instructions and Paperclip product-agent protocol carry the v4 authority. The design skill stack and design-intelligence skill no longer rely on the retired identity as active guidance.
+- The design drift checker remains a separate token/anti-slop growth gate; the v4 brand checker is the brand identity gate. Do not conflate their scopes.
+- Fonts are currently declared as approved role stacks with fallbacks; font packages/assets are not yet confirmed loaded. Logo assets across web/PWA/Android/iOS have not yet completed a visual/runtime audit.
+
+**Current state:** brand governance implementation is committed; one predecessor brand workflow is green; latest exact-head verification is PENDING; independent visual validation, font asset validation and multi-platform logo audit are NOT TESTED; brand work is NOT CERTIFIED and NOT RELEASED.
+
+**Next actions:** obtain exact-head workflow evidence; sweep active agent prompts, automation protocols, tests and generated design acceptance criteria for stale identity requirements; then verify actual font loading and supplied logo usage across public web, app, PWA, Android and iOS. Do not update screenshots/baselines to hide drift.
