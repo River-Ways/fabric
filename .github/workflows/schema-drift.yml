@@ -95,6 +95,10 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          persist-credentials: true
       - name: Verify production contract coverage
         run: python3 scripts/generate_contract_manifest.py
       - name: Upload generated contract artifacts for review
