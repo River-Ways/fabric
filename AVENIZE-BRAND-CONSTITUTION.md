@@ -164,7 +164,7 @@ Accessibility is a release requirement, not a later enhancement.
 
 ## 11. Brand and content law
 
-Use the lowercase connected `avenize` wordmark (Direction C — Fully Connected / Progressive Motion) only when approved vector artwork is available. Do not invent a separate A-symbol or substitute an unapproved logo treatment.
+Use the lowercase text-only `avenize` wordmark as the primary marketing identity. The approved lowercase `a` wave monogram is a secondary app mark for app icon, favicon, PWA/native launcher, watch icon and selected secondary placements only. It must use the approved uploaded artwork and must never be permanently locked to the primary wordmark. Do not invent alternate geometry or revive the retired three-plane navy/blue/cyan mark.
 
 The public tagline is **Your business, in clear view.** The Home of Human Progress is an internal ambition only and must not appear as public-facing copy. Product category descriptions such as Business Operating System may explain the product but do not replace the public tagline.
 
