@@ -181,14 +181,20 @@ BEGIN
       AND processing_result = 'processed' AND processed_at IS NOT NULL
   ) THEN RAISE EXCEPTION 'Paddle webhook event was not marked processed'; END IF;
 
-  IF (SELECT amount_cents FROM public.subscription_payments WHERE provider_payment_id = 'ATOMIC-PADDLE-001') <> 10500 THEN
+  IF (SELECT amount_cents FROM public.subscription_payments WHERE provider_payment_id = 'ATOMIC-PADDLE-001') IS DISTINCT FROM 10500 THEN
     RAISE EXCEPTION 'Paddle subscription receipt did not preserve the actual settled amount';
   END IF;
-  IF (SELECT amount FROM public.payments WHERE provider_reference = 'ATOMIC-PADDLE-001') <> 105 THEN
+  IF (SELECT amount FROM public.payments WHERE provider_reference = 'ATOMIC-PADDLE-001') IS DISTINCT FROM 105 THEN
     RAISE EXCEPTION 'Paddle accounting payment did not preserve the actual settled amount';
   END IF;
+  IF (SELECT count(*) FROM public.subscription_payments WHERE provider_payment_id = 'ATOMIC-PADDLE-001') <> 1 THEN
+    RAISE EXCEPTION 'Paddle subscription receipt was duplicated or missing';
+  END IF;
+  IF (SELECT count(*) FROM public.payments WHERE provider_reference = 'ATOMIC-PADDLE-001') <> 1 THEN
+    RAISE EXCEPTION 'Paddle accounting payment was duplicated or missing';
+  END IF;
 
-  IF (SELECT status FROM public.payment_transactions WHERE provider_reference = 'ATOMIC-UNDERPAYMENT-001') <> 'processing' THEN
+  IF (SELECT status FROM public.payment_transactions WHERE provider_reference = 'ATOMIC-UNDERPAYMENT-001') IS DISTINCT FROM 'processing' THEN
     RAISE EXCEPTION 'Rejected underpayment changed the payment ledger state';
   END IF;
   IF EXISTS (SELECT 1 FROM public.payments WHERE provider_reference = 'ATOMIC-UNDERPAYMENT-001') THEN
@@ -200,6 +206,11 @@ BEGIN
     WHERE id = 'f3000000-0000-0000-0000-000000000001'
       AND amount_paid = 100 AND balance = 0 AND status = 'paid'
   ) THEN RAISE EXCEPTION 'Invoice amount_paid/balance/status were not settled atomically'; END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.payment_webhook_events
+    WHERE provider = 'paystack' AND event_id = 'atomic-test:invoice:001'
+      AND processing_result = 'processed' AND processed_at IS NOT NULL
+  ) THEN RAISE EXCEPTION 'Invoice provider event was not marked processed'; END IF;
 
   IF (SELECT count(*) FROM public.payments WHERE provider_reference = 'ATOMIC-INVOICE-001' AND invoice_id = 'f3000000-0000-0000-0000-000000000001') <> 1 THEN
     RAISE EXCEPTION 'Invoice accounting payment was duplicated, missing, or unlinked';
