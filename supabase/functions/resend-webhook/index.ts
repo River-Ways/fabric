@@ -159,6 +159,28 @@ serve(async (req) => {
     return json({ error: 'Concurrent delivery-state update; retry webhook' }, 503)
   }
 
+  const digestLogId = typeof row.payload?.digest_log_id === 'string' ? row.payload.digest_log_id : ''
+  if (/^[0-9a-f-]{36}$/i.test(digestLogId)) {
+    const digestStatus = effectiveStatus === 'delivered' || effectiveStatus === 'opened'
+      ? effectiveStatus
+      : effectiveStatus === 'bounced' || effectiveStatus === 'complained' || effectiveStatus === 'failed'
+        ? 'failed'
+        : effectiveStatus === 'sent'
+          ? 'sent'
+          : null
+    if (digestStatus) {
+      const digestUpdate: Record<string, unknown> = { delivery_status: digestStatus }
+      if (digestStatus === 'sent' || digestStatus === 'delivered' || digestStatus === 'opened') {
+        digestUpdate.sent_at = new Date().toISOString()
+        digestUpdate.error = null
+      } else {
+        digestUpdate.error = `Resend delivery status: ${effectiveStatus}`
+      }
+      await admin.from('business_digest_log').update(digestUpdate)
+        .eq('id', digestLogId).eq('email_event_id', row.id)
+    }
+  }
+
   // Webhooks are also a recovery path: the sender may have committed the
   // provider ID/status and then crashed before updating email_sends/campaigns.
   // Reconcile from the event payload even when the webhook status was already
