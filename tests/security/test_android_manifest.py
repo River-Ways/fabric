@@ -46,6 +46,14 @@ class AndroidManifestSecurityTests(unittest.TestCase):
         issues = self.audit_mutation(mutate)
         self.assertTrue(any("Deep links must be limited" in issue for issue in issues))
 
+    def test_unreviewed_deep_link_uri_attribute_is_rejected(self) -> None:
+        def mutate(root):
+            for item in root.findall(".//data"):
+                if item.get(ANDROID + "host") == "auth":
+                    item.set(ANDROID + "pathPattern", "/.*")
+        issues = self.audit_mutation(mutate)
+        self.assertTrue(any("only explicit scheme, host, and pathPrefix" in issue for issue in issues))
+
     def test_exported_file_provider_is_rejected(self) -> None:
         def mutate(root):
             provider = root.find(".//provider")
