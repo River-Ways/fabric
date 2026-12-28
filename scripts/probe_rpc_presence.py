@@ -23,7 +23,6 @@ import sys
 SCRIPTS_DIR = pathlib.Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
-from governance.safe_http import request_https
 
 ROOT = SCRIPTS_DIR.parent
 CONTRACT = ROOT / "supabase" / "contract" / "production_contract.json"
@@ -52,6 +51,7 @@ def load_signatures(name: str):
 
 
 def probe(base: str, key: str, name: str, payload: dict) -> tuple[int, str]:
+    from governance.safe_http import request_https
     if not re.fullmatch(r"[a-z_][a-z0-9_]*", name):
         return 0, ""
     try:
