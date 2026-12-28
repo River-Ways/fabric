@@ -9,9 +9,15 @@ on:
   # job here is read-only verification — none deploys or writes — so running
   # them pre-merge is safe.
   pull_request:
-    branches: [main]
+    branches: [main, 'integration/**']
     paths:
       - 'src/**'
+      - 'supabase/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - '.github/workflows/**'
+      - 'package.json'
+      - 'package-lock.json'
       - 'supabase/migrations/**'
       - 'supabase/contract/**'
       - 'supabase/constitution/**'
@@ -87,21 +93,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          persist-credentials: false
       - name: Verify production contract coverage
-        run: python3 scripts/generate_contract_manifest.py
+        run: |
+          python3 scripts/generate_contract_manifest.py
+          python3 scripts/generate_supabase_manifests.py
       - name: Upload generated contract artifacts for review
         if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02a5
         with:
           name: generated-contract-artifacts
           path: |
             supabase/contract/production_contract.json
-            supabase/migrations/20260822160000_contract_integrity_seed.sql
+            supabase/migrations/20261228210000_contract_integrity_seed_refresh.sql
           if-no-files-found: error
-          retention-days: 7
       - name: Verify generated contract artifacts are committed
         run: |
-          if ! git diff --exit-code -- supabase/contract/production_contract.json supabase/migrations/20260822160000_contract_integrity_seed.sql; then
+          if ! git diff --exit-code -- supabase/contract/production_contract.json supabase/migrations/20261228210000_contract_integrity_seed_refresh.sql supabase/migrations/20260822160000_contract_integrity_seed.sql; then
             echo "::error::Contract artifacts are stale. Run: python3 scripts/generate_contract_manifest.py and commit the result."
             exit 1
           fi
@@ -124,7 +135,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+      - uses: actions/setup-node@v4
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
@@ -157,9 +168,14 @@ jobs:
         run: python3 scripts/check_shadowed_repair_coverage.py
 
   governance:
+    needs: contract-manifest
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          persist-credentials: false
       - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
         with:
           deno-version: v2.x
