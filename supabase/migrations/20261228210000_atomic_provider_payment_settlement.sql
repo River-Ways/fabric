@@ -196,12 +196,12 @@ BEGIN
       provider_reference, payment_type, payment_method
     ) VALUES (
       v_tx.business_id, p_paid_at::date, p_amount_cents::numeric / 100,
-      'income', p_provider,
+      'income', 'online',
       CASE WHEN v_invoice_id IS NOT NULL THEN initcap(p_provider) || ' invoice payment'
            ELSE initcap(p_provider) || ' subscription payment' END,
       p_provider_reference, 'completed', 'unallocated', v_invoice_id,
       p_provider, v_tx.currency, p_provider_reference,
-      'receive', p_provider
+      'receive', 'online'
     );
   END IF;
 
