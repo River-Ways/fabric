@@ -92,6 +92,13 @@ def audit_manifest(path: Path = DEFAULT_MANIFEST) -> list[str]:
                 issues.append("Each VIEW filter must contain exactly one explicit <data> element.")
                 continue
             item = data[0]
+            allowed_data_attributes = {
+                ANDROID + "scheme",
+                ANDROID + "host",
+                ANDROID + "pathPrefix",
+            }
+            if set(item.attrib) != allowed_data_attributes:
+                issues.append("Deep-link <data> elements may contain only explicit scheme, host, and pathPrefix attributes.")
             observed_deep_links.add((
                 item.get(ANDROID + "scheme"),
                 item.get(ANDROID + "host"),
