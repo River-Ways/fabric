@@ -124,7 +124,8 @@ BEGIN
     ('22222222-2222-2222-2222-222222222222', 'owner-b@biz-b.test'),
     ('33333333-3333-3333-3333-333333333333', 'staff-a@biz-a.test'),
     ('44444444-4444-4444-4444-444444444444', 'manager-a@biz-a.test'),
-    ('55555555-5555-5555-5555-555555555555', 'new-staff@biz-a.test')
+    ('55555555-5555-5555-5555-555555555555', 'new-staff@biz-a.test'),
+    ('99999999-9999-9999-9999-999999999999', 'river-ways-admin@avenize.test')
   ON CONFLICT (id) DO NOTHING;
 
   -- Organizations first (businesses.organization_id is NOT NULL after the
