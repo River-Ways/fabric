@@ -54,7 +54,10 @@ jobs:
     steps:
       - name: Install Nuclei
         run: |
-          curl -fsSL https://raw.githubusercontent.com/projectdiscovery/nuclei/main/install.sh | bash
+          curl -fsSL --retry 3 --retry-delay 2 -o /tmp/nuclei_3.11.1_linux_amd64.zip https://github.com/projectdiscovery/nuclei/releases/download/v3.11.1/nuclei_3.11.1_linux_amd64.zip
+          echo 'ea63d4ae232808cd7c6bc00d0142428e231fab59dae01042246097d195835ab6  /tmp/nuclei_3.11.1_linux_amd64.zip' | sha256sum --check --status
+          unzip -q /tmp/nuclei_3.11.1_linux_amd64.zip nuclei -d /tmp/nuclei-bin
+          sudo install -m 0755 /tmp/nuclei-bin/nuclei /usr/local/bin/nuclei
           nuclei -version
       - name: Run Nuclei against authorized Avenize target
         env:
