@@ -156,7 +156,7 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
                     continue
                 break
     except Exception as exc:
-        blocked.append(f'Git object scan incomplete: {type(exc).__name__}.')
+        blocked.append(f'Git object scan incomplete: {type(exc).__name__}: {exc}.')
     finally:
         try:
             proc.stdin.close()
