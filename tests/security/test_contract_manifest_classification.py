@@ -92,6 +92,7 @@ class ContractManifestClassificationTests(unittest.TestCase):
         self.assertIn("contract_status = 'registered'", sql)
         self.assertIn("contract_status is null", sql)
         self.assertIn("where contract_status = 'registered'", sql)
+        self.assertIn("escape '" + "\\" + "'", sql)
         self.assertIn("'security_repair_required'", sql)
 
     def test_pure_helpers_remain_non_sensitive(self) -> None:
