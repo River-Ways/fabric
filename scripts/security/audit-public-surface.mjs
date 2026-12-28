@@ -20,7 +20,12 @@ for (const file of migrations) {
   if (/CREATE POLICY\s+["']appointments_public_insert["']\s+ON\s+public\.appointments[\s\S]{0,500}?FOR\s+INSERT/i.test(text)) appointmentsPublicInsert = true
   for (const table of ['appointments','businesses','clients','services','staff']) for (const verb of ['SELECT','INSERT','UPDATE','DELETE']) if (new RegExp(`REVOKE\\s+${verb}\\s+ON\\s+TABLE\\s+public\\.${table}\\s+FROM\\s+anon`, 'i').test(text)) revoked.add(`${table}:${verb}`)
 }
+const publicBookingPage = readFileSync('src/pages/PublicAppointments.tsx', 'utf8')
+const publicBookingDirectTableRead = /\\.from\\s*\\(\\s*['"](?:businesses|services|staff|appointments|clients)['"]\\s*\\)/i.test(publicBookingPage)
 const failures = []
+if (publicBookingDirectTableRead) failures.push('public booking UI still reads tenant tables directly instead of scoped RPCs')
+if (!/\\.rpc\\s*\\(\\s*['"]get_public_booking_page['"]/i.test(publicBookingPage)) failures.push('public booking UI does not use the scoped booking-page RPC')
+if (!/\\.rpc\\s*\\(\\s*['"]get_public_booking_availability['"]/i.test(publicBookingPage)) failures.push('public booking UI does not use the slot-only availability RPC')
 if (clientsPublicUpdate) failures.push('clients: anonymous UPDATE policy remains active')
 if (clientsPublicInsert) failures.push('clients: anonymous INSERT policy remains active')
 if (appointmentsPublicSelect) failures.push('appointments: broad anonymous SELECT policy remains active')
