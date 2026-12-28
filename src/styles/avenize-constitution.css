@@ -93,8 +93,35 @@
   --av-tracking-display: -0.02em;
   --av-tracking-tight: -0.015em;
   --av-tracking-body: 0;
-  --av-transition-fast: 100ms cubic-bezier(.2, 0, 0, 1);
-  --av-transition-normal: 180ms cubic-bezier(.2, 0, 0, 1);
+
+  /* Canonical 4px spatial scale: use named tokens, not one-off spacing values. */
+  --av-space-0: 0;
+  --av-space-1: 4px;
+  --av-space-2: 8px;
+  --av-space-3: 12px;
+  --av-space-4: 16px;
+  --av-space-5: 24px;
+  --av-space-6: 32px;
+  --av-space-7: 48px;
+  --av-space-8: 64px;
+  --av-space-9: 96px;
+  --av-space-10: 128px;
+
+  /* Semantic radii supplement compatibility aliases used by older surfaces. */
+  --av-radius-control: 8px;
+  --av-radius-card: 12px;
+  --av-radius-panel: 16px;
+  --av-radius-architectural: 24px;
+
+  /* Motion timing is centralized and paired with a shared easing vocabulary. */
+  --av-motion-feedback: 100ms;
+  --av-motion-interaction: 200ms;
+  --av-motion-structural: 280ms;
+  --av-motion-emphasis: 360ms;
+  --av-transition-fast: var(--av-motion-feedback) var(--av-ease-standard);
+  --av-transition-normal: var(--av-motion-interaction) var(--av-ease-standard);
+  --av-transition-structural: var(--av-motion-structural) var(--av-ease-standard);
+  --av-transition-emphasis: var(--av-motion-emphasis) var(--av-ease-standard);
   --av-ease-standard: cubic-bezier(.2, 0, 0, 1);
   --av-ease-enter: cubic-bezier(.16, 1, .3, 1);
   --av-ease-exit: cubic-bezier(.7, 0, .84, 0);
