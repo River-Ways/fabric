@@ -36,22 +36,6 @@ REVOKE ALL ON FUNCTION public.is_riverways_admin(uuid) FROM PUBLIC;
 REVOKE ALL ON FUNCTION public.is_riverways_admin(uuid) FROM anon;
 GRANT EXECUTE ON FUNCTION public.is_riverways_admin(uuid) TO authenticated, service_role;
 
--- 2. Stable, unambiguous frontend/PostgREST entry point. The caller's identity
---    is always derived from the verified JWT context, never from client input.
-CREATE OR REPLACE FUNCTION public.is_riverways_admin()
-RETURNS boolean
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = public, extensions, auth, storage, pg_temp
-AS $function$
-  SELECT public.is_riverways_admin(auth.uid());
-$function$;
-
-REVOKE ALL ON FUNCTION public.is_riverways_admin() FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.is_riverways_admin() FROM anon;
-GRANT EXECUTE ON FUNCTION public.is_riverways_admin() TO authenticated, service_role;
-
 -- 2. Restore the aggregate dependency on databases where the live function is
 --    absent. It returns counts by module only: no business identifiers or rows.
 CREATE OR REPLACE FUNCTION public.usage_cross_business_adoption()
@@ -63,7 +47,7 @@ RETURNS TABLE (
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path = public, extensions, auth, storage, pg_temp
+SET search_path = ''
 AS $function$
   SELECT
     ue.module_key,
@@ -88,7 +72,7 @@ RETURNS jsonb
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path = public, extensions, auth, storage, pg_temp
+SET search_path = ''
 AS $function$
 DECLARE
   v_out jsonb;
