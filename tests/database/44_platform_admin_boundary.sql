@@ -89,6 +89,15 @@ SELECT tests.platform_assert_true(
   (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.riverways_admins'::regclass),
   'riverways_admins has RLS enabled');
 
+-- Resolve optional canonical-roster presence before switching to the customer role.
+-- The authenticated role intentionally lacks USAGE on schema platform, so even
+-- to_regclass('platform.riverways_admins') must not run inside the customer block.
+SELECT set_config(
+  'tests.has_platform_riverways_admins',
+  (to_regclass('platform.riverways_admins') IS NOT NULL)::text,
+  true
+);
+
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims',
   '{"sub":"a4400000-0000-0000-0000-000000000001","role":"authenticated"}', true);
@@ -108,7 +117,7 @@ BEGIN
   -- The deployed schema uses platform.riverways_admins, while earlier local
   -- migrations also retain the legacy public table. Test the canonical roster
   -- whenever that schema is present; never assume the two are interchangeable.
-  IF to_regclass('platform.riverways_admins') IS NOT NULL THEN
+  IF current_setting('tests.has_platform_riverways_admins', true) = 'true' THEN
     PERFORM tests.platform_assert_denied(
       $q$SELECT * FROM platform.riverways_admins$q$,
       'ordinary customer has no direct read access to canonical platform River Ways roster');
