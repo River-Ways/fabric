@@ -1,6 +1,6 @@
 /* Avenize application visual correction layer. Scoped to the authenticated app. */
 [data-avenize-surface="app"] {
-  /* Canonical Avenize palette: forest, parchment, obsidian, and slate. */
+  /* Canonical product palette: forest green, parchment, obsidian and semantic accents. */
   --av-primary: #12372A;
   --av-primary-hover: #0D2B20;
   --av-primary-active: #0A241B;
@@ -17,8 +17,8 @@
   --av-surface-3: #E5DDCB;
   --av-home-bg: #F5F1E6;
   --av-gradient: none;
-  --av-glass-bg: #FFFFFF;
-  --av-glass-bg-strong: #FFFFFF;
+  --av-glass-bg: #F9F6ED;
+  --av-glass-bg-strong: #F9F6ED;
   --av-glass-blur: 0px;
   --av-atmosphere: none;
   --av-font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
