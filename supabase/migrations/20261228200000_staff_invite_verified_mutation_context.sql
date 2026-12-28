@@ -140,16 +140,24 @@ DO $verify$
 DECLARE
   v_guard text;
   v_accept text;
+  v_accept_owner text;
+  v_accept_security_definer boolean;
 BEGIN
   SELECT pg_get_functiondef('public.guard_staff_identity_scope()'::regprocedure)
     INTO v_guard;
-  SELECT pg_get_functiondef('public.accept_invite(text,text)'::regprocedure)
-    INTO v_accept;
+  SELECT pg_get_functiondef(p.oid), r.rolname, p.prosecdef
+    INTO v_accept, v_accept_owner, v_accept_security_definer
+  FROM pg_proc p
+  JOIN pg_roles r ON r.oid = p.proowner
+  WHERE p.oid = 'public.accept_invite(text,text)'::regprocedure;
 
   IF position('app.avenize_staff_invite_verified' IN v_guard) = 0
      OR position('TG_OP = ''INSERT''' IN v_guard) = 0
      OR position('pg_trigger_depth() = 1' IN v_guard) = 0 THEN
     RAISE EXCEPTION 'Staff identity guard is missing the invite-only trusted insert context';
+  END IF;
+  IF NOT v_accept_security_definer OR v_accept_owner NOT IN ('postgres', 'supabase_admin') THEN
+    RAISE EXCEPTION 'accept_invite must remain SECURITY DEFINER owned by postgres or supabase_admin';
   END IF;
   IF position('app.avenize_staff_invite_verified' IN v_accept) = 0
      OR position('set_config' IN v_accept) = 0 THEN
