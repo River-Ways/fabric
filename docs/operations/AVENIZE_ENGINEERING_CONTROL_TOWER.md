@@ -531,3 +531,44 @@ The preview, performance, capability foundation, mobile web-asset build, operati
 | 5+ | #1154, #1149, #1151, #1150, #1146, #1114 and release | Existing register order retained | Continue only after dependency and authorization gates have evidence. |
 
 **Protected boundaries unchanged:** no production migration/deployment/cutover, DNS changes, customer/payment mutations, secret disclosure/rotation, Worker disablement, Vercel production promotion, paid Vercel upgrade, historical migration edits, CI/security/RLS weakening or fabricated customer data.
+
+
+## 17. Public booking boundary — existing remediation reconciled (2026-12-28)
+
+**Observed #1152 candidate:** `07e9567a4400cf07c4aa2258c79e9f041a8e5711`. PR #1152 remains open/draft/unmerged. No production actions were taken.
+
+### 17.1 Exact-head results
+
+- Chain Verification `52289855480`: fresh database migration chain PASS; Security invariants failed at Public surface audit.
+- Public-surface audit exact findings: anonymous clients UPDATE and INSERT policies remain; broad anonymous appointments SELECT remains; explicit anonymous SELECT revocations are missing for services and staff (audit also confirms booking-table grants/policies need closure).
+- Free Adversarial Security `52289855421`: production dependency audit reports 3 high findings (DOMPurify <=3.4.18; React Router 7.0.0–7.18.4, including react-router-dom); Semgrep reports 71 blocking findings across 1,538 tracked files (artifact `18047636805`).
+- Launch Security `52289855662`: static 20-point audit fails on `edge.functions` (P1).
+- Schema Drift `52289855350`: migration-test and schema-drift jobs pass; governance contracts fails on `edge.functions`.
+- Launch Performance `52289855432`: marketing smoke test times out waiting for the expected “You built the business” heading.
+- PASS on this exact head: Brand Constitution `52289855347`, UX Tests `52289855448`, Agent Harness `52289855434`, Capability Foundation `52289855433`, Feature Completeness `52289855519`, Dependency Review `52289855427`, CodeQL `52289855380`, Operationalization `52289855473`.
+- CI `52289855669` and Mobile Native Build `52289855543` were still running at inspection.
+
+### 17.2 Existing public-booking remediation identified — do not duplicate
+
+PR #1150 (`security/public-booking-rpc-lockdown-20261227`, head `a5679e841bbdfae356715e43a559ad38ccae9562`) already contains a complete candidate public-booking boundary:
+- Migration `20261227000100_public_booking_rpc_lockdown.sql` defines scoped catalog and availability SECURITY DEFINER RPCs, hardens the atomic booking writer, strips anonymous table privileges, drops legacy client/appointment policies, and scopes related user_xp/currency access.
+- `src/pages/PublicAppointments.tsx` switches catalog and availability reads to RPCs and removes direct tenant-table reads.
+- `tests/database/45_public_booking_surface_lockdown.sql` asserts anonymous table grants/policies are closed, intended RPC execution is scoped, search_path is pinned, and booking writer constraints hold.
+- `scripts/security/audit-public-surface.mjs` checks the frontend RPC-only boundary and migration revocations.
+- Chain Verification run `52260685440` on #1150 passed both Security invariants and Fresh database migration chain. Its log explicitly confirms suite 45 passed: “public booking is RPC-scoped; anonymous tenant/XP table access and public currency RPC execution are closed; helper grants and search paths are verified.”
+
+This is useful implementation evidence, **not an integration/certification claim for #1152**. #1150 is heavily diverged from #1152 (106 commits ahead / 169 behind at inspection; merge base `ee853666ec98fde08273db0f83dad35f6829b227`) and contains many unrelated overlapping changes. Do not merge the entire PR or blindly cherry-pick its broad diff. Next action: selectively reconcile the four public-booking artifacts against #1152's current schema and RPC inventory, isolate unrelated user_xp/currency changes for separate review, preserve the existing CLI-generated migration filename, and rerun clean migration chain + suite 45 + public-surface audit on the exact #1152 head.
+
+### 17.3 Revised ordered execution register
+
+| Priority | Workstream | State | Next action |
+|---:|---|---|---|
+| 0 | #1152 public booking anonymous data boundary | Root cause confirmed; candidate remediation already exists in #1150; not integrated into #1152 | Selectively reconcile migration, RPC-only frontend, suite 45 and audit; check schema and function signatures; rerun exact-head database/security checks. |
+| 1 | #1152 edge.functions P1 | Launch Security and governance contracts fail | Inspect the precise edge-function inventory/contract mismatch; repair source/manifests without suppressing the gate. |
+| 2 | #1152 Semgrep 71 findings | Blocking scan; artifact `18047636805` | Retrieve artifact and classify by rule/path; remediate true positives and evidence-backed false positives individually. |
+| 3 | #1148 runtime dependency remediation | Three high advisories remain | Reconcile the existing DOMPurify/React Router upgrade branch; verify lockfile, API compatibility, build and tests before integrating. |
+| 4 | #1152 marketing smoke regression | Expected homepage heading not found in preview smoke | Inspect actual rendered homepage and copy/route; update test only if expectation is stale, otherwise fix the public page. |
+| 5 | #1152 Journey 8 RPC repair | CLI-generated migration filename outstanding | Obtain exact generated filename; do not invent it or bypass CLI workflow. |
+| 6+ | #1154, #1149, #1151, #1146, #1114 and release | Existing dependency order retained | Continue after the authorization/security foundations are verified and integrated. |
+
+**Protected boundaries unchanged:** no production migration/deployment/cutover, DNS changes, customer/payment mutations, secret disclosure/rotation, Worker disablement, Vercel production promotion, paid Vercel upgrade, historical migration edits, CI/security/RLS weakening or fabricated customer data.
