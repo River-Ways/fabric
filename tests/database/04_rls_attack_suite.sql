@@ -551,10 +551,25 @@ SELECT tests.assert_results_eq(
 
 -- Admin invitations must be rejected at creation by managers, and at
 -- redemption if a legacy/stale invite was created before this guard.
+-- Reassert the actor immediately before the SECURITY DEFINER call and fail
+-- clearly if this fixture is not the active Business A manager.
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
 DO $manager_admin_invite$
 DECLARE
   v_denied boolean := false;
 BEGIN
+  IF auth.uid() IS DISTINCT FROM '44444444-4444-4444-4444-444444444444'::uuid THEN
+    RAISE EXCEPTION 'TEST FIXTURE FAIL: expected manager JWT identity before invite authorization test';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.staff s
+     WHERE s.user_id = auth.uid()
+       AND s.business_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid
+       AND s.role = 'manager'
+       AND COALESCE(s.is_active, s.active, true)
+  ) THEN
+    RAISE EXCEPTION 'TEST FIXTURE FAIL: active manager staff row is missing for invite authorization test';
+  END IF;
   BEGIN
     PERFORM * FROM public.create_invite(
       'admin-target@biz-a.test', 'admin', 'staff',
