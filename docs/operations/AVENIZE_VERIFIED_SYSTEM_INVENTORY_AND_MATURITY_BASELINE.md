@@ -293,3 +293,37 @@ The Builder Dashboard is a separate unresolved consolidation item:
 - Do not redirect or embed the Builder Dashboard until its server-side authorization is aligned to the River Ways roster and its unique analytics are integrated without exposing business PII. This requires a tracked forward migration and a UI integration change.
 
 **Tooling constraint:** this environment has no Supabase CLI, Docker or psql, and cannot resolve GitHub from the local container. Therefore no new migration was generated with `supabase migration new`, no disposable Postgres was started, and no SQL test was executed. The SQL migration remains a BLOCKED implementation item rather than being fabricated or applied directly to production.
+
+
+### 10.6 Builder Dashboard live dependency reconciliation — 2026-12-28
+
+A second read-only catalog inspection expanded the Builder Dashboard blocker:
+
+- Live \`public.builder_dashboard()\` is \`SECURITY DEFINER\`, authenticated-callable, and currently authorizes with \`public.is_platform_admin()\`, not the canonical River Ways roster helper.
+- Its body invokes \`public.onboarding_conversion()\`, \`public.usage_cross_business_adoption()\` and \`public.sector_module_usage()\`.
+- The live catalog contains \`onboarding_conversion()\` and \`sector_module_usage()\`, but \`to_regprocedure('public.usage_cross_business_adoption()')\` is \`NULL\`; a catalog search also found no relation with that name. The live \`usage_events\` and \`user_workspace_selections\` tables do exist.
+- The historical source migration \`20260101000007_usage_telemetry.sql\` defines the missing aggregate over \`usage_events\` and revokes browser-role execution. \`20260101000012_builder_dashboard.sql\` calls it as one of the protected aggregates. The live dashboard therefore has a missing runtime dependency in addition to its separate legacy authorization gate.
+- The missing function is not to be exposed to browser roles. The intended repair is to restore the aggregate as a \`SECURITY DEFINER\` routine with explicit safe search_path, revoke \`PUBLIC\`, \`anon\` and \`authenticated\`, and grant only the intended privileged caller(s). The aggregate must remain count-only and must not return business identifiers or row-level data.
+- The dashboard authorization must be switched to \`public.is_riverways_admin()\` so River Ways Admin and Builder Dashboard use one server-side operator identity source. Do not merge the two UI surfaces until the unique Builder metrics are surfaced in the River Ways Analytics tab and validated.
+
+Regression suite 45 was extended to require:
+- \`builder_dashboard()\` to call \`is_riverways_admin()\`;
+- the protected \`usage_cross_business_adoption()\` dependency to exist;
+- browser roles to lack EXECUTE while \`service_role\` retains its intended grant;
+- the synthetic River Ways administrator to receive an authorized, aggregate-only Builder Dashboard response.
+
+The CI database job was updated to execute suites 44 and 45 after the existing migration/runtime tests. The workflow file change is commit \`4fb5851\`; test contract extensions are commits \`c2dffb9\` and \`ef0a2fe\`. These tests have **not yet run** on the updated branch head, so the result remains NOT TESTED.
+
+### 10.7 CI evidence snapshot — 2026-12-28
+
+The latest completed PR workflow evidence available at assessment time is for the prior branch head \`cb4fe09a74a7cb969433cb9af218b210084739ce\`, before the new database test steps were added:
+
+- In the CI workflow, Type Check, Lint, Unit Tests, Schema Drift Check, UX Gate, and Migrations Apply Clean completed successfully. The migration replay and existing database regressions passed in that run, but suites 44 and 45 were not yet wired into that run.
+- Edge Functions Type Check failed because Deno reported a remote dependency integrity mismatch against the checked-in lockfile.
+- UI/UX Constitution failed its R5 dead-page-modules check (one finding). Build and E2E jobs were skipped because upstream jobs failed.
+- Other completed workflow failures included dependency audits/Semgrep, the brand constitution gate, operationalization's uncommitted-generated-changes guard, and additional schema-drift checks for a silent action handler, stale governance/contract artifacts and a cross-module journey regression.
+- These are observed repository-wide failures. Their causality relative to this PR has not been established; no main-branch comparison was available in this assessment. Do not label them pre-existing or attribute them to this PR without a controlled baseline comparison.
+
+The updated branch head has not produced a confirmed workflow run for the newly wired suites. No local Supabase CLI, Docker or psql is available in the current execution environment; local GitHub DNS resolution also fails. The forward migration has therefore not been generated through \`supabase migration new\`, and no disposable database test has been run.
+
+No production SQL, grants, admin roster entries, customer data, secrets, provider configuration, DNS, hosting or traffic were changed. Ads Gate source, criteria, evidence and release state remain untouched.
