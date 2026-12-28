@@ -167,6 +167,9 @@ def main() -> int:
         failures.append("build must copy pinned Fontsource assets for static marketing routes")
     if "path.join(root, 'dist', 'fonts')" not in font_copy_script or "path.join(root, 'dist', 'avenize-fonts.css')" not in font_copy_script:
         failures.append("self-hosted marketing fonts must be written to dist, never the tracked public source tree")
+    build_command = package.get("scripts", {}).get("build", "")
+    if "vite build" not in build_command or build_command.find("vite build") > build_command.find("copy-public-brand-fonts.mjs"):
+        failures.append("self-hosted font copying must run after Vite build and stay out of the tracked source tree")
     if 'aria-label="avenize home">avenize</a>' not in shell_normalizer or "Your business, in clear view." not in shell_normalizer:
         failures.append("normalized static SEO shell must use the lowercase wordmark and public tagline")
     if "public/brand/avenize-mark-dark.svg" not in mobile_assets or "public/logo.svg" in mobile_assets:
