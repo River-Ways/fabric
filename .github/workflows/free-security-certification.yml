@@ -61,19 +61,21 @@ jobs:
             detect --source=/repo --no-banner --redact --exit-code 1
 
   trufflehog:
-    name: TruffleHog verified/unknown secret scan
+    name: TruffleHog verified secret scan
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Scan Git history
+      - name: Scan Git history for verified credentials
         run: |
+          # TruffleHog recommends --only-verified for recurring CI. Gitleaks
+          # independently scans the full history for credential-shaped material.
           docker run --rm \
             -v "$PWD:/repo:ro" \
-            trufflesecurity/trufflehog:latest \
-            git file:///repo --results=verified,unknown --fail
+            trufflesecurity/trufflehog:3.101.0 \
+            git file:///repo --only-verified --fail
 
   dependency-review:
     name: Dependency Review
