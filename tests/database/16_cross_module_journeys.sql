@@ -82,6 +82,15 @@ declare
 
   v_fail text := '';
 begin
+  -- The generic tenant-RPC closure must not overwrite link_entities' custom
+  -- internal-caller contract with assert_business_access(), which rejects the
+  -- event bus's no-JWT context. Runtime journeys below verify both caller types.
+  if pg_get_functiondef(
+    'public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb)'::regprocedure
+  ) ilike '%assert_business_access%' then
+    raise exception 'link_entities was overwritten by the generic tenant RPC guard';
+  end if;
+
   ---------------------------------------------------------------------------
   -- FIXTURES
   -- businesses.organization_id is NOT NULL, so an organization row is required
