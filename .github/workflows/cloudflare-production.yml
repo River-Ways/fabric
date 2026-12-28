@@ -48,7 +48,7 @@ jobs:
           CONFIRM_INPUT: ${{ inputs.confirm }}
         run: |
           if ($env:CONFIRM_INPUT -ne "PROMOTE") {
-            Write-Error "Confirmation input must be exactly PROMOTE. Received: '${{ inputs.confirm }}'"
+            Write-Error "Confirmation input must be exactly PROMOTE. Received: '$env:CONFIRM_INPUT'"
             exit 1
           }
           Write-Host "Production promotion confirmed."
@@ -148,6 +148,9 @@ jobs:
       - name: Deployment summary
         if: always()
         shell: bash
+        env:
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+          REF_INPUT: ${{ inputs.ref }}
         run: |
           {
             echo "## Cloudflare Production Promotion"
