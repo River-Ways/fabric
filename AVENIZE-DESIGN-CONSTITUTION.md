@@ -1,10 +1,10 @@
 # AVENIZE UX/UI CONSTITUTION
 
-**Version:** 4.0  
-**Effective:** 2026-09-19  
+**Version:** 4.1  
+**Effective:** 2026-12-28  
 **Status:** Governing product experience law
 
-This constitution extends and supersedes the product UX portions of the prior design constitution. It governs Avenize web, mobile web, Capacitor mobile, onboarding, CRM, Projects, Finance, HR, Knowledge, meetings, quotes/orders, dashboards, Sarah, settings and shared components.
+This constitution governs Avenize product experience and UX across web, mobile web, Capacitor mobile, onboarding, CRM, Projects, Finance, HR, Knowledge, meetings, quotes/orders, dashboards, Sarah, settings and shared components. Brand identity is governed by `AVENIZE-BRAND-CONSTITUTION.md`; product visual implementation is governed by `docs/constitution/AVENIZE_DESIGN_CONSTITUTION.md` and `docs/constitution/AVENIZE_VISUAL_SYSTEM_V1.md`. This UX/UI Constitution remains authoritative for interaction, information architecture, usability, accessibility and experience quality. It does not replace those domain standards.
 
 ## 0 — THE NORTH STAR
 
