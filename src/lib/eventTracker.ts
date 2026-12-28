@@ -73,26 +73,11 @@ class SessionManager {
       startTime: this.startTime,
     }
     
-    // Store in sessionStorage for cross-tab sync
-    try {
-      sessionStorage.setItem('avenize_session_id', this.sessionId)
-    } catch (e) { console.warn('[eventTracker]', e) }
-    
     return this.sessionId
   }
 
   getSessionId(): string {
-    if (!this.sessionId) {
-      // Try to get from sessionStorage
-      try {
-        const stored = sessionStorage.getItem('avenize_session_id')
-        if (stored) {
-          this.sessionId = stored
-          return this.sessionId
-        }
-      } catch (e) { console.warn('[eventTracker]', e) }
-      return this.startSession()
-    }
+    if (!this.sessionId) return this.startSession()
     return this.sessionId
   }
 

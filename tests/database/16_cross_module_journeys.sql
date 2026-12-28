@@ -369,8 +369,14 @@ begin
   perform set_config(
     'request.jwt.claims', json_build_object('sub', v_user)::text, false);
 
-  perform public.link_entities(
-    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+  -- A rejected browser write is expected to raise SQLSTATE 42501. Catch
+  -- only that authorization denial; all other database errors still fail.
+  BEGIN
+    perform public.link_entities(
+      v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    NULL;
+  END;
 
   select count(*) into v_edges_after
   from public.entity_relationships where business_id = v_other_biz;

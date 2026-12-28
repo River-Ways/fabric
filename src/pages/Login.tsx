@@ -46,6 +46,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false)
   const [oauthLoading, setOauthLoading] = useState<string | null>(null)
   const [mfaChallenge, setMfaChallenge] = useState<UserMfaRow | null>(null)
+  const [mfaChecked, setMfaChecked] = useState(false)
   const [mfaCode, setMfaCode] = useState('')
   const [mfaVerifying, setMfaVerifying] = useState(false)
   const [useBackupCode, setUseBackupCode] = useState(false)
@@ -81,33 +82,42 @@ export default function Login() {
   }
 
   const resolveDestination = (state: MembershipState): string => {
+    const inviteToken = searchParams.get('invite')
+    if (inviteToken) return `/auth/callback?token=${encodeURIComponent(inviteToken)}`
     const explicitRedirect = searchParams.get('redirect')
     const pendingRedirect = consumePendingPostLoginDestination()
     return resolvePostLoginDestination(explicitRedirect ?? pendingRedirect, state)
   }
 
   useEffect(() => {
+    let active = true
     const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (!session) return
-      const mfa = await getUserMfa(session)
-      if (mfaRequired(mfa)) {
-        setMfaChallenge(mfa)
-        setLoading(false)
+      try {
+        const { data: { session } } = await supabase.auth.getSession()
+        if (!session) return
+        const mfa = await getUserMfa(session)
+        if (active && mfaRequired(mfa)) {
+          setMfaChallenge(mfa)
+          setLoading(false)
+        }
+      } finally {
+        if (active) setMfaChecked(true)
       }
     }
-    checkSession()
+    void checkSession()
+    return () => { active = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate, searchParams.get('mfa')])
 
   useEffect(() => {
-    if (postLoginNavigationStarted.current || mfaChallenge) return
+    if (postLoginNavigationStarted.current || mfaChallenge || !mfaChecked) return
     if (!ctxSession) return
-    if (membership === 'loading' || membership === 'anonymous') return
+    const pendingInvite = searchParams.get('invite')
+    if (membership === 'loading' || (membership === 'anonymous' && !pendingInvite)) return
     postLoginNavigationStarted.current = true
     navigate(resolveDestination(membership), { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ctxSession, membership, mfaChallenge])
+  }, [ctxSession, membership, mfaChallenge, mfaChecked])
 
   const handlePasskeyLogin = async () => {
     setError(null)
@@ -158,9 +168,13 @@ export default function Login() {
     // OAuth leaves this document; preserve the validated internal destination
     // in the same-origin tab session until AuthCallback consumes it.
     persistPendingPostLoginDestination(searchParams.get('redirect'))
+    const inviteToken = searchParams.get('invite')
+    const callbackUrl = inviteToken
+      ? `${window.location.origin}/auth/callback?token=${encodeURIComponent(inviteToken)}`
+      : `${window.location.origin}/auth/callback`
     const { error } = await supabase.auth.signInWithOAuth({
       provider,
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
+      options: { redirectTo: callbackUrl },
     })
     if (error) {
       setError(error.message)
