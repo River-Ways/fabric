@@ -1084,9 +1084,9 @@
       "trigger": "on_staff_created_automation"
     },
     {
-      "defined_in": "20260819060000_staff_role_immutability.sql",
+      "defined_in": "20261228231735_staff_identity_scope_guard.sql",
       "table": "staff",
-      "trigger": "staff_role_immutability"
+      "trigger": "staff_identity_scope_guard"
     },
     {
       "defined_in": "001_initial_schema.sql",
