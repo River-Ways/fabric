@@ -51,6 +51,9 @@ END $$;
 -- ------------------------------------------------------------------
 CREATE SCHEMA IF NOT EXISTS auth;
 
+-- Supabase exposes auth helpers to client roles; mirror that schema boundary in CI.
+GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
+
 -- auth.uid() — Supabase returns the current session user's UUID. In
 -- production this reads from the JWT claim `sub`. Here we read from a
 -- settable GUC (`request.jwt.claims`) so RLS attack tests can switch users
