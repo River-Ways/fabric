@@ -86,6 +86,9 @@ export default function PublicAppointmentsPage() {
     try {
       setLoading(true)
       setError(null)
+      setBusiness(null)
+      setServices([])
+      setAvailableSlots([])
 
       // Public booking is always scoped to an explicit business slug. Never
       // choose an arbitrary tenant when /book is opened without a slug.
