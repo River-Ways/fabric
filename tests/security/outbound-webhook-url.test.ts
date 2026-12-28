@@ -52,7 +52,7 @@ describe('outbound webhook URL SSRF boundary', () => {
           controller.close()
         },
       }),
-    } as Request
+    } as unknown as Request
     expect(await readBoundedRequestBody(oversizedStream, 32)).toBeNull()
   })
 
