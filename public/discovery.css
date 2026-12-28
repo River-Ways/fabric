@@ -317,7 +317,7 @@ main a:not(.button) { text-underline-offset: .2em; }
 body:has(> .site-header) {
   color: var(--av-static-ink);
   background: var(--av-static-paper);
-  font-family: "Plus Jakarta Sans Variable", Inter, system-ui, -apple-system, sans-serif;
+  font-family: "Plus Jakarta Sans Variable", system-ui, -apple-system, sans-serif;
   line-height: 1.65;
 }
 .site-header {
