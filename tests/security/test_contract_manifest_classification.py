@@ -74,6 +74,26 @@ class ContractManifestClassificationTests(unittest.TestCase):
         acl = "REVOKE EXECUTE ON FUNCTION public.plan_price_cents(text,text) FROM anon;"
         self.assertTrue(GENERATOR.function_has_explicit_acl_restriction("plan_price_cents", acl))
 
+    def test_integrity_seed_upsert_refreshes_contract_managed_columns(self) -> None:
+        sql = GENERATOR.render_integrity_seed([
+            {
+                "kind": "function",
+                "name": "plan_price_cents",
+                "defined_in": "pricing.sql",
+                "security_sensitive": True,
+                "repairable": False,
+                "signatures": ["p_plan_code text"],
+            }
+        ])
+        self.assertIn("contract,contract_status) values", sql)
+        self.assertIn("severity = excluded.severity", sql)
+        self.assertIn("auto_repair = excluded.auto_repair", sql)
+        self.assertIn("repair_action = excluded.repair_action", sql)
+        self.assertIn("contract_status = 'registered'", sql)
+        self.assertIn("contract_status is null", sql)
+        self.assertIn("where contract_status = 'registered'", sql)
+        self.assertIn("'security_repair_required'", sql)
+
     def test_pure_helpers_remain_non_sensitive(self) -> None:
         for name in ("calculate_level", "col_text", "get_mime_category", "update_updated_at", "action_authority_rung_rank"):
             with self.subTest(name=name):
