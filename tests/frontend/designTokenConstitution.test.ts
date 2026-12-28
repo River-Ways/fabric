@@ -82,7 +82,7 @@ describe('Avenize design-token constitution', () => {
     const registry = JSON.parse(read('scripts/ui_constitution_registry.json')) as {
       canonical: { card: { owner: string; adapters?: string[] } }
     }
-    expect(card).toContain("import { AvenizeCard } from './avenize-primitives'")
+    expect(card).toContain("import { AvenizeCard, AvenizeCardHeader, AvenizeCardContent, AvenizeCardFooter } from './avenize-primitives'")
     expect(card).toContain('<AvenizeCard')
     expect(card).toContain('export function CardHeader')
     expect(card).toContain('export function CardTitle')
