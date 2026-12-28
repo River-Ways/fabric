@@ -167,7 +167,7 @@ BEGIN
   -- Clear the last authenticated JWT before privileged fixture cleanup. The
   -- staff identity trigger intentionally allows postgres maintenance only
   -- when no client identity is attached to the transaction.
-  PERFORM set_config('request.jwt.claims', '{}', true);
+  PERFORM set_config('request.jwt.claims', '', true);
   DELETE FROM public.timesheets WHERE id = v_ts;
   DELETE FROM public.staff WHERE id IN (v_a_staff, v_b_staff, v_b_mgr);
   DELETE FROM public.businesses WHERE id IN (v_a_business, v_b_business);
