@@ -1,2 +1,0 @@
--- Temporary trigger for the repository's Supabase CLI migration skeleton workflow.
--- This file will be removed after the CLI-generated migration is captured.
