@@ -140,7 +140,17 @@ BEGIN
       cancelled_at = null,
       last_payment_reference = excluded.last_payment_reference,
       updated_at = now()
+    WHERE excluded.start_date >= public.business_subscriptions.start_date
     RETURNING id INTO v_subscription_id;
+
+    -- A delayed webhook for an older, still-pending payment must be recorded
+    -- without rolling the current subscription or entitlement back to an
+    -- earlier plan. Keep the current subscription identity for the response.
+    IF v_subscription_id IS NULL THEN
+      SELECT id INTO v_subscription_id
+      FROM public.business_subscriptions
+      WHERE business_id = v_tx.business_id;
+    END IF;
 
     IF NOT EXISTS (
       SELECT 1 FROM public.subscription_payments
