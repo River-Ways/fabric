@@ -2205,7 +2205,7 @@
       "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_staff_invite_role_guard.sql",
       "frontend_referenced": false,
       "name": "has_business_role",
-      "security_sensitive": false,
+      "security_sensitive": true,
       "signature": ""
     },
     {
@@ -2366,7 +2366,7 @@
       "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_staff_invite_role_guard.sql",
       "frontend_referenced": false,
       "name": "is_business_member",
-      "security_sensitive": false,
+      "security_sensitive": true,
       "signature": ""
     },
     {
