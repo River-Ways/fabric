@@ -1040,3 +1040,51 @@ Current code head at this register entry: `87d530d88b56ca1d3fa1eaeedd6fa87762ca6
 | 6+ | Preview isolation, route/RPC authorization, RLS, auth throttling/bot protection, external challenge, controlled payment evidence, independent review | Open blockers | Continue in dependency order; no production or customer-impacting action without approval. |
 
 **Protected boundaries unchanged:** production remains untouched; no DNS changes, cutover, Worker disablement, payment/customer mutation, secret rotation, paid Vercel upgrade, historical migration edit or security-control weakening.
+
+
+## 28. Exact-head certification results and scanner test correction (2026-12-28)
+
+### Exact-head results on `b9abe2fb9bf90654b09e0ac03ad403fca654dc40`
+
+The complete workflow batch finished. The PR remains open, draft and unmerged. Results below are from the exact tested PR head (GitHub's PR merge ref was `c0d6d93be2a6ef50b6a5fa1ffa6704580a0a6ea0`):
+
+**Passed**
+- Agent Harness Gate, Store Readiness, Standalone Feature Completeness, Brand Constitution, Capability Foundation, UX Tests, Launch Performance, CodeQL, Dependency Review, Anti-Slop, UI/UX Constitution, Edge Functions Type Check, UI Contract, Lint, Localization, Design Constitution, UX Gate, Migrations Apply Clean, Schema Drift (CI sub-job), Session Lifecycle Contract and Type Check.
+- Fresh database migration chain passed.
+- npm high/critical dependency audit passed.
+- OpenSSF Scorecard passed.
+
+**Failed or blocked — not certified**
+- CI Unit Tests: two failures in `tests/unit/secretScannerPrecision.test.ts`; both called the stale Python API name `history_secret_hits`, while the implementation is `historical_secret_hits`. This is a test harness mismatch, not evidence that the scanner itself passed.
+- Launch Security and Security Invariants: the history audit still found credential-shaped matches in historical scanner/test/docs/template blobs; the infrastructure audit also flagged the scanner's own credential-pattern definitions. No candidate has been declared harmless solely from its path or filename.
+- Gitleaks: 80 redacted findings were preserved in artifact `18055322826`. Review shows matches across scanner/test fixtures, workflow expressions, environment files, docs and example configuration. This remains an unresolved review queue; no broad allowlist or suppression has been added.
+- TruffleHog: 0 verified, 21 unverified; one verification request received HTTP 403. This is not a clean scan.
+- MobSF native Android scan: an ERROR remains for minimum SDK policy (min SDK 24). Do not raise the minimum to 26 without compatibility assessment; retain the finding for explicit Android support review. Semgrep reports one exported launcher activity finding; the launcher export is required and the manifest constrains deep links, but the finding remains visible for independent review.
+- Operationalization and Schema Drift's standalone contract-manifest jobs: fail safely because generated integrity rules differ from the immutable applied seed `20260822160000_contract_integrity_seed.sql`.
+- ASAL-5 production probe: blocked by Cloudflare Managed Challenge (403) on the public endpoints. No challenge was disabled.
+- Preview and iOS/Android build jobs: blocked because the isolated Preview Supabase URL/publishable key are not configured; no production credentials were used.
+- Acquisition readiness remains fail-closed for the external probe and the unperformed controlled production payment/revenue-attribution test.
+- Build/E2E jobs were skipped downstream of the Unit Tests failure.
+
+### Remediation applied
+
+Commit `003a008677f13713b78b968300f14d8e4d1ac47a` corrects both test harness calls in `tests/unit/secretScannerPrecision.test.ts` to invoke the actual `historical_secret_hits()` function. This is a narrow test-only correction; it does not change scanner detection rules or allowlist findings.
+
+New exact-head workflows have started on `003a008677f13713b78b968300f14d8e4d1ac47a`. Their results are pending. The operationalization job has already failed safely on the expected historical seed drift. Do not reuse predecessor-head passes as certification for this new head.
+
+### Revised ordered execution register
+
+| Priority | Workstream | State | Next action |
+|---:|---|---|---|
+| 1 | #1152 exact-head CI after test correction | Commit `003a0086` pushed; exact-head CI/security reruns in progress | Require Unit Tests, Type Check, clean migration chain, schema checks, security invariants and mobile checks on this exact head. |
+| 2 | #1152 Gitleaks / TruffleHog / history findings | Gitleaks artifact has 80 findings; TruffleHog 0 verified / 21 unverified; Launch Security history audit still fails | Review exact finding contexts and candidate values internally; remove test/example false positives at source where practical. Confirm any real credential exposure before revocation or history rewrite; no broad suppression. |
+| 3 | #1152 infrastructure audit self-match | Infrastructure audit flags credential-pattern definitions in `scripts/security_launch_audit.py` | Inspect the exact infrastructure audit rule and refactor scanner literals only if this preserves equivalent detection coverage; add regression tests. |
+| 4 | #1152 Android native security | MobSF ERROR for min SDK 24; Semgrep one exported launcher activity | Assess supported Android OS/device baseline before any min-SDK change; keep launcher finding visible and independently review deep-link validation. |
+| 5 | #1152 contract-integrity forward migration | Historical seed is immutable; operationalization fails safely on generated drift | Obtain the exact CLI-generated filename from `supabase migration new contract_integrity_rule_reconciliation`; then add only forward-only additive SQL. Do not apply it to production. |
+| 6 | #1152 Preview/mobile backend | Isolated project credentials absent; existing staging project remains incomplete | Provision and review a complete isolated non-production backend before enabling Preview/mobile builds. |
+| 7 | #1152 external production probe | Cloudflare Managed Challenge blocks unauthenticated probes | Obtain an approved authenticated/allowlisted inspection route; do not disable the challenge. |
+| 8 | Ads Gate payment and attribution | No controlled production transaction performed | Prepare only after explicit approval; reconcile provider, customer/business, webhook and revenue evidence. |
+| 9 | Ads Gate independent certification | Not complete | Obtain independent reviewer evidence after preceding gates pass. |
+| 10+ | #1154, #1149, #1151, #1146, #1114 | Dependency order unchanged | Resume after canonical security/schema foundations are certified. |
+
+**Protected boundaries unchanged:** no production migration/deployment/cutover, DNS changes, customer/payment mutation, secret disclosure/rotation, Worker disablement, Vercel production promotion, paid Vercel upgrade, historical migration edit, CI/security/RLS weakening or fabricated customer data.
