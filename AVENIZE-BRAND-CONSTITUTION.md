@@ -135,7 +135,10 @@ Motion should feel spring-loaded at the point of interaction and weighted when a
 - Use deliberate slide/settle motion for major panels and context changes.
 - Confirmation impacts must be brief and tied to successful outcomes.
 - No animation may delay task completion, conceal state, create layout instability or run continuously without purpose.
-- Respect `prefers-reduced-motion`; provide equivalent non-motion feedback.
+- Respect `prefers-reduced-motion`; provide equivalent non-motion feedback in both CSS and JavaScript animation engines.
+- JavaScript animation durations and easing must resolve through the canonical `--av-motion-*` and `--av-ease-standard` tokens; no independent literal timing values.
+- Motion controllers must respond to preference changes during a session and stop active motion immediately when reduced motion is enabled.
+- Scroll smoothing, where enabled, uses the separately governed `--av-motion-scroll` token.
 - All interactions must support keyboard, touch and assistive technology.
 - Loading, success, error and empty states must be explicit. Never show success before the server confirms success.
 
