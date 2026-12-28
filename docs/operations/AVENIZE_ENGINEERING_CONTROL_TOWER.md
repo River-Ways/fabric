@@ -782,3 +782,62 @@ These are implemented source changes only. The three commits have not yet been v
 **Current source head at register preparation:** `712eecd3f2e622e2a2889c73653b0de2fe40f0fc`. A subsequent Control Tower update will create a new head and require a fresh exact-head workflow check.
 
 **Protected boundaries unchanged:** no production migration/deployment/cutover, DNS changes, customer/payment mutations, secret disclosure/rotation, Worker disablement, Vercel production promotion, paid Vercel upgrade, historical migration edits, CI/security/RLS weakening or fabricated customer data.
+
+
+## 23. Generated manifest reconciliation and launch-security false-positive correction (2026-12-28)
+
+### Canonical generated artifact reconciliation
+
+Operationalization artifact `18051281678` from run `52297150510` was downloaded and inspected. The three committed manifest blobs were independently compared with the exact generated artifact using Git blob SHA-1 (the Git object hash includes the `blob <byte-length>\0` prefix); all three match byte-for-byte:
+
+| Generated file | Committed blob SHA | Artifact verification |
+|---|---|---|
+| `supabase/contract/production_contract.json` | `a44164f312d4795f3051d39e022175ef018352a0` | Exact match |
+| `supabase/constitution/rpc-manifest.json` | `962ab23bc47ca1b67dbf15c1acef9f856daff6be` | Exact match |
+| `supabase/constitution/schema-manifest.json` | `3e56224ceaa6269486118b167f9396036ba1ea98` | Exact match |
+
+The generated contract now records 545 tables, 6 views, 647 functions, 10 buckets and 36 Edge Functions. It includes the three public-booking RPCs from `20261227000100_public_booking_rpc_lockdown.sql`; the public frontend table index no longer marks `appointments` as directly referenced. The RPC and schema manifests also match the artifact byte-for-byte.
+
+Commits:
+- `0a19528dc0b9f97e9aba659018104dc0f9b1e3bc` — RPC manifest reconciliation.
+- `dbdc7bb6764013c3c2ff02359836b2d0576de6fb` — schema manifest reconciliation.
+- `67fd1939cfa953e2732041a57b1ebf4d64abcf75` — final contract manifest reconciliation and ordering; final contract blob SHA exactly matches the generated artifact.
+
+### Secret-scan false-positive correction
+
+The deterministic launch audit previously reported two Tesseract Emscripten bundles as current-tree secret hits. Direct inspection showed the `AKIA[0-9A-Z]{16}` matches were inside the multi-megabyte base64-encoded WebAssembly payload, not executable configuration or a credential. The scanner now redacts only a verified long quoted WebAssembly base64 payload before applying the same secret patterns to the rest of the file; it does not exclude the files or weaken other secret checks.
+
+- `17bdf69dc78329cd76205de3d23cd81525e5917c` introduced the narrow payload handling.
+- `bdd40a217838a8f24d36f57362af0b11bfbe64d9` corrected matcher quoting.
+- `b99c6b16cafc41332a939071762fba2110096572` finalized the matcher.
+- The Launch Security job on that head executed the Python audit and reported **current-tree hits: none**. It still correctly failed closed on historical secret-history evidence and unresolved controls.
+
+### Exact-head validation and remaining blockers
+
+On `b99c6b16cafc41332a939071762fba2110096572`:
+- ASAL-5 contract tests passed 7/7.
+- Production-only `npm audit --omit=dev --audit-level=high` reported zero vulnerabilities.
+- ASAL-5 then blocked because `avenize.com/`, `avenize.com/security` and `app.avenize.com/app` returned Cloudflare Managed Challenge 403 responses to the unauthenticated probe. These are blocked checks, not passes.
+- Launch Security's current-tree secret hits were cleared, but the gate remains non-green: historical Git secret-history review is BLOCKED; RLS/effective grants, route/RPC authorization, tenant isolation, per-route mass-assignment allowlists, trusted auth throttling, mandatory bot protection and strict input validation remain WARN.
+- Semgrep still reports 69 findings across 1,539 files using 412 rules. Artifact `18051855041` contains the report; do not suppress or weaken rules.
+- The Operationalization run still fails at the intentional immutable-seed guard for `20260822160000_contract_integrity_seed.sql`. The generated artifact has now been reconciled exactly, but the forward-only integrity-rule migration is still required.
+
+### Revised ordered register
+
+| Priority | Workstream | State | Next action |
+|---:|---|---|---|
+| 1 | #1152 generated manifests | Implemented and independently byte-verified against artifact `18051281678` | Re-run Operationalization on the current exact head; require deterministic check to pass or fail only at immutable seed drift. |
+| 2 | #1152 immutable contract seed | Guard correctly blocks historical mutation | Generate a forward-only migration using Supabase CLI; use the exact generated filename and validate clean replay. |
+| 3 | #1152 production dependency security | Production audit 0 high/critical findings; ASAL-5 7/7 contract tests | Confirm all current-head CI dependency and build checks. |
+| 4 | #1152 launch security / history | Current-tree secret false positives cleared; historical history review BLOCKED | Obtain complete Git history evidence; do not rotate/purge secrets without a verified exposure and explicit authorization. |
+| 5 | #1152 route authorization, tenant isolation, mass assignment | WARN | Build route/RPC inventory with action-specific auth and strict update allowlists; add cross-tenant negative tests. |
+| 6 | #1152 auth throttling and bot protection | WARN | Verify native Supabase Auth limits and trusted IP-based controls; design mandatory CAPTCHA/Turnstile for custom auth flows without weakening Managed Challenge. |
+| 7 | #1152 production security probe | BLOCKED by Managed Challenge 403 on three production URLs | Use an approved authenticated/allowlisted inspection path or separate origin evidence; never disable the challenge to satisfy the scanner. |
+| 8 | #1152 Semgrep | 69 findings; report artifact `18051855041` | Classify findings by severity and dataflow; fix actionable issues and pin verified actions. |
+| 9 | #1152 preview + performance | Preview configuration and server/marketing smoke still need exact-head validation | Use isolated non-production Supabase credentials; confirm Vite preview starts and current landing smoke passes. |
+| 10 | #1152 public booking, Deno, chain, CI | Earlier predecessor evidence only | Re-run exact-head migration chain, public-surface audit, suite 45, Deno and CI. |
+| 11+ | #1154, #1149, #1151, #1146, #1114 | Dependency order unchanged | Resume only after canonical security/schema foundations are verified. |
+
+**Current branch head when this register was prepared:** `67fd1939cfa953e2732041a57b1ebf4d64abcf75`. Exact-head workflows were queued and require a fresh check. The register update itself will advance the branch head and trigger another validation cycle.
+
+**Protected boundaries unchanged:** no production migration/deployment/cutover, DNS changes, customer/payment mutations, secret disclosure/rotation, Worker disablement, Vercel production promotion, paid Vercel upgrade, historical migration edits, security/CI/RLS weakening or fabricated customer data.
