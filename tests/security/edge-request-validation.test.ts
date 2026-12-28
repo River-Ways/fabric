@@ -53,7 +53,7 @@ describe('strict edge request validation', () => {
     expect(paystack).toContain("Provide either reference or testReference, not both")
     expect(paystackVerify).toContain("admin.rpc('settle_provider_payment'")
     expect(paystackVerify).toContain("p_expected_amount_cents: Number(ledger.amount_cents)")
-    expect(paystackVerify).toContain("if (settlementError) return json({ error: 'Payment was verified but could not be atomically settled' }, 500, origin)")
+    expect(paystackVerify).toContain("if (settlementError || !['processed', 'already_settled'].includes(String(settlement?.status)))")
     expect(paystackVerify).not.toContain('pendingClaim')
     expect(paystackVerify).not.toContain('processingClaim')
     expect(capture).toContain('parseStrictJsonObject(req)')
