@@ -101,15 +101,13 @@ describe('Purchase consent boundary', () => {
     window.fbq = fbq
     const mod = await loadModule()
 
-    // Withdraw consent at the storage lookup boundary: the first consent
-    // check succeeds, then sessionStorage access triggers withdrawal before
-    // trackPurchase performs its second consent check.
-    const sessionGetItem = vi.spyOn(window.sessionStorage, 'getItem').mockImplementation((key) => {
-      window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: false, functional: false }))
-      return null
-    })
+    // The initial eligibility check sees consent; the final check sees
+    // withdrawal. sessionStorage is read between those two checks.
+    const consentGetItem = vi.spyOn(window.localStorage, 'getItem')
+      .mockReturnValueOnce(JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+      .mockReturnValueOnce(JSON.stringify({ essential: true, analytics: true, marketing: false, functional: false }))
     expect(mod.trackPurchase(15000, 'NGN', 'avz_ref_init_retry')).toBe(false)
-    sessionGetItem.mockRestore()
+    consentGetItem.mockRestore()
     expect(window.sessionStorage.getItem('avz_px_purchase_avz_ref_init_retry')).toBeNull()
     expect(fbq.mock.calls.filter((call) => call[0] === 'track' && call[1] === 'Purchase')).toHaveLength(0)
 
