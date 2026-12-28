@@ -652,7 +652,25 @@ BEGIN
     RAISE EXCEPTION 'FAIL - repeated rework decision was erased by reopen trigger';
   END IF;
 
-  RAISE NOTICE 'ok - approval, reopen reset, first and repeated rework lifecycle work';
+  -- A subsequent completion can be approved, proving that rework does not
+  -- strand the task in a non-reviewable state.
+  UPDATE public.tasks
+     SET status = 'done'
+   WHERE id = 'aabb0000-0000-0000-0000-000000000011';
+  SELECT * INTO v_row
+    FROM public.review_project_task(
+      'aabb0000-0000-0000-0000-000000000011',
+      'satisfactory',
+      'Corrections verified and accepted'
+    );
+  IF v_row.review_status <> 'satisfactory'
+     OR v_row.status <> 'done'
+     OR v_row.review_comment <> 'Corrections verified and accepted'
+     OR v_row.reviewed_by <> 'aa000000-0000-0000-0000-000000000001' THEN
+    RAISE EXCEPTION 'FAIL - task could not be approved after rework';
+  END IF;
+
+  RAISE NOTICE 'ok - approval, reopen reset, first and repeated rework, and re-approval lifecycle work';
 END
 $review_lifecycle$;
 
