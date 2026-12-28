@@ -878,7 +878,7 @@ Key implementation commits on this sequence include:
 - Generated manifests match the CI artifact byte-for-byte.
 - Latest completed Semgrep scan before the final deep-link and Android-test commits reported one remaining finding: the intentionally exported Android launcher activity. It is a platform-required entrypoint; the new manifest regression test constrains its surface. No suppression has been added.
 
-The source head immediately before this Control Tower update was `3b23b0b03910ed262931a4e13e112227cf79989e`; this register correction is committed as `afc4722768e0d5f9776683df778fe27ec65a077d`. The final native-return tests and expanded Android manifest tests were added after the preceding completed CI run; the current-head workflows must rerun before these changes are verified.
+The source head immediately before this Control Tower section was `3b23b0b03910ed262931a4e13e112227cf79989e`; the section was first appended in `afc4722768e0d5f9776683df778fe27ec65a077d`, and exact commit SHAs were corrected in `93edcf467d7399f6a8e9a5e67f44c51734341427`. The final native-return tests and expanded Android manifest tests were added after the preceding completed CI run; the current-head workflows must rerun before these changes are verified.
 
 ### Current ordered register
 
