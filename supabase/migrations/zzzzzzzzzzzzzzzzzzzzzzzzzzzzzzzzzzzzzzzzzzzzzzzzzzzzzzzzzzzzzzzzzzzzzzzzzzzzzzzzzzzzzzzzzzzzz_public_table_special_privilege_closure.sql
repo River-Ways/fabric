@@ -32,6 +32,22 @@ BEGIN
              REVOKE MAINTAIN ON TABLES FROM PUBLIC, anon, authenticated';
   END IF;
 
+  -- Supabase-managed supabase_admin has its own default ACLs. The
+  -- migration role postgres is not a member of supabase_admin, so it cannot
+  -- safely rewrite that managed role's defaults. Keep application public
+  -- tables owned by postgres; fail closed if a managed-role table appears.
+  SELECT string_agg(c.relname, ', ' ORDER BY c.relname)
+    INTO v_offender
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    JOIN pg_roles owner_role ON owner_role.oid = c.relowner
+   WHERE n.nspname = 'public'
+     AND c.relkind IN ('r', 'p')
+     AND owner_role.rolname = 'supabase_admin';
+  IF v_offender IS NOT NULL THEN
+    RAISE EXCEPTION 'Review supabase_admin-owned public tables before release; default ACLs are managed outside the postgres migration role: %', v_offender;
+  END IF;
+
   -- These two legacy tables have no anonymous write policy. Their
   -- authenticated business flows are already scoped by RLS or trusted RPCs.
   IF to_regclass('public.businesses') IS NOT NULL THEN
