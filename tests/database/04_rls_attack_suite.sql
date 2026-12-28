@@ -502,6 +502,26 @@ SELECT tests.assert_results_eq(
 );
 
 SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+-- Even a business owner may manage roles inside the tenant, but cannot move
+-- either another member or their own auth identity into a different tenant.
+SELECT tests.attempt_write($q$
+  UPDATE public.staff SET business_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+  WHERE id = 'aa000000-0000-0000-0000-000000000003'
+$q$);
+SELECT tests.assert_results_eq(
+  $q$SELECT business_id::text FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000003'$q$,
+  ARRAY['aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'],
+  'Business owner cannot transfer a staff identity into another tenant'
+);
+SELECT tests.attempt_write($q$
+  UPDATE public.staff SET business_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+  WHERE id = 'aa000000-0000-0000-0000-000000000001'
+$q$);
+SELECT tests.assert_results_eq(
+  $q$SELECT business_id::text FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000001'$q$,
+  ARRAY['aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'],
+  'Business owner cannot transfer their own identity into another tenant'
+);
 UPDATE public.staff SET role = 'manager', member_kind = 'manager'
 WHERE id = 'aa000000-0000-0000-0000-000000000003';
 SELECT tests.assert_results_eq(
