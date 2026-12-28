@@ -85,7 +85,7 @@ def parse_deployed(url: str) -> tuple[str, str]:
         assets = re.findall(r'src="([^"]+\.js)"', html)
         for n in assets[:50]:
             data = safe_urlopen(
-                url + n if n.startswith("/") else n, timeout=30
+                urllib.parse.urljoin(url, n), timeout=30
             ).read().decode()
             u = re.search(r"https://([a-z0-9]+)\.supabase\.co", data)
             k = re.search(r"sb_publishable_[A-Za-z0-9]+", data)
