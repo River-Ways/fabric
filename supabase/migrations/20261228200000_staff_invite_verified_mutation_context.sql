@@ -25,6 +25,7 @@ BEGIN
        TG_OP = 'INSERT'
        AND current_user IN ('postgres', 'supabase_admin')
        AND current_setting('app.avenize_staff_invite_verified', true) = 'true'
+       AND pg_trigger_depth() = 1
      ) THEN
     IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
     RETURN NEW;
@@ -146,7 +147,8 @@ BEGIN
     INTO v_accept;
 
   IF position('app.avenize_staff_invite_verified' IN v_guard) = 0
-     OR position('TG_OP = ''INSERT''' IN v_guard) = 0 THEN
+     OR position('TG_OP = ''INSERT''' IN v_guard) = 0
+     OR position('pg_trigger_depth() = 1' IN v_guard) = 0 THEN
     RAISE EXCEPTION 'Staff identity guard is missing the invite-only trusted insert context';
   END IF;
   IF position('app.avenize_staff_invite_verified' IN v_accept) = 0
