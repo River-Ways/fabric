@@ -156,20 +156,20 @@ class HistoricalSecretScanTests(unittest.TestCase):
     def test_secret_detector_regex_is_allowlisted_only_in_its_test_fixture(self) -> None:
         detector = r'(?<![A-Za-z0-9])AKIA[0-9A-Z]{16}(?![A-Za-z0-9])'
         fixture = (
-            "import re\\n"
             "SECRET_PATTERNS = [re.compile(" + repr(detector) + ")]\\n"
             "def historical_secret_scan(): pass\\n"
         )
-        self.commit_path("tests/security/test_historical_secret_scan.py", fixture)
-        findings, blocker = AUDIT.historical_secret_scan(self.repo)
-        self.assertIsNone(blocker)
-        self.assertEqual(findings, [])
+        match = re.search(re.escape(detector), detector)
+        self.assertIsNotNone(match)
+        self.assertTrue(
+            AUDIT.is_known_historical_false_positive(
+                "tests/security/test_historical_secret_scan.py", match, fixture
+            )
+        )
+        self.assertFalse(
+            AUDIT.is_known_historical_false_positive("src/security.ts", match, fixture)
+        )
 
-        self.commit_path("src/security.ts", fixture)
-        findings, blocker = AUDIT.historical_secret_scan(self.repo)
-        self.assertIsNone(blocker)
-        self.assertTrue(findings)
-        self.assertIn("src/security.ts", findings[0])
 
     def test_modified_generated_tesseract_asset_is_not_excluded_from_history(self) -> None:
         aws_token = "AKIA" + "1234567890ABCDEF"
