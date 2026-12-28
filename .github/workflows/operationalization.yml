@@ -40,8 +40,8 @@ jobs:
           python3 scripts/generate_contract_manifest.py
           python3 scripts/governance/emit_enforcement_registry.py
           python3 scripts/generate_supabase_manifests.py
-      - name: Apply safe source lint fixes in verification workspace
-        run: npx oxlint --fix src supabase mobile scripts tests
+      - name: Verify source lint without mutating the checkout
+        run: npx oxlint src supabase mobile scripts tests
       - name: Reject uncommitted automated changes
         run: |
           if [[ -n "$(git status --porcelain)" ]]; then
