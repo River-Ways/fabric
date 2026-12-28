@@ -17,10 +17,11 @@ DECLARE
 BEGIN
   IF (
        auth.uid() IS NULL
+       AND NULLIF(current_setting('request.jwt.claims', true), '') IS NULL
        AND current_user IN ('postgres', 'supabase_admin')
      )
      OR current_user = 'service_role'
-     OR auth.role() = 'service_role'
+     OR auth.jwt()->>'role' = 'service_role'
      OR (
        TG_OP = 'INSERT'
        AND current_user IN ('postgres', 'supabase_admin')
@@ -249,6 +250,9 @@ BEGIN
   WHERE p.oid = 'public.accept_invite(text,text)'::regprocedure;
 
   IF position('app.avenize_staff_invite_verified' IN v_guard) = 0
+     OR position('request.jwt.claims' IN v_guard) = 0
+     OR position('NULLIF' IN v_guard) = 0
+     OR position('auth.jwt()' IN v_guard) = 0
      OR position('TG_OP = ''INSERT''' IN v_guard) = 0
      OR position('pg_trigger_depth() = 1' IN v_guard) = 0 THEN
     RAISE EXCEPTION 'Staff identity guard is missing the invite-only trusted insert context';
