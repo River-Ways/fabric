@@ -234,7 +234,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
     def test_empty_env_example_values_do_not_match_across_lines(self) -> None:
         self.commit_path(
             "supabase/functions/.env.example",
-            "SUPABASE_SERVICE_ROLE_KEY=\\nTURNSTILE_SECRET_KEY=\\nTURNSTILE_REQUIRED=false\\n",
+            "SUPABASE_SERVICE_ROLE_KEY=\nTURNSTILE_SECRET_KEY=\nTURNSTILE_REQUIRED=false\n",
         )
         findings, blocker = AUDIT.historical_secret_scan(self.repo)
         self.assertEqual(findings, [])
