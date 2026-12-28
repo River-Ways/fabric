@@ -16,7 +16,7 @@ const BRAND = {
   success: '#34A853',
   warning: '#FBBC05',
   danger: '#EA4335',
-  surface: '#F8F9FA',
+  surface: 'var(--av-color-parchment)',
   text: '#202124',
   textSecondary: '#5F6368',
   textMuted: '#9AA0A6',
