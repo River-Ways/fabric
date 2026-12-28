@@ -572,3 +572,41 @@ This is useful implementation evidence, **not an integration/certification claim
 | 6+ | #1154, #1149, #1151, #1146, #1114 and release | Existing dependency order retained | Continue after the authorization/security foundations are verified and integrated. |
 
 **Protected boundaries unchanged:** no production migration/deployment/cutover, DNS changes, customer/payment mutations, secret disclosure/rotation, Worker disablement, Vercel production promotion, paid Vercel upgrade, historical migration edits, CI/security/RLS weakening or fabricated customer data.
+
+
+## 18. Public booking RPC boundary integrated into #1152 (2026-12-28)
+
+**Implementation head:** `372c7e487bad3e8a018cdcc676c9b592d54f5419` (PR #1152, open/draft/unmerged). Source was selectively reconciled from PR #1150's public-booking work; the broad #1150 PR was not merged and unrelated workflow/UI changes were not copied.
+
+### 18.1 Integrated artifacts
+
+| Commit | Artifact | Change |
+|---|---|---|
+| `b8298e09017de48f1685d02b49cb570e187ec444` | `supabase/migrations/20261227000100_public_booking_rpc_lockdown.sql` | Add narrow SECURITY DEFINER public catalog and availability RPCs; harden the atomic booking writer; revoke anonymous table privileges and legacy policies; scope the related user_xp and currency helper exposure. |
+| `cda1526fd794538753f322fa061a0687f2982a04` | `tests/database/45_public_booking_surface_lockdown.sql` | Add catalog/availability/booking RPC grants, empty search_path, legacy policy absence, anonymous table privilege closure and helper-grant assertions. |
+| `ecf53d7751fedd266454ec79e9e7eeec7eb70251` | `src/pages/PublicAppointments.tsx` | Remove direct reads from businesses/services/staff/appointments; load public catalog and occupied time intervals only through scoped RPCs. Preserve the atomic booking write RPC. |
+| `372c7e487bad3e8a018cdcc676c9b592d54f5419` | `scripts/security/audit-public-surface.mjs` | Require RPC-only frontend access, intended RPC presence, and explicit migration policy/grant/search-path guards. |
+
+Static inspection at the integrated head confirms the public booking component has **zero direct Supabase table reads** and references all three intended RPCs. This is **IMPLEMENTED / STATICALLY INSPECTED**, not yet verified on #1152's clean migration chain. The source implementation's prior PR #1150 clean-chain run `52260685440` did pass suite 45, but that is not evidence for the combined #1152 candidate.
+
+### 18.2 Required verification before closeout
+
+- Fresh PR #1152 clean migration chain and suite 45 on exact head `372c7e4`.
+- Public-surface audit on exact head; verify no residual anonymous table grants/policies after all later migrations, including z-ordered security closures.
+- TypeScript, frontend/unit tests and booking UI smoke test; validate explicit-slug-only behavior and no generic tenant inference.
+- Independently inspect public RPC return shape and ensure no customer identifiers or appointment metadata are returned. Availability returns occupied start/end intervals only.
+- Confirm no production migration or customer data change occurred. No migration was applied outside disposable CI.
+
+### 18.3 Updated register
+
+| Priority | Workstream | State | Next action |
+|---:|---|---|---|
+| 0 | #1152 public booking anonymous data boundary | IMPLEMENTED / STATICALLY INSPECTED at `372c7e4`; exact-head CI pending | Run clean migration chain, suite 45, public-surface audit, TypeScript and UI checks; independently review RPC output. |
+| 1 | #1152 edge.functions P1 | Failing in previous exact-head Launch Security / governance contract run | Inspect edge-function inventory and manifest mismatch; repair source/manifests, no gate suppression. |
+| 2 | #1152 Semgrep 71 findings | Blocking scan; artifact `18047636805` | Retrieve and classify findings by rule/path; focused remediation and tests. |
+| 3 | #1148 runtime dependency remediation | Three high advisories remain | Reconcile safe DOMPurify and React Router upgrade with lockfile and compatibility evidence. |
+| 4 | #1152 marketing smoke regression | Expected homepage heading not found in preview smoke | Inspect rendered page and route; fix page or update stale assertion only with evidence. |
+| 5 | #1152 Journey 8 RPC repair | CLI-generated migration filename outstanding | Obtain exact generated filename; do not invent or bypass CLI workflow. |
+| 6+ | #1154, #1149, #1151, #1146, #1114 and release | Existing dependency order retained | Continue after authorization/security foundations are verified and integrated. |
+
+**Protected boundaries unchanged:** no production migration/deployment/cutover, DNS changes, customer/payment mutations, secret disclosure/rotation, Worker disablement, Vercel production promotion, paid Vercel upgrade, historical migration edits, CI/security/RLS weakening or fabricated customer data.
