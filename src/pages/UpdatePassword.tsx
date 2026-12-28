@@ -1,4 +1,3 @@
-import { AvenizeMark } from '../components/AvenizeMark'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -75,8 +74,8 @@ export default function UpdatePassword() {
 
   if (success) {
     return (
-      <div data-avenize-perspective="see-understand-decide-act-learn-improve" className="min-h-screen flex items-center justify-center bg-[#F8F9FA]">
-        <div className="w-full max-w-sm bg-white rounded-2xl border border-black/[0.06] p-8 text-center space-y-5">
+      <div data-avenize-perspective="see-understand-decide-act-learn-improve" className="min-h-screen flex items-center justify-center bg-[var(--av-color-parchment)]">
+        <div className="w-full max-w-sm bg-[var(--av-color-aged-paper)] rounded-2xl border border-[var(--av-color-stone-line)] p-8 text-center space-y-5">
           <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto">
             <svg className="w-8 h-8 text-[var(--av-success)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
@@ -84,13 +83,13 @@ export default function UpdatePassword() {
           </div>
           <div>
             <h2 className="text-xl font-semibold">Password updated!</h2>
-            <p className="text-sm text-black/60 mt-2">
+            <p className="text-sm text-[var(--av-color-obsidian)]/60 mt-2">
               Your password has been changed successfully.
             </p>
           </div>
           <button
             onClick={() => navigate('/login')}
-            className="w-full rounded-lg avenize-gradient text-white py-3 text-sm font-medium hover:opacity-90 transition"
+            className="w-full rounded-lg bg-[var(--av-color-forest)] text-[var(--av-color-parchment)] py-3 text-sm font-medium hover:opacity-90 transition"
           >
             Go to sign in
           </button>
@@ -103,9 +102,9 @@ export default function UpdatePassword() {
     <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA]">
       <div className="w-full max-w-sm bg-white rounded-2xl border border-black/[0.06] p-8 space-y-5">
         <div className="text-center">
-          <AvenizeMark size={48} aria-label="Avenize" className="text-[var(--av-primary)] mx-auto mb-4" />
+          <span className="inline-block text-2xl font-bold tracking-tight lowercase text-[var(--av-color-forest)] mb-4">avenize</span>
           <h2 className="text-xl font-semibold">Create new password</h2>
-          <p className="text-sm text-black mt-1">
+          <p className="text-sm text-[var(--av-color-obsidian)] mt-1">
             Enter your new password below
           </p>
         </div>
@@ -117,7 +116,7 @@ export default function UpdatePassword() {
         )}
 
         {!sessionReady && !error && (
-          <div className="text-sm text-black/60">Checking your password reset link…</div>
+          <div className="text-sm text-[var(--av-color-obsidian)]/60">Checking your password reset link…</div>
         )}
 
         {passwordError && (
@@ -128,7 +127,7 @@ export default function UpdatePassword() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-black/70 mb-1.5">
+            <label className="block text-sm font-medium text-[var(--av-color-obsidian)]/70 mb-1.5">
               New Password
             </label>
             <div className="relative">
@@ -147,7 +146,7 @@ export default function UpdatePassword() {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-black hover:text-black"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--av-color-obsidian)] hover:text-[var(--av-color-obsidian)]"
               >
                 {showPassword ? (
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -164,7 +163,7 @@ export default function UpdatePassword() {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-black/70 mb-1.5">
+            <label className="block text-sm font-medium text-[var(--av-color-obsidian)]/70 mb-1.5">
               Confirm Password
             </label>
             <div className="relative">
@@ -182,7 +181,7 @@ export default function UpdatePassword() {
               <button
                 type="button"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-black hover:text-black"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--av-color-obsidian)] hover:text-[var(--av-color-obsidian)]"
               >
                 {showConfirmPassword ? (
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
