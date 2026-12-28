@@ -21,6 +21,7 @@ import re
 import sys
 import urllib.error
 import urllib.request
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from security_http import safe_urlopen
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
