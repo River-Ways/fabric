@@ -18,7 +18,12 @@ export function Dialog({ open, onOpenChange, children }: { open: boolean; onOpen
 export const DialogContent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
   ({ className, children, id = 'avenize-dialog', ...props }, forwardedRef) => {
     const ctx = useContext(DialogContext)
-    const { 'aria-label': ariaLabel, ...panelProps } = props
+    const {
+      'aria-label': ariaLabel,
+      'aria-labelledby': ariaLabelledBy,
+      'aria-describedby': ariaDescribedBy,
+      ...panelProps
+    } = props
 
     return (
       <AvenizeOverlay
@@ -27,15 +32,13 @@ export const DialogContent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivEl
         kind="modal"
         side="center"
         ariaLabel={ariaLabel}
+        ariaLabelledBy={ariaLabelledBy ?? 'avenize-dialog-title'}
+        ariaDescribedBy={ariaDescribedBy}
         className={cn('av-modal-panel w-full max-w-lg overflow-auto p-6', className)}
       >
         <div
           ref={forwardedRef}
           id={id}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="avenize-dialog-title"
-          aria-describedby="avenize-dialog-description"
           className="outline-none"
           {...panelProps}
         >
