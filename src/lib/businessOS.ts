@@ -471,9 +471,9 @@ export async function runBehaviorRecommendationRules(businessId: string): Promis
 // ---------- Builder / Board Dashboard (20260101000012 / #19/#34) ----------
 // The PLATFORM-OPERATOR surface (distinct from per-business owner intelligence
 // #18). Aggregate cross-business patterns: module adoption/abandonment
-// platform-wide, onboarding conversion, sector×module adoption. Gated by a
-// platform_admins email allowlist (NOT a business role) — verified server-side.
-// #21: aggregate only, never business PII or walled content. Best-effort §24.
+// platform-wide onboarding and module adoption aggregates. Gated by the
+// canonical River Ways admin roster through is_riverways_admin(), never a
+// business role or customer subscription. Aggregate-only; no business PII.
 
 export interface BuilderOnboardingConversion {
   total_authenticated: number
