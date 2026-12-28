@@ -19,7 +19,7 @@ const BRAND = {
   primaryHover: 'var(--av-primary-hover)',
   primaryActive: '#2A5DB0',
   primarySoft: 'rgba(66, 133, 244, 0.08)',
-  surface: '#F8F9FA',
+  surface: 'var(--av-color-parchment)',
   surface2: '#F1F3F4',
   surfaceElevated: '#FFFFFF',
   text: '#202124',
