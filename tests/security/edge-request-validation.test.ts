@@ -43,6 +43,7 @@ describe('strict edge request validation', () => {
     const automation = readFileSync(resolve(root, 'supabase/functions/execute-automation/index.ts'), 'utf8')
     const intentGateway = readFileSync(resolve(root, 'supabase/functions/parse-intent/index.ts'), 'utf8')
     const specialistRun = readFileSync(resolve(root, 'supabase/functions/sarah-specialist-run/index.ts'), 'utf8')
+    const emailService = readFileSync(resolve(root, 'supabase/functions/email-service/index.ts'), 'utf8')
 
     expect(paystack).toContain('parseStrictJsonObject(req)')
     expect(paystack).toContain("rejectUnknownFields(body,['reference','planCode','billingCycle','currency','testReference'])")
@@ -71,6 +72,9 @@ describe('strict edge request validation', () => {
     expect(intentGateway).toContain("rejectUnknownFields(body, ['text','agent_id'])")
     expect(specialistRun).toContain('parseStrictJsonObject(req)')
     expect(specialistRun).toContain("rejectUnknownFields(body,['question'])")
+    expect(emailService).toContain('parseStrictJsonObject(req)')
+    expect(emailService).toContain("rejectUnknownFields(body, ['action','emailEventId','limit'])")
+    expect(emailService).toContain('emailEventId is invalid')
   })
   it('validates Sarah state-changing actions with action-specific allowlists', async () => {
     const { parseSarahExecutionAction } = await import('../../supabase/functions/_shared/sarah-execution')
