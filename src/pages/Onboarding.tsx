@@ -1,4 +1,3 @@
-import { AvenizeMark } from '../components/AvenizeMark'
 import { useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -367,7 +366,7 @@ export default function Onboarding() {
       {/* Progress Sidebar */}
       <div className="hidden md:flex w-80 bg-white border-r flex-col" style={{ borderColor: BRAND.border }}>
         <div className="p-8">
-          <AvenizeMark size={48} aria-label="Avenize" className="text-[var(--av-primary)] mb-4" />
+          <span className="text-2xl font-semibold tracking-tight text-[var(--av-primary)] mb-4">avenize</span>
           <h1 className="text-xl font-bold" style={{ color: BRAND.text }}>Welcome to Avenize</h1>
           <p className="text-sm mt-1" style={{ color: BRAND.textSecondary }}>Let&apos;s set up your business</p>
           <p className="text-xs mt-3 leading-relaxed" style={{ color: BRAND.textMuted }}>
