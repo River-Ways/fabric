@@ -21,6 +21,7 @@ import re
 import sys
 import urllib.error
 import urllib.request
+from security.safe_http import validate_supabase_base
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CONTRACT = ROOT / "supabase" / "contract" / "production_contract.json"
@@ -49,8 +50,11 @@ def load_signatures(name: str):
 
 
 def probe(base: str, key: str, name: str, payload: dict) -> tuple[int, str]:
+    safe_base = validate_supabase_base(base)
+    if not safe_base or not re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_]*", name):
+        return 0, ""
     req = urllib.request.Request(
-        f"{base}/rest/v1/rpc/{name}",
+        f"{safe_base}/rest/v1/rpc/{name}",
         data=json.dumps(payload).encode("utf-8"),
         method="POST",
         headers={
@@ -75,7 +79,8 @@ def main() -> int:
     name = sys.argv[1]
     base = (sys.argv[2] if len(sys.argv) > 2 else "").rstrip("/")
     key = sys.argv[3] if len(sys.argv) > 3 else ""
-    if not base or not key:
+    base = validate_supabase_base(base or "") or ""
+    if not base or not key or not re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_]*", name):
         print("UNKNOWN")
         return 2
 
