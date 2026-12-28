@@ -2,6 +2,10 @@
 
 ## Native packaging
 
+- Primary public wordmark: lowercase text-only `avenize`; native app icons use the approved secondary `a` wave mark.
+- Generate native icons and splash screens with `npm run mobile:assets:install && npm run mobile:assets` before platform builds. The script sources only `public/brand/avenize-mark-dark.svg`.
+- Source generation and simulator builds are not substitutes for real-device icon/splash review.
+
 - iOS bundle identifier: `com.avenize.app`
 - Android application ID: `com.avenize.app`
 - Capacitor web output: `dist`
