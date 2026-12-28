@@ -12,6 +12,12 @@ on:
     branches: [main, 'integration/**']
     paths:
       - 'src/**'
+      - 'supabase/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - '.github/workflows/**'
+      - 'package.json'
+      - 'package-lock.json'
       - 'supabase/migrations/**'
       - 'supabase/contract/**'
       - 'supabase/constitution/**'
