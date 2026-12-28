@@ -177,7 +177,7 @@ SECURITY_CRITICAL_FUNCTIONS = {
 
 # Capability grants and the authority graph are security data, even though
 # generic authority-ranking helper names are not automatically classified.
-SECURITY_CRITICAL_TABLES = {"ai_capability_authorities", "authority_graph", "businesses"}
+SECURITY_CRITICAL_TABLES = {"ai_capability_authorities", "api_keys", "authority_graph", "businesses", "kb_page_permissions", "rate_limits"}
 
 
 def parse_attack_matrix_critical_functions():
