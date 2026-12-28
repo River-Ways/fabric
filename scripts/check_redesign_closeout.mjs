@@ -3,7 +3,7 @@ import path from 'node:path'
 
 const root = process.cwd()
 const required = [
-  'src/styles/avenize-design-constitution.css',
+  'src/styles/avenize-constitution.css',
   'src/styles/avenize-brand.css',
   'src/pages/LandingCanonical.tsx',
   'src/pages/Onboarding.tsx',
@@ -27,12 +27,12 @@ if (missing.length || legacyMissing.length || bridgePresent) {
 }
 
 const brand = fs.readFileSync(path.join(root, 'src/styles/avenize-brand.css'), 'utf8')
-const redesign = fs.readFileSync(path.join(root, 'src/styles/avenize-design-constitution.css'), 'utf8')
+const redesign = fs.readFileSync(path.join(root, 'src/styles/avenize-constitution.css'), 'utf8')
 const checks = [
   ['Hanken product font', /--av-font-product:\s*['"]Hanken Grotesk Variable['"]/i.test(fs.readFileSync(path.join(root, 'src/styles/avenize-visual-system.css'), 'utf8'))],
-  ['design constitution wired', /avenize-design-constitution\.css/.test(brand)],
+  ['brand constitution tokens wired', /avenize-constitution\.css/.test(brand)],
   ['mobile reduced motion', /prefers-reduced-motion/.test(redesign)],
-  ['four-state classes', /av-state-loading/.test(redesign) && /av-state-error/.test(redesign) && /av-state-empty/.test(redesign)],
+  ['four-state classes', /av-loading-structure/.test(redesign) && /av-state-error/.test(redesign) && /av-state-success/.test(redesign) && /av-state-warning/.test(redesign)],
   // PR #393 removed the floating Sarah panel (a duplicate, shallower assistant)
   // and made AskAvenize the single canonical Sarah surface. The invariant is now
   // "one Sarah surface", so the retired component must stay gone.
