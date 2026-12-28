@@ -77,11 +77,15 @@ def authenticate_admin(base: str, key: str) -> tuple[str, str]:
 def self_calibrate() -> tuple[str, str]:
     if ENV_URL and ENV_KEY: return ENV_URL, ENV_KEY
     try:
-        idx = subprocess.run(["curl", "-fsSL", APP_URL + "/"], capture_output=True, text=True, timeout=20).stdout
         import re
+        from urllib.parse import urljoin
+        with safe_urlopen(APP_URL + "/", timeout=20) as response:
+            idx = response.read().decode("utf-8", errors="replace")
         bundle = re.search(r"/assets/[A-Za-z0-9_\-]+\.js", idx)
         if bundle:
-            js = subprocess.run(["curl", "-fsSL", APP_URL + bundle.group(0)], capture_output=True, text=True, timeout=20).stdout
+            bundle_url = urljoin(APP_URL + "/", bundle.group(0))
+            with safe_urlopen(bundle_url, timeout=20) as response:
+                js = response.read().decode("utf-8", errors="replace")
             url_target = (re.search(r"https://[0-9a-z]+\.supabase\.co", js) or [""])[0]
             key_target = (re.search(r"sb_(?:publishable|anon)_[A-Za-z0-9_\-]+", js) or [""])[0]
             if url_target and key_target: return url_target.rstrip("/"), key_target
