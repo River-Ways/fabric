@@ -127,6 +127,9 @@ BEGIN
     ('55555555-5555-5555-5555-555555555555', 'new-staff@biz-a.test'),
     ('33333333-3333-3333-3333-333333333333', 'staff-a@biz-a.test'),
     ('44444444-4444-4444-4444-444444444444', 'manager-a@biz-a.test'),
+    ('55555555-5555-5555-5555-555555555555', 'new-staff@biz-a.test'),
+    ('33333333-3333-3333-3333-333333333333', 'staff-a@biz-a.test'),
+    ('44444444-4444-4444-4444-444444444444', 'manager-a@biz-a.test'),
     ('55555555-5555-5555-5555-555555555555', 'new-staff@biz-a.test')
   ON CONFLICT (id) DO NOTHING;
 
@@ -147,6 +150,7 @@ BEGIN
     ('aa000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '11111111-1111-1111-1111-111111111111', 'Owner A', 'owner-a@biz-a.test', 'owner', 'owner'),
     ('bb000000-0000-0000-0000-000000000001', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '22222222-2222-2222-2222-222222222222', 'Owner B', 'owner-b@biz-b.test', 'owner', 'owner'),
     ('aa000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '33333333-3333-3333-3333-333333333333', 'Staff A', 'staff-a@biz-a.test', 'staff', 'staff'),
+    ('aa000000-0000-0000-0000-000000000004', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '44444444-4444-4444-4444-444444444444', 'Manager A', 'manager-a@biz-a.test', 'manager', 'manager'),
     ('aa000000-0000-0000-0000-000000000004', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '44444444-4444-4444-4444-444444444444', 'Manager A', 'manager-a@biz-a.test', 'manager', 'staff'),
     ('aa000000-0000-0000-0000-000000000004', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '44444444-4444-4444-4444-444444444444', 'Manager A', 'manager-a@biz-a.test', 'manager', 'staff')
   ON CONFLICT (id) DO NOTHING;
