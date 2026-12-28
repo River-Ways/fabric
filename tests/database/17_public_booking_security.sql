@@ -5,6 +5,7 @@ DO $$
 DECLARE
   v_booking_def text;
   v_availability_def text;
+  v_page_def text;
   v_public_exec integer;
 BEGIN
   IF has_table_privilege('anon', 'public.businesses', 'SELECT')
@@ -27,6 +28,8 @@ BEGIN
     INTO v_booking_def;
   SELECT pg_get_functiondef('public.get_public_booking_availability(text, uuid, timestamptz[])'::regprocedure)
     INTO v_availability_def;
+  SELECT pg_get_functiondef('public.get_public_booking_page(text)'::regprocedure)
+    INTO v_page_def;
 
   IF v_booking_def NOT ILIKE '%pg_advisory_xact_lock%'
      OR v_booking_def NOT ILIKE '%ON CONFLICT (business_id, email) DO NOTHING%'
@@ -35,8 +38,10 @@ BEGIN
   END IF;
 
   IF v_availability_def NOT ILIKE '%candidate.slot_start <= now()%'
-     OR v_availability_def NOT ILIKE '%cardinality(p_start_times) > 64%' THEN
-    RAISE EXCEPTION 'public availability path is missing past-time or bounded-request guards';
+     OR v_availability_def NOT ILIKE '%cardinality(p_start_times) > 64%'
+     OR v_availability_def NOT ILIKE '%length(btrim(p_business_slug)) > 128%'
+     OR v_page_def NOT ILIKE '%length(btrim(p_business_slug)) > 128%' THEN
+    RAISE EXCEPTION 'public availability/page path is missing past-time, slug-length or bounded-request guards';
   END IF;
 
   SELECT count(*) INTO v_public_exec
