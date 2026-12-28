@@ -74,6 +74,17 @@ jobs:
           fs.writeFileSync('package.json', JSON.stringify(merged, null, 2) + '\n');
           NODE
             npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+            git add -- \
+              .github/workflows/operationalization.yml \
+              .github/workflows/schema-drift.yml \
+              index.html package.json package-lock.json \
+              scripts/ads-readiness-gate.mjs \
+              scripts/check_brand_constitution.py \
+              scripts/generate_contract_manifest.py \
+              scripts/marketing-smoke.mjs \
+              scripts/security_launch_audit.py \
+              scripts/vercel-ignore-command.mjs \
+              src/components/AttendanceQuickAction.tsx
             unresolved="$(git diff --name-only --diff-filter=U)"
             if [ -n "$unresolved" ]; then
               echo 'Unresolved conflicts remain:'
