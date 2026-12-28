@@ -32,6 +32,7 @@ export interface PaymentVerdict {
 
 const trackedSuccessfulPayments = new Set<string>()
 const pendingMetaPurchaseVerifications = new Map<string, 'paystack' | 'paddle'>()
+const activeMetaPurchaseVerifications = new Set<string>()
 
 // If payment verification succeeds before marketing consent, retry the
 // server-side verification after the visitor explicitly grants consent.
@@ -46,7 +47,13 @@ if (typeof window !== 'undefined') {
       return
     }
     for (const [reference, provider] of pendingMetaPurchaseVerifications) {
-      void verifyPaymentReturn(reference, provider)
+      // Consent can be restored more than once (e.g. settings save + restore).
+      // Keep at most one server verification in flight for each payment.
+      if (activeMetaPurchaseVerifications.has(reference)) continue
+      activeMetaPurchaseVerifications.add(reference)
+      void verifyPaymentReturn(reference, provider).finally(() => {
+        activeMetaPurchaseVerifications.delete(reference)
+      })
     }
   })
 }
