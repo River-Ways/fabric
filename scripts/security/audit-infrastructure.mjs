@@ -8,6 +8,9 @@ const privateIpv4=/\b(?:10\.(?:\d{1,3}\.){2}\d{1,3}|192\.168\.(?:\d{1,3}\.)\d{1,
 const credentialPatterns=[/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,/(?:sk_(?:live|test)_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{30,})/]
 const debugHostPattern=/https?:\/\/[^\s'"]*(?:all-hands\.dev|localhost(?::\d+)?|127\.0\.0\.1(?::\d+)?)/i
 const generatedAssetPattern=/^(?:public\/tesseract\/|.*\.(?:wasm\.js|min\.js))$/i
+// This audit contains literal synthetic token fixtures and detector regexes;
+// those are covered by the dedicated historical-secret scanner tests.
+const credentialPatternAllowed=/^scripts\\/security_launch_audit\\.py$/i
 // Files where a localhost/loopback reference is part of the product contract
 // rather than leaked configuration: the auth-origin resolver deliberately keeps
 // a dev fallback, the edge functions default their RP/origins for local
