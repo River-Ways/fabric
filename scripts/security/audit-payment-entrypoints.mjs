@@ -4,6 +4,8 @@ const paystackLegacy = readFileSync('supabase/functions/paystack-initialize/inde
 const subscriptionLegacy = readFileSync('supabase/functions/subscription-checkout/index.ts', 'utf8')
 const canonical = readFileSync('supabase/functions/subscription-management/index.ts', 'utf8')
 const webhook = readFileSync('supabase/functions/paystack-webhook/index.ts', 'utf8')
+const paddleWebhook = readFileSync('supabase/functions/paddle-webhook/index.ts', 'utf8')
+const atomicSettlement = readFileSync('supabase/migrations/20261228210000_atomic_provider_payment_settlement.sql', 'utf8')
 const verify = readFileSync('supabase/functions/paystack-verify/index.ts', 'utf8')
 const paddleVerify = readFileSync('supabase/functions/paddle-verify/index.ts', 'utf8')
 const email = readFileSync('supabase/functions/email-service/index.ts', 'utf8')
@@ -45,7 +47,10 @@ if (!/payment_transactions/.test(canonical) || !/status:\s*'pending'/.test(canon
 const claimsPending = (text) =>
   /\.eq\(\s*['"]status['"]\s*,\s*['"]pending['"]\s*\)/.test(text) &&
   /\.select\(\s*['"]id['"]\s*\)/.test(text)
-if (!claimsPending(webhook)) failures.push('paystack-webhook must atomically claim a pending ledger row before settlement side effects')
+if (!/admin\.rpc\(\s*['\"]settle_provider_payment['\"]/.test(webhook)) failures.push('paystack-webhook success must use the atomic database settlement RPC')
+if (!/admin\.rpc\(\s*['\"]settle_provider_payment['\"]/.test(paddleWebhook)) failures.push('paddle-webhook success must use the atomic database settlement RPC')
+if (!/FOR UPDATE/.test(atomicSettlement) || !/payment_webhook_events/.test(atomicSettlement) || !/subscription_payments/.test(atomicSettlement) || !/business_subscriptions/.test(atomicSettlement) || !/public\.payments/.test(atomicSettlement) || !/public\.invoices/.test(atomicSettlement)) failures.push('atomic provider settlement must lock the canonical ledger and commit all dependent money/subscription/event records in one transaction')
+if (/from\(['\"]business_subscriptions['\"]\)\.upsert/.test(webhook + paddleWebhook)) failures.push('provider webhooks must not write subscriptions outside the atomic settlement RPC')
 if (!claimsPending(verify)) failures.push('paystack-verify must atomically claim a pending ledger row before settlement side effects')
 if (!/provider_reference/.test(webhook) || !/provider_reference/.test(verify)) failures.push('payment settlement must remain tied to the provider reference')
 if (!/AbortController/.test(canonical) || !/signal:\s*controller\.signal/.test(canonical)) failures.push('subscription-management Paystack initialization must have a hard request timeout')
