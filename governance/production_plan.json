@@ -419,7 +419,7 @@
       "order": 16,
       "name": "book_appointment_by_slug",
       "kind": "function",
-      "defined_in": "20260822000000_public_booking_rpc.sql",
+      "defined_in": "20261228220000_public_booking_anon_access_closure.sql",
       "frontend_referenced": true,
       "security_sensitive": true,
       "repairable": false,
