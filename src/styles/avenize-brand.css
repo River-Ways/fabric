@@ -1,2 +1,2 @@
-/* Compatibility entrypoint only. The single source of truth is avenize-constitution.css. */
+/* Brand compatibility entrypoint. Canonical tokens are defined only in avenize-constitution.css. */
 @import "./avenize-constitution.css";
