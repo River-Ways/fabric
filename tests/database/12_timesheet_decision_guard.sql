@@ -76,6 +76,7 @@ BEGIN
     v_blocked := TRUE;
   END;
   RESET ROLE;
+  PERFORM set_config('request.jwt.claims', '', true);
   IF NOT v_blocked THEN
     RAISE EXCEPTION 'FAIL: outsider decided another tenant''s timesheet';
   END IF;
