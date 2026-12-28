@@ -449,3 +449,73 @@ body:has(> .site-header) :is(a, button, summary):focus-visible {
 @media (prefers-reduced-motion: reduce) {
   body:has(> .site-header) *, .site-header *, .site-footer * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+
+/* Avenize Brand Constitution v4.0 — final static marketing layer.
+   The same identity applies to SEO pages and the interactive application. */
+:root{
+  --av-forest:#12372A;
+  --av-parchment:#F5F1E6;
+  --av-obsidian:#101614;
+  --av-slate:#55615C;
+  --av-emerald:#0F7A55;
+  --av-gold:#D9A21B;
+  --av-aged-paper:#ECE7DB;
+  --av-stone-line:#D8D3C7;
+}
+body.avenize-home{
+  --ink:var(--av-obsidian);
+  --muted:var(--av-slate);
+  --line:var(--av-stone-line);
+  --paper:var(--av-parchment);
+  --soft:var(--av-aged-paper);
+  --accent:var(--av-forest);
+  background:var(--av-parchment)!important;
+  color:var(--av-obsidian)!important;
+  font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif!important;
+}
+body.avenize-home :is(h1,h2,h3,h4){font-family:"Newsreader",Georgia,serif;color:var(--av-obsidian)}
+body.avenize-home :is(p,li,small,label,input,button,select,textarea){font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+body.avenize-home .home-nav,
+body.avenize-home .site-header{background:var(--av-parchment)!important;border-color:var(--av-stone-line)!important}
+body.avenize-home .home-brand,
+body.avenize-home .site-brand{font-family:"Plus Jakarta Sans",system-ui,sans-serif!important;font-size:1.35rem!important;font-weight:700!important;letter-spacing:-.055em!important;text-transform:lowercase!important;color:var(--av-forest)!important}
+body.avenize-home .home-brand small{display:none!important}
+body.avenize-home .brand-symbol{display:none!important}
+body.avenize-home .navlinks,
+body.avenize-home .navlinks a{color:var(--av-slate)}
+body.avenize-home .navlinks a:hover{color:var(--av-forest)}
+body.avenize-home .button,
+body.avenize-home .home-primary,
+body.avenize-home .home-nav-cta,
+body.avenize-home .site-header-cta{background:var(--av-forest)!important;color:var(--av-parchment)!important;border:1px solid var(--av-forest)!important}
+body.avenize-home .button.secondary,
+body.avenize-home .home-secondary{background:var(--av-aged-paper)!important;color:var(--av-obsidian)!important;border:1px solid var(--av-stone-line)!important}
+body.avenize-home .home-hero,
+body.avenize-home .home-intro,
+body.avenize-home .home-faq{background:var(--av-parchment)!important;color:var(--av-obsidian)!important}
+body.avenize-home .home-product,
+body.avenize-home .product-metrics,
+body.avenize-home .metric-card,
+body.avenize-home .home-module,
+body.avenize-home .role-stack article,
+body.avenize-home .home-faq details,
+body.avenize-home .card,
+body.avenize-home .panel{background:var(--av-aged-paper)!important;color:var(--av-obsidian)!important;border-color:var(--av-stone-line)!important}
+body.avenize-home .home-connection,
+body.avenize-home .home-final,
+body.avenize-home .final-panel,
+body.avenize-home .home-footer,
+body.avenize-home .site-footer{background:var(--av-forest)!important;color:var(--av-parchment)!important}
+body.avenize-home :is(.home-connection,.home-final,.final-panel,.home-footer,.site-footer) :is(h1,h2,h3,p,small,a,.eyebrow){color:var(--av-parchment)}
+body.avenize-home .eyebrow,
+body.avenize-home .muted,
+body.avenize-home .hero-lead,
+body.avenize-home .metric-note{color:var(--av-slate)}
+body.avenize-home .home-roles{background:var(--av-aged-paper)!important;color:var(--av-obsidian)!important}
+body.avenize-home .relationship-node.is-selected,
+body.avenize-home .relationship-node[aria-pressed="true"]{background:var(--av-forest)!important;color:var(--av-parchment)!important;border-color:var(--av-forest)!important}
+body.avenize-home :is(a,button,input,select,textarea,[tabindex]):focus-visible{outline:3px solid var(--av-emerald)!important;outline-offset:3px!important}
+body.avenize-home .home-footer a,
+body.avenize-home .site-footer a{color:var(--av-parchment)!important}
+@media(prefers-reduced-motion:reduce){body.avenize-home *,body.avenize-home *::before,body.avenize-home *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
