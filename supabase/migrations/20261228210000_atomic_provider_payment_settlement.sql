@@ -77,6 +77,10 @@ BEGIN
     RAISE EXCEPTION 'Provider amount or currency does not match ledger' USING ERRCODE='23514';
   END IF;
 
+  IF p_amount_cents < p_expected_amount_cents THEN
+    RAISE EXCEPTION 'Provider settlement is below the expected ledger amount' USING ERRCODE='23514';
+  END IF;
+
   IF p_provider_metadata ? 'business_id'
      AND (p_provider_metadata->>'business_id')::uuid IS DISTINCT FROM v_tx.business_id THEN
     RAISE EXCEPTION 'Provider business does not match payment ledger' USING ERRCODE='23514';
@@ -154,12 +158,18 @@ BEGIN
     END IF;
   ELSE
     v_invoice_id := NULLIF(v_tx.metadata->>'invoice_id','')::uuid;
+    IF v_tx.kind = 'invoice' AND v_invoice_id IS NULL THEN
+      RAISE EXCEPTION 'Invoice payment is missing its invoice identifier' USING ERRCODE='23514';
+    END IF;
     IF v_invoice_id IS NOT NULL THEN
       SELECT * INTO v_invoice FROM public.invoices
       WHERE id = v_invoice_id AND business_id = v_tx.business_id
       FOR UPDATE;
       IF NOT FOUND THEN
         RAISE EXCEPTION 'Invoice does not belong to payment business or does not exist' USING ERRCODE='23503';
+      END IF;
+      IF (p_amount_cents::numeric / 100) > greatest(coalesce(v_invoice.total,0) - coalesce(v_invoice.amount_paid,0),0) + 0.01 THEN
+        RAISE EXCEPTION 'Provider payment exceeds the outstanding invoice balance' USING ERRCODE='23514';
       END IF;
       v_paid := coalesce(v_invoice.amount_paid,0) + (p_amount_cents::numeric / 100);
       v_balance := greatest(0, coalesce(v_invoice.total,0) - v_paid);
