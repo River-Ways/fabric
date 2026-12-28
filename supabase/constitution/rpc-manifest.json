@@ -56,7 +56,7 @@
       "defined_in": "067_ai_guardrails_drift_config_impact.sql",
       "frontend_referenced": false,
       "name": "action_authority_rung_rank",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": "p_rung text"
     },
     {
@@ -420,7 +420,7 @@
       "defined_in": "011_gamification.sql",
       "frontend_referenced": false,
       "name": "calculate_level",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": "p_xp int4"
     },
     {
@@ -623,7 +623,7 @@
       "defined_in": "007_automations.sql",
       "frontend_referenced": false,
       "name": "check_task_automations",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -693,7 +693,7 @@
       "defined_in": "059_event_emitter_triggers.sql",
       "frontend_referenced": false,
       "name": "col_text",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": "r record, c text"
     },
     {
@@ -812,7 +812,7 @@
       "defined_in": "20260822140000_contract_scan_extension.sql",
       "frontend_referenced": false,
       "name": "contract_normalize_args",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": "p_args text"
     },
     {
@@ -931,7 +931,7 @@
       "defined_in": "006_knowledge_base.sql",
       "frontend_referenced": false,
       "name": "create_default_kb_space",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -1036,7 +1036,7 @@
       "defined_in": "20260928230100_project_templates_closeout.sql",
       "frontend_referenced": true,
       "name": "create_project_from_template",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": "p_business_id uuid, p_template_id uuid, p_project_name text, p_description text, p_owner_id uuid, p_due_date date"
     },
     {
@@ -1211,7 +1211,7 @@
       "defined_in": "zzzaaa_demand_capture.sql",
       "frontend_referenced": false,
       "name": "demand_notify",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -1456,7 +1456,7 @@
       "defined_in": "20260819090000_discovery_intelligence.sql",
       "frontend_referenced": false,
       "name": "enforce_content_quality_gate",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -1505,7 +1505,7 @@
       "defined_in": "20260909234000_thick_core_workflows.sql",
       "frontend_referenced": true,
       "name": "enqueue_avenize_workflow",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": "p_business_id uuid, p_workflow_key text, p_reference_type text, p_reference_id uuid, p_input jsonb, p_idempotency_key text"
     },
     {
@@ -1694,7 +1694,7 @@
       "defined_in": "045_purchase_vendor_workflow.sql",
       "frontend_referenced": false,
       "name": "generate_po_number",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -1708,7 +1708,7 @@
       "defined_in": "039_operations_backbone.sql",
       "frontend_referenced": false,
       "name": "generate_property_slug",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": "title text, business_id uuid"
     },
     {
@@ -1904,7 +1904,7 @@
       "defined_in": "013_notifications_calendar.sql",
       "frontend_referenced": false,
       "name": "get_mime_category",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": "p_mime_type text"
     },
     {
@@ -2254,7 +2254,7 @@
       "defined_in": "040_payments_email_whatsapp.sql",
       "frontend_referenced": false,
       "name": "increment",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": "p_x int4"
     },
     {
@@ -2639,7 +2639,7 @@
       "defined_in": "20260928210000_market_voice_intelligence_closeout.sql",
       "frontend_referenced": true,
       "name": "market_voice_overview",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": "p_business_id uuid, p_days int4"
     },
     {
@@ -2821,7 +2821,7 @@
       "defined_in": "20260925231353_fix_payment_e2e_classifier_regex.sql",
       "frontend_referenced": false,
       "name": "payment_is_e2e_test",
-      "security_sensitive": false,
+      "security_sensitive": true,
       "signature": "p_metadata jsonb"
     },
     {
@@ -3332,7 +3332,7 @@
       "defined_in": "20260924010000_canonical_entitlement_plan_codes.sql",
       "frontend_referenced": false,
       "name": "resolve_plan_tier",
-      "security_sensitive": false,
+      "security_sensitive": true,
       "signature": "p_business_id uuid"
     },
     {
@@ -3913,7 +3913,7 @@
       "defined_in": "008_support_tickets.sql",
       "frontend_referenced": false,
       "name": "set_first_response",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -3962,7 +3962,7 @@
       "defined_in": "20260101000004_gap_fill_modules.sql",
       "frontend_referenced": false,
       "name": "set_updated_at",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -4088,7 +4088,7 @@
       "defined_in": "20260822010000_contacts_name_sync.sql",
       "frontend_referenced": false,
       "name": "sync_contact_name",
-      "security_sensitive": false,
+      "security_sensitive": true,
       "signature": ""
     },
     {
@@ -4109,7 +4109,7 @@
       "defined_in": "20260817110000_presence_field_schema.sql",
       "frontend_referenced": false,
       "name": "sync_field_visit_point",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -4130,7 +4130,7 @@
       "defined_in": "20260822030000_notifications_message_body_sync.sql",
       "frontend_referenced": false,
       "name": "sync_notification_message",
-      "security_sensitive": false,
+      "security_sensitive": true,
       "signature": ""
     },
     {
@@ -4144,7 +4144,7 @@
       "defined_in": "20260822050000_payments_missing_columns.sql",
       "frontend_referenced": false,
       "name": "sync_payment_aliases",
-      "security_sensitive": false,
+      "security_sensitive": true,
       "signature": ""
     },
     {
@@ -4186,14 +4186,14 @@
       "defined_in": "048_quotes_table.sql",
       "frontend_referenced": false,
       "name": "touch_quotes_updated_at",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
       "defined_in": "zz_live_console_drift_reconciliation.sql",
       "frontend_referenced": false,
       "name": "touch_workspace_selections_updated_at",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -4228,7 +4228,7 @@
       "defined_in": "20260915100500_operational_intelligence_case_lifecycle_owner_audit_fix.sql",
       "frontend_referenced": true,
       "name": "transition_operational_intelligence_case",
-      "security_sensitive": false,
+      "security_sensitive": true,
       "signature": "p_case_id uuid, p_status text, p_owner_user_id uuid, p_root_cause text, p_next_action text, p_outcome text, p_recovery_amount numeric, p_recovery_currency text, p_note text"
     },
     {
@@ -4305,7 +4305,7 @@
       "defined_in": "037_analytics_events_system.sql",
       "frontend_referenced": false,
       "name": "update_daily_activity",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": "p_user_id uuid, p_date date"
     },
     {
@@ -4396,14 +4396,14 @@
       "defined_in": "046_missing_table_backfill.sql",
       "frontend_referenced": false,
       "name": "update_updated_at",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
       "defined_in": "040_payments_email_whatsapp.sql",
       "frontend_referenced": false,
       "name": "update_updated_at_column",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
