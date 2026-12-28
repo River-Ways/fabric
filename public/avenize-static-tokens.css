@@ -21,6 +21,16 @@
   --av-static-line: var(--av-color-stone-line);
   --av-static-soft: var(--av-color-aged-paper);
   --av-static-accent: var(--av-color-forest);
+  --av-static-paper: var(--av-color-parchment);
+  --av-public-ink: var(--av-color-obsidian);
+  --av-public-muted: var(--av-color-midnight-slate);
+  --av-public-line: var(--av-color-stone-line);
+  --av-public-paper: var(--av-color-parchment);
+  --av-public-surface: var(--av-color-aged-paper);
+  --av-public-soft: var(--av-color-aged-paper);
+  --av-public-accent: var(--av-color-forest);
+  --av-public-radius: 1rem;
+  --av-public-shadow: none;
   --av-font-display: "Newsreader Variable", Georgia, serif;
   --av-font-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif;
   --av-font-mono: "JetBrains Mono Variable", monospace;
