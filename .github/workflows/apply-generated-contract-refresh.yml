@@ -39,10 +39,12 @@ jobs:
           python-version: '3.12'
       - name: Install locked dependencies
         run: npm ci
-      - name: Restore generated assets from main
+      - name: Reconcile integration branch with current main
         run: |
-          git fetch origin main --depth=1
-          git checkout origin/main -- public/tesseract || true
+          git fetch origin main
+          git merge --no-ff --no-edit origin/main
+      - name: Restore generated assets from main
+        run: git checkout origin/main -- public/tesseract || true
       - name: Regenerate integrated artifacts
         run: |
           node scripts/operational-hardening-codemod.mjs
