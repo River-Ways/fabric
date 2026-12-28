@@ -74,6 +74,10 @@ describe('payment purchase attribution consent retry', () => {
     window.dispatchEvent(new CustomEvent('avenize:marketing-consent-changed', {
       detail: { granted: true },
     }))
+    // Duplicate grant notifications must not launch concurrent verification.
+    window.dispatchEvent(new CustomEvent('avenize:marketing-consent-changed', {
+      detail: { granted: true },
+    }))
 
     await vi.waitFor(() => {
       expect(fetch).toHaveBeenCalledTimes(2)
