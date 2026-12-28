@@ -130,7 +130,7 @@ def main() -> int:
 
     for candidate in (ROOT / "public").rglob("*.html"):
         source = candidate.read_text(encoding="utf-8", errors="ignore")
-        if "The Home of Human Progress" in source or re.search(r">\s*AVENIZE\s*<", source):
+        if "The Home of Human Progress" in source or re.search(r">\s*AVENIZE\s*<", source) or re.search(r'<a[^>]*class="[^"]*brand[^"]*"[^>]*>\s*Avenize\s*</a>', source):
             failures.append(f"public static HTML exposes internal ambition or uppercase wordmark: {candidate.relative_to(ROOT)}")
     for retired in ("Hanken Grotesk Variable", "#111111", "#F5F5F5", "#71717A", "The Avenue for Business"):
         if retired in legacy_final_css:
