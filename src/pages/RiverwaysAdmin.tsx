@@ -126,7 +126,7 @@ export default function RiverwaysAdmin() {
       prev.set('tab', next)
       prev.delete('view')
       return prev
-    }, { replace: true })
+    })
   }
   const selectSection = (next: Section) => {
     setTab('activity')
@@ -135,7 +135,7 @@ export default function RiverwaysAdmin() {
       prev.delete('view')
       prev.delete('tab')
       return prev
-    }, { replace: true })
+    })
   }
 
   const load = async () => {
