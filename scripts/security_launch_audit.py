@@ -100,7 +100,7 @@ def is_known_historical_false_positive(path: str, match: re.Match[str], content:
     historical_scanner_test_fixture = False
     if path == 'tests/security/test_historical_secret_scan.py':
         prior = content[:match.start()]
-        test_defs = re.findall(r'^\\s*def (test_[A-Za-z0-9_]+)\\s*\\(', prior, re.M)
+        test_defs = re.findall(r'^\s*def (test_[A-Za-z0-9_]+)\s*\(', prior, re.M)
         nearest_test = test_defs[-1] if test_defs else ''
         historical_scanner_test_fixture = (
             (token == wasm_token and 'test_documented_tesseract_wasm_false_positive_is_ignored' in content
