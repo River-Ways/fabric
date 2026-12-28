@@ -2440,7 +2440,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzz_link_entities_internal_callers.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzz_riverways_admin_identity_and_builder_dashboard.sql",
       "frontend_referenced": false,
       "name": "link_entities",
       "security_sensitive": true,
