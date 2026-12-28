@@ -39,7 +39,7 @@ function loadVerifier() {
     '  "empty": m.signature_body(""),',
     '  "two": m.signature_body("p_meeting_id uuid, p_decision_text text"),',
     '}))',
-  ].join('\n')
+  ].join(String.fromCharCode(10))
   const out = execFileSync('python3', ['-c', script], { encoding: 'utf8' })
   return JSON.parse(out) as {
     empty: Record<string, unknown>
@@ -129,7 +129,7 @@ describe('contract signature drift detection', () => {
       '  "protected": m.is_security_sensitive("protected_helper", "function", migration),',
       '  "revoked": m.is_security_sensitive("revoked_helper", "function", migration),',
       '}))',
-    ].join('\n')
+    ].join(String.fromCharCode(10))
     const result = JSON.parse(execFileSync('python3', ['-c', script], { encoding: 'utf8' }))
     expect(result).toEqual({ safe: false, protected: true, revoked: true })
   })
@@ -155,7 +155,7 @@ describe('contract signature drift detection', () => {
       'spec.loader.exec_module(m)',
       'names = ["action_authority_rung_rank", "check_auth_rate_limit", "is_authorized_user"]',
       'print(json.dumps({name: m.is_security_sensitive(name, "function", "") for name in names}))',
-    ].join('\n')
+    ].join(String.fromCharCode(10))
     const result = JSON.parse(execFileSync('python3', ['-c', script], { encoding: 'utf8' }))
     expect(result).toEqual({
       action_authority_rung_rank: false,
@@ -173,7 +173,7 @@ describe('contract signature drift detection', () => {
       'spec.loader.exec_module(m)',
       'names = ["update_sso_session", "validate_invite_token", "verify_portal_session", "provision_sso_user", "user_is_admin", "user_in_business", "can_access_module", "sync_entitlement_from_subscription", "record_otp_verification", "verify_custom_domain", "set_active_role"]',
       'print(json.dumps({name: m.is_security_sensitive(name, "function", "") for name in names}))',
-    ].join('\n')
+    ].join(String.fromCharCode(10))
     const result = JSON.parse(execFileSync('python3', ['-c', script], { encoding: 'utf8' }))
     expect(Object.values(result).every(Boolean)).toBe(true)
   })

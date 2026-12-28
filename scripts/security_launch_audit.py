@@ -130,6 +130,10 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
             proc.kill()
             proc.wait()
             blocked.append('Git object scan process exceeded its shutdown timeout.')
+        try:
+            proc.stdout.close()
+        except Exception:
+            blocked.append('Unable to close Git object scan output cleanly.')
     if proc.returncode != 0:
         blocked.append('git cat-file could not read every reachable object.')
     return sorted(set(findings)), '; '.join(blocked) if blocked else None
