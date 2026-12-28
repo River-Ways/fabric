@@ -858,14 +858,14 @@ On `b99c6b16cafc41332a939071762fba2110096572`:
 - The acquisition readiness gate now parses the full self-hosted runner label array, including the required Windows and X64 labels, instead of requiring an exact two-label string.
 
 Key implementation commits on this sequence include:
-- `4db7a9e4` — HTTPS probe transport switched to pinned Requests.
-- `1d9f05b3` — pinned Python Requests requirement.
-- `9e416d4f` / `99a7c4bd` — CI and control-plane dependency installation.
-- `af2e3e6b` — verified workflow action pinning.
-- `7c11b08e`, `95a2d9c0`, `21e8d... ` — free self-hosted runner gate correction and fail-closed parsing.
-- `0dc8f4a1`, `9ec4b0d7`, `8023d... `, `8b7e...`, `28cc...`, `6d3e...` — fixed native checkout return, warm/cold start handling, provider persistence and scoped cleanup.
-- `a4f...` / `cdb...` — infrastructure audit recognizes the constant frame policy.
-- `3b23...` — Android exported-surface regression coverage and CI execution.
+- `4db64c9fb5e49eb9c59534c0e8473b6c9a93729b` — HTTPS probe transport switched to pinned Requests.
+- `1d9a0e1b9268e8cefd131ace68c538a45ed82c3c` — pinned Python Requests requirement.
+- `9e416baa7cd1d9b380178615cc65d7112edb9973` / `99a9fba8d507752681e396aa4cad0d0c6b43d3e9` — CI and control-plane dependency installation.
+- `af2e3e780e0681e975a16e949f2704694f260877` — verified workflow action pinning.
+- `7c999097dbb4f63535bb89d2c03d90165e9fbf29`, `95a99a35a1bbca06f15185567adcf1030dde6cd1`, `21e8bfcae986578e0f8b7568c1788f7a13511ece` — free self-hosted runner gate correction and fail-closed parsing.
+- `4649a0439845a13dff76d6052605e9a3301e7e53`, `e4fb278b42043c015149e32573f851f47c6722e5`, `1147dd1f2d1e97be53c20b1966841b14f92e0cad`, `0dc816fa628137bdeced2d2b3dd7fc7a8ead5f8b`, `8023ffbd2626e4e52afc60ed44c4c4b6bb94e93b`, `8b7e77b8b36770e62f08c32a32c68ca3fa855446`, `463099353e44a4556237195ba7a956a9119c7df0`, `28cc77fbe0ceca33cb041baf9f739a5ea0b37032` — fixed native checkout return, warm/cold start handling, provider persistence and scoped cleanup.
+- `000c2dda7b4841624fac1f6c8d442606b63542e3`, `130c2e70fbb8bde95d6e4f69c2f4359953e28a24`, `69b589d55dbc1fc995c9198d5c9f79749106e604` — constant frame policy and equivalent infrastructure-audit recognition.
+- `b56aa21d40c9e7039e4a4be611837c95ad1919fc`, `21b48cfc839d26b400e05ccd957e6b69c34c3a14`, `3b23b0b03910ed262931a4e13e112227cf79989e` — Android export-surface documentation, regression coverage and CI execution.
 
 ### Completed validation observed on the immediately preceding code head
 
@@ -878,7 +878,7 @@ Key implementation commits on this sequence include:
 - Generated manifests match the CI artifact byte-for-byte.
 - Latest completed Semgrep scan before the final deep-link and Android-test commits reported one remaining finding: the intentionally exported Android launcher activity. It is a platform-required entrypoint; the new manifest regression test constrains its surface. No suppression has been added.
 
-The exact current branch head at this update is `3b23b0b03910ed262931a4e13e112227cf79989e`. The final native-return tests and expanded Android manifest tests were added after the preceding completed CI run; the current-head workflows must rerun before these changes are verified.
+The source head immediately before this Control Tower update was `3b23b0b03910ed262931a4e13e112227cf79989e`; this register correction is committed as `afc4722768e0d5f9776683df778fe27ec65a077d`. The final native-return tests and expanded Android manifest tests were added after the preceding completed CI run; the current-head workflows must rerun before these changes are verified.
 
 ### Current ordered register
 
