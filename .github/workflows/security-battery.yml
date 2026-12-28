@@ -35,6 +35,7 @@ jobs:
         run: python3 -m pip install --upgrade semgrep
       - name: Verify Android exported component boundary
         run: |
+          python3 -m pip install --quiet defusedxml==0.7.1
           python3 scripts/security/audit_android_manifest.py
           python3 tests/security/test_android_manifest.py
       - name: Run Semgrep
