@@ -40,7 +40,11 @@ class HistoricalSecretScanTests(unittest.TestCase):
         aws_pattern = next(pattern for pattern in AUDIT.SECRET_PATTERNS if "AKIA" in pattern.pattern)
         # Vendored Tesseract WASM glue contains these random uppercase sequences.
         self.assertIsNone(aws_pattern.search("A4gEDYCACA5IRQMAQsgDiAMKAKIATYCACAMLQCQAUEBRgRAIB"))
-        self.assertIsNotNone(aws_pattern.search('"AKIA1234567890ABCDEF"'))
+        aws_key = "AKIA" + "1234567890ABCDEF"
+        self.assertIsNotNone(aws_pattern.search(f'"{aws_key}"'))
+
+    def test_secret_match_diagnostics_redact_the_middle(self) -> None:
+        self.assertEqual(AUDIT.redact_secret_match("AKIA1234567890ABCDEF"), "AKIA************CDEF")
 
     def test_clean_history_passes(self) -> None:
         self.commit_file("ordinary business configuration\n")
