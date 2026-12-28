@@ -200,6 +200,6 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.settle_provider_payment(text,text,text,timestamptz,integer,integer,text,jsonb) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.settle_provider_payment(text,text,text,timestamptz,integer,text,jsonb) TO service_role;
-COMMENT ON FUNCTION public.settle_provider_payment(text,text,text,timestamptz,integer,text,jsonb) IS
+GRANT EXECUTE ON FUNCTION public.settle_provider_payment(text,text,text,timestamptz,integer,integer,text,jsonb) TO service_role;
+COMMENT ON FUNCTION public.settle_provider_payment(text,text,text,timestamptz,integer,integer,text,jsonb) IS
   'Atomic, idempotent provider settlement. Locks the canonical payment ledger row and commits payment state, subscription/entitlement trigger, receipt history, invoice balance, accounting payment, and webhook event outcome in one transaction.';
