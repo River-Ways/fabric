@@ -54,9 +54,10 @@ serve(async (req) => {
   const parsedBody = await parseStrictJsonObject(req)
   if (!parsedBody.ok) return json({ error: parsedBody.error }, parsedBody.status, corsHeaders)
   const body = parsedBody.value
-  if (rejectUnknownFields(body, ['action','emailEventId','limit']).length) return json({ error: 'Unknown request fields' }, 400, corsHeaders)
   const action = body.action === undefined ? 'process' : body.action
   if (typeof action !== 'string' || !['send','process'].includes(action)) return json({ error: 'Unknown action' }, 400, corsHeaders)
+  const allowedFields = action === 'send' ? ['action','emailEventId'] : ['action','limit']
+  if (rejectUnknownFields(body, allowedFields).length) return json({ error: 'Unknown request fields' }, 400, corsHeaders)
   if (action === 'send' && (typeof body.emailEventId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.emailEventId))) return json({ error: 'emailEventId is invalid' }, 400, corsHeaders)
   if (action === 'process' && body.limit !== undefined && (!Number.isInteger(body.limit) || Number(body.limit) < 1 || Number(body.limit) > 100)) return json({ error: 'limit must be an integer between 1 and 100' }, 400, corsHeaders)
 

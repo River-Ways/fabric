@@ -33,6 +33,9 @@ serve(async(req)=>{
   const requestedCurrency=String(body.currency||'NGN').toUpperCase()==='USD'?'USD':'NGN'
   const testReference=String(body.testReference||'').trim()
   if(externalReference && testReference) return json({error:'Provide either reference or testReference, not both'},400,corsHeaders)
+  if(testReference && rejectUnknownFields(body,['testReference']).length) return json({error:'Test-reference lookup accepts only testReference'},400,corsHeaders)
+  if(externalReference && rejectUnknownFields(body,['reference','planCode','billingCycle','currency']).length) return json({error:'External reconciliation contains unsupported fields'},400,corsHeaders)
+  if(!externalReference && !testReference && Object.keys(body).length) return json({error:'Processing reconciliation accepts an empty request body only'},400,corsHeaders)
   if(externalReference.length>100 || testReference.length>100) return json({error:'Payment reference is too long'},400,corsHeaders)
   if(requestedPlan && !['starter','team','business','pro','scale'].includes(requestedPlan)) return json({error:'Invalid plan'},400,corsHeaders)
   if(testReference){
