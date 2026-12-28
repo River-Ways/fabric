@@ -2,7 +2,7 @@
    visually distinct even when a customer brand primary is too close to body text. */
 a[href="/terms"],
 a[href="/privacy"] {
-  color: #005fcc !important;
+  color: var(--av-color-forest) !important;
   font-weight: 600;
   text-decoration-line: underline !important;
   text-decoration-style: solid !important;
@@ -12,7 +12,7 @@ a[href="/privacy"] {
 
 a[href="/terms"]:hover,
 a[href="/privacy"]:hover {
-  color: #004a9f !important;
+  color: var(--av-color-electric-emerald) !important;
 }
 
 /* Mobile interactive controls must remain comfortably tappable even when an
