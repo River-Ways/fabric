@@ -15,7 +15,9 @@ DECLARE
   v_uuid oid;
   v_noarg_def text;
   v_uuid_def text;
-  v_config text[];
+  v_uuid_config text[];
+  v_noarg_config text[];
+  v_uuid_defaults text;
   v_count integer;
 BEGIN
   SELECT count(*) INTO v_count
@@ -36,9 +38,13 @@ BEGIN
   END IF;
 
   SELECT pg_get_functiondef(v_noarg) INTO v_noarg_def;
-  SELECT pg_get_functiondef(v_uuid), p.proconfig
-    INTO v_uuid_def, v_config
+  SELECT pg_get_functiondef(v_uuid), p.proconfig,
+         pg_get_expr(p.proargdefaults, 0)
+    INTO v_uuid_def, v_uuid_config, v_uuid_defaults
     FROM pg_proc p WHERE p.oid = v_uuid;
+
+  SELECT p.proconfig INTO v_noarg_config
+    FROM pg_proc p WHERE p.oid = v_noarg;
 
   IF NOT (SELECT prosecdef FROM pg_proc WHERE oid = v_noarg)
      OR NOT (SELECT prosecdef FROM pg_proc WHERE oid = v_uuid) THEN
@@ -50,10 +56,15 @@ BEGIN
     RAISE EXCEPTION 'No-argument entry point must delegate using the current auth.uid()';
   END IF;
 
-  IF position('auth.uid() is null' IN lower(v_uuid_def)) = 0
-     OR position('p_user_id = auth.uid()' IN lower(v_uuid_def)) = 0 THEN
+  IF v_uuid_defaults IS NOT NULL THEN
     RAISE EXCEPTION
-      'UUID overload must permit non-authenticated service context and bind authenticated requests to auth.uid()';
+      'UUID overload must not have a default argument when a separate no-argument API entry point exists';
+  END IF;
+
+  IF position('auth.uid()' IN lower(v_uuid_def)) = 0
+     OR position('p_user_id' IN lower(v_uuid_def)) = 0 THEN
+    RAISE EXCEPTION
+      'UUID overload must explicitly bind its target identity to the authenticated caller';
   END IF;
 
   IF NOT has_function_privilege('authenticated', v_noarg, 'EXECUTE')
@@ -66,13 +77,22 @@ BEGIN
     RAISE EXCEPTION 'anon must not execute either is_riverways_admin overload';
   END IF;
 
-  IF v_config IS NULL
+  IF v_uuid_config IS NULL
      OR NOT EXISTS (
-       SELECT 1 FROM unnest(v_config) WITH ORDINALITY AS c(setting, ord)
-       WHERE c.setting LIKE 'search_path=%'
-         AND c.setting LIKE '%pg_temp'
+       SELECT 1 FROM unnest(v_uuid_config) AS c(setting)
+       WHERE c.setting = 'search_path='
+          OR (c.setting LIKE 'search_path=%' AND c.setting LIKE '%pg_temp')
      ) THEN
-    RAISE EXCEPTION 'UUID is_riverways_admin must set explicit search_path with pg_temp last';
+    RAISE EXCEPTION 'UUID is_riverways_admin must use an empty search_path or place pg_temp last';
+  END IF;
+
+  IF v_noarg_config IS NULL
+     OR NOT EXISTS (
+       SELECT 1 FROM unnest(v_noarg_config) AS c(setting)
+       WHERE c.setting = 'search_path='
+          OR (c.setting LIKE 'search_path=%' AND c.setting LIKE '%pg_temp')
+     ) THEN
+    RAISE EXCEPTION 'No-argument is_riverways_admin must use an empty search_path or place pg_temp last';
   END IF;
 
   -- Builder Dashboard is part of the River Ways control plane, not the
