@@ -2,6 +2,12 @@
 -- Provider verification remains in the edge functions; all financial side effects
 -- happen in this single PostgreSQL transaction, serialized by the ledger row lock.
 
+ALTER TABLE public.business_subscriptions
+  DROP CONSTRAINT IF EXISTS business_subscriptions_provider_check;
+ALTER TABLE public.business_subscriptions
+  ADD CONSTRAINT business_subscriptions_provider_check
+  CHECK (provider IN ('paystack','flutterwave','stripe','manual','paddle'));
+
 CREATE OR REPLACE FUNCTION public.settle_provider_payment(
   p_provider text,
   p_provider_reference text,
