@@ -115,8 +115,17 @@ const runnerTargetsFree = runnerSmoke?.includes('runs-on: [self-hosted, avenize-
 const runnerTargetsFreeProof = freeCiProof?.includes('runs-on: [self-hosted, avenize-free]')
 if ((runnerTargetsHostedFallback && runnerProofTargetsHostedFallback) || (runnerTargetsFree && runnerTargetsFreeProof)) pass('Release-critical CI has an executable runner path (hosted fallback or avenize-free self-hosted)')
 else fail('Release-critical CI runner wiring')
-if (freeSelfHostedCertification?.includes('runs-on: [self-hosted, avenize-free]')) pass('Full free self-hosted certification workflow targets avenize-free')
-else fail('Full free self-hosted certification workflow wiring')
+const freeCertificationRunnerLabels = freeSelfHostedCertification
+  ?.match(/^\s*runs-on:\s*\[([^\]]+)\]/m)?.[1]
+  .split(',')
+  .map((label) => label.trim())
+  .filter(Boolean) ?? []
+const requiredFreeRunnerLabels = ['self-hosted', 'Windows', 'X64', 'avenize-free']
+if (requiredFreeRunnerLabels.every((label) => freeCertificationRunnerLabels.includes(label))) {
+  pass('Full free self-hosted certification workflow targets the documented Windows x64 avenize-free runner')
+} else {
+  fail('Full free self-hosted certification workflow wiring')
+}
 note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
 block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
 
