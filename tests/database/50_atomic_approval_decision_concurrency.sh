@@ -20,13 +20,25 @@ a_log="$tmp/session-a.log"
 b_log="$tmp/session-b.log"
 ready_file="$tmp/session-a-ready"
 a_pid=''
+b_pid=''
 
 cleanup() {
+  if [[ -n "$b_pid" ]]; then
+    kill "$b_pid" 2>/dev/null || true
+    wait "$b_pid" 2>/dev/null || true
+  fi
   if [[ -n "$a_pid" ]]; then
     kill "$a_pid" 2>/dev/null || true
     wait "$a_pid" 2>/dev/null || true
   fi
   psql -X -v ON_ERROR_STOP=1 -q <<SQL >/dev/null 2>&1 || true
+DELETE FROM public.action_protocol_runs
+WHERE business_id = '$business' AND context->>'approval_id' = '$approval';
+DELETE FROM public.entity_freshness
+WHERE business_id = '$business' AND entity_type = 'approval' AND entity_id = '$approval';
+DELETE FROM public.business_events
+WHERE business_id = '$business' AND entity_type = 'approval' AND entity_id = '$approval';
+DELETE FROM public.approval_actions WHERE approval_id = '$approval';
 DELETE FROM public.approvals WHERE id = '$approval';
 DELETE FROM public.authority_graph WHERE business_id = '$business';
 DELETE FROM public.staff WHERE business_id = '$business';
@@ -55,7 +67,8 @@ VALUES
 ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.authority_graph
   (business_id, staff_id, entity_type, authority_type, approval_limit, is_active)
-VALUES ('$business', '$actor', 'expense', 'approve', 10000, TRUE);
+VALUES ('$business', '$actor', 'expense', 'approve', 10000, TRUE)
+ON CONFLICT DO NOTHING;
 INSERT INTO public.approvals
   (id, business_id, entity_type, entity_id, requester_id, current_step, total_steps, status, amount, description)
 VALUES ('$approval', '$business', 'expense', '$entity', '$requester', 1, 1, 'pending', 125, 'Concurrent decision test');
@@ -69,7 +82,7 @@ SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims', '{"sub":"$actor","role":"authenticated"}', TRUE);
 SELECT public.decide_approval('$approval', 'approve', 'session A');
 \! touch "$ready_file"
-SELECT pg_sleep(2);
+SELECT pg_sleep(8);
 COMMIT;
 SQL
 a_pid=$!
@@ -97,14 +110,48 @@ fi
 
 # Session B must wait for A, then observe a non-pending row and fail without
 # appending a second action.
-if psql -X -v ON_ERROR_STOP=1 -qAt >"$b_log" 2>&1 <<SQL
+PGAPPNAME=avenize-approval-race-session-b psql -X -v ON_ERROR_STOP=1 -qAt >"$b_log" 2>&1 <<SQL &
 BEGIN;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims', '{"sub":"$actor","role":"authenticated"}', TRUE);
 SELECT public.decide_approval('$approval', 'approve', 'session B');
 COMMIT;
 SQL
-then
+b_pid=$!
+
+# Prove B is actually blocked on A's row lock. A later serial failure after
+# A commits is not evidence of concurrency and must not pass this test.
+blocked=0
+for _ in $(seq 1 100); do
+  waiting="$(psql -X -qAt -c \"SELECT EXISTS (
+    SELECT 1 FROM pg_stat_activity
+    WHERE application_name = 'avenize-approval-race-session-b'
+      AND state = 'active'
+      AND wait_event_type = 'Lock'
+  );\")"
+  if [[ "$waiting" == "t" ]]; then
+    blocked=1
+    break
+  fi
+  if ! kill -0 "$b_pid" 2>/dev/null; then
+    break
+  fi
+  sleep 0.1
+done
+if [[ "$blocked" -ne 1 ]]; then
+  cat "$a_log" "$b_log"
+  echo "FAIL: session B never waited on session A's approval row lock" >&2
+  exit 1
+fi
+
+b_status=0
+if wait "$b_pid"; then
+  b_status=0
+else
+  b_status=$?
+fi
+b_pid=''
+if [[ "$b_status" -eq 0 ]]; then
   echo "FAIL: both concurrent approval decisions succeeded" >&2
   cat "$b_log"
   exit 1
