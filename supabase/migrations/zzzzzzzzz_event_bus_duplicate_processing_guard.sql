@@ -7,18 +7,14 @@
 -- is applied twice — duplicate ledger/cashflow rows, duplicate notifications,
 -- duplicate emails, duplicate relationship edges.
 --
--- The window is real, not theoretical: emit_business_event's idempotency probe
--- is a SELECT (not a unique constraint) followed by an INSERT, so two
--- concurrent transactions that emit the same event both miss the probe, both
--- insert, and both dispatch. Reproduced on a freshly replayed database with a
--- 2s handler: two concurrent calls produced two handler invocations.
---
--- Guard: take a transaction-scoped advisory lock keyed on the event id, then
--- re-check processed under that lock. The second caller waits, sees the event
--- already processed, and returns without re-running handlers. The lock is
--- released automatically at commit/rollback, so a crashed worker cannot strand
--- the event. Advisory locks are per-database, which matches the scope of the
--- work: an event belongs to exactly one business in exactly one database.
+-- Two distinct guards are required:
+-- 1. emit_business_event serializes the full logical idempotency key before
+--    SELECT/INSERT, so concurrent emitters return the same event row.
+-- 2. process_business_event serializes by event id and re-checks processed,
+--    so concurrent workers cannot run handlers twice for that row.
+-- Both locks are transaction-scoped and released automatically at commit or
+-- rollback. Advisory locks are per-database, matching event ownership. The
+-- true-overlap shell test exercises both races with a sleeping handler.
 --
 -- The handler loop continues after individual failures and records a
 -- complete per-attempt error. Only approval lifecycle events receive a bounded,
