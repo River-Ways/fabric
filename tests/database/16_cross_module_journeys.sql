@@ -648,6 +648,38 @@ begin
     v_fail := v_fail || E'\nJOURNEY 9: staff-joined automation did not execute';
   end if;
 
+  -- Scheduled sweepers and run-state mutators are internal-only.
+  if exists (
+    select 1
+    from unnest(array[
+      'public.execute_due_automations()'::regprocedure,
+      'public.run_due_automations()'::regprocedure,
+      'public.reprocess_failed_automations()'::regprocedure,
+      'public.mark_automation_run_failed(uuid,text)'::regprocedure,
+      'public.mark_automation_run_success(uuid)'::regprocedure
+    ]) as internal_functions(signature)
+    where has_function_privilege('anon', signature, 'EXECUTE')
+       or has_function_privilege('authenticated', signature, 'EXECUTE')
+       or not has_function_privilege('service_role', signature, 'EXECUTE')
+  ) then
+    v_fail := v_fail || E'\nJOURNEY 9: internal automation executor or run mutator ACL is unsafe';
+  end if;
+
+  -- Tenant-scoped health and manual-revival RPCs remain member-only.
+  if exists (
+    select 1
+    from unnest(array[
+      'public.revive_dead_lettered_automation(uuid)'::regprocedure,
+      'public.automation_health(uuid)'::regprocedure,
+      'public.automation_health_with_dlq(uuid)'::regprocedure
+    ]) as tenant_functions(signature)
+    where has_function_privilege('anon', signature, 'EXECUTE')
+       or not has_function_privilege('authenticated', signature, 'EXECUTE')
+       or not has_function_privilege('service_role', signature, 'EXECUTE')
+  ) then
+    v_fail := v_fail || E'\nJOURNEY 9: tenant-scoped automation RPC ACL is unsafe';
+  end if;
+
   -- Task completion exercises the fourth guarded trigger handler.
   update public.tasks
   set status = 'done'
