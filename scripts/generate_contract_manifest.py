@@ -138,18 +138,13 @@ SECURITY_NAME_PATTERNS = re.compile(
     r"rls|permission|tenant_guard|member_kind|role_immutability|"
     r"structural_immutability|business_member|business_role|accessible_business|"
     r"assert_business_access|membership|audit|sso|invite|portal|entitlement|"
-    r"session|otp|domain|admin|active_role|user_in_business|can_access_module|api_keys|rate_limits|capability_authorities|authority_graph|staff_identity_scope|"
-    r"cancel_payment_request|cancel_subscription|confirm_plan_payment|enforce_payment_transaction_transition|"
-    r"get_account_balance|update_subscription_from_webhook|settle_provider_payment|"
-    r"approve_time_off|deny_time_off|add_manual_time_entry|execute_automation_action|"
-    r"send_notification|trigger_webhook)(?:_|$)",
+    r"session|otp|domain|admin|active_role|user_in_business|can_access_module|api_keys|rate_limits|capability_authorities|authority_graph|staff_identity_scope|can_add_team_member|payment_transaction_transition|staff_active)(?:_|$)",
     re.IGNORECASE,
 )
 SECURITY_FUNCTION_DEFINER = re.compile(r"\bsecurity\s+definer\b", re.IGNORECASE)
 
-# High-impact operations remain security-sensitive even when implemented as
-# SECURITY INVOKER helpers and without adjacent privilege statements. Exact
-# names avoid broad substring rules that over-classify unrelated functions.
+# Exact high-impact operations remain sensitive even when implemented as
+# SECURITY INVOKER helpers without adjacent privilege statements.
 SECURITY_FUNCTION_NAMES = {
     "add_manual_time_entry",
     "approve_time_off",
@@ -161,6 +156,7 @@ SECURITY_FUNCTION_NAMES = {
     "execute_automation_action",
     "get_account_balance",
     "send_notification",
+    "settle_provider_payment",
     "trigger_webhook",
     "update_subscription_from_webhook",
 }
@@ -170,10 +166,16 @@ SECURITY_FUNCTION_NAMES = {
 # they must not silently convert every such table into a protected object.
 SECURITY_TABLE_NAME_PATTERNS = re.compile(
     r"(?:^|_)(?:auth|security|rate_limits?|password|webauthn|mfa|totp|"
-    r"api_keys?|secrets?|platform_admins?|riverways_admins?|rls|permission|"
-    r"tenant_guard|member_kind|business_member|business_role|audit|staff|businesses|"
-    r"ai_capability_authorities|authority_graph|"
-    r"staff_hr_sensitive|staff_visible_birthdays)(?:_|$)",
+    r"api_keys?|secrets?|platform_admins?|riverways_admins?|riverways_account_types|"
+    r"rls|permissions?|roles?|invites?|memberships?|tenant_guard|member_kind|"
+    r"business_member|business_role|businesses|audit|staff|"
+    r"account_balances|account_deletion_requests|accounts|"
+    r"business_entitlements?|business_product_entitlements|business_subscriptions|business_feature_overrides|"
+    r"payment|payments|subscription|subscriptions|"
+    r"financial|ledger|bank|invoice|invoices|expense|expenses|leave|payroll|"
+    r"organization_data_retention_policies|organization_legal_holds|retention_policies|legal_holds|"
+    r"loan_repayments|rent_payments|functional_roles|"
+    r"ai_capability_authorities|authority_graph|staff_hr_sensitive|staff_visible_birthdays)(?:_|$)",
     re.IGNORECASE,
 )
 
