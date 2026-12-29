@@ -86,7 +86,7 @@ export default function IndustryPage() {
   }, [d.title, d.description])
 
   return (
-    <div className="min-h-screen bg-white text-[var(--av-text)]">
+    <div className="min-h-screen bg-[var(--av-color-parchment)] text-[var(--av-color-obsidian)]">
       <header className="border-b border-[var(--av-border)]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex justify-between">
           <Link to="/" className="inline-flex items-center gap-2 font-semibold text-lg tracking-tight">
@@ -96,83 +96,83 @@ export default function IndustryPage() {
             <Link to="/features/crm">Features</Link>
             <Link to="/pricing">Pricing</Link>
             <Link to="/resources">Resources</Link>
-            <Link to="/contact" className="font-semibold text-[var(--av-primary)]">Contact</Link>
+            <Link to="/contact" className="font-semibold text-[var(--av-color-forest)]">Contact</Link>
           </nav>
         </div>
       </header>
 
       <main>
         <section className="max-w-5xl mx-auto px-4 sm:px-6 py-20">
-          <p className="text-sm font-semibold uppercase tracking-[.14em] text-[var(--av-primary)]">Avenize for {d.name}</p>
+          <p className="text-sm font-semibold uppercase tracking-[.14em] text-[var(--av-color-forest)]">Avenize for {d.name}</p>
           <h1 className="mt-3 text-4xl sm:text-6xl font-semibold tracking-tight">Run the business without losing the connections between the work.</h1>
-          <p className="mt-6 text-lg leading-8 text-[var(--av-text-secondary)] max-w-3xl">{d.description} The right setup depends on the organization's processes, data and operating requirements.</p>
+          <p className="mt-6 text-lg leading-8 text-[var(--av-color-slate)] max-w-3xl">{d.description} The right setup depends on the organization's processes, data and operating requirements.</p>
           <div className="mt-9 flex flex-wrap gap-3">
-            <Link to="/pricing" className="inline-flex items-center gap-2 rounded-xl px-6 py-4 bg-[var(--av-primary)] text-white font-semibold">Review plans <ArrowRight size={17} /></Link>
+            <Link to="/pricing" className="inline-flex items-center gap-2 rounded-xl px-6 py-4 bg-[var(--av-color-forest)] text-[var(--av-color-parchment)] font-semibold">Review plans <ArrowRight size={17} /></Link>
             <Link to="/contact" className="inline-flex items-center gap-2 rounded-xl px-6 py-4 border border-[var(--av-border)] font-semibold">Explore contact options</Link>
           </div>
         </section>
 
-        <section className="bg-[var(--av-surface-2)] border-y border-[var(--av-border)]">
+        <section className="bg-[var(--av-color-parchment)] border-y border-[var(--av-border)]">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16 grid md:grid-cols-2 gap-6">
             <div className="av-card p-7">
-              <p className="text-xs font-semibold uppercase tracking-widest text-[var(--av-text-muted)]">01 · Operating challenges</p>
+              <p className="text-xs font-semibold uppercase tracking-widest text-[var(--av-color-slate)]">01 · Operating challenges</p>
               <h2 className="text-2xl font-semibold mt-3">Where work becomes disconnected</h2>
-              <ul className="mt-5 space-y-3">{d.problems.map(x => <li key={x} className="flex gap-3 text-sm leading-6"><span className="mt-1 w-2 h-2 rounded-full bg-[var(--av-primary)] shrink-0" />{x}</li>)}</ul>
+              <ul className="mt-5 space-y-3">{d.problems.map(x => <li key={x} className="flex gap-3 text-sm leading-6"><span className="mt-1 w-2 h-2 rounded-full bg-[var(--av-color-forest)] shrink-0" />{x}</li>)}</ul>
             </div>
             <div className="av-card p-7">
-              <p className="text-xs font-semibold uppercase tracking-widest text-[var(--av-text-muted)]">02 · Intended outcomes</p>
+              <p className="text-xs font-semibold uppercase tracking-widest text-[var(--av-color-slate)]">02 · Intended outcomes</p>
               <h2 className="text-2xl font-semibold mt-3">What a connected view can help clarify</h2>
-              <ul className="mt-5 space-y-3">{d.outcomes.map(x => <li key={x} className="flex gap-3 text-sm leading-6"><CheckCircle2 size={17} className="mt-0.5 text-[var(--av-success)] shrink-0" />{x}</li>)}</ul>
+              <ul className="mt-5 space-y-3">{d.outcomes.map(x => <li key={x} className="flex gap-3 text-sm leading-6"><CheckCircle2 size={17} className="mt-0.5 text-[var(--av-color-electric-emerald)] shrink-0" />{x}</li>)}</ul>
             </div>
           </div>
         </section>
 
         <section className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[var(--av-text-muted)]">03 · Business workflows</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-[var(--av-color-slate)]">03 · Business workflows</p>
           <h2 className="text-3xl font-semibold mt-3">Processes to evaluate in your organization</h2>
-          <div className="grid sm:grid-cols-2 gap-4 mt-7">{d.workflows.map((x, i) => <article key={x} className="av-card p-6"><p className="text-xs font-semibold text-[var(--av-text-muted)]">WORKFLOW {i + 1}</p><h3 className="font-semibold mt-2">{x}</h3><p className="text-sm leading-6 text-[var(--av-text-secondary)] mt-2">Map the people, records, decisions and next action involved before choosing a system.</p></article>)}</div>
+          <div className="grid sm:grid-cols-2 gap-4 mt-7">{d.workflows.map((x, i) => <article key={x} className="av-card p-6"><p className="text-xs font-semibold text-[var(--av-color-slate)]">WORKFLOW {i + 1}</p><h3 className="font-semibold mt-2">{x}</h3><p className="text-sm leading-6 text-[var(--av-color-slate)] mt-2">Map the people, records, decisions and next action involved before choosing a system.</p></article>)}</div>
         </section>
 
-        <section className="bg-[var(--av-surface-2)]">
+        <section className="bg-[var(--av-color-parchment)]">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 py-16">
-            <p className="text-xs font-semibold uppercase tracking-widest text-[var(--av-text-muted)]">04 · Example workflow</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-[var(--av-color-slate)]">04 · Example workflow</p>
             <h2 className="text-3xl font-semibold mt-3">Follow one real business scenario</h2>
-            <p className="text-base leading-8 text-[var(--av-text-secondary)] mt-5">{d.scenario}</p>
+            <p className="text-base leading-8 text-[var(--av-color-slate)] mt-5">{d.scenario}</p>
           </div>
         </section>
 
         <section className="max-w-6xl mx-auto px-4 sm:px-6 py-16 grid md:grid-cols-2 gap-8">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-[var(--av-text-muted)]">05 · Management visibility</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-[var(--av-color-slate)]">05 · Management visibility</p>
             <h2 className="text-3xl font-semibold mt-3">Questions leaders should be able to answer</h2>
-            <ul className="mt-5 space-y-3">{d.measures.map(x => <li key={x} className="flex gap-3 text-sm leading-6"><CheckCircle2 size={17} className="mt-0.5 text-[var(--av-success)] shrink-0" />{x}</li>)}</ul>
+            <ul className="mt-5 space-y-3">{d.measures.map(x => <li key={x} className="flex gap-3 text-sm leading-6"><CheckCircle2 size={17} className="mt-0.5 text-[var(--av-color-electric-emerald)] shrink-0" />{x}</li>)}</ul>
           </div>
           <div className="av-card p-7">
-            <p className="text-xs font-semibold uppercase tracking-widest text-[var(--av-text-muted)]">06 · Implementation checklist</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-[var(--av-color-slate)]">06 · Implementation checklist</p>
             <h2 className="text-2xl font-semibold mt-3">Prepare before rollout</h2>
             <ul className="mt-5 space-y-3">{d.checklist.map(x => <li key={x} className="text-sm leading-6">• {x}</li>)}</ul>
           </div>
         </section>
 
-        <section className="bg-[var(--av-surface-2)] border-y border-[var(--av-border)]">
+        <section className="bg-[var(--av-color-parchment)] border-y border-[var(--av-border)]">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 py-16">
-            <p className="text-xs font-semibold uppercase tracking-widest text-[var(--av-text-muted)]">07 · Fit and boundaries</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-[var(--av-color-slate)]">07 · Fit and boundaries</p>
             <h2 className="text-3xl font-semibold mt-3">Know what must be validated</h2>
-            <p className="text-base leading-8 text-[var(--av-text-secondary)] mt-5">{d.boundary}</p>
+            <p className="text-base leading-8 text-[var(--av-color-slate)] mt-5">{d.boundary}</p>
             <div className="mt-8 border-t border-[var(--av-border)] pt-7">
               <h3 className="font-semibold">Frequently asked question</h3>
               <p className="font-medium mt-3">{d.faq}</p>
-              <p className="text-sm leading-7 text-[var(--av-text-secondary)] mt-2">The answer depends on the current product scope, plan entitlements and the specialist requirements of your organization. Test the exact workflow and retain any system that remains necessary.</p>
+              <p className="text-sm leading-7 text-[var(--av-color-slate)] mt-2">The answer depends on the current product scope, plan entitlements and the specialist requirements of your organization. Test the exact workflow and retain any system that remains necessary.</p>
             </div>
           </div>
         </section>
 
         <section className="max-w-5xl mx-auto px-4 sm:px-6 py-16 text-center">
-          <p className="text-xs font-semibold uppercase tracking-widest text-[var(--av-text-muted)]">Next step</p>
+          <p className="text-xs font-semibold uppercase tracking-widest text-[var(--av-color-slate)]">Next step</p>
           <h2 className="text-3xl font-semibold mt-3">See whether the operating model fits your work</h2>
-          <p className="text-base leading-7 text-[var(--av-text-secondary)] mt-4">Compare the published plans, review the relevant feature workflows and test the process with the people who will use it.</p>
+          <p className="text-base leading-7 text-[var(--av-color-slate)] mt-4">Compare the published plans, review the relevant feature workflows and test the process with the people who will use it.</p>
           <div className="mt-7 flex justify-center flex-wrap gap-3">
-            <Link to="/pricing" className="rounded-xl px-6 py-3 bg-[var(--av-primary)] text-white font-semibold">View pricing</Link>
+            <Link to="/pricing" className="rounded-xl px-6 py-3 bg-[var(--av-color-forest)] text-[var(--av-color-parchment)] font-semibold">View pricing</Link>
             <Link to="/features/crm" className="rounded-xl px-6 py-3 border border-[var(--av-border)] font-semibold">Explore features</Link>
           </div>
         </section>
