@@ -82,6 +82,10 @@ def main() -> int:
     app_css = read("src/styles/app-brand-overrides.css")
     index_html = read("index.html")
     brand_doc = read("AVENIZE-BRAND-CONSTITUTION.md")
+    typography_doc = read("docs/constitution/AVENIZE_TYPOGRAPHY.md")
+    static_css = read("public/discovery.css")
+    static_tokens = read("public/avenize-static-tokens.css")
+    font_copy = read("scripts/copy-public-brand-fonts.mjs")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
     wrangler = read("wrangler.jsonc")
 
@@ -113,6 +117,18 @@ def main() -> int:
     }.items():
         if re.search(r"Google Sans", text, re.IGNORECASE):
             fail(f"retired Google Sans runtime reference found in {path}", failures)
+
+    if "Newsreader" not in typography_doc or "Plus Jakarta Sans" not in typography_doc or "JetBrains Mono" not in typography_doc:
+        fail("AVENIZE_TYPOGRAPHY.md must define the three approved v4 typeface roles", failures)
+    if "Hanken Grotesk" in typography_doc:
+        fail("AVENIZE_TYPOGRAPHY.md must not retain the retired Hanken primary typeface", failures)
+    if '@import url("/avenize-static-tokens.css")' not in static_css or '@import url("/avenize-fonts.css")' not in static_css:
+        fail("public/discovery.css must load canonical static tokens and generated self-hosted fonts", failures)
+    for token in ("#12372A", "#F5F1E6", "#101614", "#55615C", "#0F7A55", "#D9A21B"):
+        if token not in static_tokens:
+            fail(f"public/avenize-static-tokens.css is missing approved palette token {token}", failures)
+    if "copy-public-brand-fonts.mjs" not in package.get("scripts", {}).get("build", "") or "dist/fonts" not in font_copy:
+        fail("the build must copy self-hosted font assets into the static public output", failures)
 
     if "Your business, in clear view." not in brand_doc:
         fail("AVENIZE-BRAND-CONSTITUTION.md must publish the approved tagline", failures)
