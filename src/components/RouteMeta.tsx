@@ -58,7 +58,25 @@ function routeSeo(pathname: string): RouteSeo {
       const slug = pathname.slice(prefix.length).split('/')[0]
       const label = slug.split('-').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
       if (section === 'industry' && label) {
-        return { title: `Avenize for ${label} Businesses — Business Operating System`, description: `Connect customers, people, money and work for ${label.toLowerCase()} businesses with Avenize.` }
+        const industrySeo: Record<string, RouteSeo> = {
+          'professional-services': {
+            title: 'Avenize for Professional Services',
+            description: 'Explore how professional services firms can connect client relationships, project delivery, team responsibilities and financial context with Avenize.',
+          },
+          construction: {
+            title: 'Avenize for Construction Businesses',
+            description: 'See how construction and contracting businesses can connect project ownership, procurement activity, people, approvals and financial context.',
+          },
+          retail: {
+            title: 'Avenize for Retail Businesses',
+            description: 'Explore how retail and distribution teams can connect customer activity, stock decisions, purchasing, finance and operational follow-through.',
+          },
+          education: {
+            title: 'Avenize for Education Businesses',
+            description: 'See how education and training organizations can connect enquiries, programme operations, staff responsibilities, finance and follow-up.',
+          },
+        }
+        if (industrySeo[slug]) return industrySeo[slug]
       }
       if (section === 'answers' && label) {
         return { title: `Avenize Answers: ${label}`, description: `Clear guidance on ${label.toLowerCase()} and connected business operations with Avenize.` }
