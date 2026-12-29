@@ -192,3 +192,19 @@ This is the single ordered control register for the Avenize master workstream. I
 - No generated JSON was hand-edited or committed. The CI artifact was downloaded for inspection; its generated outputs are available for review, but the full manifest reconciliation is still open. Do not waive the deterministic generator gate.
 - The migration-test job was rerun after cancellation and is queued; the main CI and exact latest-head checks remain pending/cancelled/queued. Vercel Free/Hobby quota failure remains separate from code validation.
 - Latest branch remains a draft candidate; no merge or production action. Production remains NO-GO.
+
+### Ads Readiness runner-label regression — 2026-12-29
+
+- `6dd46d2650ecffccbe00d9ed0ed054a4b8cc12ef` — replaced brittle literal `runs-on` substring checks in `scripts/ads-readiness-gate.mjs` with exact label-membership parsing via `scripts/lib/runner-targets.mjs`. The gate now correctly recognizes additional runner labels such as `Windows` and `X64`, while still rejecting a missing or merely similar `avenize-free` label.
+- `1a0ed70e2c056077549c7e8f55529fd5a8d8aa21` — added the shared parser, supporting scalar and flow-sequence runner declarations, quoted labels and case-insensitive GitHub label matching.
+- `3acb0abf576fe4b35907685e6dab15f9146d6750` — kept the helper import with the module imports.
+- `6872762910f55508261eb44e8314aff9c81733fd` — added five Vitest regression cases covering self-hosted membership, hosted scalar equality, substring/missing-label negative controls, quoted/case-insensitive labels and malformed input.
+- GitHub readback confirms all three files contain the intended changes. The exact-head Actions lookup returned no workflow runs for `6872762910f55508261eb44e8314aff9c81733`; test execution is therefore **pending**, not passed. This repairs a source-gate false negative without changing the gate's fail-closed intent or claiming the dedicated runner is online.
+- No production deployment, migration, payment, customer-data, DNS, secret or billing action was performed. Ads Gate remains **NO-GO** pending exact-head CI, isolated Preview/browser/network evidence, GTM container verification, provider-backed payment/revenue proof and independent review.
+
+
+### Exact-head workflow allocation checkpoint — 2026-12-29
+
+- The PR workflow suite has now appeared for the updated master integration head containing the runner-label remediation and register update `3318885f706def29d8fe300ae072f31f8093092c`. Key run IDs: CI `52533765040`; Acquisition Readiness `52533765147`; Launch Security `52533765330`; Chain Verification `52533764960`; Schema Drift `52533765284`; Free Adversarial Security Battery `52533765174`.
+- At the latest job poll, all executable jobs in these runs remained **queued** with no completed steps. Nuclei and OWASP ZAP were **skipped**, not passed. No exact-head unit/Vitest, typecheck, lint, migration replay, security scan or acquisition result is available yet.
+- This supersedes the earlier immediate lookup that returned no workflow runs; the workflow suite was subsequently created. Queued jobs are still not verification evidence. If runner allocation remains unavailable, diagnose the Actions quota/runner state rather than bypassing or relabelling checks.

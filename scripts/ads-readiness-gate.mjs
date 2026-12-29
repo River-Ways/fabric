@@ -2,6 +2,7 @@
 import { readFile } from 'node:fs/promises'
 import { access } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
+import { hasRunnerLabel } from './lib/runner-targets.mjs'
 
 const checks = []
 
@@ -120,10 +121,10 @@ if (passwordSecurity?.includes('api.pwnedpasswords.com/range/') && passwordSecur
 }
 const freeCiProof = await read('.github/workflows/free-ci-proof.yml')
 const freeSelfHostedCertification = await read('.github/workflows/free-self-hosted-certification.yml')
-const runnerTargetsHostedFallback = runnerSmoke?.includes('runs-on: ubuntu-24.04')
-const runnerProofTargetsHostedFallback = freeCiProof?.includes('runs-on: ubuntu-24.04')
-const runnerTargetsFree = runnerSmoke?.includes('runs-on: [self-hosted, avenize-free]')
-const runnerTargetsFreeProof = freeCiProof?.includes('runs-on: [self-hosted, avenize-free]')
+const runnerTargetsHostedFallback = hasRunnerLabel(runnerSmoke, 'ubuntu-24.04')
+const runnerProofTargetsHostedFallback = hasRunnerLabel(freeCiProof, 'ubuntu-24.04')
+const runnerTargetsFree = hasRunnerLabel(runnerSmoke, 'avenize-free')
+const runnerTargetsFreeProof = hasRunnerLabel(freeCiProof, 'avenize-free')
 if ((runnerTargetsHostedFallback && runnerProofTargetsHostedFallback) || (runnerTargetsFree && runnerTargetsFreeProof)) pass('Release-critical CI has an executable runner path (hosted fallback or avenize-free self-hosted)')
 else fail('Release-critical CI runner wiring')
 const freeSelfHostedRunnerConfigured = /runs-on:\s*\[(?=[^\]]*\bself-hosted\b)(?=[^\]]*\bavenize-free\b)[^\]]*\]/m.test(freeSelfHostedCertification ?? '')
