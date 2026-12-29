@@ -238,3 +238,30 @@ The generic `/book` route redirects to `/contact`, while actual booking remains 
 
 - Added the standard Vite `preview` script (`vite preview`) to `package.json`. The performance workflow explicitly runs `npm run preview -- --host 127.0.0.1` after building the production and flamegraph artifacts; the missing script was the direct cause of the prior preview-server startup failure. This is implemented, not yet re-verified by a fresh workflow run.
 - The latest branch head now includes the CTA corrections, this register update and the preview-script correction. The earlier CI run IDs refer to the previous head; the new head still needs a fresh workflow result set.
+
+
+## 9. Latest CI recheck and targeted corrections — 29 December 2026
+
+Latest completed workflow set for head `4216ce40d8cb476b4348ffd638a8d162b295e1fa`:
+- Passed: Agent Harness, Standalone Feature Completeness, Capability Foundation, CodeQL, UX Tests, CI Type Check, Lint, Design Constitution, UI Contract, Unit Tests, Migrations Apply Clean, Anti-Slop Release Gate, UI/UX Constitution, Schema Drift Check, Localization Catalog Gate, Session Lifecycle Contract.
+- Failed: CI Edge Functions Type Check (Deno remote dependency integrity mismatch), Brand Constitution (stale v3 brand/deployment contract), Cloudflare PR Preview (missing build-time `VITE_SUPABASE_ANON_KEY`), Dependency Review (deny-list configuration rejects GPL-2.0/GPL-3.0 identifiers), ASAL-5 / Launch Security / Adversarial Security (3 high production dependency vulnerabilities; full-tree audit reports 48 total including 3 critical), Schema Drift contract-manifest / governance / migration journey / dead-UI jobs, Chain Verification (legacy onboarding/invite localStorage in Join/Onboarding), Launch Performance, Acquisition Readiness.
+- Launch Performance's actual failure was not the new `vite preview` command. The preview server started and Vite built successfully; Playwright timed out because `scripts/marketing-smoke.mjs` still expected the retired homepage headline “You built the business”, obsolete section IDs (`#stories`, `#capabilities`, `#pricing`) and a retired modal signup flow. The live canonical landing source uses “Your business is connected. Now make it clear.”, sections `#why`, `#business`, `#experience`, direct `/pricing` and `/signup` links.
+- Corrected `scripts/marketing-smoke.mjs` to test the actual canonical landing experience, its live section IDs, pricing navigation, direct signup destination and browser runtime errors. It no longer expects a retired modal journey. This is implemented, pending a fresh workflow run.
+- Removed the stale generic `/book` SEO metadata entry from `src/components/RouteMeta.tsx`; retained `/book/:slug` as the real business-specific booking route. Corrected the Contact FAQ to stop referring to a booking route that is not linked from that page.
+- The accessibility-name ratchet reports growth but its expected baseline file `scripts/accessible_button_baseline.json` is absent from the branch. Do not refresh the baseline from the PR head: first reconstruct the baseline from the pre-change main tree, then compare changed files and fix any newly introduced unlabeled controls. No accessibility gate was weakened.
+- The Brand Constitution failure is a repository-level stale standard: the approved v4 identity is documented on `brand/v4-integration-reconcile-20261229` (forest `#12372A`, parchment `#F5F1E6`, obsidian `#101614`, slate `#55615C`, emerald `#0F7A55`, gold `#D9A21B`; public tagline “Your business, in clear view.”; lowercase text-only `avenize`; Newsreader / Plus Jakarta Sans / JetBrains Mono roles). The current mainline checker still enforces v3 “The Avenue for Business”, Hanken and neutral-only identity. Do not copy the 493-commit integration branch wholesale; reconcile and port the exact approved brand files and tests as a separately reviewed dependency.
+- Vercel is the preferred preview/hosting path, with Vercel Free/Hobby only. Production remains disabled pending explicit release approval. The current `vercel.json` disables all Git deployments and the Cloudflare PR preview attempts to build without an isolated preview Supabase configuration. Do not reuse production database credentials in a preview. The Vercel preview-only config from `fix/brand-v4-vercel-primary` is a reference for selective reconciliation, not authorization to change production traffic or DNS.
+
+### Updated next priority order
+
+1. Obtain an isolated preview Supabase project/configuration and selectively enable Vercel branch previews while keeping `main` production disabled. Do not expose or reuse production credentials.
+2. Reconcile approved Brand Constitution v4 with the mainline checker/runtime and test it; keep this separate from the SEO content diff if the change set becomes broad.
+3. Re-run Launch Performance after the corrected canonical marketing smoke test; inspect the next actual assertion rather than assuming pass.
+4. Restore the accessibility-name baseline from the pre-change main tree and check any newly introduced violations; do not baseline PR debt.
+5. Investigate Deno lock integrity mismatch, contract-manifest drift and cross-module migration journey assertion. Preserve all tests and generated evidence.
+6. Resolve the package license policy and 3 high production dependency vulnerabilities with package-specific safe upgrades; no blanket force update.
+7. Keep onboarding storage, acquisition evidence and unrelated dead-UI findings visible in their own platform-integrity workstreams.
+8. Complete legal/Help Center capability review and page-level desktop/mobile verification.
+9. Release only after all required gates and human review pass; then run the post-release JavaScript-rendered OpenSEO audit against baseline `99a3c6da-4a0b-46b4-a05a-87fb152fffa1`.
+
+The latest run set is the evidence baseline for the next iteration. No release or certification is claimed.
