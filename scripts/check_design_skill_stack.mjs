@@ -65,9 +65,9 @@ const brandChecks = [
     brandConstitution.includes('--av-color-forest: #12372A') &&
     brandConstitution.includes('--av-color-parchment: #F5F1E6') &&
     brandConstitution.includes('--av-color-obsidian: #101614') &&
-    brandConstitution.includes('--av-color-slate: #55615C') &&
+    brandConstitution.includes('--av-color-midnight-slate: #55615C') &&
     brandConstitution.includes('--av-color-electric-emerald: #0F7A55') &&
-    brandConstitution.includes('--av-color-gold: #D9A21B')],
+    brandConstitution.includes('--av-color-solar-gold: #D9A21B')],
   ['web mark supports approved brand/dark/light variants',
     brandMark.includes("variant?: 'brand' | 'dark' | 'light'") &&
     brandMark.includes('/brand/avenize-mark-dark.svg') &&
