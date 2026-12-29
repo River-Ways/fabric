@@ -18,7 +18,9 @@ CREATE TABLE IF NOT EXISTS public.staff_invite_insert_proofs (
   role text NOT NULL,
   member_kind text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-  PRIMARY KEY (transaction_id, invite_id)
+  -- One redemption proof per transaction: no second invite can reuse or
+  -- race the same trigger authorization context.
+  PRIMARY KEY (transaction_id)
 );
 ALTER TABLE public.staff_invite_insert_proofs ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.staff_invite_insert_proofs FROM PUBLIC, anon, authenticated, service_role;
@@ -33,6 +35,7 @@ AS $function$
 DECLARE
   v_actor_role text;
   v_actor_business_id uuid;
+  v_proof_invite_id uuid;
 BEGIN
   -- First-time owner bootstrap: permit only the authenticated user whose
   -- group-owner membership and organization were created in this transaction,
@@ -66,39 +69,43 @@ BEGIN
   IF TG_OP = 'INSERT'
      AND current_user IN ('postgres', 'supabase_admin')
      AND auth.uid() IS NOT NULL
-     AND NEW.user_id IS NOT DISTINCT FROM auth.uid()
-     AND EXISTS (
-       SELECT 1
-         FROM public.staff_invite_insert_proofs proof
-         JOIN public.invites i ON i.id = proof.invite_id
-         JOIN auth.users invited_user ON invited_user.id = auth.uid()
-         JOIN public.staff inviter
-           ON inviter.id = i.created_by
-          AND inviter.business_id = i.business_id
-        WHERE proof.transaction_id = txid_current()
-          AND proof.user_id = auth.uid()
-          AND proof.business_id = NEW.business_id
-          AND proof.role = NEW.role
-          AND proof.member_kind = NEW.member_kind
-          AND i.business_id = NEW.business_id
-          AND lower(btrim(i.email)) = lower(btrim(invited_user.email))
-          AND i.used IS FALSE
-          AND (i.expires_at IS NULL OR i.expires_at > now())
-          AND i.role = NEW.role
-          AND i.member_kind = NEW.member_kind
-          AND COALESCE(inviter.is_active, inviter.active, true) IS TRUE
-          AND inviter.role IN ('owner', 'admin', 'manager')
-          AND (i.role NOT IN ('owner', 'admin', 'manager') OR inviter.role IN ('owner', 'admin'))
-          AND public.can_add_team_member(i.business_id) IS TRUE
-     ) THEN
-    DELETE FROM public.staff_invite_insert_proofs
-     WHERE transaction_id = txid_current()
-       AND user_id = auth.uid()
-       AND business_id = NEW.business_id
-       AND role = NEW.role
-       AND member_kind = NEW.member_kind;
-    IF FOUND THEN
-      RETURN NEW;
+     AND NEW.user_id IS NOT DISTINCT FROM auth.uid() THEN
+    SELECT proof.invite_id
+      INTO v_proof_invite_id
+      FROM public.staff_invite_insert_proofs proof
+      JOIN public.invites i ON i.id = proof.invite_id
+      JOIN auth.users invited_user ON invited_user.id = auth.uid()
+      JOIN public.staff inviter
+        ON inviter.id = i.created_by
+       AND inviter.business_id = i.business_id
+     WHERE proof.transaction_id = txid_current()
+       AND proof.user_id = auth.uid()
+       AND proof.business_id = NEW.business_id
+       AND proof.role = NEW.role
+       AND proof.member_kind = NEW.member_kind
+       AND i.business_id = NEW.business_id
+       AND lower(btrim(i.email)) = lower(btrim(invited_user.email))
+       AND i.used IS FALSE
+       AND (i.expires_at IS NULL OR i.expires_at > now())
+       AND i.role = NEW.role
+       AND i.member_kind = NEW.member_kind
+       AND COALESCE(inviter.is_active, inviter.active, true) IS TRUE
+       AND inviter.role IN ('owner', 'admin', 'manager')
+       AND (i.role NOT IN ('owner', 'admin', 'manager') OR inviter.role IN ('owner', 'admin'))
+       AND public.can_add_team_member(i.business_id) IS TRUE
+     LIMIT 1;
+
+    IF v_proof_invite_id IS NOT NULL THEN
+      DELETE FROM public.staff_invite_insert_proofs
+       WHERE transaction_id = txid_current()
+         AND invite_id = v_proof_invite_id
+         AND user_id = auth.uid()
+         AND business_id = NEW.business_id
+         AND role = NEW.role
+         AND member_kind = NEW.member_kind;
+      IF FOUND THEN
+        RETURN NEW;
+      END IF;
     END IF;
   END IF;
 
