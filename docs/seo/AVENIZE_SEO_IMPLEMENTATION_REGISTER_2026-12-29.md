@@ -73,14 +73,14 @@ Industry routes currently appear in the SPA route surface; identify their actual
 
 | Priority | Workstream | Scope / action | State | Closure evidence |
 |---|---|---|---|---|
-| P0 | Rendered baseline | Re-crawl all 50 URLs with JavaScript rendering; capture raw and rendered HTML separately; record status, redirect, title, H1, section count, canonical, robots and sitemap | IN PROGRESS — source inventory reviewed; live rendered crawl not yet run | Per-URL evidence table; all 50 accounted for |
-| P1 | Indexability and route identity | Resolve signup redirect and knowledge visibility; align sitemap, robots, canonical, Worker allowlist and SPA route metadata | PARTIALLY IMPLEMENTED — removed redirecting /signup and unverified /knowledge from sitemap; /knowledge now receives noindex via RouteMeta; verifier asserts both exclusions. Live route/canonical checks pending. | Automated parity tests + live status/canonical checks |
-| P2 | Static core conversion pages | Audit and implement homepage, pricing, security and eight feature pages against architecture and verified product capabilities | OPEN | Page-specific content/metadata tests + rendered desktop/mobile review |
-| P3 | Booking and contact | Make booking/contact sections useful and accurate; preserve real booking confirmation semantics; no false contact channel | PARTIALLY IMPLEMENTED — Contact.tsx now has six decision-support sections, truthful route choices, safe-information guidance and no invented form/channel. Build/render verification pending; booking review still open. | Real workflow test and monitored-channel evidence |
-| P4 | Comparison and alternatives | Ensure all 16 pages are fair, sourced, current, differentiated and internally linked | OPEN | Source/date/claim review + page contract tests |
+| P0 | Rendered baseline | Re-crawl all 50 URLs with JavaScript rendering; capture raw and rendered HTML separately; record status, redirect, title, H1, section count, canonical, robots and sitemap | BASELINE COMPLETE — JavaScript-rendered audit 99a3c6da: 50/50 pages rendered; 61 issues. Three additional URLs remain beyond the 50-page budget. Repeat after deployment for verification. | Per-URL evidence table; all 50 accounted for |
+| P1 | Indexability and route identity | Resolve signup redirect and knowledge visibility; align sitemap, robots, canonical, Worker allowlist and SPA route metadata | IMPLEMENTED IN BRANCH — /signup, /knowledge and generic /book removed from sitemap; /knowledge noindex; /book redirects to /contact; /book/:slug remains available for business-specific booking. Live deployment verification pending. | Automated parity tests + live status/canonical checks |
+| P2 | Static core conversion pages | Audit and implement homepage, pricing, security and eight feature pages against architecture and verified product capabilities | OPEN — homepage 635 words, pricing 270 and security 197; feature pages remain 88–127 words and need page-specific sections. | Page-specific content/metadata tests + rendered desktop/mobile review |
+| P3 | Booking and contact | Make booking/contact sections useful and accurate; preserve real booking confirmation semantics; no false contact channel | PARTIALLY IMPLEMENTED — Contact.tsx has six decision-support areas and no invented contact channel. Generic /book redirects to /contact; booking remains slug-specific. Verify actual booking workflow and contact rendering. | Real workflow test and monitored-channel evidence |
+| P4 | Comparison and alternatives | Ensure all 16 pages are fair, sourced, current, differentiated and internally linked | IMPLEMENTED IN BRANCH — 14 competitor-specific pages (7 alternatives + 7 comparisons) rebuilt with seven page sections plus hero, one H1, unique canonicals and descriptions in range. Copy is an evaluation framework, not unsupported feature parity claims. Two hubs remain. | Source/date/claim review + page contract tests |
 | P5 | Answers and educational content | Improve answer hub and question pages for direct answers, FAQ/schema, internal links and factual scope | OPEN | AEO content/schema and rendered-page checks |
 | P6 | Industry/resources/growth | Complete four industry pages and resource/growth surfaces with useful examples and honest calculation limitations | OPEN | Per-page section and claim verification |
-| P7 | Legal/help | Correct privacy, terms, cookies and help after legal/operational owners validate facts; decide public indexing | OPEN — approval-dependent | Legal sign-off and support ownership evidence |
+| P7 | Legal/help | Correct privacy, terms, cookies and help after legal/operational owners validate facts; decide public indexing | PARTIALLY IMPLEMENTED — removed duplicate H1s from Privacy, Terms and Cookies; privacy heading-order skip corrected. Legal accuracy and policy-owner approval remain open. | Legal sign-off and support ownership evidence |
 | P8 | Independent re-audit | Crawl expanded public inventory; validate Search Console and conversion events | OPEN | Independent audit report and measured outcomes |
 | P9 | Release | Preview QA, controlled release, live verification | NOT STARTED | Release record and post-release evidence |
 
@@ -125,3 +125,45 @@ Preserve exact PR/commit evidence and do not mark a workstream closed until its 
 - The sitemap now contains 48 URLs after removing the two non-indexable entries (`/signup` redirect and `/knowledge` pending Help Center content verification).
 - PR is open as draft, not merged. No production deployment has been performed.
 - The commit has no GitHub Actions workflow runs and no combined status checks reported at the time of this update. Build/typecheck/lint and browser QA are therefore **not verified**.
+
+
+## 10. Rendered audit and implementation update — 29 December 2026
+
+### Audit comparison
+
+| Measure | Raw HTML audit 61014b3a | JavaScript-rendered audit 99a3c6da |
+|---|---:|---:|
+| Pages crawled | 50 | 50 |
+| Total issues | 68 | 61 |
+| JavaScript suspected | 12 | 0 |
+| Canonicalized to homepage | 12 | 0 |
+| Thin content | 30 | 36 |
+| Short meta descriptions | 12 | 15 |
+| Multiple H1 | 0 | 3 |
+| Missing H1 | 0 | 1 |
+| Crawl page limit | 1 | 1 |
+
+The rendered audit confirms SPA content and canonical metadata are present after JavaScript execution. It also confirms thin-content warnings on static comparison and alternative pages are genuine: the live crawl saw one-hero stubs. Three URLs remain beyond the 50-page crawl budget.
+
+### Branch implementation since the rendered audit began
+
+- Seven alternative pages and seven comparison pages now have eight semantic sections including the hero, one H1, unique self-canonicals and unique descriptions in the target snippet range.
+- Comparison copy is framed as a buyer evaluation framework; it does not invent competitor feature claims, price parity or Avenize capabilities.
+- Generic /book now redirects to /contact; only slug-specific business booking remains on the booking component. The generic route was removed from the sitemap.
+- Route metadata now has longer contact, cookies and terms descriptions; industry titles are shortened.
+- Privacy, Terms and Cookie Policy duplicate page-header H1s were removed. Privacy summary card labels no longer skip heading levels.
+- Discovery contract now prevents /book from being re-added to the sitemap.
+
+**Important timing:** audit 99a3c6da was run against the published site before these latest branch changes. It is a diagnostic baseline, not verification of the new code. The branch changes have not been deployed.
+
+### Current issue ownership from rendered audit
+
+- 36 thin-content pages: comparison and alternative pages are being addressed in this branch; feature, answer, industry and hub pages remain queued.
+- 15 short descriptions: competitor pages and contact/cookies/terms are being addressed in this branch.
+- 3 long industry titles: corrected in RouteMeta in this branch.
+- 3 multiple-H1 pages: Privacy, Terms and Cookies corrected in this branch.
+- 1 missing H1 / 4-word page: generic /book now redirects to contact rather than exposing an invalid generic appointment page.
+- 2 heading-order notices: privacy heading sequence corrected; answers hub remains open.
+- Crawl limit: 3 URLs beyond budget; schedule a targeted follow-up crawl after page changes.
+
+**Verification status:** source-level contract counts were checked for the 14 competitor pages (one H1, eight sections, self-canonical and descriptions in the 70–160 character range after final trims). No build, typecheck, automated test or browser QA result is claimed yet.
