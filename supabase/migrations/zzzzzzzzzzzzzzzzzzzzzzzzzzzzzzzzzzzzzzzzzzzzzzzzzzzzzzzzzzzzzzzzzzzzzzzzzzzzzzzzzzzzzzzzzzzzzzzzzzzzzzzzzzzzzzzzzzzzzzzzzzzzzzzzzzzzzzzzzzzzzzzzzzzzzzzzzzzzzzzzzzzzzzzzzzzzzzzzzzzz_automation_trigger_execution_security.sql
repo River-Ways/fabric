@@ -272,6 +272,30 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'service_role must retain automation executor access';
   END IF;
+  IF has_function_privilege(
+    'authenticated',
+    'public.execute_automation_action(uuid,jsonb)'::regprocedure,
+    'EXECUTE'
+  ) OR has_function_privilege(
+    'anon',
+    'public.execute_automation_action(uuid,jsonb)'::regprocedure,
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'automation executor must remain unavailable to API roles';
+  END IF;
+
+  v_signature := 'public.automation_trigger_context_allowed(uuid)'::regprocedure;
+  SELECT prosecdef, proconfig INTO v_is_definer, v_config
+  FROM pg_proc WHERE oid = v_signature;
+  IF NOT v_is_definer
+     OR NOT coalesce(v_config @> ARRAY['search_path=public, pg_temp'], false) THEN
+    RAISE EXCEPTION 'automation trigger context helper must be SECURITY DEFINER with pinned search_path';
+  END IF;
+  IF has_function_privilege('anon', v_signature, 'EXECUTE')
+     OR has_function_privilege('authenticated', v_signature, 'EXECUTE')
+     OR NOT has_function_privilege('service_role', v_signature, 'EXECUTE') THEN
+    RAISE EXCEPTION 'automation trigger context helper ACL is incorrect';
+  END IF;
 
   FOREACH v_name IN ARRAY ARRAY[
     'check_deal_automations',
