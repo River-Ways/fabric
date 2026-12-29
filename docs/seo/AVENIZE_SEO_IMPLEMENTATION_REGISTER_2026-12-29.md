@@ -74,9 +74,9 @@ Industry routes currently appear in the SPA route surface; identify their actual
 | Priority | Workstream | Scope / action | State | Closure evidence |
 |---|---|---|---|---|
 | P0 | Rendered baseline | Re-crawl all 50 URLs with JavaScript rendering; capture raw and rendered HTML separately; record status, redirect, title, H1, section count, canonical, robots and sitemap | IN PROGRESS — source inventory reviewed; live rendered crawl not yet run | Per-URL evidence table; all 50 accounted for |
-| P1 | Indexability and route identity | Resolve signup redirect and knowledge visibility; align sitemap, robots, canonical, Worker allowlist and SPA route metadata | OPEN | Automated parity tests + live status/canonical checks |
+| P1 | Indexability and route identity | Resolve signup redirect and knowledge visibility; align sitemap, robots, canonical, Worker allowlist and SPA route metadata | PARTIALLY IMPLEMENTED — removed redirecting /signup and unverified /knowledge from sitemap; /knowledge now receives noindex via RouteMeta; verifier asserts both exclusions. Live route/canonical checks pending. | Automated parity tests + live status/canonical checks |
 | P2 | Static core conversion pages | Audit and implement homepage, pricing, security and eight feature pages against architecture and verified product capabilities | OPEN | Page-specific content/metadata tests + rendered desktop/mobile review |
-| P3 | Booking and contact | Make booking/contact sections useful and accurate; preserve real booking confirmation semantics; no false contact channel | OPEN | Real workflow test and monitored-channel evidence |
+| P3 | Booking and contact | Make booking/contact sections useful and accurate; preserve real booking confirmation semantics; no false contact channel | PARTIALLY IMPLEMENTED — Contact.tsx now has six decision-support sections, truthful route choices, safe-information guidance and no invented form/channel. Build/render verification pending; booking review still open. | Real workflow test and monitored-channel evidence |
 | P4 | Comparison and alternatives | Ensure all 16 pages are fair, sourced, current, differentiated and internally linked | OPEN | Source/date/claim review + page contract tests |
 | P5 | Answers and educational content | Improve answer hub and question pages for direct answers, FAQ/schema, internal links and factual scope | OPEN | AEO content/schema and rendered-page checks |
 | P6 | Industry/resources/growth | Complete four industry pages and resource/growth surfaces with useful examples and honest calculation limitations | OPEN | Per-page section and claim verification |
@@ -105,3 +105,14 @@ A page is not closed when copy is drafted or code is committed. Record these ind
 - Released and live-verified.
 
 Preserve exact PR/commit evidence and do not mark a workstream closed until its required checks pass.
+
+
+## 8. Implementation evidence added on 29 December 2026
+
+- `43abe9abed1f9a9a198d6b465628aee0f801377c` — created this ordered implementation register.
+- `104e2a158f8637121a329f25107fb07f39f38ac1` — removed redirecting `/signup` and unverified `/knowledge` from the marketing sitemap.
+- `573e69eac860d650533d714ee5c7c459cec42b19` — removed `/knowledge` from the indexable SPA route set; Help Center remains reachable but receives noindex.
+- `af9e1681660374179405bacd045848764549c877` — discovery contract now fails if either excluded URL is reintroduced into the sitemap.
+- `738cf4d410f39f6506848b1e33625c0a9f8c3f53` — expanded Contact page into a structured decision-support page; no unsupported contact method or response-time promise was added.
+
+**Verification status:** GitHub Actions reported no push workflow runs for the contact commit at the time checked. These changes are implemented in the feature branch but are not yet build-verified, browser-verified, independently re-audited or released.
