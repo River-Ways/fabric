@@ -208,6 +208,9 @@ BEGIN
      OR position('v_claims->>''role'' = ''service_role''' IN v_link) = 0 THEN
     RAISE EXCEPTION 'link_entities is missing role-aware JWT discrimination';
   END IF;
+  IF position('current_user = ''service_role''' IN v_link) > 0 THEN
+    RAISE EXCEPTION 'link_entities must not trust current_user inside SECURITY DEFINER';
+  END IF;
   IF has_function_privilege('anon', 'public.assert_business_access(uuid)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)', 'EXECUTE') THEN
     RAISE EXCEPTION 'anonymous role unexpectedly has EXECUTE on internal authorization functions';
