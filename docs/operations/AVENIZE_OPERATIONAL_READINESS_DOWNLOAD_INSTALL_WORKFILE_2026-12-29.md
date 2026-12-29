@@ -131,3 +131,19 @@ For every item record:
 - No production credentials in Preview; no service-role key in browser bundles.
 - Do not weaken Cloudflare, consent, security gates or CI to obtain green status.
 - Keep production release NO-GO until all required evidence and explicit cutover approval exist.
+
+
+### 2026-12-29 — OR-05 payment-to-entitlement schema conflict discovered and corrected in source PR
+
+Confirmed failure on integration exact head `d5365cc007b1ef07741c015d4505a1d59cc38887`:
+- CI Migrations Apply Clean job `162722184660` in run `52588105432` failed in `tests/database/22_atomic_provider_payment_settlement_runtime.sql:153`.
+- `settle_provider_payment()` activated a subscription; trigger `sync_entitlement_from_subscription()` then inserted into `business_entitlements(business_id, plan, features, updated_at)` and failed because legacy scalar `business_entitlements.feature` was NOT NULL: `null value in column "feature" ... violates not-null constraint`.
+- Root cause: historical duplicate/incompatible table declarations: canonical one-row-per-business plan + JSONB feature map versus legacy per-feature table declaration with scalar `feature NOT NULL`. The canonical access model reads `features` JSONB; scalar `feature` is a legacy compatibility column and cannot be mandatory for canonical subscription activation.
+
+Correction opened in draft PR #1207: https://github.com/River-Ways/fabric/pull/1207
+- Branch `fix/payment-entitlement-schema-contract-20261229`; latest head `11f32213078eb1afb72b9af339559b4d83f2e037`.
+- Append-only migration `20261229220000_canonical_business_entitlements_schema.sql` removes NOT NULL from the legacy scalar column if present, preserves its values, and documents the canonical JSONB model. Column comment is guarded for schema variants.
+- Runtime test now asserts canonical JSONB feature map, nullable legacy scalar column, and a unique one-row-per-business key before testing payment settlement.
+- CI-generated contract artifacts were recovered from Schema Drift artifact `18172943957`. The regenerated `production_contract.json` and `rpc-manifest.json` were applied to the source branch and their Git blob SHAs match the generated artifact exactly: `34c6680bd90dc88226c31f8b7872ab1b62c5ba0e` and `770c23d405d25dfde81c527e0c8bd2d89175a41e`. This addresses the known stale-manifest failure on the base candidate; exact-head generator gate still must pass.
+- Validation remains pending: no Actions run has yet been returned for the latest #1207 head; Vercel Preview is pending/building. Do not mark the fix verified until clean migration replay and the full runtime settlement matrix pass.
+- No production database, payment, customer data, secrets, DNS or production deployment changed.
