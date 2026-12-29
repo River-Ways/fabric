@@ -386,7 +386,18 @@ class HistoricalSecretScanTests(unittest.TestCase):
             "tests/unit/secretScannerPrecision.test.ts",
             unit_wasm_fixture, 53, unit_wasm_fixture
         ))
+        nonempty_env_secret = "SUPABASE_SERVICE_ROLE_KEY=" + ("A" * 40)
+        unrelated_docs_secret = (
+            "a file containing `" + "sk_live_" + ("A" * 24) + "` still fails."
+        )
+        unrelated_unit_key = (
+            'const source = "key=' + "AKIA" + "1234567890ABCDEF" + '"'
+        )
         for path, line in (
+            ("supabase/functions/.env.example", nonempty_env_secret),
+            ("docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md", unrelated_docs_secret),
+            ("tests/unit/secretScannerPrecision.test.ts", unrelated_unit_key),
+            ("tests/security/test_historical_secret_scan.py", unrelated_unit_key),
             ("src/lib/auth.ts", script_line),
             ("src/lib/auth.ts", agents_line),
             ("src/lib/auth.ts", historical_agents_fixture),
