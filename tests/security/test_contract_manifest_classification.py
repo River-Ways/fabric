@@ -140,6 +140,7 @@ class ContractManifestClassificationTests(unittest.TestCase):
             "riverways_account_types",
             "account_deletion_requests",
             "accounts",
+            "customer_success_accounts",
             "business_entitlements",
             "business_product_entitlements",
             "business_subscriptions",
