@@ -45,7 +45,7 @@ class ContractSecurityClassificationTests(unittest.TestCase):
 
     def test_sensitive_function_names_remain_fail_closed(self):
         self.assertTrue(is_security_sensitive("get_current_staff", "function", ""))
-        self.assertTrue(is_security_sensitive("set_business_role", "function", ""))
+        self.assertTrue(is_security_sensitive("is_platform_admin", "function", ""))
 
     def test_plain_function_is_not_sensitive_just_because_migration_has_policy(self):
         header = "CREATE FUNCTION public.calculate_margin(p_cost numeric) RETURNS numeric LANGUAGE sql"
