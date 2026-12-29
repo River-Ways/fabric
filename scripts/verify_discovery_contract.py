@@ -126,7 +126,7 @@ def main():
     help_center=read(ROOT/'src/pages/HelpCenter.tsx')
     for unsupported in ('30-minute conversational flow','Job updates and photos are captured offline','Critical alerts can fall back to SMS','Founding-rate customers keep their rate'):
         if unsupported in help_center: fail(f'Help Center contains an unverified product/pricing claim: {unsupported}')
-    for verified in ('Attendance and field-visit events can be queued','SMS delivery is not available in this deployment','Your plan price and renewal terms'):
+    for verified in ('Attendance and field-visit events can be queued','SMS delivery is not available in this deployment','Some founding subscriptions may include a price lock','only where it is explicitly part of your subscription terms'):
         if verified not in help_center: fail(f'Help Center missing current capability boundary: {verified}')
     if '"operatingSystem":"Web"' not in marketing: fail('SoftwareApplication schema must only claim the verified web platform')
     if '"operatingSystem":"Web, Android, iOS"' in marketing: fail('SoftwareApplication schema claims unverified mobile platforms')
