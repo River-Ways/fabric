@@ -123,7 +123,7 @@ describe('deployment contract', () => {
   })
 
   describe('build-time environment contract', () => {
-    it('production injects explicit Supabase config and Preview uses dedicated isolated GitHub env secrets', () => {
+    it('production injects explicit Supabase config and Preview uses Vercel remote environment', () => {
       const production = read('.github/workflows/cloudflare-production.yml')
       expect(production).toContain('VITE_SUPABASE_URL:')
       expect(production).toContain('VITE_SUPABASE_ANON_KEY:')
@@ -132,16 +132,16 @@ describe('deployment contract', () => {
 
       const preview = read('.github/workflows/cloudflare-preview.yml')
       expect(preview).toContain('./node_modules/.bin/vercel pull --yes --environment=preview')
-      expect(preview).toContain('environment: preview')
-      expect(preview).toContain('secrets.PREVIEW_SUPABASE_URL')
-      expect(preview).toContain('secrets.PREVIEW_SUPABASE_ANON_KEY')
-      expect(preview).not.toContain('source .vercel/.env.preview.local')
-      expect(preview).toContain('REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env')
+      expect(preview).toContain('node scripts/vercel/verify-preview-env.mjs')
+      expect(preview).toContain('vercel deploy --target=preview --yes')
+      expect(preview).not.toContain('secrets.PREVIEW_SUPABASE_URL')
+      expect(preview).not.toContain('secrets.PREVIEW_SUPABASE_ANON_KEY')
+      expect(preview).not.toContain('vercel build --target=preview')
       const performance = read('.github/workflows/launch-performance.yml')
-      expect(performance).toContain('environment: preview')
-      expect(performance).toContain('secrets.PREVIEW_SUPABASE_URL')
-      expect(performance).toContain('secrets.PREVIEW_SUPABASE_ANON_KEY')
-      expect(performance).not.toContain('source .vercel/.env.preview.local')
+      expect(performance).toContain('node scripts/vercel/verify-preview-env.mjs')
+      expect(performance).toContain('Build non-deployed performance artifact and flamegraph')
+      expect(performance).not.toContain('secrets.PREVIEW_SUPABASE_URL')
+      expect(performance).not.toContain('secrets.PREVIEW_SUPABASE_ANON_KEY')
       expect(preview).toContain('npm run verify:cloudflare-build')
     })
 
