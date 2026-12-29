@@ -26,10 +26,6 @@ const SEO: Record<string, RouteSeo> = {
     title: 'Create Your Avenize Account',
     description: 'Create your Avenize workspace and bring your customer, people, money and work into one connected business system.',
   },
-  '/book': {
-    title: 'Book an Avenize Business Consultation',
-    description: 'Talk with Avenize about bringing your business operations, customers, money and work into one connected system.',
-  },
   '/alternatives': {
     title: 'Avenize Alternatives — Business Software Comparisons',
     description: 'Explore factual Avenize alternatives and understand how connected business operations compare across common software categories.',
