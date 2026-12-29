@@ -94,7 +94,13 @@ GRANT EXECUTE ON FUNCTION public.is_riverways_admin() TO authenticated;
 -- Compatibility overload for production databases that still have callers
 -- using is_riverways_admin(auth.uid()). It must never authorize a different
 -- user ID supplied by the caller, and it delegates to the MFA-aware gate.
-CREATE OR REPLACE FUNCTION public.is_riverways_admin(p_user_id uuid)
+-- PostgreSQL cannot remove an existing input-parameter DEFAULT with
+-- CREATE OR REPLACE. Drop only the legacy UUID overload, then recreate the
+-- compatibility signature without a default so it cannot shadow the canonical
+-- zero-argument function. The zero-argument MFA-aware authority remains intact.
+DROP FUNCTION IF EXISTS public.is_riverways_admin(uuid);
+
+CREATE FUNCTION public.is_riverways_admin(p_user_id uuid)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, auth, pg_temp
 AS $function$
