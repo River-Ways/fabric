@@ -29,13 +29,6 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-interface DispatchRequest {
-  event: string
-  payload: Record<string, unknown>
-  business_id?: string
-  secret?: string
-}
-
 function buildOutboundHeaders(webhook: { auth_type: string; auth_header: string | null; auth_value: string | null }, event: string, timestamp: string): Record<string, string> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
