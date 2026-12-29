@@ -82,6 +82,8 @@ def main():
         fail('public booking writes must use the business-slug-scoped booking RPC')
     if ".eq('business_id', biz.id)" not in booking_page or ".eq('is_active', true)" not in booking_page:
         fail('public booking service catalogue must be filtered to the selected business and active services')
+    if ".select('id, slug, name')" not in booking_page or "{business?.name || 'Book an Appointment'}" not in booking_page:
+        fail('public booking page must use the canonical businesses.name field for its resolved business')
     if ".from('staff')" in booking_page:
         fail('public booking page must not read an unscoped staff directory; expose a business-scoped public projection only if needed')
     if "'/book/'" not in route_meta.split('const PUBLIC_PREFIXES',1)[1].split(']',1)[0]:
