@@ -93,6 +93,10 @@ class ContractManifestClassificationTests(unittest.TestCase):
         """
         self.assertTrue(GENERATOR.is_security_sensitive("read_sensitive_record", "function", migration))
 
+    def test_staff_identity_scope_guard_is_security_sensitive(self) -> None:
+        # This SECURITY INVOKER trigger function protects staff identity and tenant boundaries.
+        self.assertTrue(GENERATOR.is_security_sensitive("guard_staff_identity_scope", "function", ""))
+
     def test_pure_helpers_remain_non_sensitive(self) -> None:
         for name in ("calculate_level", "col_text", "get_mime_category", "update_updated_at", "action_authority_rung_rank"):
             with self.subTest(name=name):
