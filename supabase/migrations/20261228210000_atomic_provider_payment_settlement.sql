@@ -127,7 +127,7 @@ BEGIN
     )
     ON CONFLICT (business_id) DO UPDATE SET
       provider = excluded.provider,
-      provider_customer_code = coalesce(excluded.provider_customer_code, public.business_subscriptions.provider_customer_code),
+      provider_customer_code = coalesce(excluded.provider_customer_code, current_subscription.provider_customer_code),
       plan_code = excluded.plan_code,
       plan_name = excluded.plan_name,
       status = 'active',
