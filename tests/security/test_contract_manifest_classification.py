@@ -21,6 +21,7 @@ class ContractManifestClassificationTests(unittest.TestCase):
             "confirm_plan_payment",
             "enforce_payment_transaction_transition",
             "get_account_balance",
+            "settle_provider_payment",
             "update_subscription_from_webhook",
         ):
             with self.subTest(name=name):

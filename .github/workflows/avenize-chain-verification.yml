@@ -2,7 +2,9 @@ name: Avenize Chain Verification
 
 on:
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - 'integration/**'
   push:
     branches:
       - main

@@ -138,3 +138,113 @@ This is the single ordered control register for the Avenize master workstream. I
 - Rebranding branch advanced to 253f9eb4aa18477d5993c22b5315012443f849e8 after the shim fix; fresh checks are queued/running. Earlier checks on e1571ae... are not exact-head evidence.
 - Current integration PR #1164 was updated with the root causes, fixes, evidence boundaries and no-production-change statement (comment 8168711552).
 - Next priority: obtain exact-head migration + contract-manifest results for master and rebrand; if contract-manifest still fails, inspect generated diff artifact and correct generator semantics rather than manually forcing generated JSON. Then triage the fresh staff/public-privilege security suites. Preserve all NO-GO gates.
+
+## Ads Gate continuation — 2026-12-29 (payment integration candidate)
+
+- **Current master integration PR #1164 head:** `3d07ca066959274b86c887c2a3e6063c11ba54f2`. This includes the newer JWT-role-aware business-access and service-role RPC guard migrations, historical secret-scan regression fixes, and contract-generator corrections. Do not merge older duplicate remediation drafts #1185–#1194; they are retained as superseded provenance.
+- **Active payment implementation:** PR #1200, branch `fix/continuous-operationalization-ads-gate-20261229-r6`, code candidate `226f24dda855c44d05eb333fb4b8a61cbe8006e6` (subsequent commits only extend pre-merge workflow coverage and update this register). It is based on the current integration head and carries:
+  - Service-role-only `settle_provider_payment` RPC with event/ledger row locking and atomic payment, subscription, entitlement, receipt, invoice and accounting updates.
+  - Paystack webhook, browser verification, manual reconciliation and cron reconciliation routed through the RPC.
+  - Paddle transaction-completed webhook routed through the RPC; checkout now requires the canonical ledger/reference to be persisted before redirect.
+  - Actual gross settled amounts are passed separately from canonical expected amounts across all Paystack/Paddle paths, including cron. Pending/unknown Paystack reconciliation responses are no longer failed merely because a transient response omits amount fields.
+  - SQL contract/runtime coverage and payment-entrypoint audit assertions, including service-role-only execution and amount mapping.
+- **Test-fixture cleanup:** PR #1200 also isolates the staff-identity guard only during teardown of the two-business test fixture. This is test-database-only; the production trigger and authorization rules remain enabled and unchanged.
+- **Exact-head CI:** CI, migration replay/tests, contract-manifest, Edge Function typecheck, schema drift, Brand Constitution, Chain Verification, Launch Security and operationalization workflows for PR #1200 are queued; no queued result is a pass or fail. The latest run set has not started executing, so all automated results remain unverified.
+- **Pre-merge security coverage:** the payment-entrypoint audit is called directly by the existing CI workflow for PR #1200. The 20-point launch-security and chain-verification workflows have also been triggered for PR #1200's latest head after their `integration/**` filters were added; future integration PRs inherit the same coverage.
+- **Generated contract:** adding `settle_provider_payment` changes the canonical RPC/production contract. The contract-manifest job must provide the exact generated diff; refresh only the generated artifacts from that run and add a focused integrity-rule registration for this security-sensitive RPC. Do not import the older 994 KB blanket seed-refresh migration without review.
+- **Vercel Preview:** exact-head Preview creation was attempted for PR #1200, but Vercel returned HTTP 402 `api-deployments-free-per-day` (over 100 deployments; retry after 24 hours). No deployment was created, no paid upgrade was attempted, and no production alias or domain was changed. The last READY integration Preview is older SHA `ee196c61540d15f075e3e5956fb5605dfb8fde15`; it is UI reference only, not exact-head certification.
+- **External deployment checks:** Cloudflare Workers Builds statuses remain failed. They are external to the selected Vercel deployment path; no Cloudflare production traffic/configuration was changed. The acquisition source gate also previously reported Cloudflare Managed Challenge HTTP 403, preventing automated production HTTP verification.
+- **Provider evidence:** the SQL runtime tests are not a real Paystack/Paddle provider transaction. Sandbox provider-backed verification remains required. No production payment or money movement was performed; any live production transaction requires explicit approval.
+- **Other open evidence:** real authenticated browser consent/recovery and network journey, production schema/RLS reconciliation, independent reviewer, and final certification remain open. The Android MobSF minimum-SDK finding is a separate native-mobile release issue; do not raise the minimum Android version without a compatibility decision.
+
+**Decision: Ads Gate remains NO-GO / NOT CERTIFIED.** Do not promote or release to production until exact-head CI, generated contract, Vercel Preview when quota permits, provider-backed evidence, browser consent evidence, database security reconciliation and independent review all pass.
+
+
+## Ads Gate continuation — 2026-12-29 (exact-head CI remediation)
+
+- Active candidate: PR #1200, `fix/continuous-operationalization-ads-gate-20261229-r6`; current head at register update: `97263a81b3e5c6a5625448d1eacc19846580a4d8`; base integration head: `3d07ca066959274b86c887c2a3e6063c11ba54f2`.
+- Implemented remediation commits on this branch:
+  - `5d7fff0` — replaced fragile `pg_get_functiondef` formatting checks for `refresh_business_metrics` with catalog-backed volatility/search_path verification and explicit caller-role/tenant guard checks. This addresses the exact migration replay failure observed at `service_role_rpc_claim_guards.sql:422`; replay is pending.
+  - `5e421c8` — excludes the security-audit script's own historical detector definitions from its historical secret scan and adds one exact, previously documented Tesseract WASM false-positive literal exception. All other concrete secret patterns remain active.
+  - `97263a8` — adds a regression test for that exact documented WASM false positive; the existing concrete AWS-key negative control remains.
+- Prior exact-head findings on `76f35e9`: Brand Constitution PASS; Security Invariants PASS; migration replay failed on the metrics guard verifier; Launch Security failed because the historical scanner reported known false positives while current-tree hits were none. The migration and scanner fixes are implemented but have not yet been independently verified.
+- Latest checks observed for `97263a8`: 23 GitHub checks queued, 0 running, 0 successful, 0 failed at the time of readback; two Cloudflare Workers Builds checks had already failed. Vercel status remained a daily deployment-quota failure from the earlier exact-head attempt; no new Vercel deployment or paid upgrade was attempted.
+- Release gate remains NO-GO / NOT CERTIFIED. Do not merge PR #1200 until migration replay, SQL settlement tests, payment-entrypoint audit, contract/schema checks, full CI, launch security, chain verification, independent review and safe provider sandbox proof pass. Production payment, production migration, DNS change and production release remain untouched.
+
+
+### Paddle identity test strengthening — 2026-12-29
+
+- `1d1ab00` extends the atomic settlement runtime test so the Paddle fixture supplies both `provider_subscription_id` and `provider_customer_code`, then asserts both values are persisted on the canonical business subscription row.
+- This directly exercises the two identity fields required by the Paddle lifecycle webhook's exact-match guard; the earlier test asserted only the subscription ID and could not prove the customer binding.
+- Latest candidate head: `1d1ab00139fcd1a96e430e1e1e6da2ce78f748c9`. Exact-head CI, migration replay, runtime SQL tests and payment-entrypoint audit are queued; this test change is implemented but not yet verified.
+- Vercel status remains blocked by the Hobby daily deployment quota (HTTP 402). No paid plan, deployment alias, DNS or production state changed.
+
+
+## Ads Gate continuation — 2026-12-29 (integration security reconciliation)
+
+- PR #1200 has been reconciled with the latest integration branch. Merge commit: `5dd7bac36cb17dc73534171e4c3be6872eec3872`; first parent is the payment candidate branch, second parent is integration head `8418c8add391ca94ef0b2eb81b10012dd99b2b83`. GitHub compare confirms 41 commits ahead and 0 behind the current integration head; PR mergeability is true (checks still unstable/pending).
+- Reconciled integration security changes include role-aware membership and `link_entities` JWT checks, hardened legacy RLS helper search paths, the cross-module anonymous-JWT/search-path attack tests, service-role RPC claim guards, and the latest financial/legal/HR contract classifications.
+- Preserved the payment candidate's catalog-aware `refresh_business_metrics` verifier, actual-versus-expected payment settlement controls, payment RPC classification, and exact regression coverage.
+- Historical secret scanner was reconciled to the latest integration implementation, including path/context-scoped reviewed false-positive handling and environment-indirection/placeholder tests. The broad global literal exception was not retained.
+- Latest exact merge-commit check readback: 28 checks queued, 0 running, 0 passed, 2 failed (Cloudflare Workers Builds integrations); all core migration, schema, Python security, launch security, and payment checks were still queued at readback. No new verification result may be inferred from queue status.
+- PR #1200 remains draft/unmerged. No production migration, real payment, Vercel deployment, paid plan upgrade, DNS change, or production release was performed. Ads Gate remains NO-GO / NOT CERTIFIED.
+
+
+- Integration follow-up: incorporated latest integration security commit `44178192a6eb998e0a39a4038f6a27e2a03e5279` (scoped historical negative-control exceptions) into the candidate before final ancestry reconciliation. Exact-head checks were re-triggered; queued results are not passes.
+
+
+- Final ancestry reconciliation for this continuation: merge commit `0b78830158b0cdaa88c5a0958fdd940964554435` includes integration parent `4cb57c3b5933cc75264833ecca68be6af80de246`; the candidate compares 47 commits ahead / 0 behind the integration head at reconciliation. The latest scoped historical negative-control implementation and tests are included. PR #1200 remains draft and must not merge until exact-head checks and provider evidence pass.
+
+
+## Ads Gate continuation — 2026-12-29 (fresh failure triage and corrective commits)
+
+- Active candidate: PR #1200, exact head `818620e569f63d4dafc4f1b98b77c27f17713c30`, base integration `4cb57c3b5933cc75264833ecca68be6af80de246`. The branch advanced during this review; all next checks must be read against the latest head, not prior SHA outcomes.
+- Exact-head evidence from preceding candidate `f890e8f1b7e50d524b10234b4dee071eca330e28`:
+  - Fresh migration chain replay: PASS; schema drift: PASS; TypeScript: PASS; lint: PASS; Edge Functions typecheck: PASS; Brand Constitution: PASS; Design Constitution: PASS; UI/UX Constitution: PASS; Anti-Slop: PASS; Agent Harness: PASS; Session Lifecycle Contract: PASS; UI Contract: PASS; Localization Catalog: PASS.
+  - Launch Security failed on historical scanner negative controls (scanner test fixtures and historical detector patterns; current-tree secret hits were none). Chain Verification's migration job passed, but Security Invariants failed on the same infrastructure scanner finding in `tests/security/test_historical_secret_scan.py`.
+  - Python Security and Manifest Tests failed only the generic `portal_accounts` table being overclassified as security-sensitive; the root cause was the generic `accounts` token in the table-name regex.
+  - Unit Tests: 1,411 passed / 1 failed. The failing edge-request test asserted removed `pendingClaim`/`processingClaim` code in Paystack verification instead of the current strict request validation + exact membership + atomic settlement contract.
+- Corrective commits now present after that candidate:
+  - `abf9673` — remove generic `accounts` from broad table-sensitive classifier; dedicated account-balance and account-deletion patterns remain.
+  - `39bce27` — update Paystack verification regression assertions to current strict JSON allowlist, business membership, requested-amount validation, verification event and atomic settlement RPC contract.
+  - `440a4ce` — scope infrastructure credential-scan exception to the dedicated synthetic secret-scanner regression fixture; other tracked files remain scanned.
+  - `27a9089` — reconcile historical scanner negative-control fixtures to exact reviewed paths/context.
+- These fixes are implemented, not yet verified. Fresh exact-head CI, manifest, launch-security, chain-verification and migration checks were queued for `818620e569f63d4dafc4f1b98b77c27f17713c30` at last readback. Do not infer results from queue state.
+- Vercel Preview became READY for the earlier `f890e8f` candidate at `https://fabric-git-fix-continuous-operationalization-ads-fb2d1e-apped2.vercel.app`. This is not exact-head evidence for `818620e569f63d4dafc4f1b98b77c27f17713c30`; deploy quota had previously blocked attempts. No production alias, domain, or paid plan changed.
+- Remaining concerns: fresh exact-head regression results; current-head Preview; generated production contract/RPC manifest diff and focused integrity-rule registration; sandbox provider transaction; authenticated consent/recovery browser evidence; live production schema/RLS reconciliation; independent review.
+- PR #1200 remains draft/unmerged. Ads Gate remains NO-GO / NOT CERTIFIED. No production migration, customer data mutation, real payment, DNS change or production release.
+
+
+### Verification/deployment readback after register refresh — 2026-12-29
+
+- Current PR #1200 head: `5be1ec9ab0a164d4ff930aba345bc1d9294c5305`. The current head is a documentation-only register refresh on top of code candidate `27a90895718f7835b8b8bf84089d69b842d7ed22`; no runtime code changed in this register commit.
+- Fresh exact-head checks were triggered for the register head. At readback: Design Constitution PASS and dead-UI gate PASS; launch security was running; contract manifest, migration test, schema drift, pricing constitution, full CI, unit tests, Edge Functions, UX and chain/security-invariant checks remained queued. No queued item is a pass.
+- Vercel Preview lookup found no deployment for the current code candidate. A direct Preview creation attempt for `27a9089` returned HTTP 402 `api-deployments-free-per-day` (retry after 24 hours). The READY Preview for `f890e8f` remains older and cannot certify the new fixes. No paid upgrade was attempted.
+- Continue to preserve the existing Cloudflare production serving path until Vercel Preview, routes, headers, SEO, authentication, assets, rollback and independent review are certified. No production cutover or DNS change.
+
+### Historical-secret scanner follow-up — 2026-12-29 (latest source correction)
+
+- Current PR #1200 head at this update: `d030d99feb6ec5750c2fc7fe8e4e75b503218133`; base remains integration `4cb57c3b5933cc75264833ecca68be6af80de246`. PR remains open/draft.
+- `fa1349b` changed the historical-secret scanner to continue searching after narrowly scoped benign fixtures, so a synthetic fixture earlier in a blob cannot mask a later credential-shaped match.
+- Source review caught a newline-counting defect in that follow-up (`'\\\\n'` counted a literal backslash sequence rather than actual line breaks). `d030d99` corrects it to count actual newline characters. This is a source correction, not a test pass.
+- Earlier exact-head workflow attempts were cancelled as the branch advanced. The latest head currently has no associated pull_request or push workflow runs in the Actions readback; therefore no automated result is claimed for this head. Trigger/obtain a fresh exact-head run before considering the scanner remediation verified.
+- Next: run Python security/manifest tests and the infrastructure + 20-point launch-security gates against `d030d99`; verify a real credential after a benign fixture is still found; verify fixture exceptions remain limited to exact paths/lines; inspect any generated contract diff from the new head.
+- PR #1200 remains draft/unmerged. No production migration, customer data mutation, real payment, DNS change, paid Vercel upgrade, or production release. Ads Gate remains **NO-GO / NOT CERTIFIED**.
+
+### Exact-head CI and Cloudflare build classification — 2026-12-29
+
+- Correction to the prior readback: GitHub Actions checks did exist for exact head `7de5464b56fab0aa31be26d58ef35c70843f7314`. The check suite began with 25 checks; latest poll observed 7 PASS, 2 FAIL, 5 IN PROGRESS and 11 QUEUED. Completed passes included Brand Constitution, Design Constitution, UI Contract, Session Lifecycle Contract, Anti-Slop Release Gate, Evidence-first Agent Harness and Standalone Feature Registry. CI, migration replay, Python security/manifest, schema drift, UX and remaining checks were not yet complete at the poll.
+- The two failed statuses are Cloudflare Workers Builds checks for `avenize` and `fabric`. Direct read-only Cloudflare build inspection shows both builds stopped with `build_outcome: skipped`, empty logs, and configured deploy command `npx wrangler preview`. Read-only deployment inventories show the latest existing production deployments predate this branch (avenize: 2026-12-03; fabric: 2026-11-13). No deployment from this branch is evidenced; no production Worker release occurred.
+- Cloudflare build checks remain red in GitHub and must be reconciled with the user's Vercel-first deployment direction. Do not change Cloudflare account triggers, deploy hooks, DNS, or production Worker state as a workaround. Resolve the CI integration at repository/configuration level only after confirming intended Preview provider and branch trigger policy.
+- Latest head recorded at this register snapshot: `7de5464b56fab0aa31be26d58ef35c70843f7314`. Any new commit triggers a new exact-head verification cycle; do not carry these results forward to a later SHA.
+- Ads Gate remains **NO-GO / NOT CERTIFIED**. PR #1200 remains draft/unmerged.
+
+
+### Integration reconciliation — 2026-12-29
+
+- Reconciled the latest integration branch into PR #1200 with merge commit `7bf965648df84d688b5106c3c00a854d4c5a20ef`; parents are integration `634f947177012e2cfdcc142f1b8edd243ee42bd9` and prior candidate `b85a0c7eb40f55f6e4c9288ec853bbd1056f1e75`. The candidate is now ahead of the current integration branch with zero commits behind; GitHub reports the PR mergeable.
+- Preserved the latest integration security hardening: history scanner advances beyond benign fixture matches, requires every path in a multi-path blob to qualify before ignoring a match, validates real later matches on separate lines/context, and keeps secret-shaped test fixtures non-literal. The generic portal-account classifier and explicit customer-success account protection are retained.
+- Reconciled the payment contract on top of that base: the generator and regression suite explicitly classify `settle_provider_payment` and the other payment/HR/automation operations as security-sensitive while preserving the core `accounts` and `customer_success_accounts` controls.
+- Kept the launch-security workflow's integration-branch trigger while restoring the latest base's `always()` audit steps so dependency and secret scans still execute after a static-audit failure.
+- Exact merge-commit checks were triggered. At first readback, all GitHub Actions jobs were queued. GitHub displayed the Cloudflare Workers external checks as `failure`, but Cloudflare's build API confirms both builds were `skipped` with no build logs; classify these as skipped legacy-provider checks, not code build failures. Fresh migration, manifest, security, unit and UX evidence remains pending.
+- PR #1200 remains draft/unmerged. No production migration, customer data change, real payment, DNS change, paid Vercel upgrade or production release. Ads Gate remains NO-GO / NOT CERTIFIED.
