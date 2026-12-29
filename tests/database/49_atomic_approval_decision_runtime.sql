@@ -92,6 +92,25 @@ SELECT tests.assert_true(
      AND action = 'approve' AND approver_id = 'a1000000-0000-0000-0000-000000000001'),
   'approve appends exactly one actor-bound audit action'
 );
+SELECT tests.assert_true(
+  (SELECT count(*) = 1 FROM public.business_events
+   WHERE business_id = 'a3000000-0000-0000-0000-000000000001'
+     AND event_type = 'approval_approved'
+     AND entity_type = 'approval'
+     AND entity_id = 'a4000000-0000-0000-0000-000000000001'
+     AND actor_id = 'a1000000-0000-0000-0000-000000000001'
+     AND processed IS TRUE
+     AND processing_error IS NULL),
+  'final approval publishes one processed actor-attributed business event'
+);
+SELECT tests.assert_true(
+  EXISTS (SELECT 1 FROM public.entity_freshness
+   WHERE business_id = 'a3000000-0000-0000-0000-000000000001'
+     AND entity_type = 'approval'
+     AND entity_id = 'a4000000-0000-0000-0000-000000000001'
+     AND last_event_type = 'approval_approved'),
+  'approval event runs the registered freshness handler'
+);
 
 -- A multi-step approval remains pending after the first step and only reaches
 -- approved after its configured final step.
@@ -102,6 +121,14 @@ SELECT tests.assert_true(
   (SELECT status = 'pending' AND current_step = 2
    FROM public.approvals WHERE id = 'a4000000-0000-0000-0000-000000000005'),
   'intermediate approval advances the step without finalizing the request'
+);
+SELECT tests.assert_true(
+  (SELECT count(*) = 1 FROM public.business_events
+   WHERE event_type = 'approval_step_approved'
+     AND entity_type = 'approval'
+     AND entity_id = 'a4000000-0000-0000-0000-000000000005'
+     AND processed IS TRUE),
+  'intermediate approval publishes a step event without final approval'
 );
 SELECT public.decide_approval(
   'a4000000-0000-0000-0000-000000000005', 'approve', 'step two'
@@ -146,6 +173,16 @@ SELECT tests.assert_true(
      AND action = 'reject' AND approver_id = 'a1000000-0000-0000-0000-000000000001'),
   'reject appends exactly one actor-bound audit action'
 );
+SELECT tests.assert_true(
+  (SELECT count(*) = 1 FROM public.business_events
+   WHERE event_type = 'approval_rejected'
+     AND entity_type = 'approval'
+     AND entity_id = 'a4000000-0000-0000-0000-000000000002'
+     AND actor_id = 'a1000000-0000-0000-0000-000000000001'
+     AND processed IS TRUE
+     AND processing_error IS NULL),
+  'rejection publishes one processed actor-attributed business event'
+);
 
 -- Cross-tenant attempt must fail and leave the foreign approval untouched.
 DO $$
@@ -158,7 +195,13 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'PASS: cross-tenant decision is denied';
   END;
-END $$;
+END $;
+SELECT tests.assert_true(
+  NOT EXISTS (SELECT 1 FROM public.business_events
+   WHERE entity_type = 'approval'
+     AND entity_id = 'a4000000-0000-0000-0000-000000000003'),
+  'cross-tenant denial emits no business event'
+);
 SELECT tests.assert_true(
   (SELECT status = 'pending' FROM public.approvals WHERE id = 'a4000000-0000-0000-0000-000000000003')
   AND (SELECT count(*) = 0 FROM public.approval_actions
