@@ -76,21 +76,103 @@ def extract_balanced_args(text: str, start: int) -> str:
     return text[start:]
 
 
+def _skip_sql_quoted(text: str, start: int) -> int:
+    """Return the first position after a SQL quoted string or dollar-quoted body."""
+    if start >= len(text):
+        return start
+    if text[start] == "$":
+        tag = re.match(r"\$[A-Za-z_][A-Za-z0-9_]*\$|\$\$", text[start:])
+        if tag:
+            delimiter = tag.group(0)
+            end = text.find(delimiter, start + len(delimiter))
+            return len(text) if end < 0 else end + len(delimiter)
+    quote = text[start]
+    if quote not in ("'", '"'):
+        return start
+    i = start + 1
+    while i < len(text):
+        if text[i] == quote:
+            if i + 1 < len(text) and text[i + 1] == quote:
+                i += 2
+                continue
+            return i + 1
+        if quote == "'" and text[i] == "\\" and i + 1 < len(text):
+            i += 2
+        else:
+            i += 1
+    return len(text)
+
+
+def _find_function_as(text: str, start: int) -> int:
+    """Find the AS keyword before a function body, ignoring strings and nested types."""
+    depth = 0
+    i = start
+    while i < len(text):
+        ch = text[i]
+        if ch in ("'", '"') or ch == "$":
+            skipped = _skip_sql_quoted(text, i)
+            if skipped > i:
+                i = skipped
+                continue
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth = max(0, depth - 1)
+        elif depth == 0 and text[i:i + 2].lower() == "as":
+            before = text[i - 1] if i else " "
+            after = text[i + 2] if i + 2 < len(text) else " "
+            if not (before.isalnum() or before == "_") and not (after.isalnum() or after == "_"):
+                return i
+        i += 1
+    return -1
+
+
+def _find_statement_end(text: str, start: int) -> int:
+    """Find a statement semicolon while ignoring quoted strings and dollar bodies."""
+    i = start
+    while i < len(text):
+        if text[i] in ("'", '"') or text[i] == "$":
+            skipped = _skip_sql_quoted(text, i)
+            if skipped > i:
+                i = skipped
+                continue
+        if text[i] == ";":
+            return i
+        i += 1
+    return len(text)
+
+
 def iter_function_defs(text: str):
     """Yield each active CREATE FUNCTION header with its signature.
 
-    Security classification must be based on the function's own declaration,
-    not the entire migration file: a migration can define ordinary functions
-    alongside unrelated REVOKE or CREATE POLICY statements.
+    PostgreSQL permits security options either before AS or after the function
+    body. Inspect both declaration regions while excluding the body and unrelated
+    migration statements.
     """
     for m in RE_FUNCTION_HEAD.finditer(text):
         args = extract_balanced_args(text, m.end())
         closing_paren = m.end() + len(args)
         after_args = closing_paren + 1
-        as_match = re.search(r"\bas\b", text[after_args:], re.IGNORECASE)
-        header_end = after_args + as_match.start() if as_match else after_args
-        yield m.group(1), args, text[m.start():header_end]
-
+        as_pos = _find_function_as(text, after_args)
+        if as_pos < 0:
+            statement_end = _find_statement_end(text, after_args)
+            header = text[m.start():statement_end]
+        else:
+            body_start = as_pos + 2
+            while body_start < len(text) and text[body_start].isspace():
+                body_start += 1
+            body_end = body_start
+            if body_start < len(text) and text[body_start] == "$":
+                tag = re.match(r"\$[A-Za-z_][A-Za-z0-9_]*\$|\$\$", text[body_start:])
+                if tag:
+                    delimiter = tag.group(0)
+                    closing_body = text.find(delimiter, body_start + len(delimiter))
+                    body_end = len(text) if closing_body < 0 else closing_body + len(delimiter)
+            elif body_start < len(text) and text[body_start] in ("'", '"'):
+                body_end = _skip_sql_quoted(text, body_start)
+            statement_end = _find_statement_end(text, body_end)
+            header = text[m.start():as_pos] + " " + text[body_end:statement_end]
+        yield m.group(1), args, header
 
 RE_DROP_HEAD = re.compile(
     r"drop\s+(table|view|function)\s+(?:if\s+exists\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
