@@ -77,19 +77,21 @@ LANGUAGE sql STABLE AS $$
   SELECT COALESCE(NULLIF(current_setting('request.jwt.claims', true), '')::JSONB, '{}'::JSONB);
 $$;
 
--- auth.role() — Supabase returns the current JWT/database role. The CI
--- shim mirrors that behavior so anon negative controls cannot masquerade as
--- authenticated callers.
+-- auth.role() — Supabase's JWT role claim takes precedence over the
+-- database role. This matters in CI: a test may run as authenticated while
+-- presenting an anonymous JWT to prove that client-controlled claims cannot
+-- cross the internal-caller boundary. Fall back to the active DB role only
+-- when no JWT role claim is present.
 CREATE OR REPLACE FUNCTION auth.role() RETURNS TEXT
-LANGUAGE sql STABLE AS $$
-  SELECT CASE
-    WHEN current_user IN ('anon', 'authenticated', 'service_role') THEN current_user::text
-    ELSE COALESCE(
-      NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role',
-      'authenticated'
-    )
-  END;
-$$;
+LANGUAGE sql STABLE AS $
+  SELECT COALESCE(
+    NULLIF(NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', ''),
+    CASE
+      WHEN current_user IN ('anon', 'authenticated', 'service_role') THEN current_user::text
+      ELSE 'authenticated'
+    END
+  );
+$;
 -- Supabase grants authenticated API roles access to the auth helper schema
 -- and functions. Keep auth.users itself ungranted so direct table access stays
 -- denied while SECURITY INVOKER tenant guards can evaluate the current JWT.
