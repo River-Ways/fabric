@@ -155,7 +155,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         )
     if path == "tests/security/test_security_launch_audit.py":
         expected_line = (
-            "line = 'example = \\"" + "AKIA" + "1234567890ABCDEF" + "\\"'"
+            "line = 'example = \"" + "AKIA" + "1234567890ABCDEF" + "\"'"
         )
         return expected_line in line_text
     if path == "AGENTS.md":
