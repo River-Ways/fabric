@@ -19,12 +19,6 @@ interface Service {
   color?: string
 }
 
-interface Staff {
-  id: string
-  full_name: string
-  avatar_url?: string
-  bio?: string
-}
 
 interface TimeSlot {
   time: string
@@ -54,7 +48,6 @@ export default function PublicAppointmentsPage() {
 
   const [business, setBusiness] = useState<any>(null)
   const [services, setServices] = useState<Service[]>([])
-  const [,setStaffMembers] = useState<Staff[]>([])
   const [loading, setLoading] = useState(true)
   const [step, setStep] = useState(1)
 
@@ -94,61 +87,46 @@ export default function PublicAppointmentsPage() {
     try {
       setLoading(true)
 
-      // Get business by slug or default
-      let businessQuery = supabase
-        .from('businesses')
-        .select('*')
-        .limit(1)
+      // Public booking is always bound to an explicit business slug.
+      // Never fall back to an arbitrary first business or load another
+      // tenant's active service catalogue.
+      setBusiness(null)
+      setServices([])
+      setError(null)
 
-      let bizError: { message: string } | null = null
-
-      if (slug) {
-        const { data: biz, error: slugError } = await supabase
-          .from('businesses')
-          .select('*')
-          .eq('slug', slug)
-          .maybeSingle()
-
-        if (slugError) bizError = slugError
-
-        if (biz) {
-          setBusiness(biz)
-          businessQuery = supabase
-            .from('businesses')
-            .select('*')
-            .eq('id', biz.id)
-        }
-      } else {
-        const { data: defaultBiz, error: defaultError } = await businessQuery.maybeSingle()
-        if (defaultError) bizError = defaultError
-        setBusiness(defaultBiz)
-      }
-
-      if (bizError) {
-        setError('We could not load this booking page right now. Please try again shortly.')
-        setLoading(false)
+      if (!slug) {
+        setError('This booking page needs a business-specific link.')
         return
       }
 
-      // Load services
-      const { data: servicesData } = await supabase
+      const { data: biz, error: slugError } = await supabase
+        .from('businesses')
+        .select('id, slug, name, business_name')
+        .eq('slug', slug)
+        .maybeSingle()
+
+      if (slugError || !biz) {
+        setError('We could not find this booking page. Please check the link or contact the business.')
+        return
+      }
+
+      setBusiness(biz)
+
+      // Public RLS permits active services; the explicit business filter is
+      // still required to prevent cross-tenant catalogue disclosure.
+      const { data: servicesData, error: servicesError } = await supabase
         .from('services')
-        .select('*')
+        .select('id, business_id, name, description, duration_minutes, price, color')
+        .eq('business_id', biz.id)
+        .eq('is_active', true)
         .order('name')
 
-      if (servicesData) {
-        setServices(servicesData)
+      if (servicesError) {
+        setError('We could not load this business’s services. Please try again shortly.')
+        return
       }
 
-      // Load staff
-      const { data: staffData } = await supabase
-        .from('staff')
-        .select('id, full_name, avatar_url, bio')
-        .order('full_name')
-
-      if (staffData) {
-        setStaffMembers(staffData)
-      }
+      setServices(servicesData || [])
 
       // Pre-select service from URL
       const serviceId = searchParams.get('service')
