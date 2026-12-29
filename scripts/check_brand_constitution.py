@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Avenize Brand Constitution — runtime identity and release-route gate.
 
-This gate protects the v3 Avenize identity:
-- The Avenue for Business
-- Hanken Grotesk Variable typography
-- neutral-first brand treatment
+This gate protects the v4 Avenize identity:
+- public tagline: “Your business, in clear view.”
+- Newsreader / Plus Jakarta Sans / JetBrains Mono typography
+- forest / parchment / obsidian / slate / emerald / solar-gold palette
 - no purple/violet AI identity treatment in the canonical layer
-- Vercel branch Preview deployments enabled
-- main production deployment disabled; Cloudflare promotion remains explicit/manual
+- Vercel branch Preview deployments enabled; main production deployment disabled
+- Cloudflare Worker retains security headers and production promotion remains explicit/manual
 
 It deliberately checks effective brand files instead of historical design notes
 or agent skills, which may contain retired references for provenance.
@@ -82,6 +82,7 @@ def main() -> int:
     constitution_css = read_if_exists("src/styles/avenize-constitution.css")
     app_css = read("src/styles/app-brand-overrides.css")
     index_html = read("index.html")
+    marketing_html = read("public/marketing/index.html")
     brand_doc = read("AVENIZE-BRAND-CONSTITUTION.md")
     typography_doc = read("docs/constitution/AVENIZE_TYPOGRAPHY.md")
     static_css = read("public/discovery.css")
@@ -137,22 +138,30 @@ def main() -> int:
         if token not in brand_doc:
             fail(f"AVENIZE-BRAND-CONSTITUTION.md is missing approved palette token {token}", failures)
 
-    if "Your business, in clear view." not in index_html:
-        fail("index.html must expose the approved public tagline: Your business, in clear view.", failures)
-    if "The Avenue for Business" in index_html:
-        fail("index.html must not restore the retired public brand line", failures)
+    if "Your business, in clear view." not in marketing_html:
+        fail("public/marketing/index.html must expose the approved public tagline", failures)
+    if "The Avenue for Business" in marketing_html or "The Avenue for Business" in index_html:
+        fail("shipped public/app HTML must not restore the retired public brand line", failures)
     for metadata in (
-        'name="title" content="Avenize — Your business, in clear view"',
-        'property="og:title" content="Avenize — Your business, in clear view"',
-        'name="twitter:title" content="Avenize — Your business, in clear view"',
+        '<title>avenize — Your business, in clear view.</title>',
+        'name="theme-color" content="#12372A"',
+        'property="og:title"',
+        'name="twitter:title"',
+    ):
+        if metadata not in marketing_html:
+            fail(f"public/marketing/index.html is missing approved public brand metadata: {metadata}", failures)
+    for metadata in (
+        '<title>Avenize App | Business Operating System</title>',
+        'name="title" content="Avenize App | Business Operating System"',
+        'name="robots" content="noindex, nofollow"',
+        'name="googlebot" content="noindex, nofollow"',
+        'rel="canonical" href="https://app.avenize.com/"',
         'name="theme-color" content="#12372A"',
     ):
         if metadata not in index_html:
-            fail(f"index.html is missing approved public brand metadata: {metadata}", failures)
-    if "Avenize — The Business Operating System" in index_html:
-        fail("index.html must not retain the retired homepage title in social metadata", failures)
-    if "business operating system" not in index_html.lower():
-        fail("index.html should retain business operating system as the descriptive category", failures)
+            fail(f"index.html app shell is missing required noindex/app metadata: {metadata}", failures)
+    if "application/ld+json" in index_html:
+        fail("index.html app shell must not carry marketing structured data", failures)
 
     required_css_fragments = [
         "--av-color-forest: #12372A",
@@ -184,6 +193,19 @@ def main() -> int:
         fail("vercel.json must use the controlled Preview-only ignore command", failures)
     if vercel.get("github", {}).get("autoAlias") is not False:
         fail("vercel.json must set github.autoAlias=false", failures)
+    if vercel.get("headers") is not None:
+        fail("vercel.json must not declare security headers; the Cloudflare Worker owns them", failures)
+    rewrites = vercel.get("rewrites", [])
+    redirects = vercel.get("redirects", [])
+    def has_host_rule(rules, source, host, destination):
+        return any(rule.get("source") == source and rule.get("destination") == destination and any(item.get("type") == "host" and item.get("value") == host for item in rule.get("has", [])) for rule in rules)
+    if not has_host_rule(rewrites, "/", "avenize.com", "/marketing/index.html"):
+        fail("Vercel must route avenize.com root to the static marketing homepage", failures)
+    if not has_host_rule(rewrites, "/(.*)", "app.avenize.com", "/index.html"):
+        fail("Vercel must route app.avenize.com to the app shell", failures)
+    if not any(rule.get("source") == "/security" and rule.get("destination") == "/answers/avenize-security" for rule in redirects):
+        fail("Vercel must preserve the public Security overview route", failures)
+
     if package.get("scripts", {}).get("deploy") != "npm run deploy:cloudflare":
         fail("package.json deploy script must target Cloudflare", failures)
     if '"name": "avenize"' not in wrangler or '"main": "./cloudflare/worker.ts"' not in wrangler:
