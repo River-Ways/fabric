@@ -63,10 +63,23 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
     They do not suppress matches in application source or arbitrary documentation.
     """
     if path == "tests/security/test_historical_secret_scan.py":
+        # These exact lines construct synthetic credentials as scanner test
+        # inputs. Keep the exception line-scoped: a real key elsewhere in the
+        # same test file/blob must still be reported.
         if (
             "assertIsNotNone" in line_text
             and "aws_pattern.search" in line_text
             and "AKIA" in line_text
+        ):
+            return True
+        if "historical_token =" in line_text and '"ghp_"' in line_text:
+            return True
+        if "token = b" in line_text and 'b"ghp_"' in line_text:
+            return True
+        if (
+            "self.commit_file(" in line_text
+            and '"credential = "' in line_text
+            and '"AKIA"' in line_text
         ):
             return True
         return (
@@ -102,6 +115,18 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         return (
             ("const source" in line_text and "token=" in line_text and "ghp_" in line_text)
             or ("assert.doesNotMatch(result, /ghp_" in line_text)
+        )
+    if path == "docs/operations/CLOSURE_LEDGER_2026-10-16.md":
+        lines = content.splitlines()
+        start = max(0, line_number - 2)
+        end = min(len(lines), line_number + 7)
+        context = "\\n".join(lines[start:end]).lower()
+        return (
+            line_text.lstrip().startswith("**The match.**")
+            and "akiatycacamlqcuebr" in line_text.lower()
+            and "public/tesseract/tesseract-core-lstm.wasm.js" in context
+            and "base64-encoded bytecode" in context
+            and "not an aws access key" in context
         )
     if path in {
         "docs/operations/AVZ-29_RELEASE_EVIDENCE.md",
@@ -203,15 +228,23 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
                         break
                     line_number = content.count('\n', 0, match.start()) + 1
                     line_text = content.splitlines()[line_number - 1] if content.splitlines() else ''
-                    if _is_regex_pattern_definition(line_text) or (
-                        bool(paths) and all(
-                            _is_known_historical_false_positive(path, content, line_number, line_text)
-                            for path in paths
-                        )
-                    ):
+                    if _is_regex_pattern_definition(line_text):
                         offset = match.end()
                         continue
-                    findings.append(f'{sha} {", ".join(sorted(paths)[:3])}:{line_number}: {pattern.pattern}')
+                    # A Git blob can be reachable through several historical
+                    # paths. Apply path-scoped fixture exceptions per path and
+                    # report only the paths where the same bytes are not an
+                    # explicitly reviewed test/documentation fixture.
+                    report_paths = [
+                        path for path in sorted(paths)
+                        if not _is_known_historical_false_positive(
+                            path, content, line_number, line_text
+                        )
+                    ]
+                    if not report_paths:
+                        offset = match.end()
+                        continue
+                    findings.append(f'{sha} {", ".join(report_paths[:3])}:{line_number}: {pattern.pattern}')
                     found = True
                     break
                 if found:
