@@ -65,6 +65,9 @@ jobs:
             fi
           done
 
+      - name: Remove stale local Vercel link metadata
+        run: rm -rf .vercel
+
       - name: Link the existing Avenize Vercel project
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
