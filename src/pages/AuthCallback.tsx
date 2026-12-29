@@ -191,9 +191,7 @@ export default function AuthCallback() {
     // Consume only after the MFA gate so the selected destination survives a
     // required second factor and is then removed from tab storage exactly once.
     const pendingRedirect = consumePendingPostLoginDestination()
-    const onboardingDestination = pendingRedirect
-      ? `/onboarding?returnTo=${encodeURIComponent(pendingRedirect)}`
-      : '/onboarding'
+    const onboardingDestination = resolvePostLoginDestination(pendingRedirect, 'onboarding_required')
 
     if (membership === 'member' || membership === 'deactivated') {
       if (exchangedSession) {
