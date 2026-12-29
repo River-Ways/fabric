@@ -73,7 +73,7 @@ jobs:
           import os
           from pathlib import Path
           path = Path('.env.production.local')
-          wanted = {'SUPABASE_SERVICE_ROLE_KEY', 'E2E_EMAIL', 'E2E_PASSWORD', 'SUPABASE_URL', 'SUPABASE_KEY', 'SUPABASE_ANON_KEY'}
+          wanted = {'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_URL', 'SUPABASE_KEY', 'SUPABASE_ANON_KEY'}
           values = {}
           for raw in path.read_text(encoding='utf-8').splitlines():
               line = raw.strip()
