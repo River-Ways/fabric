@@ -24,9 +24,9 @@ import os
 import re
 import sys
 import urllib.error
+import urllib.request
 
 HTTP_OPENER = urllib.request.build_opener(urllib.request.HTTPHandler(), urllib.request.HTTPSHandler())
-import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
