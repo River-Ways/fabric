@@ -132,10 +132,13 @@ RE_FE_EDGE_URL = re.compile(r"/functions/v1/([a-zA-Z0-9_-]+)\b")
 
 # Objects whose absence/mutation is a SECURITY event, never a silent repair.
 SECURITY_NAME_PATTERNS = re.compile(
-    r"auth|security|rate_limit|password|webauthn|mfa|totp|api_key|secret|"
-    r"platform_admin|riverways|get_current_staff|get_current_accessible|"
-    r"is_platform_admin|is_riverways_admin|rls|permission|tenant_guard|"
-    r"member_kind|role_immutability|structural_immutability|audit",
+    r"(?:^|_)(?:auth(?:entication|orized|orization)?|security|rate_limit|password|"
+    r"webauthn|mfa|totp|api_key|secret|platform_admin|riverways|"
+    r"get_current_staff|get_current_accessible|is_platform_admin|is_riverways_admin|"
+    r"rls|permission|tenant_guard|member_kind|role_immutability|"
+    r"structural_immutability|business_member|business_role|accessible_business|"
+    r"assert_business_access|membership|audit|sso|invite|portal|entitlement|"
+    r"session|otp|domain|admin|active_role|user_in_business|can_access_module)(?:_|$)",
     re.IGNORECASE,
 )
 SECURITY_MIGRATION_HINTS = re.compile(
@@ -399,7 +402,7 @@ def main():
             f"{sql_quote(severity)},{auto_repair},"
             + sql_quote("apply_canonical_migration" if obj["repairable"] else "security_repair_required")
             + f",{sql_quote(contract_json)}::jsonb) on conflict(rule_key) do update"
-            + " set contract = excluded.contract, contract_status = 'registered', updated_at = now();"
+            + " set name = excluded.name, description = excluded.description, severity = excluded.severity, auto_repair = excluded.auto_repair, repair_action = excluded.repair_action, contract = excluded.contract, contract_status = 'registered', updated_at = now();"
         )
     # The rules table mirrors the contract exactly: remove rules for objects
     # that left the contract (dropped objects, parser refinements). Only
