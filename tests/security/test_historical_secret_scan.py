@@ -77,6 +77,22 @@ class HistoricalSecretScanTests(unittest.TestCase):
             with self.subTest(example=example):
                 self.assertFalse(any(pattern.search(example) for pattern in AUDIT.SECRET_PATTERNS))
 
+    def test_quoted_historical_wasm_fixture_is_path_scoped(self) -> None:
+        line = (
+            "'" + '            "- The reported match AKIA' + "TYCACAMLQCQAUEBR"
+            + ' sits inside a 3,807,148-character' + "'"
+        )
+        self.assertTrue(
+            AUDIT._is_known_historical_false_positive(
+                "tests/security/test_historical_secret_scan.py", line, 1, line
+            )
+        )
+        self.assertFalse(
+            AUDIT._is_known_historical_false_positive(
+                "docs/security/unreviewed.md", line, 1, line
+            )
+        )
+
     def test_reviewed_wasm_documentation_exception_is_path_and_context_scoped(self) -> None:
         doc = (
             "- The reported match AKIA" + "TYCACAMLQCQAUEBR sits inside a 3,807,148-character"
