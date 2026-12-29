@@ -43,7 +43,7 @@ jobs:
         run: npx oxlint --fix src supabase mobile scripts tests
       - name: Preserve generated operationalization outputs for review
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: avenize-operationalization-generated-${{ github.sha }}
           path: |
