@@ -1,5 +1,5 @@
 import { formatCurrency, formatDate, formatNumber, formatTime } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
@@ -213,12 +213,7 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
   })
   const [leaveTypes, setLeaveTypes] = useState<Array<{ id: string; label: string; days: number }>>([])
 
-  useEffect(() => {
-    void loadRequests()
-    void loadLeaveTypes()
-  }, [businessId, staffId])
-
-  async function loadLeaveTypes() {
+  const loadLeaveTypes = useCallback(async () => {
     if (!businessId) {
       setLeaveTypes([])
       return
@@ -243,9 +238,9 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
       ...current,
       leave_type: current.leave_type || options[0]?.id || '',
     }))
-  }
+  }, [businessId, showToast])
 
-  async function loadRequests() {
+  const loadRequests = useCallback(async () => {
     if (!staffId) {
       setRequests([])
       setLoading(false)
@@ -260,7 +255,12 @@ function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: stri
     if (error) showToast('Leave requests could not be loaded.', 'error')
     setRequests(data || [])
     setLoading(false)
-  }
+  }, [staffId, showToast])
+
+  useEffect(() => {
+    void loadRequests()
+    void loadLeaveTypes()
+  }, [loadRequests, loadLeaveTypes])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()

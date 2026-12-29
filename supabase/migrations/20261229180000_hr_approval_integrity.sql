@@ -52,9 +52,25 @@ CREATE POLICY leave_requests_approver_read
   ));
 
 UPDATE public.leave_requests lr
-SET total_days = CASE WHEN COALESCE(lr.half_day, false) THEN 0.5 ELSE (lr.end_date - lr.start_date + 1)::numeric(5,1) END
+SET business_id = s.business_id
+FROM public.staff s
+WHERE s.id = lr.staff_id AND lr.business_id IS NULL;
+
+UPDATE public.leave_requests lr
+SET total_days = COALESCE(
+  lr.total_days,
+  lr.days_requested,
+  CASE WHEN COALESCE(lr.half_day, false) THEN 0.5 ELSE (lr.end_date - lr.start_date + 1)::numeric(5,1) END
+)
 WHERE lr.total_days IS NULL;
-ALTER TABLE public.leave_requests ALTER COLUMN total_days SET NOT NULL;
+
+UPDATE public.leave_requests
+SET days_requested = total_days
+WHERE days_requested IS NULL;
+
+ALTER TABLE public.leave_requests
+  ALTER COLUMN total_days SET NOT NULL,
+  ALTER COLUMN days_requested SET NOT NULL;
 
 REVOKE ALL ON TABLE public.leave_requests FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE public.leave_requests TO authenticated;
@@ -123,8 +139,8 @@ BEGIN
   IF COALESCE(p_half_day, false) AND p_start_date <> p_end_date THEN
     RAISE EXCEPTION 'A half-day request must cover one date.' USING ERRCODE='22023';
   END IF;
-  IF COALESCE(p_half_day, false) AND NULLIF(btrim(p_half_day_period), '') IS NULL THEN
-    RAISE EXCEPTION 'Choose the half-day period.' USING ERRCODE='22023';
+  IF COALESCE(p_half_day, false) AND p_half_day_period NOT IN ('morning', 'afternoon') THEN
+    RAISE EXCEPTION 'Choose a valid half-day period.' USING ERRCODE='22023';
   END IF;
   IF length(COALESCE(p_reason, '')) > 2000 THEN
     RAISE EXCEPTION 'Leave reason is too long.' USING ERRCODE='22023';
