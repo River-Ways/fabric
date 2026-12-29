@@ -30,7 +30,7 @@ The correct next step is a controlled revalidation:
 3. If the run queues, inspect the runner's online state and exact labels. If it starts, retain the run ID, runner ID/name, executed steps and final result as evidence. Do not infer a code failure from a job that never allocated.
 4. After the compact proof passes, run **Avenize Free Self-Hosted Certification** on the same trusted branch. It adds the agent-harness and payment-entrypoint audit, Python security/manifest tests, schema-drift, session-lifecycle, design and UI constitution checks, UI contract, Deno edge-function type checks and shared tests, all nine canonical browser UX suites (Chromium and WebKit), the critical user-journey Playwright E2E suite, anti-slop and design-skill-stack gates to lint, typecheck, unit tests, localization and production build.
 
-The manual workflows are intentionally restricted to trusted revisions. Never paste runner registration tokens into ChatGPT, tickets, source code or logs. Do not allow untrusted pull-request or fork code to execute on the owner-controlled machine.
+Both manual jobs now have a job-level guard requiring the exact reviewed branch `recovery/windows-self-hosted-free-ci-proof-20261229`; dispatching either workflow against another ref skips the job. The Windows certification's terminal message is explicitly scoped to source/test certification and lists PostgreSQL migration/RLS replay, production deployment, live provider transactions and independent release certification as excluded gates. Never paste runner registration tokens into ChatGPT, tickets, source code or logs. Do not allow untrusted pull-request or fork code to execute on the owner-controlled machine.
 
 ## What the certification actually proves
 
