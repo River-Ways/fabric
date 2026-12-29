@@ -102,6 +102,27 @@ class HistoricalSecretScanTests(unittest.TestCase):
             )
         )
 
+        # Historical scanner callers may supply a bounded context snippet while
+        # retaining the original blob's global line number.
+        self.assertTrue(
+            AUDIT._is_known_historical_false_positive(
+                "docs/operations/AVZ-29_RELEASE_EVIDENCE.md",
+                doc,
+                9000,
+                doc.splitlines()[0],
+            )
+        )
+
+        unrelated = "- The reported match AKIA" + "TYCACAMLQCQAUEBR is not explained here."
+        self.assertFalse(
+            AUDIT._is_known_historical_false_positive(
+                "docs/operations/AVZ-29_RELEASE_EVIDENCE.md",
+                unrelated,
+                9000,
+                unrelated.splitlines()[0],
+            )
+        )
+
     def test_negative_control_fixture_exception_is_narrowly_scoped(self) -> None:
         line = "self.assertIsNotNone(aws_pattern.search('" + "AKIA" + "1234567890ABCDEF" + "'))"
         self.assertTrue(
