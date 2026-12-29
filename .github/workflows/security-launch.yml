@@ -34,7 +34,7 @@ jobs:
       - name: Static 20-point audit
         run: npm run avenize:security-audit
       - name: Dependency vulnerability audit
-        run: npm audit --omit=dev --audit-level=high
+        run: npm run security:audit:production
       - name: Secret-pattern scan
         shell: bash
         run: |
