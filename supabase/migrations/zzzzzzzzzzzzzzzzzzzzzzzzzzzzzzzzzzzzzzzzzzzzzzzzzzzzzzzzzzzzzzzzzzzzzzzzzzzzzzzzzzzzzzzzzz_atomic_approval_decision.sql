@@ -16,7 +16,7 @@ DECLARE
   v_actor_id UUID;
   v_next_step INTEGER;
   v_next_status TEXT;
-  v_actor_count INTEGER;
+  v_actor_count BIGINT;
   v_authority RECORD;
   v_sod RECORD;
 BEGIN
@@ -35,7 +35,7 @@ BEGIN
     RAISE EXCEPTION 'Approval not found' USING ERRCODE = 'P0002';
   END IF;
 
-  SELECT COUNT(*), MIN(cs.id) INTO v_actor_count, v_actor_id
+  SELECT COUNT(*) INTO v_actor_count
   FROM public.get_current_staff() cs
   WHERE cs.business_id = v_approval.business_id;
   IF v_actor_count = 0 THEN
@@ -45,6 +45,9 @@ BEGIN
     RAISE EXCEPTION 'Ambiguous active staff identity in the approval business'
       USING ERRCODE = '42501';
   END IF;
+  SELECT cs.id INTO v_actor_id
+  FROM public.get_current_staff() cs
+  WHERE cs.business_id = v_approval.business_id;
   IF NOT public.can_act_on_approval(p_approval_id, v_actor_id) THEN
     RAISE EXCEPTION 'You cannot act on this approval' USING ERRCODE = '42501';
   END IF;
