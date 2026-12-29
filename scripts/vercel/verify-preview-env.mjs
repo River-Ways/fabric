@@ -28,12 +28,18 @@ if (!response.ok) {
 const payload = await response.json()
 const envs = Array.isArray(payload.envs) ? payload.envs : []
 const required = ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY']
-const missing = required.filter((key) => !envs.some((entry) =>
-  entry.key === key && Array.isArray(entry.target) && entry.target.includes('preview') && !entry.target.includes('production')
-))
+const ambiguous = required.filter((key) => {
+  const entries = envs.filter((entry) =>
+    entry.key === key &&
+    Array.isArray(entry.target) &&
+    entry.target.includes('preview') &&
+    !entry.target.includes('production')
+  )
+  return entries.length !== 1
+})
 
-if (missing.length) {
-  console.error(`FAIL: Vercel Preview is missing required variable metadata: ${missing.join(', ')}.`)
+if (ambiguous.length) {
+  console.error(`FAIL: Vercel Preview must contain exactly one isolated entry per required variable; missing or ambiguous: ${ambiguous.join(', ')}.`)
   process.exit(1)
 }
 
