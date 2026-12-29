@@ -183,7 +183,7 @@ export default function ProjectsNigeria() {
   const getJobTypeColor = (typeId: string): string => {
     const found = jobTypes.find(jt => jt.id === typeId)
     if (found) return found.color
-    return '#111111' // Default neutral
+    return 'var(--av-color-obsidian)' // Default semantic neutral
   }
 
   // Helper function to get job type color classes for badges
@@ -379,7 +379,7 @@ export default function ProjectsNigeria() {
         </div>
         <div className="bg-white rounded-xl border border-black/[0.06] p-4">
           <p className="text-xs text-black mb-1">Total Value</p>
-          <p className="text-lg font-bold text-[var(--av-primary, #111111)]">{formatCurrency(stats.value)}</p>
+          <p className="text-lg font-bold text-[var(--av-primary)]">{formatCurrency(stats.value)}</p>
         </div>
         <div className="bg-white rounded-xl border border-black/[0.06] p-4">
           <p className="text-xs text-black mb-1">Overdue</p>
@@ -466,7 +466,7 @@ export default function ProjectsNigeria() {
           {filteredJobs.map((job) => (
             <div
               key={job.id}
-              className="av-visual-card av-visual-card--workspace bg-white rounded-xl border border-black/[0.06] p-4 hover:border-[var(--av-primary, #111111)]/20 transition-colors cursor-pointer"
+              className="av-visual-card av-visual-card--workspace bg-white rounded-xl border border-black/[0.06] p-4 hover:border-[var(--av-primary)]/20 transition-colors cursor-pointer"
               onClick={() => setSelectedJob(job)}
             >
               <div className="flex items-start justify-between mb-2">
@@ -481,7 +481,7 @@ export default function ProjectsNigeria() {
                   <p className="text-sm text-black">{job.client_name}</p>
                 </div>
                 <div className="text-right">
-                  <p className="font-semibold text-[var(--av-primary, #111111)]">{formatCurrency(job.value)}</p>
+                  <p className="font-semibold text-[var(--av-primary)]">{formatCurrency(job.value)}</p>
                   <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium mt-1 ${
                     PIPELINE_STAGES.find(s => s.key === job.stage)?.color === 'green' ? 'bg-[var(--av-success-soft)] text-[var(--av-success)]' :
                     PIPELINE_STAGES.find(s => s.key === job.stage)?.color === 'red' ? 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]' :
@@ -708,7 +708,7 @@ export default function ProjectsNigeria() {
               <div className="grid grid-cols-2 gap-3 mb-4">
                 <div className="av-visual-card av-visual-card--relationship bg-white rounded-xl p-3">
                   <p className="text-xs text-black">Value</p>
-                  <p className="font-semibold text-[var(--av-primary, #111111)]">{formatCurrency(selectedJob.value)}</p>
+                  <p className="font-semibold text-[var(--av-primary)]">{formatCurrency(selectedJob.value)}</p>
                 </div>
                 <div className="bg-white rounded-xl p-3">
                   <p className="text-xs text-black">Type</p>
