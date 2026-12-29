@@ -59,6 +59,26 @@ describe('metaPixel gating', () => {
     expect(document.head.querySelector('script[src*="fbevents"]')).not.toBeNull()
   })
 
+  it('stops emitting events after marketing consent is withdrawn', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: false, marketing: true, functional: false }))
+    const fbq = vi.fn()
+    // @ts-expect-error test stub
+    window.fbq = fbq
+    const mod = await loadModule()
+
+    mod.trackPageView()
+    expect(fbq).toHaveBeenCalledWith('track', 'PageView', undefined)
+    fbq.mockClear()
+
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: false, marketing: false, functional: false }))
+    mod.trackViewContent('pricing')
+    mod.trackPurchase(15000, 'NGN', 'avz_ref_withdrawn')
+
+    expect(fbq).not.toHaveBeenCalled()
+    expect(window.sessionStorage.getItem('avz_px_purchase_avz_ref_withdrawn')).toBeNull()
+  })
+
   it('ViewContent and InitiateCheckout carry the funnel payload', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
     window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
