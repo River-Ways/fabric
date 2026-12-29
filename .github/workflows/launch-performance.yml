@@ -23,6 +23,8 @@ jobs:
   performance:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Performance builds use the same isolated staging backend as Preview.
+    environment: preview
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -52,12 +54,15 @@ jobs:
         run: npm run lint
       - name: Build Preview artifact and flamegraph with isolated Supabase config
         shell: bash
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.PREVIEW_SUPABASE_ANON_KEY }}
         run: |
           set -euo pipefail
-          test -f .vercel/.env.preview.local
-          set -a
-          source .vercel/.env.preview.local
-          set +a
+          if [[ -z "${VITE_SUPABASE_URL:-}" || -z "${VITE_SUPABASE_ANON_KEY:-}" ]]; then
+            echo "::error::Configure PREVIEW_SUPABASE_URL and PREVIEW_SUPABASE_ANON_KEY in the GitHub Preview environment. Production credentials are not permitted in Preview builds."
+            exit 1
+          fi
           REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env
           npm run build
           npx vite build --config vite.flamegraph.config.mjs
