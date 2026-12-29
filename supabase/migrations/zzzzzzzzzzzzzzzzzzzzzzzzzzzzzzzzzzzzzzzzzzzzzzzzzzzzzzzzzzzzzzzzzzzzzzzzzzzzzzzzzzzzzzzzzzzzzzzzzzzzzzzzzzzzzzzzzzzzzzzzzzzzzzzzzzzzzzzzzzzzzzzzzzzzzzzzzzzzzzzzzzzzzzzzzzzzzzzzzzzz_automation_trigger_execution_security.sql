@@ -1,0 +1,304 @@
+-- Keep automation trigger handlers able to invoke the private SECURITY DEFINER
+-- executor without granting that executor to arbitrary authenticated clients.
+--
+-- The executor is intentionally service_role-only. The four row-trigger
+-- handlers below are the only authenticated write path into it. They therefore
+-- run as their owner, validate the originating JWT against NEW.business_id,
+-- and are not directly executable through the API.
+
+CREATE OR REPLACE FUNCTION public.automation_trigger_context_allowed(p_business_id uuid)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $fn$
+DECLARE
+  v_claims jsonb;
+  v_is_service_role boolean;
+BEGIN
+  v_claims := coalesce(
+    nullif(current_setting('request.jwt.claims', true), ''),
+    '{}'
+  )::jsonb;
+
+  IF jsonb_typeof(v_claims) IS DISTINCT FROM 'object' THEN
+    RAISE EXCEPTION 'Invalid JWT claims context for automation trigger'
+      USING ERRCODE = '42501';
+  END IF;
+
+  v_is_service_role := coalesce(v_claims->>'role' = 'service_role', false);
+
+  IF v_claims = '{}'::jsonb OR v_is_service_role THEN
+    RETURN true;
+  END IF;
+
+  RETURN EXISTS (
+    SELECT 1
+    FROM public.get_current_staff() cs
+    WHERE cs.business_id = p_business_id
+  );
+END;
+$fn$;
+
+CREATE OR REPLACE FUNCTION public.check_deal_automations()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $fn$
+DECLARE
+  v_automations record;
+BEGIN
+  IF NOT public.automation_trigger_context_allowed(NEW.business_id) THEN
+    RETURN NEW;
+  END IF;
+
+  IF NEW.stage IS DISTINCT FROM OLD.stage THEN
+    FOR v_automations IN
+      SELECT id, trigger_config
+      FROM public.automations
+      WHERE business_id = NEW.business_id
+        AND enabled = true
+        AND trigger_type = 'deal_stage_changed'
+    LOOP
+      IF v_automations.trigger_config->>'to_stage' IS NULL
+         OR v_automations.trigger_config->>'to_stage' = NEW.stage THEN
+        PERFORM public.execute_automation_action(
+          v_automations.id,
+          jsonb_build_object(
+            'deal_id', NEW.id,
+            'deal_title', NEW.title,
+            'from_stage', OLD.stage,
+            'to_stage', NEW.stage,
+            'value', NEW.value,
+            'contact_id', NEW.contact_id
+          )
+        );
+      END IF;
+    END LOOP;
+  END IF;
+
+  IF NEW.stage = 'won' AND OLD.stage IS DISTINCT FROM 'won' THEN
+    FOR v_automations IN
+      SELECT id FROM public.automations
+      WHERE business_id = NEW.business_id
+        AND enabled = true
+        AND trigger_type = 'deal_won'
+    LOOP
+      PERFORM public.execute_automation_action(
+        v_automations.id,
+        jsonb_build_object(
+          'deal_id', NEW.id, 'deal_title', NEW.title,
+          'value', NEW.value, 'contact_id', NEW.contact_id
+        )
+      );
+    END LOOP;
+  END IF;
+
+  IF NEW.stage = 'lost' AND OLD.stage IS DISTINCT FROM 'lost' THEN
+    FOR v_automations IN
+      SELECT id FROM public.automations
+      WHERE business_id = NEW.business_id
+        AND enabled = true
+        AND trigger_type = 'deal_lost'
+    LOOP
+      PERFORM public.execute_automation_action(
+        v_automations.id,
+        jsonb_build_object(
+          'deal_id', NEW.id, 'deal_title', NEW.title,
+          'value', NEW.value, 'contact_id', NEW.contact_id
+        )
+      );
+    END LOOP;
+  END IF;
+
+  RETURN NEW;
+END;
+$fn$;
+
+CREATE OR REPLACE FUNCTION public.check_invoice_automations()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $fn$
+DECLARE
+  v_automations record;
+BEGIN
+  IF NOT public.automation_trigger_context_allowed(NEW.business_id) THEN
+    RETURN NEW;
+  END IF;
+
+  IF NEW.id IS DISTINCT FROM OLD.id THEN
+    FOR v_automations IN
+      SELECT id FROM public.automations
+      WHERE business_id = NEW.business_id
+        AND enabled = true
+        AND trigger_type = 'invoice_created'
+    LOOP
+      PERFORM public.execute_automation_action(
+        v_automations.id,
+        jsonb_build_object(
+          'invoice_id', NEW.id,
+          'client_name', NEW.client_name,
+          'total', NEW.total
+        )
+      );
+    END LOOP;
+  END IF;
+
+  IF NEW.status = 'paid' AND OLD.status IS DISTINCT FROM 'paid' THEN
+    FOR v_automations IN
+      SELECT id FROM public.automations
+      WHERE business_id = NEW.business_id
+        AND enabled = true
+        AND trigger_type = 'invoice_paid'
+    LOOP
+      PERFORM public.execute_automation_action(
+        v_automations.id,
+        jsonb_build_object(
+          'invoice_id', NEW.id,
+          'client_name', NEW.client_name,
+          'total', NEW.total
+        )
+      );
+    END LOOP;
+  END IF;
+
+  RETURN NEW;
+END;
+$fn$;
+
+CREATE OR REPLACE FUNCTION public.check_task_automations()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $fn$
+DECLARE
+  v_automations record;
+BEGIN
+  IF NOT public.automation_trigger_context_allowed(NEW.business_id) THEN
+    RETURN NEW;
+  END IF;
+
+  IF NEW.status = 'done' AND OLD.status IS DISTINCT FROM 'done' THEN
+    FOR v_automations IN
+      SELECT id FROM public.automations
+      WHERE business_id = NEW.business_id
+        AND enabled = true
+        AND trigger_type = 'task_completed'
+    LOOP
+      PERFORM public.execute_automation_action(
+        v_automations.id,
+        jsonb_build_object('task_id', NEW.id, 'title', NEW.title)
+      );
+    END LOOP;
+  END IF;
+
+  RETURN NEW;
+END;
+$fn$;
+
+CREATE OR REPLACE FUNCTION public.check_staff_automations()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $fn$
+DECLARE
+  v_automations record;
+BEGIN
+  IF NOT public.automation_trigger_context_allowed(NEW.business_id) THEN
+    RETURN NEW;
+  END IF;
+
+  FOR v_automations IN
+    SELECT id FROM public.automations
+    WHERE business_id = NEW.business_id
+      AND enabled = true
+      AND trigger_type = 'staff_joined'
+  LOOP
+    PERFORM public.execute_automation_action(
+      v_automations.id,
+      jsonb_build_object(
+        'staff_id', NEW.id,
+        'staff_name', NEW.full_name,
+        'role', NEW.role
+      )
+    );
+  END LOOP;
+
+  RETURN NEW;
+END;
+$fn$;
+
+REVOKE ALL ON FUNCTION public.automation_trigger_context_allowed(uuid)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.automation_trigger_context_allowed(uuid)
+  TO service_role;
+
+REVOKE ALL ON FUNCTION public.check_deal_automations()
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.check_deal_automations()
+  TO service_role;
+
+REVOKE ALL ON FUNCTION public.check_invoice_automations()
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.check_invoice_automations()
+  TO service_role;
+
+REVOKE ALL ON FUNCTION public.check_task_automations()
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.check_task_automations()
+  TO service_role;
+
+REVOKE ALL ON FUNCTION public.check_staff_automations()
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.check_staff_automations()
+  TO service_role;
+
+DO $verify$
+DECLARE
+  v_signature regprocedure;
+  v_name text;
+BEGIN
+  IF NOT has_function_privilege(
+    'service_role',
+    'public.execute_automation_action(uuid,jsonb)'::regprocedure,
+    'EXECUTE'
+  ) THEN
+    RAISE EXCEPTION 'service_role must retain automation executor access';
+  END IF;
+
+  FOREACH v_name IN ARRAY ARRAY[
+    'check_deal_automations',
+    'check_invoice_automations',
+    'check_task_automations',
+    'check_staff_automations'
+  ]
+  LOOP
+    v_signature := to_regprocedure(format('public.%I()', v_name));
+    IF v_signature IS NULL THEN
+      RAISE EXCEPTION 'Required automation trigger handler % is missing', v_name;
+    END IF;
+    IF NOT (
+      SELECT prosecdef
+      FROM pg_proc
+      WHERE oid = v_signature
+    ) THEN
+      RAISE EXCEPTION 'Automation trigger handler % must be SECURITY DEFINER', v_name;
+    END IF;
+    IF has_function_privilege('anon', v_signature, 'EXECUTE')
+       OR has_function_privilege('authenticated', v_signature, 'EXECUTE') THEN
+      RAISE EXCEPTION 'Automation trigger handler % must not be directly executable by API roles', v_name;
+    END IF;
+    IF NOT has_function_privilege('service_role', v_signature, 'EXECUTE') THEN
+      RAISE EXCEPTION 'service_role must retain automation trigger handler % access', v_name;
+    END IF;
+    IF position('SET search_path = public, pg_temp' in pg_get_functiondef(v_signature)) = 0 THEN
+      RAISE EXCEPTION 'Automation trigger handler % must pin search_path', v_name;
+    END IF;
+  END LOOP;
+END;
+$verify$;
