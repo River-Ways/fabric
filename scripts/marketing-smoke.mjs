@@ -17,7 +17,7 @@ page.on('response', (response) => {
 })
 
 const staticSeoPaths = [
-  '/resources',
+  '/resources/',
   '/resources/business-operating-system/',
   '/resources/odoo-alternative-african-smes/',
   '/alternatives/',
