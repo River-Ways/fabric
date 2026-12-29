@@ -1222,3 +1222,68 @@ Read-only inspection of the Cloudflare build API for the check IDs attached to h
 - The Cloudflare checks were separately reclassified in section 38 as skipped/inconclusive build records on a different branch trigger, not compiler failures.
 
 **Next:** obtain a supported native workflow run on the current head; verify the publishable key is detected without logging its value, then certify Android/iOS QA artifacts. Keep PR #1178 draft/unreleased until exact-head evidence is complete.
+
+
+## 36. Pricing discovery metadata, deployment-test correction and generated contract reconciliation — 29 December 2026
+
+### SEO discovery contract correction
+
+- Launch Performance run `52504867990` reached the discovery-contract validator and failed on a real omission: `/pricing` had a title, description and canonical but no Open Graph title, description or URL.
+- Added `og:type`, `og:title`, `og:description` and the canonical `og:url=https://avenize.com/pricing` to `public/pricing/index.html`.
+- Commit: `24f0c9d5b6e8976b3218ca884cd7dab239a61966`.
+- **Not yet verified:** the corrected discovery-contract validator has not completed on the current head. Its next run must check every sitemap page, not just pricing.
+
+### Worker routing regression contract correction
+
+- The previous unit-test failure was a stale source-text assertion: `deployContract.test.ts` expected the older static prefix list without `/resources/`.
+- Updated the expected prefix to include `/resources/`. The separate `workerMarketingRouting.test.ts` executes the real Worker handler and already asserts both known resource articles return successfully and an unknown nested resource path returns 404.
+- Commit: `a1cc250e9130602e7992dd72ef0c43853a13425f`.
+- **Not yet verified:** the corrected unit-test suite has not completed on the current head.
+
+### Generated production contract now reconciles exactly
+
+- The Operationalization/Schema Drift generator identified three contract differences in the checked-in production contract:
+  1. New table `sarah_daily_usage` from `20261117210000_sarah_atomic_daily_quota.sql`.
+  2. New security-definer RPC `consume_sarah_daily_quota(p_business_id uuid, p_limit int4)` from the same migration.
+  3. The canonical definition of `seed_ai_roles` moved from `065_ai_roles_automation_convenience_veneer_continuity.sql` to the later guarded migration `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_seed_ai_roles_admin_guard.sql`.
+- Updated `supabase/contract/production_contract.json` and the matching integrity seed migration. The final Git blob hashes now match the runner-generated artifact byte-for-byte:
+  - `production_contract.json`: `dd0e079e1a895a97e626e2c51477a3bfbf0ef2a6`.
+  - `20260822160000_contract_integrity_seed.sql`: `5a4714f95b46b50fc8a2517f82058666999235f7`.
+- The resulting contract counts are 544 tables, 6 views, 645 functions, 10 buckets and 36 edge functions. This is deterministic source/contract reconciliation only; the migration was not applied to any database.
+- **Not yet CI-verified:** the Schema Drift `contract-manifest` job was cancelled during a subsequent branch update. The next run must pass on the exact latest head.
+
+### Remaining generated-manifest drift is broader than the contract
+
+The Operationalization artifact `18138575010` (7-day retention) shows that the other generated manifests are materially behind their current generators:
+
+| Manifest | Checked-in count | Generated count | Difference |
+|---|---:|---:|---:|
+| Indexes | 634 | 683 | +49 |
+| Policies | 341 | 372 | +31 |
+| RPCs | 622 | 645 | +23 |
+| Tables | 541 | 544 | +3 |
+| Triggers | 249 | 255 | +6 |
+
+- The edge-function manifest is byte-identical to the generated artifact.
+- Do not copy a manifest set from another branch or commit generated SQL blindly. Review the artifact's source definitions and parser behavior as a separate platform-schema task.
+- The Operationalization job also reports generated changes in the governance registry, store-readiness source, staff column literal typing and a regression test. The fail-closed drift guard remains in place.
+
+### Latest verification boundary
+
+- Latest observed branch head when this section was authored: `eb8c3e61838afda736b3db16e7c4922a0f27aa66`; PR #1178 remains draft and unmerged.
+- The preceding launch-performance run failed only at the discovery validator's missing `/pricing` OG metadata, before lint/build/browser smoke. The pricing correction is now committed but not yet verified.
+- The deployment-contract test correction is committed but not yet verified on the current head.
+- The new Launch Security Gitleaks integration has not yet completed successfully on a current head; an earlier run was cancelled while scanning history. The standalone 20-point audit remains blocking on unresolved security controls even after a successful history scan.
+- Vercel remains constrained by the Free build-rate limit. Cloudflare Preview remains fail-closed until its dedicated staging Supabase credentials are available; production credentials must not be substituted.
+
+### Updated order
+
+1. **P0 — Current-head discovery contract and unit tests:** confirm `/pricing` OG metadata and the updated Worker prefix contract pass; fix the next actual validator failure if any.
+2. **P0 — Exact generated contract check:** require Schema Drift `contract-manifest` to pass with the byte-identical contract/seed outputs.
+3. **P0 — Review the remaining five generated Supabase manifests and governance/lint outputs** from the Operationalization artifact; keep production and staging untouched.
+4. **P0 — Complete Gitleaks history scan and review remaining Launch Security WARN controls**; do not relabel unresolved controls.
+5. **P0 — Re-run corrected Launch Performance through final production build and browser font checks.**
+6. **P1 — Obtain a zero-cost isolated Preview and inspect static SEO routes, metadata, canonical URLs, sitemap and mobile/desktop rendering.**
+7. **P2 — Keep PR #1178 draft/unreleased until exact-head CI, security, Preview and independent validation pass.**
+
+No production deployment, database write, migration application, payment transaction, credential rotation/disclosure, DNS change, paid Vercel upgrade or security-gate suppression occurred.
