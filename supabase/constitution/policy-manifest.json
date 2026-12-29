@@ -1574,7 +1574,7 @@
       "table": "riverways_account_types"
     },
     {
-      "defined_in": "20260821000000_riverways_admin.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_zz_riverways_admin_mfa_control_plane_bridge.sql",
       "policy": "riverways_admins_no_client",
       "table": "riverways_admins"
     },

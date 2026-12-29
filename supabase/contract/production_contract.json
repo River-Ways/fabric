@@ -1,8 +1,8 @@
 {
   "counts": {
-    "tables": 545,
+    "tables": 544,
     "views": 6,
-    "functions": 648,
+    "functions": 649,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -2838,14 +2838,6 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
-    },
-    {
-      "kind": "table",
-      "name": "platform.riverways_admins",
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_zz_platform_riverways_admin_roster.sql",
-      "repairable": false,
-      "security_sensitive": true,
-      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -5697,7 +5689,7 @@
     {
       "kind": "function",
       "name": "control_plane_set_riverways_admin",
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_zz_platform_riverways_admin_roster.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_zz_riverways_admin_mfa_control_plane_bridge.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9809,6 +9801,16 @@
     },
     {
       "kind": "function",
+      "name": "riverways_admin_access_status",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_zz_riverways_admin_mfa_control_plane_bridge.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        ""
+      ],
+    {
+      "kind": "function",
       "name": "riverways_admin_list_accounts",
       "defined_in": "20260821160000_riverways_account_management.sql",
       "repairable": false,
@@ -13140,6 +13142,9 @@
     "riverways_activity_feed": [
       "p_limit int4, p_event_type text, p_severity text, p_business_id uuid, p_actor_email text"
     ],
+    "riverways_admin_access_status": [
+      ""
+    ],
     "riverways_admin_list_accounts": [
       "p_search text"
     ],
@@ -14131,6 +14136,7 @@
       "revoke_my_passkey",
       "risk_anomaly_intelligence",
       "riverways_activity_feed",
+      "riverways_admin_access_status",
       "riverways_admin_list_accounts",
       "riverways_admin_overview",
       "riverways_ai_activity",

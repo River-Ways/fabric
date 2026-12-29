@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 648
+    "functions": 649
   },
   "functions": [
     {
@@ -816,7 +816,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_zz_platform_riverways_admin_roster.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_zz_riverways_admin_mfa_control_plane_bridge.sql",
       "frontend_referenced": false,
       "name": "control_plane_set_riverways_admin",
       "security_sensitive": true,
@@ -3416,6 +3416,13 @@
       "defined_in": "20260821150000_riverways_activity_ops.sql",
       "frontend_referenced": true,
       "name": "riverways_activity_feed",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_zz_riverways_admin_mfa_control_plane_bridge.sql",
+      "frontend_referenced": true,
+      "name": "riverways_admin_access_status",
       "security_sensitive": true,
       "signature": ""
     },
