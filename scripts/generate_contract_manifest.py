@@ -328,7 +328,7 @@ def main():
     for name, src in sorted(views.items()):
         add("view", name, src)
     for name, info in sorted(functions.items()):
-        active_headers = "\\n".join(info.get("definitions", {}).values())
+        active_headers = "\n".join(info.get("definitions", {}).values())
         add("function", name, info["defined_in"], active_headers)
         objects[-1]["signatures"] = info["signatures"]
     for name, src in sorted(buckets.items()):
