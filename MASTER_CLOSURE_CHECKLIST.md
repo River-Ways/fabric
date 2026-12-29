@@ -1,4 +1,23 @@
-## Master workstream register update — 2026-12-29 12:30 WAT
+## Master workstream register update — 2026-12-29 14:40 WAT
+
+### Ordered active queue
+1. **Vercel GitHub Actions identity — BLOCKED ON USER SECRET ROTATION.** PR #1191 head before this register update: `a73090b9090137ef60d8d95da9a18befd3984da3`. Preview workflow run `52539313101` and Launch Performance run `52539313092` both passed project-settings API access and isolated Preview environment metadata checks, then failed at Vercel CLI identity resolution with `User not found (404)`. The connected Vercel MCP account is separate from GitHub Actions `VERCEL_TOKEN`. Replace that GitHub Actions secret with a newly issued personal token from an active Vercel user who is a member of Apped and can access project `fabric`. Do not paste the token into chat. No token was read or changed here.
+2. **Launch Performance independence — IMPLEMENTED, VERIFICATION PENDING.** Commit `37d726d80251002bb6bb7d475880a5cf09d7c33d` removes the unnecessary Vercel CLI/API dependency from the non-deployed performance build. It now uses only `PREVIEW_SUPABASE_URL` and `PREVIEW_SUPABASE_ANON_KEY` from the protected GitHub `preview` environment, maps them to the Vite variables, and runs the build, marketing smoke and Lighthouse locally. Confirm both secrets exist in that GitHub environment; values must remain private. Exact-head rerun evidence is pending.
+3. **Vercel Preview deployment — OPEN.** The Preview workflow still requires a valid CLI user token. Once rotated, rerun Preview and verify the deployment metadata/URL for the exact PR SHA. An earlier attempt returned HTTP 402 after the Hobby free API deployment quota was exhausted for 24 hours; this was a separate earlier response, not the cause of the latest 404. If 402 recurs, do not upgrade or use paid fallback; wait for quota reset and retry.
+4. **Fresh DB chain + public booking lockdown — FIXED IN SOURCE, VERIFICATION PENDING.** The `46_public_booking_surface_lockdown.sql` CI step previously omitted `PGPASSWORD`; the missing step-scoped password was added in `cb438710d9cfa1bd2ee035ab9feafefd16de7b65`. Rerun must prove suite 46 itself passes; no weakening of anonymous privilege assertions.
+5. **Webhook SSRF gate — AUDIT ALIGNMENT FIXED IN SOURCE, VERIFICATION PENDING.** The dispatch function delegates HTTPS/special-address/DNS checks to `supabase/functions/_shared/outbound-webhook-url.ts`; the static audit now inspects the helper and caller together (commit `3576b07e921225da993330d571cf6e2f47611b1a`). All 12 source predicates passed; CI/live DNS certification remains outstanding.
+6. **Dependency, security and governance gates — PARTIAL / OPEN.** Verify current exact-head results. Do not suppress Semgrep/adversarial findings, historical secret scans, generated governance drift, cross-module `NOT_AUTHORIZED`, or the Cloudflare Managed Challenge 403 production probe. Preserve BLOCKED where evidence is unavailable.
+7. **Production/live proof — BLOCKED / NOT AUTHORIZED.** Payment lifecycle, production-serving headers, DNS, customer-data and live migration proof remain unverified. No production data, payments, secrets, DNS or production release changed.
+
+### Evidence boundary
+- PR #1191 remains **draft / NO-GO**. Implemented source changes are not considered verified, integrated, certified or released until exact-head CI, independent validation and Preview proof complete.
+- The latest Preview/Performance run logs identify a Vercel CLI user identity 404 after API project/environment metadata checks passed. The earlier HTTP 402 quota response is retained as a separate prior constraint.
+- Commit `37d726d` was fetched back and inspected after write. It changes only the non-deployed Launch Performance workflow; it does not deploy, alter Vercel settings, or touch production.
+- No production database, customer data, payment, secret value, DNS, hosting traffic or production deployment was changed.
+
+---
+
+
 
 ### Ordered active queue
 1. **Exact-head CI reconciliation — IN PROGRESS.** Current branch `feat/avenize-ai-operations-dashboard`, head `3576b07e921225da993330d571cf6e2f47611b1a`, PR #1191 draft / NO-GO. Brand Constitution and Dependency Review passed on the immediately preceding head `ae8f480892b7da988a84a56bdcfecee433f28c00`; UX mobile passed; schema-drift core check and Agent Harness passed. New exact-head workflow set is queued/pending and must be rechecked before certification.
