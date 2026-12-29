@@ -11,6 +11,10 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'scripts/marketing-smoke.mjs'
+      - 'scripts/verify_discovery_contract.py'
+      - 'vercel.json'
+      - 'wrangler.jsonc'
+      - 'cloudflare/worker.ts'
       - '.github/workflows/launch-performance.yml'
   workflow_dispatch:
 
@@ -36,6 +40,8 @@ jobs:
         run: npm install --no-save rollup-plugin-visualizer@7.0.1
       - name: Typecheck
         run: npm run typecheck
+      - name: Verify public SEO, booking and crawler contract
+        run: npm run avenize:discovery:check
       - name: Lint
         run: npm run lint
       - name: Production build
