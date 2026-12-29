@@ -10,8 +10,8 @@ const PRESET_THEMES = [
   { name: 'Ocean Blue', primary: '#0EA5E9', accent: '#06B6D4', label: 'Ocean' },
   { name: 'Forest Green', primary: '#10B981', accent: '#34D399', label: 'Nature' },
   { name: 'Sunset Orange', primary: '#F97316', accent: '#FBBF24', label: 'Warm' },
-  { name: 'Rose Pink', primary: '#71717A', accent: '#52525B', label: 'Creative' },
-  { name: 'Slate Dark', primary: '#111111', accent: '#52525B', label: 'Dark Mode' },
+  { name: 'Rose Pink', primary: '#EC4899', accent: '#BE185D', label: 'Creative' },
+  { name: 'Slate Dark', primary: 'var(--av-color-obsidian)', accent: 'var(--av-color-midnight-slate)', label: 'Dark Mode' },
 ]
 
 const FONT_OPTIONS = [
@@ -324,7 +324,7 @@ export default function BrandingSettings() {
               {/* Current Logo */}
               <div
                 className="w-32 h-32 rounded-xl border-2 border-dashed flex items-center justify-center overflow-hidden"
-                style={{ borderColor: '#111111' }}
+                style={{ borderColor: 'var(--av-border)' }}
               >
                 {branding.logo_url ? (
                   <img src={branding.logo_url} alt="Logo" className="w-full h-full object-contain p-2" />

@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Mirrors android/variables.gradle for source-only security scanners; Gradle remains authoritative. -->
-    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36" />
 
     <application
         android:allowBackup="false"
@@ -11,7 +9,7 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
-        <!-- nosemgrep: java.android.security.exported_activity.exported_activity — Android launcher and verified app deep links require an exported entry point; taskAffinity is empty, and the callback accepts only fixed app-owned schemes/hosts before server-side verification. -->
+        <!-- Required launcher entry point and fixed-scheme auth/checkout deep links; callbacks are re-verified server-side. -->
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"

@@ -29,6 +29,10 @@ export default function CookieConsent() {
    */
   const ensureGtmLoaded = (prefs: CookiePreferences) => {
     if ((!prefs.analytics && !prefs.marketing) || typeof document === 'undefined') return
+    const host = window.location.hostname
+    const isProjectPreviewHost = host.startsWith('fabric-') && host.endsWith('.vercel.app')
+    const isAppHost = host === 'app.avenize.com' || host === 'localhost' || host === '127.0.0.1' || isProjectPreviewHost
+    if (!isAppHost) return
     const w = window as Window & { __avenizeGtmLoaded?: boolean }
     if (w.__avenizeGtmLoaded || document.querySelector('script[data-avenize-gtm]')) return
     const dataLayerWindow = window as Window & { dataLayer?: unknown[] }
@@ -89,12 +93,10 @@ export default function CookieConsent() {
       // Seed the panel with the stored decision so reopening it shows what the
       // visitor actually chose rather than defaults.
       setPreferences(restored)
+      setMarketingConsent(restored.marketing)
       applyConsentToGtag(restored)
       pushGtmConsentState(restored)
       ensureGtmLoaded(restored)
-      // Restore Meta consent only after GTM has been queued, so its consent
-      // event and first permitted PageView are processed in order.
-      setMarketingConsent(restored.marketing)
     } catch {
       setMarketingConsent(false)
       // Malformed stored value: fall back to ASKING. Consent Mode stays at its
@@ -159,13 +161,14 @@ export default function CookieConsent() {
       ...prefs,
       timestamp: new Date().toISOString(),
     }))
-    // Apply the full decision — grant AND revoke — before any downstream
-    // marketing event is queued. GTM is loaded for analytics OR marketing
-    // consent; its tags must separately enforce their own consent category.
+    // Publish the explicit marketing decision to the app GTM container. GTM
+    // owns Pixel loading; the application never injects fbevents.js.
+    setMarketingConsent(prefs.marketing)
+    // Apply the full decision — grant AND revoke — so a changed or withdrawn
+    // preference is always reflected in Consent Mode.
     applyConsentToGtag(prefs)
     pushGtmConsentState(prefs)
     ensureGtmLoaded(prefs)
-    setMarketingConsent(prefs.marketing)
   }
 
   if (!showBanner) return null

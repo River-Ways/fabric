@@ -2,7 +2,6 @@ import { useState, useEffect, useRef, type FormEvent, type KeyboardEvent } from 
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
-import { AvenizeMark } from '../components/AvenizeMark'
 import GoogleMark from '../components/GoogleMark'
 import {
   getUserMfa, mfaRequired, verifyTotpCode, parseBackupCodeHashes,
@@ -18,19 +17,19 @@ import { consumePendingPostLoginDestination, persistPendingPostLoginDestination,
 const BRAND = {
   primary: 'var(--av-primary)',
   primaryHover: 'var(--av-primary-hover)',
-  primaryActive: '#2A5DB0',
-  primarySoft: 'rgba(66, 133, 244, 0.08)',
-  surface: '#F8F9FA',
-  surface2: '#F1F3F4',
-  surfaceElevated: '#FFFFFF',
-  text: '#202124',
-  textSecondary: '#5F6368',
-  textMuted: '#5F6368',
-  border: '#E8EAED',
-  borderMedium: '#DADCE0',
+  primaryActive: 'var(--av-primary-active)',
+  primarySoft: 'var(--av-primary-soft)',
+  surface: 'var(--av-color-parchment)',
+  surface2: 'var(--av-color-aged-paper)',
+  surfaceElevated: 'var(--av-color-parchment)',
+  text: 'var(--av-color-obsidian)',
+  textSecondary: 'var(--av-color-midnight-slate)',
+  textMuted: 'var(--av-color-midnight-slate)',
+  border: 'var(--av-border)',
+  borderMedium: 'var(--av-color-stone-line)',
   success: 'var(--av-success)',
   danger: 'var(--av-danger)',
-  dangerSoft: 'rgba(234, 67, 53, 0.08)',
+  dangerSoft: 'var(--av-danger-soft)',
 }
 
 const MOBILE_TAP_TARGET = '44px'
@@ -186,8 +185,7 @@ export default function Login() {
     <div data-avenize-surface="auth-login" data-avenize-perspective="see-understand-decide-act-learn-improve" className="av-direct-manipulation av-auth-page min-h-screen flex items-center justify-center" style={{ backgroundColor: BRAND.surface }}>
       <div className="w-full max-w-sm p-8 rounded-2xl" style={{ backgroundColor: BRAND.surfaceElevated, boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 4px 8px rgba(0,0,0,0.04), 0 8px 16px rgba(0,0,0,0.04)', border: 'none' }}>
         <div className="flex items-center gap-2 mb-6">
-          <AvenizeMark size={26} />
-          <span className="text-xl font-semibold tracking-tight" style={{ color: BRAND.text }}>Avenize</span>
+          <span className="font-semibold tracking-tight" aria-label="Avenize">avenize</span>
         </div>
         <p className="text-sm mb-6" style={{ color: BRAND.textSecondary }}>{mfaChallenge ? 'Enter your verification code' : 'Sign in to your workspace'}</p>
         {error && <div role="alert" className="av-state-error text-sm rounded-lg px-3 py-2 mb-4" style={{ color: BRAND.danger, backgroundColor: BRAND.dangerSoft }}>{error}</div>}

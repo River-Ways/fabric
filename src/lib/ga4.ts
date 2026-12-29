@@ -45,9 +45,7 @@ function emit(event: string, params?: Record<string, unknown>): void {
     // A missing/broken tag manager must never affect the product journey.
   }
 
-  // Enforce the visitor's analytics choice at the source. Consent Mode's
-  // denied state remains the default, but we do not send GA4 event pings until
-  // the visitor has explicitly granted analytics.
+  // Do not send GA4 event pings until analytics consent is explicitly granted.
   if (!hasAnalyticsConsent() || typeof window.gtag !== 'function') return
   try {
     window.gtag('event', event, safeParams)

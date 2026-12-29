@@ -17,7 +17,7 @@ interface Service {
   is_active: boolean
 }
 
-const SERVICE_COLORS = ['#111111', '#157342', '#845400', '#52525B', '#71717A', '#3F3F46', '#B3261E', '#111111']
+const SERVICE_COLORS = ['var(--av-primary)', 'var(--av-success)', 'var(--av-warning)', 'var(--av-text-secondary)', 'var(--av-color-midnight-slate)', 'var(--av-color-obsidian)', 'var(--av-danger)', 'var(--av-primary)']
 
 export default function Services() {
   const { staff } = useAuth()
@@ -201,7 +201,7 @@ export default function Services() {
                 placeholder="Search services..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-[#F8F9FA] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+                className="w-full pl-10 pr-4 py-2 bg-[var(--av-color-parchment)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
               />
             </div>
           </div>

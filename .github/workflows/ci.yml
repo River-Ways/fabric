@@ -15,7 +15,7 @@ on:
   # monthly Actions allowance before the burn-budget job has a chance to run.
   workflow_dispatch:
 
-# CI is read-only. A compromised dependency/test cannot use the workflow token
+# CI is read-only. A compromised dependency or test cannot use the workflow token
 # to mutate repository contents, issues, releases, or deployments.
 concurrency:
   group: avenize-ci-${{ github.ref }}
@@ -67,6 +67,31 @@ jobs:
           cache: 'npm'
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
+      - name: Capture dependency advisory baseline (informational)
+        shell: bash
+        run: |
+          npm audit --json > "$RUNNER_TEMP/npm-audit-full.json" || true
+          npm audit --omit=dev --json > "$RUNNER_TEMP/npm-audit-production.json" || true
+          node --input-type=commonjs - "$RUNNER_TEMP/npm-audit-full.json" "$RUNNER_TEMP/npm-audit-production.json" <<'NODE'
+          const fs = require('node:fs')
+          for (const file of process.argv.slice(2)) {
+            let report = {}
+            try { report = JSON.parse(fs.readFileSync(file, 'utf8')) } catch {}
+            const summary = report.metadata?.vulnerabilities ?? {}
+            console.log(JSON.stringify({ scope: file.includes('production') ? 'production' : 'all', summary }, null, 2))
+            for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
+              console.log(JSON.stringify({
+                package: name,
+                severity: item.severity,
+                direct: item.isDirect,
+                range: item.range,
+                fixAvailable: item.fixAvailable,
+                via: (item.via ?? []).map(v => typeof v === 'string' ? v : v.name),
+              }))
+            }
+          }
+          NODE
+        continue-on-error: true
       - run: npm run typecheck
         name: TypeScript type check
 
@@ -419,3 +444,40 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+  ads-readiness-evidence:
+    name: Ads Readiness Evidence (external blockers recorded)
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 1173 }}
+    runs-on: ubuntu-22.04
+    needs: [agent-harness, typecheck, lint, unit-tests, localization-gate, database-tests, schema-drift, session-lifecycle, design-constitution, anti-slop, ui-constitution, ui-contract, edge-functions, ux-tests, build, e2e-tests]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version-file: '.nvmrc'
+      - name: Generate readiness evidence after exact-head CI
+        env:
+          ADS_CI_EVIDENCE: PASS
+          ADS_SKIP_LIVE: '1'
+        shell: bash
+        run: |
+          set +e
+          node scripts/ads-readiness-gate.mjs > "$RUNNER_TEMP/ads-readiness-ci.json" 2>&1
+          result=$?
+          cat "$RUNNER_TEMP/ads-readiness-ci.json"
+          if [ "$result" -eq 1 ]; then
+            echo "A source-level Ads readiness hard failure remains."
+            exit 1
+          fi
+          if [ "$result" -eq 2 ]; then
+            echo "External release blockers remain; captured as evidence without approving release."
+            exit 0
+          fi
+          exit "$result"
+      - name: Upload exact-head Ads readiness evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ads-readiness-ci
+          path: ${{ runner.temp }}/ads-readiness-ci.json
+          retention-days: 7
+

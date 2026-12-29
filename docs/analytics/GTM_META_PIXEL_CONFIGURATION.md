@@ -1,10 +1,15 @@
 # GTM → Meta Pixel container configuration
 
-Status: application-side dataLayer bridge implemented; this document is the required external-container configuration and verification contract. Do not publish changes to the live GTM container until the container ID and current tags have been exported and reviewed.
+Status: application-side dataLayer bridge implemented; app container ID and origin split recovered from the prior Avenize setup record. This document is the required external-container configuration and verification contract. Do not publish changes to either live GTM container until the container ID and current tags have been exported and reviewed.
 
 ## Container identity
 
-The application source currently loads `GTM-P5V9QWQX`. A previous work record mentioned `GTM-KJT3DL6K`. Confirm which container is attached to the Avenize Marketing and app origins before editing or publishing. Do not create a second container or overwrite an existing container export.
+Keep the two existing containers and their origin split:
+
+- `GTM-P5V9QWQX` — app container for `https://app.avenize.com` (also used on localhost for testing). The app loads it only after analytics **or** marketing consent is granted.
+- `GTM-KJT3DL6K` — marketing container for `https://avenize.com` and its public marketing routes. Do not load this container from the app host.
+
+Do not create a second container, swap the IDs, or overwrite either container export. GTM container publication remains a separate externally reviewed action.
 
 Meta Pixel ID: `1406504881658302`.
 
@@ -89,10 +94,8 @@ Create Meta event tags, each triggered by `CE – Avenize Meta Event`, marketing
 | `ViewContent` | `ViewContent` | `content_name` |
 | `StartOnboarding` | `StartOnboarding` | none |
 | `PreSignupComplete` | `PreSignupComplete` | `industry`, `team_size`, `first_win` |
-| `InitiateCheckout` | `InitiateCheckout` | numeric `value`, `currency` |
-| `Purchase` | `Purchase` | numeric `value`, `currency` |
 
-Each tag must call the corresponding Meta `fbq('track', ...)` event. Use Data Layer Variables for values; do not hard-code event values or infer a purchase from a client-side success screen. Purchase is only emitted by the application's server-verified payment path.
+Each tag must call the corresponding Meta `fbq('track', ...)` event. Use Data Layer Variables for values; do not hard-code event values or infer a purchase from a client-side success screen. Checkout and Purchase are not Meta-only `avenizeMetaEvent` emissions: they come only from the canonical GA4 `begin_checkout` and server-verified `purchase` events in the table above. Do not create a second `InitiateCheckout` or `Purchase` tag from `avenizeMetaEvent`.
 
 ## GA4 consent separation
 

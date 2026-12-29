@@ -362,7 +362,7 @@ export default function ElectronicSignatures() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-black">Electronic Signatures</h1>
-          <p className="text-sm text-black/60 mt-1">
+          <p className="text-sm text-[var(--av-text-secondary)] mt-1">
             Send documents for digital signature
           </p>
         </div>
@@ -384,7 +384,7 @@ export default function ElectronicSignatures() {
             </div>
             <div>
               <p className="text-2xl font-bold">{stats.total}</p>
-              <p className="text-xs text-black/60">Total</p>
+              <p className="text-xs text-[var(--av-text-secondary)]">Total</p>
             </div>
           </div>
         </div>
@@ -395,7 +395,7 @@ export default function ElectronicSignatures() {
             </div>
             <div>
               <p className="text-2xl font-bold">{stats.pending}</p>
-              <p className="text-xs text-black/60">Pending</p>
+              <p className="text-xs text-[var(--av-text-secondary)]">Pending</p>
             </div>
           </div>
         </div>
@@ -406,7 +406,7 @@ export default function ElectronicSignatures() {
             </div>
             <div>
               <p className="text-2xl font-bold">{stats.signed}</p>
-              <p className="text-xs text-black/60">Signed</p>
+              <p className="text-xs text-[var(--av-text-secondary)]">Signed</p>
             </div>
           </div>
         </div>
@@ -417,7 +417,7 @@ export default function ElectronicSignatures() {
             </div>
             <div>
               <p className="text-2xl font-bold">{stats.draft}</p>
-              <p className="text-xs text-black/60">Drafts</p>
+              <p className="text-xs text-[var(--av-text-secondary)]">Drafts</p>
             </div>
           </div>
         </div>
@@ -433,13 +433,13 @@ export default function ElectronicSignatures() {
               placeholder="Search signature requests..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-[#F8F9FA] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="w-full pl-10 pr-4 py-2 bg-[var(--av-surface)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
             />
           </div>
           <select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
-            className="px-4 py-2 bg-[#F8F9FA] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+            className="px-4 py-2 bg-[var(--av-surface)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
           >
             <option value="all">All Status</option>
             <option value="draft">Draft</option>
@@ -472,21 +472,21 @@ export default function ElectronicSignatures() {
       ) : (
         <div className="bg-white rounded-xl shadow-sm overflow-hidden">
           <table className="w-full">
-            <thead className="bg-[#F8F9FA]">
+            <thead className="bg-[var(--av-surface)]">
               <tr>
-                <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Document</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Signers</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Status</th>
-                <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Expires</th>
-                <th className="px-4 py-3 text-right text-xs font-medium text-black/60 uppercase">Actions</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Document</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Signers</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Status</th>
+                <th className="px-4 py-3 text-left text-xs font-medium text-[var(--av-text-secondary)] uppercase">Expires</th>
+                <th className="px-4 py-3 text-right text-xs font-medium text-[var(--av-text-secondary)] uppercase">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-black/5">
               {filteredRequests.map(request => (
-                <tr key={request.id} className="hover:bg-[#F8F9FA]/50 transition">
+                <tr key={request.id} className="hover:bg-[var(--av-surface)]/50 transition">
                   <td className="px-4 py-3">
                     <p className="font-medium text-black">{request.title}</p>
-                    <p className="text-sm text-black/60">{request.document_name}</p>
+                    <p className="text-sm text-[var(--av-text-secondary)]">{request.document_name}</p>
                   </td>
                   <td className="px-4 py-3">
                     {request.signers.length > 0 ? (
@@ -501,7 +501,7 @@ export default function ElectronicSignatures() {
                           </div>
                         ))}
                         {request.signers.length > 3 && (
-                          <div className="w-8 h-8 rounded-full bg-[#F8F9FA] flex items-center justify-center text-xs font-medium text-black/60 border-2 border-white">
+                          <div className="w-8 h-8 rounded-full bg-[var(--av-surface)] flex items-center justify-center text-xs font-medium text-[var(--av-text-secondary)] border-2 border-white">
                             +{request.signers.length - 3}
                           </div>
                         )}
@@ -515,7 +515,7 @@ export default function ElectronicSignatures() {
                       {request.status}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-sm text-black/60">
+                  <td className="px-4 py-3 text-sm text-[var(--av-text-secondary)]">
                     {formatDate(request.expires_at)}
                   </td>
                   <td className="px-4 py-3">
@@ -543,7 +543,7 @@ export default function ElectronicSignatures() {
                         className="p-2 hover:bg-black/5 rounded-lg transition"
                         title="View document"
                       >
-                        <Eye size={16} className="text-black/60" />
+                        <Eye size={16} className="text-[var(--av-text-secondary)]" />
                       </button>
                       <a
                         href={request.document_url}
@@ -551,7 +551,7 @@ export default function ElectronicSignatures() {
                         className="p-2 hover:bg-black/5 rounded-lg transition"
                         title="Download document"
                       >
-                        <Download size={16} className="text-black/60" />
+                        <Download size={16} className="text-[var(--av-text-secondary)]" />
                       </a>
                       <button
                         onClick={() => deleteRequest(request)}

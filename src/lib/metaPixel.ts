@@ -1,16 +1,11 @@
 /**
- * Meta Pixel event bridge — events are distributed through Google Tag Manager.
+ * Meta Pixel event bridge.
  *
- * The application never injects fbevents.js directly. It emits a typed,
- * consent-gated dataLayer event; the GTM container owns the Meta Pixel tag.
- * This keeps GA4 and Meta on one governed event-distribution layer while
- * preserving separate analytics and marketing consent.
- *
- * Purchase is ONLY emitted after server-verified payment success.
- * Internal /app workspace pages never fire the public marketing funnel.
+ * The application never loads Meta's remote script. It publishes consent and
+ * marketing events to the data layer; the consent-gated GTM container owns
+ * Pixel initialization and delivery. GA4 purchase events are mapped to Meta
+ * by GTM so the payment return path has exactly one Purchase emitter.
  */
-
-let lastPageViewPath: string | null = null
 
 declare global {
   interface Window {
@@ -18,13 +13,8 @@ declare global {
   }
 }
 
-// Only these public acquisition routes may emit automatic PageView events.
+let lastPageViewPath: string | null = null
 const PUBLIC_FUNNEL_PATHS = new Set(['/pricing', '/signup', '/upgrade'])
-
-function pixelId(): string | undefined {
-  const value = import.meta.env.VITE_META_PIXEL_ID
-  return typeof value === 'string' && value.length > 0 ? value : undefined
-}
 
 function hasMarketingConsent(): boolean {
   if (typeof window === 'undefined') return false
@@ -38,56 +28,64 @@ function hasMarketingConsent(): boolean {
   }
 }
 
-function dataLayer(): unknown[] | null {
-  if (typeof window === 'undefined') return null
-  window.dataLayer = window.dataLayer || []
-  return window.dataLayer
+function pixelId(): string | undefined {
+  const value = import.meta.env.VITE_META_PIXEL_ID
+  return typeof value === 'string' && value.trim().length > 0 ? value.trim() : undefined
 }
 
 export function isMetaPixelEnabled(): boolean {
   return pixelId() !== undefined
 }
 
-/** Publish the explicit consent transition for the GTM-managed Meta tag. */
+function publish(payload: Record<string, unknown>): boolean {
+  if (typeof window === 'undefined' || !pixelId()) return false
+  try {
+    window.dataLayer = window.dataLayer || []
+    window.dataLayer.push(payload)
+    return true
+  } catch {
+    // A missing/broken tag manager must never affect the product journey.
+    return false
+  }
+}
+
+function track(event: string, params?: Record<string, unknown>): boolean {
+  if (!hasMarketingConsent()) return false
+  const id = pixelId()
+  if (!id) return false
+  return publish({
+    event: 'avenizeMetaEvent',
+    avenizeMarketingConsent: true,
+    metaPixelId: id,
+    metaEventName: event,
+    metaEventParams: params ?? {},
+  })
+}
+
+/**
+ * Called by the consent manager on initial restore and every saved change.
+ * Consent updates are local data-layer messages; GTM applies the actual
+ * Meta consent grant/revoke and must not load the Pixel on a denied state.
+ */
 export function setMarketingConsent(granted: boolean): void {
   if (typeof window === 'undefined') return
   const id = pixelId()
-  if (!id) return
+  if (!id) {
+    if (!granted) lastPageViewPath = null
+    return
+  }
 
-  const layer = dataLayer()
-  if (!layer) return
-  layer.push({
+  publish({
     event: 'avenizeMetaConsentUpdate',
     avenizeMarketingConsent: granted,
     metaPixelId: id,
   })
 
   if (!granted) {
-    // A withdrawal cannot retract a request already sent to Meta, but it
-    // prevents future events and tells the GTM tag to revoke Pixel consent.
     lastPageViewPath = null
     return
   }
-
-  // The consent event is queued before the first permitted marketing event.
   trackPageView()
-}
-
-/** Send a Meta-standard event through the shared GTM dataLayer. */
-function track(eventName: string, params?: Record<string, unknown>): boolean {
-  const id = pixelId()
-  if (!id || !hasMarketingConsent()) return false
-  const layer = dataLayer()
-  if (!layer) return false
-
-  layer.push({
-    event: 'avenizeMetaEvent',
-    avenizeMarketingConsent: true,
-    metaPixelId: id,
-    metaEventName: eventName,
-    metaEventParams: params ?? {},
-  })
-  return true
 }
 
 export function trackPageView(): void {
@@ -115,29 +113,4 @@ export function trackPreSignupComplete(
     team_size: teamSize ?? undefined,
     first_win: firstWin ?? undefined,
   })
-}
-
-export function trackInitiateCheckout(value: number, currency: string): void {
-  track('InitiateCheckout', { value, currency })
-}
-
-/** Purchase — only with a server-verified successful payment verdict. */
-export function trackPurchase(value: number, currency: string, dedupeKey: string): void {
-  if (!isMetaPixelEnabled() || !hasMarketingConsent()) return
-  if (typeof window === 'undefined') return
-
-  const key = `avz_px_purchase_${dedupeKey}`
-  try {
-    if (window.sessionStorage.getItem(key)) return
-  } catch {
-    // Storage unavailable — continue; the provider-verified event is valid.
-  }
-
-  if (!track('Purchase', { value, currency })) return
-  try {
-    window.sessionStorage.setItem(key, '1')
-  } catch {
-    // Storage unavailable — the event is still sent; server-side dedupe remains
-    // authoritative for payment lifecycle and future Conversions API delivery.
-  }
 }

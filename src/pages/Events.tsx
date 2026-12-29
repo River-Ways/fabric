@@ -189,7 +189,7 @@ export default function Events() {
         <div className="flex gap-2">
           <button
             onClick={() => setShowCreateModal(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-[var(--av-on-primary)] text-sm font-medium"
           >
             <Plus size={16} />
             New Event
@@ -208,7 +208,7 @@ export default function Events() {
             key={tab.key}
             onClick={() => setActiveTab(tab.key as typeof activeTab)}
             className={`px-4 py-2 rounded-lg text-sm font-medium ${
-              activeTab === tab.key ? 'avenize-gradient text-white' : 'border border-[var(--av-border)]'
+              activeTab === tab.key ? 'bg-[var(--av-primary)] text-[var(--av-on-primary)]' : 'border border-[var(--av-border)]'
             }`}
           >
             {tab.label}
@@ -248,11 +248,11 @@ export default function Events() {
                   key={i}
                   onClick={() => setSelectedDate(day)}
                   className={`min-h-24 p-2 border-b border-r border-[var(--av-border-strong)]/[0.06] cursor-pointer hover:bg-[var(--av-surface-3)] ${
-                    isToday ? 'bg-[#111111]/5' : ''
+                    isToday ? 'bg-[var(--av-primary-soft)]' : ''
                   }`}
                 >
                   <div className={`text-sm font-medium mb-1 ${
-                    isToday ? 'w-6 h-6 rounded-full bg-[#111111] text-white flex items-center justify-center' : ''
+                    isToday ? 'w-6 h-6 rounded-full bg-[var(--av-primary)] text-[var(--av-primary-contrast)] flex items-center justify-center' : ''
                   }`}>
                     {day.getDate()}
                   </div>
@@ -264,7 +264,7 @@ export default function Events() {
                         setSelectedEvent(event)
                         setShowEventModal(true)
                       }}
-                      className="text-xs px-2 py-1 rounded bg-[#111111]/10 text-[#111111] mb-1 truncate"
+                      className="text-xs px-2 py-1 rounded bg-[var(--av-primary-soft)] text-[var(--av-primary)] mb-1 truncate"
                     >
                       {event.title}
                     </div>
@@ -286,8 +286,8 @@ export default function Events() {
             <div key={event.id} className="bg-[var(--av-surface-elevated)] rounded-2xl border border-[var(--av-border-strong)]/[0.06] p-5">
               <div className="flex items-start justify-between">
                 <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-[#111111]/10 flex items-center justify-center">
-                    <Calendar size={24} className="text-[#111111]" />
+                  <div className="w-12 h-12 rounded-xl bg-[var(--av-color-obsidian)]/10 flex items-center justify-center">
+                    <Calendar size={24} className="text-[var(--av-primary)]" />
                   </div>
                   <div>
                     <h3 className="font-medium">{event.title}</h3>
@@ -448,7 +448,7 @@ export default function Events() {
                         key={opt.value}
                         onClick={() => setFormData({ ...formData, locationType: opt.value as any })}
                         className={`p-3 rounded-xl border flex flex-col items-center gap-1 ${
-                          formData.locationType === opt.value ? 'border-[#111111] bg-[#111111]/5' : 'border-[var(--av-border)]'
+                          formData.locationType === opt.value ? 'border-[var(--av-primary)] bg-[var(--av-primary-soft)]' : 'border-[var(--av-border)]'
                         }`}
                       >
                         <Icon size={18} />
@@ -506,7 +506,7 @@ export default function Events() {
               <button onClick={() => setShowCreateModal(false)} className="px-4 py-2 rounded-lg border border-[var(--av-border)]">
                 Cancel
               </button>
-              <button onClick={handleCreateEvent} className="px-4 py-2 rounded-lg avenize-gradient text-white font-medium">
+              <button onClick={handleCreateEvent} className="px-4 py-2 rounded-lg bg-[var(--av-primary)] text-[var(--av-on-primary)] font-medium">
                 Create Event
               </button>
             </div>
@@ -549,7 +549,7 @@ export default function Events() {
               <div className="flex gap-2">
                 <button
                   onClick={() => handleRegister(selectedEvent)}
-                  className="flex-1 py-2 rounded-lg avenize-gradient text-white font-medium"
+                  className="flex-1 py-2 rounded-lg bg-[var(--av-primary)] text-[var(--av-on-primary)] font-medium"
                 >
                   Register
                 </button>

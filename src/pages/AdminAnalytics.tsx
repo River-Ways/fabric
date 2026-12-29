@@ -182,7 +182,7 @@ export default function AdminAnalytics() {
     search: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
     error: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
     payment: 'bg-emerald-100 text-emerald-600',
-    notification: 'bg-[#111111]/10 text-[#111111]',
+    notification: 'bg-[var(--av-info-soft)] text-[var(--av-color-forest)]',
     auth: 'bg-white text-black',
     performance: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
     engagement: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
@@ -192,14 +192,14 @@ export default function AdminAnalytics() {
   const categoryColorValues: Record<string, string> = {
     page_view: '#3B82F6',
     user_action: '#10B981',
-    feature_usage: '#111111',
+    feature_usage: 'var(--av-color-forest)',
     search: '#F59E0B',
     error: '#EF4444',
     payment: '#10B981',
-    notification: '#111111',
+    notification: 'var(--av-color-forest)',
     auth: '#1e293b',
     performance: '#F97316',
-    engagement: '#71717A',
+    engagement: 'var(--av-color-midnight-slate)',
   }
 
   function getCategoryColor(category: string): string {
@@ -238,7 +238,7 @@ export default function AdminAnalytics() {
           </select>
           <button
             onClick={loadAnalytics}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary, #111111)] text-white text-sm"
+            className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[var(--av-primary)] text-white text-sm"
           >
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
             Refresh
@@ -438,7 +438,7 @@ export default function AdminAnalytics() {
               onClick={() => setSelectedCategory('all')}
               className={`px-3 py-1 rounded-full text-xs font-medium ${
                 selectedCategory === 'all' 
-                  ? 'bg-[var(--av-primary, #111111)] text-white' 
+                  ? 'bg-[var(--av-primary)] text-white' 
                   : 'bg-black/10 text-black/60'
               }`}
             >
@@ -452,7 +452,7 @@ export default function AdminAnalytics() {
                   onClick={() => setSelectedCategory(cat.category)}
                   className={`flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium ${
                     selectedCategory === cat.category
-                      ? 'bg-[var(--av-primary, #111111)] text-white'
+                      ? 'bg-[var(--av-primary)] text-white'
                       : 'bg-black/10 text-black/60'
                   }`}
                 >

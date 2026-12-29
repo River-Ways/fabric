@@ -97,10 +97,10 @@ export default function WorkspaceSettings() {
                     onClick={() => handleToggle(tool.key)}
                     className={`flex items-start gap-3 rounded-xl border p-4 text-left transition-all ${
                       locked
-                        ? 'border-[var(--av-border,#E8EAED)] bg-[var(--av-surface,#F8F9FA)] opacity-60 cursor-not-allowed'
+                        ? 'border-[var(--av-border)] bg-[var(--av-surface)] opacity-60 cursor-not-allowed'
                         : selected
                           ? 'border-[var(--av-primary)] bg-[var(--av-primary-soft,rgba(8,145,178,0.08))]'
-                          : 'border-[var(--av-border,#E8EAED)] hover:border-[var(--av-border-strong,#DADCE0)]'
+                          : 'border-[var(--av-border)] hover:border-[var(--av-border-strong,#DADCE0)]'
                     }`}
                   >
                     <span

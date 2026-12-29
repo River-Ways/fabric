@@ -7,7 +7,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, CreditCard, Loader2, ShieldCheck, Zap } from 'lucide-react'
 import { startPlanCheckout, type CheckoutCurrency } from '../lib/payments'
 import { FALLBACK } from './Pricing'
-import { trackInitiateCheckout, trackPageView } from '../lib/metaPixel'
+import { trackPageView } from '../lib/metaPixel'
 import { trackCheckoutStarted } from '../lib/ga4'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
@@ -71,7 +71,6 @@ export default function Premium() {
     setError(null)
     try {
       const checkout = await startPlanCheckout(planCode, billing, currency)
-      trackInitiateCheckout(total ?? 0, currency)
       trackCheckoutStarted({ plan: planCode, billingCycle: billing, value: total ?? 0, currency })
       window.location.assign(checkout.authorizationUrl!)
     } catch (err) {

@@ -1,4 +1,3 @@
-import { AvenizeMark } from '../components/AvenizeMark'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -38,18 +37,18 @@ export default function ForgotPassword() {
 
   if (success) {
     return (
-      <div data-avenize-perspective="see-understand-decide-act-learn-improve" className="av-auth-page min-h-screen flex items-center justify-center bg-[#F8F9FA]">
-        <div className="w-full max-w-sm bg-white rounded-2xl border border-black/[0.06] p-8 text-center space-y-5">
-          <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto">
+      <div data-avenize-perspective="see-understand-decide-act-learn-improve" className="av-auth-page min-h-screen flex items-center justify-center bg-[var(--av-color-parchment)]">
+        <div className="w-full max-w-sm bg-[var(--av-color-parchment)] rounded-2xl border border-[var(--av-border)] p-8 text-center space-y-5">
+          <div className="w-16 h-16 rounded-full bg-[var(--av-success-soft)] flex items-center justify-center mx-auto">
             <svg className="w-8 h-8 text-[var(--av-success)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
             </svg>
           </div>
           <h2 className="text-xl font-semibold">Check your email</h2>
-          <p className="text-sm text-black/60">
+          <p className="text-sm text-[var(--av-text-secondary)]">
             We sent a password reset link to <span className="font-medium">{email}</span>
           </p>
-          <p className="text-xs text-black">
+          <p className="text-xs text-[var(--av-color-obsidian)]">
             Didn't receive it? Check your spam folder or{' '}
             <button onClick={() => setSuccess(false)} className="text-[var(--av-primary)] hover:underline">
               try again
@@ -67,12 +66,12 @@ export default function ForgotPassword() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA]">
-      <div className="w-full max-w-sm bg-white rounded-2xl border border-black/[0.06] p-8 space-y-5">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--av-color-parchment)]">
+      <div className="w-full max-w-sm bg-[var(--av-color-parchment)] rounded-2xl border border-[var(--av-border)] p-8 space-y-5">
         <div className="text-center">
-          <AvenizeMark size={48} aria-label="Avenize" className="text-[var(--av-primary)] mx-auto mb-4" />
+          <span className="text-2xl font-semibold tracking-tight text-[var(--av-primary)] mx-auto mb-4">avenize</span>
           <h2 className="text-xl font-semibold">Reset password</h2>
-          <p className="text-sm text-black mt-1">
+          <p className="text-sm text-[var(--av-color-obsidian)] mt-1">
             Enter your email and we'll send you a reset link
           </p>
         </div>
@@ -90,7 +89,7 @@ export default function ForgotPassword() {
             placeholder="Enter your email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-lg border border-black/10 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
+            className="w-full rounded-lg border border-[var(--av-border)] px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--av-primary)]/30"
           />
 
           <button

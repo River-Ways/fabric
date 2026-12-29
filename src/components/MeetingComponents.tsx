@@ -12,15 +12,15 @@ import { Avatar } from './ImageComponents'
 
 // AVENIZE BRAND COLORS
 const BRAND = {
-  primary: '#111111',
-  success: '#34A853',
-  warning: '#FBBC05',
-  danger: '#EA4335',
-  surface: '#F8F9FA',
-  text: '#202124',
-  textSecondary: '#5F6368',
-  textMuted: '#9AA0A6',
-  border: '#E8EAED',
+  primary: 'var(--av-primary)',
+  success: 'var(--av-success)',
+  warning: 'var(--av-warning)',
+  danger: 'var(--av-danger)',
+  surface: 'var(--av-surface)',
+  text: 'var(--av-text)',
+  textSecondary: 'var(--av-text-secondary)',
+  textMuted: 'var(--av-text-muted)',
+  border: 'var(--av-border)',
 }
 
 // ============================================
