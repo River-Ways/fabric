@@ -669,7 +669,8 @@ begin
   delete from public.automations
    where id in ('ab000000-0000-4000-8000-000000000001',
                 'ab000000-0000-4000-8000-000000000002',
-                'ab000000-0000-4000-8000-000000000003');
+                'ab000000-0000-4000-8000-000000000003',
+                'ab000000-0000-4000-8000-000000000004');
   delete from public.invoices where id = '11000000-0000-4000-8000-000000000002';
   delete from public.deals where id = 'ff000000-0000-4000-8000-000000000003';
   delete from public.staff where id = 'dd000000-0000-4000-8000-000000000003';
