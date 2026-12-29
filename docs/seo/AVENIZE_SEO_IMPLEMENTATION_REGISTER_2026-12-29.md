@@ -597,3 +597,26 @@ The previous v3-only brand-gate diagnosis is superseded. No claim of visual cert
 - The sitemap correction is committed but has not been submitted/recrawled by Google. No indexation improvement is claimed.
 
 **Next discovery action:** once the latest branch is independently built and safely previewed, verify every canonical URL and sitemap entry in the rendered response; then use Search Console URL Inspection on the canonical destination set and compare Google's selected canonical. Submit indexing requests only for pages whose final rendered status, canonical, robots policy and content have passed review.
+
+
+## 26. GA4 canonical stream source correction — 29 December 2026
+
+- Confirmed GA4 Admin's selected Avenize Marketing web stream is `G-2P8RL1T60E` (property `properties/566269136`, stream `16450606620`, timezone Africa/Lagos); measurement-health reports the stream enabled and three configured key events, with zero configuration issues.
+- Branch source previously pointed `public/boot.js` and `src/lib/ga4.ts` at `G-Y3Z19CEEP8`. Updated both to the selected Marketing stream ID. Added a regression assertion in `tests/frontend/lib/ga4.test.ts` that the exported measurement ID remains `G-2P8RL1T60E`.
+- Commits: `881b731dea48c6f5d501ce27a42103e8471a617a` (bootstrap), `321075bf45e01eff5a656dd77d2fe64cb8d44492` (event emitter), `b8edf4e631f15f62db3debda8f56773eb8c61409` (test). These are source changes only; test execution is pending.
+- **Not yet verified:** GTM container `GTM-P5V9QWQX` destination tags and whether it also sends to the same GA4 stream; consent grant/withdrawal and duplicate suppression in a browser; static marketing/SEO-page analytics and consent coverage; actual event delivery in GA4 DebugView/Realtime. Do not add a second tag or mark analytics fixed until these are checked.
+- Search Console diagnostics were repeated unfiltered across 16 months using query, page, country and date dimensions. All returned zero rows for `sc-domain:avenize.com`; selected property and `siteOwner` access remain confirmed. This is a data-availability issue unresolved by date-range, filter or dimension selection. It does not prove no organic demand.
+- GA4's 1–28 December 2026 traffic-acquisition report again returned Direct 60 sessions, Paid Search 5 and AI Assistant 1; no Organic Search row. Organic landing pages returned zero rows. The GA4 measurement-health endpoint is clean, but observed organic acquisition remains absent from these reports.
+- The project context in OpenSEO was completed with confirmed Avenize overview, goal, positioning, writing rules and five priority key pages. AI visibility tracker remains unconfigured; no prompts or paid research were run.
+
+### Updated ordered next actions
+
+1. **P0 — Inspect GTM-P5V9QWQX container destinations and tag firing**; establish whether GA4 is duplicated or conflicting before making further tracking changes.
+2. **P0 — Add consent-respecting GA4 coverage to public homepage and static SEO pages**, only after the canonical tag/consent architecture is established; verify the Cookie Policy and ensure reject/withdrawal stops analytics storage.
+3. **P0 — Run the GA4 regression test and full relevant CI on current head**; check all references to the retired measurement ID and ensure the workflow run SHA matches the PR head.
+4. **P0 — Resolve Search Console zero-row result at source/UI level**; connector reads across query/page/country/date and 16 months all return zero, despite selected domain property and owner permission. Do not manufacture CTR quick wins.
+5. **P1 — Verify real test events in GA4 DebugView/Realtime using a controlled non-customer test path**, then re-read organic and key-event reports after enough data accrues.
+6. **P1 — Populate the evidence-backed P0 CTR, non-brand and striking-distance opportunity register once Search Console data is available.**
+7. **P2 — Validate question, comparison and purchase-intent content opportunities against dated SERPs and current product capabilities; keep paid research credit-gated.**
+
+**Current state:** GA4 measurement-ID mismatch corrected in source and regression test added; not yet executed or browser-verified. Search Console and organic GA4 data remain unavailable/empty in the queried reports. PR #1178 remains draft, unmerged and unreleased.
