@@ -230,6 +230,39 @@ describe('deployment contract', () => {
       expect(script).toMatch(/YOUR_|REPLACE_/)
     })
 
+    it('accepts only a dedicated Preview Supabase project and rejects production reuse', () => {
+      const script = resolve('scripts/verify-deploy-env.mjs')
+      const previewRef = 'previewprojectref'
+      const productionRef = 'productionprojectref'
+      const baseEnv = {
+        ...process.env,
+        REQUIRE_DEPLOY_ENV: '1',
+        REQUIRE_PREVIEW_ISOLATION: '1',
+        PREVIEW_SUPABASE_PROJECT_REF: previewRef,
+        PRODUCTION_SUPABASE_PROJECT_REF: productionRef,
+        VITE_SUPABASE_URL: `https://${previewRef}.supabase.co`,
+        VITE_SUPABASE_ANON_KEY: 'sb_publishable_123456789012',
+      }
+      const run = (env: NodeJS.ProcessEnv) => spawnSync(process.execPath, [script], { env, encoding: 'utf8' })
+
+      expect(run(baseEnv).status).toBe(0)
+
+      const reusedProduction = run({
+        ...baseEnv,
+        PREVIEW_SUPABASE_PROJECT_REF: productionRef,
+        VITE_SUPABASE_URL: `https://${productionRef}.supabase.co`,
+      })
+      expect(reusedProduction.status).toBe(1)
+      expect(reusedProduction.stderr).toContain('Preview and production Supabase project refs must be different')
+
+      const mismatchedUrl = run({
+        ...baseEnv,
+        VITE_SUPABASE_URL: 'https://anotherpreviewproject.supabase.co',
+      })
+      expect(mismatchedUrl.status).toBe(1)
+      expect(mismatchedUrl.stderr).toContain('does not match PREVIEW_SUPABASE_PROJECT_REF')
+    })
+
     it('the client env example assigns no server-only secret', () => {
       const example = read('.env.example')
       expect(example).toMatch(/VITE_SUPABASE_ANON_KEY=/)
