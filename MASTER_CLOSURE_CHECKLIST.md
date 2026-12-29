@@ -373,3 +373,14 @@ The numbered external gates were re-checked in order during the current closeout
 7. **Supabase native leaked-password protection — PLAN-LIMITED; COMPENSATING CONTROL IMPLEMENTED.** Supabase's native Auth control remains unavailable on the current plan. Avenize now performs a free HIBP k-anonymity check locally before web signup and password-setting/reset operations, with fail-closed behavior and automated tests. This is recorded as an application-layer compensating control; the Supabase Advisor warning is not being misrepresented as cleared.
 
 **Result:** source implementation continues to advance, but the external evidence gates remain fail-closed. Ads readiness stays **NO-GO / external evidence required** until these gates are actually demonstrated.
+
+
+## AI Operations / release-gate follow-up — 2026-12-29
+
+- Suite 45 caught a wrong expected audit transition (test expected inactive→inactive; pause correctly writes active→inactive). Assertion corrected in `4da40cf`; exact-head database rerun pending.
+- Vercel Preview workflow now pulls isolated Preview env, validates Supabase config, verifies the built artifact and deploys Preview only. Contract and release-verifier expectations aligned (`14ece90`, `a283ac7`, `e5e6301`, `4f9ff24`). No Preview deployment is certified yet.
+- Launch-performance browser smoke now asserts the current homepage, module links, relationship-map interaction and FAQ rather than retired copy/sections (`6d9bde0`).
+- Invite confirmation now consumes the callback token through authenticated server-side `accept_invite` after PKCE/MFA; no bearer invite token is persisted in localStorage (`0638448`, `a14680e`). Onboarding no longer reads the dead OAuth local-storage key (`e37b09b`).
+- Browser-storage audit now distinguishes non-sensitive consent preferences from authentication/session secrets (`4c0ec9e`).
+- Open blockers remain: Deno locked esm.sh/tslib integrity mismatch; unrelated cross-module journey `NOT_AUTHORIZED`; npm audit earlier reported 3 critical/33 high/12 moderate; Semgrep reported 79 blocking findings; stale Brand Constitution policy contradicts approved brand and Vercel direction.
+- Latest source fixes are not yet certified. Keep PR #1191 draft; do not merge or release until exact-head CI, suite 45, security review and Preview validation pass.
