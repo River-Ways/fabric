@@ -205,3 +205,25 @@ Latest exact-head runs on `2e6d6c35`:
 - Cloudflare Preview `52544857339` pending; actual preview/cleanup remain disabled.
 
 No test pass is established. The latest source candidate is `2e6d6c35`; PR #1203 remains draft/open, and production remains **NO-GO**.
+
+
+## KPI refresh JWT boundary and integration reconciliation — 2026-12-29
+
+The master integration branch advanced seven commits beyond the PR base. A scoped compare showed four changed files: the production-contract generator, its classification tests, the KPI refresh function's final-order migration, and the service-role RPC claim-guard test. Those four changes have now been selectively reconciled into this branch; the branch histories have not been blindly merged.
+
+Ported changes:
+
+- `cb0e5204` — contract generation now fails closed if the existing production contract is malformed. It validates the object array, each object, and required kind/name fields for previously protected entries; it catches `ValueError` during prior-manifest loading.
+- `aff539d3` — adds canonical contract-path and malformed-prior-contract regression tests.
+- `c927691f` — adds a subject-only JWT negative control to `tests/database/18_service_role_rpc_claim_guards.sql`.
+- `0102cb4f` — ports the forward-only final-order `refresh_business_metrics` authorization migration. The missing role comparison is normalized with `COALESCE(..., false)`; non-service browser callers must prove active same-business staff membership. Trusted empty-claims internal database sessions are explicitly bounded to `postgres`, `supabase_admin`, or `service_role`. The replacement pins its search path.
+
+Review checks:
+- The new KPI migration is now the lexically last migration on this branch, after the existing link-entities and approval migrations.
+- Compared the metric-calculation loop in the new migration with the existing `refresh_business_metrics` definition in `zz_rpc_tenant_guards_closure.sql`: the complete loop body is byte-identical (10,541 characters). The new migration changes the caller guard and pins the function search path; it does not rewrite metric calculations.
+- Readback confirms the `COALESCE` role guard, same-business membership check, subject-only JWT regression, malformed-manifest tests, and fail-closed generator.
+- Existing `production_contract.json` and `rpc-manifest.json` still identify the earlier KPI function migration. Canonical regeneration must update the provenance to the new final-order migration while retaining its already-protected security classification. Do not hand-edit these generated artifacts.
+
+Current source head: `0102cb4f46ffeb7de6064d59a241f9a668f0a3bd`. The seven-commit integration delta is now source-reconciled, but PR #1203 remains 159 commits ahead / 7 behind until a controlled merge. GitHub has not yet returned an Actions run for `0102cb4f`; the two Cloudflare Workers external checks report failure and are not being counted as source CI or Vercel Preview evidence. The previous Vercel READY comment still belongs to pre-fix head `3e5e860`.
+
+Next: exact-head clean migration replay, subject-only KPI guard runtime test, approval/event worker overlap tests, malformed-manifest Python tests, canonical manifest regeneration and diff review, then decide whether to merge the reconciled integration delta. No production migration, customer-data change, payment, DNS, paid Vercel upgrade or release. Production remains **NO-GO**.
