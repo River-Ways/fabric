@@ -60,3 +60,10 @@ Preserve the existing master integration, Ads Gate, rebranding, SEO and payment 
 - Both decision and protocol RPCs derive the active actor from `auth.uid()` and fail closed for ambiguous membership. The protocol RPC also requires the same-business approval to be in `approved` state and validates the supplied initiator against the authenticated staff identity.
 - The Approvals page checks resolved read errors and exposes a retry message instead of silently displaying an empty queue.
 - The CI SQL contract checks RPC privileges and source contract clauses. It does not yet prove actual runtime writes, rollback, race behavior or cross-tenant denial. Those journeys remain open and are required before certification.
+
+
+## Runtime approval journeys added — 2026-12-29
+- Added `tests/database/49_atomic_approval_decision_runtime.sql` and wired it after the static contract check in CI.
+- Intended runtime cases: final approve, reject, two-step progression, cross-tenant denial with no side effect, forged protocol initiator denial, and insufficient-authority final approval rolling back both the inserted audit action and canonical status.
+- These are test cases authored, not yet executed or passed. The exact-head workflow has not yet returned an Actions run. A true two-session concurrency test remains outstanding.
+- RPC now normalizes null/zero step boundaries and explicitly rejects null actions. Approval queue read failures now render a retryable error state.
