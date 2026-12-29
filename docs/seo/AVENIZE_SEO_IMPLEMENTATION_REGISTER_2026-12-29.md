@@ -1,0 +1,107 @@
+# Avenize SEO implementation register — 29 December 2026
+
+**Control branch:** `seo/public-page-purpose-architecture-2026-12-29`  
+**Baseline:** `ee853666ec98fde08273db0f83dad35f6829b227`  
+**Architecture:** `docs/seo/AVENIZE_PUBLIC_PAGE_PURPOSE_AND_CONTENT_ARCHITECTURE.md`  
+**Architecture commit:** `72389ac0c79664505c91fdf5caa4e3de402d32fa`  
+**Status:** Implementation register opened; no production release.
+
+## 1. Audit baseline and interpretation
+
+OpenSEO audit `61014b3a-37fa-4910-9c0b-f6104de94f92` examined 50 public-hostname URLs on 28 December 2026 with JavaScript rendering disabled. It recorded 50 responses, 43 pages below 150 extracted words, 13 with zero extracted words and zero H1s, and exhausted its 50-URL crawl budget.
+
+These are raw-fetch observations, not verified browser-rendered defects. The source inventory establishes:
+- 37 dedicated static HTML marketing pages are served by `cloudflare/worker.ts` from the public asset tree.
+- The remaining 13 audited URLs are SPA/conversion/service routes: `/signup`, `/book`, `/privacy`, `/terms`, `/cookies`, `/contact`, `/knowledge`, `/resources`, `/growth`, and four `/industry/*` routes.
+- `/signup` redirects to `https://app.avenize.com/signup`; it is a conversion route, not a standalone indexable page.
+- The sitemap includes 50 URLs, including signup and knowledge. Their indexability must be decided rather than assumed.
+- The static marketing pages have dedicated artifacts. The SPA routes require browser-rendered verification; changing them based on the no-JS crawl would be premature.
+
+## 2. Global page design and SEO contract
+
+For every substantive indexable page:
+1. One audience, search intent, purpose and primary action.
+2. At least six meaningful page-specific content sections; seven preferred where useful. Navigation, footer, cookie notice and generic CTA strips do not count.
+3. Unique title, meta description, one descriptive H1, logical H2/H3 hierarchy and self-referencing canonical.
+4. Important content available in initial HTML or verified rendered HTML.
+5. Contextual internal links to relevant next steps and related pages.
+6. Accurate product, pricing, security, legal and integration claims only. No fabricated customers, results, certifications, integrations, guarantees or unshipped features.
+7. Existing Avenize brand constitution and current identity; no new colour experiments or unrelated redesign.
+
+Page-type exceptions:
+- Signup, booking and contact: concise decision-support/workflow regions, not long SEO essays.
+- Legal pages: substantive clauses and clear contracting entity, not marketing filler.
+- Help center: index only if public help content is accurate and deliberately maintained.
+
+Audit each URL for status/redirect, rendered title/description, H1/H2/H3, meaningful section count and main-content word count, canonical, robots/indexability, sitemap, internal links/depth/orphans, mobile rendering, visible CTA, accessibility and purpose/action match. Keep raw HTML and browser-rendered evidence separate.
+
+## 3. Page-by-page requirements
+
+The authoritative 50-URL page purpose, audience, search intent, CTA and six/seven section-by-section specifications are in:
+`docs/seo/AVENIZE_PUBLIC_PAGE_PURPOSE_AND_CONTENT_ARCHITECTURE.md`.
+
+Implementation must follow that inventory without duplicating it into competing specifications. Page groups:
+- Core conversion: `/`, `/pricing`, `/security`, `/signup`, `/book`, `/contact`.
+- Feature pages: `/features/crm`, `/features/finance`, `/features/inventory`, `/features/accounting`, `/features/people`, `/features/projects`, `/features/tasks`, `/features/automations`.
+- Alternatives: hub plus Asana, ClickUp, HubSpot, Monday.com, Odoo, Salesforce and Zoho.
+- Answers: hub plus What is Avenize, Who is Avenize for, business operating system, Avenize security, Avenize vs CRM, multi-subsidiary and replacing multiple apps.
+- Comparisons: hub plus Asana, ClickUp, HubSpot, Monday.com, Odoo, Salesforce and Zoho.
+- Education and resources: `/resources`, business operating system guide, Odoo alternative for African SMEs, `/growth`.
+- Industry: professional services, construction, retail and education.
+- Trust/service: privacy, terms, cookies and knowledge/help.
+
+## 4. Existing code ownership map
+
+| Surface | Existing implementation owner | Required review |
+|---|---|---|
+| Static marketing route delivery | `cloudflare/worker.ts` | Exact manifest, 404 behavior, asset resolution |
+| Static page HTML | `public/marketing/index.html`, `public/pricing/index.html`, `public/security/index.html`, `public/features/*/index.html`, `public/answers/*/index.html`, `public/alternatives/*/index.html`, `public/compare/*/index.html`, `public/resources/*/index.html` | Page-specific sections, copy truth, H1/H2, metadata, schema, internal links |
+| SPA route metadata | `src/components/RouteMeta.tsx` | Route-specific metadata, canonical and robots behavior |
+| Public booking | `src/pages/PublicAppointments.tsx` | Rendered page content, service/availability truth, confirmation behavior |
+| Growth/resources surface | `src/pages/GrowthResources.tsx` | Distinguish actual interactive tools from resource links; section/content quality |
+| Contact | `src/pages/Contact.tsx` | Current page is a minimal help handoff; no unmonitored form or invented response promise |
+| Privacy | `src/pages/Privacy.tsx` | Processing facts, legal entity, current policy date and rights contact |
+| Terms | `src/pages/Terms.tsx` | Contracting entity, pricing/renewal/cancellation, legal approval |
+| Cookies | `src/pages/CookiePolicy.tsx` | Actual storage/analytics/advertising behavior and consent controls |
+| Help | `src/pages/HelpCenter.tsx` | Verify public-vs-authenticated purpose and remove unsupported feature/price claims |
+| Sitemap and crawler policy | `public/sitemap.xml`, `public/robots.txt` | Only canonical, public, indexable URLs |
+| Build and discovery enforcement | `scripts/verify-cloudflare-build.mjs`, `scripts/verify_discovery_contract.py` | Assert route artifacts, metadata, canonical, sitemap/manifest parity and page content contract |
+
+Industry routes currently appear in the SPA route surface; identify their actual route component in `src/App.tsx` before editing. Do not invent a component or route owner.
+
+## 5. Ordered implementation register
+
+| Priority | Workstream | Scope / action | State | Closure evidence |
+|---|---|---|---|---|
+| P0 | Rendered baseline | Re-crawl all 50 URLs with JavaScript rendering; capture raw and rendered HTML separately; record status, redirect, title, H1, section count, canonical, robots and sitemap | IN PROGRESS — source inventory reviewed; live rendered crawl not yet run | Per-URL evidence table; all 50 accounted for |
+| P1 | Indexability and route identity | Resolve signup redirect and knowledge visibility; align sitemap, robots, canonical, Worker allowlist and SPA route metadata | OPEN | Automated parity tests + live status/canonical checks |
+| P2 | Static core conversion pages | Audit and implement homepage, pricing, security and eight feature pages against architecture and verified product capabilities | OPEN | Page-specific content/metadata tests + rendered desktop/mobile review |
+| P3 | Booking and contact | Make booking/contact sections useful and accurate; preserve real booking confirmation semantics; no false contact channel | OPEN | Real workflow test and monitored-channel evidence |
+| P4 | Comparison and alternatives | Ensure all 16 pages are fair, sourced, current, differentiated and internally linked | OPEN | Source/date/claim review + page contract tests |
+| P5 | Answers and educational content | Improve answer hub and question pages for direct answers, FAQ/schema, internal links and factual scope | OPEN | AEO content/schema and rendered-page checks |
+| P6 | Industry/resources/growth | Complete four industry pages and resource/growth surfaces with useful examples and honest calculation limitations | OPEN | Per-page section and claim verification |
+| P7 | Legal/help | Correct privacy, terms, cookies and help after legal/operational owners validate facts; decide public indexing | OPEN — approval-dependent | Legal sign-off and support ownership evidence |
+| P8 | Independent re-audit | Crawl expanded public inventory; validate Search Console and conversion events | OPEN | Independent audit report and measured outcomes |
+| P9 | Release | Preview QA, controlled release, live verification | NOT STARTED | Release record and post-release evidence |
+
+## 6. Known risks / no-claim gates
+
+- `src/pages/HelpCenter.tsx` contains claims about a 30-minute setup, offline capture/sync, SMS fallback, accounting exports and founding-rate price guarantees. These are not accepted as true merely because they appear in code. Verify each against current product behavior and approved commercial terms; otherwise remove or qualify before indexing.
+- `src/pages/Contact.tsx` says a verified contact form is being prepared and directs users to Help Center. Do not replace this with an invented email, form, response time or support commitment.
+- Privacy/terms must identify the actual contracting operator consistently with River Ways Enterprise, trading as Avenize, and must not imply Avenize is a separate incorporated entity. Verify exact particulars against the CAC certificate before final legal copy.
+- Security copy must distinguish implemented controls from controls still awaiting production verification/certification.
+- Do not expose authenticated `/app/*`, River Ways platform administration or private help content to search crawlers.
+- Do not treat static source HTML or crawler output alone as proof of what the live browser receives.
+- Cloudflare is the repository's current authoritative marketing-host delivery path; no production release is authorized by this workfile.
+
+## 7. Completion rules
+
+A page is not closed when copy is drafted or code is committed. Record these independently:
+- Purpose and section design approved.
+- Content implemented and claims checked.
+- Technical SEO verified.
+- Browser rendering verified at desktop and mobile.
+- Independent re-audit passed.
+- Released and live-verified.
+
+Preserve exact PR/commit evidence and do not mark a workstream closed until its required checks pass.
