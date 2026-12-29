@@ -73,6 +73,7 @@ declare
   v_leak       integer;
   v_auto_runs_before integer;
   v_auto_runs_after integer;
+  v_auto_runs_total integer;
 
   -- journey 6 (idempotent replay)
   v_rels_once  integer;
@@ -528,13 +529,16 @@ begin
   set stage = 'qualified'
   where id = 'ff000000-0000-4000-8000-000000000003';
 
-  select count(*) into v_auto_runs_after
+  select count(*) filter (where status = 'success'), count(*)
+    into v_auto_runs_after, v_auto_runs_total
   from public.automation_runs
   where automation_id = 'ab000000-0000-4000-8000-000000000001';
 
-  if v_auto_runs_after <> v_auto_runs_before + 1 then
-    v_fail := v_fail || E'\nJOURNEY 9: authenticated member deal trigger did not execute its automation';
+  if v_auto_runs_total <> v_auto_runs_before + 1
+     or v_auto_runs_after <> 1 then
+    v_fail := v_fail || E'\nJOURNEY 9: authenticated member deal trigger did not complete successfully';
   end if;
+  v_auto_runs_before := v_auto_runs_total;
 
   -- A non-member JWT must not execute another business's automation.
   perform set_config(
@@ -547,11 +551,11 @@ begin
   set stage = 'won'
   where id = 'ff000000-0000-4000-8000-000000000003';
 
-  select count(*) into v_auto_runs_before
+  select count(*) into v_auto_runs_total
   from public.automation_runs
   where automation_id = 'ab000000-0000-4000-8000-000000000001';
 
-  if v_auto_runs_before <> v_auto_runs_after then
+  if v_auto_runs_total <> v_auto_runs_before then
     v_fail := v_fail || E'\nJOURNEY 9: non-member JWT executed a business automation';
   end if;
 
@@ -563,11 +567,11 @@ begin
   set stage = 'lost'
   where id = 'ff000000-0000-4000-8000-000000000003';
 
-  select count(*) into v_auto_runs_before
+  select count(*) into v_auto_runs_total
   from public.automation_runs
   where automation_id = 'ab000000-0000-4000-8000-000000000001';
 
-  if v_auto_runs_before <> v_auto_runs_after then
+  if v_auto_runs_total <> v_auto_runs_before then
     v_fail := v_fail || E'\nJOURNEY 9: role-only anon JWT executed a business automation';
   end if;
 
@@ -579,25 +583,30 @@ begin
   set stage = 'qualified'
   where id = 'ff000000-0000-4000-8000-000000000003';
 
-  select count(*) into v_auto_runs_before
+  select count(*) filter (where status = 'success'), count(*)
+    into v_auto_runs_after, v_auto_runs_total
   from public.automation_runs
   where automation_id = 'ab000000-0000-4000-8000-000000000001';
 
-  if v_auto_runs_before <> v_auto_runs_after + 1 then
-    v_fail := v_fail || E'\nJOURNEY 9: service_role JWT could not execute an automation';
+  if v_auto_runs_total <> v_auto_runs_before + 1
+     or v_auto_runs_after <> 2 then
+    v_fail := v_fail || E'\nJOURNEY 9: service_role JWT could not execute an automation successfully';
   end if;
+  v_auto_runs_before := v_auto_runs_total;
 
   perform set_config('request.jwt.claims', '', false);
   update public.deals
   set stage = 'lost'
   where id = 'ff000000-0000-4000-8000-000000000003';
 
-  select count(*) into v_auto_runs_after
+  select count(*) filter (where status = 'success'), count(*)
+    into v_auto_runs_after, v_auto_runs_total
   from public.automation_runs
   where automation_id = 'ab000000-0000-4000-8000-000000000001';
 
-  if v_auto_runs_after <> v_auto_runs_before + 1 then
-    v_fail := v_fail || E'\nJOURNEY 9: internal no-JWT automation execution was blocked';
+  if v_auto_runs_total <> v_auto_runs_before + 1
+     or v_auto_runs_after <> 3 then
+    v_fail := v_fail || E'\nJOURNEY 9: internal no-JWT automation execution did not complete successfully';
   end if;
 
   -- Invoice-created automation must fire on INSERT in the authenticated business context.
@@ -613,11 +622,12 @@ begin
      'Automation Journey Ltd', 'ff000000-0000-4000-8000-000000000003',
      250, 250);
 
-  select count(*) into v_auto_runs_after
+  select count(*) filter (where status = 'success'), count(*)
+    into v_auto_runs_after, v_auto_runs_total
   from public.automation_runs
   where automation_id = 'ab000000-0000-4000-8000-000000000002';
 
-  if v_auto_runs_after <> 1 then
+  if v_auto_runs_after <> 1 OR v_auto_runs_total <> 1 then
     v_fail := v_fail || E'\nJOURNEY 9: invoice-created automation did not fire on INSERT';
   end if;
 
@@ -629,11 +639,12 @@ begin
      'cc000000-0000-4000-8000-000000000003',
      'Automation Journey Hire', 'automation-hire@journey.test', 'staff', true);
 
-  select count(*) into v_auto_runs_after
+  select count(*) filter (where status = 'success'), count(*)
+    into v_auto_runs_after, v_auto_runs_total
   from public.automation_runs
   where automation_id = 'ab000000-0000-4000-8000-000000000003';
 
-  if v_auto_runs_after <> 1 then
+  if v_auto_runs_after <> 1 OR v_auto_runs_total <> 1 then
     v_fail := v_fail || E'\nJOURNEY 9: staff-joined automation did not execute';
   end if;
 
@@ -642,11 +653,12 @@ begin
   set status = 'done'
   where id = '12000000-0000-4000-8000-000000000001';
 
-  select count(*) into v_auto_runs_after
+  select count(*) filter (where status = 'success'), count(*)
+    into v_auto_runs_after, v_auto_runs_total
   from public.automation_runs
   where automation_id = 'ab000000-0000-4000-8000-000000000004';
 
-  if v_auto_runs_after <> 1 then
+  if v_auto_runs_after <> 1 OR v_auto_runs_total <> 1 then
     v_fail := v_fail || E'\nJOURNEY 9: task-completed automation did not execute';
   end if;
 
