@@ -146,6 +146,22 @@ SECURITY_FUNCTION_DEFINER = re.compile(r"\bsecurity\s+definer\b", re.IGNORECASE)
 # Table names need a narrower classifier than RPC names. Broad terms such as
 # "session", "portal", "sso", or "admin" describe many ordinary product tables;
 # they must not silently convert every such table into a protected object.
+SECURITY_FUNCTION_NAMES = {
+    "add_manual_time_entry",
+    "approve_time_off",
+    "cancel_payment_request",
+    "cancel_subscription",
+    "confirm_plan_payment",
+    "deny_time_off",
+    "enforce_payment_transaction_transition",
+    "execute_automation_action",
+    "get_account_balance",
+    "send_notification",
+    "settle_provider_payment",
+    "trigger_webhook",
+    "update_subscription_from_webhook",
+}
+
 SECURITY_TABLE_NAME_PATTERNS = re.compile(
     r"(?:^|_)(?:auth|security|rate_limits?|password|webauthn|mfa|totp|"
     r"api_keys?|secrets?|platform_admins?|riverways_admins?|riverways_account_types|"
@@ -392,6 +408,40 @@ def is_security_sensitive(name, kind, defining_migration_text, all_migration_tex
     name_pattern = SECURITY_TABLE_NAME_PATTERNS if kind == "table" else SECURITY_NAME_PATTERNS
     if name_pattern.search(name):
         return True
+    if kind == "function" and name.lower() in SECURITY_FUNCTION_NAMES:
+        return True
+    if kind == "function" and all_migration_text:
+        # Some SECURITY INVOKER trigger/helper functions are hardened by a
+        # dynamic DO block. Scope the proname allowlist to blocks that actually
+        # execute ALTER FUNCTION ... SET search_path; unrelated catalog queries
+        # and commented examples must not create security classifications.
+        migration_sql = strip_sql_comments(all_migration_text)
+        do_blocks = re.finditer(
+            r"\bDO\s+(\$[a-z_0-9]*\$).*?\1\s*;",
+            migration_sql,
+            re.IGNORECASE | re.DOTALL,
+        )
+        for block_match in do_blocks:
+            block = block_match.group(0)
+            if not re.search(r"\bEXECUTE\s+format\s*\(", block, re.IGNORECASE):
+                continue
+            if not re.search(
+                r"\bALTER\s+FUNCTION\b.*?\bSET\s+search_path\b",
+                block,
+                re.IGNORECASE | re.DOTALL,
+            ):
+                continue
+            for match in re.finditer(
+                r"\bp\.proname\s+IN\s*\((.*?)\)",
+                block,
+                re.IGNORECASE | re.DOTALL,
+            ):
+                hardened_names = {
+                    value.lower()
+                    for value in re.findall(r"'([a-z_][a-z0-9_]*)'", match.group(1), re.IGNORECASE)
+                }
+                if name.lower() in hardened_names:
+                    return True
     if kind != "function" or not defining_migration_text:
         return False
 

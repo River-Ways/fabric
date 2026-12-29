@@ -21,6 +21,7 @@ class ContractManifestClassificationTests(unittest.TestCase):
             "confirm_plan_payment",
             "enforce_payment_transaction_transition",
             "get_account_balance",
+            "settle_provider_payment",
             "update_subscription_from_webhook",
         ):
             with self.subTest(name=name):
@@ -201,6 +202,92 @@ class ContractManifestClassificationTests(unittest.TestCase):
     def test_staff_identity_scope_guard_is_security_sensitive(self) -> None:
         # This SECURITY INVOKER trigger function protects staff identity and tenant boundaries.
         self.assertTrue(GENERATOR.is_security_sensitive("guard_staff_identity_scope", "function", ""))
+
+    def test_non_definer_trigger_helpers_are_not_overclassified(self) -> None:
+        # These invoker helpers are not part of the explicit dynamic search-path
+        # hardening allowlist; their domain purpose alone is not a security signal.
+        dynamic_hardening = """
+        DO $$
+        BEGIN
+          FOR r IN SELECT p.proname FROM pg_proc p
+          WHERE p.proname IN ('trigger_deal_automation', 'update_updated_at')
+          LOOP
+            EXECUTE format('ALTER FUNCTION %I.%I() SET search_path = public, pg_temp', 'public', r.proname);
+          END LOOP;
+        END $$;
+        """
+        for name in (
+            "br_set_risk_score",
+            "check_staff_automations",
+            "create_default_channel",
+            "set_first_response",
+        ):
+            with self.subTest(name=name):
+                self.assertFalse(
+                    GENERATOR.is_security_sensitive(name, "function", "", dynamic_hardening)
+                )
+        self.assertTrue(
+            GENERATOR.is_security_sensitive(
+                "trigger_deal_automation",
+                "function",
+                "CREATE FUNCTION public.trigger_deal_automation() RETURNS trigger;",
+                dynamic_hardening,
+            )
+        )
+
+    def test_dynamic_search_path_hardening_allowlist_is_security_sensitive(self) -> None:
+        definition = "CREATE FUNCTION public.trigger_deal_automation() RETURNS trigger LANGUAGE plpgsql;"
+        hardening = """
+        DO $$
+        BEGIN
+          FOR r IN SELECT p.proname FROM pg_proc p
+          WHERE p.proname IN ('trigger_deal_automation', 'update_updated_at')
+          LOOP
+            EXECUTE format('ALTER FUNCTION %I.%I() SET search_path = public, pg_temp', 'public', r.proname);
+          END LOOP;
+        END $$;
+        """
+        self.assertTrue(GENERATOR.is_security_sensitive("trigger_deal_automation", "function", definition, hardening))
+        self.assertTrue(GENERATOR.is_security_sensitive("update_updated_at", "function", "CREATE FUNCTION public.update_updated_at() RETURNS trigger;", hardening))
+        self.assertFalse(GENERATOR.is_security_sensitive("ordinary_helper", "function", "CREATE FUNCTION public.ordinary_helper() RETURNS integer;", hardening))
+
+    def test_proname_allowlist_without_dynamic_search_path_ddl_is_ignored(self) -> None:
+        unrelated_catalog_loop = """
+        DO $$
+        BEGIN
+          FOR r IN SELECT p.proname FROM pg_proc p
+          WHERE p.proname IN ('ordinary_helper')
+          LOOP
+            RAISE NOTICE 'catalog inspection only: %', r.proname;
+          END LOOP;
+        END $$;
+        """
+        commented_example = """
+        -- DO $$
+        -- BEGIN
+        --   FOR r IN SELECT p.proname FROM pg_proc p
+        --   WHERE p.proname IN ('commented_helper')
+        --   LOOP
+        --     EXECUTE format('ALTER FUNCTION %I.%I() SET search_path = public', 'public', r.proname);
+        --   END LOOP;
+        -- END $$;
+        """
+        self.assertFalse(
+            GENERATOR.is_security_sensitive(
+                "ordinary_helper",
+                "function",
+                "CREATE FUNCTION public.ordinary_helper() RETURNS integer;",
+                unrelated_catalog_loop,
+            )
+        )
+        self.assertFalse(
+            GENERATOR.is_security_sensitive(
+                "commented_helper",
+                "function",
+                "CREATE FUNCTION public.commented_helper() RETURNS integer;",
+                commented_example,
+            )
+        )
 
     def test_pure_helpers_remain_non_sensitive(self) -> None:
         for name in ("calculate_level", "col_text", "get_mime_category", "update_updated_at", "action_authority_rung_rank"):

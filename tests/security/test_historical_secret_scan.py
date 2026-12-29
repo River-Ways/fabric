@@ -373,5 +373,91 @@ class HistoricalSecretScanTests(unittest.TestCase):
         )
 
 
+
+    def test_known_fixture_blob_reused_in_unreviewed_path_is_reported(self) -> None:
+        # rev-list --objects emits only one path for a shared blob. Resolve every
+        # historical path before honoring the exception for the known test fixture.
+        line = 'real_assignment = "AKIA' + ("A" * 16) + '"'
+        self.commit_file(line + "\\n", path="scripts/security_launch_audit.py")
+        self.commit_file(line + "\\n", path="src/lib/auth.ts")
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertIsNone(blocker)
+        self.assertTrue(any("src/lib/auth.ts" in finding for finding in findings))
+
+    def test_unexpected_token_negative_control_is_allowed_only_in_its_fixture_file(self) -> None:
+        line = "fixture_with_unexpected_token = fixture + \"UNEXPECTED = 'AKIAAAAAAAAAAAAAAAAA'\\\\n\""
+        self.assertTrue(
+            AUDIT._is_known_historical_false_positive(
+                "tests/security/test_historical_secret_scan.py", line, 176, line
+            )
+        )
+        self.assertFalse(
+            AUDIT._is_known_historical_false_positive("src/lib/auth.ts", line, 176, line)
+        )
+
+    def test_historical_scanner_exceptions_match_only_reviewed_fixture_contexts(self) -> None:
+        cases = (
+            (
+                "tests/security/test_historical_secret_scan.py",
+                'scripts/critical-excellence/redact-evidence.test.mjs const source = "token=ghp_abcdefghijklmnopqrstuvwxyz1234567890"',
+                'const source = "token=ghp_abcdefghijklmnopqrstuvwxyz1234567890"',
+            ),
+            (
+                "tests/security/test_security_launch_audit.py",
+                'line = \'example = "AKIA1234567890ABCDEF"\'',
+                'line = \'example = "AKIA1234567890ABCDEF"\'',
+            ),
+            (
+                "AGENTS.md",
+                "Negative control: `sk_live_ABCDEFGHIJKLMNOPQRSTUVWX` still fails.",
+                "Negative control: `sk_live_ABCDEFGHIJKLMNOPQRSTUVWX` still fails.",
+            ),
+            (
+                "scripts/security_launch_audit.py",
+                '# match the AWS key shape (e.g. "AKIATYCACAMLQCQAUEBR" inside an encoded',
+                '# match the AWS key shape (e.g. "AKIATYCACAMLQCQAUEBR" inside an encoded',
+            ),
+        )
+        for path, content, line in cases:
+            with self.subTest(path=path):
+                self.assertTrue(AUDIT._is_known_historical_false_positive(path, content, 1, line))
+                self.assertFalse(AUDIT._is_known_historical_false_positive("src/lib/auth.ts", content, 1, line))
+
+        closure = (
+            "**The match.** `AKIATYCACAMLQCQAUEBR` inside\n"
+            "`public/tesseract/tesseract-core-lstm.wasm.js`.\n"
+            "598046 of a 3.9 MB emscripten WASM shim, surrounded by base64-encoded bytecode."
+        )
+        self.assertTrue(
+            AUDIT._is_known_historical_false_positive(
+                "docs/operations/CLOSURE_LEDGER_2026-10-16.md",
+                closure,
+                1,
+                closure.splitlines()[0],
+            )
+        )
+        self.assertFalse(
+            AUDIT._is_known_historical_false_positive(
+                "docs/operations/OTHER.md",
+                closure,
+                1,
+                closure.splitlines()[0],
+            )
+        )
+
+        wasm_test_doc = (
+            '            "- The reported match AKIATYCACAMLQCQAUEBR sits inside a 3,807,148-character'
+            "\\n"
+            '            + "base64 run that decodes to a WASM binary. No credential is present."'
+        )
+        self.assertTrue(
+            AUDIT._is_known_historical_false_positive(
+                "tests/security/test_historical_secret_scan.py",
+                wasm_test_doc,
+                1,
+                wasm_test_doc.splitlines()[0],
+            )
+        )
+
 if __name__ == "__main__":
     unittest.main()

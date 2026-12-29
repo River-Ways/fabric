@@ -177,6 +177,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             )
             or line_text.strip() in known_tesseract_values
             or line_text.strip() in quoted_known_tesseract_values
+            or line_text.strip() in {value + "," for value in quoted_known_tesseract_values}
             or line_text.strip() in double_quoted_tesseract_literals
             or (
                 "match the AWS key shape" in line_text
@@ -352,10 +353,36 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
                             path, content, line_number, line_text
                         )
                     ]
-                    if not report_paths:
+                    reported_paths = report_paths
+                    reviewed_fixture = bool(paths) and all(
+                        _is_known_historical_false_positive(path, content, line_number, line_text)
+                        for path in paths
+                    )
+                    if reviewed_fixture:
+                        # rev-list --objects emits a shared blob only once, with
+                        # one path. Resolve every historical path before honoring
+                        # a fixture exception so reuse in application source is found.
+                        try:
+                            path_history = subprocess.run(
+                                ['git', 'log', '--all', f'--find-object={sha}', '--name-only', '--format='],
+                                cwd=root, check=True, capture_output=True, text=True, timeout=120,
+                            )
+                            all_paths = {item for item in path_history.stdout.splitlines() if item.strip()} | set(paths)
+                            reported_paths = all_paths
+                            if all_paths and all(
+                                _is_known_historical_false_positive(path, content, line_number, line_text)
+                                for path in all_paths
+                            ):
+                                offset = match.end()
+                                continue
+                            if not all_paths:
+                                blocked.append(f'Unable to resolve historical paths for candidate blob {sha}.')
+                        except Exception as exc:
+                            blocked.append(f'Unable to resolve historical paths for candidate blob {sha}: {type(exc).__name__}.')
+                    if not reported_paths:
                         offset = match.end()
                         continue
-                    findings.append(f'{sha} {", ".join(report_paths[:3])}:{line_number}: {pattern.pattern}')
+                    findings.append(f'{sha} {", ".join(sorted(reported_paths)[:3])}:{line_number}: {pattern.pattern}')
                     found = True
                     break
                 if found:

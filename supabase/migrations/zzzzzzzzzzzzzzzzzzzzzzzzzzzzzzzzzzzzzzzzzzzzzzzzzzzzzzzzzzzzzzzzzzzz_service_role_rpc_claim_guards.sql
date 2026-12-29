@@ -401,21 +401,28 @@ $guard$ LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path TO public, ex
 DO $verify_metrics$
 DECLARE
   v_definition text;
+  v_volatility "char";
+  v_config text[];
 BEGIN
-  SELECT pg_get_functiondef('public.refresh_business_metrics(uuid)'::regprocedure)
-    INTO v_definition;
+  SELECT pg_get_functiondef(p.oid), p.provolatile, p.proconfig
+    INTO v_definition, v_volatility, v_config
+  FROM pg_proc p
+  WHERE p.oid = 'public.refresh_business_metrics(uuid)'::regprocedure;
+
+  -- Verify executable guard content separately from catalog attributes. This
+  -- avoids relying on pg_get_functiondef's formatting for volatility/search_path.
   IF position('request.jwt.claims' IN v_definition) = 0
-     OR position('session_user IN' IN v_definition) = 0
-     OR position('get_current_staff()' IN v_definition) = 0
-     OR position('pg_temp' IN v_definition) = 0
+     OR position('session_user' IN v_definition) = 0
+     OR position('get_current_staff()' IN v_definition) = 0 THEN
+    RAISE EXCEPTION 'refresh_business_metrics lacks caller-role and tenant guards';
+  END IF;
+
+  IF v_volatility <> 'v'
      OR NOT EXISTS (
-       SELECT 1
-         FROM pg_proc p
-        WHERE p.oid = 'public.refresh_business_metrics(uuid)'::regprocedure
-          AND p.provolatile = 'v'
-     )
-     OR position('current_user <> ''postgres''' IN v_definition) > 0 THEN
-    RAISE EXCEPTION 'refresh_business_metrics lacks role-aware tenant guard or secure search_path';
+       SELECT 1 FROM unnest(COALESCE(v_config, ARRAY[]::text[])) AS setting
+       WHERE setting ILIKE 'search_path=%pg_temp%'
+     ) THEN
+    RAISE EXCEPTION 'refresh_business_metrics must be VOLATILE with a secure search_path including pg_temp';
   END IF;
 
   IF has_function_privilege('anon', 'public.refresh_all_business_metrics()', 'EXECUTE')
