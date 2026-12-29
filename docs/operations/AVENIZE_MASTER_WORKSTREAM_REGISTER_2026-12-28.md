@@ -560,3 +560,12 @@ This is the single ordered control register for the Avenize master workstream. I
 - A fresh exact-head run set has been created for commit `c8a85eb30fbab99750d67b5a20b86ef54135ae69`: Brand Constitution `52520898375`, Schema Drift `52520898439`, CI `52520898384`. Await the rerun before claiming the regression is fixed.
 - Previous run evidence: migration apply succeeded; RLS suite failed at self-promotion; subsequent DB tests were skipped. No CI/DB gate is certified yet. Candidate now 30 ahead / 54 behind integration; PR #1198 remains draft/unmerged.
 - Status: **root cause identified; RLS test harness corrected; rerun pending; not certified/released**.
+
+
+### Anonymous-session assertion aligned with the trusted maintenance boundary — 2026-12-29
+
+- Review of the first RLS rerun exposed one more obsolete assertion in the suite: the anonymous-role spoof case deliberately ran with `session_user=postgres` while expecting the trigger to deny the mutation. That expectation contradicts the explicit trusted SQL maintenance contract; postgres sessions are intentionally trusted regardless of caller JWT claims.
+- Reworked the case to use `SET SESSION AUTHORIZATION anon` for the attempted mutation, then `RESET SESSION AUTHORIZATION` before clearing claims and returning to authenticated-session tests. It now tests the actual anonymous database role rather than expecting a trusted postgres session to behave like an API client.
+- The suite now has no `SET LOCAL ROLE authenticated` sections. Authenticated client requests use `SET SESSION AUTHORIZATION authenticated`; privileged fixture work restores the original postgres session; the direct service-role positive control remains explicit.
+- Commit: `85485a9aeb61ea4c62be87660f8b18def1b7512b`; RLS suite blob: `0b54b767f34fec8dafb4ddbd17fbe0c0960dc9b6`. Fresh exact-head Actions lookup has not yet surfaced a run; recheck before further changes.
+- Status: **test harness model corrected for both authenticated and anonymous contexts; runtime rerun pending; no database certification**.
