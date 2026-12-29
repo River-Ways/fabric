@@ -198,7 +198,6 @@ The Accounting feature description and Multi-Subsidiary answer description were 
 
 **This is source inspection only.** It does not substitute for TypeScript compilation, HTML validation, rendered preview, mobile QA, actual capability verification or the post-release OpenSEO crawl.
 ## 8. CI and implementation triage — 29 December 2026
-
 Latest observed CI run set for the prior head `70b6cdd2d924a88b8bc766ba52598bf8f4a73fe0` (workflow run IDs below). These results are diagnostic evidence, not a pass for the current branch head. A new run is required after the follow-up commits.
 
 | Gate | Observed result | Diagnosis / disposition |
@@ -399,7 +398,6 @@ The previous v3-only brand-gate diagnosis is superseded. No claim of visual cert
 4. After the Vercel Free quota resets, create one Preview for the latest head only; avoid duplicate builds.5. Perform authenticated desktop/mobile QA on the Preview and validate host routing for marketing vs app.
 6. Only after Preview certification, merge/release through the existing approval process and run a fresh JS-rendered OpenSEO audit. Production remains untouched until explicitly authorized.
 
-
 ## 15. Public booking boundary and verification control — 29 December 2026
 
 - Reviewed the actual booking route and write path before changing SEO routing. `PublicAppointments.tsx` explicitly supports unauthenticated booking by business slug; the write goes through `book_appointment_by_slug`, whose SECURITY DEFINER function resolves the business from the supplied slug, verifies that the selected service belongs to that business and is active, and guards overlapping appointments.
@@ -529,3 +527,11 @@ The previous v3-only brand-gate diagnosis is superseded. No claim of visual cert
 - This means configured key events have not been observed in the queried report window; it does not prove event instrumentation is broken. Event firing and attribution remain unverified. The one AI Assistant referral session is not evidence of prompt frequency or AI citation visibility.
 - Combined with zero Search Console rows across 28 days, 3 months and 16 months, this creates a measurement/data-availability blocker before any evidence-based organic quick-win list can be populated.
 - Next: verify the live marketing stream/property and GSC property against their respective UIs; inspect real-time/tag diagnostics; test lead/purchase events only in a controlled test path; then repeat organic reports. Do not manufacture customer data or mark key events verified solely because they are configured.
+
+## 23. GA4 source-level instrumentation reconciliation — 29 December 2026
+
+- GA4 Admin reports the selected Avenize Marketing web stream measurement ID as G-2P8RL1T60E.
+- Branch source inspection found public/boot.js and src/lib/ga4.ts hard-code G-Y3Z19CEEP8 instead. The app index.html loads boot.js. React CookieConsent loads GTM-P5V9QWQX only after analytics consent; the GTM container's internal destination tags have not been inspected.
+- The separate static public marketing homepage public/marketing/index.html has no Google tag, GTM container, boot.js or CookieConsent bootstrap. The public homepage therefore has no source-visible analytics/consent wiring in this branch. Static SEO pages need the same coverage review.
+- Status: **P0 source mismatch/coverage gap confirmed; live impact not yet independently confirmed.** Branch is not released; the GTM container configuration is unknown. Do not assume the old and new measurement IDs are aliases or add another tag without inspecting GTM.
+- Required fix order: inspect GTM-P5V9QWQX destination tags; choose one canonical measurement path; align app bootstrap and event emitter to properties/566269136; implement consent-respecting tracking on the static marketing and indexable SEO pages; align Cookie Policy; add tests for property ID, consent gating, deduplication and page coverage; then validate test events in Preview and GA4 DebugView/Realtime. No synthetic customer or production conversion events.
