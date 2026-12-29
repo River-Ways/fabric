@@ -79,9 +79,11 @@ class HistoricalSecretScanTests(unittest.TestCase):
 
     def test_reviewed_wasm_documentation_exception_is_path_and_context_scoped(self) -> None:
         doc = (
-            "- The reported match AKIA" + "TYCACAMLQCQAUEBR sits inside a 3,807,148-character\\n"
-            "  base64 run in public/tesseract/tesseract-core-lstm.wasm.js that decodes to\\n"
-            "  a WASM binary. No credential is present.\\n"
+            "- The reported match AKIA" + "TYCACAMLQCQAUEBR sits inside a 3,807,148-character"
+            + chr(10)
+            + "  base64 run in public/tesseract/tesseract-core-lstm.wasm.js that decodes to"
+            + chr(10)
+            + "  a WASM binary. No credential is present."
         )
         self.assertTrue(
             AUDIT._is_known_historical_false_positive(
@@ -138,8 +140,9 @@ class HistoricalSecretScanTests(unittest.TestCase):
 
     def test_reviewer_package_wasm_exception_requires_explanatory_context(self) -> None:
         doc = (
-            "A flagged string (AKIA" + "TYCACAMLQCQAUEBR) is an AWS-key-pattern match inside a\\n"
-            "3,807,148-character base64 run that decodes to a WASM binary.\\n"
+            "A flagged string (AKIA" + "TYCACAMLQCQAUEBR) is an AWS-key-pattern match inside a"
+            + chr(10)
+            + "3,807,148-character base64 run that decodes to a WASM binary."
         )
         self.assertTrue(
             AUDIT._is_known_historical_false_positive(
