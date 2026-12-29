@@ -62,4 +62,8 @@ Expected routing includes `app.avenize.com/` → `/app`, marketing authenticatio
 
 ## Vercel
 
-Vercel remains available only as a disabled legacy connection. It is not a production serving or automatic deployment target for Avenize.
+Vercel project `fabric` is connected to the repository and has verified `avenize.com` and `app.avenize.com` domains. Its main-branch Git deployments are disabled in `vercel.json`; the latest recorded Vercel Production deployment is from an older main commit. A separate `fabric-live` project is also linked to the repository but has no Avenize domains or configured project environment variables. Do not treat either project as the active production request handler until its exact-SHA deployment and route behavior are verified.
+
+Live Cloudflare API inspection on 2026-12-29 confirms the `avenize` Worker is deployed at 100% and active on both production host routes. Cloudflare DNS records are proxied and point at Vercel DNS infrastructure, but the Worker routes intercept both hosts and serve through the Worker's `ASSETS` binding. Therefore Cloudflare Worker is the current request handler; Vercel is not yet proven to serve production traffic.
+
+The intended next architecture is to validate Vercel as the app-hosting target, retaining Cloudflare only for explicitly selected DNS/edge/security functions. Do not remove Worker routes or change DNS until Vercel Preview, host routing, auth, billing callbacks, assets, SEO/crawler behavior, security headers, monitoring and rollback have passed an exact-SHA acceptance gate. The current Cloudflare production path remains authoritative until a controlled, reversible cutover is separately approved.
