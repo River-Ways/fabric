@@ -62,8 +62,8 @@ function reviewedTaskHijackingFalsePositive(rule) {
   } catch {
     return false
   }
-  const targetSdk = Number(gradle.match(/targetSdkVersion\\s*=\\s*(\\d+)/)?.[1] || 0)
-  const launcherActivity = manifest.match(/<activity\\b[\\s\\S]*?android:name="\\.MainActivity"[\\s\\S]*?>/)
+  const targetSdk = Number(gradle.match(/targetSdkVersion\s*=\s*(\d+)/)?.[1] || 0)
+  const launcherActivity = manifest.match(/<activity\b[\s\S]*?android:name="\.MainActivity"[\s\S]*?>/)
   if (!launcherActivity) return false
   const activity = launcherActivity[0]
   const singleTask = /android:launchMode="singleTask"/.test(activity)
