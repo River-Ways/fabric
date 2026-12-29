@@ -257,6 +257,17 @@ class HistoricalSecretScanTests(unittest.TestCase):
         self.assertIn("Unable to start Git object scan", blocker or "")
 
 
+    def test_unexpected_token_negative_control_is_allowed_only_in_its_fixture_file(self) -> None:
+        line = "fixture_with_unexpected_token = fixture + \"UNEXPECTED = 'AKIAAAAAAAAAAAAAAAAA'\\\\n\""
+        self.assertTrue(
+            AUDIT._is_known_historical_false_positive(
+                "tests/security/test_historical_secret_scan.py", line, 176, line
+            )
+        )
+        self.assertFalse(
+            AUDIT._is_known_historical_false_positive("src/lib/auth.ts", line, 176, line)
+        )
+
     def test_historical_scanner_exceptions_match_only_reviewed_fixture_contexts(self) -> None:
         cases = (
             (
