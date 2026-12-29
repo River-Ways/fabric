@@ -259,6 +259,13 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/04_rls_attack_suite.sql
 
+      # The approval queue view must apply the caller's row-level policies;
+      # a security-barrier definer view must never expose another tenant.
+      - name: Approval request view and row-level visibility
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/34_rls_policy_closure.sql
+
       # Relationship graph writes cross CRM and reporting boundaries. Exercise
       # both internal and browser caller classes, including JWTs with no role.
       - name: Cross-module journeys + relationship graph authorization
