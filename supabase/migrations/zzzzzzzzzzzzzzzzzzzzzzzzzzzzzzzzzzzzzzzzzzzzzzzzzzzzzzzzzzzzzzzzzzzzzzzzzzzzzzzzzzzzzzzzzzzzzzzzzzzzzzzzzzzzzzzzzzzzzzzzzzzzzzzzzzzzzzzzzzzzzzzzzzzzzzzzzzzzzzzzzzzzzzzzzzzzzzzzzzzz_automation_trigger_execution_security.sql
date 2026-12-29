@@ -302,6 +302,11 @@ BEGIN
      OR NOT has_function_privilege('service_role', v_signature, 'EXECUTE') THEN
     RAISE EXCEPTION 'automation trigger context helper ACL is incorrect';
   END IF;
+  IF position('jsonb_typeof(v_claims) IS DISTINCT FROM ''object''' in pg_get_functiondef(v_signature)) = 0
+     OR position('coalesce(v_claims->>''role'' = ''service_role'', false)' in pg_get_functiondef(v_signature)) = 0
+     OR position('get_current_staff()' in pg_get_functiondef(v_signature)) = 0 THEN
+    RAISE EXCEPTION 'automation trigger context helper is missing fail-closed membership checks';
+  END IF;
 
   IF NOT EXISTS (
     SELECT 1
