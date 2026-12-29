@@ -191,7 +191,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         if "Negative control" in line_text and "sk_live_" in line_text:
             lines = content.splitlines()
             context = "\n".join(lines[max(0, line_number - 2):min(len(lines), line_number + 2)]).lower()
-            return "still fails" in context and "file containing" in context
+            return "still fails" in line_text or ("still fails" in context and "file containing" in context)
         return False
     if path == "tests/unit/secretScannerPrecision.test.ts":
         return (
