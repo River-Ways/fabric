@@ -46,6 +46,8 @@ if (/body\.(amount|amountKobo|amount_kobo|price|priceCents)/.test(canonical)) fa
 if (!/payment_transactions/.test(canonical) || !/status:\s*'pending'/.test(canonical)) failures.push('subscription-management must create a pending server-side payment ledger before provider initialization')
 if (!/admin\.rpc\(\s*['\"]settle_provider_payment['\"]/.test(webhook)) failures.push('paystack-webhook success must use the atomic database settlement RPC')
 if (!/admin\.rpc\(\s*['\"]settle_provider_payment['\"]/.test(paddleWebhook)) failures.push('paddle-webhook success must use the atomic database settlement RPC')
+if (!/error:\s*ledgerError/.test(webhook) || !/if\s*\(ledgerError\)\s*return json\(\{error:'Could not read payment ledger'\},500\)/.test(webhook)) failures.push('Paystack webhook must return a retryable 500 when the payment ledger read fails')
+if (!/error:\s*ledgerError/.test(paddleWebhook) || !/if\s*\(ledgerError\)\s*return json\(\{ error: 'Could not read payment ledger' \}, 500\)/.test(paddleWebhook)) failures.push('Paddle webhook must return a retryable 500 when the payment ledger read fails')
 if (!/amount_cents:\s*catalogCents/.test(paddleCheckout)) failures.push('paddle-checkout must persist the verified catalogue amount before creating the provider transaction')
 if (!/persistError \|\| !persistedLedger/.test(paddleCheckout)) failures.push('paddle-checkout must fail closed unless the provider transaction reference is persisted to the canonical ledger')
 if (!/p_expected_amount_cents/.test(paddleWebhook + webhook + verify + reconcile + reconcileCron)) failures.push('all provider settlement paths must pass expected amounts separately from settled totals')
