@@ -18,7 +18,7 @@ BEGIN
   v_definition := pg_get_functiondef(v_proc);
   FOREACH v_required IN ARRAY ARRAY[
     'auth.uid()', 'FOR UPDATE', 'can_act_on_approval', 'enforce_approval',
-    'can_approve', 'check_separation_of_duties', "'reject'", 'v_actor_count',
+    'can_approve', 'check_separation_of_duties', '''reject''', 'v_actor_count',
     'INSERT INTO public.approval_actions', 'UPDATE public.approvals'
   ] LOOP
     IF position(lower(v_required) IN lower(v_definition)) = 0 THEN
