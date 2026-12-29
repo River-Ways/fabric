@@ -43,7 +43,7 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  v_is_service_role := v_claims->>'role' = 'service_role';
+  v_is_service_role := coalesce(v_claims->>'role' = 'service_role', false);
 
   -- An empty claims object is a server-side internal session. A service-role
   -- JWT is also an explicitly trusted internal caller. Every other non-empty
@@ -99,7 +99,7 @@ BEGIN
   END IF;
   IF position('jsonb_typeof(v_claims) IS DISTINCT FROM ''object''' in pg_get_functiondef(v_signature)) = 0
      OR position('v_claims <> ''{}''::jsonb' in pg_get_functiondef(v_signature)) = 0
-     OR position('v_is_service_role' in pg_get_functiondef(v_signature)) = 0 THEN
+     OR position('coalesce(v_claims->>''role'' = ''service_role'', false)' in pg_get_functiondef(v_signature)) = 0 THEN
     RAISE EXCEPTION 'link_entities role-aware JWT guard is missing';
   END IF;
 END;
