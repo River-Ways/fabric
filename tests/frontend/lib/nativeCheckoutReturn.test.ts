@@ -51,5 +51,8 @@ describe('native checkout return validation', () => {
     expect(parseCheckoutReturn('com.avenize.app://checkout/return?reference=good&reference=evil')).toBeNull()
     expect(nativeCheckoutReturnPath('com.avenize.app://checkout/return?reference=txn&provider=evil')).toBeNull()
     expect(nativeCheckoutReturnPath('com.avenize.app://checkout/return?reference=txn&provider=paddle&provider=paystack')).toBeNull()
+    expect(nativeCheckoutReturnPath('com.avenize.app://checkout/return?reference=txn&unexpected=1')).toBeNull()
+    expect(nativeCheckoutReturnPath('com.avenize.app://checkout/return?reference=txn#unexpected')).toBeNull()
+    expect(isNativeHandoffReturn('?nativeReturn=1&reference=txn&provider=unknown')).toBe(false)
   })
 })
