@@ -480,7 +480,7 @@ body.avenize-home :is(p,li,small,label,input,button,select,textarea){font-family
 
 
 body:not(.avenize-home){color:var(--av-obsidian,var(--av-obsidian))!important;font-family:"Plus Jakarta Sans Variable",system-ui,sans-serif!important}
-body:not(.avenize-home) :is(h1,h2,h3,h4){font-family:var(--av-font-sans);color:var(--av-obsidian,var(--av-obsidian))}
+/* Display headings inherit the canonical Newsreader Variable role below. */
 body:not(.avenize-home) :is(p,li,small,label,input,button,select,textarea){font-family:"Plus Jakarta Sans Variable",system-ui,sans-serif}
 body:not(.avenize-home) .nav{border-color:var(--av-stone-line,var(--av-aged-paper))!important;color:var(--av-obsidian,var(--av-obsidian))!important}
 body:not(.avenize-home) .navlinks a{color:var(--av-slate,var(--av-obsidian))!important}
