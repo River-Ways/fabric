@@ -67,3 +67,9 @@ Preserve the existing master integration, Ads Gate, rebranding, SEO and payment 
 - Intended runtime cases: final approve, reject, two-step progression, cross-tenant denial with no side effect, forged protocol initiator denial, and insufficient-authority final approval rolling back both the inserted audit action and canonical status.
 - These are test cases authored, not yet executed or passed. The exact-head workflow has not yet returned an Actions run. A true two-session concurrency test remains outstanding.
 - RPC now normalizes null/zero step boundaries and explicitly rejects null actions. Approval queue read failures now render a retryable error state.
+
+
+## Concurrent approval decision race regression — 2026-12-29
+- Added `tests/database/50_atomic_approval_decision_concurrency.sh`, wired into the database CI job. It races two authenticated sessions on the same approval while session A holds the transaction open after its decision RPC returns.
+- Expected invariant: session A commits once; session B waits, then receives the non-pending decision error; the final database state contains one approval action and one approved status.
+- This is authored but not yet executed. Previous exact-head checks on `2aae325f...` included passes for Brand Constitution, UI/UX Constitution, Schema Drift Check and Shadowed Columns, but the current candidate advanced afterward. Await current-head CI and migration results before claiming validation.
