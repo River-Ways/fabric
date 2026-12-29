@@ -16,7 +16,7 @@ type InviteInfo = {
 export default function Join() {
   const { inviteId } = useParams()
   const navigate = useNavigate()
-  const { refreshStaff } = useAuth()
+  const { refreshStaff, session } = useAuth()
   const [info, setInfo] = useState<InviteInfo | null>(null)
   const [loadingInfo, setLoadingInfo] = useState(true)
   const [fullName, setFullName] = useState('')
@@ -29,6 +29,7 @@ export default function Join() {
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [step, setStep] = useState<'review' | 'account' | 'success'>('review')
+  const signInHref = inviteId ? `/login?redirect=${encodeURIComponent(`/join/${inviteId}`)}` : '/login'
 
   const validatePassword = () => {
     if (password.length < 8) {
@@ -61,6 +62,37 @@ export default function Join() {
       setLoadingInfo(false)
     })
   }, [inviteId])
+
+  const handleAcceptInvite = async () => {
+    if (!inviteId || !session) return
+    setSubmitting(true)
+    setError(null)
+    try {
+      const staffName = String(
+        session.user.user_metadata?.full_name ??
+        session.user.user_metadata?.name ??
+        '',
+      )
+      const { error: rpcError } = await supabase.rpc('accept_invite', {
+        p_token: inviteId,
+        p_staff_name: staffName,
+      })
+      if (rpcError) {
+        setError(rpcError.message || 'We could not accept this invitation. Check that you are signed in with the invited email address.')
+        return
+      }
+      const acceptedMembership = await refreshStaff()
+      if (!acceptedMembership) {
+        setError('Your invitation was accepted, but we could not refresh your workspace access. Please sign in again.')
+        return
+      }
+      navigate('/app', { replace: true })
+    } catch {
+      setError('We could not complete this invitation. Please try again.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
 
   const handleSignUp = async (e: FormEvent) => {
     e.preventDefault()
@@ -152,7 +184,7 @@ export default function Join() {
             >
               Sign up for a new account
             </Link>
-            <Link to="/login" className="block text-sm text-[var(--av-primary, #4285F4)] hover:underline">
+            <Link to={signInHref} className="block text-sm text-[var(--av-primary, #4285F4)] hover:underline">
               Already have an account? Sign in
             </Link>
           </div>
@@ -398,10 +430,11 @@ export default function Join() {
         {/* Actions */}
         <div className="space-y-3">
           <button
-            onClick={() => setStep('account')}
-            className="w-full rounded-xl avenize-gradient text-white py-3.5 text-sm font-semibold"
+            onClick={() => session ? void handleAcceptInvite() : setStep('account')}
+            disabled={submitting}
+            className="w-full rounded-xl avenize-gradient text-white py-3.5 text-sm font-semibold disabled:opacity-50"
           >
-            Accept Invitation
+            {submitting ? 'Accepting invitation…' : session ? 'Accept invitation' : 'Accept Invitation'}
           </button>
           
           <div className="text-center">
