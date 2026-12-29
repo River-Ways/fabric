@@ -31,7 +31,7 @@ ALTER TABLE public.business_events
   ADD COLUMN IF NOT EXISTS dead_lettered BOOLEAN NOT NULL DEFAULT FALSE;
 
 COMMENT ON COLUMN public.business_events.retry_count IS
-  'Number of automatic approval-event retries already attempted; initial delivery is not counted.';
+  'Number of retry attempts after initial delivery for approval lifecycle events, whether manual or automatic.';
 COMMENT ON COLUMN public.business_events.next_retry_at IS
   'Next bounded automatic retry time for approval events with a recorded processing error.';
 COMMENT ON COLUMN public.business_events.dead_lettered IS
