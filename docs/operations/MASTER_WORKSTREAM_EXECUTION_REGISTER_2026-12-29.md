@@ -350,3 +350,14 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Next: obtain fresh #1206 checks, inspect generated contract artifact classifications and trigger inventory before any artifact commit, then address the contract-manifest stale-artifact gate without weakening it.
 
 - Register PR #1205 subsequently advanced to exact head c92407f21223fbe153780b7f90c3ba1a5c36aefa when this authorization update was recorded. No workflow-run records were returned for that newest head yet; the previously queued runs belonged to the immediately preceding SHA and are not transferable.
+
+
+### 2026-12-29 — exact-head CI follow-up (PR #1206)
+
+- Candidate at start of this check: `5a4dbd3f14d1db197e0d7aaceb3b018d2b6cce49`.
+- Migration replay passed (job `162520772690`); schema-drift, pricing-constitution, shadowed-columns, dead-ui and design-constitution checks passed. Brand Constitution passed.
+- CI passed: Type Check, Design Constitution, Anti-Slop Release Gate, Schema Drift Check, Lint, Localization Catalog Gate, Agent Harness, UX Gate, UI/UX Constitution, UI Contract, Migrations Apply Clean, Edge Functions Type Check, Session Lifecycle Contract.
+- CI failed: Unit Tests (job `162520841316`), Python Security and Manifest Tests (job `162520841793`), and contract-manifest (job `162520772483`). Playwright and Build were skipped.
+- Root cause isolated in the two test failures: `action_authority_rung_rank` was explicitly added to the security-sensitive name allowlist even though the existing regression tests require this pure ranking helper to remain non-sensitive. Removed only that explicit name token in follow-up commit `fc593774a9ca15bfb18bb77955e8fd998f6bbfe1`; no broader classifier rule or test was weakened.
+- Contract-manifest remains unverified pending a rerun and review of the generated artifact diff. No bulk regeneration or security downgrade was accepted.
+- PR #1206 remains draft and unmerged. No production database, customer data, payments, DNS, secrets, or deployment were changed.
