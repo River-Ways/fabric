@@ -14,9 +14,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 
+def _safe_https_url(value: str) -> str:
+    parsed = urllib.parse.urlsplit(value)
+    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+        raise ValueError("Only absolute HTTPS URLs without embedded credentials are permitted")
+    return value
+
+
 def _try(url: str, key: str):
     try:
-        return urllib.request.urlopen(url).status
+        return urllib.request.urlopen(_safe_https_url(url)).status
     except Exception as e:
         return getattr(e, "status", getattr(e, "code", -1))
 
@@ -53,7 +60,7 @@ def probe() -> dict:
     }
     for fn in universe:
         if base and key:
-            req = urllib.request.Request(f"{base}/functions/v1/{fn}", method="OPTIONS")
+            req = urllib.request.Request(_safe_https_url(f"{base}/functions/v1/{fn}"), method="OPTIONS")
             req.add_header("Authorization", f"Bearer {key}")
             try:
                 code = urllib.request.urlopen(req, timeout=20).status
@@ -83,7 +90,7 @@ def parse_deployed(url: str) -> tuple[str, str]:
         assets = re.findall(r'src="([^"]+\.js)"', html)
         for n in assets[:50]:
             data = urllib.request.urlopen(
-                url + n if n.startswith("/") else n, timeout=30
+                _safe_https_url(url + n if n.startswith("/") else n), timeout=30
             ).read().decode()
             u = re.search(r"https://([a-z0-9]+)\.supabase\.co", data)
             k = re.search(r"sb_publishable_[A-Za-z0-9]+", data)

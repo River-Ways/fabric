@@ -13,18 +13,26 @@ import re
 import sys
 import urllib.error
 import urllib.request
+import urllib.parse
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTRACT_PATH = ROOT / "supabase" / "contract" / "production_contract.json"
 _OPENAPI_CACHE = None
 
+def _safe_https_url(value: str) -> str:
+    parsed = urllib.parse.urlsplit(value)
+    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+        raise ValueError("Only absolute HTTPS URLs without embedded credentials are permitted")
+    return value
+
+
 
 def request(url, key, method="GET", body=None, timeout=20):
     headers = {"apikey": key, "Accept": "application/json"}
     if body is not None:
         headers["Content-Type"] = "application/json"
-    req = urllib.request.Request(url, headers=headers, method=method, data=body)
+    req = urllib.request.Request(_safe_https_url(url), headers=headers, method=method, data=body)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as res:
             return res.status, res.read().decode("utf-8", errors="replace")
@@ -152,7 +160,7 @@ def browser_preflight_ok(base, name, key, origin="https://app.avenize.com"):
     and a 405 (no OPTIONS handler) does NOT prove reachability from the app.
     Returns (verdict, http); verdict is True/False or None when unjudgeable."""
     url = f"{base}/functions/v1/{name}"
-    req = urllib.request.Request(url, method="OPTIONS", headers={
+    req = urllib.request.Request(_safe_https_url(url), method="OPTIONS", headers={
         "apikey": key,
         "Origin": origin,
         "Access-Control-Request-Method": "POST",

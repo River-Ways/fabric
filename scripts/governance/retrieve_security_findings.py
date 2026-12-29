@@ -17,9 +17,17 @@ from __future__ import annotations
 import json
 import os
 import urllib.request
+import urllib.parse
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
+
+def _safe_https_url(value: str) -> str:
+    parsed = urllib.parse.urlsplit(value)
+    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+        raise ValueError("Only absolute HTTPS URLs without embedded credentials are permitted")
+    return value
+
 OUT = ROOT / "governance" / "security_findings.json"
 PROJECT_REF = "kgsgqvatyleetyquffya"
 
@@ -58,7 +66,7 @@ ADVISOR_LINTERS = {
 
 def via_management_api(token: str) -> dict | None:
     req = urllib.request.Request(
-        f"https://api.supabase.com/v1/projects/{PROJECT_REF}/advisors/security/findings",
+        _safe_https_url(f"https://api.supabase.com/v1/projects/{PROJECT_REF}/advisors/security/findings"),
         headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
     )
     try:

@@ -21,9 +21,17 @@ import re
 import sys
 import urllib.error
 import urllib.request
+import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CONTRACT = ROOT / "supabase" / "contract" / "production_contract.json"
+
+def _safe_https_url(value: str) -> str:
+    parsed = urllib.parse.urlsplit(value)
+    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+        raise ValueError("Only absolute HTTPS URLs without embedded credentials are permitted")
+    return value
+
 
 # A function whose parameter list is known but whose name never appears here is
 # a manifest gap, not proof of absence — report UNKNOWN so the gate can say so.
@@ -50,7 +58,7 @@ def load_signatures(name: str):
 
 def probe(base: str, key: str, name: str, payload: dict) -> tuple[int, str]:
     req = urllib.request.Request(
-        f"{base}/rest/v1/rpc/{name}",
+        _safe_https_url(f"{base}/rest/v1/rpc/{name}"),
         data=json.dumps(payload).encode("utf-8"),
         method="POST",
         headers={
