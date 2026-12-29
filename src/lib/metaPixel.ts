@@ -88,6 +88,9 @@ export function setMetaPixelConsent(granted: boolean): void {
   if (typeof window === 'undefined') return
 
   if (!granted) {
+    // Discard application events queued while the Pixel script was loading.
+    // A withdrawal must not flush previously queued events before the revoke.
+    queue = []
     // Never bootstrap or load the Pixel just to communicate a denial.
     if (typeof window.fbq === 'function') window.fbq('consent', 'revoke')
     return

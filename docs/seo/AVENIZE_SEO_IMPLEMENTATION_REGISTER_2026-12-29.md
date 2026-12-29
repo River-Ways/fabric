@@ -2048,3 +2048,28 @@ verifyPaymentReturn() previously used one in-memory set to suppress all telemetr
 8. **P2 — PR #1178 remains draft, unmerged and unreleased until all release gates close.
 
 **Safety boundary:** no production deployment, DNS/Worker route change, Preview enablement, production database write, customer-data mutation, live payment, secret disclosure/rotation, paid-plan upgrade or release action was performed.
+
+## 68. Drop queued Meta Pixel events on consent withdrawal — 29 December 2026
+
+### Finding
+
+A review of the asynchronous Pixel bootstrap found a withdrawal race. If a visitor granted marketing consent, Avenize could queue Pixel initialization and events while `fbevents.js` was still loading. If the visitor withdrew consent before the script completed, the prior implementation queued the vendor revoke signal after those earlier events. When the script loaded, the queue could flush the events before the revoke took effect.
+
+### Implementation
+
+- `src/lib/metaPixel.ts`: clear Avenize's pending Pixel-call queue before sending the explicit `consent/revoke` signal. This prevents pre-withdrawal queued PageView/funnel events from being delivered after withdrawal.
+- `tests/frontend/lib/metaPixel.test.ts`: added a regression that queues a PageView before the vendor script loads, withdraws consent, simulates script completion, and asserts that only the revoke signal reaches the vendor function.
+
+**Status:** implementation and regression test committed; exact-head CI execution is pending. This addresses the application-controlled queue only; it does not prove deletion of third-party cookies or retroactively retract events already delivered before withdrawal.
+
+### Ordered workstream
+1. **P0 — Exact-head CI/security:** inspect all current-head workflows and artifacts; fix evidenced failures only.
+2. **P0 — Consent and payment telemetry:** certify grant/restore/withdrawal, asynchronous Meta queue suppression, GA4 pre-consent suppression, late-consent verified-payment telemetry, deduplication and deployed vendor behavior.
+3. **P0 — Isolated Preview:** separate non-production Supabase backend and full dependent-resource audit before enabling Preview.
+4. **P0 — Cookie/storage inventory and legal review:** deployed storage inventory, vendor expiry evidence, CAC particulars and monitored privacy-request channel.
+5. **P0 — Operationalization drift:** reconcile generated artifacts from deterministic generators with semantic review.
+6. **P0 — Independent security and revenue evidence:** classify historical secret findings and verify payment attribution without disclosing secrets or initiating unapproved live transactions.
+7. **P1 — Android/iOS real-device acceptance.**
+8. **P2 — PR #1178 remains draft, unmerged and unreleased until all release gates close.
+
+**Safety boundary:** no production deployment, DNS/Worker route change, Preview enablement, production database write, customer-data mutation, live payment, secret disclosure/rotation, paid-plan upgrade or release action was performed.

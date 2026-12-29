@@ -79,6 +79,30 @@ describe('metaPixel gating', () => {
     expect(window.sessionStorage.getItem('avz_px_purchase_avz_ref_withdrawn')).toBeNull()
   })
 
+  it('discards queued events before sending revoke when consent is withdrawn during script load', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: false, marketing: true, functional: false }))
+    const mod = await loadModule()
+
+    // No vendor fbq exists yet, so the application bootstrap queues init and PageView.
+    mod.trackPageView()
+    const script = document.head.querySelector('script[src*="fbevents"]') as HTMLScriptElement
+    expect(script).not.toBeNull()
+
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: false, marketing: false, functional: false }))
+    mod.setMetaPixelConsent(false)
+
+    // Simulate the vendor script finishing after withdrawal. Only revoke may flush.
+    const vendorFbq = vi.fn()
+    // @ts-expect-error test stub
+    window.fbq = vendorFbq
+    script.onload?.(new Event('load'))
+
+    expect(vendorFbq).toHaveBeenCalledTimes(1)
+    expect(vendorFbq).toHaveBeenCalledWith('consent', 'revoke')
+    expect(vendorFbq).not.toHaveBeenCalledWith('track', 'PageView', undefined)
+  })
+
   it('sends Meta an explicit revoke signal when marketing consent is withdrawn', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
     window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: false, marketing: true, functional: false }))
