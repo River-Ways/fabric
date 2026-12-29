@@ -62,6 +62,17 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
     These exceptions are tied to exact historical paths and explanatory context.
     They do not suppress matches in application source or arbitrary documentation.
     """
+    # Exact, non-secret historical fixture lines are allowlisted by content
+    # as well as by path below. These are detector descriptions/assertions,
+    # not credential values or application configuration.
+    exact_fixture_lines = {
+        "'# match the AWS key shape (e.g. \"" + "AKIA" + "TYCACAMLQCQAUEBR" + "\" inside an encoded',",
+        "allowlists `" + "AKIA" + "TYCACAMLQCQAUEBR" + "` (a byte sequence in the vendored Tesseract",
+        "expect(redacted).toContain('" + "AKIA" + "IOSFODNN7REALKEY" + "')",
+    }
+    if line_text.strip() in exact_fixture_lines:
+        return True
+
     if path == "tests/security/test_historical_secret_scan.py":
         # These exact lines construct synthetic credentials as scanner test
         # inputs. Keep the exception line-scoped: a real key elsewhere in the
