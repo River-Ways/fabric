@@ -315,3 +315,28 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - The check-run refresh found #1205's earlier workflow attempt had some jobs cancelled while others remained queued; a new run is queued on its current head. #1206 and #1200/#1203 still have queued jobs and no new pass/fail evidence in this refresh. A cancelled or queued check is not a pass.
 
 **Decision:** retain #1164 as the integration spine; keep #1205 as the single documentation/register PR; keep #1206 as the isolated P0 authorization correction; treat #1200 and #1203 as source branches for carefully porting payment and approval work after exact-head checks. Do not merge #1198, #1188 or #1177 as-is. Next implementation step is to establish clean exact-head evidence, then port one customer-critical transaction boundary at a time.
+
+
+## Exact-head CI diagnosis — 2026-12-29 (13:5x UTC)
+
+### PR #1206 — authorization guard
+
+- Exact head: 781bb386d8bcb6961a6a34373443e5fd3a262b05 (unchanged during this diagnosis).
+- Workflow run 52532420126 completed with overall Schema Drift Check conclusion failure, but the individual migration-test and schema-drift jobs both passed. The failing job was contract-manifest (162529022626), not SQL migration replay or schema-drift validation. Brand Constitution passed; main CI remains queued.
+- The failing job ran scripts/generate_contract_manifest.py and scripts/generate_supabase_manifests.py. Generation completed and reported 1,207 contract objects (544 tables, 6 views, 647 functions, 10 buckets, 36 edge functions); frontend references resolved. It then detected generated artifacts that were not committed and exited with: Contract artifacts are stale. Run the contract and Supabase manifest generators, review the output, and commit the artifacts.
+- Generated output reported changes to rpc-manifest.json and trigger-manifest.json, with schema, policy, index and edge-function manifests unchanged. The generated artifact bundle was preserved as workflow artifact 18149427553 for review. The generator log also shows security/repair classification and migration-provenance changes in the production contract. Those changes must be reviewed object-by-object before committing; do not blindly accept generated classifications.
+- The previous status statement that Schema Drift Check was simply failed is too broad: SQL migration replay and schema-drift subjobs passed; the aggregate failed because the contract-manifest subjob found uncommitted generated outputs.
+
+### Other exact heads and current queue
+
+- PR #1205 register branch head: a36fb88f63870e75b277ab8e569e7c3af35ea6c5; Brand Constitution passed; CI queued.
+- PR #1164 integration spine head: 7084aaa5b8297f549c6fae87afef2e10d0903a7a; its current broad gate set remains queued/pending.
+- PR #1200 payment source branch head: fc04383448ceb934f9bfc98ef931536c47f4b8e5; Chain Verification and Cloudflare PR Preview passed, Brand Constitution passed, ASAL-5 failed, and Schema Drift/CI plus launch security/performance work remain queued or in progress. No settlement certification.
+- PR #1203 approval branch head: 2d8ad19b3e0feb28962cc80e8b2425eff5ca9140; its Schema Drift, Brand Constitution, performance, preview and CI checks are queued. No approval-flow certification.
+
+### Decision and next actions
+
+1. Preserve the generated artifact bundle and inspect the full production-contract/RPC/trigger diffs, especially security-sensitive and repairable classification changes and defined_in provenance.
+2. Commit generated artifacts only after deterministic review confirms that classifications and provenance are correct; rerun contract-manifest on the resulting exact head.
+3. Continue #1206's SQL authorization review and exact-head adversarial tests. Passing migration replay does not prove runtime grants or tenant authorization.
+4. Keep #1206 and #1205 open/draft. Do not merge, deploy, run live payments, apply production migrations, or alter production ACLs on this evidence.
