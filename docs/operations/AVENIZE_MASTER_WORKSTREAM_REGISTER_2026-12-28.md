@@ -191,3 +191,6 @@ This is the single ordered control register for the Avenize master workstream. I
 
 
 - Integration follow-up: incorporated latest integration security commit `44178192a6eb998e0a39a4038f6a27e2a03e5279` (scoped historical negative-control exceptions) into the candidate before final ancestry reconciliation. Exact-head checks were re-triggered; queued results are not passes.
+
+
+- Final ancestry reconciliation for this continuation: merge commit `0b78830158b0cdaa88c5a0958fdd940964554435` includes integration parent `4cb57c3b5933cc75264833ecca68be6af80de246`; the candidate compares 47 commits ahead / 0 behind the integration head at reconciliation. The latest scoped historical negative-control implementation and tests are included. PR #1200 remains draft and must not merge until exact-head checks and provider evidence pass.
