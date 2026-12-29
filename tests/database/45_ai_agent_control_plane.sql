@@ -79,10 +79,29 @@ BEGIN
     'a4330000-0000-0000-0000-000000000001',
     'AI control pause gate test', 'create_task', 'create_task',
     '{"type":"create_task"}'::jsonb, 'low', 'requested', false
+  ), (
+    'b4350000-0000-0000-0000-000000000001',
+    'b4320000-0000-0000-0000-000000000001',
+    'b4330000-0000-0000-0000-000000000001',
+    'AI control first-claim initialization',
+    'create_task', 'create_task', '{"type":"create_task"}'::jsonb,
+    'low', 'requested', false
   ) ON CONFLICT (id) DO NOTHING;
 END $fixture$;
 
 SET LOCAL ROLE authenticated;
+
+-- Group 0: a first-ever action claim creates and locks the default unpaused
+-- control row, so a concurrent first pause cannot race past a missing row.
+SELECT tests.set_user('b4300000-0000-0000-0000-000000000001');
+SELECT tests.assert_true(
+  (SELECT status = 'executing' FROM public.claim_sarah_action(
+     'b4350000-0000-0000-0000-000000000001', '{"type":"create_task"}'::jsonb)),
+  'first Sarah claim succeeds when AI operations have never been paused');
+SELECT tests.assert_true(
+  (SELECT is_paused = false FROM public.ai_agent_control_state
+   WHERE business_id = 'b4320000-0000-0000-0000-000000000001'),
+  'first Sarah claim materializes the default unpaused control row');
 
 -- Group 1: owner pauses all agents atomically; every changed agent is audited.
 SELECT tests.set_user('a4300000-0000-0000-0000-000000000001');
