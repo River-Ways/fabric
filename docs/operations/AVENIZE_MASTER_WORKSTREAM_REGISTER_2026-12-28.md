@@ -423,3 +423,16 @@ This is the single ordered control register for the Avenize master workstream. I
 - No DDL or data mutation was run against staging. The candidate migration and RLS attack suite were not applied there. The other connected Supabase project was not queried or modified.
 - This staging project cannot certify the candidate by applying only the final migration: the missing intermediate migration chain would make an out-of-order replay invalid and unsafe.
 - Status: **staging identified but unsuitable for exact-head replay; no database test executed; need a disposable database built from the complete candidate migration chain or an exact-head CI workflow**.
+
+
+### Trusted maintenance boundary bound to actual session identity — PR #1198 — 2026-12-29
+
+- A second spoof path was found after removing `auth.jwt()->>'role' = 'service_role'`: the maintenance exception still accepted empty `request.jwt.claims` while checking `current_user IN ('postgres','supabase_admin')`. Inside a SECURITY DEFINER function, `current_user` becomes the definer owner; a caller can clear a custom claims GUC. That combination was not a sufficient trust boundary.
+- Forward-only candidate migration now limits the maintenance exception to `session_user IN ('postgres','supabase_admin')` (the actual connection identity) or the actual `current_user = 'service_role'` database role. No caller-editable JWT claim or custom GUC authorizes this branch.
+- Migration verifier requires the `session_user` guard and rejects `auth.jwt()` in the identity trigger.
+- Added a negative regression that resets role, uses `SET SESSION AUTHORIZATION authenticated` to model the API session identity, clears `request.jwt.claims`, calls the unrelated SECURITY DEFINER staff-insert helper and requires denial; then `RESET SESSION AUTHORIZATION` restores the original test session before canonical invite acceptance.
+- PostgreSQL documents that SECURITY DEFINER changes `current_user` while `session_user` remains the session identity, and that RESET SESSION AUTHORIZATION restores the original authenticated session. This is the reason for the distinction. <https://www.postgresql.org/docs/16/sql-set-session-authorization.html>
+- New candidate commit: `3856bcc319edc8f1d1a42d1e2ff813a24a209a4e`. Migration blob `a7f88989f38a4eef7225c2af02a1588069572bda`; RLS test blob `79273d3df15b99d6fb23e849674aebd79470aa5d`.
+- Current comparison against actual PR target branch head `fcb8dc44f55ef2a7b86e39791d0867133db8dfc7`: diverged, candidate ahead 18 / behind 47; merge base `3d07ca066959274b86c887c2a3e6063c11ba54f2`. No exact-head Actions runs; Vercel Free deployment-rate-limit status remains a failure, not test evidence.
+- Avenize staging is not suitable for replay: it has only 3 migration records through `20261127134517`, `public.staff` exists and the candidate proof table does not. No staging DDL was run.
+- Status: **source corrections and regressions committed; SQL execution unverified; staging baseline unsuitable; manifests pending; 18/47 divergence unresolved; independent validation pending; not certified/released**.
