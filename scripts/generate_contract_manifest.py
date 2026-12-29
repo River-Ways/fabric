@@ -141,7 +141,7 @@ SECURITY_NAME_PATTERNS = re.compile(
     r"session|otp|domain|admin|active_role|user_in_business|can_access_module|api_keys|rate_limits|capability_authorities|authority_graph)(?:_|$)",
     re.IGNORECASE,
 )
-SECURITY_FUNCTION_DEFINER = re.compile(r"\\bsecurity\\s+definer\\b", re.IGNORECASE)
+SECURITY_FUNCTION_DEFINER = re.compile(r"\bsecurity\s+definer\b", re.IGNORECASE)
 
 # Table names need a narrower classifier than RPC names. Broad terms such as
 # "session", "portal", "sso", or "admin" describe many ordinary product tables;
