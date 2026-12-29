@@ -115,6 +115,7 @@ jobs:
           import json
           import os
           import re
+          import urllib.parse
           import urllib.request
           production_supabase_url = 'https://kgsgqvatyleetyquffya.supabase.co'
 
@@ -150,18 +151,41 @@ jobs:
           except Exception as exc:
               raise SystemExit(f'Production app is not reachable at {app}: {exc}')
           html = response.read().decode('utf-8', 'replace')
-          bundles = re.findall(r"""(?:src|href)=['"]([^'"]+\.js)['"]""", html)
-          bundles = [bundle if bundle.startswith('http') else app + ('/' if not bundle.startswith('/') else '') + bundle.lstrip('/') for bundle in bundles]
+          asset_pattern = re.compile(r"""(?:src|href)=['"]([^'"]+\.(?:m?js)(?:\?[^'"]*)?)['"]""")
+          bundles = [urllib.parse.urljoin(app + '/', bundle) for bundle in asset_pattern.findall(html)]
           if not bundles:
               raise SystemExit('No production JavaScript bundle found at APP_URL')
-          js = ''
-          for bundle in bundles:
+          # Vite splits application configuration into imported chunks. Walk
+          # same-origin static/dynamic JS imports rather than inspecting only
+          # the HTML entrypoint, and cap traversal to avoid unbounded crawling.
+          origin = urllib.parse.urlparse(app).netloc
+          queue = list(bundles)
+          seen = set()
+          chunks = [html]
+          while queue and len(seen) < 120:
+              bundle = queue.pop(0)
+              parsed = urllib.parse.urlparse(bundle)
+              if parsed.netloc != origin or not parsed.path.lower().endswith(('.js', '.mjs')) or bundle in seen:
+                  continue
+              seen.add(bundle)
               try:
-                  candidate = urllib.request.urlopen(urllib.request.Request(bundle, headers={'User-Agent': 'Avenize-Control-Plane/1.0'}), timeout=20).read().decode('utf-8', 'replace')
-                  if 'supabase.co' in candidate or 'sb_publishable_' in candidate or 'sb_anon_' in candidate or 'eyJ' in candidate or 'placeholder.supabase.co' in candidate:
-                      js += candidate + '\n'
+                  candidate = urllib.request.urlopen(
+                      urllib.request.Request(bundle, headers={'User-Agent': 'Avenize-Control-Plane/1.0'}),
+                      timeout=20
+                  ).read().decode('utf-8', 'replace')
               except Exception:
                   continue
+              chunks.append(candidate)
+              imports = re.findall(
+                  r"""(?:from|import)\s*(?:\(\s*)?['"]([^'"]+\.(?:m?js)(?:\?[^'"]*)?)['"]""",
+                  candidate
+              )
+              imports += re.findall(
+                  r"""new\s+URL\(\s*['"]([^'"]+\.(?:m?js))['"]\s*,\s*import\.meta\.url""",
+                  candidate
+              )
+              queue.extend(urllib.parse.urljoin(bundle, ref) for ref in imports)
+          js = '\n'.join(chunks)
           url_match = re.search(r'https://[0-9a-z]+\.supabase\.co', js) if js else None
           if not public_key:
               for match in re.finditer(r'(?:sb_(?:publishable|anon)_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)', js):
@@ -170,6 +194,8 @@ jobs:
                       public_key = candidate
                       break
           if not public_key:
+              candidate_count = len(re.findall(r'(?:sb_(?:publishable|anon)_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+)', js))
+              print(f'Inspected {len(seen)} same-origin JavaScript assets; public-key-shaped tokens found: {candidate_count}.')
               raise SystemExit('No valid Supabase public anon/publishable key was found in Vercel production env or deployed bundle; refusing service-role fallback.')
           # Avoid echoing the public key in subsequent action logs.
           print(f'::add-mask::{public_key}')
