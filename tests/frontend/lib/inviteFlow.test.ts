@@ -6,6 +6,15 @@ describe('invitation confirmation flow', () => {
   const callback = readFileSync('src/pages/AuthCallback.tsx', 'utf8')
   const supabase = readFileSync('src/lib/supabase.ts', 'utf8')
   const onboarding = readFileSync('src/pages/Onboarding.tsx', 'utf8')
+  const migration = readFileSync('supabase/migrations/20261229120000_invite_public_preview_rpc.sql', 'utf8')
+
+  it('uses a privacy-minimized public preview and collects the invitee email directly', () => {
+    expect(join).toContain("supabase.rpc('get_invite_public_info', { invite_token: inviteId })")
+    expect(join).toContain('value={inviteEmail}')
+    expect(join).toContain('email: inviteEmail.trim().toLowerCase()')
+    expect(migration).toContain('GRANT EXECUTE ON FUNCTION public.get_invite_public_info(text) TO anon, authenticated')
+    expect(migration).not.toMatch(/RETURNS TABLE[\\s\\S]*?email text/i)
+  })
 
   it('does not persist invitation bearer tokens in browser storage', () => {
     expect(join).not.toContain('avenize_pending_invite')
