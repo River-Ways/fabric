@@ -150,3 +150,10 @@ This is the single ordered control register for the Avenize master workstream. I
 - Exact-head GitHub workflows for the PR were queued at readback (CI, schema drift, Brand Constitution, performance and Cloudflare preview). Vercel status reports the existing Free/Hobby daily deployment quota failure; no paid upgrade was attempted. No automated test is yet recorded as passed for this candidate.
 - PR #1203 is open/draft and mergeable. Do not merge until exact-head migration replay, SQL/runtime approval tests, frontend tests, typecheck/lint/build, generated contract/RPC manifest reconciliation and independent review pass.
 - No production migration, customer-data mutation, live approval decision, payment, secret, DNS change, paid Vercel upgrade or production release. Production remains **NO-GO**.
+
+
+### Lessons 2 exact-head correction — 2026-12-29
+- The master-register refresh advanced PR #1203 from code head `024ba8b2f02598e357587edf76e645a14b99e849` to documentation head `bafceafbed8b716e5d9dd076fa95e17ac05a6fcb`; no runtime code changed in that register-only commit.
+- Current compare against integration `666ad9bbba6c1fe3f17b78e4c80caa97fac40fed`: 9 ahead / 0 behind.
+- No Actions workflow runs were returned for the register-only head at the latest readback. Combined status shows Vercel Free/Hobby daily deployment quota failure only; no build/test pass is claimed. Re-run exact-head CI after workflow allocation is available.
+- PR #1203 remains open/draft. Keep merge and release blocked pending exact-head checks, generated contract/RPC manifest refresh, runtime approval journeys and independent review.
