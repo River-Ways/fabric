@@ -94,6 +94,25 @@ def main():
     marketing=read(PUBLIC/'marketing'/'index.html')
     for token in ('<link rel="canonical" href="https://avenize.com/"','og:title','og:description','application/ld+json','Is Avenize only for business owners?','employees','functional specialists'):
         if token not in marketing: fail(f'static homepage missing audience/discovery contract: {token}')
+    if 'href="/answers/avenize-security"' not in marketing or 'href="/security"' in marketing:
+        fail('static homepage Security link must target the public Security overview, not gated app settings')
+    for unsupported in ('30-minute conversational flow','Job updates and photos are captured offline','fall back to SMS','Founding-rate customers keep their rate','multi-location operations and multi-subsidiary structures'):
+        if unsupported in marketing: fail(f'static homepage contains an unverified product/pricing claim: {unsupported}')
+    visible_questions=[re.sub(r'<[^>]+>','',q).strip() for q in re.findall(r'<summary[^>]*>([\\s\\S]*?)</summary>',marketing)]
+    faq_schema=None
+    for raw_schema in re.findall(r'<script type="application/ld\\+json">([\\s\\S]*?)</script>',marketing):
+        try: schema=json.loads(raw_schema)
+        except json.JSONDecodeError: continue
+        if schema.get('@type')=='FAQPage': faq_schema=schema; break
+    if faq_schema is None: fail('static homepage FAQPage JSON-LD missing')
+    schema_questions=[item.get('name','').strip() for item in faq_schema.get('mainEntity',[])]
+    if visible_questions != schema_questions:
+        fail('static homepage FAQPage JSON-LD must match the visible FAQ questions in order')
+    help_center=read(ROOT/'src/pages/HelpCenter.tsx')
+    for unsupported in ('30-minute conversational flow','Job updates and photos are captured offline','Critical alerts can fall back to SMS','Founding-rate customers keep their rate'):
+        if unsupported in help_center: fail(f'Help Center contains an unverified product/pricing claim: {unsupported}')
+    for verified in ('Attendance and field-visit events can be queued','SMS delivery is not available in this deployment','Your plan price and renewal terms'):
+        if verified not in help_center: fail(f'Help Center missing current capability boundary: {verified}')
     if '"operatingSystem":"Web"' not in marketing: fail('SoftwareApplication schema must only claim the verified web platform')
     if '"operatingSystem":"Web, Android, iOS"' in marketing: fail('SoftwareApplication schema claims unverified mobile platforms')
     if 'Platforms: Web, Android, iOS' in llms: fail('llms platform claim includes unverified mobile apps')
