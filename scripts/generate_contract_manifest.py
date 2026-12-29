@@ -143,6 +143,24 @@ SECURITY_NAME_PATTERNS = re.compile(
 )
 SECURITY_FUNCTION_DEFINER = re.compile(r"\bsecurity\s+definer\b", re.IGNORECASE)
 
+# High-impact operations remain security-sensitive even when implemented as
+# SECURITY INVOKER helpers and without adjacent privilege statements. Exact
+# names avoid broad substring rules that over-classify unrelated functions.
+SECURITY_FUNCTION_NAMES = {
+    "add_manual_time_entry",
+    "approve_time_off",
+    "cancel_payment_request",
+    "cancel_subscription",
+    "confirm_plan_payment",
+    "deny_time_off",
+    "enforce_payment_transaction_transition",
+    "execute_automation_action",
+    "get_account_balance",
+    "send_notification",
+    "trigger_webhook",
+    "update_subscription_from_webhook",
+}
+
 # Table names need a narrower classifier than RPC names. Broad terms such as
 # "session", "portal", "sso", or "admin" describe many ordinary product tables;
 # they must not silently convert every such table into a protected object.
@@ -381,6 +399,8 @@ def function_security_statements(name, migration_text):
 def is_security_sensitive(name, kind, defining_migration_text, all_migration_text=None):
     name_pattern = SECURITY_TABLE_NAME_PATTERNS if kind == "table" else SECURITY_NAME_PATTERNS
     if name_pattern.search(name):
+        return True
+    if kind == "function" and name.lower() in SECURITY_FUNCTION_NAMES:
         return True
     if kind != "function" or not defining_migration_text:
         return False
