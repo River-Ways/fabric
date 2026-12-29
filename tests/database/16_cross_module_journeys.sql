@@ -71,6 +71,8 @@ declare
 
   -- journey 5 (tenant isolation)
   v_leak       integer;
+  v_auto_runs_before integer;
+  v_auto_runs_after integer;
 
   -- journey 6 (idempotent replay)
   v_rels_once  integer;
@@ -102,6 +104,13 @@ begin
   delete from public.contacts where id = 'ee000000-0000-4000-8000-000000000001';
   delete from public.deals    where id = 'ff000000-0000-4000-8000-000000000002';
   delete from public.contacts where id = 'ee000000-0000-4000-8000-000000000002';
+  delete from public.automations
+   where id in ('ab000000-0000-4000-8000-000000000001',
+                'ab000000-0000-4000-8000-000000000002',
+                'ab000000-0000-4000-8000-000000000003');
+  delete from public.deals where id = 'ff000000-0000-4000-8000-000000000003';
+  delete from public.invoices where id = '11000000-0000-4000-8000-000000000002';
+  delete from public.staff where id = 'dd000000-0000-4000-8000-000000000003';
 
   insert into public.organizations (id, name)
   values ('aa000000-0000-4000-8000-000000000001', 'JourneyOrg')
@@ -125,6 +134,22 @@ begin
   insert into public.staff (id, business_id, user_id, name, email, role, active)
   values (v_owner, v_biz, v_user, 'Journey Owner', 'owner@journey.test', 'owner', true)
   on conflict (id) do nothing;
+
+  -- Isolated automation fixtures. These handlers invoke the private
+  -- SECURITY DEFINER executor, so their JWT and ACL boundary is tested below.
+  insert into public.deals (id, business_id, title, owner_id, stage)
+  values ('ff000000-0000-4000-8000-000000000003', v_biz,
+          'Automation security probe', v_owner, 'open');
+
+  insert into public.automations
+    (id, business_id, name, trigger_type, action_type, action_config, enabled, created_by)
+  values
+    ('ab000000-0000-4000-8000-000000000001', v_biz, 'Journey deal trigger',
+     'deal_stage_changed', 'send_notification', '{}'::jsonb, true, v_owner),
+    ('ab000000-0000-4000-8000-000000000002', v_biz, 'Journey invoice trigger',
+     'invoice_created', 'send_notification', '{}'::jsonb, true, v_owner),
+    ('ab000000-0000-4000-8000-000000000003', v_biz, 'Journey staff trigger',
+     'staff_joined', 'send_notification', '{}'::jsonb, true, v_owner);
 
   ---------------------------------------------------------------------------
   -- JOURNEY 1: CRM -> relationship graph -> Finance
@@ -474,12 +499,152 @@ begin
   end if;
 
   ---------------------------------------------------------------------------
+  -- JOURNEY 9: AUTHENTICATED AUTOMATION TRIGGERS
+  --
+  -- Trigger handlers invoke a private SECURITY DEFINER executor. They must
+  -- validate the originating business, not grant the executor to API roles.
+  ---------------------------------------------------------------------------
+  perform set_config(
+    'request.jwt.claims',
+    json_build_object('sub', v_user, 'role', 'authenticated')::text,
+    false
+  );
+
+  select count(*) into v_auto_runs_before
+  from public.automation_runs
+  where automation_id = 'ab000000-0000-4000-8000-000000000001';
+
+  update public.deals
+  set stage = 'qualified'
+  where id = 'ff000000-0000-4000-8000-000000000003';
+
+  select count(*) into v_auto_runs_after
+  from public.automation_runs
+  where automation_id = 'ab000000-0000-4000-8000-000000000001';
+
+  if v_auto_runs_after <> v_auto_runs_before + 1 then
+    v_fail := v_fail || E'\\nJOURNEY 9: authenticated member deal trigger did not execute its automation';
+  end if;
+
+  -- A non-member JWT must not execute another business's automation.
+  perform set_config(
+    'request.jwt.claims',
+    json_build_object('sub', 'cc000000-0000-4000-8000-000000000099',
+                      'role', 'authenticated')::text,
+    false
+  );
+  update public.deals
+  set stage = 'won'
+  where id = 'ff000000-0000-4000-8000-000000000003';
+
+  select count(*) into v_auto_runs_before
+  from public.automation_runs
+  where automation_id = 'ab000000-0000-4000-8000-000000000001';
+
+  if v_auto_runs_before <> v_auto_runs_after then
+    v_fail := v_fail || E'\\nJOURNEY 9: non-member JWT executed a business automation';
+  end if;
+
+  -- A role-only anonymous JWT is not an internal server session.
+  perform set_config(
+    'request.jwt.claims', json_build_object('role', 'anon')::text, false
+  );
+  update public.deals
+  set stage = 'lost'
+  where id = 'ff000000-0000-4000-8000-000000000003';
+
+  select count(*) into v_auto_runs_before
+  from public.automation_runs
+  where automation_id = 'ab000000-0000-4000-8000-000000000001';
+
+  if v_auto_runs_before <> v_auto_runs_after then
+    v_fail := v_fail || E'\\nJOURNEY 9: role-only anon JWT executed a business automation';
+  end if;
+
+  -- Explicit service-role JWT and empty-claims internal contexts remain valid.
+  perform set_config(
+    'request.jwt.claims', json_build_object('role', 'service_role')::text, false
+  );
+  update public.deals
+  set stage = 'qualified'
+  where id = 'ff000000-0000-4000-8000-000000000003';
+
+  select count(*) into v_auto_runs_before
+  from public.automation_runs
+  where automation_id = 'ab000000-0000-4000-8000-000000000001';
+
+  if v_auto_runs_before <> v_auto_runs_after + 1 then
+    v_fail := v_fail || E'\\nJOURNEY 9: service_role JWT could not execute an automation';
+  end if;
+
+  perform set_config('request.jwt.claims', '', false);
+  update public.deals
+  set stage = 'lost'
+  where id = 'ff000000-0000-4000-8000-000000000003';
+
+  select count(*) into v_auto_runs_after
+  from public.automation_runs
+  where automation_id = 'ab000000-0000-4000-8000-000000000001';
+
+  if v_auto_runs_after <> v_auto_runs_before + 1 then
+    v_fail := v_fail || E'\\nJOURNEY 9: internal no-JWT automation execution was blocked';
+  end if;
+
+  -- Invoice-created automation must fire on INSERT.
+  insert into public.invoices
+    (id, business_id, client_name, deal_id, subtotal, total)
+  values
+    ('11000000-0000-4000-8000-000000000002', v_biz,
+     'Automation Journey Ltd', 'ff000000-0000-4000-8000-000000000003',
+     250, 250);
+
+  select count(*) into v_auto_runs_after
+  from public.automation_runs
+  where automation_id = 'ab000000-0000-4000-8000-000000000002';
+
+  if v_auto_runs_after <> 1 then
+    v_fail := v_fail || E'\\nJOURNEY 9: invoice-created automation did not fire on INSERT';
+  end if;
+
+  -- Staff-joined automation must use the same protected execution boundary.
+  insert into public.staff
+    (id, business_id, user_id, name, email, role, active)
+  values
+    ('dd000000-0000-4000-8000-000000000003', v_biz,
+     'cc000000-0000-4000-8000-000000000003',
+     'Automation Journey Hire', 'automation-hire@journey.test', 'staff', true);
+
+  select count(*) into v_auto_runs_after
+  from public.automation_runs
+  where automation_id = 'ab000000-0000-4000-8000-000000000003';
+
+  if v_auto_runs_after <> 1 then
+    v_fail := v_fail || E'\\nJOURNEY 9: staff-joined automation did not execute';
+  end if;
+
+  -- Malformed non-object claims must fail closed.
+  perform set_config('request.jwt.claims', 'null', false);
+  begin
+    perform public.automation_trigger_context_allowed(v_biz);
+    v_fail := v_fail || E'\\nJOURNEY 9: malformed claims were accepted by automation guard';
+  exception when SQLSTATE '42501' then
+    null;
+  end;
+
+  ---------------------------------------------------------------------------
   -- RESULT
   ---------------------------------------------------------------------------
   -- Clean up the fixture handler so the DB is left as found.
   delete from public.business_event_handlers where event_type = 'JourneyAlwaysFails';
   drop function if exists public.journey_failing_handler(uuid);
   execute 'drop sequence if exists journey_invocation_seq';
+  delete from public.automations
+   where id in ('ab000000-0000-4000-8000-000000000001',
+                'ab000000-0000-4000-8000-000000000002',
+                'ab000000-0000-4000-8000-000000000003');
+  delete from public.invoices where id = '11000000-0000-4000-8000-000000000002';
+  delete from public.deals where id = 'ff000000-0000-4000-8000-000000000003';
+  delete from public.staff where id = 'dd000000-0000-4000-8000-000000000003';
 
   if v_fail <> '' then
     raise exception 'CROSS-MODULE JOURNEY MATRIX FAILED:%', v_fail;
