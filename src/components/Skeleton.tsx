@@ -4,14 +4,15 @@
  * gradients or decorative effects.
  */
 
+import type { CSSProperties, HTMLAttributes } from 'react'
+
 const BRAND = {
   surface: 'var(--av-surface-2)',
   surfaceElevated: 'var(--av-surface)',
   border: 'var(--av-border)',
 }
 
-interface SkeletonProps {
-  className?: string
+export interface SkeletonProps extends Omit<HTMLAttributes<HTMLDivElement>, 'width' | 'height'> {
   width?: string | number
   height?: string | number
   variant?: 'text' | 'circular' | 'rectangular' | 'rounded'
@@ -24,27 +25,31 @@ export function Skeleton({
   height,
   variant = 'text',
   animation = 'wave',
+  style,
+  ...props
 }: SkeletonProps) {
   const effectiveAnimation = animation === 'wave' ? 'pulse' : animation
-  const baseStyles: React.CSSProperties = {
+  const baseStyles: CSSProperties = {
     width: width ? (typeof width === 'number' ? `${width}px` : width) : '100%',
     height: height ? (typeof height === 'number' ? `${height}px` : height) : '1em',
     backgroundColor: BRAND.surface,
   }
 
   const variantStyles = {
-    text: { borderRadius: '0.25rem' },
+    text: { borderRadius: 'var(--av-radius-sm)' },
     circular: { borderRadius: '50%' },
     rectangular: { borderRadius: '0' },
-    rounded: { borderRadius: '0.5rem' },
+    rounded: { borderRadius: 'var(--av-radius-control)' },
   }
 
   return (
     <div
-      className={`${className} ${effectiveAnimation === 'pulse' ? 'animate-pulse' : ''}`.trim()}
+      {...props}
+      className={`${className ?? ''} ${effectiveAnimation === 'pulse' ? 'animate-pulse' : ''}`.trim()}
       style={{
         ...baseStyles,
         ...variantStyles[variant],
+        ...style,
       }}
       aria-hidden="true"
     />

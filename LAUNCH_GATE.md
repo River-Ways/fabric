@@ -165,6 +165,8 @@ The paid-acquisition verdict therefore remains fail-closed: the remaining extern
 5. Restore GitHub Actions runner availability and collect fresh CI evidence.
 6. Re-run the launch gate from fresh production evidence; only then permit paid acquisition.
 
+> **Historical note (2026-12-28):** This 2026-10-03 execution record preserves the typography decision that was in force at that time. Its Hanken reference is superseded by `AVENIZE-BRAND-CONSTITUTION.md` v4.0 and `docs/constitution/AVENIZE_TYPOGRAPHY.md` v2.0 (Newsreader / Plus Jakarta Sans / JetBrains Mono). Do not use the historical line below as current design guidance.
+
 ## Continuous execution evidence — 2026-10-03
 
 - Canonical design branch is now promoted to `main`; the retired `LandingEnhanced` implementation is absent and `LandingCanonical` is the active marketing surface.

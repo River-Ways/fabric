@@ -117,6 +117,9 @@ export default function Dashboard() {
               ? { label: 'Project workspace', summary: 'Keep deliverables, deadlines and blockers in view.' }
               : { label: 'My work', summary: 'Your priorities, assigned work and next steps—together in one place.' }
   const [mode, setMode] = useState<Mode>(role === 'owner' || role === 'admin' ? 'overview' : 'focus')
+  useEffect(() => {
+    setMode(role === 'owner' || role === 'admin' ? 'overview' : 'focus')
+  }, [role])
   const [view, setView] = useState<View>('recommended')
   const [query, setQuery] = useState('')
   const [stats, setStats] = useState<DashboardStats>(EMPTY_STATS)
@@ -144,43 +147,65 @@ export default function Dashboard() {
     let cancelled = false
     const load = async () => {
       setLoading(true)
+      setLoadError(null)
       const bid = staff.business_id
       // Fetch only what the user's active tools need — a solo consultant with
       // no inventory doesn't pay the query cost for products. Tasks + staff
       // are always fetched (core attention + company-size signal).
       // Supabase query builders are thenables, not Promise instances; cast
       // through unknown so Promise.all accepts the mixed conditional array.
-      const fetches: Promise<any>[] = [
-        supabase.from('tasks').select('id,title,due_date,priority,status,created_at')
-          .eq('business_id', bid).in('status', ['todo', 'in_progress'])
-          .order('due_date', { ascending: true }).limit(8) as unknown as Promise<any>,
-        supabase.from('staff').select('id').eq('business_id', bid) as unknown as Promise<any>,
-      ]
-      if (hasFinance) {
-        fetches.push(supabase.from('invoices').select('total,status,created_at').eq('business_id', bid) as unknown as Promise<any>)
+      const businessWideRole = ['owner', 'admin', 'manager', 'team_lead'].includes(role)
+      let tasksQuery = supabase.from('tasks').select('id,title,due_date,priority,status,created_at')
+        .eq('business_id', bid).in('status', ['todo', 'in_progress'])
+        .order('due_date', { ascending: true }).limit(8)
+      // Ordinary staff see their assigned work, not every task in the business.
+      // Owners and team leads retain the wider operational view.
+      if (!businessWideRole) {
+        if (!staff.id) throw new Error('Staff identity is unavailable')
+        tasksQuery = tasksQuery.eq('assignee_id', staff.id)
       }
-      if (hasCRM) {
-        fetches.push(supabase.from('deals').select('value,stage,created_at').eq('business_id', bid) as unknown as Promise<any>)
+
+      // Keep every source in a named slot. Conditional array pushes followed by
+      // positional destructuring silently assigned CRM rows to Finance/Inventory
+      // when a business had a different combination of active modules.
+      const emptyResult: Promise<any> = Promise.resolve({ data: [], error: null })
+      const queries: Record<string, Promise<any>> = {
+        pending: tasksQuery as unknown as Promise<any>,
+        people: supabase.from('staff').select('id').eq('business_id', bid) as unknown as Promise<any>,
+        invoices: hasFinance
+          ? supabase.from('invoices').select('total,status,created_at').eq('business_id', bid) as unknown as Promise<any>
+          : emptyResult,
+        deals: hasCRM
+          ? supabase.from('deals').select('value,stage,created_at').eq('business_id', bid) as unknown as Promise<any>
+          : emptyResult,
+        products: hasInventory
+          ? supabase.from('products').select('stock,low_stock_threshold').eq('business_id', bid) as unknown as Promise<any>
+          : emptyResult,
+        projects: hasProjects
+          ? supabase.from('projects').select('id,status').eq('business_id', bid) as unknown as Promise<any>
+          : emptyResult,
+        leads: hasCRM
+          ? supabase.from('leads').select('id').eq('business_id', bid) as unknown as Promise<any>
+          : emptyResult,
+        requests: hasCRM
+          ? supabase.from('lead_requests').select('id').eq('business_id', bid) as unknown as Promise<any>
+          : emptyResult,
+        quotes: hasCRM
+          ? supabase.from('quotes').select('id,status').eq('business_id', bid) as unknown as Promise<any>
+          : emptyResult,
+        orders: hasCRM
+          ? supabase.from('sales_orders').select('id').eq('business_id', bid) as unknown as Promise<any>
+          : emptyResult,
       }
-      if (hasInventory) {
-        fetches.push(supabase.from('products').select('stock,low_stock_threshold').eq('business_id', bid) as unknown as Promise<any>)
+      const entries = await Promise.all(
+        Object.entries(queries).map(async ([key, query]) => [key, await query] as const),
+      )
+      const results = Object.fromEntries(entries) as Record<string, any>
+      if (Object.values(results).some((result: any) => result?.error)) {
+        throw new Error('One or more dashboard data sources could not be read')
       }
-      if (hasProjects) {
-        fetches.push(supabase.from('projects').select('id,status').eq('business_id', bid) as unknown as Promise<any>)
-      }
-      // Commercial relationship counts make the business journey visible rather
-      // than forcing the owner to reconstruct it across CRM, Requests, Quotes and Orders.
-      if (hasCRM) {
-        fetches.push(
-          supabase.from('leads').select('id').eq('business_id', bid) as unknown as Promise<any>,
-          supabase.from('lead_requests').select('id').eq('business_id', bid) as unknown as Promise<any>,
-          supabase.from('quotes').select('id,status').eq('business_id', bid) as unknown as Promise<any>,
-          supabase.from('sales_orders').select('id').eq('business_id', bid) as unknown as Promise<any>,
-        )
-      }
-      const results = await Promise.all(fetches)
       if (cancelled) return
-      const [pending, people, invoices, deals, products, projects, leads, requests, quotes, orders] = results
+      const { pending, people, invoices, deals, products, projects, leads, requests, quotes, orders } = results
 
       const now = new Date()
       const month = now.getMonth(), year = now.getFullYear()
@@ -254,9 +279,9 @@ export default function Dashboard() {
       setActivities(dealActs.length > 0 ? dealActs : invActs)
       setLoading(false)
     }
-    load().catch(() => { setLoadError('Dashboard data could not be loaded. Metrics are unavailable until the source is reachable.'); setLoading(false) })
+    load().catch(() => { if (!cancelled) { setLoadError('Dashboard data could not be loaded. Metrics are unavailable until the source is reachable.'); setLoading(false) } })
     return () => { cancelled = true }
-  }, [staff?.business_id, hasFinance, hasCRM, hasInventory, hasProjects])
+  }, [staff?.business_id, staff?.id, role, hasFinance, hasCRM, hasInventory, hasProjects])
 
   // §7.4: load the composed business digest preview (owner/admin only, best-effort).
   // Surfaces the plain-language summary the owner would receive via email, so
@@ -365,7 +390,7 @@ export default function Dashboard() {
     kpiCards.push({
       label: 'Revenue', value: money(stats.revenue), icon: Wallet,
       sub: `${stats.revenueChange >= 0 ? '+' : ''}${stats.revenueChange}% vs last month`,
-      subColor: 'text-emerald-600',
+      subColor: 'text-[var(--av-success)]',
     })
   }
   if (hasCRM) {
@@ -384,7 +409,7 @@ export default function Dashboard() {
     kpiCards.push({
       label: 'Low Stock', value: String(stats.lowStock), icon: Package,
       sub: stats.lowStock > 0 ? 'Needs reorder' : 'All healthy',
-      subColor: stats.lowStock > 0 ? 'text-[var(--av-warning)]' : 'text-emerald-600',
+      subColor: stats.lowStock > 0 ? 'text-[var(--av-warning)]' : 'text-[var(--av-success)]',
     })
   }
   if (hasPeople && !isSolo) {
@@ -400,7 +425,7 @@ export default function Dashboard() {
   kpiCards.push({
     label: 'Needs attention', value: String(totalAttention), icon: AlertTriangle,
     sub: totalAttention > 0 ? 'Across your tools' : 'All caught up',
-    subColor: totalAttention > 0 ? 'text-[var(--av-warning)]' : 'text-emerald-600',
+    subColor: totalAttention > 0 ? 'text-[var(--av-warning)]' : 'text-[var(--av-success)]',
   })
 
   // ── Adaptive primary metric (the pulse card) ────────────────────────
@@ -487,7 +512,7 @@ export default function Dashboard() {
       {digest?.authorized && digest.lines.length > 0 && (
         <div className="av-card-base av-visual-card av-visual-card--story rounded-2xl p-4">
           <div className="mb-2 flex items-center gap-2">
-            <Mail size={15} className="text-[#155BB4]" />
+            <Mail size={15} className="text-[var(--av-primary)]" />
             <h2 className="text-sm font-semibold text-[var(--av-text)]">Today's digest</h2>
             <span className="text-xs text-[var(--av-text-muted)]">· arrives by email too</span>
           </div>
@@ -496,7 +521,7 @@ export default function Dashboard() {
               <li key={i} className="flex items-center justify-between gap-3 text-sm text-[var(--av-text)]">
                 <span>{l.text}</span>
                 {l.action && l.route && (
-                  <Link to={l.route} className="shrink-0 text-xs font-medium text-[#155BB4] hover:underline">
+                  <Link to={l.route} className="shrink-0 text-xs font-medium text-[var(--av-primary)] hover:underline">
                     {l.action} →
                   </Link>
                 )}
@@ -513,7 +538,7 @@ export default function Dashboard() {
       {discovery?.authorized && discovery.suggestions.length > 0 && (
         <div className="av-card-base av-visual-card av-visual-card--story rounded-2xl p-4">
           <div className="mb-3 flex items-center gap-2">
-            <TrendingUp size={15} className="text-[#155BB4]" />
+            <TrendingUp size={15} className="text-[var(--av-primary)]" />
             <h2 className="text-sm font-semibold text-[var(--av-text)]">Worth exploring</h2>
             <span className="text-xs text-[var(--av-text-muted)]">· based on your business</span>
           </div>
@@ -524,16 +549,16 @@ export default function Dashboard() {
                 <Link
                   key={s.module_key}
                   to={s.explore_route}
-                  className="group rounded-xl bg-[var(--av-surface)] p-3 ring-1 ring-[var(--av-border)] hover:ring-[#155BB4]/40 hover:shadow-sm transition"
+                  className="group rounded-xl bg-[var(--av-surface)] p-3 ring-1 ring-[var(--av-border)] hover:ring-[var(--av-primary)]/40 hover:shadow-sm transition"
                 >
                   <p className="text-sm font-semibold text-[var(--av-text)]">{s.value_headline}</p>
                   {estimate && (
-                    <p className="mt-0.5 text-lg font-bold text-[#155BB4]">
+                    <p className="mt-0.5 text-lg font-bold text-[var(--av-primary)]">
                       {estimate} <span className="text-xs font-normal text-[var(--av-text-secondary)]">{s.value_estimate_label}</span>
                     </p>
                   )}
                   <p className="mt-1 text-xs text-[var(--av-text-secondary)] line-clamp-2">{s.value_explanation}</p>
-                  <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-[#155BB4] group-hover:underline">
+                  <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-[var(--av-primary)] group-hover:underline">
                     Explore {s.display_name} <ArrowRight size={12} />
                   </span>
                 </Link>
@@ -694,7 +719,7 @@ export default function Dashboard() {
                 <p className="text-xs uppercase tracking-wide text-[var(--av-text-muted)]">Attention</p>
                 <h2 className="mt-1 text-lg font-semibold">What needs you</h2>
               </div>
-              <CircleAlert size={19} className={attentionItems.length > 0 ? 'text-[var(--av-warning)]' : 'text-emerald-500'} />
+              <CircleAlert size={19} className={attentionItems.length > 0 ? 'text-[var(--av-warning)]' : 'text-[var(--av-success)]'} />
             </div>
             <div className="mt-4 space-y-2">
               {attentionItems.slice(0, 5).map(a => (

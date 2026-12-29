@@ -433,13 +433,13 @@ export default function ElectronicSignatures() {
               placeholder="Search signature requests..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-[#F8F9FA] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+              className="w-full pl-10 pr-4 py-2 bg-[var(--av-color-parchment)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
             />
           </div>
           <select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
-            className="px-4 py-2 bg-[#F8F9FA] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
+            className="px-4 py-2 bg-[var(--av-color-parchment)] rounded-xl border-0 focus:ring-2 focus:ring-[var(--av-primary)] transition"
           >
             <option value="all">All Status</option>
             <option value="draft">Draft</option>
@@ -472,7 +472,7 @@ export default function ElectronicSignatures() {
       ) : (
         <div className="bg-white rounded-xl shadow-sm overflow-hidden">
           <table className="w-full">
-            <thead className="bg-[#F8F9FA]">
+            <thead className="bg-[var(--av-color-parchment)]">
               <tr>
                 <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Document</th>
                 <th className="px-4 py-3 text-left text-xs font-medium text-black/60 uppercase">Signers</th>
@@ -483,7 +483,7 @@ export default function ElectronicSignatures() {
             </thead>
             <tbody className="divide-y divide-black/5">
               {filteredRequests.map(request => (
-                <tr key={request.id} className="hover:bg-[#F8F9FA]/50 transition">
+                <tr key={request.id} className="hover:bg-[var(--av-color-parchment)]/50 transition">
                   <td className="px-4 py-3">
                     <p className="font-medium text-black">{request.title}</p>
                     <p className="text-sm text-black/60">{request.document_name}</p>
@@ -501,7 +501,7 @@ export default function ElectronicSignatures() {
                           </div>
                         ))}
                         {request.signers.length > 3 && (
-                          <div className="w-8 h-8 rounded-full bg-[#F8F9FA] flex items-center justify-center text-xs font-medium text-black/60 border-2 border-white">
+                          <div className="w-8 h-8 rounded-full bg-[var(--av-color-parchment)] flex items-center justify-center text-xs font-medium text-black/60 border-2 border-white">
                             +{request.signers.length - 3}
                           </div>
                         )}

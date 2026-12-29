@@ -16,7 +16,7 @@ const BRAND = {
   primary: 'var(--av-primary)',
   primarySoft: 'rgba(21, 91, 180, 0.08)',
   surface: '#FFFFFF',
-  surface2: '#F8F9FA',
+  surface2: 'var(--av-color-aged-paper)',
   text: 'var(--av-text)',
   textSecondary: 'var(--av-text-secondary)',
   textMuted: '#9AA0A6',
@@ -99,14 +99,14 @@ export default function MeetingReportView() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#F8F9FA' }}>
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--av-color-parchment)' }}>
         <Loader2 className="animate-spin" size={32} style={{ color: BRAND.primary }} />
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: '#F8F9FA' }}>
+    <div className="min-h-screen" style={{ backgroundColor: 'var(--av-color-parchment)' }}>
       <div className="max-w-4xl mx-auto p-4 md:p-6">
         {/* Header */}
         <div className="flex items-center gap-3 mb-6 no-print">

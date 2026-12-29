@@ -110,6 +110,14 @@ export default function AuthCallback() {
           return
         }
         if (data.session) setExchangedSession(data.session)
+        // Remove an invitation credential from the address bar even when the
+        // provider restored a session without a PKCE code exchange. The token
+        // remains available in React Router's captured location for the
+        // authenticated accept_invite call below.
+        if (searchParams.has('token')) {
+          const cleanUrl = `${window.location.origin}${window.location.pathname}`
+          window.history.replaceState({}, document.title, cleanUrl)
+        }
       }
 
       setCallbackReady(true)
@@ -128,6 +136,7 @@ export default function AuthCallback() {
 
   const routeAfterCallback = async (activeSession: typeof session) => {
     const type = searchParams.get('type')
+    const inviteToken = searchParams.get('token')
     const hadCode = !!searchParams.get('code') || !!exchangedSession
 
     if (type === 'recovery') {
@@ -136,23 +145,53 @@ export default function AuthCallback() {
       return
     }
 
-    if (membership === 'anonymous') {
-      if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
-      else navigate('/login', { replace: true })
-      return
-    }
-
     if (membership === 'error') {
       setError('We could not load your account. Check your connection and try again.')
       return
     }
 
+    // Complete the MFA gate before accepting invitations or routing into the app.
     if (activeSession) {
       const mfa = await getUserMfa(activeSession)
       if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
-        navigate('/login?mfa=1', { replace: true })
+        const loginPath = inviteToken
+          ? `/login?mfa=1&invite=${encodeURIComponent(inviteToken)}`
+          : '/login?mfa=1'
+        navigate(loginPath, { replace: true })
         return
       }
+    }
+
+    // Accept an invitation only after Supabase establishes an authenticated,
+    // MFA-verified session. The server RPC independently verifies the user's email.
+    if (inviteToken && activeSession) {
+      const staffName = String(
+        activeSession.user.user_metadata?.full_name ||
+        activeSession.user.user_metadata?.name ||
+        '',
+      )
+      const { error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: inviteToken,
+        p_staff_name: staffName,
+      })
+      if (inviteError && !/already a member of this business/i.test(inviteError.message || '')) {
+        setError(inviteError.message || 'We could not accept this invitation. Please contact your business administrator.')
+        return
+      }
+      await refreshStaff()
+      navigate('/app', { replace: true })
+      return
+    }
+
+    if (membership === 'anonymous') {
+      if (hadCode) {
+        setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
+      } else if (inviteToken) {
+        navigate(`/login?invite=${encodeURIComponent(inviteToken)}`, { replace: true })
+      } else {
+        navigate('/login', { replace: true })
+      }
+      return
     }
 
     // Consume only after the MFA gate so the selected destination survives a
@@ -222,7 +261,7 @@ export default function AuthCallback() {
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[var(--av-bg,#F8F9FA)] px-4">
+      <div className="min-h-screen flex items-center justify-center bg-[var(--av-bg,var(--av-color-parchment))] px-4">
         <div className="w-full max-w-md bg-[var(--av-surface,#fff)] rounded-2xl border border-black/[0.06] p-8 text-center space-y-6">
           <div className="w-16 h-16 rounded-full bg-[var(--av-danger-soft)] flex items-center justify-center mx-auto"><svg className="w-8 h-8 text-[var(--av-danger)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg></div>
           <div><h2 className="text-xl font-semibold text-[var(--av-text)]">Something went wrong</h2><p className="text-sm text-[var(--av-text-secondary)] mt-2">{error}</p></div>
@@ -233,7 +272,7 @@ export default function AuthCallback() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--av-bg,#F8F9FA)]">
+    <div className="min-h-screen flex items-center justify-center bg-[var(--av-bg,var(--av-color-parchment))]">
       <div className="text-center">
         <div className="w-10 h-10 border-2 border-[var(--av-primary)] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
         <p className="text-sm text-[var(--av-text-secondary)]">{message || 'Securing your session…'}</p>

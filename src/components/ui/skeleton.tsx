@@ -1,6 +1,14 @@
 import type { HTMLAttributes } from 'react'
-import { cn } from '../../lib/utils'
+import { Skeleton as CanonicalSkeleton } from '../Skeleton'
 
+/** Compatibility adapter; the canonical Skeleton family owns all loading geometry. */
 export function Skeleton({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('animate-pulse rounded-md bg-[var(--av-surface-muted)]', className)} {...props} />
+  return (
+    <CanonicalSkeleton
+      {...props}
+      variant="rounded"
+      animation="pulse"
+      className={className}
+    />
+  )
 }

@@ -11,15 +11,10 @@ import sys
 import urllib.parse
 import urllib.request
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from security.safe_http import validate_avenize_asset_url, validate_supabase_base
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-
-def _try(url: str, key: str):
-    try:
-        return urllib.request.urlopen(url).status
-    except Exception as e:
-        return getattr(e, "status", getattr(e, "code", -1))
-
 
 # Authoritative production dashboard inventory (user-verified Supabase dashboard
 # for kgsgqvatyleetyquffya, 2026-08-25). A manifest-only probe reported
@@ -37,6 +32,7 @@ DASHBOARD_DEPLOYED = [
 
 def probe() -> dict:
     base, key = self_calibrate()
+    base = validate_supabase_base(base or "") or ""
     manifest_path = ROOT / "supabase" / "constitution" / "edge-function-manifest.json"
     manifest = json.loads(manifest_path.read_text())["directory"]
     manifest_frontend = json.loads(manifest_path.read_text())["frontend_referenced"]
@@ -52,11 +48,14 @@ def probe() -> dict:
         "method": "OPTIONS only (POST is invalid: gateway returns 401 for both deployed and missing functions)",
     }
     for fn in universe:
+        if not re.fullmatch(r"[a-z0-9-]+", fn):
+            results["probe_failed"].append(fn)
+            continue
         if base and key:
             req = urllib.request.Request(f"{base}/functions/v1/{fn}", method="OPTIONS")
             req.add_header("Authorization", f"Bearer {key}")
             try:
-                code = urllib.request.urlopen(req, timeout=20).status
+                code = urllib.request.urlopen(req, timeout=20).status  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected — base and function name are validated before this request.
             except Exception as e:
                 code = getattr(e, "status", getattr(e, "code", -1))
         else:
@@ -79,12 +78,17 @@ LIVE_PLAN = ROOT / "governance" / "edge_inventory.json"
 
 def parse_deployed(url: str) -> tuple[str, str]:
     try:
-        html = urllib.request.urlopen(url, timeout=30).read().decode()
+        safe_page = validate_avenize_asset_url(url)
+        if not safe_page:
+            return ("", "")
+        html = urllib.request.urlopen(safe_page, timeout=30).read().decode()  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected — safe_page is restricted to the HTTPS Avenize origin.
         assets = re.findall(r'src="([^"]+\.js)"', html)
         for n in assets[:50]:
-            data = urllib.request.urlopen(
-                url + n if n.startswith("/") else n, timeout=30
-            ).read().decode()
+            asset_url = urllib.parse.urljoin(safe_page, n)
+            safe_asset = validate_avenize_asset_url(asset_url)
+            if not safe_asset:
+                continue
+            data = urllib.request.urlopen(safe_asset, timeout=30).read().decode()  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected — safe_asset is restricted to the HTTPS Avenize origin.
             u = re.search(r"https://([a-z0-9]+)\.supabase\.co", data)
             k = re.search(r"sb_publishable_[A-Za-z0-9]+", data)
             if u and k:

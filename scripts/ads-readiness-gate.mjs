@@ -18,25 +18,6 @@ async function read(path) {
   try { return await readFile(path, 'utf8') } catch { return null }
 }
 
-async function run(command, args, label) {
-  return await new Promise((resolve) => {
-    const child = spawn(command, args, { stdio: 'pipe', shell: false })
-    let stdout = ''
-    let stderr = ''
-    child.stdout.on('data', (chunk) => { stdout += chunk })
-    child.stderr.on('data', (chunk) => { stderr += chunk })
-    child.on('close', (code) => {
-      if (code === 0) pass(label)
-      else fail(label + (stderr.trim() ? ': ' + stderr.trim().split('\n').at(-1) : ''))
-      resolve(code ?? 1)
-    })
-    child.on('error', (error) => {
-      fail(label + ': ' + error.message)
-      resolve(1)
-    })
-  })
-}
-
 // Returns the exit code WITHOUT recording a check. Used where the caller needs
 // to interpret the code itself (e.g. the live verifier's exit 2 = external
 // Cloudflare blocker, distinct from a repository defect).
@@ -53,9 +34,6 @@ const wrangler = await read('wrangler.jsonc')
 const cloudflareGate = await read('scripts/verify-cloudflare-production.mjs')
 const passwordSecurity = await read('src/lib/passwordSecurity.ts')
 const passwordSecurityTest = await read('tests/frontend/lib/passwordSecurity.test.ts')
-const productionEvidenceWorkflow = await read('.github/workflows/production-evidence.yml')
-const paymentProof = await read('scripts/payment-production-proof.mjs')
-const authFunnel = await read('scripts/run-production-auth-funnel.mjs')
 const runnerSmoke = await read('.github/workflows/runner-smoke.yml')
 
 if (pkg?.includes('"deploy": "npm run deploy:cloudflare"')) pass('Authoritative deploy path is Cloudflare')
@@ -115,7 +93,11 @@ const runnerTargetsFree = runnerSmoke?.includes('runs-on: [self-hosted, avenize-
 const runnerTargetsFreeProof = freeCiProof?.includes('runs-on: [self-hosted, avenize-free]')
 if ((runnerTargetsHostedFallback && runnerProofTargetsHostedFallback) || (runnerTargetsFree && runnerTargetsFreeProof)) pass('Release-critical CI has an executable runner path (hosted fallback or avenize-free self-hosted)')
 else fail('Release-critical CI runner wiring')
-if (freeSelfHostedCertification?.includes('runs-on: [self-hosted, avenize-free]')) pass('Full free self-hosted certification workflow targets avenize-free')
+// The Windows runner intentionally includes OS/architecture labels between
+// self-hosted and avenize-free. Validate required labels, not one exact YAML
+// formatting/order, so a valid constrained runner is not misclassified.
+const hasFreeCertificationRunner = /runs-on:\s*\[[^\]]*\bself-hosted\b[^\]]*\bavenize-free\b[^\]]*\]/m.test(freeSelfHostedCertification ?? '')
+if (hasFreeCertificationRunner) pass('Full free self-hosted certification workflow targets avenize-free')
 else fail('Full free self-hosted certification workflow wiring')
 note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
 block('A successful GitHub Actions execution must be observed before CI evidence can certify release')

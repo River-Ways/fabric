@@ -33,6 +33,8 @@ const REQUIRED = {
   },
 }
 
+const REQUIRE_PREVIEW_ISOLATION = process.env.REQUIRE_PREVIEW_ISOLATION === '1'
+
 const problems = []
 
 for (const [name, rule] of Object.entries(REQUIRED)) {
@@ -47,6 +49,26 @@ for (const [name, rule] of Object.entries(REQUIRED)) {
   }
   if (!rule.test(value)) {
     problems.push(`${name} is malformed (expected the production shape) — ${rule.why}`)
+  }
+}
+
+if (REQUIRE_PREVIEW_ISOLATION) {
+  const previewRef = (process.env.PREVIEW_SUPABASE_PROJECT_REF ?? '').trim()
+  const productionRef = (process.env.PRODUCTION_SUPABASE_PROJECT_REF ?? '').trim()
+
+  if (!/^[a-z0-9]{15,}$/.test(previewRef)) {
+    problems.push('PREVIEW_SUPABASE_PROJECT_REF is missing or malformed — Preview must target a dedicated Supabase project')
+  }
+  if (!/^[a-z0-9]{15,}$/.test(productionRef)) {
+    problems.push('PRODUCTION_SUPABASE_PROJECT_REF is missing or malformed — production identity is required to prove Preview isolation')
+  }
+  if (previewRef && productionRef && previewRef === productionRef) {
+    problems.push('Preview and production Supabase project refs must be different')
+  }
+
+  const previewUrl = (process.env.VITE_SUPABASE_URL ?? '').trim()
+  if (previewRef && previewUrl && previewUrl !== `https://${previewRef}.supabase.co`) {
+    problems.push('VITE_SUPABASE_URL does not match PREVIEW_SUPABASE_PROJECT_REF — refusing a cross-environment Preview build')
   }
 }
 

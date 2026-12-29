@@ -28,31 +28,23 @@ export interface UserMfaRow {
   backup_codes_used: number
 }
 
-const VERIFIED_KEY = (userId: string) => `avenize_mfa_verified_${userId}`
+// The MFA completion marker is deliberately memory-only. Browser storage is
+// user-writable and must never be treated as an authentication factor. A full
+// page reload therefore requires the user to complete the challenge again;
+// AuthContext clears the marker on SIGNED_OUT.
+const verifiedMfaUsers = new Set<string>()
 
-/** Has the user already cleared the MFA challenge this session? */
+/** Has the user already cleared the MFA challenge in this SPA session? */
 export function isMfaVerified(userId: string): boolean {
-  try {
-    return sessionStorage.getItem(VERIFIED_KEY(userId)) === '1'
-  } catch {
-    return false
-  }
+  return verifiedMfaUsers.has(userId)
 }
 
 export function setMfaVerified(userId: string): void {
-  try {
-    sessionStorage.setItem(VERIFIED_KEY(userId), '1')
-  } catch {
-    // sessionStorage may be unavailable (private mode) — best-effort
-  }
+  verifiedMfaUsers.add(userId)
 }
 
 export function clearMfaVerified(userId: string): void {
-  try {
-    sessionStorage.removeItem(VERIFIED_KEY(userId))
-  } catch {
-    // best-effort
-  }
+  verifiedMfaUsers.delete(userId)
 }
 
 /** Load the current user's MFA row (or null if none / not enabled). */

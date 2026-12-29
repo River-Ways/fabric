@@ -15,18 +15,26 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+# The verifier is also imported by tests via spec_from_file_location, where
+# Python does not automatically add the scripts directory to sys.path.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from security.safe_http import validate_supabase_base, validate_supabase_request_url
+
 ROOT = Path(__file__).resolve().parent.parent
 CONTRACT_PATH = ROOT / "supabase" / "contract" / "production_contract.json"
 _OPENAPI_CACHE = None
 
 
 def request(url, key, method="GET", body=None, timeout=20):
+    safe_url = validate_supabase_request_url(url, ("/rest/v1/", "/storage/v1/", "/functions/v1/"))
+    if not safe_url:
+        return 0, ""
     headers = {"apikey": key, "Accept": "application/json"}
     if body is not None:
         headers["Content-Type"] = "application/json"
-    req = urllib.request.Request(url, headers=headers, method=method, data=body)
+    req = urllib.request.Request(safe_url, headers=headers, method=method, data=body)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as res:
+        with urllib.request.urlopen(req, timeout=timeout) as res:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected — URL is HTTPS Supabase REST/Storage/Functions only.
             return res.status, res.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode("utf-8", errors="replace")
@@ -151,15 +159,17 @@ def browser_preflight_ok(base, name, key, origin="https://app.avenize.com"):
     preflight. `edge_exists` cannot see this: it treats any non-404 as deployed,
     and a 405 (no OPTIONS handler) does NOT prove reachability from the app.
     Returns (verdict, http); verdict is True/False or None when unjudgeable."""
-    url = f"{base}/functions/v1/{name}"
-    req = urllib.request.Request(url, method="OPTIONS", headers={
+    safe_url = validate_supabase_request_url(f"{base}/functions/v1/{name}", ("/functions/v1/",))
+    if not safe_url or not re.fullmatch(r"[a-z0-9-]+", name):
+        return None, 0
+    req = urllib.request.Request(safe_url, method="OPTIONS", headers={
         "apikey": key,
         "Origin": origin,
         "Access-Control-Request-Method": "POST",
         "Access-Control-Request-Headers": "authorization,content-type,apikey,x-client-info",
     })
     try:
-        with urllib.request.urlopen(req, timeout=20) as res:
+        with urllib.request.urlopen(req, timeout=20) as res:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected — URL is HTTPS Supabase Functions only.
             code, acao = res.status, res.headers.get("Access-Control-Allow-Origin")
     except urllib.error.HTTPError as e:
         code, acao = e.code, e.headers.get("Access-Control-Allow-Origin")
@@ -204,7 +214,7 @@ def main():
                         help="also check RPCs referenced only by edge functions")
     args = parser.parse_args()
 
-    base = (os.environ.get("SUPABASE_URL") or os.environ.get("VITE_SUPABASE_URL") or "").rstrip("/")
+    base = validate_supabase_base(os.environ.get("SUPABASE_URL") or os.environ.get("VITE_SUPABASE_URL") or "") or ""
     service_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY")
     key = service_key or os.environ.get("SUPABASE_KEY") or os.environ.get("SUPABASE_ANON_KEY") or os.environ.get("VITE_SUPABASE_ANON_KEY") or ""
     if not base or not key:

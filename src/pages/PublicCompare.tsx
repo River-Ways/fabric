@@ -1,6 +1,5 @@
 import { ArrowRight, CheckCircle2, Scale } from 'lucide-react'
 import MarketingFooter from '../components/MarketingFooter'
-import { AvenizeMark } from '../components/AvenizeMark'
 import { Link, useParams } from 'react-router-dom'
 import { useEffect } from 'react'
 import { captureAttribution } from '../lib/attribution'
@@ -80,4 +79,4 @@ function setCanonical(href: string) {
   el.href = href
 }
 
-function Header(){return <header className="border-b border-[var(--av-border)] bg-white/85 backdrop-blur-xl"><div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex items-center justify-between gap-4"><Link to="/" className="inline-flex items-center gap-2 font-semibold text-lg tracking-tight"><AvenizeMark size={28} aria-label="Avenize" /><span>Avenize</span></Link><Link to="/resources" className="text-sm font-medium text-[var(--av-primary)]">Resources</Link></div></header>}
+function Header(){return <header className="border-b border-[var(--av-border)] bg-white/85 backdrop-blur-xl"><div className="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex items-center justify-between gap-4"><Link to="/" className="inline-flex items-center gap-2 font-semibold text-lg tracking-tight"><span>avenize</span></Link><Link to="/resources" className="text-sm font-medium text-[var(--av-primary)]">Resources</Link></div></header>}

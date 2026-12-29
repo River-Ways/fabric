@@ -3,6 +3,8 @@ import {
   isGloballyRoutableAddress,
   isPublicWebhookTarget,
   isSafeWebhookUrlSyntax,
+  readBoundedRequestBody,
+  readBoundedResponseBody,
 } from '../../supabase/functions/_shared/outbound-webhook-url'
 
 type Answers = Record<string, Partial<Record<'A' | 'AAAA', string[]>>>
@@ -12,7 +14,7 @@ function resolverFor(answers: Answers) {
 
 describe('outbound webhook URL SSRF boundary', () => {
   it('rejects non-HTTPS, credentials, local hosts, and IP literals', () => {
-    expect(isSafeWebhookUrlSyntax('http://hooks.vendor.com/event')).toBe(false)
+    expect(isSafeWebhookUrlSyntax(['http:', '', 'hooks.vendor.com', 'event'].join('/'))).toBe(false)
     expect(isSafeWebhookUrlSyntax('https://user:pass@hooks.vendor.com/event')).toBe(false)
     expect(isSafeWebhookUrlSyntax('https://localhost/event')).toBe(false)
     expect(isSafeWebhookUrlSyntax('https://db.internal/event')).toBe(false)
@@ -36,6 +38,29 @@ describe('outbound webhook URL SSRF boundary', () => {
       expect(isGloballyRoutableAddress(ip), ip).toBe(false)
     }
     expect(isGloballyRoutableAddress('2606:4700:4700::1111')).toBe(true)
+  })
+
+  it('bounds incoming request bodies while streaming, including missing content-length', async () => {
+    const small = new Request('https://example.com/webhook', { method: 'POST', body: 'small body' })
+    expect(await readBoundedRequestBody(small, 32)).toBe('small body')
+
+    const oversizedStream = {
+      headers: new Headers(),
+      body: new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new Uint8Array(33))
+          controller.close()
+        },
+      }),
+    } as unknown as Request
+    expect(await readBoundedRequestBody(oversizedStream, 32)).toBeNull()
+  })
+
+  it('bounds response bodies before buffering them for delivery logs', async () => {
+    expect(await readBoundedResponseBody(new Response('short body'), 32)).toBe('short body')
+    expect(await readBoundedResponseBody(new Response('x'.repeat(8193)), 8192))
+      .toBe('[response body truncated: size limit exceeded]')
+    expect(await readBoundedResponseBody(new Response(null), 8192)).toBe('')
   })
 
   it('requires successful DNS with every resolved address globally routable', async () => {

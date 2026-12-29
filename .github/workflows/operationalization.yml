@@ -23,7 +23,7 @@ jobs:
         with:
           ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 0
-          persist-credentials: true
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: '.nvmrc'
@@ -31,7 +31,6 @@ jobs:
       - run: npm ci
       - name: Restore generated assets before source-only hardening
         run: |
-          git fetch origin main --depth=1
           git checkout origin/main -- public/tesseract || true
       - name: Apply operational hardening codemods in verification workspace
         run: node scripts/operational-hardening-codemod.mjs
@@ -42,14 +41,26 @@ jobs:
           python3 scripts/generate_supabase_manifests.py
       - name: Apply safe source lint fixes in verification workspace
         run: npx oxlint --fix src supabase mobile scripts tests
-      - name: Reject uncommitted automated changes
+      - name: Capture operationalization patch and reject uncommitted changes
         run: |
-          if [[ -n "$(git status --porcelain)" ]]; then
-            echo 'Operationalization produced repository changes. Regenerate/commit them in the source branch; CI never writes to contributor branches.'
-            git status --short
-            git diff --stat
+          mkdir -p artifacts/operationalization
+          git status --short --untracked-files=no > artifacts/operationalization/status.txt
+          git diff --stat > artifacts/operationalization/diff-stat.txt
+          git diff --binary HEAD > artifacts/operationalization/changes.patch
+          if [[ -s artifacts/operationalization/status.txt ]]; then
+            echo 'Operationalization produced repository changes. The patch is attached for review; CI never writes to contributor branches.'
+            cat artifacts/operationalization/status.txt
+            cat artifacts/operationalization/diff-stat.txt
             exit 1
           fi
+      - name: Upload operationalization patch evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: avenize-operationalization-patch-${{ github.run_id }}
+          path: artifacts/operationalization/
+          if-no-files-found: warn
+          retention-days: 7
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build

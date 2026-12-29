@@ -16,7 +16,7 @@ const BRAND = {
   primary: 'var(--av-primary)',
   primarySoft: 'rgba(21, 91, 180, 0.08)',
   surface: '#FFFFFF',
-  surface2: '#F8F9FA',
+  surface2: 'var(--av-color-aged-paper)',
   text: 'var(--av-text)',
   textSecondary: 'var(--av-text-secondary)',
   textMuted: '#9AA0A6',
@@ -112,7 +112,7 @@ export default function MeetingIntelligenceView() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#F8F9FA' }}>
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--av-color-parchment)' }}>
         <Loader2 className="animate-spin" size={32} style={{ color: BRAND.primary }} />
       </div>
     )
@@ -120,7 +120,7 @@ export default function MeetingIntelligenceView() {
 
   if (!intelligence) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#F8F9FA' }}>
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: 'var(--av-color-parchment)' }}>
         <div className="text-center">
           <FileText size={48} className="mx-auto mb-3" style={{ color: BRAND.textMuted }} />
           <p className="text-sm" style={{ color: BRAND.textSecondary }}>
@@ -148,7 +148,7 @@ export default function MeetingIntelligenceView() {
   const hasActions = intelligence.actions.length > 0
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: '#F8F9FA' }}>
+    <div className="min-h-screen" style={{ backgroundColor: 'var(--av-color-parchment)' }}>
       <div className="max-w-5xl mx-auto p-4 md:p-6">
         {/* Header */}
         <div className="flex items-center gap-3 mb-6">

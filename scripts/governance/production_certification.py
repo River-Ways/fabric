@@ -10,8 +10,10 @@ only with a server-side service key and temporarily added to the Riverways
 operator allowlist for the governance probe, then removed before exit.
 """
 from __future__ import annotations
-import json, os, subprocess, time
+import json, os, subprocess, time, sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from security.safe_http import validate_supabase_base
 ROOT = Path(__file__).resolve().parent.parent.parent
 ENV_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 ENV_KEY = os.environ.get("SUPABASE_KEY", "") or os.environ.get("SUPABASE_ANON_KEY", "")
@@ -27,11 +29,15 @@ TEMP_ADMIN = False
 
 def http_probe(base: str, key: str, endpoint: str, method: str = "GET", body: bytes | None = None, bearer: str | None = None):
     import urllib.error, urllib.request
+    safe_base = validate_supabase_base(base)
+    if not safe_base or not endpoint.startswith("/") or endpoint.startswith("//") or ".." in endpoint.split("/"):
+        return None, "blocked unsafe probe URL"
     headers = {"apikey": key, "Authorization": f"Bearer {bearer or key}"}
     if body is not None: headers["Content-Type"] = "application/json"
-    req = urllib.request.Request(base + endpoint, headers=headers, method=method, data=body)
+    req = urllib.request.Request(safe_base + endpoint, headers=headers, method=method, data=body)
     try:
-        with urllib.request.urlopen(req, timeout=20) as resp: return resp.status, resp.read().decode("utf-8", errors="replace")
+        with urllib.request.urlopen(req, timeout=20) as resp:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
+            return resp.status, resp.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as e: return e.code, e.read().decode("utf-8", errors="replace")
     except Exception as e: return None, str(e)
 

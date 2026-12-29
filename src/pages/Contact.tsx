@@ -5,10 +5,10 @@ import { AvenizeMark } from '../components/AvenizeMark'
 
 export default function Contact() {
   return (
-    <div className="min-h-screen bg-[#F8F9FA]">
-      <header className="bg-white border-b border-black/5 sticky top-0 z-10">
+    <div className="min-h-screen bg-[var(--av-color-parchment)]">
+      <header className="bg-[var(--av-color-parchment)] border-b border-[var(--av-color-stone-line)] sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 text-black hover:text-[var(--av-primary)] transition">
+          <Link to="/" className="flex items-center gap-2 text-[var(--av-color-obsidian)] hover:text-[var(--av-primary)] transition">
             <ArrowLeft size={20} />
             <span className="font-medium">Back</span>
           </Link>
@@ -18,9 +18,9 @@ export default function Contact() {
       </header>
 
       <main className="max-w-3xl mx-auto px-4 py-12">
-        <section className="bg-white rounded-2xl border border-black/5 p-8 sm:p-12 text-center">
+        <section className="bg-[var(--av-color-aged-paper)] rounded-2xl border border-[var(--av-color-stone-line)] p-8 sm:p-12 text-center">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[var(--av-primary-soft)] mb-6">
-            <AvenizeMark size={38} aria-label="Avenize" className="text-[var(--av-primary)]" />
+            <AvenizeMark size={38} aria-label="avenize app mark" className="text-[var(--av-primary)]" />
           </div>
           <h2 className="text-2xl font-semibold tracking-tight text-[var(--av-text)] mb-3">How can we help?</h2>
           <p className="text-[var(--av-text-secondary)] mb-4 max-w-xl mx-auto leading-7">

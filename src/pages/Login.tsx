@@ -2,7 +2,6 @@ import { useState, useEffect, useRef, type FormEvent, type KeyboardEvent } from 
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
-import { AvenizeMark } from '../components/AvenizeMark'
 import GoogleMark from '../components/GoogleMark'
 import {
   getUserMfa, mfaRequired, verifyTotpCode, parseBackupCodeHashes,
@@ -20,7 +19,7 @@ const BRAND = {
   primaryHover: 'var(--av-primary-hover)',
   primaryActive: '#2A5DB0',
   primarySoft: 'rgba(66, 133, 244, 0.08)',
-  surface: '#F8F9FA',
+  surface: 'var(--av-color-parchment)',
   surface2: '#F1F3F4',
   surfaceElevated: '#FFFFFF',
   text: '#202124',
@@ -46,6 +45,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false)
   const [oauthLoading, setOauthLoading] = useState<string | null>(null)
   const [mfaChallenge, setMfaChallenge] = useState<UserMfaRow | null>(null)
+  const [mfaChecked, setMfaChecked] = useState(false)
   const [mfaCode, setMfaCode] = useState('')
   const [mfaVerifying, setMfaVerifying] = useState(false)
   const [useBackupCode, setUseBackupCode] = useState(false)
@@ -81,33 +81,42 @@ export default function Login() {
   }
 
   const resolveDestination = (state: MembershipState): string => {
+    const inviteToken = searchParams.get('invite')
+    if (inviteToken) return `/auth/callback?token=${encodeURIComponent(inviteToken)}`
     const explicitRedirect = searchParams.get('redirect')
     const pendingRedirect = consumePendingPostLoginDestination()
     return resolvePostLoginDestination(explicitRedirect ?? pendingRedirect, state)
   }
 
   useEffect(() => {
+    let active = true
     const checkSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession()
-      if (!session) return
-      const mfa = await getUserMfa(session)
-      if (mfaRequired(mfa)) {
-        setMfaChallenge(mfa)
-        setLoading(false)
+      try {
+        const { data: { session } } = await supabase.auth.getSession()
+        if (!session) return
+        const mfa = await getUserMfa(session)
+        if (active && mfaRequired(mfa)) {
+          setMfaChallenge(mfa)
+          setLoading(false)
+        }
+      } finally {
+        if (active) setMfaChecked(true)
       }
     }
-    checkSession()
+    void checkSession()
+    return () => { active = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate, searchParams.get('mfa')])
 
   useEffect(() => {
-    if (postLoginNavigationStarted.current || mfaChallenge) return
+    if (postLoginNavigationStarted.current || mfaChallenge || !mfaChecked) return
     if (!ctxSession) return
-    if (membership === 'loading' || membership === 'anonymous') return
+    const pendingInvite = searchParams.get('invite')
+    if (membership === 'loading' || (membership === 'anonymous' && !pendingInvite)) return
     postLoginNavigationStarted.current = true
     navigate(resolveDestination(membership), { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ctxSession, membership, mfaChallenge])
+  }, [ctxSession, membership, mfaChallenge, mfaChecked])
 
   const handlePasskeyLogin = async () => {
     setError(null)
@@ -158,9 +167,13 @@ export default function Login() {
     // OAuth leaves this document; preserve the validated internal destination
     // in the same-origin tab session until AuthCallback consumes it.
     persistPendingPostLoginDestination(searchParams.get('redirect'))
+    const inviteToken = searchParams.get('invite')
+    const callbackUrl = inviteToken
+      ? `${window.location.origin}/auth/callback?token=${encodeURIComponent(inviteToken)}`
+      : `${window.location.origin}/auth/callback`
     const { error } = await supabase.auth.signInWithOAuth({
       provider,
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
+      options: { redirectTo: callbackUrl },
     })
     if (error) {
       setError(error.message)
@@ -171,9 +184,8 @@ export default function Login() {
   return (
     <div data-avenize-surface="auth-login" data-avenize-perspective="see-understand-decide-act-learn-improve" className="av-direct-manipulation av-auth-page min-h-screen flex items-center justify-center" style={{ backgroundColor: BRAND.surface }}>
       <div className="w-full max-w-sm p-8 rounded-2xl" style={{ backgroundColor: BRAND.surfaceElevated, boxShadow: '0 1px 3px rgba(0,0,0,0.08), 0 4px 8px rgba(0,0,0,0.04), 0 8px 16px rgba(0,0,0,0.04)', border: 'none' }}>
-        <div className="flex items-center gap-2 mb-6">
-          <AvenizeMark size={26} />
-          <span className="text-xl font-semibold tracking-tight" style={{ color: BRAND.text }}>Avenize</span>
+        <div className="mb-6">
+          <span className="text-xl font-semibold tracking-tight" style={{ color: BRAND.text }}>avenize</span>
         </div>
         <p className="text-sm mb-6" style={{ color: BRAND.textSecondary }}>{mfaChallenge ? 'Enter your verification code' : 'Sign in to your workspace'}</p>
         {error && <div role="alert" className="av-state-error text-sm rounded-lg px-3 py-2 mb-4" style={{ color: BRAND.danger, backgroundColor: BRAND.dangerSoft }}>{error}</div>}

@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { dirname, resolve } from 'node:path'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = resolve(here, '../../..')
@@ -32,6 +33,7 @@ const PROBE = resolve(root, 'scripts/probe_rpc_presence.py')
 function loadVerifier() {
   const script = [
     'import importlib.util, json, sys',
+    `sys.path.insert(0, ${JSON.stringify(resolve(root, 'scripts'))})`,
     `spec = importlib.util.spec_from_file_location("vc", ${JSON.stringify(VERIFIER)})`,
     'm = importlib.util.module_from_spec(spec)',
     'spec.loader.exec_module(m)',
@@ -89,6 +91,40 @@ describe('contract signature drift detection', () => {
     const { empty, two } = loadVerifier()
     expect(two).toEqual({ p_meeting_id: null, p_decision_text: null })
     expect(empty).toEqual({})
+  })
+
+  it('default contract generation never rewrites the historical applied seed migration', () => {
+    const tempRoot = mkdtempSync(join(tmpdir(), 'avenize-contract-generator-'))
+    try {
+      const scriptsDir = join(tempRoot, 'scripts')
+      const migrationsDir = join(tempRoot, 'supabase', 'migrations')
+      const functionsDir = join(tempRoot, 'supabase', 'functions')
+      const contractDir = join(tempRoot, 'supabase', 'contract')
+      const sourceDir = join(tempRoot, 'src')
+      mkdirSync(scriptsDir, { recursive: true })
+      mkdirSync(migrationsDir, { recursive: true })
+      mkdirSync(functionsDir, { recursive: true })
+      mkdirSync(contractDir, { recursive: true })
+      mkdirSync(sourceDir, { recursive: true })
+
+      const generator = join(scriptsDir, 'generate_contract_manifest.py')
+      writeFileSync(generator, readFileSync(resolve(root, 'scripts/generate_contract_manifest.py')))
+      const historicalMigration = join(migrationsDir, '20260822160000_contract_integrity_seed.sql')
+      const original = '-- already applied historical migration; immutable\\n'
+      writeFileSync(historicalMigration, original)
+
+      const defaultOutput = execFileSync('python3', [generator], { cwd: tempRoot, encoding: 'utf8' })
+      expect(defaultOutput).toContain('integrity seed unchanged')
+      expect(existsSync(join(contractDir, 'production_contract.json'))).toBe(true)
+      expect(readFileSync(historicalMigration, 'utf8')).toBe(original)
+
+      const reviewOutput = execFileSync('python3', [generator, '--emit-integrity-seed'], { cwd: tempRoot, encoding: 'utf8' })
+      expect(reviewOutput).toContain('wrote review-only integrity seed')
+      expect(existsSync(join(contractDir, 'integrity_rules_seed.sql'))).toBe(true)
+      expect(readFileSync(historicalMigration, 'utf8')).toBe(original)
+    } finally {
+      rmSync(tempRoot, { recursive: true, force: true })
+    }
   })
 
   it('a signature-scoped DROP removes only that overload from the manifest', () => {

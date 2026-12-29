@@ -4,15 +4,11 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
     paths:
-      - 'src/**'
-      - 'public/**'
       - 'cloudflare/**'
-      - 'index.html'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'vite.config.ts'
-      - 'wrangler.preview.jsonc'
-      - '.github/workflows/cloudflare-preview.yml'
+      - 'wrangler*.jsonc'
+      - 'scripts/verify-cloudflare-build.mjs'
+      - 'scripts/verify-cloudflare-production.mjs'
+      - 'scripts/lib/csp.mjs'
 
 permissions:
   contents: read
@@ -55,16 +51,19 @@ jobs:
         run: npm run verify:deploy-env
         env:
           REQUIRE_DEPLOY_ENV: '1'
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          REQUIRE_PREVIEW_ISOLATION: '1'
+          PREVIEW_SUPABASE_PROJECT_REF: ${{ secrets.PREVIEW_SUPABASE_PROJECT_REF }}
+          PRODUCTION_SUPABASE_PROJECT_REF: ${{ secrets.PRODUCTION_SUPABASE_PROJECT_REF }}
+          VITE_SUPABASE_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.PREVIEW_SUPABASE_ANON_KEY }}
 
       - name: Build
         run: npm run build
         env:
           # Same build-time contract as production. A preview built without these
           # is a dead artifact, so fail here rather than publishing one.
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.PREVIEW_SUPABASE_ANON_KEY }}
           VITE_SITE_URL: https://avenize.com
           VITE_GIT_SHA: ${{ github.event.pull_request.head.sha }}
 

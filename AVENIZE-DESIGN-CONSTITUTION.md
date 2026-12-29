@@ -1,10 +1,10 @@
 # AVENIZE UX/UI CONSTITUTION
 
-**Version:** 4.0  
-**Effective:** 2026-09-19  
+**Version:** 4.1  
+**Effective:** 2026-12-28  
 **Status:** Governing product experience law
 
-This constitution extends and supersedes the product UX portions of the prior design constitution. It governs Avenize web, mobile web, Capacitor mobile, onboarding, CRM, Projects, Finance, HR, Knowledge, meetings, quotes/orders, dashboards, Sarah, settings and shared components.
+This constitution governs Avenize product experience and UX across web, mobile web, Capacitor mobile, onboarding, CRM, Projects, Finance, HR, Knowledge, meetings, quotes/orders, dashboards, Sarah, settings and shared components. Brand identity is governed by `AVENIZE-BRAND-CONSTITUTION.md`; product visual implementation is governed by `docs/constitution/AVENIZE_DESIGN_CONSTITUTION.md` and `docs/constitution/AVENIZE_VISUAL_SYSTEM_V1.md`. This UX/UI Constitution remains authoritative for interaction, information architecture, usability, accessibility and experience quality. It does not replace those domain standards.
 
 ## 0 — THE NORTH STAR
 
@@ -287,7 +287,7 @@ All product UI uses the Avenize design system.
 
 Canonical foundations:
 - Avenize tokens;
-- Hanken Grotesk Variable typography;
+- Newsreader editorial display, Plus Jakarta Sans product UI, and JetBrains Mono operational data typography;
 - semantic color;
 - 4px spacing grid;
 - controlled radius scale;
@@ -304,13 +304,17 @@ shadcn-style composable primitives may be used where they fit the existing archi
 
 Runtime product colors, spacing, radii, typography and motion values must resolve through Avenize tokens.
 
+- Structural component and route primitives are implemented in `src/styles/avenize-design-constitution.css`.
+- Canonical brand tokens are defined in `src/styles/avenize-constitution.css` and imported last by `src/styles/avenize.css` so they govern the structural layer.
+- `src/styles/avenize-brand.css` is a compatibility entrypoint to the canonical token file; it is not a competing token authority.
+
 No arbitrary visual values should be introduced when an existing token exists.
 
 Design corrections must be centrally enforceable.
 
 ## 16 — SURFACE AND VISUAL LANGUAGE
 
-Avenize is neutral-first and human.
+Avenize is forest-led, parchment-grounded and human-first. Forest anchors the brand; parchment supports reading; obsidian and slate establish hierarchy; emerald and solar gold are reserved for meaningful states and emphasis.
 
 Prefer:
 - restrained neutral surfaces;
@@ -333,7 +337,7 @@ Avoid:
 
 ## 17 — TYPOGRAPHY
 
-Hanken Grotesk Variable is the canonical Avenize product typeface.
+Plus Jakarta Sans is canonical for product UI, Newsreader for editorial display, and JetBrains Mono for operational data.
 
 Typography must establish hierarchy through:
 - size;

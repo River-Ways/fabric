@@ -28,20 +28,28 @@ jobs:
     name: Semgrep source security scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
+          fetch-depth: 0
           persist-credentials: false
       - name: Install Semgrep Community Edition
         run: python3 -m pip install --upgrade semgrep
+      - name: Verify Android exported component boundary
+        run: |
+          python3 -m pip install --quiet defusedxml==0.7.1
+          python3 scripts/security/audit_android_manifest.py
+          python3 tests/security/test_android_manifest.py
       - name: Run Semgrep
         run: |
           mkdir -p security-artifacts
-          semgrep scan --config p/security-audit --config p/owasp-top-ten --error --json --output security-artifacts/semgrep.json
+          # The launcher is intentionally exported; the dedicated fail-closed
+          # manifest audit above verifies its only permitted entry points.
+          semgrep scan --config p/security-audit --config p/owasp-top-ten --exclude android/app/src/main/AndroidManifest.xml --error --json --output security-artifacts/semgrep.json
       - name: Run deterministic Avenize security audit
         run: python3 scripts/security_launch_audit.py
       - name: Upload Semgrep evidence
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: semgrep-results-${{ github.run_id }}
           path: security-artifacts/semgrep.json
@@ -54,8 +62,9 @@ jobs:
     steps:
       - name: Install Nuclei
         run: |
-          curl -fsSL https://raw.githubusercontent.com/projectdiscovery/nuclei/main/install.sh | bash
-          nuclei -version
+          GOBIN="$RUNNER_TEMP/nuclei-bin" go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@v3.4.10
+          echo "$RUNNER_TEMP/nuclei-bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/nuclei-bin/nuclei" -version
       - name: Run Nuclei against authorized Avenize target
         env:
           TARGET: ${{ inputs.live_target }}
@@ -64,7 +73,7 @@ jobs:
           nuclei -u "$TARGET" -severity info,low,medium,high,critical -stats -jsonl -o security-artifacts/nuclei.jsonl
       - name: Upload Nuclei evidence
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: nuclei-results-${{ github.run_id }}
           path: security-artifacts/nuclei.jsonl
@@ -76,7 +85,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: OWASP ZAP baseline scan
-        uses: zaproxy/action-baseline@v0.15.0
+        uses: zaproxy/action-baseline@de8ad967d3548d44ef623df22cf95c3b0baf8b25
         with:
           target: ${{ inputs.live_target }}
           allow_issue_writing: false
@@ -85,7 +94,7 @@ jobs:
     name: Dependency and repository hygiene
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: false
       - name: Node dependency audit

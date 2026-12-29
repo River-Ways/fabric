@@ -1,4 +1,3 @@
-import { AvenizeMark } from '../components/AvenizeMark'
 import { useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -170,14 +169,7 @@ export default function Onboarding() {
     // opens with the person's name already filled. Consumed once here.
     const metaName = (session?.user.user_metadata?.full_name as string | undefined) ?? ''
     if (metaName) return metaName
-    try {
-      const pending = localStorage.getItem('avenize_oauth_pending')
-      if (!pending) return ''
-      const parsed = JSON.parse(pending) as { fullName?: string }
-      return parsed.fullName ?? ''
-    } catch {
-      return ''
-    }
+    return ''
   })
   const [jobTitle, setJobTitle] = useState('')
   const [industry, setIndustry] = useState(initialIndustry)
@@ -363,7 +355,6 @@ export default function Onboarding() {
       // RequireAuth would see the stale 'onboarding_required' state and bounce
       // the brand-new owner straight back here.
       await refreshStaff()
-      localStorage.removeItem('avenize_oauth_pending')
       navigate(postSetupDestination, { replace: true })
     } catch (err: any) {
       console.error('Setup error:', err)
@@ -378,7 +369,7 @@ export default function Onboarding() {
       {/* Progress Sidebar */}
       <div className="hidden md:flex w-80 bg-white border-r flex-col" style={{ borderColor: BRAND.border }}>
         <div className="p-8">
-          <AvenizeMark size={48} aria-label="Avenize" className="text-[var(--av-primary)] mb-4" />
+          <span className="mb-4 inline-block text-2xl font-bold tracking-tight lowercase text-[var(--av-color-forest)]">avenize</span>
           <h1 className="text-xl font-bold" style={{ color: BRAND.text }}>Welcome to Avenize</h1>
           <p className="text-sm mt-1" style={{ color: BRAND.textSecondary }}>Let&apos;s set up your business</p>
           <p className="text-xs mt-3 leading-relaxed" style={{ color: BRAND.textMuted }}>

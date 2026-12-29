@@ -1,4 +1,3 @@
-import { AvenizeMark } from '../components/AvenizeMark'
 import { useState } from 'react'
 import { CheckCircle, Building2, User, Mail, Phone, MessageSquare } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -109,7 +108,7 @@ export default function LeadCapture({ source = 'website', businessId, onSuccess 
     <div className="min-h-screen bg-[var(--av-primary)] flex items-center justify-center p-4">
       <div className="bg-[var(--av-surface-elevated)] rounded-2xl p-8 max-w-md w-full shadow-2xl">
         <div className="text-center mb-8">
-          <AvenizeMark size={48} aria-label="Avenize" className="text-[var(--av-primary)] mx-auto mb-4" />
+          <span className="inline-block text-2xl font-bold tracking-tight lowercase text-[var(--av-color-parchment)] mb-4">avenize</span>
           <h1 className="text-2xl font-bold text-[var(--av-text)]">Get Started with Avenize</h1>
           <p className="text-[var(--av-text)] mt-2">Tell us about your business and we'll help you get started</p>
         </div>

@@ -16,6 +16,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import type { StaffVisibleBirthday } from '../lib/staffColumns'
 import { useAuth } from '../lib/AuthContext'
+import { AvenizeState } from '../components/AvenizeState'
 import { fetchBusinessBrain, type BusinessBrain } from '../lib/businessOS'
 import {
   CheckCircle2, Clock, AlertCircle, MessageSquare, ListTodo, Calendar,
@@ -24,27 +25,24 @@ import {
 } from 'lucide-react'
 
 const BRAND = {
-  primary: 'var(--av-primary)',
+  primary: 'var(--av-color-forest)',
   primarySoft: 'var(--av-primary-soft)',
-  gradient: 'linear-gradient(135deg, var(--av-primary) 0%, var(--av-primary) 50%, var(--av-success) 100%)',
-  surface: 'var(--av-surface-2)',
-  surface2: 'var(--av-surface-3)',
-  surfaceElevated: 'var(--av-surface-elevated)',
-  text: 'var(--av-text)',
-  textSecondary: 'var(--av-text-secondary)',
-  textMuted: 'var(--av-text-muted)',
-  border: 'var(--av-border)',
-  success: 'var(--av-success)',
+  avatar: 'var(--av-color-forest)',
+  surface: 'var(--av-color-parchment)',
+  surface2: 'var(--av-color-aged-paper)',
+  surfaceElevated: 'var(--av-color-parchment)',
+  text: 'var(--av-color-obsidian)',
+  textSecondary: 'var(--av-color-midnight-slate)',
+  textMuted: 'var(--av-color-midnight-slate)',
+  border: 'var(--av-color-stone-line)',
+  success: 'var(--av-color-electric-emerald)',
   successSoft: 'var(--av-success-soft)',
-  warning: 'var(--av-warning)',
+  warning: 'var(--av-color-solar-gold)',
   warningSoft: 'var(--av-warning-soft)',
   danger: 'var(--av-danger)',
   dangerSoft: 'var(--av-danger-soft)',
-  neutral: '#111111',
-  neutralSoft: 'rgba(17, 17, 17, 0.08)',
-  pink: '#BE185D',
-  pinkSoft: 'rgba(190, 24, 93, 0.08)',
-  amber: 'var(--av-warning)',
+  celebration: 'var(--av-color-solar-gold)',
+  celebrationSoft: 'var(--av-warning-soft)',
 }
 
 type Tab = 'my-work' | 'culture'
@@ -72,6 +70,7 @@ export default function CompanyHome() {
   const [tab, setTab] = useState<Tab>('my-work')
   const [actions, setActions] = useState<ActionItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [workError, setWorkError] = useState<string | null>(null)
   const [birthdays, setBirthdays] = useState<{ name: string; date: string; department: string; avatar: string }[]>([])
   const [awards, setAwards] = useState<{ id: string; recipient: string; reason: string }[]>([])
   // §A intelligence-first: the Business Brain (state + next best action) leads
@@ -86,6 +85,7 @@ export default function CompanyHome() {
     if (!staff?.business_id) return
     let active = true
     setLoading(true)
+    setWorkError(null)
 
     const loadWork = async () => {
       try {
@@ -94,7 +94,7 @@ export default function CompanyHome() {
         const items: ActionItem[] = []
 
         // Pending approvals (assigned to this user)
-        const { data: approvals } = await supabase
+        const { data: approvals, error: approvalsError } = await supabase
           .from('approvals')
           // approvals has an `amount` column, not `data`. Selecting a non-existent
           // column failed the whole query, so pending approvals never reached the
@@ -104,6 +104,7 @@ export default function CompanyHome() {
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
           .limit(10)
+        if (approvalsError) throw approvalsError
 
         if (approvals) {
           approvals.forEach((a: any) => {
@@ -121,7 +122,7 @@ export default function CompanyHome() {
         }
 
         // Tasks assigned to this user, not completed
-        const { data: tasks } = await supabase
+        const { data: tasks, error: tasksError } = await supabase
           .from('tasks')
           .select('id, title, due_date, priority, status')
           .eq('business_id', bid)
@@ -129,6 +130,7 @@ export default function CompanyHome() {
           .neq('status', 'done')
           .order('due_date', { ascending: true, nullsFirst: false })
           .limit(10)
+        if (tasksError) throw tasksError
 
         if (tasks) {
           tasks.forEach((t: any) => {
@@ -144,12 +146,13 @@ export default function CompanyHome() {
         }
 
         // Unread messages count
-        const { count: unreadCount } = await supabase
+        const { count: unreadCount, error: notificationsError } = await supabase
           .from('notifications')
           .select('id', { count: 'exact', head: true })
           .eq('business_id', bid)
           .eq('user_id', userId)
           .eq('is_read', false)
+        if (notificationsError) throw notificationsError
 
         if (unreadCount && unreadCount > 0) {
           items.push({
@@ -166,7 +169,10 @@ export default function CompanyHome() {
           setLoading(false)
         }
       } catch {
-        if (active) setLoading(false)
+        if (active) {
+          setWorkError('Your work could not be loaded. Please try again.');
+          setLoading(false)
+        }
       }
     }
 
@@ -231,9 +237,13 @@ export default function CompanyHome() {
                 {getGreeting()}, {firstName}
               </h1>
               <p className="text-sm mt-1" style={{ color: BRAND.textSecondary }}>
-                {actionCount > 0
-                  ? `${actionCount} ${actionCount === 1 ? 'thing needs' : 'things need'} you`
-                  : 'You are all caught up'}
+                {loading
+                  ? 'Getting your work ready…'
+                  : workError
+                    ? 'Your work is unavailable'
+                    : actionCount > 0
+                      ? `${actionCount} ${actionCount === 1 ? 'thing needs' : 'things need'} you`
+                      : 'You are all caught up'}
               </p>
             </div>
             <Link
@@ -283,7 +293,7 @@ export default function CompanyHome() {
             if the brain migration isn't deployed yet. */}
         <BrainHero brain={brain} />
         {tab === 'my-work' && (
-          <MyWorkTab actions={actions} loading={loading} />
+          <MyWorkTab actions={actions} loading={loading} error={workError} />
         )}
         {tab === 'culture' && (
           <CultureTab birthdays={birthdays} awards={awards} month={getCurrentMonth()} />
@@ -396,7 +406,7 @@ function BrainHero({ brain }: { brain: BusinessBrain | null }) {
 // My Work Tab — the attention-first list
 // ---------------------------------------------------------------------------
 
-function MyWorkTab({ actions, loading }: { actions: ActionItem[]; loading: boolean }) {
+function MyWorkTab({ actions, loading, error }: { actions: ActionItem[]; loading: boolean; error: string | null }) {
   if (loading) {
     return (
       <div className="text-center py-16">
@@ -404,6 +414,10 @@ function MyWorkTab({ actions, loading }: { actions: ActionItem[]; loading: boole
         <p className="text-sm mt-4" style={{ color: BRAND.textMuted }}>Loading what needs you...</p>
       </div>
     )
+  }
+
+  if (error) {
+    return <AvenizeState kind="error" title="Your work is unavailable" description={error} action={{ label: 'Try again', onClick: () => window.location.reload() }} />
   }
 
   if (actions.length === 0) {
@@ -538,8 +552,8 @@ function CultureTab({ birthdays, awards, month }: { birthdays: { name: string; d
       {/* Birthdays */}
       <div className="rounded-2xl overflow-hidden" style={{ backgroundColor: BRAND.surfaceElevated, boxShadow: 'var(--av-design-shadow)' }}>
         <div className="px-5 py-4 border-b flex items-center gap-3" style={{ borderColor: BRAND.border }}>
-          <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: BRAND.pinkSoft }}>
-            <Cake size={20} style={{ color: BRAND.pink }} />
+          <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ backgroundColor: BRAND.celebrationSoft }}>
+            <Cake size={20} style={{ color: BRAND.celebration }} />
           </div>
           <div>
             <h2 className="font-medium text-sm" style={{ color: BRAND.text }}>Birthdays this month</h2>
@@ -549,13 +563,13 @@ function CultureTab({ birthdays, awards, month }: { birthdays: { name: string; d
         <div className="p-5 grid grid-cols-1 md:grid-cols-3 gap-4">
           {birthdays.length > 0 ? birthdays.map((b, i) => (
             <div key={i} className="flex items-center gap-3 p-3 rounded-lg" style={{ backgroundColor: BRAND.surface }}>
-              <div className="w-10 h-10 rounded-full flex items-center justify-center text-white text-xs font-bold" style={{ background: BRAND.gradient }}>
+              <div className="w-10 h-10 rounded-full flex items-center justify-center text-white text-xs font-bold" style={{ backgroundColor: BRAND.avatar }}>
                 {b.avatar}
               </div>
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-sm truncate" style={{ color: BRAND.text }}>{b.name}</p>
                 <p className="text-xs" style={{ color: BRAND.textMuted }}>{b.department}</p>
-                <p className="text-xs font-medium mt-0.5" style={{ color: BRAND.pink }}>
+                <p className="text-xs font-medium mt-0.5" style={{ color: BRAND.celebration }}>
                   {formatDate(new Date(b.date), { month: 'short', day: 'numeric' })}
                 </p>
               </div>

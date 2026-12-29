@@ -140,7 +140,11 @@ BEGIN
       AND p.prosrc NOT ILIKE '%assert_business_access%'
       AND p.prosrc NOT ILIKE '%is_business_member%'
       AND p.prosrc NOT ILIKE '%auth.uid()%'
-      AND p.proname NOT IN ('get_public_profile', 'get_invite_info')
+      -- link_entities has a deliberately different authorization contract:
+      -- internal no-JWT event-bus callers are allowed, while browser JWT callers
+      -- must prove membership via get_current_staff(). Do not inject the generic
+      -- assert_business_access() guard, which rejects those internal callers.
+      AND p.proname NOT IN ('get_public_profile', 'get_invite_info', 'link_entities')
       AND p.prolang = (SELECT oid FROM pg_language WHERE lanname = 'plpgsql')
   LOOP
     SELECT pg_get_functiondef(r.oid) INTO d;

@@ -77,10 +77,29 @@ LANGUAGE sql STABLE AS $$
   SELECT COALESCE(NULLIF(current_setting('request.jwt.claims', true), '')::JSONB, '{}'::JSONB);
 $$;
 
--- auth.role() — Supabase returns the current role string. In CI return
--- 'authenticated' so role-checking expressions resolve without erroring.
+-- auth.role() — Supabase returns the current JWT/database role. The CI
+-- shim mirrors that behavior so anon negative controls cannot masquerade as
+-- authenticated callers.
 CREATE OR REPLACE FUNCTION auth.role() RETURNS TEXT
-LANGUAGE sql STABLE AS $$ SELECT 'authenticated'; $$;
+LANGUAGE sql STABLE AS $$
+  SELECT CASE
+    WHEN current_user IN ('anon', 'authenticated', 'service_role') THEN current_user::text
+    ELSE COALESCE(
+      NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role',
+      'authenticated'
+    )
+  END;
+$$;
+-- Supabase grants authenticated API roles access to the auth helper schema
+-- and functions. Keep auth.users itself ungranted so direct table access stays
+-- denied while SECURITY INVOKER tenant guards can evaluate the current JWT.
+GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION auth.uid() FROM PUBLIC;
+REVOKE ALL ON FUNCTION auth.jwt() FROM PUBLIC;
+REVOKE ALL ON FUNCTION auth.role() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION auth.jwt() TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION auth.role() TO anon, authenticated, service_role;
 
 -- update_updated_at_column() — defined in 025/026/027 but referenced by
 -- 023 (which sorts before 025). Provide it here so 023's triggers apply.

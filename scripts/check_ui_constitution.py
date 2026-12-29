@@ -16,7 +16,7 @@ Three measurable rules, all read from scripts/ui_constitution_registry.json:
   R2  NO UNDEFINED CLASSES. Every `av-*` / `avenize-*` class used in TSX must
       be defined in a stylesheet that is actually reachable from an entry
       point (index.css, main.tsx, or index.html — including transitive
-      @imports, because avenize-brand.css re-exports 12 files).
+      @imports, because avenize-brand.css re-exports the canonical avenize-constitution.css token layer).
 
   R3  NO DUPLICATE PRIMITIVES. For each registered primitive, its owner must
       exist, and no file may export the forbidden alternative names. This is
@@ -42,7 +42,7 @@ STYLES = SRC / "styles"
 PAGES = SRC / "pages"
 
 # Entry points that make a stylesheet reachable in the shipped bundle.
-ENTRY_STYLES = [SRC / "index.css"]
+ENTRY_STYLES = [STYLES / "avenize.css"]
 ENTRY_SOURCES = [SRC / "main.tsx", ROOT / "index.html"]
 
 TOKEN_DECL_RE = re.compile(r"(--[a-zA-Z][a-zA-Z0-9-]*)\s*:")
@@ -206,7 +206,7 @@ def declared_token_layers() -> list[str]:
     if not isinstance(tokens, dict):
         return []
     layers: list[str] = []
-    for key in ("foundation", "brand", "runtime_override"):
+    for key in ("foundation", "structural", "brand", "runtime_override"):
         value = tokens.get(key)
         if isinstance(value, str):
             layers.append(value)

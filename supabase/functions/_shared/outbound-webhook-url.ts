@@ -77,6 +77,88 @@ export function isSafeWebhookUrlSyntax(rawUrl: string): boolean {
  * or returns even one non-global address. The caller must also disable redirects
  * on the actual fetch to prevent a public host redirecting into a private network.
  */
+/**
+ * Read at most maxBytes from an incoming request body. Returns null when the
+ * declared or streamed body exceeds the limit, without buffering the remainder.
+ */
+export async function readBoundedRequestBody(request: Request, maxBytes: number): Promise<string | null> {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 0) {
+    throw new RangeError('maxBytes must be a non-negative safe integer')
+  }
+
+  const contentLength = request.headers.get('content-length')
+  if (contentLength !== null) {
+    const declaredLength = Number(contentLength)
+    if (Number.isFinite(declaredLength) && declaredLength > maxBytes) return null
+  }
+
+  if (!request.body) return ''
+  const reader = request.body.getReader()
+  const chunks: Uint8Array[] = []
+  let total = 0
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      total += value.byteLength
+      if (total > maxBytes) {
+        await reader.cancel()
+        return null
+      }
+      chunks.push(value)
+    }
+    const bytes = new Uint8Array(total)
+    let offset = 0
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset)
+      offset += chunk.byteLength
+    }
+    return new TextDecoder().decode(bytes)
+  } finally {
+    reader.releaseLock()
+  }
+}
+
+/**
+ * Read at most maxBytes from a remote response body. Never buffer an
+ * unbounded third-party response into Edge Function memory or delivery logs.
+ */
+export async function readBoundedResponseBody(response: Response, maxBytes: number): Promise<string> {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 0) {
+    throw new RangeError('maxBytes must be a non-negative safe integer')
+  }
+
+  const contentLength = response.headers.get('content-length')
+  if (contentLength !== null) {
+    const declaredLength = Number(contentLength)
+    if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+      await response.body?.cancel()
+      return '[response body truncated: size limit exceeded]'
+    }
+  }
+
+  if (!response.body) return ''
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let total = 0
+  let body = ''
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      total += value.byteLength
+      if (total > maxBytes) {
+        await reader.cancel()
+        return '[response body truncated: size limit exceeded]'
+      }
+      body += decoder.decode(value, { stream: true })
+    }
+    return body + decoder.decode()
+  } finally {
+    reader.releaseLock()
+  }
+}
+
 export async function isPublicWebhookTarget(
   rawUrl: string,
   resolveDns: DnsResolver,

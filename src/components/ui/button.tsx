@@ -6,19 +6,19 @@ type Variant = 'default' | 'secondary' | 'outline' | 'ghost' | 'destructive' | '
 type Size = 'sm' | 'default' | 'lg' | 'icon'
 
 const variants: Record<Variant, string> = {
-  default: 'bg-[var(--av-primary)] text-white shadow-sm hover:bg-[var(--av-primary-hover)] active:bg-[var(--av-primary-active)]',
+  default: 'bg-[var(--av-primary)] text-[var(--av-color-parchment)] shadow-sm hover:bg-[var(--av-primary-hover)] active:bg-[var(--av-primary-active)]',
   secondary: 'bg-[var(--av-surface-2)] text-[var(--av-text)] shadow-none hover:bg-[var(--av-surface-3)]',
   outline: 'border border-[var(--av-border)] bg-[var(--av-surface)] text-[var(--av-text)] shadow-none hover:bg-[var(--av-surface-2)] hover:border-[var(--av-border-strong)]',
   ghost: 'bg-transparent text-[var(--av-text-secondary)] shadow-none hover:bg-[var(--av-surface-2)] hover:text-[var(--av-text)]',
-  destructive: 'bg-[var(--av-danger)] text-white shadow-sm hover:opacity-90 active:opacity-95',
+  destructive: 'bg-[var(--av-danger)] text-[var(--av-color-obsidian)] shadow-sm hover:opacity-90 active:opacity-95',
   link: 'bg-transparent text-[var(--av-primary)] shadow-none underline-offset-4 hover:underline',
 }
 
 const sizes: Record<Size, string> = {
-  sm: 'min-h-9 rounded-[var(--av-design-radius-md)] px-3 text-xs',
-  default: 'min-h-11 rounded-[var(--av-design-radius-md)] px-4 text-sm',
-  lg: 'min-h-12 rounded-[var(--av-design-radius-lg)] px-5 text-sm',
-  icon: 'h-11 w-11 rounded-[var(--av-design-radius-md)]',
+  sm: 'min-h-11 rounded-[var(--av-radius-control)] px-3 text-xs',
+  default: 'min-h-11 rounded-[var(--av-radius-control)] px-4 text-sm',
+  lg: 'min-h-12 rounded-[var(--av-radius-card)] px-5 text-sm',
+  icon: 'min-h-11 min-w-11 rounded-[var(--av-radius-control)]',
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size }>(
