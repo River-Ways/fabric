@@ -299,20 +299,20 @@ def function_has_security_controls(name, migration_text):
         return False
 
     function_head = re.compile(
-        rf"create\\s+(?:or\\s+replace\\s+)?function\\s+(?:public\\.)?{re.escape(name)}\\s*\\(",
+        rf"create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?{re.escape(name)}\s*\(",
         re.IGNORECASE,
     )
     for match in function_head.finditer(migration_text):
         args = extract_balanced_args(migration_text, match.end())
         attributes_start = match.end() + len(args) + 1
         remainder = migration_text[attributes_start:]
-        as_match = re.search(r"\\bas\\b", remainder, re.IGNORECASE)
+        as_match = re.search(r"\bas\b", remainder, re.IGNORECASE)
         attributes = remainder[:as_match.start()] if as_match else remainder
         if SECURITY_FUNCTION_DEFINER.search(attributes):
             return True
 
     revoked_execute = re.compile(
-        rf"\\brevoke\\s+(?:all(?:\\s+privileges)?|execute)\\s+on\\s+function\\s+(?:public\\.)?{re.escape(name)}\\s*\\(",
+        rf"\brevoke\s+(?:all(?:\s+privileges)?|execute)\s+on\s+function\s+(?:public\.)?{re.escape(name)}\s*\(",
         re.IGNORECASE,
     )
     return bool(revoked_execute.search(migration_text))
