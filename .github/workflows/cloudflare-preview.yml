@@ -7,6 +7,8 @@ on:
       - 'cloudflare/**'
       - 'wrangler*.jsonc'
       - 'scripts/verify-cloudflare-build.mjs'
+      - 'scripts/verify-deploy-env.mjs'
+      - 'scripts/lib/bundle-env.mjs'
       - 'scripts/verify-cloudflare-production.mjs'
       - 'scripts/lib/csp.mjs'
 
