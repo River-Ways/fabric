@@ -307,3 +307,24 @@ This is the single ordered control register for the Avenize master workstream. I
   - Brand Constitution `52491342137` — 1 job queued.
 - Latest comparison showed candidate ahead 9 / behind 0 relative to the integration branch at `3d07ca066959274b86c887c2a3e6063c11ba54f2`. PR metadata may briefly lag branch ref updates; verify the actual branch ref and current integration head before any merge. The PR remains draft.
 - Status: **implemented; two-parent integration ancestry reconciled; exact-head CI queued, not passed; independent validation pending; not certified; not released**.
+
+
+### Exact-head CI diagnosis and corrective commits — PR #1198 — 2026-12-29
+
+- Exact-head CI for `e02934ce632598fa09493d1922a7650bcd817a45` completed with failures; it is not a pass:
+  - CI `52491342202`: Unit Tests, Type Check, Lint, UX Gate, Design Constitution, UI/UX Constitution, UI Contract, Session Lifecycle, Agent Harness and Schema Drift job passed. Python Security/Manifest Tests and Migrations Apply Clean failed. Build and Playwright E2E were skipped due upstream failures.
+  - Schema Drift Check `52491342163`: schema-drift, dead-ui, design-constitution, shadowed-columns and pricing-constitution passed; contract-manifest and migration-test failed.
+  - Brand Constitution `52491342137`: passed.
+- Failure evidence:
+  - Migration replay failed because the proof-table migration unconditionally granted to `supabase_admin`, absent from the clean PostgreSQL CI fixture.
+  - An earlier migration verifier searched `pg_get_functiondef` text for the default `VOLATILE` keyword; PostgreSQL's reconstructed definition did not contain that token, causing a false-negative guard assertion.
+  - Contract classifier regressions: 12 assertions failed for security-sensitive payment/subscription/notification/webhook/automation/time-off operations.
+  - Contract manifest generation changed checked-in artifacts; generated outputs were not yet committed.
+- Corrective commits on active PR #1198 branch:
+  - `4e70276b574fd56cbe3ee4029f5144b5d83fa3e3`: remove the brittle textual VOLATILE assertion from the verifier, restoring the intended role/tenant/search_path checks.
+  - `789130242ad0a281899a8ba2ec45fd4862157863`: grant proof-table access to postgres and conditionally grant to supabase_admin only when that role exists.
+  - `3f7caafa86440d8242d7c0d266581fabb74ae452`: restore conservative sensitive RPC name classification for payment, subscription, notification, webhook, automation, time-off and manual time-entry functions.
+- These corrective commits are implementation only. The generated contract/manifest artifacts still require regeneration and review/commit, and the fixes require fresh exact-head CI evidence. No passing rerun has been observed yet.
+- PR #1198 remains draft and unmerged. No production migration, ACL change, release, DNS or hosting cutover occurred.
+- Status: **implemented fixes; exact-head revalidation pending; manifest artifacts pending; independent security validation pending; not certified; not released**.
+- Next critical action: ensure CI is triggered for the new head, inspect generated manifest diffs, commit reviewed generated outputs, then rerun the complete CI + schema drift workflows. Do not merge until all required jobs pass and independent security review is recorded.
