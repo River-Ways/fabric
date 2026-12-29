@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ShieldCheck, Activity, AlertTriangle, RefreshCw, Search, Radio, Users,
@@ -95,7 +95,7 @@ export default function RiverwaysAdmin() {
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<TabKey>('activity')
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true); setError('')
     try {
       const access = await getRiverwaysAdminAccessStatus()
@@ -111,9 +111,9 @@ export default function RiverwaysAdmin() {
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to load Riverways Admin')
     } finally { setLoading(false) }
-  }
+  }, [navigate])
 
-  useEffect(() => { void load() }, [])
+  useEffect(() => { void load() }, [load])
 
   if (loading) return <div className="min-h-screen grid place-items-center bg-slate-950 text-white">Loading Riverways Admin…</div>
   if (!authorized) return <div className="min-h-screen grid place-items-center bg-slate-950 px-6"><div className="max-w-md rounded-2xl bg-white p-8 text-center"><ShieldCheck className="mx-auto mb-4 text-red-600" size={40}/><h1 className="text-xl font-semibold">Access denied</h1><p className="mt-2 text-sm text-slate-500">This console is restricted to authorized Riverways platform administrators.</p></div></div>
