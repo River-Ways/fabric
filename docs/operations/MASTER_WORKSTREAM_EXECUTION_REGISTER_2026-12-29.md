@@ -425,3 +425,11 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Updated branch comparison against the then-current integration head e51da4b: PR #1206 is 13 commits ahead / 21 behind, PR #1200 is 190 ahead / 21 behind, both sharing merge base 285baa304874f74de90a18d2432247dea0716846. Both remain open/draft and divergent. The null-role migration has been selectively ported; do not wholesale merge either candidate.
 - Nine other workflows were still in progress across candidate branches when the integration jobs remained queued. This is observable concurrent Actions activity, not proof of a particular queue-capacity cause. Preserve existing branches and runs.
 - Next action remains a fresh exact-head run, followed by migration replay/Journey 8, security and manifest tests, generator diff review, and selective reconciliation of the payment settlement candidate. Ads Gate and release remain **NO-GO**.
+
+### CI execution gap closed — 2026-12-29 14:12 UTC
+
+- Source review found that the database regression files tests/database/16_cross_module_journeys.sql and tests/database/18_service_role_rpc_claim_guards.sql existed but were not invoked by .github/workflows/ci.yml. Their presence alone was not verification.
+- Added explicit Migrations Apply Clean steps in commit cb58b6641aa3624e8e341afed4ca5cf2d79a45b0: the cross-module graph-authorization journey runs after the RLS attack suite; the service-role RPC claim-guard test runs after the pre-auth RPC lockdown test. Both use ON_ERROR_STOP=1 against the disposable CI PostgreSQL database after the complete migration chain.
+- GitHub created the exact-head suite for cb58b6641aa3624e8e341afed4ca5cf2d79a45b0. CI run 52538528778 contains Migrations Apply Clean job 162549983452; Chain Verification run 52538528734 and Schema Drift run 52538528795 also exist. All jobs were still queued at last poll. No result is claimed.
+- This closes a test-discovery/execution gap in source configuration; it does not prove the SQL tests pass. Their first real execution on the current candidate is still pending.
+- Next step: wait for the exact-head migration job, inspect both new SQL test steps and all downstream failures, then fix any real fixture or authorization defects without weakening assertions.
