@@ -76,7 +76,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         lines = content.splitlines()
         start = max(0, line_number - 2)
         end = min(len(lines), line_number + 2)
-        context = "\\n".join(lines[start:end]).lower()
+        context = "\n".join(lines[start:end]).lower()
         if (
             "The reported match" in line_text
             and "AKIA" in line_text
@@ -101,7 +101,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         lines = content.splitlines()
         start = max(0, line_number - 2)
         end = min(len(lines), line_number + 2)
-        context = "\\n".join(lines[start:end]).lower()
+        context = "\n".join(lines[start:end]).lower()
         return (
             any(marker in line_text for marker in (
                 "real_assignment =", "real_literal =", "wasm_token =",
@@ -135,7 +135,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         lines = content.splitlines()
         start = max(0, line_number - 2)
         end = min(len(lines), line_number + 3)
-        context = "\\n".join(lines[start:end]).lower()
+        context = "\n".join(lines[start:end]).lower()
         return (
             "akiatycacamlqcqauebr" in line_text.lower()
             and "public/tesseract/" in context
@@ -155,7 +155,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         lines = content.splitlines()
         start = max(0, line_number - 2)
         end = min(len(lines), line_number + 2)
-        context = "\\n".join(lines[start:end]).lower()
+        context = "\n".join(lines[start:end]).lower()
         starts_with_reviewed_claim = (
             line_text.lstrip().startswith("- The reported match")
             or line_text.lstrip().startswith("The reported match")
