@@ -88,7 +88,7 @@ jobs:
                       conclusion = ci.get("conclusion")
                       evidence = "PASS" if conclusion == "success" else "FAIL"
                       with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
-                          env.write(f"ADS_CI_EVIDENCE={evidence}\\n")
+                          env.write(f"ADS_CI_EVIDENCE={evidence}\n")
                       print(f"Exact-head CI completed: {conclusion}.")
                       break
               if attempt == 44:
