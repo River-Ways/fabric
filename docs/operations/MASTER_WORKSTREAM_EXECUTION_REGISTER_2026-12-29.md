@@ -252,3 +252,42 @@ The six programmes and their A1–F4 workstream IDs above remain the detailed im
 - PR #1205 remains the documentation integration point; PR #1206 remains a separate draft security fix. Neither is merged or certified. No production migration, production release, live payment, customer-data mutation, DNS change or paid-plan upgrade has been performed.
 
 The eight domains are reporting lenses only. Work items, branches, PRs, evidence and closure remain attached to the existing A1–F4 IDs so ownership and history are preserved.
+
+---
+
+## Exact-head reconciliation update — 2026-12-29 (continued)
+
+### Current exact-head and branch reconciliation
+
+| PR | Current head / branch | Comparison to current integration branch | Observed state | Required action |
+|---|---|---|---|---|
+| #1164 | `285baa304874f74de90a18d2432247dea0716846` | Integration baseline | Open draft; earlier CI had material failures | Keep as integration spine; do not certify until exact-head required checks pass |
+| #1205 | `1164b8bace6f028d1d2221bbbf11eade2bcebf2b` | 11 commits ahead, 0 behind at comparison | Open draft; CI and Brand Constitution queued | Keep documentation-only; rerun checks after queue clears |
+| #1206 | `781bb386d8bcb6961a6a34373443e5fd3a262b05` | 9 commits ahead, 0 behind at comparison | Open draft; CI, Brand Constitution and Schema Drift queued | Verify exact head; independently test subject-only JWT member and non-member, anonymous, explicit service-role and empty-claims internal paths |
+| #1200 | `d59493927fbe19c2f591f33e09494d203acea0c0` | 178 commits ahead, 0 behind at comparison | Open draft; nine workflow runs queued/pending; 62 changed files | Review as a broad operationalization/payment candidate; isolate payment settlement, reconcile workflow and manifest changes before integration |
+| #1203 | `27964d16813bfcfe4ffd562ff1643a2c9443b384` | 94 commits ahead, 0 behind at comparison | Open draft; CI, Schema Drift, Brand Constitution, launch performance and preview runs queued | Review approval RPC, tenant authorization, concurrency tests and shared generated artifacts against the current integration head |
+| #1198 | `e616ecf51e37fc8b0be12eace336848daaf062d6` | 33 ahead, 54 behind; diverged | Open draft; GitHub reports not mergeable | Preserve as evidence; rebase/port only after staff-invite transaction proof is reviewed against current migration order |
+| #1188 | `e5bff19f2d201cb2571899afd9893031e50febf3` | 3 ahead, 71 behind; diverged | Open draft; generated contract/manifests | Do not merge stale generated artifacts; regenerate on the chosen integration SHA and review deterministic diff |
+| #1177 | `e2318ec0034a512ca504cbaa28c959a31237c32e` | 7 ahead, 101 behind; diverged | Open draft; alternate per-function classifier implementation | Do not merge as-is. The integration baseline already contains a function-scoped SECURITY DEFINER / exact privilege classification implementation; compare behavior and tests, then retain one canonical implementation |
+
+### Findings from source review
+
+- The #1206 SQL correction is narrowly scoped to the final `public.link_entities` writer. Its key change treats a missing JWT role as false, so a subject-only JWT cannot bypass the active-staff membership check through SQL three-valued logic. The migration also checks effective anon execution privilege and required authenticated/service-role grants. Static review is not runtime proof; exact-head migration and adversarial tests remain required.
+- The #1206 generator already contains function-scoped security classification on the integration baseline. PR #1177 is an overlapping alternative, not an independent fix to merge wholesale. Keep the integration implementation unless comparative tests show a specific missing case.
+- The #1200 payment candidate introduces a service-role-only settlement RPC, ledger-row locking, provider amount/currency checks, underpayment rejection, subscription and entitlement synchronization, invoice balance updates, accounting rows and webhook outcome recording. Paystack/Paddle handlers call that RPC after provider verification. SQL contract/runtime tests exist, but no test result, live provider transaction or production settlement certification is established by source inspection.
+- The #1200 and #1203 branches carry substantial shared changes (workflow definitions, contract manifests, migration tests and cross-module journey tests). Their commit counts and file overlap make blind merge/cherry-pick unsafe. Integrate one controlled candidate at a time and regenerate shared artifacts on the final exact SHA.
+- #1198 is explicitly diverged from the current integration baseline and not mergeable. Preserve its staff-invite transaction proof; do not treat it as current integration evidence.
+- #1188 generated manifests are behind the integration baseline. Do not merge its snapshot. Regenerate from the canonical migrations on the chosen candidate.
+- At the time of refresh, the #1205, #1206, #1200 and #1203 workflow runs were queued or pending. Queued is not pass. The previous #1206 candidate's migration replay passed, while its Python contract-manifest and Vitest classification tests failed; the generator correction on the newer head still awaits execution.
+- Vercel bot reported the Free/Hobby daily deployment cap for both `fabric` and `fabric-live` on #1206. One later Vercel bot comment reported a Ready Preview for that branch, but its comment does not prove the latest exact head, authenticated journeys, database connectivity or production behavior. Cloudflare PR preview was skipped. Do not trigger repeated deployment attempts or upgrade the plan to work around the cap.
+
+### Next ordered execution actions
+
+1. **Wait for and collect exact-head CI evidence** for #1206 and #1205; inspect failed job logs, not only check summaries.
+2. **Choose the integration candidate SHA** after checking #1206's tenant guard and the base's staff-invite proof. Do not mix divergent branches.
+3. **Port and verify atomic provider settlement** from #1200 onto that chosen SHA with its SQL contract/runtime tests and edge-function checks; reconcile webhook retry, duplicate delivery, delayed payment and underpayment behavior.
+4. **Port and verify atomic approval decisions** from #1203 only after #1200/shared migration ordering is settled; preserve tenant-scoped actor resolution and concurrency proof.
+5. **Regenerate the production contract, RPC, trigger and policy manifests** from the final candidate; review security-sensitive/repairable classification changes object by object.
+6. **Rerun all required checks on one exact integration SHA** and obtain independent security review. Only then return to the Vercel Preview/human-session path when the free quota allows.
+
+No PR was merged, no production migration or ACL change was applied, no real provider transaction was initiated, and no deployment or paid-plan upgrade was triggered by this refresh.
