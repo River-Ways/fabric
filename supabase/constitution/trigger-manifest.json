@@ -1,6 +1,6 @@
 {
   "counts": {
-    "triggers": 255
+    "triggers": 254
   },
   "triggers": [
     {
@@ -862,11 +862,6 @@
       "defined_in": "20260914192000_harden_insert_system_fields_v1.sql",
       "table": "process_workflows",
       "trigger": "process_workflows_operational_insert_boundary"
-    },
-    {
-      "defined_in": "059_event_emitter_triggers.sql",
-      "table": "products",
-      "trigger": "evt_inventory_low"
     },
     {
       "defined_in": "001_initial_schema.sql",
