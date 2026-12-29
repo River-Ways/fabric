@@ -85,12 +85,25 @@ def main() -> int:
     wrangler = read("wrangler.jsonc")
 
     deps = package.get("dependencies", {})
-    if deps.get("@fontsource-variable/hanken-grotesk") != "5.3.0":
-        fail("package.json must pin @fontsource-variable/hanken-grotesk to 5.3.0", failures)
-    if "@fontsource-variable/hanken-grotesk/wght.css" not in main_ts:
-        fail("src/main.tsx must load the self-hosted Hanken Grotesk Variable font", failures)
-    if "--av-font-sans:" not in brand_css or "Hanken Grotesk Variable" not in brand_css:
-        fail("the canonical brand CSS must define Hanken Grotesk Variable as --av-font-sans", failures)
+    font_packages = {
+        "@fontsource-variable/newsreader": "5.3.1",
+        "@fontsource-variable/plus-jakarta-sans": "5.3.1",
+        "@fontsource-variable/jetbrains-mono": "5.3.1",
+    }
+    for package_name, version in font_packages.items():
+        if deps.get(package_name) != version:
+            fail(f"package.json must pin {package_name} to {version}", failures)
+    for font_path in (
+        "@fontsource-variable/newsreader/wght.css",
+        "@fontsource-variable/plus-jakarta-sans/wght.css",
+        "@fontsource-variable/jetbrains-mono/wght.css",
+    ):
+        if font_path not in main_ts:
+            fail(f"src/main.tsx must load the self-hosted font asset {font_path}", failures)
+    if not constitution_css:
+        fail("the canonical v4 token layer src/styles/avenize-constitution.css is missing", failures)
+    if "Hanken Grotesk Variable" in main_ts or "Hanken Grotesk Variable" in brand_css:
+        fail("retired Hanken Grotesk must not remain the canonical Avenize typeface", failures)
     for path, text in {
         "src/main.tsx": main_ts,
         "src/styles/avenize-brand-final.css": brand_css,
