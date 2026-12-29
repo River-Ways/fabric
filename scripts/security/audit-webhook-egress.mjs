@@ -2,13 +2,15 @@
 import { readFileSync } from 'node:fs'
 
 const dispatch = readFileSync('supabase/functions/dispatch-webhooks/index.ts', 'utf8')
+const strictJson = readFileSync('supabase/functions/_shared/strictJsonObject.ts', 'utf8')
 const targetPolicy = readFileSync('supabase/functions/_shared/outbound-webhook-url.ts', 'utf8')
 const failures = []
 
 // The outbound URL policy is centralized in a shared helper. Audit the helper
 // itself and prove that dispatch-webhooks invokes it before outbound fetch.
 if (!/MAX_BODY_BYTES\s*=\s*256\s*\*\s*1024/.test(dispatch)) failures.push('dispatch-webhooks must cap request bodies at 256 KiB')
-if (!/req\.text\(\)/.test(dispatch)) failures.push('dispatch-webhooks must measure the actual request body')
+if (!/parseStrictJsonObject\(req,\s*MAX_BODY_BYTES\)/.test(dispatch)) failures.push('dispatch-webhooks must use the bounded strict JSON parser')
+if (!/getReader\(\)/.test(strictJson) || !/totalBytes\s*\+=\s*chunk\.byteLength/.test(strictJson) || !/totalBytes\s*>\s*maxBytes/.test(strictJson) || !/reader\.cancel\(\)/.test(strictJson)) failures.push('shared strict JSON parser must measure and stop oversized request streams')
 if (!/Object\.keys\(payload\)\.length\s*>\s*MAX_PAYLOAD_KEYS/.test(dispatch)) failures.push('dispatch-webhooks must cap payload field count')
 if (!/isPublicWebhookTarget\(webhook\.url/.test(dispatch)) failures.push('dispatch-webhooks must validate each destination before outbound fetch')
 if (!/target\.protocol\s*!==\s*['"]https:/.test(targetPolicy)) failures.push('webhook destinations must require HTTPS')
