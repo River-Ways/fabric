@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { getCanonicalAuthRedirect } from './productionDomain'
+import { getCanonicalAuthRedirect, preserveValidatedInviteToken } from './productionDomain'
 import { trackSignUp } from './ga4'
 import { checkPasswordCompromised, passwordSecurityMessage } from './passwordSecurity'
 
@@ -64,7 +64,7 @@ supabase.auth.signUp = async (credentials) => {
 
   const result = await originalSignUp({
     ...credentials,
-    options: { ...credentials.options, emailRedirectTo: getAvenizeAuthRedirect() },
+    options: { ...credentials.options, emailRedirectTo: getAvenizeAuthRedirect(credentials.options?.emailRedirectTo) },
   })
   if (!result.error && result.data.user) {
     const metadata = credentials.options?.data as Record<string, unknown> | undefined
