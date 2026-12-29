@@ -83,7 +83,8 @@ try {
     if (!title || title.length > 60) throw new Error(`SEO page ${path} has an empty or overlong title (${title.length})`)
     if (description.length < 120 || description.length > 160) throw new Error(`SEO page ${path} description length is ${description.length}, expected 120–160`)
     if (h1Count !== 1) throw new Error(`SEO page ${path} must render exactly one H1; found ${h1Count}`)
-    if (pageCanonical !== `https://avenize.com${path}`) throw new Error(`SEO page ${path} has unexpected canonical ${pageCanonical}`)
+    const canonicalPath = path === '/' ? '/' : path.replace(/\/$/, '')
+    if (pageCanonical !== `https://avenize.com${canonicalPath}`) throw new Error(`SEO page ${path} has unexpected canonical ${pageCanonical}`)
     if (visibleWords < 200) throw new Error(`SEO page ${path} appears thin after rendering (${visibleWords} visible words)`)
     pageResults.push({ path, titleLength: title.length, descriptionLength: description.length, visibleWords })
   }
