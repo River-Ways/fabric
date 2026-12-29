@@ -413,9 +413,14 @@ begin
   delete from public.entity_relationships
   where business_id = v_biz and source_type = 'authz_probe';
 
-  -- An inactive staff row must not retain graph-write access.
-  -- Keep the subject-only JWT to exercise the NULL-safe role path.
+  -- Deactivate/reactivate the fixture through the trusted no-JWT path:
+  -- the staff-change trigger emits an event, and a subject-only JWT for an
+  -- owner being deactivated correctly loses active membership immediately.
+  -- The authorization probe itself below must still run as subject-only.
+  perform set_config('request.jwt.claims', '', false);
   UPDATE public.staff SET active = false WHERE id = v_owner;
+  perform set_config(
+    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
   select count(*) into v_edges_before
   from public.entity_relationships
   where business_id = v_biz
@@ -440,7 +445,10 @@ begin
   where business_id = v_biz
     and source_type = 'authz_probe'
     and relationship = 'inactive_member_probe';
+  perform set_config('request.jwt.claims', '', false);
   UPDATE public.staff SET active = true WHERE id = v_owner;
+  perform set_config(
+    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
 
   -- Anonymous browser JWTs are not internal callers and must not inherit the no-JWT bypass.
   perform set_config(
