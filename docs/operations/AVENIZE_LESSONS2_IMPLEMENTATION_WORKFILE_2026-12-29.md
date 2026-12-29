@@ -1,0 +1,55 @@
+# Building Avenize — Lessons 2 implementation workfile
+**Control branch:** `lessons2/approval-event-workflow-integration-20261229-r2`
+**Base:** `666ad9bbba6c1fe3f17b78e4c80caa97fac40fed` (latest integration head at branch creation)
+**Purpose:** Adapt proven external workspace patterns to Avenize's existing architecture. This is an implementation workfile, not a claim of completed verification or release.
+
+## Operating rule
+For each capability: identify the outcome; map Avenize's actual entry points/data contracts; isolate the gap; implement the smallest safe change; add negative and tenant-security controls; run exact-head checks; independently validate. Do not create a parallel engine where Avenize already has a canonical one.
+
+## Seven capability workstreams
+| Order | Capability | Existing Avenize foundation | Next work |
+|---:|---|---|---|
+| 1 | Workflow and approval integration | `approvals`, `approval_actions`, `approval_templates`, `approval_rules`, `approval_requests` view, `enforce_approval`, `start_approval_protocol`, `avenize_workflow_executions`, `enqueue_avenize_workflow` | Repair active approval decision path; then connect approved decisions to durable workflows without duplicating engines. |
+| 2 | Event reliability and traceability | `business_events`, `business_event_handlers`, `emit_business_event`, `process_business_event`, `avenize_workflow_executions` | Preserve advisory-lock/idempotency guard and extend journey tests to durable business outcomes, retry and replay. |
+| 3 | Resource-level authorization | RLS, `get_current_staff()`, `has_business_role()`, tenant RPC guards, table ACL closures | Map user-facing resource actions to exact business + row ownership + role; test owner-in-A/ordinary-member-in-B and cross-business negatives. |
+| 4 | Business intelligence and connected knowledge | `business_metrics`, analytics events, entity relationships, freshness views, knowledge/resource surfaces | Establish canonical source, freshness, lineage and access contracts before adding retrieval or summarization. |
+| 5 | Capability and module contracts | Production contract generator, schema/RPC/trigger manifests, module registry and feature gates | Make module availability and required dependencies machine-checkable; distinguish installed, enabled, entitled and usable. |
+| 6 | Governed AI actions | Sarah action runs/approvals, action protocol, capability authorities, guardrails and audit logs | Reuse server-side request → approval → execution → evidence lifecycle; never trust browser-supplied approval flags. |
+| 7 | Cross-module business journeys | CRM, projects, finance, people, inventory, workflows, events and entity graph | Add self-isolating persisted-outcome tests that prove one business action creates the correct downstream state and no cross-tenant side effects. |
+
+## P0 finding — active Approvals page writes are not atomic
+Source inspection found:
+- `src/pages/Approvals.tsx` reads `approval_requests` and makes decision writes from the browser.
+- Approve inserts `approval_actions` and separately updates `approval_requests`; failure between requests can leave an orphan action.
+- Reject updates `approval_requests` first and inserts `approval_actions` second; failure can leave a rejected request without its audit action.
+- `approval_requests` is a security-barrier view joining `approvals` and `staff` (migration `20260903150000_production_contract_reconciliation.sql`). The canonical mutation table is `public.approvals`.
+- `approval_actions.approval_id` references `approvals.id`. Do not write `approval_decisions` for this flow; that table belongs to requisitions and references `requisitions`.
+- `src/lib/approvalWorkflow.ts` is not the active page write path; `Approvals.tsx` imports its type/labels. The page's direct writes are the repair target.
+- Existing `enforce_approval`, `can_act_on_approval` and final-status trigger are retained as the authority/tenant backstops.
+
+### Fix delivered in this branch
+1. Add authenticated `decide_approval(p_approval_id, p_action, p_comment)` RPC.
+2. Resolve actor from `auth.uid()` and the exact `get_current_staff()` membership for the approval business; no browser-supplied approver ID.
+3. Lock the canonical approval row with `FOR UPDATE`; reject missing, cross-business, non-pending and invalid decisions.
+4. Apply existing approval enforcement; preserve final-status trigger.
+5. Insert `approval_actions` and update `approvals.status/current_step` in one transaction, using `total_steps`.
+6. Route Approvals page approve/reject through the RPC. Protocol orchestration follows the committed decision.
+7. Add frontend source-contract test and database RPC privilege/contract test; wire DB test into CI.
+
+### Required validation still outstanding
+Fresh PostgreSQL migration replay; actual SQL regression execution; frontend unit tests; typecheck/lint/build; generated production contract/RPC manifest refresh; independent review of transaction, tenant, authority and separation-of-duties behavior. The database test currently asserts the RPC contract/grants; full authenticated runtime journey fixtures remain a required follow-up before certification.
+
+## Existing reliability work to preserve
+- `supabase/migrations/zzzzzzzzz_event_bus_duplicate_processing_guard.sql` serializes event processing by event ID with a transaction-scoped advisory lock and processed-state recheck.
+- `tests/database/14_event_bus_duplicate_processing.sql` checks settled-event idempotency, retry after handler failure and end-to-end deduplication.
+- `tests/database/15_event_bus_concurrent_dispatch.sh` uses two PostgreSQL sessions to verify one handler invocation under overlap.
+- `src/lib/businessEventBus.ts` has no discovered application consumer in the inspected tree. Treat it as a local observer/test utility unless a real caller is found; do not route durable business effects through it.
+
+## Safety and integration constraints
+Preserve the existing master integration, Ads Gate, rebranding, SEO and payment PRs. No blind merge, migration-history rewrite, generated-manifest hand edit, production DB/customer-data change, live payment, secret/DNS change or production release. River Ways platform administration remains separate from customer roles. Vercel remains Free/Hobby. Statuses remain distinct: implemented ≠ tested ≠ verified ≠ independently validated ≠ certified ≠ released.
+
+## Current status
+- Source mapping/P0 diagnosis: **source-readback complete**.
+- Atomic approval RPC, UI integration and contract regressions: **implemented in branch; not yet runtime-verified**.
+- Remaining six capability streams: **mapped; implementation open**.
+- Production: **NO-GO**.
