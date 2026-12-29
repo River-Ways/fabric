@@ -199,60 +199,86 @@ function OverviewTab({ businessId }: { businessId?: string }) {
 }
 
 // Leave Tab
-function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
+function LeaveTab({ businessId, staffId }: { businessId?: string; staffId?: string }) {
   const [requests, setRequests] = useState<any[]>([])
   const [showForm, setShowForm] = useState(false)
   const [loading, setLoading] = useState(true)
   const { showToast } = useToast()
 
   const [form, setForm] = useState({
-    leave_type: 'annual',
+    leave_type: '',
     start_date: '',
     end_date: '',
     reason: '',
   })
-
-  const leaveTypes = [
-    { id: 'annual', label: 'Annual Leave', days: 21 },
-    { id: 'sick', label: 'Sick Leave', days: 14 },
-    { id: 'maternity', label: 'Maternity Leave', days: 84 },
-    { id: 'paternity', label: 'Paternity Leave', days: 14 },
-    { id: 'compassionate', label: 'Compassionate Leave', days: 5 },
-  ]
+  const [leaveTypes, setLeaveTypes] = useState<Array<{ id: string; label: string; days: number }>>([])
 
   useEffect(() => {
-    loadRequests()
-  }, [])
+    void loadRequests()
+    void loadLeaveTypes()
+  }, [businessId, staffId])
+
+  async function loadLeaveTypes() {
+    if (!businessId) {
+      setLeaveTypes([])
+      return
+    }
+    const { data, error } = await supabase
+      .from('leave_types')
+      .select('id, name, days_per_year')
+      .eq('business_id', businessId)
+      .eq('is_active', true)
+      .order('name')
+    if (error) {
+      showToast('Leave types could not be loaded.', 'error')
+      return
+    }
+    const options = (data || []).map(type => ({
+      id: type.id,
+      label: type.name,
+      days: type.days_per_year || 0,
+    }))
+    setLeaveTypes(options)
+    setForm(current => ({
+      ...current,
+      leave_type: current.leave_type || options[0]?.id || '',
+    }))
+  }
 
   async function loadRequests() {
+    if (!staffId) {
+      setRequests([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('leave_requests')
       .select('*')
       .eq('staff_id', staffId)
       .order('created_at', { ascending: false })
+    if (error) showToast('Leave requests could not be loaded.', 'error')
     setRequests(data || [])
     setLoading(false)
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    const start = new Date(form.start_date)
-    const end = new Date(form.end_date)
-    const days = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1
+    if (!staffId || !form.leave_type || !form.start_date || !form.end_date) return
 
-    const { error } = await supabase.from('leave_requests').insert({
-      staff_id: staffId,
-      leave_type_id: leaveTypes.find(l => l.id === form.leave_type)?.id || '',
-      start_date: form.start_date,
-      end_date: form.end_date,
-      days_requested: days,
-      reason: form.reason,
+    const { error } = await supabase.rpc('submit_leave_request', {
+      p_staff_id: staffId,
+      p_leave_type_id: form.leave_type,
+      p_start_date: form.start_date,
+      p_end_date: form.end_date,
+      p_half_day: false,
+      p_half_day_period: null,
+      p_reason: form.reason,
     })
     if (error) { showToast('Could not save: ' + error.message, 'error'); return }
     showToast('Leave request submitted!', 'success')
     setShowForm(false)
-    setForm({ leave_type: 'annual', start_date: '', end_date: '', reason: '' })
+    setForm({ leave_type: leaveTypes[0]?.id || '', start_date: '', end_date: '', reason: '' })
     loadRequests()
   }
 
@@ -343,7 +369,7 @@ function LeaveTab({ staffId }: { businessId?: string; staffId?: string }) {
                   <p className="text-sm text-[var(--av-text)]">
                     {formatDate(req.start_date)} - {formatDate(req.end_date)}
                   </p>
-                  <p className="text-sm text-[var(--av-text)]">{req.days_requested} day(s)</p>
+                  <p className="text-sm text-[var(--av-text)]">{req.total_days ?? req.days_requested ?? 0} day(s)</p>
                 </div>
                 <span className={`text-xs px-3 py-1 rounded-full ${statusColors[req.status]}`}>
                   {req.status}

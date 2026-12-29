@@ -145,10 +145,10 @@ BEGIN
 
   INSERT INTO public.leave_requests (
     business_id, staff_id, leave_type_id, start_date, end_date,
-    total_days, half_day, half_day_period, reason, status
+    total_days, days_requested, half_day, half_day_period, reason, status
   ) VALUES (
     v_staff.business_id, v_staff.id, p_leave_type_id, p_start_date, p_end_date,
-    v_days, COALESCE(p_half_day, false),
+    v_days, v_days, COALESCE(p_half_day, false),
     CASE WHEN COALESCE(p_half_day, false) THEN p_half_day_period ELSE NULL END,
     NULLIF(btrim(p_reason), ''), 'pending'
   )
