@@ -18,8 +18,10 @@ on:
 # CI is read-only. A compromised dependency/test cannot use the workflow token
 # to mutate repository contents, issues, releases, or deployments.
 concurrency:
-  group: avenize-ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep every exact commit/event evidence run alive. A newer push must not
+  # cancel the CI run that acquisition readiness is waiting to evaluate.
+  group: avenize-ci-${{ github.event_name }}-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
