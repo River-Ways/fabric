@@ -1212,3 +1212,13 @@ Read-only inspection of the Cloudflare build API for the check IDs attached to h
 9. **P2 — Keep PR #1178 draft/unreleased** until exact-head evidence is complete and independently validated.
 
 **Status:** Native build environment scope corrected, awaiting rerun. Cloudflare build checks reclassified as skipped/inconclusive due branch-scoped triggers and empty logs—not proven compiler failures. Vercel Free-tier rate limit remains. No production release, paid-plan upgrade, DNS change, migration application, customer-data change, security-gate weakening or deployment rollback.
+
+## 39. Native build credential source compatibility — 29 December 2026
+
+- Follow-up hardening to section 37: both native jobs now resolve `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from environment-scoped GitHub Secrets first, with GitHub Environment Variables as fallback (`secrets.NAME || vars.NAME`).
+- This accommodates either supported GitHub environment storage type without copying credentials into repository files or workflow literals. The `Production` environment remains attached to both QA build jobs.
+- Commit: `74cb84cd7ebd58b09725d2b86b7ec964dd94a876`.
+- Verification remains pending: the latest head has not received a new native workflow run through the available GitHub Actions connection. The previous failure was from an earlier head and is root-cause evidence only; it is not a pass/fail result for this correction.
+- The Cloudflare checks were separately reclassified in section 38 as skipped/inconclusive build records on a different branch trigger, not compiler failures.
+
+**Next:** obtain a supported native workflow run on the current head; verify the publishable key is detected without logging its value, then certify Android/iOS QA artifacts. Keep PR #1178 draft/unreleased until exact-head evidence is complete.
