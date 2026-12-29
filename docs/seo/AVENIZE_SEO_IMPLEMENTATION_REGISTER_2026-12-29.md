@@ -993,3 +993,19 @@ Boundary: no production deployment, production database write, migration applica
 4. P0 — Verify live public routes and Search Console reporting after a successful zero-cost Preview/deployment path is available.
 
 **Control observation:** PR #1178 head at the time this register section was authored: `e08c20ce87a1b9567e292c3894fbfb813d3b2200`. This is a moving branch; all verification must bind to the exact commit under test.
+
+
+## 32. Latest-head CI and Vercel Preview result — 29 December 2026
+
+- Latest observed branch head: `f0f0adcf3a0dcb2cdfe407cc0920f12f0e923dab`; PR #1178 remains open/draft, 277 commits and 92 changed files.
+- The latest head's check suite has 30 check runs at observation time: 28 queued, two skipped (authorized live security scans), none completed successfully yet. No code/test pass is inferred from queued checks.
+- The combined commit status is **failure** for `Vercel – fabric`, with provider target `https://vercel.com/apped2?upgradeToPro=build-rate-limit`. This is a Vercel Free build-rate-limit block, not evidence of a TypeScript, SEO validator or application build failure. No paid upgrade was requested or made.
+- The new pricing discovery-contract change is present in the latest head through commit `e08c20ce87a1b9567e292c3894fbfb813d3b2200`; the register update is in `f0f0adcf3a0dcb2cdfe407cc0920f12f0e923dab`. The validator has not yet run to completion on this head.
+
+### Next action
+
+1. Allow the Free-tier build window to recover, then re-run Preview without upgrading; meanwhile use a zero-cost local/CI execution path for `python3 scripts/verify_discovery_contract.py`, targeted SEO tests, and production build if runner capacity is available.
+2. Do not label Vercel Preview, CI or release as passed until a successful run is tied to the exact commit.
+3. Keep the integration split and current-head check queue open; no merge or production release.
+
+**Status:** pricing validator coverage implemented; exact-head checks queued; Vercel Preview blocked by Free-tier build rate limit; no deployment certified.
