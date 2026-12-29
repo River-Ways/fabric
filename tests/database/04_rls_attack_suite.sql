@@ -972,7 +972,8 @@ SELECT set_config(
   )::text,
   false
 );
-SET LOCAL ROLE authenticated;
+RESET ROLE;
+SET SESSION AUTHORIZATION authenticated;
 DO $unproven_invite_insert$
 DECLARE
   v_denied boolean := false;
@@ -993,12 +994,6 @@ BEGIN
   END IF;
 END;
 $unproven_invite_insert$;
-
--- Run both claim-spoof attacks with the actual session identity set
--- to authenticated. SET ROLE alone would leave session_user as postgres and
--- incorrectly activate the trusted maintenance exception.
-RESET ROLE;
-SET SESSION AUTHORIZATION authenticated;
 
 -- A caller-controlled JWT GUC must not impersonate the Postgres service role.
 -- auth.jwt() reads request.jwt.claims, so only the actual database role may
@@ -1096,8 +1091,9 @@ BEGIN
 END;
 $invite_replay$;
 -- The application role deliberately has no SELECT privilege on the private
--- proof table. Return to the migration owner for the internal cleanup check;
--- the privilege assertions below still test the authenticated role directly.
+-- proof table. Restore the original database session for the internal
+-- cleanup check; privilege assertions still test the authenticated role.
+RESET SESSION AUTHORIZATION;
 RESET ROLE;
 SELECT tests.assert_results_eq(
   $q$SELECT count(*)::text FROM public.staff_invite_insert_proofs
