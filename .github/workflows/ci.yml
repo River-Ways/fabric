@@ -358,6 +358,14 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/49_atomic_approval_decision_runtime.sql
 
+      - name: Concurrent approval decision serialization
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: postgres
+          PGDATABASE: test_avenize
+        run: bash tests/database/50_atomic_approval_decision_concurrency.sh
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04
