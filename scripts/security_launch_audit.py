@@ -80,6 +80,14 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         return True
 
     if path == "tests/security/test_historical_secret_scan.py":
+        # Historical versions of this test wrapped the reviewed Tesseract WASM
+        # byte-sequence example in a quoted multiline fixture. Match only that
+        # exact source line; do not exempt arbitrary AKIA-shaped test content.
+        if line_text.strip() == (
+            "'" + '            "- The reported match AKIA' + "TYCACAMLQCQAUEBR"
+            + ' sits inside a 3,807,148-character' + "'"
+        ):
+            return True
         # These exact lines construct synthetic credentials as scanner test
         # inputs. Keep the exception line-scoped: a real key elsewhere in the
         # same test file/blob must still be reported.
