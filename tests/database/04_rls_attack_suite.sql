@@ -19,9 +19,11 @@
 -- set_config() calls below work in both because the shim's auth.uid() reads
 -- the same GUC Supabase reads in production.
 --
--- RLS only applies to non-superuser, non-owner sessions, so after seeding
--- (as the table owner) the suite switches to the `authenticated` role with
--- SET LOCAL ROLE — the same role Supabase API requests run as.
+-- RLS only applies to non-superuser, non-owner sessions. The suite uses
+-- SET SESSION AUTHORIZATION authenticated for client activity, not merely
+-- SET ROLE: the staff identity guard deliberately trusts session_user only
+-- for database-owner maintenance, so SET ROLE alone would leave session_user
+-- as postgres and accidentally bypass the guard.
 --
 -- Assertions use plain-SQL helpers that RAISE EXCEPTION on failure, so
 -- running with `psql -v ON_ERROR_STOP=1` fails the step on any violation.
@@ -216,6 +218,109 @@ BEGIN
   END LOOP;
 END $fixture$;
 
+-- Positive control: the canonical first-owner onboarding RPC must remain
+-- compatible with the staff identity trigger. The trigger accepts this row
+-- only because the same transaction created the founder's organization and
+-- active group_owner membership.
+INSERT INTO auth.users (id, email)
+VALUES ('88888888-8888-8888-8888-888888888888', 'first-owner-bootstrap@avenize.test')
+ON CONFLICT (id) DO NOTHING;
+SET SESSION AUTHORIZATION authenticated;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object(
+    'sub', '88888888-8888-8888-8888-888888888888',
+    'role', 'authenticated',
+    'email', 'first-owner-bootstrap@avenize.test'
+  )::text,
+  false
+);
+SELECT * FROM public.create_business_and_owner(
+  'First Owner Bootstrap Regression',
+  'services',
+  'Bootstrap Owner',
+  'Owner'
+);
+RESET SESSION AUTHORIZATION;
+SELECT tests.assert_results_eq(
+  $q$SELECT count(*)::text
+      FROM public.staff s
+      JOIN public.businesses b ON b.id = s.business_id
+      JOIN public.organization_memberships om
+        ON om.organization_id = b.organization_id
+       AND om.user_id = s.user_id
+     WHERE s.user_id = '88888888-8888-8888-8888-888888888888'
+       AND s.role = 'owner'
+       AND s.member_kind = 'owner'
+       AND om.role = 'group_owner'
+       AND om.is_active IS TRUE$q$,
+  ARRAY['1'],
+  'canonical first-owner onboarding remains authorized by same-transaction group_owner membership'
+);
+
+-- Legacy bootstrap signature remains compatible but delegates to the canonical
+-- owner path instead of performing a second direct staff INSERT.
+INSERT INTO auth.users (id, email)
+VALUES ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'legacy-bootstrap@avenize.test')
+ON CONFLICT (id) DO NOTHING;
+SET SESSION AUTHORIZATION authenticated;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object(
+    'sub', 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
+    'role', 'authenticated',
+    'email', 'legacy-bootstrap@avenize.test'
+  )::text,
+  false
+);
+DO $legacy_bootstrap_identity_spoof$
+DECLARE
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM * FROM public.bootstrap_business(
+      'Wrong User Bootstrap',
+      'Wrong User',
+      '88888888-8888-8888-8888-888888888888'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: legacy bootstrap accepted a caller-supplied different user_id';
+  END IF;
+END;
+$legacy_bootstrap_identity_spoof$;
+SELECT * FROM public.bootstrap_business(
+  'Legacy Bootstrap Regression',
+  'Legacy Bootstrap Owner',
+  'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'
+);
+RESET SESSION AUTHORIZATION;
+SELECT tests.assert_results_eq(
+  $q$SELECT (
+    NOT has_function_privilege('anon', 'public.bootstrap_business(text,text,uuid)', 'EXECUTE')
+    AND has_function_privilege('authenticated', 'public.bootstrap_business(text,text,uuid)', 'EXECUTE')
+  )::text$q$,
+  ARRAY['true'],
+  'legacy bootstrap RPC is authenticated-only'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT count(*)::text
+      FROM public.staff s
+      JOIN public.businesses b ON b.id = s.business_id
+      JOIN public.organization_memberships om
+        ON om.organization_id = b.organization_id
+       AND om.user_id = s.user_id
+     WHERE s.user_id = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'
+       AND s.role = 'owner'
+       AND s.member_kind = 'owner'
+       AND om.role = 'group_owner'
+       AND om.is_active IS TRUE$q$,
+  ARRAY['1'],
+  'legacy bootstrap delegates to canonical same-transaction owner onboarding'
+);
+
 -- ------------------------------------------------------------------
 -- TEST GROUP 0: invariant — every business-scoped table must have RLS
 -- enabled. Without RLS, any authenticated user can read and write every
@@ -249,7 +354,7 @@ END $rls_invariant$;
 -- ------------------------------------------------------------------
 -- From here on, act as the `authenticated` role (RLS enforced).
 -- ------------------------------------------------------------------
-SET LOCAL ROLE authenticated;
+SET SESSION AUTHORIZATION authenticated;
 
 -- TEST GROUP 1: cross-tenant READ on core business tables.
 -- Acting as Owner A, every row scoped to Business B must be invisible.
@@ -616,7 +721,7 @@ $owner_admin_invite$;
 
 -- Inactive owners/admins must not create new invitations. Acceptance-time
 -- revalidation is a second line of defense, not a substitute for this check.
-RESET ROLE;
+RESET SESSION AUTHORIZATION;
 SELECT set_config('request.jwt.claims',
   json_build_object('sub','11111111-1111-1111-1111-111111111111','role','authenticated')::text,
   true);
@@ -628,7 +733,7 @@ UPDATE public.staff
    SET is_active = false, active = false
  WHERE id = 'aa000000-0000-0000-0000-000000000001';
 SET session_replication_role = origin;
-SET LOCAL ROLE authenticated;
+SET SESSION AUTHORIZATION authenticated;
 SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
 DO $inactive_owner_invite$
 DECLARE
@@ -647,14 +752,14 @@ BEGIN
   END IF;
 END;
 $inactive_owner_invite$;
-RESET ROLE;
+RESET SESSION AUTHORIZATION;
 SET session_replication_role = replica;
 UPDATE public.staff
    SET is_active = true, active = true
  WHERE id = 'aa000000-0000-0000-0000-000000000001';
 SET session_replication_role = origin;
 
-RESET ROLE;
+RESET SESSION AUTHORIZATION;
 INSERT INTO public.invites (
   business_id, email, role, member_kind, token, created_by, expires_at, used
 ) VALUES (
@@ -667,7 +772,7 @@ INSERT INTO public.invites (
   now() + interval '1 day',
   false
 );
-SET LOCAL ROLE authenticated;
+SET SESSION AUTHORIZATION authenticated;
 SELECT tests.set_user('55555555-5555-5555-5555-555555555555');
 DO $legacy_manager_admin_invite$
 DECLARE
@@ -689,11 +794,11 @@ $legacy_manager_admin_invite$;
 
 -- A legacy manager invitation must also be rejected at redemption. This
 -- covers pending invitations created before the final-order role guard.
-RESET ROLE;
+RESET SESSION AUTHORIZATION;
 UPDATE public.invites
    SET role = 'manager'
  WHERE token = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
-SET LOCAL ROLE authenticated;
+SET SESSION AUTHORIZATION authenticated;
 SELECT tests.set_user('55555555-5555-5555-5555-555555555555');
 DO $legacy_manager_manager_invite$
 DECLARE
@@ -716,7 +821,7 @@ $legacy_manager_manager_invite$;
 -- A pending privileged invite must stop working if its owner/admin inviter
 -- loses that authority before the invitee redeems it. Promote the fixture
 -- inviter, create the pending invite, then demote them before redemption.
-RESET ROLE;
+RESET SESSION AUTHORIZATION;
 -- Clear the prior authenticated impersonation before privileged fixture setup.
 -- The scope trigger intentionally requires a JWT-free trusted DB context.
 SELECT set_config('request.jwt.claims',
@@ -741,7 +846,7 @@ UPDATE public.staff
    SET role = 'staff'
  WHERE id = 'aa000000-0000-0000-0000-000000000003';
 SELECT set_config('request.jwt.claims', '', true);
-SET LOCAL ROLE authenticated;
+SET SESSION AUTHORIZATION authenticated;
 SELECT tests.set_user('77777777-7777-7777-7777-777777777777');
 DO $demoted_inviter_manager_invite$
 DECLARE
@@ -796,9 +901,11 @@ SELECT tests.assert_results_eq(
   'Business owner cannot transfer their own identity into another tenant'
 );
 
--- A role-only anonymous JWT must not inherit the no-JWT postgres maintenance
--- bypass even when this fixture is executing with current_user=postgres.
-RESET ROLE;
+-- Anonymous database sessions cannot mutate staff. Exercise this with the
+-- actual anon session identity, not session_user=postgres (which is reserved
+-- for trusted SQL maintenance and intentionally bypasses the client guard).
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION anon;
 SELECT set_config('request.jwt.claims', json_build_object('role','anon')::text, false);
 DO $anonymous_staff_guard$
 DECLARE
@@ -812,12 +919,13 @@ BEGIN
     v_denied := true;
   END;
   IF NOT v_denied THEN
-    RAISE EXCEPTION 'TEST FAIL: role-only anonymous JWT inherited the internal staff mutation bypass';
+    RAISE EXCEPTION 'TEST FAIL: anonymous session mutated a staff identity';
   END IF;
 END;
 $anonymous_staff_guard$;
+RESET SESSION AUTHORIZATION;
 SELECT set_config('request.jwt.claims', '', false);
-SET LOCAL ROLE authenticated;
+SET SESSION AUTHORIZATION authenticated;
 SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
 
 UPDATE public.staff SET role = 'manager', member_kind = 'staff'
@@ -832,7 +940,7 @@ UPDATE public.staff SET role = 'staff', member_kind = 'staff'
 
 -- Trusted River Ways service-role operations retain the controlled ability to
 -- transfer a membership; customer JWTs cannot assume this role.
-RESET ROLE;
+RESET SESSION AUTHORIZATION;
 SELECT set_config('request.jwt.claims',
   json_build_object('sub','99999999-9999-9999-9999-999999999999','role','service_role')::text,
   false);
@@ -855,7 +963,7 @@ UPDATE public.staff
    SET business_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
  WHERE id = 'aa000000-0000-0000-0000-000000000003';
 RESET ROLE;
-SET LOCAL ROLE authenticated;
+SET SESSION AUTHORIZATION authenticated;
 
 -- The River Ways allowlist is the sole platform-admin authority.
 SELECT tests.set_user('99999999-9999-9999-9999-999999999999');
@@ -924,6 +1032,232 @@ SELECT tests.attempt_write($q$
 $q$);
 
 SELECT 'TEST GROUP 6 PASS: staff identity and River Ways platform-admin boundaries hold' AS result;
+
+-- Exact-invite proof regression: a different SECURITY DEFINER routine must
+-- not be able to insert a matching staff identity merely because a pending
+-- invitation exists. Only accept_invite may create and consume the transaction
+-- proof for the locked invite.
+RESET SESSION AUTHORIZATION;
+SELECT set_config('request.jwt.claims', '', false);
+INSERT INTO auth.users (id, email)
+VALUES ('66666666-6666-6666-6666-666666666666', 'proof-invitee@biz-b.test')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO public.invites (
+  business_id, email, role, member_kind, token, created_by, expires_at, used
+) VALUES (
+  'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+  'proof-invitee@biz-b.test',
+  'staff',
+  'staff',
+  'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd',
+  'bb000000-0000-0000-0000-000000000001',
+  now() + interval '1 day',
+  false
+);
+CREATE OR REPLACE FUNCTION tests.attempt_unproven_invite_staff_insert(
+  p_business_id uuid, p_user_id uuid, p_email text, p_role text, p_member_kind text
+) RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, tests
+AS $unproven$
+BEGIN
+  INSERT INTO public.staff (
+    business_id, user_id, name, email, role, member_kind
+  ) VALUES (
+    p_business_id, p_user_id, 'Unproven Invite', p_email, p_role, p_member_kind
+  );
+END;
+$unproven$;
+REVOKE ALL ON FUNCTION tests.attempt_unproven_invite_staff_insert(uuid,uuid,text,text,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION tests.attempt_unproven_invite_staff_insert(uuid,uuid,text,text,text) TO authenticated;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object(
+    'sub', '66666666-6666-6666-6666-666666666666',
+    'role', 'authenticated',
+    'email', 'proof-invitee@biz-b.test'
+  )::text,
+  false
+);
+RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION authenticated;
+DO $unproven_invite_insert$
+DECLARE
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM tests.attempt_unproven_invite_staff_insert(
+      'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+      '66666666-6666-6666-6666-666666666666',
+      'proof-invitee@biz-b.test',
+      'staff',
+      'staff'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: unrelated SECURITY DEFINER insert bypassed exact-invite transaction proof';
+  END IF;
+END;
+$unproven_invite_insert$;
+
+-- A caller-controlled JWT GUC must not impersonate the Postgres service role.
+-- auth.jwt() reads request.jwt.claims, so only the actual database role may
+-- activate the trusted service-role maintenance bypass.
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object(
+    'sub', '66666666-6666-6666-6666-666666666666',
+    'role', 'service_role',
+    'email', 'proof-invitee@biz-b.test'
+  )::text,
+  false
+);
+DO $service_role_claim_spoof$
+DECLARE
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM tests.attempt_unproven_invite_staff_insert(
+      'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+      '66666666-6666-6666-6666-666666666666',
+      'proof-invitee@biz-b.test',
+      'staff',
+      'staff'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: caller-settable service_role JWT claim bypassed the staff identity guard';
+  END IF;
+END;
+$service_role_claim_spoof$;
+-- A SECURITY DEFINER owner must not turn an empty, caller-controlled
+-- claims setting into a trusted maintenance session. The session identity
+-- remains authenticated while the helper's current_user becomes postgres.
+SELECT set_config('request.jwt.claims', '', false);
+DO $empty_claims_spoof$
+DECLARE
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM tests.attempt_unproven_invite_staff_insert(
+      'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+      '66666666-6666-6666-6666-666666666666',
+      'proof-invitee@biz-b.test',
+      'staff',
+      'staff'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: empty caller JWT claims activated trusted maintenance bypass';
+  END IF;
+END;
+$empty_claims_spoof$;
+RESET SESSION AUTHORIZATION;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object(
+    'sub', '66666666-6666-6666-6666-666666666666',
+    'role', 'authenticated',
+    'email', 'proof-invitee@biz-b.test'
+  )::text,
+  false
+);
+SET SESSION AUTHORIZATION authenticated;
+
+SELECT tests.assert_results_eq(
+  $q$SELECT used::text FROM public.invites
+      WHERE token = 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd'$q$,
+  ARRAY['false'],
+  'unproven privileged insert cannot consume or alter the pending invite'
+);
+SELECT * FROM public.accept_invite(
+  'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd',
+  'Proof Invite Positive'
+);
+DO $invite_replay$
+DECLARE
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM * FROM public.accept_invite(
+      'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd',
+      'Proof Invite Replay'
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: a consumed invitation was redeemed twice';
+  END IF;
+END;
+$invite_replay$;
+-- The application role deliberately has no SELECT privilege on the private
+-- proof table. Restore the original database session for the internal
+-- cleanup check; privilege assertions still test the authenticated role.
+RESET SESSION AUTHORIZATION;
+RESET ROLE;
+SELECT tests.assert_results_eq(
+  $q$SELECT count(*)::text FROM public.staff_invite_insert_proofs
+      WHERE transaction_id = txid_current()$q$,
+  ARRAY['0'],
+  'transaction-scoped invite proof is consumed and leaves no reusable row'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT (
+    NOT has_table_privilege('authenticated', 'public.staff_invite_insert_proofs', 'SELECT')
+    AND NOT has_table_privilege('authenticated', 'public.staff_invite_insert_proofs', 'INSERT')
+    AND NOT has_table_privilege('authenticated', 'public.staff_invite_insert_proofs', 'UPDATE')
+    AND NOT has_table_privilege('authenticated', 'public.staff_invite_insert_proofs', 'DELETE')
+  )::text$q$,
+  ARRAY['true'],
+  'authenticated clients have no access to private invite proof rows'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT string_agg(a.attname, ',' ORDER BY key_column.ordinality)
+      FROM pg_constraint constraint_row
+      CROSS JOIN LATERAL unnest(constraint_row.conkey)
+        WITH ORDINALITY AS key_column(attnum, ordinality)
+      JOIN pg_attribute a
+        ON a.attrelid = constraint_row.conrelid
+       AND a.attnum = key_column.attnum
+      WHERE constraint_row.conrelid = 'public.staff_invite_insert_proofs'::regclass
+        AND constraint_row.contype = 'p'$q$,
+  ARRAY['transaction_id'],
+  'only one invite proof can exist per transaction'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT count(*)::text
+      FROM pg_proc p
+      JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE p.prosecdef
+        AND p.oid <> 'public.accept_invite(text,text)'::regprocedure
+        AND position('staff_invite_insert_proofs' IN pg_get_functiondef(p.oid)) > 0$q$,
+  ARRAY['0'],
+  'only canonical accept_invite may issue the private invite proof'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT (
+    position('app.avenize_staff_invite_verified' IN
+      pg_get_functiondef('public.guard_staff_identity_scope()'::regprocedure)) = 0
+    AND position('app.avenize_staff_invite_verified' IN
+      pg_get_functiondef('public.accept_invite(text,text)'::regprocedure)) = 0
+    AND position('set_config' IN
+      pg_get_functiondef('public.accept_invite(text,text)'::regprocedure)) = 0
+    AND position('auth.jwt()' IN
+      pg_get_functiondef('public.guard_staff_identity_scope()'::regprocedure)) = 0
+  )::text$q$,
+  ARRAY['true'],
+  'staff identity and invite redemption do not trust caller-settable GUCs'
+);
+RESET ROLE;
+SELECT set_config('request.jwt.claims', '', false);
 
 -- CLEANUP: back to the owner role, remove test rows, roll the whole
 -- transaction back so the suite is re-runnable and leaves no residue.

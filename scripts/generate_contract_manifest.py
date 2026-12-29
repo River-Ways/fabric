@@ -135,6 +135,7 @@ SECURITY_NAME_PATTERNS = re.compile(
     r"(?:^|_)(?:auth(?:entication|orized|orization)?|security|rate_limit|password|"
     r"webauthn|mfa|totp|api_key|secret|platform_admin|riverways|"
     r"get_current_staff|get_current_accessible|is_platform_admin|is_riverways_admin|"
+    r"payment|account_balance|balance|subscription|notification|webhook|automation|time_off|manual_time_entry|"
     r"rls|permission|tenant_guard|member_kind|role_immutability|"
     r"structural_immutability|business_member|business_role|accessible_business|"
     r"assert_business_access|membership|audit|sso|invite|portal|entitlement|"
@@ -390,7 +391,12 @@ def is_security_sensitive(name, kind, defining_migration_text, all_migration_tex
     if kind == "table" and name.lower() == "accounts":
         return True
     name_pattern = SECURITY_TABLE_NAME_PATTERNS if kind == "table" else SECURITY_NAME_PATTERNS
-    if name_pattern.search(name):
+    # This exact predicate is a pure E2E helper, not a payment authority.
+    # Still inspect its own definition and explicit grants below so future
+    # SECURITY DEFINER or privilege hardening cannot be masked by this exception.
+    if name_pattern.search(name) and not (
+        kind == "function" and name.lower() == "payment_is_e2e_test"
+    ):
         return True
     if kind != "function" or not defining_migration_text:
         return False
