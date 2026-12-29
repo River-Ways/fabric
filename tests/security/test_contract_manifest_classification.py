@@ -207,14 +207,14 @@ class ContractManifestClassificationTests(unittest.TestCase):
         # These invoker helpers are not part of the explicit dynamic search-path
         # hardening allowlist; their domain purpose alone is not a security signal.
         dynamic_hardening = """
-        DO $
+        DO $$
         BEGIN
           FOR r IN SELECT p.proname FROM pg_proc p
           WHERE p.proname IN ('trigger_deal_automation', 'update_updated_at')
           LOOP
             EXECUTE format('ALTER FUNCTION %I.%I() SET search_path = public, pg_temp', 'public', r.proname);
           END LOOP;
-        END $;
+        END $$;
         """
         for name in (
             "br_set_risk_score",
@@ -238,14 +238,14 @@ class ContractManifestClassificationTests(unittest.TestCase):
     def test_dynamic_search_path_hardening_allowlist_is_security_sensitive(self) -> None:
         definition = "CREATE FUNCTION public.trigger_deal_automation() RETURNS trigger LANGUAGE plpgsql;"
         hardening = """
-        DO $
+        DO $$
         BEGIN
           FOR r IN SELECT p.proname FROM pg_proc p
           WHERE p.proname IN ('trigger_deal_automation', 'update_updated_at')
           LOOP
             EXECUTE format('ALTER FUNCTION %I.%I() SET search_path = public, pg_temp', 'public', r.proname);
           END LOOP;
-        END $;
+        END $$;
         """
         self.assertTrue(GENERATOR.is_security_sensitive("trigger_deal_automation", "function", definition, hardening))
         self.assertTrue(GENERATOR.is_security_sensitive("update_updated_at", "function", "CREATE FUNCTION public.update_updated_at() RETURNS trigger;", hardening))
@@ -253,24 +253,24 @@ class ContractManifestClassificationTests(unittest.TestCase):
 
     def test_proname_allowlist_without_dynamic_search_path_ddl_is_ignored(self) -> None:
         unrelated_catalog_loop = """
-        DO $
+        DO $$
         BEGIN
           FOR r IN SELECT p.proname FROM pg_proc p
           WHERE p.proname IN ('ordinary_helper')
           LOOP
             RAISE NOTICE 'catalog inspection only: %', r.proname;
           END LOOP;
-        END $;
+        END $$;
         """
         commented_example = """
-        -- DO $
+        -- DO $$
         -- BEGIN
         --   FOR r IN SELECT p.proname FROM pg_proc p
         --   WHERE p.proname IN ('commented_helper')
         --   LOOP
         --     EXECUTE format('ALTER FUNCTION %I.%I() SET search_path = public', 'public', r.proname);
         --   END LOOP;
-        -- END $;
+        -- END $$;
         """
         self.assertFalse(
             GENERATOR.is_security_sensitive(
