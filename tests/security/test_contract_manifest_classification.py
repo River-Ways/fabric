@@ -203,6 +203,20 @@ class ContractManifestClassificationTests(unittest.TestCase):
         # This SECURITY INVOKER trigger function protects staff identity and tenant boundaries.
         self.assertTrue(GENERATOR.is_security_sensitive("guard_staff_identity_scope", "function", ""))
 
+    def test_non_definer_trigger_helpers_are_not_overclassified(self) -> None:
+        # These trigger functions are SECURITY INVOKER (or ordinary invoker
+        # functions) in the current security inventory. Their domain purpose
+        # alone must not mark them as protected security objects.
+        for name in (
+            "br_set_risk_score",
+            "check_staff_automations",
+            "create_default_channel",
+            "set_first_response",
+            "trigger_deal_automation",
+        ):
+            with self.subTest(name=name):
+                self.assertFalse(GENERATOR.is_security_sensitive(name, "function", ""))
+
     def test_pure_helpers_remain_non_sensitive(self) -> None:
         for name in ("calculate_level", "col_text", "get_mime_category", "update_updated_at", "action_authority_rung_rank"):
             with self.subTest(name=name):
