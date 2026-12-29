@@ -6,8 +6,8 @@ This gate protects the v3 Avenize identity:
 - Hanken Grotesk Variable typography
 - neutral-first brand treatment
 - no purple/violet AI identity treatment in the canonical layer
-- Cloudflare as the production serving path
-- Vercel Git deployments disabled
+- Vercel branch Preview deployments enabled
+- main production deployment disabled; Cloudflare promotion remains explicit/manual
 
 It deliberately checks effective brand files instead of historical design notes
 or agent skills, which may contain retired references for provenance.
@@ -126,8 +126,11 @@ def main() -> int:
     if 'import "../index.css"' not in css_entry or 'import "./avenize-brand-final.css"' not in css_entry or css_entry.find('import "../index.css"') > css_entry.find('import "./avenize-brand-final.css"'):
         fail("the canonical stylesheet entrypoint must load index.css before runtime overrides", failures)
 
-    if vercel.get("git", {}).get("deploymentEnabled") is not False:
-        fail("vercel.json must set git.deploymentEnabled=false", failures)
+    deployment_policy = vercel.get("git", {}).get("deploymentEnabled")
+    if not isinstance(deployment_policy, dict) or deployment_policy.get("main") is not False:
+        fail("vercel.json must allow branch Previews while keeping the main production branch disabled", failures)
+    if vercel.get("ignoreCommand") != "node scripts/vercel-ignore-command.mjs":
+        fail("vercel.json must use the controlled Preview-only ignore command", failures)
     if vercel.get("github", {}).get("autoAlias") is not False:
         fail("vercel.json must set github.autoAlias=false", failures)
     if package.get("scripts", {}).get("deploy") != "npm run deploy:cloudflare":
@@ -144,7 +147,7 @@ def main() -> int:
     print("brand: The Avenue for Business")
     print("typeface: Hanken Grotesk Variable (self-hosted)")
     print("visual identity: neutral-first, human, non-AI")
-    print("production route: Cloudflare; Vercel Git deployments disabled")
+    print("deployment policy: Vercel branch Previews only; main production disabled; Cloudflare promotion remains explicit/manual")
 
     failures.extend(check_runtime_identity())
 
