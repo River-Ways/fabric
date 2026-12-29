@@ -69,6 +69,17 @@ BEGIN
     ('a4340000-0000-0000-0000-000000000002', 'a4320000-0000-0000-0000-000000000001', 'analyst', 'AI Control Agent A2', false, true, true),
     ('b4340000-0000-0000-0000-000000000001', 'b4320000-0000-0000-0000-000000000001', 'observer', 'AI Control Agent B1', false, true, true)
   ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.sarah_action_runs (
+    id, business_id, requester_id, question, node_id, action_type,
+    action_payload, risk, status, approval_required
+  ) VALUES (
+    'a4350000-0000-0000-0000-000000000001',
+    'a4320000-0000-0000-0000-000000000001',
+    'a4330000-0000-0000-0000-000000000001',
+    'AI control pause gate test', 'create_task', 'create_task',
+    '{"type":"create_task"}'::jsonb, 'low', 'requested', false
+  ) ON CONFLICT (id) DO NOTHING;
 END $fixture$;
 
 SET LOCAL ROLE authenticated;
@@ -86,6 +97,14 @@ SELECT tests.assert_true(
   (SELECT count(*) = 2 AND bool_and(NOT previous_is_active AND NOT new_is_active)
    FROM public.ai_agent_control_events WHERE business_id = 'a4320000-0000-0000-0000-000000000001'),
   'each pause creates an attributable control audit event');
+SELECT tests.assert_true(
+  (SELECT is_paused FROM public.ai_agent_control_state
+   WHERE business_id = 'a4320000-0000-0000-0000-000000000001'),
+  'business-wide pause state is persisted for the runtime gate');
+SELECT tests.assert_denied(
+  $q$SELECT * FROM public.claim_sarah_action(
+     'a4350000-0000-0000-0000-000000000001', '{"type":"create_task"}'::jsonb)$q$,
+  'Sarah cannot claim a new action while business AI operations are paused');
 
 -- Group 2: repeated pause is idempotent and does not fabricate audit events.
 SELECT tests.assert_true(
@@ -143,5 +162,13 @@ SELECT tests.assert_true(
    FROM public.ai_agent_control_events
    WHERE business_id = 'a4320000-0000-0000-0000-000000000001'),
   'resume events record the prior and resulting states');
+SELECT tests.assert_true(
+  (SELECT NOT is_paused FROM public.ai_agent_control_state
+   WHERE business_id = 'a4320000-0000-0000-0000-000000000001'),
+  'business-wide pause state clears on resume');
+SELECT tests.assert_true(
+  (SELECT status = 'executing' FROM public.claim_sarah_action(
+     'a4350000-0000-0000-0000-000000000001', '{"type":"create_task"}'::jsonb)),
+  'Sarah can claim a new action again after owner/admin resumes agents');
 
 ROLLBACK;
