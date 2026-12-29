@@ -28,6 +28,18 @@ BEGIN
   IF position('p_approver_id' IN lower(v_definition)) > 0 THEN
     RAISE EXCEPTION 'decide_approval must not accept a browser-supplied approver ID';
   END IF;
-  RAISE NOTICE 'PASS: atomic approval decision RPC contract and grants are present';
+  IF to_regprocedure('public.start_approval_protocol(uuid,uuid,uuid)') IS NULL THEN
+    RAISE EXCEPTION 'start_approval_protocol(uuid,uuid,uuid) is missing';
+  END IF;
+  v_definition := pg_get_functiondef('public.start_approval_protocol(uuid,uuid,uuid)'::regprocedure);
+  FOREACH v_required IN ARRAY ARRAY[
+    'auth.uid()', 'get_current_staff()', 'p_initiator_id IS DISTINCT FROM v_actor_id',
+    'a.status = ''approved''', 'REVOKE'
+  ] LOOP
+    IF position(lower(v_required) IN lower(v_definition)) = 0 THEN
+      RAISE EXCEPTION 'start_approval_protocol is missing required contract: %', v_required;
+    END IF;
+  END LOOP;
+  RAISE NOTICE 'PASS: atomic approval decision and authenticated protocol contracts are present';
 END
 $$;
