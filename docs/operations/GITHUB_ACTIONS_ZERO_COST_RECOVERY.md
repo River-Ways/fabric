@@ -12,6 +12,18 @@ The repository-side mitigations already landed:
 - The schedule burn-budget guard remains enabled.
 - Canonical CI, security, UX, and deployment gates have not been marked passed or weakened.
 
+## PostgreSQL capability discovery on the existing Windows runner
+
+The canonical `database-tests` job is not merely a migration syntax check: it starts a disposable PostgreSQL 15 service, applies the Supabase compatibility shim, replays the complete migration chain on a fresh database, and executes schema, cross-tenant RLS, payment, trigger and multi-user journey SQL assertions. The Windows certification must not claim this coverage.
+
+A read-only manual probe, `.github/workflows/free-postgres-capability-probe.yml`, now checks the existing runner for:
+- Docker CLI and daemon availability/context;
+- an existing `psql` client and version;
+- installed PostgreSQL Windows services and their status;
+- an existing listener on TCP 5432.
+
+The probe does not install software, start services, pull images, create containers, connect to a database, or alter data. Run **Avenize Free PostgreSQL Capability Probe** on the trusted recovery branch before choosing an execution strategy. Retain its artifact as evidence. Based on those results, implement the least-invasive zero-cost route; do not assume Docker or PostgreSQL is installed and do not install either on the owner's machine without approval.
+
 ## What repository changes cannot do
 
 Repository changes cannot restore GitHub-hosted minutes before the allowance resets, change account billing, or register a runner. Do not increase the spending limit or purchase an upgrade for this recovery. The intended path is $0 spend.
