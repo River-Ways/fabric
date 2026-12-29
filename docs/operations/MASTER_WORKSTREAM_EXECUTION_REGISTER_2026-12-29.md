@@ -33,7 +33,7 @@
 | A1 | Trust & release | Master integration | PR #1164; integration branch above | Active; exact-head checks include failures | P0 | Reconcile candidate descendants, classify every failing check, rerun on one exact SHA | Clean required CI; independent review; mergeability; release evidence |
 | A2 | Trust & release | Ads Gate | Prior ADS-NETWORK-001 and CSP/consent evidence; Ads work is represented in current integration candidates | Implemented in part; not certified | P0 | Re-run gate against current source and current deployment; close live consent, withdrawal, attribution and reviewer evidence | Exact-SHA gate output plus independent browser/session and production evidence |
 | A3 | Trust & release | Deployment / Vercel | Vercel integration work exists; previous Free/Hobby quota failure | Blocked / recheck external state | P0 | Check current deployment quota and Preview availability; deploy exact candidate SHA when permitted | Ready Preview URL, deployment SHA, smoke tests; no paid-plan upgrade |
-| A4 | Trust & release | Authorization, RLS, tenant isolation | Security changes in #1164 and descendants; Launch Gate documents staff self-escalation as blocked at its baseline | Partially implemented; production certification open | P0 | Inspect current policies, grants, role mutation paths and protective migration; test adversarially | Cross-tenant read/write/RPC denial; role-escalation denial; exact production migration evidence |
+| A4 | Trust & release | Authorization, RLS, tenant isolation | Security changes in #1164 and descendants; exact-head migration test on 2026-12-29 failed Journey 8 in `tests/database/16_cross_module_journeys.sql`: a non-member browser caller wrote to another business's relationship graph. Launch Gate also documents staff role/tenant self-escalation as blocked at its older baseline. | **P0 security blocker confirmed in CI; not certified** | Trace effective `link_entities` definition, JWT claim handling, `get_current_staff()` resolution, fixture identities and migration order. Add a regression test proving direct member allowed, non-member denied, anon denied, no-JWT internal allowed and service-role allowed. | Exact-head PostgreSQL migration replay and all Journey 8 assertions pass; independent review of effective function/ACLs; production migration inventory and controlled non-customer validation |
 | A5 | Trust & release | Database and migration integrity | Existing migration safety and schema checks; #1164 check set reports migration/contract failures | Active; not verified | P0 | Classify migration and generated-manifest failures; compare repo chain to production ledger before any apply | Clean local DB replay, generated contract diff, production migration inventory; no blind replay |
 | A6 | Trust & release | Secrets, dependencies, security scans | #1164 exact-head checks report CodeQL, Gitleaks, MobSF/Semgrep and launch-security failures | Blocked by failing checks | P0 | Fetch annotations/logs; fix confirmed source findings; rotate only if an actual exposed secret is confirmed and authorized | Clean scanners at exact SHA; no secrets in artifacts/logs |
 | A7 | Trust & release | Backup, restore, incident recovery | Historical product-gap audit identifies restore/RPO/RTO and incident evidence needs | Needs fresh audit | P1 | Inventory actual backup policy and run a non-destructive restore drill in isolated environment | Restore evidence, measured RPO/RTO, runbook and owner |
@@ -108,3 +108,29 @@ No status may advance based only on an implementation claim. If evidence is unav
 
 **Register owner:** Avenize master integration workstream.  
 **Next update trigger:** Every material PR integration, exact-head check result, production verification or blocker change.
+
+
+## 2026-12-29 exact-head CI findings — integration SHA `285baa304874f74de90a18d2432247dea0716846`
+
+The following results were read from GitHub Actions job records/logs for this exact integration SHA:
+
+| Check area | Observed result | Correct interpretation / action |
+|---|---|---|
+| Typecheck | PASS | Source typecheck completed. |
+| Lint | PASS | Source lint completed. |
+| Build | PASS | Production build completed in the verification job. |
+| Unit tests | PASS — 152 files, 1,412 tests | Strong source-level evidence; does not replace database or browser journeys. |
+| Operationalization verify | FAIL after the above passed | Workflow applied safe codemods and regenerated three tracked artifacts, then failed because CI does not commit contributor changes. Diff: `rpc-manifest.json`, `trigger-manifest.json`, `production_contract.json`. Review generated diffs before committing; do not blindly accept security-sensitivity reclassification changes. |
+| Contract-manifest | FAIL | Generated contract artifacts differ from committed snapshots. Regenerate, review and commit only verified generated output. |
+| Migration replay | FAIL | Migration application, schema queryability, RLS attack suite, money-table write lockdown, payment E2E contract and several guards passed; the cross-module journey matrix failed at Journey 8. |
+| Journey 8 | **FAIL — P0** | `non-member browser caller wrote to another tenant's graph`. This is a security-boundary regression, not a flaky UI test. Do not merge or release until explained and fixed. |
+| CodeQL | FAIL — 5 new alerts reported (4 high, 1 medium) | Review alert locations and dataflow; do not dismiss based on broad PR size. |
+| MobSFscan source | FAIL | Report includes Android min API 24 (ERROR) and JavaScript client-side role/entitlement gates (WARNING). Distinguish native packaging policy from actual server-side authorization; client gates cannot be the security boundary. |
+| Launch security audit | FAIL | Historical secret-pattern matches were reported, while current-tree hits were none; RLS and strict input-validation controls were WARN. Fix scanner precision only with tests and retain genuine history findings. |
+| Gitleaks | Exact job outcome must be checked separately | Do not infer a leak from the launch-audit historical-pattern result; inspect the dedicated scan artifact and findings. |
+| Cloudflare Workers build checks | FAIL | Provider-side builds failed for `fabric` and `avenize`; obtain build logs before classifying as source or provider configuration failure. |
+
+**Important generated-artifact caution:** The operationalization patch changes multiple `security_sensitive` classifications in the RPC/production contract manifests. Some appear to demote privileged or consequential functions. These classifications are governance metadata and must be individually reviewed against function behavior and grants before any generated patch is accepted.
+
+**Immediate P0 remediation owner:** master integration lane.  
+**Do not:** bypass Journey 8, weaken the guard, alter the test to accept cross-business writes, or apply migrations to production to investigate this CI failure.
