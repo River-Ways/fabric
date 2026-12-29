@@ -101,6 +101,17 @@ GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION auth.jwt() TO anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION auth.role() TO anon, authenticated, service_role;
 
+-- Supabase grants authenticated API roles access to the auth helper schema
+-- and functions. Keep auth.users itself ungranted so direct table access stays
+-- denied while SECURITY INVOKER tenant guards can evaluate the current JWT.
+GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION auth.uid() FROM PUBLIC;
+REVOKE ALL ON FUNCTION auth.jwt() FROM PUBLIC;
+REVOKE ALL ON FUNCTION auth.role() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION auth.uid() TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION auth.jwt() TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION auth.role() TO anon, authenticated, service_role;
+
 -- update_updated_at_column() — defined in 025/026/027 but referenced by
 -- 023 (which sorts before 025). Provide it here so 023's triggers apply.
 CREATE OR REPLACE FUNCTION public.update_updated_at_column()
