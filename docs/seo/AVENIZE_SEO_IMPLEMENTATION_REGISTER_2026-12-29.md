@@ -273,3 +273,14 @@ The latest run set is the evidence baseline for the next iteration. No release o
 - Updated the SPA route metadata for `/` to the same canonical title and description, preventing the React route metadata layer from restoring the retired generic title after hydration.
 - Removed the retired “The Avenue for Business” phrase from the homepage metadata and removed generic `/book` metadata while retaining the real `/book/:slug` route.
 - These are source changes only. No published-site re-audit has been performed, and the mainline Brand Constitution gate remains a separately tracked v3/v4 integration blocker.
+
+
+### Source-level page contract check — latest content pass
+
+Inspected all 30 changed static SEO documents across alternatives, comparisons, feature pages and answers. The source-level check found:
+- 30/30 documents have a title (39–54 characters), one H1 and a canonical link.
+- 30/30 descriptions are within 127–157 characters.
+- Extracted visible-text counts are approximately 339–634 words per document (script/style markup removed; this is a source-text measure, not a rendered-text audit).
+- Industry route metadata now uses the same unique titles and descriptions as the four industry-page data variants, avoiding the generic RouteMeta fallback overwriting page-specific metadata.
+- Root HTML and SPA route metadata now share the approved public tagline.
+- This verifies source contracts only. It does not establish rendered Googlebot output, mobile/desktop layout quality, live canonical behaviour, schema validity in the deployed response, or a post-release OpenSEO result.
