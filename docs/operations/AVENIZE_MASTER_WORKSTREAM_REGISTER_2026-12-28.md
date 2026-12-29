@@ -265,3 +265,13 @@ This is the single ordered control register for the Avenize master workstream. I
 - Current branch comparison refresh against integration head `e51da4b`: PR #1206 is 13 commits ahead / 21 behind (merge base `285baa304874f74de90a18d2432247dea0716846`); PR #1200 is 190 ahead / 21 behind on the same merge base. These branches remain divergent. The specific #1206 null-role correction has been ported; do not wholesale merge either PR.
 - A repository-wide Actions inventory showed nine workflows still in progress on other candidate branches while the new integration suite remained queued. This is evidence of concurrent workflow activity, not proof of a specific GitHub runner-capacity root cause. Preserve those branches/runs; do not cancel or weaken checks to force green.
 - Ads Gate remains **NO-GO** until exact-head migration replay, expanded Journey 8, Python/security/manifest tests, generated-artifact review, production security inspection, live payment lifecycle evidence and independent review complete.
+
+
+### Lessons 2 — approval/event reliability continuation — 2026-12-29
+
+- Active PR: #1203, branch `lessons2/approval-event-workflow-integration-20261229-r2`. Latest code correction added a forward-only migration to fix a retry-worker lock-order inversion.
+- Defect: retry worker previously took a `business_events` row lock before the per-event advisory lock; direct dispatch takes the advisory lock before its row update. Concurrent worker/direct dispatch could deadlock.
+- Correction: lock-free candidate discovery, then advisory lock, row lock, and due/error/dead-letter revalidation before calling the canonical processor. Added Python CI source-regression checks for ordering and revalidation.
+- Commits: `5cffdcc1` migration; `bf0a1588` test; `3e98f63f` matcher correction. Exact head and Actions results must be refreshed after this register commit.
+- Status: **implemented; not yet runtime verified**. Required: exact-head CI/migration replay, true concurrent worker-vs-direct-dispatch regression, Journey 4, approval runtime, two-session decision concurrency, deterministic contract generation, independent security review.
+- Production remains **NO-GO**. Do not merge, migrate production, alter customer data, or release on source review alone.
