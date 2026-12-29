@@ -140,6 +140,10 @@ Deno.serve(async req => {
       }).catch(() => {})
     }
     console.error('[sarah-execute]', e)
-    return reply({ error: e instanceof Error ? e.message : 'Unable to execute the Sarah plan.' }, 400, cors)
+    const executionError = e as { code?: string; message?: string }
+    if (executionError?.code === '55000') {
+      return reply({ code: 'AI_OPERATIONS_PAUSED', error: executionError.message || 'AI operations are paused for this business.' }, 423, cors)
+    }
+    return reply({ error: executionError?.message || 'Unable to execute the Sarah plan.' }, 400, cors)
   }
 })
