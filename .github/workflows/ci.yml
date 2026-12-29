@@ -247,6 +247,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/ci_shim.sql
+      - name: Seed legacy River Ways admin schema before migrations
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/fixtures/legacy_riverways_admin_pre_migration.sql
       - name: Apply every migration and fail on any NEW migration error
         env:
           PGHOST: localhost
