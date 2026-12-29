@@ -994,6 +994,12 @@ BEGIN
 END;
 $unproven_invite_insert$;
 
+-- Run both claim-spoof attacks with the actual session identity set
+-- to authenticated. SET ROLE alone would leave session_user as postgres and
+-- incorrectly activate the trusted maintenance exception.
+RESET ROLE;
+SET SESSION AUTHORIZATION authenticated;
+
 -- A caller-controlled JWT GUC must not impersonate the Postgres service role.
 -- auth.jwt() reads request.jwt.claims, so only the actual database role may
 -- activate the trusted service-role maintenance bypass.
@@ -1027,10 +1033,8 @@ BEGIN
 END;
 $service_role_claim_spoof$;
 -- A SECURITY DEFINER owner must not turn an empty, caller-controlled
--- claims setting into a trusted maintenance session. Model the API session
--- identity directly; the definer owner remains postgres inside the helper.
-RESET ROLE;
-SET SESSION AUTHORIZATION authenticated;
+-- claims setting into a trusted maintenance session. The session identity
+-- remains authenticated while the helper's current_user becomes postgres.
 SELECT set_config('request.jwt.claims', '', false);
 DO $empty_claims_spoof$
 DECLARE
