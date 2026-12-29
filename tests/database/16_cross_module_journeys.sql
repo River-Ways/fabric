@@ -63,6 +63,7 @@ declare
   v_fail_event uuid;
   v_err        text;
   v_err2       text;
+  v_err3       text;
   v_invoke_before integer;
   v_invoke_after  integer;
   v_processed  boolean;
@@ -312,6 +313,25 @@ begin
   from public.business_events where id = v_fail_event;
   if v_err2 = '' then
     v_fail := v_fail || E'\nJOURNEY 4: retry erased the failure (a failed retry must not look like success)';
+  end if;
+
+  -- A later successful retry must clear the previous failure while leaving
+  -- the event settled. This distinguishes recoverable errors from permanent
+  -- failure markers.
+  execute $fn$
+    create or replace function public.journey_failing_handler(p_event_id uuid)
+    returns void language plpgsql as $body$
+    begin
+      perform nextval('journey_invocation_seq');
+    end;
+    $body$;
+  $fn$;
+  perform public.process_business_event(v_fail_event);
+  select coalesce(processing_error, ''), processed
+    into v_err3, v_processed
+  from public.business_events where id = v_fail_event;
+  if v_err3 <> '' or v_processed is not true then
+    v_fail := v_fail || E'\nJOURNEY 4: successful retry did not clear the prior failure and settle the event';
   end if;
 
   ---------------------------------------------------------------------------
