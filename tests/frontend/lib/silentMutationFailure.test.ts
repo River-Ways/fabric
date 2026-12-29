@@ -135,17 +135,13 @@ describe('no mutation reports success it did not verify', () => {
     for (const call of calls) expect(call).not.toMatch(/p_approver_id/)
   })
 
-  it('Approvals page: starts the follow-up protocol only after final approval', () => {
+  it('Approvals page: relies on the durable approval event for protocol startup', () => {
     const src = read('src/pages/Approvals.tsx')
     const approve = src.slice(src.indexOf('const handleApprove'), src.indexOf('const handleReject'))
     expect(approve).toMatch(/data: decisionData, error/)
-    expect(approve).toMatch(/if \(decision\?\.status === 'approved'\)/)
-    expect(approve.indexOf("if (decision?.status === 'approved')")).toBeLessThan(
-      approve.indexOf("rpc('start_approval_protocol'"),
-    )
-    expect(approve).toMatch(/Approval was saved, but the follow-up workflow could not be started/)
     expect(approve).toMatch(/decision\?\.follow_up_error/)
-    expect(approve).toMatch(/showToast\([\s\S]*'info'/)
+    expect(approve).toMatch(/Approval was saved, but a follow-up action needs attention/)
+    expect(approve).not.toMatch(/rpc\('start_approval_protocol'/)
     const reject = src.slice(src.indexOf('const handleReject'), src.indexOf('const getTypeIcon'))
     expect(reject).toMatch(/decision\?\.follow_up_error/)
     expect(reject).toMatch(/Rejection was saved, but a follow-up business workflow needs attention/)
