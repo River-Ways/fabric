@@ -43,6 +43,7 @@ MIGRATIONS = ROOT / "supabase" / "migrations"
 FUNCTIONS_DIR = ROOT / "supabase" / "functions"
 SRC = ROOT / "src"
 CONTRACT_DIR = ROOT / "supabase" / "contract"
+CONTRACT_PATH = CONTRACT_DIR / "production_contract.json"
 SEED_OUTPUT = CONTRACT_DIR / "integrity_rules_seed.sql"
 
 RE_TABLE = re.compile(
@@ -523,7 +524,7 @@ def main():
     }
 
     CONTRACT_DIR.mkdir(parents=True, exist_ok=True)
-    (CONTRACT_DIR / "production_contract.json").write_text(
+    CONTRACT_PATH.write_text(
         json.dumps(contract, indent=2) + "\n", encoding="utf-8"
     )
 
