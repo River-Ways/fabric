@@ -359,3 +359,14 @@ This is the single ordered control register for the Avenize master workstream. I
 - **Verification boundary:** source changes committed; exact-head Actions runs are not present for the latest SHA, and Vercel remains blocked by the Free-plan build-rate limit. This is implementation plus source-level guard only, not CI/runtime certification. No production payment, database mutation, deployment or release was performed.
 
 - **Regression-guard follow-through:** corrected the audit expression to match the actual HTTP 503 response shape; final audit assertion commit `8b582648241d24099d50e84cfb83edf91f0b2b72`. This assertion still requires the exact-head CI run to execute before it can be counted as passed.
+
+
+## Ads Gate continuation — Paystack webhook persistence retry hardening (2026-12-29)
+
+- Candidate: PR #1200, branch `fix/continuous-operationalization-ads-gate-20261229-r6`; implementation commit `872dd7c0f32f5487e0da488e1287b2e60966239f`; payment audit assertion commit `d28de09e21d75dde08ad1a0850b1129ee844ef31`.
+- Source defect found during exact-head review: Paystack `charge.failed` handling ignored errors when persisting the failed ledger state, and the webhook-event `finish` helper ignored errors when recording processing outcomes. This could acknowledge a delivery even though the ledger/event state had not been durably recorded.
+- Fix: check the failed-ledger update result and return HTTP 500 on failure; make webhook outcome persistence return its database error and return HTTP 500 for unknown-reference, failed-event, and mismatch outcome-write failures. Provider retries can then redeliver instead of receiving a false acknowledgement.
+- Added a static payment-entrypoint audit assertion requiring both retryable persistence guards.
+- Exact-head source readback on `d28de09e21d75dde08ad1a0850b1129ee844ef31` confirms all three source guards and the audit assertion are present. This is source-level verification only; no local execution or CI pass is claimed.
+- Fresh exact-head CI, operationalization, Brand Constitution, UX, feature completeness, agent harness and control-plane runs have been created; at readback they were queued/pending. Await their conclusions before considering this remediation verified.
+- PR #1200 remains open, draft and unmerged. No production payment, database migration, customer data, secrets, DNS, paid Vercel upgrade or production release was performed. Ads Gate remains NO-GO / NOT CERTIFIED.
