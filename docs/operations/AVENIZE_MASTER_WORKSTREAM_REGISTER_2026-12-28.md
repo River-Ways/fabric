@@ -418,3 +418,19 @@ This is the single ordered control register for the Avenize master workstream. I
 - Vercel status on current PR head `a9171f0` is failure: “Deployment rate limited — retry in 24 hours.” This is the Free-plan daily deployment quota. No paid upgrade was attempted; no Preview exists for the current candidate. Keep the earlier READY Preview labelled as an older SHA only.
 - Source review of the MFA bridge confirms the recreated control-plane RPC checks the request JWT role for `service_role`, accepts only disposable certification identities, prevents replacing existing River Ways administrators, and grants EXECUTE only to service_role. The zero-argument MFA-aware admin authority remains separate; the UUID compatibility overload rejects IDs other than `auth.uid()` and delegates to that authority.
 - Current verification boundary: migration fix is committed and source-read back; migration replay is still unverified because Actions jobs have not started. No production migration, customer-data change, payment, DNS change, security weakening, paid plan upgrade or release was performed. PR remains draft/unmerged; Ads Gate NO-GO / NOT CERTIFIED.
+
+
+## Current candidate source validation and exact-head queue — 2026-12-29
+
+- Current PR #1200 head: `9927c0d84d174f1458ce41e641b037c6a7270900`; latest code-bearing correction: `541bb9b5fdcb9da4f0afa7cb49571d1a39c3a2e3` (the head after it is register-only documentation commit `9927c0d84d174f1458ce41e641b037c6a7270900)).
+- Independent source readback against current head completed with 7/7 focused static assertions:
+  - the staff scope guard dynamically selects the exact UUID or zero-argument River Ways admin overload;
+  - only the legacy UUID compatibility overload is dropped/recreated, without a default;
+  - the control-plane RPC retains its existing signature and now checks the request JWT role;
+  - the final service-role claim guard verifies JWT-role checks and rejects legacy `current_user` authorization patterns;
+  - service-role EXECUTE grants are explicitly verified.
+- Important precision: this is static source verification, not PostgreSQL execution. The exact-head database migration replay remains pending.
+- Current exact-head CI run: `52542870169`; all 15 jobs were queued at readback, including `Migrations Apply Clean` job `162564905643`. Operationalization run `52542870040` was queued. Brand Constitution, UX, Agent Harness and Standalone Feature Registry jobs were also queued. No pass is claimed.
+- Current-head Vercel status: Free-plan deployment quota failure (“retry in 24 hours”); no paid upgrade and no current-head Preview. Current-head Cloudflare integration check suite is failed; this is a separate preview/build integration check and does not evidence a production deployment. Do not change production Cloudflare security or DNS to clear it.
+- The source changes are minimal: the staff-scope dynamic overload resolution and UUID compatibility overload removal are the fixes for the first two original migration errors; the final claim-guard failure is expected to clear only if the MFA bridge applies successfully. If replay still fails, diagnose the new exact error before changing SQL.
+- PR #1200 remains open/draft/unmerged. No production migration, customer data mutation, payment, DNS change, security weakening, paid Vercel upgrade or production release. Ads Gate remains NO-GO / NOT CERTIFIED.
