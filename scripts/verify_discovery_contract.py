@@ -72,6 +72,8 @@ def main():
     if any(u.rstrip('/').endswith('/signup') for u in locs): fail('redirecting signup URL must not be listed in the marketing sitemap')
     if any(u.rstrip('/').endswith('/knowledge') for u in locs): fail('unverified Help Center content must remain out of the indexable sitemap')
     if any(u.rstrip('/').endswith('/book') for u in locs): fail('generic booking route without a business slug must not be listed in the sitemap')
+    if any(u.rstrip('/').endswith('/security') for u in locs): fail('redirecting /security alias must not be listed; include its canonical /answers/avenize-security destination')
+    if f'{ORIGIN}/answers/avenize-security' not in locs: fail('sitemap missing the canonical public Security overview')
     app_routes=read(ROOT/'src'/'App.tsx')
     if '<Route path="/book" element={<Navigate to="/contact" replace />} />' not in app_routes:
         fail('generic /book must not select an arbitrary first business; it must route to contact')
