@@ -9,6 +9,15 @@ import ssl
 from urllib.parse import urlsplit
 
 
+class HeaderMap(dict):
+    def get(self, key, default=None):
+        wanted = key.lower()
+        for name, value in self.items():
+            if name.lower() == wanted:
+                return value
+        return default
+
+
 class HTTPStatusError(Exception):
     def __init__(self, status: int, reason: str, body: bytes, headers):
         super().__init__(f"HTTP {status}: {reason}")
@@ -64,7 +73,7 @@ def urlopen(request: Request | str, timeout: int = 20):
         connection.request(req.method, path, body=req.data, headers=req.headers)
         response = connection.getresponse()
         body = response.read()
-        headers = {key: value for key, value in response.getheaders()}
+        headers = HeaderMap(response.getheaders())
         if response.status >= 300:
             raise HTTPStatusError(response.status, response.reason, body, headers)
         return HTTPResponse(response.status, body, headers)

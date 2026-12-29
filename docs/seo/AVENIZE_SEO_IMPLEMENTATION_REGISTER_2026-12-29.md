@@ -1547,3 +1547,13 @@ After the two targeted fixes and register update, PR head is f6bb3f20ed7b8dbed29
 
 No production deployment, database write, payment, credential rotation, DNS change, paid plan upgrade or gate weakening was performed.
 
+
+
+## 48. HTTPS-only transport remediation — 29 December 2026
+
+- Added `scripts/https_transport.py`, a standard-library HTTPS transport based on `http.client.HTTPSConnection`. It rejects non-HTTPS URLs, embedded credentials, fragments, malformed/nonstandard ports, and all 3xx redirects; redirects are not followed and credentials cannot be forwarded to another origin.
+- Replaced dynamic `urllib.request` request/open calls in the six Semgrep-identified probe scripts: edge inventory, production certification, Security Advisor retrieval, RPC presence, production column verification, and production contract verification.
+- Added focused Python unit tests for request semantics, URL rejection, case-insensitive response headers, and redirect refusal. Wired them into CI as a required dependency of the build job.
+- **Status: implemented, not yet verified.** This commit has not yet passed Python tests, Semgrep, full CI, or independent security review. The helper uses only the standard HTTPS port and deliberately does not follow redirects; callers must treat redirect responses as failed probes.
+- Next: run the new transport tests and exact-head Semgrep; inspect every remaining finding and repair Android/Worker cases separately. Preserve the PR draft and release boundary.
+
