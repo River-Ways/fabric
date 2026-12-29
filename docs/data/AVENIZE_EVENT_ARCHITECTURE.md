@@ -10,8 +10,9 @@ Operational detail: root `BUSINESS_EVENT_CATALOG.md`.
   `run_order` (propagation=5, relationship-derivation=6, freshness=10).
 - **Catalog (real, emitted):** DealWon, DealLost, InvoiceOverdue, TaskCompleted,
   ProjectDelayed, CustomerInactive, InventoryLow, EmployeeExited, CampaignConverted,
-  ContractExpiring, PayrollDue, approval_step_approved, approval_approved,
-  approval_rejected + AI-captured events from parse-intent.
+  ContractExpiring, PayrollDue, approval_step_approved, approval_approved
+  (starts the action protocol through the event dispatcher), approval_rejected
+  + AI-captured events from parse-intent.
 - **Rules:** triggers are AFTER, idempotent (guards against re-emission), and
   best-effort; detectors (CustomerInactive/ContractExpiring/PayrollDue) are windowed
   and idempotent-per-day for pg_cron.
