@@ -136,6 +136,21 @@ def main():
     oai_group=robots.split('User-agent: OAI-SearchBot',1)[1].split('User-agent:',1)[0]
     for private_path in ('Disallow: /app','Disallow: /onboarding','Disallow: /join','Disallow: /sign','Disallow: /platform-ops','Disallow: /builder','Disallow: /riverways-admin','Disallow: /api/'):
         if private_path not in oai_group: fail(f'OAI-SearchBot group missing private boundary: {private_path}')
+    terms=read(ROOT/'src/pages/Terms.tsx')
+    privacy=read(ROOT/'src/pages/Privacy.tsx')
+    cookies=read(ROOT/'src/pages/CookiePolicy.tsx')
+    for legal_name,legal_text in (('Terms',terms),('Privacy',privacy),('Cookie Policy',cookies)):
+        if "RIVER WAY'S ENTERPRISE" not in legal_text:
+            fail(f'{legal_name} must identify the CAC-registered contracting/service operator')
+    if 'Avenize must confirm its contracting entity' in terms:
+        fail('Terms must not retain the obsolete contracting-entity placeholder')
+    for required in ('governing law and dispute venue have not yet been confirmed','official legal contact channel has not yet been verified','Paid subscriptions must not be enabled'):
+        if required.lower() not in terms.lower():
+            fail(f'Terms must preserve the unresolved legal publication gate: {required}')
+    if 'price-lock commitment expressly included in a subscription contract' not in terms:
+        fail('Terms must preserve the conditional price-lock invariant')
+    if 'Some founding subscriptions may include a price lock' not in privacy and 'Some founding subscriptions may include a price lock' not in terms:
+        fail('public legal notices must not contradict the conditional founding price-lock policy')
     security_answer=read(PUBLIC/'answers'/'avenize-security'/'index.html')
     if 'not a security certification or independent assessment' not in security_answer:
         fail('public Security overview must clearly distinguish guidance from certification')
