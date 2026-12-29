@@ -95,15 +95,11 @@ try {
     pageResults.push({ path, titleLength: title.length, descriptionLength: description.length, visibleWords })
   }
 
-  // The previous navigation uses DOMContentLoaded, which can precede completion
-  // of stylesheet loading. Wait for the font stylesheet to be parsed before
-  // asking FontFaceSet to resolve family names; otherwise load() can return an
-  // empty list even though the stylesheet request is still in flight.
-  await page.waitForFunction(() => {
-    const sheet = [...document.styleSheets].find((item) => item.href?.endsWith('/avenize-fonts.css'))
-    if (!sheet) return false
-    try { return sheet.cssRules.length > 0 } catch { return false }
-  }, null, { timeout: 10000 })
+  // Static pages load the font CSS through the shared discovery.css @import,
+  // not as a direct HTML link. Wait for the current document's font set to
+  // settle; the response listener above independently proves the imported
+  // stylesheet was fetched successfully.
+  await page.evaluate(() => document.fonts.ready)
   if (!fontStylesheetResponses.length || fontStylesheetResponses.some((item) => item.status !== 200)) {
     throw new Error(`Self-hosted font stylesheet returned non-200 responses: ${JSON.stringify(fontStylesheetResponses)}`)
   }
