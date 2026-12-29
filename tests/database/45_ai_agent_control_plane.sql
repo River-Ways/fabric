@@ -1,5 +1,5 @@
 -- AI agent control plane: owner/admin authority, tenant isolation and audit.
--- Run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f tests/database/43_ai_agent_control_plane.sql
+-- Run: psql "$DB_URL" -v ON_ERROR_STOP=1 -f tests/database/45_ai_agent_control_plane.sql
 
 BEGIN;
 CREATE SCHEMA IF NOT EXISTS tests;
