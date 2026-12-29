@@ -283,7 +283,7 @@ export default function AgentOperations() {
         </div>
 
         <div className="av-card-base min-w-0 p-5">
-          <div className="mb-4 flex items-center justify-between"><div><h2 className="font-semibold text-[var(--av-text)]">Actions by day</h2><p className="mt-0.5 text-xs text-[var(--av-text-muted)]">Successful workflow executions · last 7 days</p></div><Zap size={18} className="text-[var(--av-primary)]" /></div>
+          <div className="mb-4 flex items-center justify-between"><div><h2 className="font-semibold text-[var(--av-text)]">Actions by day</h2><p className="mt-0.5 text-xs text-[var(--av-text-muted)]">Successful workflow executions · latest 40 records grouped by day</p></div><Zap size={18} className="text-[var(--av-primary)]" /></div>
           {workflowDataUnavailable ? <div className="flex h-44 items-center justify-center rounded-lg border border-dashed border-[var(--av-border)] text-center text-sm text-[var(--av-text-muted)]">Workflow telemetry could not be verified.</div> : automationRuns.length ? (
             <div className="flex h-44 items-end gap-3 border-b border-[var(--av-border)] pb-2" role="img" aria-label={chart.map(item => `${item.label}: ${item.count} successful runs`).join(', ')}>
               {chart.map(item => <div key={item.label} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2"><span className="text-[10px] tabular-nums text-[var(--av-text-muted)]">{item.count || ''}</span><div className="w-full max-w-8 rounded-t-md bg-[var(--av-primary)]/80" style={{ height: `${Math.max(item.count ? 8 : 2, item.count / chartMax * 100)}%` }} /><span className="text-[10px] text-[var(--av-text-muted)]">{item.label}</span></div>)}
