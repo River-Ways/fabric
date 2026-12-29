@@ -90,3 +90,21 @@ revoke all on function public.process_business_event(uuid) from public, anon, au
 
 comment on function public.process_business_event(uuid) is
   'Dispatch a business event under a per-event advisory lock. Replays only recorded failures, preserves best-effort handler errors, and persists the complete result of each attempt so a failed retry cannot appear successful.';
+
+
+-- A later lifecycle migration registers handler_global_business_event for
+-- seventeen event types, but no migration defines that function. Remove only
+-- those orphan rows: run_workflows_for_business_event remains the canonical
+-- workflow dispatcher and continues to run for every event.
+DO $$
+DECLARE
+  v_removed INTEGER;
+BEGIN
+  IF to_regprocedure('public.handler_global_business_event(uuid)') IS NULL THEN
+    DELETE FROM public.business_event_handlers
+    WHERE handler_fn = 'handler_global_business_event';
+    GET DIAGNOSTICS v_removed = ROW_COUNT;
+    RAISE NOTICE 'Removed % orphaned handler_global_business_event registrations', v_removed;
+  END IF;
+END
+$$;
