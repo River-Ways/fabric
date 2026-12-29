@@ -1,0 +1,10 @@
+{
+  "issue": 1182,
+  "run_id": "automation-b-20261229T0632Z",
+  "claimed_at": "2026-12-29T06:36:06Z",
+  "status": "in_progress",
+  "branch": "openhands/ads-readiness-runner-label-20261229",
+  "base": "main",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "note": "New P1 gate-integrity defect from engineering-queue rank 4 (no existing issue or PR). Repair: parse runs-on labels and test membership."
+}
