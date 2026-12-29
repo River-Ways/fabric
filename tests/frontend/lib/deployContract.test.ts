@@ -52,8 +52,8 @@ describe('deployment contract', () => {
       expect(vercel.git.deploymentEnabled).toBe(false)
       expect(vercel.github.autoAlias).toBe(false)
       const preview = read('.github/workflows/cloudflare-preview.yml')
-      expect(preview).toContain('vercel@latest deploy --prebuilt --target=preview')
-      expect(preview).toContain('vercel@latest inspect')
+      expect(preview).toContain('./node_modules/.bin/vercel deploy --prebuilt --target=preview')
+      expect(preview).toContain('./node_modules/.bin/vercel inspect')
       expect(preview).not.toContain('--prod')
     })
 
@@ -117,7 +117,7 @@ describe('deployment contract', () => {
     it('production and Vercel Preview verify the built artifact before publishing', () => {
       expect(read('.github/workflows/cloudflare-production.yml')).toContain('deploy:cloudflare')
       const preview = read('.github/workflows/cloudflare-preview.yml')
-      expect(preview).toContain('vercel@latest build --target=preview')
+      expect(preview).toContain('./node_modules/.bin/vercel build --target=preview')
       expect(preview).toContain('npm run verify:cloudflare-build')
     })
   })
@@ -131,7 +131,7 @@ describe('deployment contract', () => {
       expect(production).toContain("REQUIRE_DEPLOY_ENV: '1'")
 
       const preview = read('.github/workflows/cloudflare-preview.yml')
-      expect(preview).toContain('vercel@latest pull --yes --environment=preview')
+      expect(preview).toContain('./node_modules/.bin/vercel pull --yes --environment=preview')
       expect(preview).toContain('source .vercel/.env.preview.local')
       expect(preview).toContain('REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env')
       expect(preview).toContain('npm run verify:cloudflare-build')
