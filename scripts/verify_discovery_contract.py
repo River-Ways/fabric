@@ -2,7 +2,7 @@
 """Verify Avenize public SEO/AEO/GEO discovery contract."""
 from pathlib import Path
 from urllib.parse import urlparse
-import re, sys
+import re, sys, json
 ROOT=Path(__file__).resolve().parents[1]; PUBLIC=ROOT/'public'; ORIGIN='https://avenize.com'
 PREFIXES=('/alternatives','/answers','/compare')
 def fail(msg): print(f'DISCOVERY CONTRACT FAIL: {msg}', file=sys.stderr); raise SystemExit(1)
@@ -20,8 +20,29 @@ def verify_page(url):
     for token in ('application/ld+json','og:title','og:description','og:url'):
         if token not in c: fail(f'{path} missing {token}')
 def main():
-    sitemap=read(PUBLIC/'sitemap.xml'); robots=read(PUBLIC/'robots.txt'); llms=read(PUBLIC/'llms.txt'); full=read(PUBLIC/'llms-full.txt'); worker=read(ROOT/'cloudflare/worker.ts'); wrangler=read(ROOT/'wrangler.jsonc'); route_meta=read(ROOT/'src/components/RouteMeta.tsx')
+    sitemap=read(PUBLIC/'sitemap.xml'); robots=read(PUBLIC/'robots.txt'); llms=read(PUBLIC/'llms.txt'); full=read(PUBLIC/'llms-full.txt'); worker=read(ROOT/'cloudflare/worker.ts'); wrangler=read(ROOT/'wrangler.jsonc'); route_meta=read(ROOT/'src/components/RouteMeta.tsx'); vercel=json.loads(read(ROOT/'vercel.json'))
     if ORIGIN not in sitemap or ORIGIN not in robots: fail('canonical origin mismatch')
+    # Vercel Preview and eventual production routing must preserve the
+    # separate marketing host, app host and static SEO documents.
+    if vercel.get('git', {}).get('deploymentEnabled', {}).get('main') is not False:
+        fail('Vercel main production deployment must remain disabled for this Preview-only branch')
+    rewrites=vercel.get('rewrites', []); redirects=vercel.get('redirects', []); headers=vercel.get('headers', [])
+    def has_host_rule(rules, source, host, destination):
+        return any(r.get('source')==source and r.get('destination')==destination and any(h.get('type')=='host' and h.get('value')==host for h in r.get('has', [])) for r in rules)
+    if not has_host_rule(rewrites, '/', 'avenize.com', '/marketing/index.html'):
+        fail('Vercel must serve the static marketing homepage on avenize.com')
+    if not has_host_rule(rewrites, '/(.*)', 'app.avenize.com', '/index.html'):
+        fail('Vercel must route app.avenize.com through the SPA shell')
+    if not any(r.get('source')=='/(app|login|signup|forgot-password|update-password|onboarding|auth/callback)(.*)' and r.get('destination')=='https://app.avenize.com/$1$2' for r in redirects):
+        fail('Vercel marketing-host authentication routes must redirect to app.avenize.com')
+    if not any(r.get('source')=='/' and r.get('destination')=='/app' and any(h.get('type')=='host' and h.get('value')=='app.avenize.com' for h in r.get('has', [])) for r in redirects):
+        fail('Vercel app.avenize.com root must redirect to /app')
+    if not any(r.get('source')=='/app(.*)' and any(h.get('key')=='X-Robots-Tag' and 'noindex' in h.get('value','') for h in r.get('headers', [])) for r in headers):
+        fail('Vercel app routes must be marked noindex')
+    for static_prefix in PREFIXES:
+        if any(r.get('source','').startswith(static_prefix) and r.get('destination')=='/index.html' for r in rewrites):
+            fail(f'Vercel must preserve static SEO files under {static_prefix}')
+
     if "app.avenize.com" not in worker or "avenize.com" not in worker: fail('Cloudflare Worker host routing contract missing')
     if "STATIC_MARKETING_PAGES" not in worker or "fetchStaticMarketingPage" not in worker: fail('Cloudflare Worker marketing route contract missing')
     static_manifest = worker.split('const STATIC_MARKETING_PAGES = new Set([', 1)[1].split('])', 1)[0]
