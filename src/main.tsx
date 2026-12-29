@@ -54,7 +54,18 @@ if (Capacitor.isNativePlatform()) {
 } else if (isNativeHandoffReturn(window.location.search)) {
   const params = new URLSearchParams(window.location.search)
   const reference = params.get('reference')
-  if (reference) window.location.replace(nativeCheckoutReturnUrl(reference))
+  if (reference) {
+    const handoff = new URL(nativeCheckoutReturnUrl(reference))
+    // Keep the redirect destination fixed to the Avenize checkout scheme.
+    // The provider reference is opaque and is re-verified server-side.
+    if (
+      handoff.protocol === 'com.avenize.app:' &&
+      handoff.hostname === 'checkout' &&
+      handoff.pathname === '/return'
+    ) {
+      window.location.replace(handoff.toString())
+    }
+  }
 }
 
 createRoot(document.getElementById('root')!).render(
