@@ -328,11 +328,14 @@ def main():
         if e.get("browser_preflight") is False:
             print(f"  edge {e['name']:<28} BROWSER-UNREACHABLE (OPTIONS {e['http']}, no CORS preflight)")
     verdict_ok = failed == 0 and all(e["deployed"] for e in edge_results) and not preflight_failed
+    if not verdict_ok:
+        print("\\nRESULT: CONTRACT BROKEN")
+        return 1
     if args.read_only and results["unknown"]:
-        print(f"\nRESULT: INCOMPLETE ({len(results['unknown'])} objects could not be confirmed using read-only credentials)")
+        print(f"\\nRESULT: INCOMPLETE ({len(results['unknown'])} objects could not be confirmed using read-only credentials)")
         return 2
-    print(f"\nRESULT: {'CONTRACT HOLDS' if verdict_ok else 'CONTRACT BROKEN'}")
-    return 0 if verdict_ok else 1
+    print("\\nRESULT: CONTRACT HOLDS")
+    return 0
 
 
 if __name__ == "__main__":
