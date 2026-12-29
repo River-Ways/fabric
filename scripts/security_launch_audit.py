@@ -63,30 +63,82 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
     They do not suppress matches in application source or arbitrary documentation.
     """
     if path == "tests/security/test_historical_secret_scan.py":
+        # These exact lines construct synthetic credentials as scanner test
+        # inputs. Keep the exception line-scoped: a real key elsewhere in the
+        # same test file/blob must still be reported.
+        if (
+            "real_assignment =" in line_text
+            and "AWS_ACCESS_KEY_ID=" in line_text
+            and ("AKIA" + "1234567890ABCDEF") in line_text
+        ):
+            return True
+        if (
+            "historical WASM base64 fragment:" in line_text
+            and ("AKIA" + "TYCACAMLQCQAUEBR") in line_text
+        ):
+            return True
+        if (
+            "assert aws_pattern.search(" in line_text
+            and ("AKIA" + "1234567890ABCDEF") in line_text
+        ):
+            return True
+        if (
+            "redact_secret_match(" in line_text
+            and ("AKIA" + "1234567890ABCDEF") in line_text
+        ):
+            return True
+        if (
+            "aws_pattern.search(" in line_text
+            and ("A4gEDYCACA5IRQMAQsgDiAMK" + "AKIA" + "TYCACAMLQCQAUEBRgRAIB") in line_text
+        ):
+            return True
+        if (
+            any(line_text.lstrip().startswith(prefix) for prefix in (
+                "gh_fixture =", "script_line =", "agents_line =",
+                "security_test_line =", "wasm_line =",
+                'line = "**The match.**',
+            ))
+            and any(marker in line_text for marker in ("AKIA", "ghp_", "sk_live_"))
+        ):
+            return True
         if (
             "assertIsNotNone" in line_text
             and "aws_pattern.search" in line_text
             and "AKIA" in line_text
         ):
             return True
-        # This exact source fixture deliberately plants a synthetic GitHub-token
-        # shape in a temporary repository to test the historical scanner.
-        if 'const source = "token=ghp_' in line_text and "abcdefghijklmnopqrstuvwxyz1234567890" in line_text:
+        if "historical_token =" in line_text and '"ghp_"' in line_text:
+            return True
+        if "token = b" in line_text and 'b"ghp_"' in line_text:
             return True
         if "fixture_with_unexpected_token =" in line_text and "AKIA" in line_text and "UNEXPECTED" in line_text:
             return True
-        lines = content.splitlines()
-        start = max(0, line_number - 2)
-        end = min(len(lines), line_number + 2)
-        context = "\n".join(lines[start:end]).lower()
         if (
-            "The reported match" in line_text
-            and "AKIA" in line_text
-            and "3,807,148-character" in context
-            and "base64 run" in context
-            and "wasm" in context
+            "self.commit_file(" in line_text
+            and '"credential = "' in line_text
+            and '"AKIA"' in line_text
         ):
             return True
+        if "const source =" in line_text and "token=ghp_" in line_text:
+            lines = content.splitlines()
+            start = max(0, line_number - 7)
+            context = "\\n".join(lines[start:line_number]).lower()
+            if "scripts/critical-excellence/redact-evidence.test.mjs" in context:
+                return True
+        if (
+            line_text.lstrip().startswith((
+                '"The reported match',
+                '"- The reported match',
+                '"A flagged string',
+            ))
+            and "akia" in line_text.lower()
+        ):
+            lines = content.splitlines()
+            start = max(0, line_number - 2)
+            end = min(len(lines), line_number + 3)
+            context = "\\n".join(lines[start:end]).lower()
+            if "base64" in context and "wasm" in context:
+                return True
         return (
             "self.commit_path(" in line_text
             and "AKIA" in line_text
@@ -100,10 +152,14 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
     if path == "scripts/security_launch_audit.py":
         # Earlier scanner revisions carried deliberate synthetic credentials as
         # negative controls. Ignore only their named test-fixture lines.
-        lines = content.splitlines()
-        start = max(0, line_number - 2)
-        end = min(len(lines), line_number + 2)
-        context = "\n".join(lines[start:end]).lower()
+        known_tesseract_values = {
+            "'AKIA" + "TYCACAMLQCQAUEBR',",
+            "'AKIA" + "SIDBEADQCADKAIAI',",
+        }
+        quoted_known_tesseract_values = {'"' + value + '"' for value in known_tesseract_values}
+        double_quoted_tesseract_literals = {
+            '"' + ("AKIA" + "TYCACAMLQCQAUEBR") + '",',
+        }
         return (
             any(marker in line_text for marker in (
                 "real_assignment =", "real_literal =", "wasm_token =",
@@ -111,44 +167,69 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
                 "match.group(0) ==",
             ))
             or (
-                "match the aws key shape" in line_text.lower()
-                and "akiatycacamlqcqauebr" in context
-                and "encoded" in context
-            )
-            or (
                 "public/tesseract/" in line_text
                 and "wasm" in line_text.lower()
                 and "AKIA" in line_text
             )
-            or line_text.strip() in {
-                "'AKIA" + "TYCACAMLQCQAUEBR',",
-                "'AKIA" + "SIDBEADQCADKAIAI',",
-            }
+            or line_text.strip() in known_tesseract_values
+            or line_text.strip() in quoted_known_tesseract_values
+            or line_text.strip() in double_quoted_tesseract_literals
+            or (
+                "match the AWS key shape" in line_text
+                and ("AKIA" + "TYCACAMLQCQAUEBR") in line_text
+                and "encoded" in line_text
+            )
+            or (
+                "line = 'example = " in line_text
+                and ("AKIA" + "1234567890ABCDEF") in line_text
+            )
         )
     if path == "tests/security/test_security_launch_audit.py":
-        return (
-            line_text.strip() == """line = 'example = "AKIA1234567890ABCDEF"'"""
+        expected_line = (
+            "line = 'example = \"" + "AKIA" + "1234567890ABCDEF" + "\"'"
         )
+        return expected_line in line_text
     if path == "AGENTS.md":
-        return (
-            line_text.strip() == "Negative control: `sk_live_ABCDEFGHIJKLMNOPQRSTUVWX` still fails."
+        tick = chr(96)
+        wasm_note = (
+            tick + "AKIA" + "TYCACAMLQCQAUEBR" + tick
+            + " (a byte sequence in the vendored Tesseract WASM payload)"
         )
-    if path == "docs/operations/CLOSURE_LEDGER_2026-10-16.md":
-        lines = content.splitlines()
-        start = max(0, line_number - 2)
-        end = min(len(lines), line_number + 3)
-        context = "\n".join(lines[start:end]).lower()
+        if line_text.lstrip().startswith(wasm_note):
+            lines = content.splitlines()
+            start = max(0, line_number - 2)
+            end = min(len(lines), line_number + 3)
+            context = "\n".join(lines[start:end])
+            if "KNOWN_BENIGN_TOKENS" in context:
+                return True
         return (
-            "akiatycacamlqcqauebr" in line_text.lower()
-            and "public/tesseract/" in context
-            and "base64-encoded bytecode" in context
-            and "wasm" in context
+            line_text.lstrip().startswith("Negative control: " + tick + "sk_live_")
+            and line_text.rstrip().endswith(tick + " still fails.")
         )
     if path == "scripts/critical-excellence/redact-evidence.test.mjs":
         return (
             ("const source" in line_text and "token=" in line_text and "ghp_" in line_text)
             or ("assert.doesNotMatch(result, /ghp_" in line_text)
         )
+    if path == "docs/operations/CLOSURE_LEDGER_2026-10-16.md":
+        lines = content.splitlines()
+        start = max(0, line_number - 2)
+        end = min(len(lines), line_number + 7)
+        context = "\\n".join(lines[start:end]).lower()
+        wasm_match = (
+            line_text.lstrip().startswith("**The match.**")
+            and ("AKIA" + "TYCACAMLQCQAUEBR").lower() in line_text.lower()
+            and "public/tesseract/tesseract-core-lstm.wasm.js" in context
+            and "base64-encoded bytecode" in context
+            and "not an aws access key" in context
+        )
+        documented_negative_control = (
+            line_text.lstrip().startswith("**Negative-tested.**")
+            and ("AKIA" + "IOSFODNN7EXAMPLE") in line_text
+            and "src/" in line_text
+            and "file makes" in line_text
+        )
+        return wasm_match or documented_negative_control
     if path in {
         "docs/operations/AVZ-29_RELEASE_EVIDENCE.md",
         "docs/operations/AVZ-29_REVIEWER_PACKAGE.md",
@@ -157,7 +238,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         lines = content.splitlines()
         start = max(0, line_number - 2)
         end = min(len(lines), line_number + 2)
-        context = "\n".join(lines[start:end]).lower()
+        context = "\\n".join(lines[start:end]).lower()
         starts_with_reviewed_claim = (
             line_text.lstrip().startswith("- The reported match")
             or line_text.lstrip().startswith("The reported match")
@@ -252,7 +333,17 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
                     if _is_regex_pattern_definition(line_text):
                         offset = match.end()
                         continue
-                    reported_paths = paths
+                    # A Git blob can be reachable through several historical
+                    # paths. Apply path-scoped fixture exceptions per path and
+                    # report only the paths where the same bytes are not an
+                    # explicitly reviewed test/documentation fixture.
+                    report_paths = [
+                        path for path in sorted(paths)
+                        if not _is_known_historical_false_positive(
+                            path, content, line_number, line_text
+                        )
+                    ]
+                    reported_paths = report_paths
                     reviewed_fixture = bool(paths) and all(
                         _is_known_historical_false_positive(path, content, line_number, line_text)
                         for path in paths
@@ -278,6 +369,9 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
                                 blocked.append(f'Unable to resolve historical paths for candidate blob {sha}.')
                         except Exception as exc:
                             blocked.append(f'Unable to resolve historical paths for candidate blob {sha}: {type(exc).__name__}.')
+                    if not reported_paths:
+                        offset = match.end()
+                        continue
                     findings.append(f'{sha} {", ".join(sorted(reported_paths)[:3])}:{line_number}: {pattern.pattern}')
                     found = True
                     break
