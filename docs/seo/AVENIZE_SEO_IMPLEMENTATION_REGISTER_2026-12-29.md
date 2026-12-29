@@ -232,3 +232,9 @@ The generic `/book` route redirects to `/contact`, while actual booking remains 
 6. Run a fresh build, typecheck, lint and browser-rendered desktop/mobile QA on the latest branch head.
 7. Re-run the JavaScript-rendered OpenSEO audit only after a controlled release; the current audit remains the pre-change baseline.
 
+
+
+### Additional CI correction after the first triage
+
+- Added the standard Vite `preview` script (`vite preview`) to `package.json`. The performance workflow explicitly runs `npm run preview -- --host 127.0.0.1` after building the production and flamegraph artifacts; the missing script was the direct cause of the prior preview-server startup failure. This is implemented, not yet re-verified by a fresh workflow run.
+- The latest branch head now includes the CTA corrections, this register update and the preview-script correction. The earlier CI run IDs refer to the previous head; the new head still needs a fresh workflow result set.
