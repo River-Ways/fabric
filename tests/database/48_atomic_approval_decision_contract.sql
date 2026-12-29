@@ -6,6 +6,10 @@ DECLARE
   v_proc regprocedure := to_regprocedure('public.decide_approval(uuid,text,text)');
   v_definer boolean;
   v_definition text;
+  v_protocol_definition text;
+  v_handler_definition text;
+  v_internal regprocedure := to_regprocedure('public.start_approval_protocol_internal(uuid,uuid,uuid,uuid)');
+  v_handler regprocedure := to_regprocedure('public.handler_start_approval_protocol(uuid)');
   v_required text;
 BEGIN
   IF v_proc IS NULL THEN RAISE EXCEPTION 'decide_approval(uuid,text,text) is missing'; END IF;
@@ -20,8 +24,7 @@ BEGIN
     'auth.uid()', 'FOR UPDATE', 'can_act_on_approval', 'enforce_approval',
     'can_approve', 'check_separation_of_duties', '''reject''', 'v_actor_count',
     'INSERT INTO public.approval_actions', 'UPDATE public.approvals',
-    'emit_business_event', 'approval_step_approved', 'approval_approved', 'approval_rejected',
-    'start_approval_protocol_internal', 'handler_start_approval_protocol'
+    'emit_business_event', 'approval_step_approved', 'approval_approved', 'approval_rejected'
   ] LOOP
     IF position(lower(v_required) IN lower(v_definition)) = 0 THEN
       RAISE EXCEPTION 'decide_approval is missing required contract: %', v_required;
@@ -36,7 +39,7 @@ BEGIN
   v_definition := pg_get_functiondef('public.start_approval_protocol(uuid,uuid,uuid)'::regprocedure);
   FOREACH v_required IN ARRAY ARRAY[
     'auth.uid()', 'get_current_staff()', 'p_initiator_id IS DISTINCT FROM v_actor_id',
-    'a.status = ''approved'''
+    'start_approval_protocol_internal', 'approval_approved'
   ] LOOP
     IF position(lower(v_required) IN lower(v_definition)) = 0 THEN
       RAISE EXCEPTION 'start_approval_protocol is missing required contract: %', v_required;
@@ -48,6 +51,59 @@ BEGIN
   IF has_function_privilege('authenticated', 'public.start_approval_protocol(uuid,uuid,uuid)', 'EXECUTE') IS DISTINCT FROM TRUE THEN
     RAISE EXCEPTION 'authenticated must execute start_approval_protocol';
   END IF;
-  RAISE NOTICE 'PASS: atomic approval decision and authenticated protocol contracts are present';
+
+  IF v_internal IS NULL OR v_handler IS NULL THEN
+    RAISE EXCEPTION 'internal protocol or event handler function is missing';
+  END IF;
+  SELECT prosecdef INTO v_definer FROM pg_proc WHERE oid = v_internal;
+  IF v_definer IS DISTINCT FROM TRUE THEN
+    RAISE EXCEPTION 'start_approval_protocol_internal must be SECURITY DEFINER';
+  END IF;
+  SELECT prosecdef INTO v_definer FROM pg_proc WHERE oid = v_handler;
+  IF v_definer IS DISTINCT FROM TRUE THEN
+    RAISE EXCEPTION 'handler_start_approval_protocol must be SECURITY DEFINER';
+  END IF;
+  IF has_function_privilege('authenticated', v_internal, 'EXECUTE')
+     OR has_function_privilege('anon', v_internal, 'EXECUTE')
+     OR has_function_privilege('service_role', v_internal, 'EXECUTE') THEN
+    RAISE EXCEPTION 'internal protocol starter must not be executable by API roles';
+  END IF;
+  IF has_function_privilege('authenticated', v_handler, 'EXECUTE')
+     OR has_function_privilege('anon', v_handler, 'EXECUTE')
+     OR has_function_privilege('service_role', v_handler, 'EXECUTE') THEN
+    RAISE EXCEPTION 'protocol event handler must not be executable by API roles';
+  END IF;
+
+  v_protocol_definition := pg_get_functiondef(v_internal);
+  FOREACH v_required IN ARRAY ARRAY[
+    'pg_advisory_xact_lock', 'be.event_type = ''approval_approved''',
+    'a.status = ''approved''', 'aa.action = ''approve''',
+    'approval_action_id', 'approval_event_id', 'advance_action_step'
+  ] LOOP
+    IF position(lower(v_required) IN lower(v_protocol_definition)) = 0 THEN
+      RAISE EXCEPTION 'internal protocol starter is missing required contract: %', v_required;
+    END IF;
+  END LOOP;
+
+  v_handler_definition := pg_get_functiondef(v_handler);
+  FOREACH v_required IN ARRAY ARRAY[
+    'approval_approved', 'approval_id', 'start_approval_protocol_internal'
+  ] LOOP
+    IF position(lower(v_required) IN lower(v_handler_definition)) = 0 THEN
+      RAISE EXCEPTION 'protocol event handler is missing required contract: %', v_required;
+    END IF;
+  END LOOP;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.business_event_handlers
+    WHERE event_type = 'approval_approved'
+      AND handler_fn = 'handler_start_approval_protocol'
+      AND is_active IS TRUE
+      AND run_order = 20
+  ) THEN
+    RAISE EXCEPTION 'final approval event is not wired to the protocol handler';
+  END IF;
+
+  RAISE NOTICE 'PASS: atomic decision, event-driven protocol and privilege contracts are present';
 END
 $$;
