@@ -25,7 +25,7 @@ export default function Privacy() {
               <Shield className="w-8 h-8 text-[var(--av-color-forest)]" />
             </div>
             <h1 className="text-3xl font-[var(--av-font-display)] font-semibold text-[var(--av-color-obsidian)] mb-2">Privacy Policy</h1>
-            <p className="text-[var(--av-color-obsidian)]">Last updated: August 3, 2026</p>
+            <p className="text-[var(--av-color-obsidian)]">Last updated: December 29, 2026</p>
           </div>
 
           {/* Quick Summary */}
@@ -51,6 +51,9 @@ export default function Privacy() {
           <div className="prose prose-slate max-w-none space-y-8">
             <section>
               <h2>1. Information We Collect</h2>
+              <p>
+                This Service is operated by RIVER WAY'S ENTERPRISE, a Business Name registered in Nigeria, trading as Avenize. Avenize is the product and service name, not a separate incorporated company. The role of RIVER WAY'S ENTERPRISE for a particular processing activity depends on the purpose and the applicable customer arrangement.
+              </p>
               <p>
                 We collect information you provide directly to us, including:
               </p>
@@ -125,7 +128,7 @@ export default function Privacy() {
                 <li><strong>Restrict:</strong> Request restricted processing</li>
               </ul>
               <p>
-                A monitored privacy-request channel has not yet been verified. Do not send personal, confidential, or security-sensitive information to an unverified address. Avenize must publish and test an official privacy contact and request-handling process before paid subscriptions are enabled.
+                A monitored privacy-request channel has not yet been verified. Do not send personal, confidential, or security-sensitive information to an unverified address. RIVER WAY'S ENTERPRISE, trading as Avenize, must publish and test an official privacy contact and request-handling process before paid subscriptions are enabled.
               </p>
             </section>
 
