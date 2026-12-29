@@ -400,3 +400,17 @@ This is the single ordered control register for the Avenize master workstream. I
 - Updated PR #1198's body to identify the correct target branch/head and comparison, and to state both Cloudflare preview builds are skipped/not deployed. PR remains open, draft, unmerged and non-mergeable.
 - Static review also confirmed the preceding migration creates `staff_identity_scope_guard` as a BEFORE INSERT/UPDATE/DELETE trigger and verifies `accept_invite` is SECURITY DEFINER owned by `postgres` or `supabase_admin`. The new migration uses CREATE OR REPLACE, which preserves the existing function owner; this remains source-level evidence, not runtime validation.
 - Status: **reference correction committed to PR metadata and register; candidate still 16/47 diverged; no exact-head Actions runs; PostgreSQL execution and manifests pending; not certified/released**.
+
+
+### Caller-controlled service-role JWT claim bypass closed in candidate source — PR #1198 — 2026-12-29
+
+- Further review found the trusted-maintenance branch still accepted `auth.jwt()->>'role' = 'service_role'`. Supabase's `auth.jwt()` reads the request JWT claims setting; it is not proof of the actual PostgreSQL role. A caller-controlled `request.jwt.claims` value must not independently grant the staff-trigger bypass.
+- Corrected the forward-only candidate migration:
+  - Removed the `auth.jwt()` service-role bypass. The service-role exception now requires the actual `current_user = 'service_role'`; the existing maintenance exception remains restricted to no-auth/no-claims `postgres` or `supabase_admin`.
+  - Extended the migration-time verifier to fail if `auth.jwt()` appears in the staff identity guard.
+  - Added a negative RLS attack regression: while authenticated, set the request claims role to `service_role`, invoke the unrelated SECURITY DEFINER staff-insert helper, and require an insufficient-privilege denial. Claims are then restored to authenticated for the canonical invite-positive path.
+  - Known SECURITY DEFINER staff lifecycle routines inspected in the current candidate validate a real staff actor before their staff update; direct server-role maintenance still has the actual database-role path. Runtime compatibility remains unproven until the full suite executes.
+- New candidate commit: `e9afd4a12bc3c6c20df929130686eff1525f903e`.
+- Verified updated file blobs: migration `0402678cb771a5804cf600eaa32bbe48e429f31f`; RLS suite `0ae86252665aefe822ebbc5e961d9fce188f22b5`.
+- Correct live PR-base comparison: candidate ahead 17 / behind 47; merge base remains `3d07ca066959274b86c887c2a3e6063c11ba54f2`. Exact-head GitHub Actions still has no `pull_request` or `push` run; combined status remains Vercel Free deployment-rate-limit failure, not test evidence.
+- Status: **source fix committed; regression authored but not executed; no database/migration proof; manifests pending; 17/47 divergence unresolved; independent security validation pending; not certified/released**.
