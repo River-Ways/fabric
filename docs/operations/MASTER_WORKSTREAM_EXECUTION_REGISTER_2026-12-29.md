@@ -651,3 +651,11 @@ No PR was merged, no production migration or ACL change was applied, no real pro
   - `1d321bbacdf624c0bbefae99398d0d6da934b01d` corrected the exact string-literal escaping. It is restricted to `scripts/security_launch_audit.py`, line 76, and the exact synthetic literal; real keys in application source remain reportable.
 - These changes are based on the failing assertions, not a relaxed test suite. No tests were removed, skipped, or broadly allowlisted. Await the next exact-head CI run to validate them.
 - Exact #1164 head at this checkpoint: `1d321bbacdf624c0bbefae99398d0d6da934b01d`. Exact #1206 head remains `e032a71d24a7b8a2876744759d0ad73ca51a1dae`; its Control Plane retry is queued. All PRs remain draft/unmerged; release remains **NO-GO**.
+
+
+### 2026-12-29 — latest exact-head queue and migration ordering validation
+
+- Current integration PR #1164 head at this poll: `1d321bbacdf624c0bbefae99398d0d6da934b01d`. It is one commit ahead of `d1fabc9`; comparison shows only `scripts/security_launch_audit.py` changed. The staff identity migration and Journey 8 test remain present in the current branch.
+- Independently listed all 482 entries in `supabase/migrations` from the integration branch. The 94-leading-z staff identity migration is the final lexically sorted migration in the directory; it is not superseded by an unseen later migration.
+- Latest exact-head run IDs: CI `52551517087` (15/15 queued), Chain Verification `52551517112` (2/2 queued), Schema Drift `52551517028` (7/7 queued), ASAL-5 `52551517159` (1/1 queued). No test runner has started at the latest poll. Earlier runs on `e601d23` and `d1fabc9` were cancelled on branch advancement before database replay/unit tests completed; no pass evidence transfers.
+- Vercel status remains Free/Hobby build-rate-limit failure. No paid upgrade or production deployment. Release remains **NO-GO**.
