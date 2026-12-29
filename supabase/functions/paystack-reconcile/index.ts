@@ -119,7 +119,7 @@ serve(async(req)=>{
          if(eventError) throw eventError
          const {data:settlement,error:settlementError}=await admin.rpc('settle_provider_payment',{
            p_provider:'paystack',p_provider_reference:tx.provider_reference,p_event_id:eventId,p_paid_at:paidAt,
-           p_amount_cents:requestedAmount,p_expected_amount_cents:Number(tx.amount_cents),p_currency:currency,
+           p_amount_cents:amount,p_expected_amount_cents:Number(tx.amount_cents),p_currency:currency,
            p_provider_metadata:{business_id:tx.business_id,plan_code:tx.plan_code,provider_amount:amount,provider_requested_amount:requestedAmount,fees:body?.data?.fees??null,gateway_response:body?.data?.gateway_response??null,channel:body?.data?.channel??null,reconciled:true,source:'manual_reconciliation'}
          })
          if(settlementError) throw settlementError
