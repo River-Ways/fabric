@@ -64,16 +64,34 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
     """
     if path == "tests/security/test_historical_secret_scan.py":
         return "assertIsNotNone" in line_text and "aws_pattern.search" in line_text and "AKIA" in line_text
-    if path == "docs/operations/AVZ-29_RELEASE_EVIDENCE.md":
+    if path == "scripts/security_launch_audit.py":
+        # Earlier scanner revisions carried deliberate synthetic credentials as
+        # negative controls. Ignore only their named test-fixture lines.
+        return (
+            any(marker in line_text for marker in (
+                "real_assignment =", "real_literal =", "wasm_token =",
+                "KNOWN_BENIGN_TOKENS", "token ==",
+            ))
+            or line_text.strip() in {
+                "'AKIATYCACAMLQCQAUEBR',",
+                "'AKIASIDBEADQCADKAIAI',",
+            }
+        )
+    if path == "scripts/critical-excellence/redact-evidence.test.mjs":
+        return 'const source = "token=ghp_' in line_text
+    if path in {
+        "docs/operations/AVZ-29_RELEASE_EVIDENCE.md",
+        "docs/operations/AVZ-29_REVIEWER_PACKAGE.md",
+    }:
         lines = content.splitlines()
         start = max(0, line_number - 2)
         end = min(len(lines), line_number + 2)
         context = "\\n".join(lines[start:end]).lower()
-        return (
+        starts_with_reviewed_claim = (
             line_text.lstrip().startswith("- The reported match")
-            and "base64 run" in context
-            and "wasm" in context
+            or line_text.lstrip().startswith("A flagged string")
         )
+        return starts_with_reviewed_claim and "base64 run" in context and "wasm" in context
     return False
 
 
