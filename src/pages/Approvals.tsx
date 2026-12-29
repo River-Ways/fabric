@@ -69,21 +69,30 @@ export default function Approvals() {
     try {
       // The database owns actor resolution, authority checks, row locking,
       // audit insertion and status transition in one transaction.
-      const { error } = await supabase.rpc('decide_approval', {
+      const { data: decisionData, error } = await supabase.rpc('decide_approval', {
         p_approval_id: request.id,
         p_action: 'approve',
         p_comment: actionComment,
       })
       if (error) throw error
 
-      // Protocol orchestration follows the committed decision. It must not
-      // turn a successful approval into a reported failure.
-      const { error: protocolError } = await supabase.rpc('start_approval_protocol', {
-        p_business_id: request.business_id,
-        p_approval_id: request.id,
-        p_initiator_id: staff?.id,
-      })
-      if (protocolError) console.warn('[protocol]', protocolError.message)
+      // A multi-step decision remains pending until its final step. Start the
+      // durable follow-up protocol only after the database confirms approval.
+      const decision = decisionData as { status?: string } | null
+      if (decision?.status === 'approved') {
+        const { error: protocolError } = await supabase.rpc('start_approval_protocol', {
+          p_business_id: request.business_id,
+          p_approval_id: request.id,
+          p_initiator_id: staff?.id,
+        })
+        if (protocolError) {
+          console.warn('[protocol]', protocolError.message)
+          showToast(
+            'Approval was saved, but the follow-up workflow could not be started. Please contact an administrator.',
+            'info',
+          )
+        }
+      }
 
       await loadApprovals()
       setSelectedRequest(null)
@@ -115,7 +124,8 @@ export default function Approvals() {
       setActionComment('')
     } catch (error) {
       console.error('Failed to reject:', error)
-      showToast('Failed to reject. Please try again.', 'error')
+      const msg = error instanceof Error ? error.message : String(error)
+      showToast(msg.includes('Rejection blocked') ? msg : 'Failed to reject. Please try again.', 'error')
     } finally {
       setProcessing(false)
     }
@@ -406,13 +416,15 @@ export default function Approvals() {
               </button>
               <button
                 onClick={() => handleReject(selectedRequest)}
-                className="flex-1 px-4 py-3 bg-[var(--av-danger)] text-white rounded-xl font-medium hover:bg-[var(--av-danger)]"
+                disabled={processing}
+                className="flex-1 px-4 py-3 bg-[var(--av-danger)] text-white rounded-xl font-medium hover:bg-[var(--av-danger)] disabled:opacity-50"
               >
                 Reject
               </button>
               <button
                 onClick={() => handleApprove(selectedRequest)}
-                className="flex-1 px-4 py-3 bg-emerald-600 text-white rounded-xl font-medium hover:bg-emerald-700"
+                disabled={processing}
+                className="flex-1 px-4 py-3 bg-emerald-600 text-white rounded-xl font-medium hover:bg-emerald-700 disabled:opacity-50"
               >
                 Approve
               </button>
