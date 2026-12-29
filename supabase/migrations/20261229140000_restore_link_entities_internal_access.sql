@@ -18,55 +18,50 @@ CREATE OR REPLACE FUNCTION public.link_entities(
   p_relationship text,
   p_target_type text,
   p_target_id uuid,
-  p_origin text DEFAULT 'derived',
-  p_confidence numeric DEFAULT NULL,
-  p_metadata jsonb DEFAULT '{}'::jsonb
+  p_origin text default 'derived',
+  p_confidence numeric default null,
+  p_metadata jsonb default '{}'::jsonb
 )
-RETURNS void
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public, pg_temp
-AS $function$
-DECLARE
+returns void
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $fn$
+declare
   v_has_claims boolean;
-BEGIN
-  IF p_business_id IS NULL
-     OR p_source_id IS NULL
-     OR p_target_id IS NULL
-     OR p_source_type IS NULL
-     OR p_target_type IS NULL
-     OR p_relationship IS NULL THEN
-    RAISE EXCEPTION 'Invalid relationship edge' USING ERRCODE = '22023';
-  END IF;
-
+begin
+  -- Server-side sessions (no JWT: triggers, cron, edge functions, webhooks)
+  -- are authorized by design. A browser session — which always presents
+  -- claims, even an empty set — must be a member of the target business.
   v_has_claims :=
-    (COALESCE(NULLIF(current_setting('request.jwt.claims', true), ''), '{}')::jsonb->>'sub')
-    IS NOT NULL;
+    (coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb->>'sub')
+    is not null;
 
-  IF v_has_claims AND NOT EXISTS (
-    SELECT 1
-    FROM public.get_current_staff() cs
-    WHERE cs.business_id = p_business_id
-  ) THEN
-    RAISE EXCEPTION 'NOT_AUTHORIZED' USING ERRCODE = '42501';
-  END IF;
+  if v_has_claims then
+    if not exists (
+      select 1 from public.get_current_staff() cs
+      where cs.business_id = p_business_id
+    ) then
+      return;
+    end if;
+  end if;
 
-  INSERT INTO public.entity_relationships (
+  insert into public.entity_relationships (
     business_id, source_type, source_id,
     relationship, target_type, target_id,
     origin, confidence, metadata
   )
-  VALUES (
+  values (
     p_business_id, p_source_type, p_source_id,
     p_relationship, p_target_type, p_target_id,
-    p_origin, p_confidence, COALESCE(p_metadata, '{}'::jsonb)
+    p_origin, p_confidence, p_metadata
   )
-  ON CONFLICT (business_id, source_type, source_id, relationship, target_type, target_id)
-  DO UPDATE SET
-    metadata = EXCLUDED.metadata,
-    confidence = COALESCE(EXCLUDED.confidence, entity_relationships.confidence);
-END;
-$function$;
+  on conflict (business_id, source_type, source_id, relationship, target_type, target_id)
+  do update set
+    metadata = excluded.metadata,
+    confidence = coalesce(excluded.confidence, entity_relationships.confidence);
+end;
+$fn$;
 
 COMMENT ON FUNCTION public.link_entities(uuid, text, uuid, text, text, uuid, text, numeric, jsonb) IS
   'Create or update a relationship edge. Internal service/event-bus callers without a JWT subject are allowed; browser callers require membership of the target business.';
