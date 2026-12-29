@@ -113,8 +113,9 @@ serve(async (req) => {
       return json({ error: 'Invalid transaction payload' }, 400)
     }
 
-    const { data: ledger } = await admin.from('payment_transactions').select('*')
+    const { data: ledger, error: ledgerError } = await admin.from('payment_transactions').select('*')
       .eq('provider', 'paddle').eq('provider_reference', transactionId).maybeSingle()
+    if (ledgerError) return json({ error: 'Could not read payment ledger' }, 500)
     if (!ledger) {
       await finish('ignored', 'unknown transaction')
       return json({ status: 'ignored' })
