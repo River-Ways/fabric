@@ -63,7 +63,6 @@ type AgentControlEvent = {
   new_is_active: boolean
   reason: string | null
   created_at: string
-  ai_agents: { name: string } | null
 }
 
 type AgentLog = {
@@ -175,7 +174,7 @@ export default function AgentOperations() {
         .limit(8),
       supabase.from('approval_requests').select('id', { count: 'exact', head: true }).eq('business_id', businessId).eq('status', 'pending'),
       supabase.from('sarah_action_approvals').select('id', { count: 'exact', head: true }).eq('business_id', businessId).eq('status', 'pending'),
-      supabase.from('ai_agent_control_events').select('id,agent_id,event_scope,previous_is_active,new_is_active,reason,created_at,ai_agents(name)').eq('business_id', businessId).order('created_at', { ascending: false }).limit(10),
+      supabase.from('ai_agent_control_events').select('id,agent_id,event_scope,previous_is_active,new_is_active,reason,created_at').eq('business_id', businessId).order('created_at', { ascending: false }).limit(10),
       supabase.from('ai_agent_control_state').select('is_paused').eq('business_id', businessId).maybeSingle(),
     ])
 
@@ -373,7 +372,7 @@ export default function AgentOperations() {
 
       <section className="av-card-base p-5">
         <div className="mb-4 flex items-center justify-between"><div><h2 className="font-semibold text-[var(--av-text)]">Agent control history</h2><p className="mt-0.5 text-xs text-[var(--av-text-muted)]">Owner/admin pause and resume events for this business.</p></div><ShieldCheck size={18} className="text-[var(--av-primary)]" /></div>
-        {controlEventsUnavailable ? <p role="status" className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center text-sm text-[var(--av-text-muted)]">Agent control history could not be verified.</p> : !controlEvents.length ? <p className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center text-sm text-[var(--av-text-muted)]">No pause or resume events recorded.</p> : <div className="divide-y divide-[var(--av-border)]">{controlEvents.map(event => <div key={event.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="text-sm font-medium text-[var(--av-text)]">{event.event_scope === 'business' ? (event.new_is_active ? 'Business AI operations resumed' : 'Business AI operations paused') : (event.new_is_active ? 'Agent resumed' : 'Agent paused')} · {event.ai_agents?.name || (event.event_scope === 'business' ? 'All agents' : 'AI agent')}</p>{event.reason && <p className="mt-1 text-xs text-[var(--av-text-muted)]">{event.reason}</p>}</div><span className="shrink-0 text-xs text-[var(--av-text-muted)]">{dateLabel(event.created_at)}</span></div>)}</div>}
+        {controlEventsUnavailable ? <p role="status" className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center text-sm text-[var(--av-text-muted)]">Agent control history could not be verified.</p> : !controlEvents.length ? <p className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center text-sm text-[var(--av-text-muted)]">No pause or resume events recorded.</p> : <div className="divide-y divide-[var(--av-border)]">{controlEvents.map(event => <div key={event.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="text-sm font-medium text-[var(--av-text)]">{event.event_scope === 'business' ? (event.new_is_active ? 'Business AI operations resumed' : 'Business AI operations paused') : (event.new_is_active ? 'Agent resumed' : 'Agent paused')} · {(event.agent_id ? agents.find(agent => agent.id === event.agent_id)?.name : null) || (event.event_scope === 'business' ? 'All agents' : 'AI agent')}</p>{event.reason && <p className="mt-1 text-xs text-[var(--av-text-muted)]">{event.reason}</p>}</div><span className="shrink-0 text-xs text-[var(--av-text-muted)]">{dateLabel(event.created_at)}</span></div>)}</div>}
       </section>
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface-2)] p-4">
