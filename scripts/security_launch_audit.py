@@ -89,7 +89,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         ):
             return True
         if (
-            "line = 'example = \\"" in line_text
+            "example = " in line_text
             and ("AKIA" + "1234567890ABCDEF") in line_text
         ):
             # Historical scanner test fixture: an intentionally fake key used
