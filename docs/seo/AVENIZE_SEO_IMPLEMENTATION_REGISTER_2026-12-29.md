@@ -180,3 +180,20 @@ The rendered audit confirms SPA content and canonical metadata are present after
 - These are source changes on the draft feature branch. They are not in the published site until merged and deployed.
 
 **Remaining implementation focus:** verify the feature/industry/answer claims against current product behavior; review privacy, terms and cookie text with the appropriate legal owner; resolve the remaining Help Center claims and support channel; correct any remaining source-level heading/metadata issues; then build, test, preview and re-audit after deployment.
+
+
+## 12. Source-level content contract check — 29 December 2026
+
+| Page group | Implemented source-level check |
+|---|---|
+| 7 alternative pages | One H1, eight section elements, self-canonical, unique 142–156 character descriptions |
+| 7 comparison pages | One H1, eight section elements, self-canonical, unique descriptions; Odoo and Salesforce descriptions trimmed below 160 characters |
+| 8 feature pages | One H1 and eight section elements per page; unique canonical and descriptions |
+| 5 answer articles | One H1, eight section elements, self-canonical and descriptive metadata |
+| Answers hub | One H1, eight section elements, CollectionPage metadata and corrected heading order |
+| Alternatives and Comparisons hubs | One H1, eight section elements, CollectionPage metadata and contextual internal links |
+| Industry routes | One shared H1 template and seven semantic page sections; four distinct industry data sets and descriptions |
+
+The Accounting feature description and Multi-Subsidiary answer description were trimmed to the recommended snippet range. The industry component contains exactly one H1 template, seven page sections and four explicit slug variants.
+
+**This is source inspection only.** It does not substitute for TypeScript compilation, HTML validation, rendered preview, mobile QA, actual capability verification or the post-release OpenSEO crawl.
