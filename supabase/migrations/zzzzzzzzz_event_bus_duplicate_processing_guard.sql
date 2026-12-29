@@ -26,30 +26,31 @@
 
 create or replace function public.process_business_event(p_event_id uuid)
 returns void language plpgsql security definer
-set search_path = public, extensions, pg_temp
+set search_path=public,extensions,pg_temp
 as $$
 declare
   ev record;
   h record;
   v_err text;
+  v_all_errors text := NULL;
+  v_handler_errors text := NULL;
 begin
-  -- Serialize all workers on this event. Two-arg advisory lock so the key
-  -- space cannot collide with a single-bigint lock taken elsewhere.
+  -- Serialize dispatches for the same event. Re-check after acquiring the
+  -- lock so a concurrent worker cannot repeat completed side effects.
   perform pg_advisory_xact_lock(hashtext('business_event'), hashtext(p_event_id::text));
 
   select * into ev from public.business_events where id = p_event_id;
   if not found then return; end if;
 
-  -- Re-check UNDER the lock: the first worker has finished by the time the
-  -- second acquires it, so this sees processed = TRUE and skips the handlers.
-  -- processing_error is the retry signal — an event that recorded a handler
-  -- failure stays eligible so a retry can still re-run it.
+  -- A clean processed event is settled. A recorded failure is retryable.
   if ev.processed is true and coalesce(ev.processing_error, '') = '' then
     return;
   end if;
 
+  -- Clear the previous attempt's error; the final update below writes the
+  -- complete result for this attempt after all handlers and workflows run.
   update public.business_events
-  set processed = false, processing_error = null
+  set processed = false, processing_error = NULL
   where id = p_event_id;
 
   for h in
@@ -60,24 +61,27 @@ begin
     begin
       execute format('select %I(%L)', h.handler_fn, p_event_id);
     exception when others then
-      v_err := sqlerrm;
-      update public.business_events
-      set processing_error = coalesce(processing_error, '') || h.handler_fn || ': ' || v_err || E'\n'
-      where id = p_event_id;
+      v_err := h.handler_fn || ': ' || sqlerrm;
+      v_all_errors := concat_ws(E'\n', v_all_errors, v_err);
     end;
   end loop;
 
   begin
     perform public.run_workflows_for_business_event(p_event_id);
   exception when others then
-    v_err := sqlerrm;
-    update public.business_events
-    set processing_error = coalesce(processing_error, '') || 'workflow_bridge: ' || v_err || E'\n'
-    where id = p_event_id;
+    v_err := 'workflow_bridge: ' || sqlerrm;
+    v_all_errors := concat_ws(E'\n', v_all_errors, v_err);
   end;
 
+  -- Some best-effort handlers record their own errors on the event rather
+  -- than raising. Preserve those alongside failures caught above.
+  select NULLIF(processing_error, '') into v_handler_errors
+  from public.business_events where id = p_event_id;
+
   update public.business_events
-  set processed = true, processed_at = now()
+  set processed = true,
+      processed_at = now(),
+      processing_error = NULLIF(concat_ws(E'\n', v_handler_errors, v_all_errors), '')
   where id = p_event_id;
 end;
 $$;
@@ -85,4 +89,4 @@ $$;
 revoke all on function public.process_business_event(uuid) from public, anon, authenticated;
 
 comment on function public.process_business_event(uuid) is
-  'Dispatch a business event to its registered handlers exactly once. Guarded by a per-event advisory lock and a processed re-check so concurrent workers cannot apply the same side effects twice.';
+  'Dispatch a business event under a per-event advisory lock. Replays only recorded failures, preserves best-effort handler errors, and persists the complete result of each attempt so a failed retry cannot appear successful.';
