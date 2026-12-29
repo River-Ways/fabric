@@ -5,7 +5,8 @@
 CREATE TABLE IF NOT EXISTS public.ai_agent_control_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id uuid NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
-  agent_id uuid NOT NULL REFERENCES public.ai_agents(id) ON DELETE CASCADE,
+  agent_id uuid REFERENCES public.ai_agents(id) ON DELETE CASCADE,
+  event_scope text NOT NULL DEFAULT 'agent' CHECK (event_scope IN ('agent','business')),
   actor_staff_id uuid NOT NULL REFERENCES public.staff(id) ON DELETE RESTRICT,
   actor_user_id uuid NOT NULL,
   previous_is_active boolean NOT NULL,
@@ -82,6 +83,7 @@ AS $set_ai_agents_active$
 DECLARE
   v_actor_staff_id uuid;
   v_changed integer := 0;
+  v_previous_paused boolean := false;
 BEGIN
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION 'Authenticated business owner/admin required'
@@ -110,12 +112,27 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
+  SELECT is_paused INTO v_previous_paused
+    FROM public.ai_agent_control_state
+   WHERE business_id = p_business_id
+   FOR UPDATE;
+
   INSERT INTO public.ai_agent_control_state (business_id, is_paused, updated_by_staff_id, updated_at)
   VALUES (p_business_id, NOT p_is_active, v_actor_staff_id, now())
   ON CONFLICT (business_id) DO UPDATE
     SET is_paused = EXCLUDED.is_paused,
         updated_by_staff_id = EXCLUDED.updated_by_staff_id,
         updated_at = EXCLUDED.updated_at;
+
+  IF v_previous_paused IS DISTINCT FROM NOT p_is_active THEN
+    INSERT INTO public.ai_agent_control_events (
+      business_id, agent_id, event_scope, actor_staff_id, actor_user_id,
+      previous_is_active, new_is_active, reason
+    ) VALUES (
+      p_business_id, NULL, 'business', v_actor_staff_id, auth.uid(),
+      NOT v_previous_paused, p_is_active, NULLIF(btrim(p_reason), '')
+    );
+  END IF;
 
   WITH changed AS (
     UPDATE public.ai_agents
@@ -125,11 +142,11 @@ BEGIN
     RETURNING id
   )
   INSERT INTO public.ai_agent_control_events (
-    business_id, agent_id, actor_staff_id, actor_user_id,
+    business_id, agent_id, event_scope, actor_staff_id, actor_user_id,
     previous_is_active, new_is_active, reason
   )
   SELECT
-    p_business_id, changed.id, v_actor_staff_id, auth.uid(),
+    p_business_id, changed.id, 'agent', v_actor_staff_id, auth.uid(),
     NOT p_is_active, p_is_active, NULLIF(btrim(p_reason), '')
   FROM changed;
 
