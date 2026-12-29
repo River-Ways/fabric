@@ -53,9 +53,8 @@ if (Capacitor.isNativePlatform()) {
       window.location.assign(`/auth/callback${parsed.search}${parsed.hash}`)
     } catch { /* Ignore unrelated or malformed native URLs. */ }
   })
-} else if (isNativeHandoffReturn(window.location.search)) {
-  const params = new URLSearchParams(window.location.search)
-  const reference = params.get('reference')
+} else {
+  const reference = getNativeHandoffReference(window.location.search)
   if (reference) window.location.replace(nativeCheckoutReturnUrl(reference))
 }
 
