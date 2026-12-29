@@ -63,9 +63,8 @@ jobs:
           # Pull the existing Vercel Preview environment into an ephemeral runner
           # file. Never print, upload, or commit these sensitive values.
           ./node_modules/.bin/vercel env pull "$env_file" --environment=preview --yes --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
-          set -a
-          source "$env_file"
-          set +a
+          export DOTENV_CONFIG_PATH="$env_file"
+          export NODE_OPTIONS="--require=dotenv/config"
           npm run verify:deploy-env
           npm run build
           npx vite build --config vite.flamegraph.config.mjs
