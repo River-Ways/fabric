@@ -49,6 +49,13 @@ def main() -> int:
     checks.append(run("unit-tests", ["npm", "run", "test:unit"]))
     checks.append(run("build", ["npm", "run", "build"]))
 
+    if configured("SUPABASE_URL", "SUPABASE_KEY"):
+        checks.append(run("production-readonly-contract", [sys.executable, "scripts/verify_production_contract.py", "--include-backend", "--read-only"]))
+        checks.append(run("production-readonly-columns", [sys.executable, "scripts/verify_production_columns.py", "--require-confirmed"]))
+    else:
+        checks.append({"name": "production-readonly-contract", "status": "BLOCKED", "required": True, "output_tail": "Read-only production verification requires the public Supabase URL and publishable/anon key."})
+        checks.append({"name": "production-readonly-columns", "status": "BLOCKED", "required": True, "output_tail": "Read-only production column verification requires the public Supabase URL and publishable/anon key."})
+
     mutation_opt_in = os.environ.get("ENABLE_PRODUCTION_MUTATION_TESTS", "").lower() in {"1", "true", "yes"}
     if not mutation_opt_in:
         checks.append({"name": "production-certification", "status": "BLOCKED", "required": True, "output_tail": "Not run: production identity/admin provisioning is disabled by default. Explicit workflow_dispatch opt-in is required."})
