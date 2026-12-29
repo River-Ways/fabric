@@ -5,6 +5,5 @@
   },
   "github": {
     "autoAlias": false
-  },
-  "ignoreCommand": "node scripts/vercel-ignore-command.mjs"
+  }
 }
