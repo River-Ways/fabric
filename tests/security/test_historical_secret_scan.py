@@ -465,11 +465,18 @@ class HistoricalSecretScanTests(unittest.TestCase):
         unrelated_unit_key = (
             "const source = " + dq + "key=" + "AKIA" + "1234567890ABCDEF" + dq
         )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "tests/security/test_historical_secret_scan.py",
+            unrelated_unit_key, 450, unrelated_unit_key
+        ))
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "src/lib/auth.ts", unrelated_unit_key, 450, unrelated_unit_key
+        ))
+
         for path, line in (
             ("supabase/functions/.env.example", nonempty_env_secret),
             ("docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md", unrelated_docs_secret),
             ("tests/unit/secretScannerPrecision.test.ts", unrelated_unit_key),
-            ("tests/security/test_historical_secret_scan.py", unrelated_unit_key),
             ("src/lib/auth.ts", script_line),
             ("src/lib/auth.ts", agents_line),
             ("src/lib/auth.ts", historical_agents_fixture),
