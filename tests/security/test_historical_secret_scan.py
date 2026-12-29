@@ -321,77 +321,100 @@ class HistoricalSecretScanTests(unittest.TestCase):
 
 
     def test_remaining_historical_negative_controls_are_scoped(self) -> None:
-        script_line = "                \"'" + "AKIA" + "TYCACAMLQCQAUEBR" + "',\",
-        self.assertTrue(
-            AUDIT._is_known_historical_false_positive(
-                "scripts/security_launch_audit.py", script_line, 76, script_line
-            )
-        )
-        agents_line = "Negative control: `" + "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX" + "` still fails."
+        dq = chr(34)
+        sq = chr(39)
+        bs = chr(92)
+        bt = chr(96)
+
+        script_line = "                " + dq + sq + "AKIA" + "TYCACAMLQCQAUEBR" + sq + "," + dq
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "scripts/security_launch_audit.py", script_line, 76, script_line
+        ))
+
+        agents_line = "Negative control: " + bt + "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX" + bt + " still fails."
         historical_agents_fixture = (
-            '"Negative control: `' + "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX"
-            + '` still fails.",'
+            dq + "Negative control: " + bt + "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX"
+            + bt + " still fails." + dq + ","
         )
         self.assertTrue(AUDIT._is_known_historical_false_positive(
-            "tests/security/test_historical_secret_scan.py", historical_agents_fixture, 412, historical_agents_fixture
+            "tests/security/test_historical_secret_scan.py",
+            historical_agents_fixture, 412, historical_agents_fixture
         ))
+
         historical_ghp_fixture = (
-            "'const source = \\"token=" + "ghp_"
-            + "abcdefghijklmnopqrstuvwxyz1234567890" + "\\\"',"
+            "                " + sq + "const source = " + dq + "token="
+            + "ghp_" + "abcdefghijklmnopqrstuvwxyz1234567890" + dq + sq + ","
         )
         self.assertTrue(AUDIT._is_known_historical_false_positive(
-            "tests/security/test_historical_secret_scan.py", historical_ghp_fixture, 275, historical_ghp_fixture
+            "tests/security/test_historical_secret_scan.py",
+            historical_ghp_fixture, 275, historical_ghp_fixture
         ))
+
         wasm_source_context = "\n".join([
-            '                "const source = \'const wasm = " in line_text',
-            '                and "AKIA' + "IOSFODNN7REALKEY" + '" in line_text',
-            '                and "payload" in line_text',
+            "                " + dq + "const source = " + sq + "const wasm = " + dq + " in line_text",
+            "                and " + dq + "AKIA" + "IOSFODNN7REALKEY" + dq + " in line_text",
+            "                and " + dq + "payload" + dq + " in line_text",
         ])
         wasm_source_line = wasm_source_context.splitlines()[1]
         self.assertTrue(AUDIT._is_known_historical_false_positive(
             "scripts/security_launch_audit.py", wasm_source_context, 2, wasm_source_line
         ))
-        security_test_line = '    line = \'example = "' + "AKIA" + "1234567890ABCDEF" + '"\''
+
+        security_test_line = (
+            "    line = " + sq + "example = " + dq + "AKIA" + "1234567890ABCDEF" + dq + sq
+        )
         self.assertTrue(AUDIT._is_known_historical_false_positive(
-            "tests/security/test_security_launch_audit.py", security_test_line, 22, security_test_line
+            "tests/security/test_security_launch_audit.py",
+            security_test_line, 22, security_test_line
         ))
+
         historical_secret_test_line = (
-            "'line = \\'example = \"" + "AKIA" + "1234567890ABCDEF" + "\"\\\'',"
+            "                " + sq + "line = " + bs + sq + "example = " + dq
+            + "AKIA" + "1234567890ABCDEF" + dq + bs + sq + sq + ","
         )
         self.assertTrue(AUDIT._is_known_historical_false_positive(
             "tests/security/test_historical_secret_scan.py",
             historical_secret_test_line, 407, historical_secret_test_line
         ))
+
         scanner_literal_line = (
-            '                and line_text.strip() == "' + "AKIA" + "TYCACAMLQCQAUEBR" + '"'
+            "                and line_text.strip() == " + dq + bs + dq + sq
+            + "AKIA" + "TYCACAMLQCQAUEBR" + sq + "," + bs + dq + dq
         )
         self.assertTrue(AUDIT._is_known_historical_false_positive(
-            "scripts/security_launch_audit.py", scanner_literal_line, 194, scanner_literal_line
+            "scripts/security_launch_audit.py",
+            scanner_literal_line, 194, scanner_literal_line
         ))
+
         docs_negative_control = (
-            "a file containing `" + "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX" + "` still fails."
+            "a file containing " + bt + "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX" + bt + " still fails."
         )
         self.assertTrue(AUDIT._is_known_historical_false_positive(
             "docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md",
             docs_negative_control, 405, docs_negative_control
         ))
+
         empty_env_assignment = "SUPABASE_SERVICE_ROLE_KEY="
         self.assertTrue(AUDIT._is_known_historical_false_positive(
-            "supabase/functions/.env.example", empty_env_assignment, 2, empty_env_assignment
+            "supabase/functions/.env.example",
+            empty_env_assignment, 2, empty_env_assignment
         ))
+
         unit_wasm_fixture = (
-            'const source = \'const wasm = "' + "AKIA" + "IOSFODNN7REALKEY" + '"; const payload'
+            "const source = " + sq + "const wasm = " + dq
+            + "AKIA" + "IOSFODNN7REALKEY" + dq + "; const payload = new Uint8Array([...]);" + sq
         )
         self.assertTrue(AUDIT._is_known_historical_false_positive(
             "tests/unit/secretScannerPrecision.test.ts",
             unit_wasm_fixture, 53, unit_wasm_fixture
         ))
+
         nonempty_env_secret = "SUPABASE_SERVICE_ROLE_KEY=" + ("A" * 40)
         unrelated_docs_secret = (
-            "a file containing `" + "sk_live_" + ("A" * 24) + "` still fails."
+            "a file containing " + bt + "sk_live_" + ("A" * 24) + bt + " still fails."
         )
         unrelated_unit_key = (
-            'const source = "key=' + "AKIA" + "1234567890ABCDEF" + '"'
+            "const source = " + dq + "key=" + "AKIA" + "1234567890ABCDEF" + dq
         )
         for path, line in (
             ("supabase/functions/.env.example", nonempty_env_secret),
@@ -405,9 +428,10 @@ class HistoricalSecretScanTests(unittest.TestCase):
             ("src/lib/auth.ts", wasm_source_line),
             ("src/lib/auth.ts", security_test_line),
         ):
-            with self.subTest(path=path, line=line):
+            with self.subTest(path=path):
                 self.assertFalse(AUDIT._is_known_historical_false_positive(path, line, 1, line))
-        wasm_line = '"A flagged string (' + "AKIA" + "TYCACAMLQCQAUEBR" + ') is an AWS-key-pattern match inside a"'
+
+        wasm_line = dq + "A flagged string (" + "AKIA" + "TYCACAMLQCQAUEBR" + ") is an AWS-key-pattern match inside a" + dq
         wasm_context = wasm_line + "\\n3,807,148-character base64 run that decodes to a WASM binary."
         self.assertTrue(AUDIT._is_known_historical_false_positive(
             "tests/security/test_historical_secret_scan.py", wasm_context, 80, wasm_line
