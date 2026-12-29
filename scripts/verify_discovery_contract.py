@@ -60,6 +60,16 @@ def main():
     if any(u.rstrip('/').endswith('/signup') for u in locs): fail('redirecting signup URL must not be listed in the marketing sitemap')
     if any(u.rstrip('/').endswith('/knowledge') for u in locs): fail('unverified Help Center content must remain out of the indexable sitemap')
     if any(u.rstrip('/').endswith('/book') for u in locs): fail('generic booking route without a business slug must not be listed in the sitemap')
+    app_routes=read(ROOT/'src'/'App.tsx')
+    if '<Route path="/book" element={<Navigate to="/contact" replace />} />' not in app_routes:
+        fail('generic /book must not select an arbitrary first business; it must route to contact')
+    if '<Route path="/book/:slug" element={guarded(<PublicAppointments />)} />' not in app_routes:
+        fail('business-specific public booking route /book/:slug must remain available')
+    booking_page=read(ROOT/'src'/'pages'/'PublicAppointments.tsx')
+    if '.rpc(\'book_appointment_by_slug\'' not in booking_page or 'p_business_slug: business.slug' not in booking_page:
+        fail('public booking writes must use the business-slug-scoped booking RPC')
+    if "'/book/'" not in route_meta.split('const PUBLIC_PREFIXES',1)[1].split(']',1)[0]:
+        fail('business-specific booking pages must retain their route-aware public metadata')
     if not locs: fail('sitemap empty')
     if len(locs)!=len(set(locs)): fail('sitemap duplicate URLs')
     for u in locs:
