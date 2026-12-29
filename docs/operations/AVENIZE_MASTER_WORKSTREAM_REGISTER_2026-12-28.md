@@ -202,3 +202,14 @@ This is the single ordered control register for the Avenize master workstream. I
 - Combined commit status contains only Vercel – fabric = failure, with target `https://vercel.com/apped2?upgradeToPro=build-rate-limit`. No Pro upgrade authorized.
 - The PR is mergeable according to GitHub metadata, but remains draft and is not approved for merge/release. This does not override the Ads Gate NO-GO decision.
 - Current open source-side work: exact-head CI must be made to run and pass; Vercel Free/Hobby Preview must be retried only when quota permits; external GTM container identity/tag configuration and browser/Meta/GA4 evidence remain outstanding.
+
+
+### PR #1166 exact-head regression fix and CI certification boundary — 2026-12-29
+
+- Initial CI run `52416081795` on prior head `875b5c3617d92903c63e7f29651656c0a4435562` failed one unit regression (1,415/1,416). Inspection showed the SQL fixture used bare `$` delimiters for the function body, while the classifier's dollar-quote parser expects PostgreSQL's valid `$$` or tagged `$tag$` delimiters. The fixture was malformed; the classifier behavior was not relaxed.
+- Commit `a17ea6aeab24a25c0cfeba0282096a2b65087040` changes the fixture to the valid tagged delimiter `$body$` and preserves the after-body `SECURITY DEFINER` regression assertion.
+- Exact-head push CI run `52417222257` completed **16/16 jobs successfully**: Design Constitution, Type Check, UX Gate, Agent Harness, Unit Tests, Lint, Session Lifecycle Contract, Schema Drift Check, Anti-Slop Release Gate, UI/UX Constitution, Localization Catalog Gate, Migrations Apply Clean, UI Contract, Edge Functions Type Check, Build, and Playwright E2E.
+- Migration Apply Clean succeeded on the disposable CI database; unit tests succeeded. This establishes CI replay/test success only, not production migration execution, live RLS/ACL verification, independent penetration testing, or certification.
+- Branch comparison against `integration/avenize-master-workstream-20261228` is **diverged**: candidate is 161 commits ahead and 103 behind; merge base `d103e25b37fcc748fb073582718ef1e8d5c7a2e8`. GitHub continues to report PR #1166 non-mergeable. Do not retarget, merge, or attempt an automated conflict resolution over this divergence. First produce a reviewed integration/reconciliation plan that preserves unrelated work and re-runs exact-head CI after any reconciliation.
+- PR #1166 remains open and draft. Security candidate status: **implemented; CI verified; integration not reconciled; independent validation and certification pending; not released**.
+- No production database, customer data, payment state, secrets, DNS, hosting traffic, or deployment configuration was changed.
