@@ -60,7 +60,7 @@ def main() -> int:
             checks.append({"name": "production-certification", "status": "BLOCKED", "required": True, "output_tail": "Explicit mutation opt-in was selected, but SUPABASE_URL and SUPABASE_KEY are unavailable."})
 
         app_url = os.environ.get("APP_URL", DEFAULT_APP_URL)
-        e2e_ready = configured("SUPABASE_URL", "SUPABASE_KEY", "SUPABASE_SERVICE_ROLE_KEY") or configured("APP_URL", "E2E_EMAIL", "E2E_PASSWORD")
+        e2e_ready = configured("SUPABASE_URL", "SUPABASE_KEY", "SUPABASE_SERVICE_ROLE_KEY")
         if e2e_ready:
             checks.append(run("production-e2e", ["bash", "scripts/e2e-production.sh"], env={"APP_URL": app_url}))
         else:
