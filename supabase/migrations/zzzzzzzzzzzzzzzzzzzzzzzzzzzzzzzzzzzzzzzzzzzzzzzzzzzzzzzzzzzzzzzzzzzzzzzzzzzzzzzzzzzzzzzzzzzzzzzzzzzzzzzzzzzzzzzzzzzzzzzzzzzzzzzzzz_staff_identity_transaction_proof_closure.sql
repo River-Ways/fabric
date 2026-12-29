@@ -407,8 +407,10 @@ BEGIN
 
   IF position('create_business_and_owner' IN v_bootstrap) = 0
      OR position('INSERT INTO public.staff' IN v_bootstrap) > 0
-     OR position('p_user_id IS DISTINCT FROM v_user_id' IN v_bootstrap) = 0 THEN
-    RAISE EXCEPTION 'Legacy bootstrap RPC must delegate to canonical authenticated onboarding';
+     OR position('p_user_id IS DISTINCT FROM v_user_id' IN v_bootstrap) = 0
+     OR has_function_privilege('anon', 'public.bootstrap_business(text,text,uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.bootstrap_business(text,text,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Legacy bootstrap RPC must delegate to canonical authenticated onboarding and deny anonymous execution';
   END IF;
 
   IF position('organization_memberships' IN v_guard) = 0

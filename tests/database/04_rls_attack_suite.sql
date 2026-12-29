@@ -271,12 +271,38 @@ SELECT set_config(
   )::text,
   false
 );
+DO $legacy_bootstrap_identity_spoof$
+DECLARE
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM * FROM public.bootstrap_business(
+      'Wrong User Bootstrap',
+      'Wrong User',
+      '88888888-8888-8888-8888-888888888888'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: legacy bootstrap accepted a caller-supplied different user_id';
+  END IF;
+END;
+$legacy_bootstrap_identity_spoof$;
 SELECT * FROM public.bootstrap_business(
   'Legacy Bootstrap Regression',
   'Legacy Bootstrap Owner',
   'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'
 );
 RESET SESSION AUTHORIZATION;
+SELECT tests.assert_results_eq(
+  $q$SELECT (
+    NOT has_function_privilege('anon', 'public.bootstrap_business(text,text,uuid)', 'EXECUTE')
+    AND has_function_privilege('authenticated', 'public.bootstrap_business(text,text,uuid)', 'EXECUTE')
+  )::text$q$,
+  ARRAY['true'],
+  'legacy bootstrap RPC is authenticated-only'
+);
 SELECT tests.assert_results_eq(
   $q$SELECT count(*)::text
       FROM public.staff s
