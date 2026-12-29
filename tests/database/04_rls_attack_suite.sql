@@ -216,6 +216,46 @@ BEGIN
   END LOOP;
 END $fixture$;
 
+-- Positive control: the canonical first-owner onboarding RPC must remain
+-- compatible with the staff identity trigger. The trigger accepts this row
+-- only because the same transaction created the founder's organization and
+-- active group_owner membership.
+INSERT INTO auth.users (id, email)
+VALUES ('88888888-8888-8888-8888-888888888888', 'first-owner-bootstrap@avenize.test')
+ON CONFLICT (id) DO NOTHING;
+SET SESSION AUTHORIZATION authenticated;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object(
+    'sub', '88888888-8888-8888-8888-888888888888',
+    'role', 'authenticated',
+    'email', 'first-owner-bootstrap@avenize.test'
+  )::text,
+  false
+);
+SELECT * FROM public.create_business_and_owner(
+  'First Owner Bootstrap Regression',
+  'services',
+  'Bootstrap Owner',
+  'Owner'
+);
+RESET SESSION AUTHORIZATION;
+SELECT tests.assert_results_eq(
+  $q$SELECT count(*)::text
+      FROM public.staff s
+      JOIN public.businesses b ON b.id = s.business_id
+      JOIN public.organization_memberships om
+        ON om.organization_id = b.organization_id
+       AND om.user_id = s.user_id
+     WHERE s.user_id = '88888888-8888-8888-8888-888888888888'
+       AND s.role = 'owner'
+       AND s.member_kind = 'owner'
+       AND om.role = 'group_owner'
+       AND om.is_active IS TRUE$q$,
+  ARRAY['1'],
+  'canonical first-owner onboarding remains authorized by same-transaction group_owner membership'
+);
+
 -- ------------------------------------------------------------------
 -- TEST GROUP 0: invariant — every business-scoped table must have RLS
 -- enabled. Without RLS, any authenticated user can read and write every
