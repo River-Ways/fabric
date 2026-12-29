@@ -783,3 +783,10 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 
 - On #1164 exact head 9fae1cd8a5d7ef67eb4c65042540dd4c0cbc638c, ASAL-5 static gate, secret scan, typecheck, lint, security contract tests and dependency audit all passed. The job failed only at Production security probe: Cloudflare Managed Challenge returned HTTP 403 for avenize.com, avenize.com/security and app.avenize.com/app, preventing origin-header inspection. The probe correctly classified all three as BLOCKED and did not count them as passes.
 - This narrows the ASAL-5 failure to external production-path verification, not a static code, dependency, secret-scan or contract-test failure. Do not bypass Cloudflare challenge or waive the blocked production check.
+
+
+### 2026-12-29 — 20-point launch audit findings on current exact head
+
+- On #1164 exact head 9fae1cd8a5d7ef67eb4c65042540dd4c0cbc638c, the 20-point Launch Security gate completed FAILURE because the static audit still has WARNs for: full effective RLS/grant inventory; route-by-route server-side identity/action authorization; two-tenant object/nested/export/storage isolation; comprehensive field-tampering allowlists; native Supabase Auth rate limits; mandatory CAPTCHA/Turnstile; and strict schemas/unknown-field rejection/negative tests across all request routes. These are genuine evidence gaps, not waived checks.
+- The same run reports Purge Git secrets PASS (all reachable Git blobs scanned; no known secret patterns; no current-tree hits), Use public DB key PASS, and production-only npm audit PASS with 0 vulnerabilities. The full install still reports 36 vulnerabilities across the complete dependency graph; because the production-only audit is clean, triage the dev/build dependency graph separately rather than treating this as a production dependency failure.
+- ASAL-5 static checks and its secret scan passed, but the production security probe remains BLOCKED by Cloudflare Managed Challenge (403) on the three public URLs. Do not bypass the challenge or mark origin-header verification complete.
