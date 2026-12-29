@@ -168,3 +168,17 @@ Exact-head Actions on `3d073585`:
 - Cloudflare PR Preview `52544303929` queued, with actual preview/cleanup disabled by configuration.
 
 The exact-head concurrency workflow correction is now present, so these runs should remain independently observable as the branch moves. No result is yet a pass. PR #1203 remains draft/open; production remains **NO-GO**.
+
+
+## Bounded retry schedule assertions strengthened — 2026-12-29
+
+Extended the event-bus SQL regression in `tests/database/14_event_bus_duplicate_processing.sql` to assert the actual retry schedule rather than merely checking that a retry timestamp exists:
+
+- Initial handler failure must schedule approximately 5 minutes (4–6 minute tolerance).
+- First failed retry must schedule approximately 10 minutes (9–11 minute tolerance).
+- Second failed retry must schedule approximately 20 minutes (19–21 minute tolerance).
+- Third failed retry must set `dead_lettered = true` and clear `next_retry_at`.
+
+Commit: `1bf0e8c6`. Readback confirms all four assertions are present. The existing test already proves four handler attempts (initial + three retries), retry-count persistence and operator recovery from the dead-letter state. The new assertions are authored, not yet executed.
+
+Latest code head: `1bf0e8c6daf6cfe454332c3899fdc673925c3539`. GitHub has not returned an exact-head Actions run yet. The immediately preceding code head `3d073585` had CI `52544303941`, Schema Drift `52544303956`, Brand `52544303962` and Performance `52544303926` all queued at the latest poll; no pass is carried forward to the newer test commit.
