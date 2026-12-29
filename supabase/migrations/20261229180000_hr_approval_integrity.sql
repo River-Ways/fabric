@@ -64,23 +64,13 @@ GRANT SELECT ON TABLE public.leave_requests TO authenticated;
 REVOKE ALL ON TABLE public.leave_balances FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE public.leave_balances TO authenticated;
 
--- Expense claims retain own-row read/create and manager read access. All status
--- transitions move to RPCs so callers cannot skip approval/reimbursement metadata.
+-- Expense claims are read-only to clients; submissions and status transitions
+-- move to RPCs so callers cannot forge status or approval metadata.
 DROP POLICY IF EXISTS "Staff can create own expenses" ON public.expense_claims;
+DROP POLICY IF EXISTS expense_claims_own_insert ON public.expense_claims;
 DROP POLICY IF EXISTS "Staff can update own pending expenses" ON public.expense_claims;
 DROP POLICY IF EXISTS "Admins can manage all expenses" ON public.expense_claims;
 DROP POLICY IF EXISTS expense_claims_admin_read ON public.expense_claims;
-
-CREATE POLICY expense_claims_own_insert
-  ON public.expense_claims FOR INSERT TO authenticated
-  WITH CHECK (EXISTS (
-    SELECT 1 FROM public.staff s
-    WHERE s.id = expense_claims.staff_id
-      AND s.user_id = (select auth.uid())
-      AND s.business_id = expense_claims.business_id
-      AND COALESCE(s.is_active, true)
-      AND COALESCE(s.active, true)
-  ));
 
 CREATE POLICY expense_claims_admin_read
   ON public.expense_claims FOR SELECT TO authenticated
@@ -94,7 +84,7 @@ CREATE POLICY expense_claims_admin_read
   ));
 
 REVOKE ALL ON TABLE public.expense_claims FROM PUBLIC, anon, authenticated;
-GRANT SELECT, INSERT ON TABLE public.expense_claims TO authenticated;
+GRANT SELECT ON TABLE public.expense_claims TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.submit_leave_request(
   p_staff_id uuid,
@@ -397,6 +387,358 @@ BEGIN
   );
 
   RETURN (SELECT lr FROM public.leave_requests lr WHERE lr.id = p_request_id);
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.submit_expense_claim(
+  p_staff_id uuid,
+  p_category_id uuid,
+  p_amount numeric,
+  p_currency text,
+  p_description text,
+  p_expense_date date,
+  p_receipt_urls text[] DEFAULT ARRAY[]::text[]
+) RETURNS public.expense_claims
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public','extensions','auth','pg_temp'
+AS $function$
+DECLARE
+  v_staff public.staff%ROWTYPE;
+  v_claim public.expense_claims%ROWTYPE;
+BEGIN
+  SELECT * INTO v_staff
+  FROM public.staff s
+  WHERE s.id = p_staff_id
+    AND s.user_id = (select auth.uid())
+    AND COALESCE(s.is_active, true)
+    AND COALESCE(s.active, true)
+  FOR UPDATE;
+
+  IF v_staff.id IS NULL OR v_staff.business_id IS NULL THEN
+    RAISE EXCEPTION 'Active business membership required.' USING ERRCODE='42501';
+  END IF;
+  IF p_amount IS NULL OR p_amount <= 0 OR p_amount > 1000000000000 THEN
+    RAISE EXCEPTION 'Expense amount must be positive and within the supported range.' USING ERRCODE='22023';
+  END IF;
+  IF p_currency IS NULL OR p_currency !~ '^[A-Z]{3}
+  p_claim_id uuid,
+  p_approved_by uuid,
+  p_comments text DEFAULT NULL
+) RETURNS public.expense_claims
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public','extensions','auth','pg_temp'
+AS $function$
+DECLARE
+  v_claim public.expense_claims%ROWTYPE;
+  v_actor public.staff%ROWTYPE;
+  v_target_business_id uuid;
+  v_target_staff_id uuid;
+  v_target_staff_business_id uuid;
+  v_actor_count integer;
+BEGIN
+  SELECT ec.business_id, ec.staff_id, s.business_id
+    INTO v_target_business_id, v_target_staff_id, v_target_staff_business_id
+  FROM public.expense_claims ec
+  LEFT JOIN public.staff s ON s.id = ec.staff_id
+  WHERE ec.id = p_claim_id;
+
+  IF NOT FOUND OR v_target_staff_id IS NULL THEN
+    RAISE EXCEPTION 'Expense claim is not available.' USING ERRCODE='P0002';
+  END IF;
+  IF v_target_business_id IS NOT NULL
+     AND v_target_staff_business_id IS NOT NULL
+     AND v_target_business_id IS DISTINCT FROM v_target_staff_business_id THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501';
+  END IF;
+  v_target_business_id := COALESCE(v_target_business_id, v_target_staff_business_id);
+  IF v_target_business_id IS NULL THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501';
+  END IF;
+
+  SELECT count(*) INTO v_actor_count
+  FROM public.staff s
+  WHERE s.user_id = (select auth.uid())
+    AND s.business_id = v_target_business_id
+    AND COALESCE(s.is_active, true)
+    AND COALESCE(s.active, true);
+
+  IF v_actor_count <> 1 THEN
+    RAISE EXCEPTION 'Not authorized in target business' USING ERRCODE='42501';
+  END IF;
+
+  SELECT * INTO v_actor
+  FROM public.staff s
+  WHERE s.user_id = (select auth.uid())
+    AND s.business_id = v_target_business_id
+    AND COALESCE(s.is_active, true)
+    AND COALESCE(s.active, true)
+  FOR UPDATE;
+
+  IF v_actor.id IS NULL
+     OR v_actor.role NOT IN ('owner','admin','manager')
+     OR p_approved_by IS DISTINCT FROM v_actor.id THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501';
+  END IF;
+
+  SELECT * INTO v_claim
+  FROM public.expense_claims ec
+  WHERE ec.id = p_claim_id
+    AND COALESCE(ec.business_id, v_target_business_id) = v_target_business_id
+  FOR UPDATE;
+
+  IF v_claim.id IS NULL OR v_claim.status <> 'pending' THEN
+    RAISE EXCEPTION 'Expense claim is not pending.' USING ERRCODE='55000';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.staff s
+    WHERE s.id = v_claim.staff_id AND s.business_id = v_target_business_id
+  ) THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501';
+  END IF;
+
+  UPDATE public.expense_claims
+  SET status = 'approved',
+      approved_by = v_actor.id,
+      approved_at = now(),
+      approver_comments = p_comments,
+      updated_at = now()
+  WHERE id = p_claim_id
+    AND COALESCE(business_id, v_target_business_id) = v_target_business_id;
+
+  RETURN (SELECT ec FROM public.expense_claims ec WHERE ec.id = p_claim_id);
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.reject_expense_claim(
+  p_claim_id uuid,
+  p_rejected_by uuid,
+  p_reason text
+) RETURNS public.expense_claims
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public','extensions','auth','pg_temp'
+AS $function$
+DECLARE
+  v_claim public.expense_claims%ROWTYPE;
+  v_actor public.staff%ROWTYPE;
+  v_target_business_id uuid;
+  v_target_staff_id uuid;
+  v_target_staff_business_id uuid;
+  v_actor_count integer;
+BEGIN
+  IF NULLIF(btrim(p_reason), '') IS NULL OR length(p_reason) > 2000 THEN
+    RAISE EXCEPTION 'A rejection reason is required.' USING ERRCODE='22023';
+  END IF;
+
+  SELECT ec.business_id, ec.staff_id, s.business_id
+    INTO v_target_business_id, v_target_staff_id, v_target_staff_business_id
+  FROM public.expense_claims ec
+  LEFT JOIN public.staff s ON s.id = ec.staff_id
+  WHERE ec.id = p_claim_id;
+
+  IF NOT FOUND OR v_target_staff_id IS NULL THEN
+    RAISE EXCEPTION 'Expense claim is not available.' USING ERRCODE='P0002';
+  END IF;
+  IF v_target_business_id IS NOT NULL
+     AND v_target_staff_business_id IS NOT NULL
+     AND v_target_business_id IS DISTINCT FROM v_target_staff_business_id THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501';
+  END IF;
+  v_target_business_id := COALESCE(v_target_business_id, v_target_staff_business_id);
+  IF v_target_business_id IS NULL THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501';
+  END IF;
+
+  SELECT count(*) INTO v_actor_count
+  FROM public.staff s
+  WHERE s.user_id = (select auth.uid())
+    AND s.business_id = v_target_business_id
+    AND COALESCE(s.is_active, true)
+    AND COALESCE(s.active, true);
+
+  IF v_actor_count <> 1 THEN
+    RAISE EXCEPTION 'Not authorized in target business' USING ERRCODE='42501';
+  END IF;
+
+  SELECT * INTO v_actor
+  FROM public.staff s
+  WHERE s.user_id = (select auth.uid())
+    AND s.business_id = v_target_business_id
+    AND COALESCE(s.is_active, true)
+    AND COALESCE(s.active, true)
+  FOR UPDATE;
+
+  IF v_actor.id IS NULL
+     OR v_actor.role NOT IN ('owner','admin','manager')
+     OR p_rejected_by IS DISTINCT FROM v_actor.id THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501';
+  END IF;
+
+  SELECT * INTO v_claim
+  FROM public.expense_claims ec
+  WHERE ec.id = p_claim_id
+    AND COALESCE(ec.business_id, v_target_business_id) = v_target_business_id
+  FOR UPDATE;
+
+  IF v_claim.id IS NULL OR v_claim.status <> 'pending' THEN
+    RAISE EXCEPTION 'Expense claim is not pending.' USING ERRCODE='55000';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.staff s
+    WHERE s.id = v_claim.staff_id AND s.business_id = v_target_business_id
+  ) THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501';
+  END IF;
+
+  UPDATE public.expense_claims
+  SET status = 'rejected',
+      approver_comments = p_reason,
+      rejected_by = v_actor.id,
+      rejected_at = now(),
+      updated_at = now()
+  WHERE id = p_claim_id
+    AND COALESCE(business_id, v_target_business_id) = v_target_business_id;
+
+  RETURN (SELECT ec FROM public.expense_claims ec WHERE ec.id = p_claim_id);
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.mark_expense_claim_reimbursed(
+  p_claim_id uuid,
+  p_reimbursed_by uuid
+) RETURNS public.expense_claims
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public','extensions','auth','pg_temp'
+AS $function$
+DECLARE
+  v_claim public.expense_claims%ROWTYPE;
+  v_actor public.staff%ROWTYPE;
+  v_target_business_id uuid;
+  v_target_staff_id uuid;
+  v_target_staff_business_id uuid;
+  v_actor_count integer;
+BEGIN
+  SELECT ec.business_id, ec.staff_id, s.business_id
+    INTO v_target_business_id, v_target_staff_id, v_target_staff_business_id
+  FROM public.expense_claims ec
+  LEFT JOIN public.staff s ON s.id = ec.staff_id
+  WHERE ec.id = p_claim_id;
+
+  IF NOT FOUND OR v_target_staff_id IS NULL THEN
+    RAISE EXCEPTION 'Expense claim is not available.' USING ERRCODE='P0002';
+  END IF;
+  IF v_target_business_id IS NOT NULL
+     AND v_target_staff_business_id IS NOT NULL
+     AND v_target_business_id IS DISTINCT FROM v_target_staff_business_id THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501';
+  END IF;
+  v_target_business_id := COALESCE(v_target_business_id, v_target_staff_business_id);
+  IF v_target_business_id IS NULL THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501';
+  END IF;
+
+  SELECT count(*) INTO v_actor_count
+  FROM public.staff s
+  WHERE s.user_id = (select auth.uid())
+    AND s.business_id = v_target_business_id
+    AND COALESCE(s.is_active, true)
+    AND COALESCE(s.active, true);
+
+  IF v_actor_count <> 1 THEN
+    RAISE EXCEPTION 'Not authorized in target business' USING ERRCODE='42501';
+  END IF;
+
+  SELECT * INTO v_actor
+  FROM public.staff s
+  WHERE s.user_id = (select auth.uid())
+    AND s.business_id = v_target_business_id
+    AND COALESCE(s.is_active, true)
+    AND COALESCE(s.active, true)
+  FOR UPDATE;
+
+  IF v_actor.id IS NULL
+     OR v_actor.role NOT IN ('owner','admin')
+     OR p_reimbursed_by IS DISTINCT FROM v_actor.id THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501';
+  END IF;
+
+  SELECT * INTO v_claim
+  FROM public.expense_claims ec
+  WHERE ec.id = p_claim_id
+    AND COALESCE(ec.business_id, v_target_business_id) = v_target_business_id
+  FOR UPDATE;
+
+  IF v_claim.id IS NULL OR v_claim.status <> 'approved' THEN
+    RAISE EXCEPTION 'Only an approved claim can be reimbursed.' USING ERRCODE='55000';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.staff s
+    WHERE s.id = v_claim.staff_id AND s.business_id = v_target_business_id
+  ) THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501';
+  END IF;
+
+  UPDATE public.expense_claims
+  SET status = 'reimbursed',
+      reimbursed_by = v_actor.id,
+      reimbursed_at = now(),
+      updated_at = now()
+  WHERE id = p_claim_id
+    AND COALESCE(business_id, v_target_business_id) = v_target_business_id;
+
+  RETURN (SELECT ec FROM public.expense_claims ec WHERE ec.id = p_claim_id);
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.submit_leave_request(uuid,uuid,date,date,boolean,text,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.submit_leave_request(uuid,uuid,date,date,boolean,text,text) TO authenticated;
+REVOKE ALL ON FUNCTION public.approve_leave_request(uuid,uuid,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.approve_leave_request(uuid,uuid,text) TO authenticated;
+REVOKE ALL ON FUNCTION public.reject_leave_request(uuid,uuid,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.reject_leave_request(uuid,uuid,text) TO authenticated;
+REVOKE ALL ON FUNCTION public.submit_expense_claim(uuid,uuid,numeric,text,text,date,text[]) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.submit_expense_claim(uuid,uuid,numeric,text,text,date,text[]) TO authenticated;
+REVOKE ALL ON FUNCTION public.approve_expense_claim(uuid,uuid,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.approve_expense_claim(uuid,uuid,text) TO authenticated;
+REVOKE ALL ON FUNCTION public.reject_expense_claim(uuid,uuid,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.reject_expense_claim(uuid,uuid,text) TO authenticated;
+REVOKE ALL ON FUNCTION public.mark_expense_claim_reimbursed(uuid,uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.mark_expense_claim_reimbursed(uuid,uuid) TO authenticated;
+
+COMMIT;
+ THEN
+    RAISE EXCEPTION 'Currency must be a three-letter uppercase code.' USING ERRCODE='22023';
+  END IF;
+  IF NULLIF(btrim(p_description), '') IS NULL OR length(p_description) > 2000 THEN
+    RAISE EXCEPTION 'Expense description is required and must be 2,000 characters or fewer.' USING ERRCODE='22023';
+  END IF;
+  IF p_expense_date IS NULL THEN
+    RAISE EXCEPTION 'Expense date is required.' USING ERRCODE='22023';
+  END IF;
+  IF COALESCE(array_length(p_receipt_urls, 1), 0) > 10 THEN
+    RAISE EXCEPTION 'A claim may contain at most ten receipt references.' USING ERRCODE='22023';
+  END IF;
+  IF p_category_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM public.expense_categories ec
+    WHERE ec.id = p_category_id AND ec.business_id = v_staff.business_id
+  ) THEN
+    RAISE EXCEPTION 'Expense category is not available in this business.' USING ERRCODE='42501';
+  END IF;
+
+  INSERT INTO public.expense_claims (
+    business_id, staff_id, category_id, amount, currency,
+    description, expense_date, status, receipt_urls
+  ) VALUES (
+    v_staff.business_id, v_staff.id, p_category_id, p_amount, p_currency,
+    btrim(p_description), p_expense_date, 'pending',
+    COALESCE(p_receipt_urls, ARRAY[]::text[])
+  )
+  RETURNING * INTO v_claim;
+
+  RETURN v_claim;
 END;
 $function$;
 

@@ -424,16 +424,14 @@ function ExpenseModal({
 
     setSubmitting(true)
     try {
-      const { error } = await supabase.from('expense_claims').insert({
-        staff_id: staff.id,
-        business_id: staff.business_id,
-        category_id: form.category_id,
-        amount: parseFloat(form.amount),
-        currency: form.currency,
-        description: form.description,
-        expense_date: form.expense_date,
-        status: 'pending',
-        receipt_urls: [],
+      const { error } = await supabase.rpc('submit_expense_claim', {
+        p_staff_id: staff.id,
+        p_category_id: form.category_id || null,
+        p_amount: parseFloat(form.amount),
+        p_currency: form.currency,
+        p_description: form.description,
+        p_expense_date: form.expense_date,
+        p_receipt_urls: [],
       })
       if (error) { alert('Failed to save: ' + error.message); return }
       onSuccess()

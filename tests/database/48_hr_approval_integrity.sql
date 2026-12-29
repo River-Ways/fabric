@@ -77,10 +77,10 @@ BEGIN
     RAISE EXCEPTION 'leave_balances direct privileges are not read-only';
   END IF;
   IF NOT has_table_privilege('authenticated','public.expense_claims','SELECT')
-     OR NOT has_table_privilege('authenticated','public.expense_claims','INSERT')
+     OR has_table_privilege('authenticated','public.expense_claims','INSERT')
      OR has_table_privilege('authenticated','public.expense_claims','UPDATE')
      OR has_table_privilege('authenticated','public.expense_claims','DELETE') THEN
-    RAISE EXCEPTION 'expense_claims direct privileges are not SELECT/INSERT only';
+    RAISE EXCEPTION 'expense_claims direct privileges are not read-only';
   END IF;
   IF EXISTS (
     SELECT 1 FROM pg_policies
@@ -90,10 +90,12 @@ BEGIN
     RAISE EXCEPTION 'legacy broad/ALL leave request policy remains';
   END IF;
   IF NOT has_function_privilege('authenticated','public.submit_leave_request(uuid,uuid,date,date,boolean,text,text)','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.submit_expense_claim(uuid,uuid,numeric,text,text,date,text[])','EXECUTE')
      OR NOT has_function_privilege('authenticated','public.reject_leave_request(uuid,uuid,text)','EXECUTE')
      OR NOT has_function_privilege('authenticated','public.reject_expense_claim(uuid,uuid,text)','EXECUTE')
      OR NOT has_function_privilege('authenticated','public.mark_expense_claim_reimbursed(uuid,uuid)','EXECUTE')
      OR has_function_privilege('anon','public.submit_leave_request(uuid,uuid,date,date,boolean,text,text)','EXECUTE')
+     OR has_function_privilege('anon','public.submit_expense_claim(uuid,uuid,numeric,text,text,date,text[])','EXECUTE')
      OR has_function_privilege('anon','public.reject_leave_request(uuid,uuid,text)','EXECUTE')
      OR has_function_privilege('anon','public.reject_expense_claim(uuid,uuid,text)','EXECUTE')
      OR has_function_privilege('anon','public.mark_expense_claim_reimbursed(uuid,uuid)','EXECUTE') THEN
@@ -110,9 +112,19 @@ DECLARE
   v_pending numeric;
   v_expense_status text;
   v_rejected_by uuid;
+  v_expense_id uuid;
 BEGIN
   PERFORM set_config('request.jwt.claims',
     json_build_object('sub','e8000000-0000-7000-8000-000000000004','role','authenticated')::text,true);
+
+  SELECT (public.submit_expense_claim(
+    'e8000000-0000-7000-8000-000000000008',
+    NULL, 150, 'NGN', 'employee submission probe', current_date, ARRAY[]::text[]
+  )).id INTO v_expense_id;
+  SELECT status INTO v_expense_status FROM public.expense_claims WHERE id = v_expense_id;
+  IF v_expense_status <> 'pending' THEN
+    RAISE EXCEPTION 'expense submission RPC did not force pending state';
+  END IF;
 
   SELECT (public.submit_leave_request(
     'e8000000-0000-7000-8000-000000000008',
@@ -178,19 +190,19 @@ BEGIN
   END IF;
 
   PERFORM public.approve_expense_claim(
-    'e8000000-0000-7000-8000-000000000013',
+    v_expense_id,
     'e8000000-0000-7000-8000-000000000009',
     'approved by manager'
   );
   SELECT status INTO v_expense_status
-  FROM public.expense_claims WHERE id='e8000000-0000-7000-8000-000000000013';
+  FROM public.expense_claims WHERE id=v_expense_id;
   IF v_expense_status <> 'approved' THEN
     RAISE EXCEPTION 'expense approval did not transition to approved';
   END IF;
 
   BEGIN
     PERFORM public.mark_expense_claim_reimbursed(
-      'e8000000-0000-7000-8000-000000000013',
+      v_expense_id,
       'e8000000-0000-7000-8000-000000000009'
     );
     RAISE EXCEPTION 'manager unexpectedly reimbursed an expense claim';
@@ -201,11 +213,11 @@ BEGIN
   PERFORM set_config('request.jwt.claims',
     json_build_object('sub','e8000000-0000-7000-8000-000000000007','role','authenticated')::text,true);
   PERFORM public.mark_expense_claim_reimbursed(
-    'e8000000-0000-7000-8000-000000000013',
+    v_expense_id,
     'e8000000-0000-7000-8000-000000000011'
   );
   SELECT status INTO v_expense_status
-  FROM public.expense_claims WHERE id='e8000000-0000-7000-8000-000000000013';
+  FROM public.expense_claims WHERE id=v_expense_id;
   IF v_expense_status <> 'reimbursed' THEN
     RAISE EXCEPTION 'owner reimbursement transition failed';
   END IF;
@@ -228,7 +240,7 @@ BEGIN
     json_build_object('sub','e8000000-0000-7000-8000-000000000006','role','authenticated')::text,true);
   BEGIN
     PERFORM public.approve_expense_claim(
-      'e8000000-0000-7000-8000-000000000013',
+      v_expense_id,
       'e8000000-0000-7000-8000-000000000010',
       NULL
     );
