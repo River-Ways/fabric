@@ -81,6 +81,7 @@ def main() -> int:
     brand_css = read("src/styles/avenize-brand-final.css")
     app_css = read("src/styles/app-brand-overrides.css")
     index_html = read("index.html")
+    brand_doc = read("AVENIZE-BRAND-CONSTITUTION.md")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
     wrangler = read("wrangler.jsonc")
 
@@ -112,6 +113,12 @@ def main() -> int:
     }.items():
         if re.search(r"Google Sans", text, re.IGNORECASE):
             fail(f"retired Google Sans runtime reference found in {path}", failures)
+
+    if "Your business, in clear view." not in brand_doc:
+        fail("AVENIZE-BRAND-CONSTITUTION.md must publish the approved tagline", failures)
+    for token in ("#12372A", "#F5F1E6", "#101614", "#55615C", "#0F7A55", "#D9A21B"):
+        if token not in brand_doc:
+            fail(f"AVENIZE-BRAND-CONSTITUTION.md is missing approved palette token {token}", failures)
 
     if "Your business, in clear view." not in index_html:
         fail("index.html must expose the approved public tagline: Your business, in clear view.", failures)
