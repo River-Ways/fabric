@@ -19,6 +19,23 @@ CREATE POLICY riverways_admins_no_client ON public.riverways_admins
   FOR ALL TO anon, authenticated USING (false) WITH CHECK (false);
 REVOKE ALL ON TABLE public.riverways_admins FROM PUBLIC, anon, authenticated, service_role;
 
+CREATE OR REPLACE FUNCTION public.riverways_admin_access_status()
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = public, auth, pg_temp
+AS $function$
+DECLARE v_email text; v_mfa_required boolean;
+BEGIN
+  SELECT email INTO v_email FROM auth.users WHERE id = auth.uid();
+  IF v_email IS NOT NULL THEN
+    SELECT mfa_required INTO v_mfa_required FROM public.riverways_admins WHERE lower(email)=lower(v_email);
+  END IF;
+  RETURN jsonb_build_object('is_admin_member',v_mfa_required IS NOT NULL,
+    'mfa_required',COALESCE(v_mfa_required,false),'aal',auth.jwt()->>'aal');
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.riverways_admin_access_status() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.riverways_admin_access_status() TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.is_riverways_admin()
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, auth, pg_temp
@@ -78,7 +95,9 @@ BEGIN
      OR has_function_privilege('authenticated','public.control_plane_set_riverways_admin(uuid,boolean)','EXECUTE')
      OR NOT has_function_privilege('service_role','public.control_plane_set_riverways_admin(uuid,boolean)','EXECUTE')
      OR has_function_privilege('anon','public.is_riverways_admin()','EXECUTE')
-     OR NOT has_function_privilege('authenticated','public.is_riverways_admin()','EXECUTE') THEN
+     OR NOT has_function_privilege('authenticated','public.is_riverways_admin()','EXECUTE')
+     OR has_function_privilege('anon','public.riverways_admin_access_status()','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.riverways_admin_access_status()','EXECUTE') THEN
     RAISE EXCEPTION 'River Ways platform-admin function grants violate the service-role/MFA contract';
   END IF;
 END;

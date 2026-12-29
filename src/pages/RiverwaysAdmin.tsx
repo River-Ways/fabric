@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   ShieldCheck, Activity, AlertTriangle, RefreshCw, Search, Radio, Users,
   Building2, Bot, CreditCard, ShieldAlert, Wrench, BarChart3, HeartPulse,
   Sliders,
 } from 'lucide-react'
-import { getRiverwaysAdminOverview, isRiverwaysAdmin, type RiverwaysAdminOverview } from '../lib/riverwaysAdmin'
+import { getRiverwaysAdminAccessStatus, getRiverwaysAdminOverview, isRiverwaysAdmin, type RiverwaysAdminOverview } from '../lib/riverwaysAdmin'
 import { globalSearch, type GlobalSearchResult } from '../lib/riverwaysActivity'
 import {
   ActivityPanel, UsersPanel, OrgsPanel, AiPanel, BillingPanel,
@@ -85,6 +85,7 @@ function GlobalSearchBox() {
 }
 
 export default function RiverwaysAdmin() {
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const section = (params.get('section') as Section) || 'operations'
   const setSection = (s: Section) => setParams(prev => { prev.set('section', s); return prev }, { replace: true })
@@ -97,6 +98,12 @@ export default function RiverwaysAdmin() {
   const load = async () => {
     setLoading(true); setError('')
     try {
+      const access = await getRiverwaysAdminAccessStatus()
+      if (!access.is_admin_member) { setAuthorized(false); return }
+      if (access.mfa_required && access.aal !== 'aal2') {
+        navigate('/riverways-admin/mfa', { replace: true })
+        return
+      }
       const ok = await isRiverwaysAdmin()
       setAuthorized(ok)
       if (!ok) return

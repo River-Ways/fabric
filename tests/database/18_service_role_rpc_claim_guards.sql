@@ -10,6 +10,7 @@ DECLARE
   v_rows integer;
   v_mfa_required boolean;
   v_is_admin boolean;
+  v_status jsonb;
 BEGIN
   -- Disposable auth identity is transaction-scoped and rolled back at the end.
   INSERT INTO auth.users (id, email, encrypted_password, created_at)
@@ -99,6 +100,12 @@ BEGIN
   PERFORM set_config('request.jwt.claim.email', v_admin_email, false);
   PERFORM set_config('request.jwt.claims',
     json_build_object('role','authenticated','sub',v_random_user::text,'email',v_admin_email,'aal','aal1')::text,false);
+  SELECT public.riverways_admin_access_status() INTO v_status;
+  IF v_status->>'is_admin_member' IS DISTINCT FROM 'true'
+     OR v_status->>'mfa_required' IS DISTINCT FROM 'true'
+     OR v_status->>'aal' IS DISTINCT FROM 'aal1' THEN
+    RAISE EXCEPTION 'MFA setup status must identify the authorized admin without granting access';
+  END IF;
   SELECT public.is_riverways_admin() INTO v_is_admin;
   IF v_is_admin IS NOT FALSE THEN
     RAISE EXCEPTION 'River Ways admin gate accepted password-only aal1';
@@ -106,6 +113,12 @@ BEGIN
 
   PERFORM set_config('request.jwt.claims',
     json_build_object('role','authenticated','sub',v_random_user::text,'email',v_admin_email,'aal','aal2')::text,false);
+  SELECT public.riverways_admin_access_status() INTO v_status;
+  IF v_status->>'is_admin_member' IS DISTINCT FROM 'true'
+     OR v_status->>'mfa_required' IS DISTINCT FROM 'true'
+     OR v_status->>'aal' IS DISTINCT FROM 'aal2' THEN
+    RAISE EXCEPTION 'MFA setup status did not report the verified aal2 session';
+  END IF;
   SELECT public.is_riverways_admin() INTO v_is_admin;
   IF v_is_admin IS NOT TRUE THEN
     RAISE EXCEPTION 'River Ways admin gate rejected MFA-verified aal2';
@@ -132,7 +145,9 @@ BEGIN
      OR has_function_privilege('authenticated','public.control_plane_set_riverways_admin(uuid,boolean)','EXECUTE')
      OR NOT has_function_privilege('service_role','public.control_plane_set_riverways_admin(uuid,boolean)','EXECUTE')
      OR has_function_privilege('anon','public.is_riverways_admin()','EXECUTE')
-     OR NOT has_function_privilege('authenticated','public.is_riverways_admin()','EXECUTE') THEN
+     OR NOT has_function_privilege('authenticated','public.is_riverways_admin()','EXECUTE')
+     OR has_function_privilege('anon','public.riverways_admin_access_status()','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.riverways_admin_access_status()','EXECUTE') THEN
     RAISE EXCEPTION 'River Ways admin RPC grants violate the service-role/MFA contract';
   END IF;
 
