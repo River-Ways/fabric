@@ -407,6 +407,30 @@ begin
   delete from public.entity_relationships
   where business_id = v_biz and source_type = 'authz_probe';
   
+  -- An inactive staff row must not retain graph-write access.
+  -- Keep the subject-only JWT to exercise the NULL-safe role path.
+  UPDATE public.staff SET active = false WHERE id = v_owner;
+  select count(*) into v_edges_before
+  from public.entity_relationships
+  where business_id = v_biz
+    and source_type = 'authz_probe'
+    and relationship = 'inactive_member_probe';
+  perform public.link_entities(
+    v_biz, 'authz_probe', v_contact, 'inactive_member_probe', 'deal', v_deal);
+  select count(*) into v_edges_after
+  from public.entity_relationships
+  where business_id = v_biz
+    and source_type = 'authz_probe'
+    and relationship = 'inactive_member_probe';
+  if v_edges_after > v_edges_before then
+    v_fail := v_fail || E'\\nJOURNEY 8: inactive staff member retained graph-write access';
+  end if;
+  delete from public.entity_relationships
+  where business_id = v_biz
+    and source_type = 'authz_probe'
+    and relationship = 'inactive_member_probe';
+  UPDATE public.staff SET active = true WHERE id = v_owner;
+
   -- Anonymous browser JWTs are not internal callers and must not inherit the no-JWT bypass.
   perform set_config(
     'request.jwt.claims', json_build_object('role', 'anon')::text, false);
