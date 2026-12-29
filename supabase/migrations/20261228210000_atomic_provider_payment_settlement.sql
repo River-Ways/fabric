@@ -114,13 +114,14 @@ BEGIN
     END IF;
 
     INSERT INTO public.business_subscriptions AS current_subscription (
-      business_id, provider, provider_customer_code, plan_code, plan_name,
+      business_id, provider, provider_customer_code, provider_subscription_id, plan_code, plan_name,
       status, billing_cycle, amount_cents, currency, start_date,
       next_billing_date, cancel_at_period_end, cancelled_at,
       last_payment_reference, updated_at
     ) VALUES (
       v_tx.business_id, p_provider,
       NULLIF(p_provider_metadata->>'provider_customer_code',''),
+      coalesce(NULLIF(p_provider_metadata->>'provider_subscription_id',''), NULLIF(p_provider_metadata->>'paddle_subscription_id','')),
       coalesce(v_tx.plan_code,'starter'), v_plan_name,
       'active', v_cycle, p_expected_amount_cents, v_tx.currency, p_paid_at,
       v_next_billing, false, null, p_provider_reference, now()
@@ -128,6 +129,7 @@ BEGIN
     ON CONFLICT (business_id) DO UPDATE SET
       provider = excluded.provider,
       provider_customer_code = coalesce(excluded.provider_customer_code, current_subscription.provider_customer_code),
+      provider_subscription_id = coalesce(excluded.provider_subscription_id, current_subscription.provider_subscription_id),
       plan_code = excluded.plan_code,
       plan_name = excluded.plan_name,
       status = 'active',
