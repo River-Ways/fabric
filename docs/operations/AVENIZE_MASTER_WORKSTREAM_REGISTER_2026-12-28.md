@@ -388,3 +388,11 @@ This is the single ordered control register for the Avenize master workstream. I
 - PR #1203 now reports mergeable, 175 ahead / 0 behind current integration; remains draft/unmerged.
 - Exact-head runs: CI `52548220489` (15 queued), Schema Drift `52548220483` (7 queued), Brand `52548220494` queued, Performance `52548220534` queued. Cloudflare preview-disabled. All jobs are still queued with no runner assigned; no pass claimed.
 - Generated contract artifacts need regeneration/review for the KPI guard and approval invoker-view migrations. Runtime, SQL concurrency, Python, lint/type, UX and Preview validation remain pending. Production remains **NO-GO**.
+
+
+### Lessons 2 — exact-head execution and Preview constraints — 2026-12-29 15:07 UTC
+
+- PR #1203 is mergeable, 175 ahead / 0 behind latest integration; draft/unmerged.
+- Exact-head checks on merge commit `5be591a`: CI `52548220489` (15 queued), Schema Drift `52548220483` (7 queued), Brand `52548220494`, Performance `52548220534` queued. GitHub reports runner_id=0 / no runner name for queued jobs; none has started.
+- Vercel Preview attempt for `5be591a` returned HTTP 402 `api-deployments-free-per-day`, retry after 24 hours. Existing READY deployment is for older SHA `ed1305f1`; no current-head Preview. No paid plan change.
+- Implemented changes remain uncertified until CI runner and Preview become available. Production remains **NO-GO**.
