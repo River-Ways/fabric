@@ -413,11 +413,13 @@ begin
   delete from public.entity_relationships
   where business_id = v_biz and source_type = 'authz_probe';
 
-  -- Deactivate/reactivate the fixture through the trusted no-JWT path:
-  -- the staff-change trigger emits an event, and a subject-only JWT for an
-  -- owner being deactivated correctly loses active membership immediately.
+  -- Deactivate/reactivate through an explicit trusted service-role context.
+  -- The staff-change trigger emits a business event; using an explicit
+  -- service_role JWT makes the trigger's internal authority unambiguous even
+  -- when the migration-test runner's session_user differs across CI runners.
   -- The authorization probe itself below must still run as subject-only.
-  perform set_config('request.jwt.claims', '', false);
+  perform set_config(
+    'request.jwt.claims', json_build_object('role', 'service_role')::text, false);
   UPDATE public.staff SET active = false WHERE id = v_owner;
   perform set_config(
     'request.jwt.claims', json_build_object('sub', v_user)::text, false);
@@ -445,7 +447,8 @@ begin
   where business_id = v_biz
     and source_type = 'authz_probe'
     and relationship = 'inactive_member_probe';
-  perform set_config('request.jwt.claims', '', false);
+  perform set_config(
+    'request.jwt.claims', json_build_object('role', 'service_role')::text, false);
   UPDATE public.staff SET active = true WHERE id = v_owner;
   perform set_config(
     'request.jwt.claims', json_build_object('sub', v_user)::text, false);
