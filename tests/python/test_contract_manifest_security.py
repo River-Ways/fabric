@@ -1,0 +1,56 @@
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+from generate_contract_manifest import iter_function_defs, is_security_sensitive
+
+
+class ContractSecurityClassificationTests(unittest.TestCase):
+    def test_unrelated_migration_policy_and_revoke_do_not_taint_function(self):
+        migration = """
+        CREATE OR REPLACE FUNCTION public.monthly_summary()
+        RETURNS jsonb
+        LANGUAGE plpgsql
+        AS $body$
+        BEGIN
+          RETURN '{}'::jsonb;
+        END;
+        $body$;
+        REVOKE ALL ON FUNCTION public.monthly_summary() FROM PUBLIC;
+        CREATE POLICY member_read ON public.monthly_summaries
+          FOR SELECT TO authenticated USING (true);
+        """
+        definitions = list(iter_function_defs(migration))
+        self.assertEqual(len(definitions), 1)
+        name, _args, header = definitions[0]
+        self.assertEqual(name, "monthly_summary")
+        self.assertFalse(is_security_sensitive(name, "function", header))
+
+    def test_security_definer_in_function_header_is_sensitive(self):
+        migration = """
+        CREATE OR REPLACE FUNCTION public.write_audit_event()
+        RETURNS void
+        LANGUAGE plpgsql
+        SECURITY DEFINER
+        SET search_path = public, pg_temp
+        AS $body$
+        BEGIN
+          RETURN;
+        END;
+        $body$;
+        """
+        name, _args, header = list(iter_function_defs(migration))[0]
+        self.assertTrue(is_security_sensitive(name, "function", header))
+
+    def test_sensitive_function_names_remain_fail_closed(self):
+        self.assertTrue(is_security_sensitive("get_current_staff", "function", ""))
+        self.assertTrue(is_security_sensitive("set_business_role", "function", ""))
+
+    def test_plain_function_is_not_sensitive_just_because_migration_has_policy(self):
+        header = "CREATE FUNCTION public.calculate_margin(p_cost numeric) RETURNS numeric LANGUAGE sql"
+        self.assertFalse(is_security_sensitive("calculate_margin", "function", header))
+
+
+if __name__ == "__main__":
+    unittest.main()
