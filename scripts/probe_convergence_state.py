@@ -27,7 +27,17 @@ COLUMNS = ROOT / "supabase" / "contract" / "column_drift_report.json"
 
 
 def _run(script: str, out: Path) -> int:
-    env = dict(os.environ)
+    # These probes only need database read credentials; do not forward CI,
+    # interpreter, or unrelated application secrets to child processes.
+    allowed_env = (
+        "SUPABASE_URL",
+        "VITE_SUPABASE_URL",
+        "SUPABASE_KEY",
+        "SUPABASE_ANON_KEY",
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "VITE_SUPABASE_ANON_KEY",
+    )
+    env = {key: os.environ[key] for key in allowed_env if os.environ.get(key)}
     proc = subprocess.run(
         [sys.executable, str(ROOT / "scripts" / script), "--json", str(out)],
         capture_output=True, text=True, env=env,
