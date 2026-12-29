@@ -2,6 +2,7 @@
 import { readFile } from 'node:fs/promises'
 import { access } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
+import { hasRunnerLabel } from './lib/runner-targets.mjs'
 
 const checks = []
 
@@ -120,8 +121,6 @@ if (passwordSecurity?.includes('api.pwnedpasswords.com/range/') && passwordSecur
 }
 const freeCiProof = await read('.github/workflows/free-ci-proof.yml')
 const freeSelfHostedCertification = await read('.github/workflows/free-self-hosted-certification.yml')
-import { hasRunnerLabel } from './lib/runner-targets.mjs'
-
 const runnerTargetsHostedFallback = hasRunnerLabel(runnerSmoke, 'ubuntu-24.04')
 const runnerProofTargetsHostedFallback = hasRunnerLabel(freeCiProof, 'ubuntu-24.04')
 const runnerTargetsFree = hasRunnerLabel(runnerSmoke, 'avenize-free')
