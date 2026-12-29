@@ -291,3 +291,19 @@ This is the single ordered control register for the Avenize master workstream. I
 - Earlier candidate PRs #1190, #1194, #1195, #1196 and #1197 are explicitly marked superseded/provenance. They remain open and unmerged; do not merge independently.
 - Candidate status: **implemented; integration ancestry reconciled; exact-head CI queued, not passed; independent validation pending; not certified; not released**.
 - Next: inspect exact-head CI results/logs, fix migration replay/RLS/unit failures on the active branch, rerun exact-head CI, then obtain independent security review. No production migration or live ACL change has occurred.
+
+
+### Latest integration merge and proof-issuer restriction — PR #1198 — 2026-12-29
+
+- The integration branch advanced after the previous reconciliation. Added another explicit two-parent merge preserving the current integration tree and the candidate history:
+  - Latest integration parent at this merge: `3d07ca066959274b86c887c2a3e6063c11ba54f2`.
+  - Prior candidate parent: `352b31434babd1bf6230a52f1e81c8d98e6dc032`.
+  - Reconciliation merge commit: `c6499435e35b0933033048c63384f0b08b79e232`.
+  - Follow-up exact-head test commit: `e02934ce632598fa09493d1922a7650bcd817a45`.
+- Further tightened the trust boundary: migration-time verification now rejects any other SECURITY DEFINER function referencing `staff_invite_insert_proofs`; only canonical `accept_invite` may issue a proof. The RLS suite now asserts this and confirms neither the guard nor `accept_invite` uses the caller-settable invite GUC or `set_config` for authorization.
+- Exact head `e02934ce632598fa09493d1922a7650bcd817a45` has fresh Actions runs:
+  - CI `52491342202` — 15 jobs queued.
+  - Schema Drift Check `52491342163` — 7 jobs queued.
+  - Brand Constitution `52491342137` — 1 job queued.
+- Latest comparison showed candidate ahead 9 / behind 0 relative to the integration branch at `3d07ca066959274b86c887c2a3e6063c11ba54f2`. PR metadata may briefly lag branch ref updates; verify the actual branch ref and current integration head before any merge. The PR remains draft.
+- Status: **implemented; two-parent integration ancestry reconciled; exact-head CI queued, not passed; independent validation pending; not certified; not released**.
