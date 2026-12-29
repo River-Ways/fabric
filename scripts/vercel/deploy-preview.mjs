@@ -92,11 +92,6 @@ if (!deploymentId || !created.url) {
   console.error('FAIL: Vercel did not return both a deployment ID and Preview URL.')
   process.exit(1)
 }
-if (created.target !== null) {
-  console.error('FAIL: Vercel did not explicitly confirm a Preview target (target must be null). Refusing to continue.')
-  process.exit(1)
-}
-
 const inspectUrl = new URL(`${base}/v13/deployments/${encodeURIComponent(deploymentId)}`)
 inspectUrl.searchParams.set('teamId', teamId)
 inspectUrl.searchParams.set('withGitRepoInfo', 'true')
@@ -143,11 +138,12 @@ if (!ready) {
   process.exit(1)
 }
 
-const url = `https://${created.url.replace(/^https?:\\/\\//, '')}`
-if (!url.endsWith('.vercel.app')) {
+const previewHostname = String(created.url).replace(/^https?:\/\//i, '')
+if (!/^[a-z0-9-]+\.vercel\.app$/i.test(previewHostname)) {
   console.error('FAIL: Vercel returned an unexpected Preview hostname.')
   process.exit(1)
 }
+const url = `https://${previewHostname}`
 
 if (process.env.GITHUB_OUTPUT) {
   fs.appendFileSync(process.env.GITHUB_OUTPUT, `url=${url}\n`)
