@@ -665,10 +665,25 @@ begin
   ---------------------------------------------------------------------------
   -- RESULT
   ---------------------------------------------------------------------------
-  -- Clean up the fixture handler so the DB is left as found.
-  delete from public.business_event_handlers where event_type = 'JourneyAlwaysFails';
-  drop function if exists public.journey_failing_handler(uuid);
-  execute 'drop sequence if exists journey_invocation_seq';
+  -- Remove only the two retry-test events and their derived freshness rows.
+  -- The whole DO statement is atomic, so a failing assertion rolls all fixture
+  -- changes back; on success the database is left as found.
+  DELETE FROM public.business_events
+  WHERE id IN (v_fail_event, v_dead_event);
+  DELETE FROM public.entity_freshness
+  WHERE business_id = v_biz
+    AND entity_type = 'approval'
+    AND entity_id = v_deal;
+
+  DELETE FROM public.business_event_handlers
+  WHERE (event_type = 'approval_step_approved'
+         AND handler_fn = 'journey_failing_handler')
+     OR (event_type = 'approval_rejected'
+         AND handler_fn = 'journey_dead_letter_handler');
+
+  DROP FUNCTION IF EXISTS public.journey_dead_letter_handler(uuid);
+  DROP FUNCTION IF EXISTS public.journey_failing_handler(uuid);
+  EXECUTE 'DROP SEQUENCE IF EXISTS journey_invocation_seq';
 
   if v_fail <> '' then
     raise exception 'CROSS-MODULE JOURNEY MATRIX FAILED:%', v_fail;
@@ -679,7 +694,7 @@ begin
     v_rels, v_rel_deal_customer, v_rel_deal_owner, v_rel_deal_invoice;
   raise notice '  J2 event settled       : processed=%', v_processed;
   raise notice '  J3 Employee->graph     : edges touching staff=%', v_emp_rels;
-  raise notice '  J4 failure+retry       : error recorded, retry re-failed honestly';
+  raise notice '  J4 failure+retry       : backoff, recovery and bounded dead-letter verified';
   raise notice '  J5 tenant isolation    : 0 cross-tenant rows';
   raise notice '  J6 idempotent replay   : % edges stable across replay', v_rels_twice;
   raise notice '  J7 reporting surface   : graph_overview readable';
