@@ -77,8 +77,19 @@ def extract_balanced_args(text: str, start: int) -> str:
 
 
 def iter_function_defs(text: str):
+    """Yield each active CREATE FUNCTION header with its signature.
+
+    Security classification must be based on the function's own declaration,
+    not the entire migration file: a migration can define ordinary functions
+    alongside unrelated REVOKE or CREATE POLICY statements.
+    """
     for m in RE_FUNCTION_HEAD.finditer(text):
-        yield m.group(1), extract_balanced_args(text, m.end())
+        args = extract_balanced_args(text, m.end())
+        closing_paren = m.end() + len(args)
+        after_args = closing_paren + 1
+        as_match = re.search(r"\\bas\\b", text[after_args:], re.IGNORECASE)
+        header_end = after_args + as_match.start() if as_match else after_args
+        yield m.group(1), args, text[m.start():header_end]
 
 
 RE_DROP_HEAD = re.compile(
@@ -219,7 +230,8 @@ def parse_migrations():
                     # overloads that are still defined (the transition_demand
                     # case), making the manifest disagree with the database.
                     sig = normalize_signature(signature)
-                    entry["signatures"] = [s for s in entry["signatures"] if s != sig]
+                    entry["definitions"].pop(sig, None)
+                    entry["signatures"] = list(entry["definitions"])
                     if not entry["signatures"]:
                         functions.pop(name, None)
         for m in RE_TABLE.finditer(text):
@@ -229,12 +241,13 @@ def parse_migrations():
             tables[name] = path.name
         for m in RE_VIEW.finditer(text):
             views[m.group(1)] = path.name
-        for name, raw_args in iter_function_defs(text):
+        for name, raw_args, function_header in iter_function_defs(text):
             sig = normalize_signature(raw_args)
-            entry = functions.setdefault(name, {"defined_in": path.name, "signatures": []})
+            entry = functions.setdefault(name, {"defined_in": path.name, "signatures": [], "definitions": {}})
             entry["defined_in"] = path.name  # later file wins
-            if sig not in entry["signatures"]:
-                entry["signatures"].append(sig)
+            # Later CREATE OR REPLACE definitions replace the same overload.
+            entry["definitions"][sig] = function_header
+            entry["signatures"] = list(entry["definitions"])
         for m in RE_BUCKET.finditer(text):
             buckets[m.group(1)] = path.name
     return tables, views, functions, buckets
@@ -271,11 +284,19 @@ def parse_edge_functions():
     return out
 
 
-def is_security_sensitive(name, kind, defining_migration_text):
+def is_security_sensitive(name, kind, function_definition_header=""):
+    """Classify the object itself, never unrelated statements in its migration.
+
+    A migration-wide REVOKE/CREATE POLICY was previously enough to mark every
+    function in that file security-sensitive. That produced hundreds of false
+    positives and obscured the genuinely critical objects. Function-level
+    SECURITY DEFINER is evaluated only in that function's own declaration;
+    sensitive names remain fail-closed for all object kinds.
+    """
     if SECURITY_NAME_PATTERNS.search(name):
         return True
-    if kind == "function" and defining_migration_text and SECURITY_MIGRATION_HINTS.search(
-        defining_migration_text
+    if kind == "function" and re.search(
+        r"\\bsecurity\\s+definer\\b", function_definition_header, re.IGNORECASE
     ):
         return True
     return False
@@ -299,8 +320,8 @@ def main():
 
     objects = []
 
-    def add(kind, name, defined_in):
-        sec = is_security_sensitive(name, kind, migration_texts.get(defined_in, ""))
+    def add(kind, name, defined_in, function_definition_header=""):
+        sec = is_security_sensitive(name, kind, function_definition_header)
         objects.append(
             {
                 "kind": kind,
@@ -318,7 +339,8 @@ def main():
     for name, src in sorted(views.items()):
         add("view", name, src)
     for name, info in sorted(functions.items()):
-        add("function", name, info["defined_in"])
+        active_headers = "\\n".join(info.get("definitions", {}).values())
+        add("function", name, info["defined_in"], active_headers)
         objects[-1]["signatures"] = info["signatures"]
     for name, src in sorted(buckets.items()):
         add("bucket", name, src)
