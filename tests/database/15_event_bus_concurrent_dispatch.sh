@@ -71,6 +71,7 @@ wait "$first_pid" 2>/dev/null
 DISPATCH_INVOCATIONS=$(q "select count(*) from public.concurrent_dispatch_probe;")
 
 # ---- case 2: two emitters race on the same logical idempotency key ---------
+q "truncate public.concurrent_dispatch_probe;" >/dev/null
 tmp1=$(mktemp)
 tmp2=$(mktemp)
 EMIT_SQL="select public.emit_business_event(
