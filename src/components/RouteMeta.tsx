@@ -113,7 +113,8 @@ export function RouteMeta() {
   const location = useLocation()
 
   useEffect(() => {
-    const isAppHost = window.location.hostname === 'app.avenize.com'
+    const hostname = window.location.hostname
+    const isAppHost = hostname === 'app.avenize.com' || hostname.endsWith('.vercel.app')
     const seo = routeSeo(location.pathname)
     const appUrl = `https://app.avenize.com${location.pathname}`
     const marketingUrl = `https://avenize.com${location.pathname}`
