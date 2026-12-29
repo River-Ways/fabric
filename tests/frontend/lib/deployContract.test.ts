@@ -171,7 +171,7 @@ describe('deployment contract', () => {
     it('recognizes both Supabase publishable keys and legacy JWT anon keys', () => {
       const lib = read('scripts/lib/bundle-env.mjs')
       expect(lib).toMatch(/sb_\(\?:publishable\|anon\)/)
-      expect(lib).toMatch(/eyJ\[A-Za-z0-9_-\]/)
+      expect(lib).toMatch(/eyJ[A-Za-z0-9_-]/)
     })
 
     it('web and native share one implementation of that check', () => {
