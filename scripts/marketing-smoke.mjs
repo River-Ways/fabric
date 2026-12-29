@@ -80,7 +80,7 @@ try {
   for (const path of staticSeoPaths) {
     const response = await page.goto(new URL(path, origin).toString(), { waitUntil: 'domcontentloaded' })
     if (!response || !response.ok()) throw new Error(`SEO page ${path} returned ${response?.status() ?? 'no response'}`)
-    if (await page.locator('link[rel="stylesheet"][href="/avenize-fonts.css"]').count() !== 1) throw new Error(`SEO page ${path} is missing the self-hosted v4 font stylesheet`)
+    if (await page.locator('link[rel="stylesheet"][href="/discovery.css"]').count() !== 1) throw new Error(`SEO page ${path} is missing the shared stylesheet that imports the self-hosted v4 fonts`)
     const title = await page.title()
     const description = await page.locator('meta[name="description"]').getAttribute('content') || ''
     const pageCanonical = await page.locator('link[rel="canonical"]').getAttribute('href')
