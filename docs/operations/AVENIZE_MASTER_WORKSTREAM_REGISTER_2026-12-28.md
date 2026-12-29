@@ -526,3 +526,14 @@ This is the single ordered control register for the Avenize master workstream. I
 - Fresh branch comparison: candidate `6986fbd202a5f7755219e62bfaf31d81a9bf276d` is 24 ahead / 54 behind live integration head `285baa304874f74de90a18d2432247dea0716846`, diverged from merge base `3d07ca066959274b86c887c2a3e6063c11ba54f2`. Keep PR #1198 draft and do not reconcile until both sides' changed files and integration-only Ads Gate work are reviewed.
 - Exact-head Actions remains empty; combined status remains only the Vercel build-rate-limit failure. No CI/test pass is claimed. No database, production, customer, payment, secret, DNS, hosting, or paid-plan action occurred.
 - Status: **source review extended; wrapper signature and mapping confirmed; generated RPC matrix stale; execution, artifact regeneration, independent validation, certification and release pending**.
+
+
+### Invite redemption authority race closed at source level — 2026-12-29
+
+- Further adversarial review found a time-of-check/time-of-use race: `accept_invite` validated the inviter's role without locking the inviter row, while the trigger rechecked it later. A concurrent demotion/deactivation could overlap redemption and leave the authorization decision dependent on statement timing.
+- Candidate migration now reads the active inviter row with `SELECT ... FOR SHARE` for every invitation, retaining the row lock through transaction commit. It rejects missing/inactive/non-owner-admin-manager inviters; privileged admin/manager invitations still require owner/admin. The trigger independently rechecks the inviter, and the held lock prevents a concurrent role/activation update from slipping between check and insert.
+- Migration-time verifier now requires the canonical `accept_invite` definition to contain the row-lock clause, so a later edit cannot silently remove this protection.
+- Commit: `e1c4a8394085611319d013cb126fb1c91e86d42e`; migration blob: `6888abfaddc64424db0623f1e2d1a792ed8da209`.
+- Existing RLS regression already covers an invite remaining unusable after the inviter is demoted before redemption. A true two-session race test is not in the current harness; the row-lock behavior is therefore source-level hardening, not concurrency-test evidence.
+- Exact-head Actions remains empty; combined status remains only the Vercel build-rate-limit failure. Candidate comparison is now 25 ahead / 54 behind live integration head `285baa304874f74de90a18d2432247dea0716846`, merge base `3d07ca066959274b86c887c2a3e6063c11ba54f2`.
+- Status: **race mitigation implemented and statically reviewed; no SQL execution or concurrency test; generated RPC matrix stale; not certified/released**.
