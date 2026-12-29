@@ -93,9 +93,10 @@ serve(async (req) => {
   }
 
   const finish = async (result: string, error?: string) => {
-    await admin.from('payment_webhook_events')
+    const { error: updateError } = await admin.from('payment_webhook_events')
       .update({ processed_at: new Date().toISOString(), processing_result: result, error: error ?? null })
       .eq('provider', 'paddle').eq('event_id', eventId)
+    if (updateError) throw new Error('Could not record Paddle webhook outcome: ' + updateError.message)
   }
 
   if (eventType === 'transaction.completed') {
