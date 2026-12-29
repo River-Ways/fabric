@@ -6,11 +6,17 @@ BEGIN;
 
 ALTER TABLE public.leave_requests
   ADD COLUMN IF NOT EXISTS business_id uuid REFERENCES public.businesses(id) ON DELETE CASCADE,
+  ADD COLUMN IF NOT EXISTS leave_type_id uuid REFERENCES public.leave_types(id),
+  ADD COLUMN IF NOT EXISTS approved_by uuid REFERENCES public.staff(id),
+  ADD COLUMN IF NOT EXISTS approved_at timestamptz,
+  ADD COLUMN IF NOT EXISTS rejection_reason text,
   ADD COLUMN IF NOT EXISTS total_days numeric(5,1),
+  ADD COLUMN IF NOT EXISTS days_requested numeric(5,1),
   ADD COLUMN IF NOT EXISTS half_day boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS half_day_period text,
   ADD COLUMN IF NOT EXISTS rejected_by uuid REFERENCES public.staff(id),
   ADD COLUMN IF NOT EXISTS rejected_at timestamptz,
+  ADD COLUMN IF NOT EXISTS created_at timestamptz NOT NULL DEFAULT now(),
   ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
 
 ALTER TABLE public.expense_claims
