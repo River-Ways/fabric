@@ -86,10 +86,6 @@ export default function PublicAppointmentsPage() {
   async function loadBusinessData() {
     try {
       setLoading(true)
-
-      // Public booking is always bound to an explicit business slug.
-      // Never fall back to an arbitrary first business or load another
-      // tenant's active service catalogue.
       setBusiness(null)
       setServices([])
       setError(null)
@@ -99,40 +95,25 @@ export default function PublicAppointmentsPage() {
         return
       }
 
-      const { data: biz, error: slugError } = await supabase
-        .from('businesses')
-        .select('id, slug, name')
-        .eq('slug', slug)
-        .maybeSingle()
+      // Public booking data is exposed through a field-minimized SECURITY
+      // DEFINER RPC. The anonymous role has no direct SELECT on tenant tables.
+      const { data: pageRows, error: pageError } = await supabase.rpc('get_public_booking_page_by_slug', {
+        p_business_slug: slug,
+      })
+      const publicPage = Array.isArray(pageRows) ? pageRows[0] : pageRows
 
-      if (slugError || !biz) {
+      if (pageError || !publicPage) {
         setError('We could not find this booking page. Please check the link or contact the business.')
         return
       }
 
-      setBusiness(biz)
+      setBusiness({ slug: publicPage.business_slug, name: publicPage.business_name })
+      setServices(Array.isArray(publicPage.services) ? publicPage.services : [])
 
-      // Public RLS permits active services; the explicit business filter is
-      // still required to prevent cross-tenant catalogue disclosure.
-      const { data: servicesData, error: servicesError } = await supabase
-        .from('services')
-        .select('id, business_id, name, description, duration_minutes, price, color')
-        .eq('business_id', biz.id)
-        .eq('is_active', true)
-        .order('name')
-
-      if (servicesError) {
-        setError('We could not load this business’s services. Please try again shortly.')
-        return
-      }
-
-      setServices(servicesData || [])
-
-      // Pre-select service from URL
+      // Pre-select service from URL. The booking RPC still validates that the
+      // selected service is active and belongs to this business.
       const serviceId = searchParams.get('service')
-      if (serviceId) {
-        setForm(prev => ({ ...prev, service_id: serviceId }))
-      }
+      if (serviceId) setForm(prev => ({ ...prev, service_id: serviceId }))
     } catch (err) {
       console.error('Error loading business data:', err)
       setError('Failed to load booking information')
@@ -144,47 +125,48 @@ export default function PublicAppointmentsPage() {
   async function loadAvailableSlots() {
     if (!selectedDate || !form.service_id || !business) return
 
-    const dateStr = selectedDate.toISOString().split('T')[0]
-    const service = services.find(s => s.id === form.service_id)
-
-    // Real availability: query existing appointments for this business on the
-    // selected date (+ optional staff filter) and mark any slot whose window
-    // overlaps an existing appointment as taken. A booker never sees a slot
-    // they can't actually have.
-    const dayStart = new Date(dateStr + 'T00:00:00')
-    const dayEnd = new Date(dateStr + 'T23:59:59')
-
-    const query = supabase
-      .from('appointments')
-      .select('start_time, end_time, staff_id, status')
-      .eq('business_id', business.id)
-      .gte('start_time', dayStart.toISOString())
-      .lte('start_time', dayEnd.toISOString())
-      .in('status', ['confirmed', 'pending'])
-
-    if (form.staff_id) query.eq('staff_id', form.staff_id)
-
-    const { data: booked } = await query
-
-    const overlaps = (slotStart: Date, slotEnd: Date) =>
-      (booked || []).some(b => {
-        if (b.status === 'cancelled') return false
-        const bs = new Date(b.start_time)
-        const be = new Date(b.end_time)
-        return slotStart < be && bs < slotEnd
-      })
-
-    const duration = service?.duration_minutes || 60
-    const slots: TimeSlot[] = TIME_SLOTS.map(time => {
+    // Build the local calendar date explicitly. toISOString().slice(0, 10)
+    // would shift midnight to the previous UTC date in UTC+ time zones.
+    const dateStr = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${String(selectedDate.getDate()).padStart(2, '0')}`
+    const candidateStarts = TIME_SLOTS.map(time => {
       const [h, m] = time.split(':').map(Number)
       const slotStart = new Date(selectedDate)
       slotStart.setHours(h, m, 0, 0)
-      const slotEnd = new Date(slotStart.getTime() + duration * 60000)
-      return { time, available: !overlaps(slotStart, slotEnd) }
+      return slotStart.toISOString()
     })
 
-    setAvailableSlots(slots)
-    setForm(prev => ({ ...prev, date: dateStr, time: '', staff_id: prev.staff_id || '' }))
+    setAvailableSlots([])
+    try {
+      // The RPC returns only slot indexes and availability booleans. It never
+      // returns appointment rows, client data, booking references or staff IDs.
+      const { data, error: availabilityError } = await supabase.rpc('get_public_booking_slots_by_slug', {
+        p_business_slug: business.slug,
+        p_service_id: form.service_id,
+        p_slot_starts: candidateStarts,
+        p_staff_id: form.staff_id || null,
+      })
+
+      if (availabilityError) {
+        setError('We could not check availability. Please try again shortly.')
+        return
+      }
+
+      const availability = new Map<number, boolean>(
+        (Array.isArray(data) ? data : []).map((row: { slot_index: number; available: boolean }) => [
+          Number(row.slot_index),
+          row.available === true,
+        ]),
+      )
+      setAvailableSlots(TIME_SLOTS.map((time, index) => ({
+        time,
+        available: availability.get(index) === true,
+      })))
+      setError(null)
+      setForm(prev => ({ ...prev, date: dateStr, time: '' }))
+    } catch (err) {
+      console.error('Error checking public booking availability:', err)
+      setError('We could not check availability. Please try again shortly.')
+    }
   }
 
   async function submitBooking() {
