@@ -10,6 +10,8 @@ DECLARE
   v_handler_definition text;
   v_internal regprocedure := to_regprocedure('public.start_approval_protocol_internal(uuid,uuid,uuid,uuid)');
   v_handler regprocedure := to_regprocedure('public.handler_start_approval_protocol(uuid)');
+  v_retry_worker regprocedure := to_regprocedure('public.retry_failed_approval_events(integer)');
+  v_retry_definition text;
   v_required text;
 BEGIN
   IF v_proc IS NULL THEN RAISE EXCEPTION 'decide_approval(uuid,text,text) is missing'; END IF;
@@ -104,6 +106,31 @@ BEGIN
     RAISE EXCEPTION 'final approval event is not wired to the protocol handler';
   END IF;
 
-  RAISE NOTICE 'PASS: atomic decision, event-driven protocol and privilege contracts are present';
+  IF v_retry_worker IS NULL THEN
+    RAISE EXCEPTION 'bounded approval-event retry worker is missing';
+  END IF;
+  SELECT prosecdef INTO v_definer FROM pg_proc WHERE oid = v_retry_worker;
+  IF v_definer IS DISTINCT FROM TRUE THEN
+    RAISE EXCEPTION 'approval-event retry worker must be SECURITY DEFINER';
+  END IF;
+  IF has_function_privilege('anon', v_retry_worker, 'EXECUTE')
+     OR has_function_privilege('authenticated', v_retry_worker, 'EXECUTE') THEN
+    RAISE EXCEPTION 'approval-event retry worker must not be executable by browser roles';
+  END IF;
+  IF has_function_privilege('service_role', v_retry_worker, 'EXECUTE') IS DISTINCT FROM TRUE THEN
+    RAISE EXCEPTION 'service_role must execute the approval-event retry worker';
+  END IF;
+  v_retry_definition := pg_get_functiondef(v_retry_worker);
+  FOREACH v_required IN ARRAY ARRAY[
+    'approval_step_approved', 'approval_approved', 'approval_rejected',
+    'next_retry_at', 'dead_lettered', 'FOR UPDATE', 'SKIP LOCKED',
+    'process_business_event'
+  ] LOOP
+    IF position(lower(v_required) IN lower(v_retry_definition)) = 0 THEN
+      RAISE EXCEPTION 'approval-event retry worker is missing required contract: %', v_required;
+    END IF;
+  END LOOP;
+
+  RAISE NOTICE 'PASS: atomic decision, event-driven protocol and bounded retry privilege contracts are present';
 END
 $$;
