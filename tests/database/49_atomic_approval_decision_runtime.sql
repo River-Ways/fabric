@@ -112,6 +112,68 @@ SELECT tests.assert_true(
   'approval event runs the registered freshness handler'
 );
 
+-- Protocol starts only after final approval and is idempotent for the same
+-- approval. The run captures the exact action and event evidence.
+DO $
+DECLARE
+  v_protocol_id UUID;
+  v_protocol_repeat_id UUID;
+  v_protocol_count INTEGER;
+  v_protocol_context JSONB;
+  v_protocol_steps JSONB;
+  v_protocol_current_step TEXT;
+  v_event_id UUID;
+  v_action_id UUID;
+  v_protocol_initiator UUID;
+BEGIN
+  SELECT id INTO v_event_id
+  FROM public.business_events
+  WHERE business_id = 'a3000000-0000-0000-0000-000000000001'
+    AND event_type = 'approval_approved'
+    AND entity_type = 'approval'
+    AND entity_id = 'a4000000-0000-0000-0000-000000000001'
+    AND actor_id = 'a1000000-0000-0000-0000-000000000001'
+  LIMIT 1;
+
+  SELECT id INTO v_action_id
+  FROM public.approval_actions
+  WHERE approval_id = 'a4000000-0000-0000-0000-000000000001'
+    AND approver_id = 'a1000000-0000-0000-0000-000000000001'
+    AND action = 'approve'
+  ORDER BY created_at DESC
+  LIMIT 1;
+
+  v_protocol_id := public.start_approval_protocol(
+    'a3000000-0000-0000-0000-000000000001',
+    'a4000000-0000-0000-0000-000000000001',
+    'a1000000-0000-0000-0000-000000000001'
+  );
+  v_protocol_repeat_id := public.start_approval_protocol(
+    'a3000000-0000-0000-0000-000000000001',
+    'a4000000-0000-0000-0000-000000000001',
+    'a1000000-0000-0000-0000-000000000001'
+  );
+
+  SELECT count(*), max(context), max(steps), max(current_step), max(initiator_id)
+  INTO v_protocol_count, v_protocol_context, v_protocol_steps,
+       v_protocol_current_step, v_protocol_initiator
+  FROM public.action_protocol_runs
+  WHERE business_id = 'a3000000-0000-0000-0000-000000000001'
+    AND context->>'approval_id' = 'a4000000-0000-0000-0000-000000000001';
+
+  IF v_protocol_id IS DISTINCT FROM v_protocol_repeat_id
+     OR v_protocol_count <> 1
+     OR v_protocol_initiator IS DISTINCT FROM 'a1000000-0000-0000-0000-000000000001'::uuid
+     OR v_protocol_current_step IS DISTINCT FROM 'AUTHORIZE'
+     OR jsonb_array_length(v_protocol_steps) <> 4
+     OR v_protocol_context->>'approval_event_id' IS DISTINCT FROM v_event_id::text
+     OR v_protocol_context->>'approval_action_id' IS DISTINCT FROM v_action_id::text
+     OR v_protocol_steps->2->>'note' LIKE '%template%' THEN
+    RAISE EXCEPTION 'TEST FAIL: protocol run is not idempotent or evidence-backed';
+  END IF;
+  RAISE NOTICE 'PASS: final approval starts one evidence-backed, idempotent protocol run';
+END $;
+
 -- A multi-step approval remains pending after the first step and only reaches
 -- approved after its configured final step.
 SELECT public.decide_approval(
@@ -129,6 +191,25 @@ SELECT tests.assert_true(
      AND entity_id = 'a4000000-0000-0000-0000-000000000005'
      AND processed IS TRUE),
   'intermediate approval publishes a step event without final approval'
+);
+DO $
+BEGIN
+  BEGIN
+    PERFORM public.start_approval_protocol(
+      'a3000000-0000-0000-0000-000000000001',
+      'a4000000-0000-0000-0000-000000000005',
+      'a1000000-0000-0000-0000-000000000001'
+    );
+    RAISE EXCEPTION 'TEST FAIL: protocol started before final approval';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: protocol requires final approval';
+  END;
+END $;
+SELECT tests.assert_true(
+  NOT EXISTS (SELECT 1 FROM public.action_protocol_runs
+   WHERE business_id = 'a3000000-0000-0000-0000-000000000001'
+     AND context->>'approval_id' = 'a4000000-0000-0000-0000-000000000005'),
+  'intermediate approval creates no protocol run'
 );
 SELECT public.decide_approval(
   'a4000000-0000-0000-0000-000000000005', 'approve', 'step two'
