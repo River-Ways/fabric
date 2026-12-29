@@ -74,6 +74,34 @@ class ContractSecurityClassificationTests(unittest.TestCase):
         self.assertNotIn("SECURITY DEFINER", header.upper())
         self.assertFalse(is_security_sensitive(name, "function", header))
 
+    def test_function_without_as_does_not_consume_next_statement(self):
+        migration = """
+        CREATE FUNCTION public.plain_sql()
+        RETURNS text
+        LANGUAGE sql
+        RETURN 'ordinary';
+        CREATE FUNCTION public.secure_sql()
+        RETURNS text
+        AS $body$ SELECT 'secure' $body$
+        LANGUAGE sql
+        SECURITY DEFINER;
+        """
+        definitions = list(iter_function_defs(migration))
+        self.assertEqual(len(definitions), 2)
+        self.assertFalse(is_security_sensitive(definitions[0][0], "function", definitions[0][2]))
+        self.assertTrue(is_security_sensitive(definitions[1][0], "function", definitions[1][2]))
+
+    def test_prefixed_sql_string_body_preserves_trailing_security_option(self):
+        migration = """
+        CREATE FUNCTION public.secure_c_function()
+        RETURNS text
+        AS E'SELECT 1'
+        LANGUAGE c
+        SECURITY DEFINER;
+        """
+        name, _args, header = list(iter_function_defs(migration))[0]
+        self.assertTrue(is_security_sensitive(name, "function", header))
+
     def test_sensitive_function_names_remain_fail_closed(self):
         self.assertTrue(is_security_sensitive("get_current_staff", "function", ""))
         self.assertTrue(is_security_sensitive("is_platform_admin", "function", ""))
