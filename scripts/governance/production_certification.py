@@ -10,7 +10,7 @@ only with a server-side service key and temporarily added to the Riverways
 operator allowlist for the governance probe, then removed before exit.
 """
 from __future__ import annotations
-import json, os, subprocess, time
+import atexit, json, os, subprocess, time
 from pathlib import Path
 import urllib.request
 HTTP_OPENER = urllib.request.build_opener(urllib.request.HTTPHandler(), urllib.request.HTTPSHandler())
@@ -26,6 +26,7 @@ REPORT_PATH = ROOT / "governance" / "reports" / "production-certification.json"
 TEMP_USER_ID = ""
 TEMP_EMAIL = ""
 TEMP_ADMIN = False
+CLEANUP_BASE = ENV_URL
 
 def http_probe(base: str, key: str, endpoint: str, method: str = "GET", body: bytes | None = None, bearer: str | None = None):
     import urllib.error
@@ -63,6 +64,8 @@ def cleanup_e2e_identity(base: str) -> None:
     if TEMP_USER_ID and SERVICE_KEY:
         http_probe(base, SERVICE_KEY, f"/auth/v1/admin/users/{TEMP_USER_ID}", "DELETE", None, SERVICE_KEY)
 
+atexit.register(lambda: cleanup_e2e_identity(CLEANUP_BASE) if CLEANUP_BASE else None)
+
 def authenticate_admin(base: str, key: str) -> tuple[str, str]:
     email, password, source = ensure_e2e_identity(base)
     if not email or not password: return "", source
@@ -90,7 +93,13 @@ def self_calibrate() -> tuple[str, str]:
 GOVERNANCE_TARGETS = {"tables": ["governance_events", "governance_incidents", "autonomy_actions", "governance_audit_log", "human_decisions", "governance_reports"], "rpcs": ["governance_overview", "transition_incident", "decide_human_decision"]}
 
 def main() -> int:
-    base, key = self_calibrate(); print("Certification target:", base if base else "(not configured)")
+    if os.environ.get("ENABLE_PRODUCTION_MUTATION_TESTS", "").lower() not in {"1", "true", "yes"}:
+        print("BLOCKED: production certification may provision a temporary River Ways admin identity; explicit mutation opt-in is required.")
+        return 2
+    global CLEANUP_BASE
+    base, key = self_calibrate()
+    CLEANUP_BASE = base
+    print("Certification target:", base if base else "(not configured)")
     rows=[]; ok_total=0; expected=len(GOVERNANCE_TARGETS["tables"])+len(GOVERNANCE_TARGETS["rpcs"])
     schema_key = SERVICE_KEY or key
     for table in GOVERNANCE_TARGETS["tables"]:
