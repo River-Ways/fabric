@@ -198,7 +198,6 @@ The Accounting feature description and Multi-Subsidiary answer description were 
 
 **This is source inspection only.** It does not substitute for TypeScript compilation, HTML validation, rendered preview, mobile QA, actual capability verification or the post-release OpenSEO crawl.
 ## 8. CI and implementation triage — 29 December 2026Latest observed CI run set for the prior head `70b6cdd2d924a88b8bc766ba52598bf8f4a73fe0` (workflow run IDs below). These results are diagnostic evidence, not a pass for the current branch head. A new run is required after the follow-up commits.
-
 | Gate | Observed result | Diagnosis / disposition |
 |---|---|---|
 | Brand Constitution | FAIL — `52415885775` | Checker still demands the retired public phrase “The Avenue for Business”. Do not add that phrase to customer-facing metadata to satisfy a stale check. Reconcile the checker and brand source-of-truth against the approved Avenize identity before changing the gate. |
@@ -397,7 +396,6 @@ The previous v3-only brand-gate diagnosis is superseded. No claim of visual cert
 4. After the Vercel Free quota resets, create one Preview for the latest head only; avoid duplicate builds.5. Perform authenticated desktop/mobile QA on the Preview and validate host routing for marketing vs app.
 6. Only after Preview certification, merge/release through the existing approval process and run a fresh JS-rendered OpenSEO audit. Production remains untouched until explicitly authorized.
 ## 15. Public booking boundary and verification control — 29 December 2026
-
 - Reviewed the actual booking route and write path before changing SEO routing. `PublicAppointments.tsx` explicitly supports unauthenticated booking by business slug; the write goes through `book_appointment_by_slug`, whose SECURITY DEFINER function resolves the business from the supplied slug, verifies that the selected service belongs to that business and is active, and guards overlapping appointments.
 - Kept the generic `/book` route out of the sitemap and retained its redirect to `/contact`. This is intentional: the un-slugged page's old fallback selected the first business in the database, which is not an acceptable deterministic or tenant-safe public entry point. Business booking remains available at `/book/:slug`.
 - Added discovery-contract assertions to ensure the generic route cannot regress to arbitrary business selection, the slug route remains available, its write path remains slug-scoped through the booking RPC, and the booking prefix remains covered by route metadata.
@@ -539,3 +537,11 @@ The previous v3-only brand-gate diagnosis is superseded. No claim of visual cert
 - Added the proposed intent-first mapping in section 14 of AVENIZE_SEARCH_DEMAND_INTELLIGENCE_2026-12-29.md. It assigns each of the original eight keyword clusters one primary target and supporting links, and maps all ten original educational topics to existing feature/answer pages or an explicitly educational-only gap.
 - The planned flagship article /blog/best-crm-software-2027 and proposed /answers/crm-vs-erp are not yet created. Both require observed SERP intent, sources and page-gap validation first. CRM with AI remains educational-only until Avenize's actual AI capability is verified. No new page was created and no duplicate intent was introduced.
 - Status: **proposed map implemented in documentation; SERP validation and capability proof remain open.** No keyword metrics or rankings are inferred from this map.
+
+## 25. Initial no-cost SERP and buyer-question evidence — 29 December 2026
+
+- Public search-result review found 2027 best-CRM list pages already ranking/being surfaced, with repeated patterns: use-case shortlists, current pricing tables, methodology, tier restrictions and dated official-source checks. This raises the bar for the proposed flagship; it must differentiate on transparent methodology, total cost, adoption, migration, data export, security and plan limits rather than duplicate a generic listicle.
+- Buyer-question themes observed across Capterra, Salesforce, HubSpot and recent buying guides include business-problem fit, included plan features, full cost, per-seat vs workspace pricing, data export/migration, integrations, data residency/security, AI/automation limits, onboarding/support and employee adoption.
+- SAP and Oracle provide authoritative category explanations for CRM vs ERP; this validates a distinct educational page intent but not a product-parity claim.
+- Source URLs and the exact proposed content implications are recorded in section 15 of AVENIZE_SEARCH_DEMAND_INTELLIGENCE_2026-12-29.md. These are qualitative SERP observations only; no volume, ranking or trend-growth metrics were inferred and no paid research credits were used.
+- Status: initial question/comparison/buyer-intent themes observed; quantitative demand and trend validation remain open.
