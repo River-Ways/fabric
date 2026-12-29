@@ -38,7 +38,7 @@ and backfills `businesses.slug` from the name.
 
 ```bash
 # Supabase Dashboard → Project Settings → Database → Connection string
-export SUPABASE_DB_URL='postgresql://postgres:<password>@db.kgsgqvatyleetyquffya.supabase.co:5432/postgres'
+: "${SUPABASE_DB_URL:?Load from the approved secret store before running}"
 scripts/apply_migrations_live.sh
 ```
 
