@@ -85,6 +85,12 @@ try {
     const description = await page.locator('meta[name="description"]').getAttribute('content') || ''
     const pageCanonical = await page.locator('link[rel="canonical"]').getAttribute('href')
     const h1Count = await page.locator('h1').count()
+    const typography = await page.evaluate(() => ({
+      body: getComputedStyle(document.body).fontFamily,
+      heading: getComputedStyle(document.querySelector('h1')).fontFamily,
+    }))
+    if (!typography.body.includes('Plus Jakarta Sans Variable')) throw new Error(`SEO page ${path} is not using the approved sans font: ${typography.body}`)
+    if (!typography.heading.includes('Newsreader Variable')) throw new Error(`SEO page ${path} is not using the approved display font: ${typography.heading}`)
     const visibleWords = (await page.locator('body').innerText()).trim().split(/\s+/).filter(Boolean).length
     if (!title || title.length > 60) throw new Error(`SEO page ${path} has an empty or overlong title (${title.length})`)
     if (description.length < 120 || description.length > 160) throw new Error(`SEO page ${path} description length is ${description.length}, expected 120–160`)
