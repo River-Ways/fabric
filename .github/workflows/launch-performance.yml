@@ -40,16 +40,12 @@ jobs:
           VERCEL_TEAM_ID: team_3aQajPMibBD6X0nVUmDB8JHp
         run: bash scripts/vercel/preflight-project-access.sh
 
-      - name: Link isolated Vercel Preview project
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: team_3aQajPMibBD6X0nVUmDB8JHp
-          VERCEL_PROJECT_ID: prj_lhKViL5SoP123mxzLzGXY4AiucnT
+      - name: Remove stale local Vercel link metadata
+        run: rm -rf .vercel
+      - name: Write verified Vercel project metadata
         run: |
-          set -euo pipefail
-          test -n "$VERCEL_TOKEN"
-          rm -rf .vercel
-          ./node_modules/.bin/vercel link --yes --project="$VERCEL_PROJECT_ID" --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
+          mkdir -p .vercel
+          printf '%s\\n' '{"projectId":"prj_lhKViL5SoP123mxzLzGXY4AiucnT","orgId":"team_3aQajPMibBD6X0nVUmDB8JHp"}' > .vercel/project.json
       - name: Pull isolated staging environment
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

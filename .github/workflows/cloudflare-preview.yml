@@ -76,12 +76,10 @@ jobs:
           VERCEL_TEAM_ID: team_3aQajPMibBD6X0nVUmDB8JHp
         run: bash scripts/vercel/preflight-project-access.sh
 
-      - name: Link the existing Avenize Vercel project
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: team_3aQajPMibBD6X0nVUmDB8JHp
-          VERCEL_PROJECT_ID: prj_lhKViL5SoP123mxzLzGXY4AiucnT
-        run: ./node_modules/.bin/vercel link --yes --project="$VERCEL_PROJECT_ID" --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
+      - name: Write verified Vercel project metadata
+        run: |
+          mkdir -p .vercel
+          printf '%s\\n' '{"projectId":"prj_lhKViL5SoP123mxzLzGXY4AiucnT","orgId":"team_3aQajPMibBD6X0nVUmDB8JHp"}' > .vercel/project.json
 
       - name: Pull isolated Vercel Preview environment
         env:
