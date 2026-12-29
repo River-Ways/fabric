@@ -321,7 +321,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
 
 
     def test_remaining_historical_negative_controls_are_scoped(self) -> None:
-        script_line = "                \"'AKIATYCACAMLQCQAUEBR',\","
+        script_line = "'AKIATYCACAMLQCQAUEBR',"
         self.assertTrue(
             AUDIT._is_known_historical_false_positive(
                 "scripts/security_launch_audit.py",
