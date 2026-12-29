@@ -366,3 +366,11 @@ Implemented on this branch:
 Static readback confirms the migration and tests are present at their recorded commits. The frontend `Approvals.tsx` uses `decide_approval`; no direct insert call was found in that page. This does not yet establish that no other legacy database function writes `approval_actions`, nor does it establish runtime behavior.
 
 Outstanding: clean ordered migration replay; test34/48/49/50 execution; exact-head CI; generated contract-manifest regeneration and diff; audit all legacy functions that write `approval_actions`; independent RLS/security review. Do not mark certified until those checks pass. Production remains **NO-GO**.
+
+
+## Retry-worker overlap harness — deterministic candidate selection
+
+- The prior test15 correction used `next_retry_at = '-infinity'`, but the retry worker orders candidates by `next_retry_at, id`. Other pre-existing due events with the same timestamp could still sort before the fixture UUID, so the target was not guaranteed to be selected within `LIMIT 1`.
+- Updated `tests/database/15_event_bus_concurrent_dispatch.sh` in commit `63df93361ea8be2ad3a72a84bbfe8eeb8d0627a3`: use the minimum UUID (`00000000-0000-0000-0000-000000000000`) with the negative-infinity retry timestamp, and fail safely if that reserved fixture ID already exists rather than overwriting an unrelated event. Given the worker's `ORDER BY next_retry_at, id`, this makes the fixture the first due candidate.
+- Exact-head source readback confirms the reserved-ID guard, minimum UUID, and lock-wait handshake are present. This is authored/source-readback evidence only; no shell or database execution has been performed for this commit. GitHub returned no workflow runs for the connector-created commit. Keep test15 open until the overlap test executes successfully on a clean database.
+- PR #1203 remains draft/open/unmerged; no release or production actions.

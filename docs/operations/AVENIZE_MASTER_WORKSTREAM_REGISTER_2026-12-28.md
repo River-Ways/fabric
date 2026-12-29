@@ -414,3 +414,10 @@ This is the single ordered control register for the Avenize master workstream. I
 - Regression coverage: test34 commit `c656a6c7183699409c0070dc2288bcda042862d4` checks requester, ordinary member, authorized approver, forged identity and cross-business direct-write denial plus no visibility escalation. Test48 commit `be2b9a7fec30c3ed225c025a79e6de06c4f3834a` enforces the RPC-only write contract.
 - Domain documentation updated in commit `a93a39fa248eeaf57535586d124af3afb2e295e6`.
 - Static readback only. Migration replay, tests34/48/49/50, legacy database-function write-path audit, manifest regeneration, exact-head CI and independent security review remain outstanding. PR #1203 remains draft/open. Production remains **NO-GO**.
+
+
+### Lessons 2 follow-up — deterministic retry fixture
+
+- Found a remaining nondeterminism in test15: `-infinity` alone did not guarantee first selection because the retry worker sorts equal timestamps by UUID and limits to one candidate.
+- Commit `63df93361ea8be2ad3a72a84bbfe8eeb8d0627a3` changes the retry fixture to the minimum UUID and adds a collision guard, preserving the real advisory-lock wait/revalidation assertions. Exact source readback confirms the patch; execution is still pending and no workflow run was returned for this API-created commit.
+- Do not certify test15 until it passes against a clean database. PR remains draft/open/unmerged; production remains NO-GO.
