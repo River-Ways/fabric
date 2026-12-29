@@ -395,7 +395,14 @@ def is_security_sensitive(name, kind, defining_migration_text, all_migration_tex
     if kind != "function" or not defining_migration_text:
         return False
 
-    statements = function_security_statements(name, defining_migration_text)
+    # The manifest groups overloads by name, while defined_in records only
+    # the latest migration touching any overload. Inspect the complete
+    # migration history so a SECURITY DEFINER overload from an earlier
+    # migration cannot be hidden by a later SECURITY INVOKER overload.
+    # Conservative historical positives are safer than silently downgrading
+    # a still-active privileged overload to auto-repairable.
+    security_source = all_migration_text if all_migration_text is not None else defining_migration_text
+    statements = function_security_statements(name, security_source)
     if any(
         re.search(r"\bSECURITY\s+DEFINER\b", statement, re.IGNORECASE)
         for statement in statements
