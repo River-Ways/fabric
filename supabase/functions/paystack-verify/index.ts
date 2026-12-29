@@ -151,7 +151,7 @@ Deno.serve(async (req) => {
       p_provider_reference: reference,
       p_event_id: eventId,
       p_paid_at: paidAt,
-      p_amount_cents: requestedAmount,
+      p_amount_cents: amount,
       p_expected_amount_cents: Number(ledger.amount_cents),
       p_currency: currency,
       p_provider_metadata: providerMetadata,
