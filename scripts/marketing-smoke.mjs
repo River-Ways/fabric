@@ -106,8 +106,9 @@ try {
   // settle; the response listener above independently proves the imported
   // stylesheet was fetched successfully.
   await page.evaluate(() => document.fonts.ready)
-  if (!fontStylesheetResponses.length || fontStylesheetResponses.some((item) => item.status !== 200)) {
-    throw new Error(`Self-hosted font stylesheet returned non-200 responses: ${JSON.stringify(fontStylesheetResponses)}`)
+  const isSuccessfulStaticResponse = (status) => status === 200 || status === 304
+  if (!fontStylesheetResponses.some((item) => item.status === 200) || fontStylesheetResponses.some((item) => !isSuccessfulStaticResponse(item.status))) {
+    throw new Error(`Self-hosted font stylesheet returned an unexpected response: ${JSON.stringify(fontStylesheetResponses)}`)
   }
 
   const fontFaceResults = await page.evaluate(async () => {
@@ -125,8 +126,8 @@ try {
       throw new Error(`Self-hosted v4 font failed to load: ${result.family} (faces: ${result.count}; statuses: ${result.statuses.join(', ')})`)
     }
   }
-  if (!fontResponses.length || fontResponses.some((item) => item.status !== 200)) {
-    throw new Error(`Self-hosted font requests returned non-200 responses: ${JSON.stringify(fontResponses)}`)
+  if (!fontResponses.some((item) => item.status === 200) || fontResponses.some((item) => !isSuccessfulStaticResponse(item.status))) {
+    throw new Error(`Self-hosted font requests returned an unexpected response: ${JSON.stringify(fontResponses)}`)
   }
   const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon|ERR_BLOCKED_BY_CLIENT/i.test(message))
   if (blockingErrors.length) throw new Error(`Marketing/SEO smoke found runtime errors:\n${blockingErrors.join('\n')}`)
