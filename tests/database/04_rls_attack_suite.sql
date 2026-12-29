@@ -1026,6 +1026,33 @@ BEGIN
   END IF;
 END;
 $service_role_claim_spoof$;
+-- A SECURITY DEFINER owner must not turn an empty, caller-controlled
+-- claims setting into a trusted maintenance session. Model the API session
+-- identity directly; the definer owner remains postgres inside the helper.
+RESET ROLE;
+SET SESSION AUTHORIZATION authenticated;
+SELECT set_config('request.jwt.claims', '', false);
+DO $empty_claims_spoof$
+DECLARE
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM tests.attempt_unproven_invite_staff_insert(
+      'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+      '66666666-6666-6666-6666-666666666666',
+      'proof-invitee@biz-b.test',
+      'staff',
+      'staff'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: empty caller JWT claims activated trusted maintenance bypass';
+  END IF;
+END;
+$empty_claims_spoof$;
+RESET SESSION AUTHORIZATION;
 SELECT set_config(
   'request.jwt.claims',
   json_build_object(
@@ -1035,6 +1062,7 @@ SELECT set_config(
   )::text,
   false
 );
+SET LOCAL ROLE authenticated;
 
 SELECT tests.assert_results_eq(
   $q$SELECT used::text FROM public.invites
