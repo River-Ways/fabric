@@ -774,3 +774,51 @@ Boundary: no Semgrep suppression, security-gate weakening, migration application
 5. Only after Preview checks pass, reconcile production deployment/indexing under the existing release safeguards.
 
 **Current state:** both pages exist in branch source and sitemap, and Vercel config has no obvious conflicting route rule. Live delivery, current pricing accuracy, analytics tag destination and CI remain unverified. PR #1178 is still draft, unmerged and unreleased.
+
+
+## 30. Production pricing-catalog reconciliation and public pricing correction — 29 December 2026
+
+### Read-only production evidence
+
+Queried the explicitly designated production Supabase project kgsgqvatyleetyquffya. No writes, payment attempts, migrations or provider calls were made.
+
+- All five sellable rows in public.pricing_tiers match the public page's NGN and USD monthly/yearly amounts:
+  - Starter: NGN 15,000 / 150,000 yearly; USD 19 / 190 yearly.
+  - Team: NGN 48,000 / 480,000 yearly; USD 59 / 590 yearly.
+  - Business: NGN 112,000 / 1,120,000 yearly; USD 149 / 1,490 yearly.
+  - Pro: NGN 186,000 / 1,860,000 yearly; USD 299 / 2,990 yearly.
+  - Scale: NGN 380,000 / 3,800,000 yearly; USD 699 / 6,990 yearly.
+- All five rows are sellable and carry the 2026 Founding Pricing label. founding_period_ends_at is NULL for every row, so configured future prices are not active.
+- Included seat limits match the catalogue: 5, 15, 30, 60 and NULL (unlimited) for Scale. The public static plan summaries were checked against the live features arrays.
+- Production payment ledger currently contains 31 Paystack NGN failed transactions and no successful or Paddle transactions. business_subscriptions contains zero rows. business_entitlements contains 40 free rows and no paid plan.
+- paystack_plan_mappings contains zero rows. This is not used as evidence about Paddle availability: the code routes USD to the separate Paddle checkout function.
+- Production Edge Function inventory shows paddle-checkout ACTIVE v10, paddle-verify ACTIVE v5 and paddle-webhook ACTIVE v9. The checkout function requires the live Paddle API key, all matching plan price IDs, and verifies the remote Paddle price/currency against the authoritative catalog before creating a transaction. The read-only inspection cannot reveal secret values or prove that those settings are complete; no successful Paddle transaction exists to certify the full path.
+- Therefore: public catalog amounts and included capacity are database-verified; live Paddle checkout, provider-price parity at runtime, webhook settlement, subscription creation and paid entitlement activation remain uncertified. Deployed functions are not equivalent to a completed payment lifecycle.
+
+### Public page changes
+
+- Added the exact yearly NGN and USD prices to all five static plan cards, matching the production catalog.
+- Changed card CTAs from “Continue to checkout” to “Create your account” because the actual link destination is /signup, not the checkout screen.
+- Qualified the USD payment statement: international checkout is routed through Paddle when live provider configuration and the matching plan price are available; the page states that Avenize verifies the provider price against the commercial catalog before creating a transaction.
+- Clarified that activation follows verified payment and entitlement application.
+- Updated the pricing page review date to 29 December 2026 and the sitemap /pricing lastmod to 2026-12-29.
+- Aligned the authenticated React Pricing FAQ with the same conditional Paddle statement.
+- Added a pricing-engine regression test covering all 20 displayed monthly/yearly currency amounts, signup CTA semantics and conditional Paddle disclosure.
+
+### Commit trail
+
+- 061a237c75c2ef4f06c0ca54c0f25394068c2409 — complete static pricing values, truthful CTA, qualified Paddle statement and payment activation wording.
+- 5cbfa8a4618f3fbd0a383cded28c4b55115ed219 — update pricing sitemap lastmod to the content review date.
+- e9dcdd23e77bfbc09a129e0e29cb179a034d1f59 — align React Pricing FAQ with the public payment availability wording.
+- 711af678557ebe1c29a28fa61211a868c5c2eaef — add static pricing page regression assertions.
+
+### Updated order
+
+1. P0 — Obtain fresh CI on the latest PR head and verify the pricing page test, public route smoke, sitemap and structured data. No fresh CI run is currently associated with the latest pricing-test commit.
+2. P0 — Complete a safe authenticated Paddle configuration/price preflight without initiating a real payment; if unavailable through existing controls, keep live USD checkout marked uncertified.
+3. P0 — Continue the broader security/storage/operationalization blockers in their owning platform workstreams; do not misclassify them as SEO-only failures.
+4. P1 — When Vercel Free quota permits, obtain one current Preview and verify pricing, sitemap, robots, canonical, font loading and all static pages.
+5. P1 — Independently validate the full NGN and USD payment lifecycle only through an approved controlled test path; no real payment/refund was initiated here.
+6. P2 — Reconcile Search Console discovery/indexing after the published page has passed Preview and release gates.
+
+**Boundary:** pricing catalog inspection was read-only. No payment attempt, subscription, entitlement change, database mutation, migration, Edge Function deployment, provider-secret inspection, production deployment, DNS change or paid Vercel upgrade was performed. PR #1178 remains draft, unmerged and unreleased.
