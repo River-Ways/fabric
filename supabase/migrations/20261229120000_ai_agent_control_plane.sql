@@ -185,14 +185,13 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  SELECT COALESCE(state.is_paused, FALSE)
+  SELECT state.is_paused
     INTO v_is_paused
-    FROM (SELECT 1) seed
-    LEFT JOIN public.ai_agent_control_state state
-      ON state.business_id = v_run.business_id
-    FOR SHARE OF state;
+    FROM public.ai_agent_control_state state
+   WHERE state.business_id = v_run.business_id
+   FOR SHARE;
 
-  IF v_is_paused THEN
+  IF COALESCE(v_is_paused, FALSE) THEN
     RAISE EXCEPTION 'AI agent operations are paused by a business owner/admin. Resume agents before starting new Sarah actions.'
       USING ERRCODE = '55000';
   END IF;
