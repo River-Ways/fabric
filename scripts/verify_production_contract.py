@@ -16,17 +16,21 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from scripts.security.http_url_guard import validate_supabase_request_url
 CONTRACT_PATH = ROOT / "supabase" / "contract" / "production_contract.json"
 _OPENAPI_CACHE = None
 
 
 def request(url, key, method="GET", body=None, timeout=20):
+    url = validate_supabase_request_url(url)
     headers = {"apikey": key, "Accept": "application/json"}
     if body is not None:
         headers["Content-Type"] = "application/json"
     req = urllib.request.Request(url, headers=headers, method=method, data=body)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as res:
+        with urllib.request.urlopen(req, timeout=timeout) as res:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected -- request URL is validated against the Supabase origin and API path allowlist.
             return res.status, res.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode("utf-8", errors="replace")
@@ -151,7 +155,7 @@ def browser_preflight_ok(base, name, key, origin="https://app.avenize.com"):
     preflight. `edge_exists` cannot see this: it treats any non-404 as deployed,
     and a 405 (no OPTIONS handler) does NOT prove reachability from the app.
     Returns (verdict, http); verdict is True/False or None when unjudgeable."""
-    url = f"{base}/functions/v1/{name}"
+    url = validate_supabase_request_url(f"{base}/functions/v1/{name}")
     req = urllib.request.Request(url, method="OPTIONS", headers={
         "apikey": key,
         "Origin": origin,
@@ -159,7 +163,7 @@ def browser_preflight_ok(base, name, key, origin="https://app.avenize.com"):
         "Access-Control-Request-Headers": "authorization,content-type,apikey,x-client-info",
     })
     try:
-        with urllib.request.urlopen(req, timeout=20) as res:
+        with urllib.request.urlopen(req, timeout=20) as res:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected -- validated Supabase origin and fixed functions API path.
             code, acao = res.status, res.headers.get("Access-Control-Allow-Origin")
     except urllib.error.HTTPError as e:
         code, acao = e.code, e.headers.get("Access-Control-Allow-Origin")

@@ -16,10 +16,14 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from scripts.security.http_url_guard import validate_project_ref
 OUT = ROOT / "governance" / "security_findings.json"
 PROJECT_REF = "kgsgqvatyleetyquffya"
 
@@ -57,12 +61,13 @@ ADVISOR_LINTERS = {
 
 
 def via_management_api(token: str) -> dict | None:
+    project_ref = validate_project_ref(PROJECT_REF)
     req = urllib.request.Request(
-        f"https://api.supabase.com/v1/projects/{PROJECT_REF}/advisors/security/findings",
+        f"https://api.supabase.com/v1/projects/{project_ref}/advisors/security/findings",
         headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
     )
     try:
-        with urllib.request.urlopen(req, timeout=30) as res:
+        with urllib.request.urlopen(req, timeout=30) as res:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected -- fixed api.supabase.com HTTPS origin; project ref is validated.
             return json.loads(res.read().decode())
     except Exception as e:  # noqa: BLE001
         return {"error": str(e)}
