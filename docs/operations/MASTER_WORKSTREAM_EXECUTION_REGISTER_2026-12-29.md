@@ -812,3 +812,15 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Refreshed generated contract artifacts from Schema Drift artifact `18172943957`; current generated file blob hashes exactly match the artifact for `production_contract.json` and `rpc-manifest.json`. This addresses the base candidate's stale-manifest finding, pending exact-head generator verification.
 - Latest #1207 head has no Actions run result returned yet; Vercel Preview is pending. Implementation is in draft; NOT VERIFIED / NOT CERTIFIED. Keep production NO-GO.
 - This correction changes source branch only. No production database, customer data, real payment, secrets, DNS, production deployment or paid Vercel plan action occurred.
+
+
+### 2026-12-29 — payment entitlement schema correction and Paddle runtime fixture repaired
+
+- PR #1207 remains draft, based on integration SHA `d5365cc007b1ef07741c015d4505a1d59cc38887`, current head `4d6d2c5d97d022ca91d60ec3b8ecbfdaaca057fc`.
+- Confirmed schema root cause: conflicting historical definitions of `business_entitlements`. Canonical consumers (`has_feature()`, `can_access_module()`, `resolve_plan_tier()`, and `useToolAccess`) use one row per business with plan + JSONB `features`; a legacy scalar `feature NOT NULL` field blocked the entitlement trigger during atomic payment settlement.
+- PR #1207 adds append-only migration `20261229220000_canonical_business_entitlements_schema.sql` to make only that legacy scalar nullable while preserving its column and existing values. Adds a runtime contract for the JSONB map, nullable compatibility field and unique business_id key. Generated contract manifests were refreshed from Schema Drift artifact `18172943957` and their recorded hashes matched.
+- A subsequent runtime attempt found a second, distinct test-fixture issue: Paddle settlement correctly requires `paddle_transaction_id` to match `p_provider_reference`; the runtime fixture omitted that key although `paddle-webhook` already supplies it. Corrected the fixture and read it back. Commit `4d6d2c5d97d022ca91d60ec3b8ecbfdaaca057fc`.
+- Updated PR #1207 description with this distinction. The fixture change is implemented, not yet verified by a fresh exact-head Actions run. No fresh Actions run was returned for `4d6d2c5`; do not infer pass from the Vercel commit status.
+- Vercel commit status was green but the actual Vercel deployment was marked Ignored; Cloudflare previews were Skipped/Not deployed. Therefore there is no valid Preview artifact for this candidate.
+- Current status: schema correction IMPLEMENTED; runtime fixture correction IMPLEMENTED; exact-head migration/runtime verification PENDING; Preview NOT DEPLOYED; independent validation PENDING; PR remains DRAFT; production remains NO-GO.
+- No production migration, payment, customer data, secret, DNS, production deployment or paid Vercel plan action occurred.
