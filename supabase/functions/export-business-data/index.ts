@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@^2.111.0";
+import { parseStrictJsonObject, rejectUnknownFields } from "../_shared/strictJsonObject.ts";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -96,13 +97,24 @@ async function handle(req: Request): Promise<Response> {
   // one row per membership, so the business being exported must be named
   // explicitly and then checked against the caller's own memberships — never
   // inferred from an arbitrary row.
-  let body: { businessId?: unknown } = {};
-  try {
-    body = await req.clone().json();
-  } catch {
-    body = {};
+  const parsedBody = await parseStrictJsonObject(req, 16_384);
+  if (!parsedBody.ok) {
+    return Response.json({ ok: false, error: parsedBody.error }, { status: parsedBody.status });
   }
-  const requestedBusinessId = typeof body.businessId === "string" ? body.businessId : null;
+  const body = parsedBody.value;
+  if (rejectUnknownFields(body, ["businessId", "entityType", "format"]).length) {
+    return Response.json({ ok: false, error: "unknown_request_fields" }, { status: 400 });
+  }
+  if (body.entityType !== undefined && body.entityType !== "all") {
+    return Response.json({ ok: false, error: "invalid_entity_type" }, { status: 400 });
+  }
+  if (body.format !== undefined && body.format !== "jsonl.gz") {
+    return Response.json({ ok: false, error: "invalid_export_format" }, { status: 400 });
+  }
+  const requestedBusinessId = typeof body.businessId === "string" ? body.businessId.trim() : "";
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedBusinessId)) {
+    return Response.json({ ok: false, error: "business_id_required" }, { status: 400 });
+  }
 
   const { data: membershipRows, error: membershipError } = await userClient
     .from("staff")
@@ -115,7 +127,9 @@ async function handle(req: Request): Promise<Response> {
   }
 
   const memberBusinessIds = (membershipRows ?? []).map((r: { business_id: string }) => r.business_id);
-  const businessId = requestedBusinessId ?? memberBusinessIds[0] ?? staff.business_id;
+  // Never infer the export tenant from membership ordering. The caller must
+  // name the business explicitly and the membership check below must confirm it.
+  const businessId = requestedBusinessId;
 
   if (!memberBusinessIds.includes(businessId)) {
     return Response.json({ ok: false, error: "not_a_member_of_business" }, { status: 403 });
