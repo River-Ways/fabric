@@ -53,6 +53,22 @@ CREATE POLICY ai_agents_owner_admin_manage
     )
   );
 
+CREATE TABLE IF NOT EXISTS public.ai_agent_control_state (
+  business_id uuid PRIMARY KEY REFERENCES public.businesses(id) ON DELETE CASCADE,
+  is_paused boolean NOT NULL DEFAULT false,
+  updated_by_staff_id uuid REFERENCES public.staff(id) ON DELETE SET NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.ai_agent_control_state ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS ai_agent_control_state_member_read ON public.ai_agent_control_state;
+CREATE POLICY ai_agent_control_state_member_read
+  ON public.ai_agent_control_state
+  FOR SELECT TO authenticated
+  USING (business_id IN (SELECT business_id FROM public.get_current_staff()));
+REVOKE ALL ON public.ai_agent_control_state FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.ai_agent_control_state TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.set_ai_agents_active(
   p_business_id uuid,
   p_is_active boolean,
@@ -94,6 +110,13 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
+  INSERT INTO public.ai_agent_control_state (business_id, is_paused, updated_by_staff_id, updated_at)
+  VALUES (p_business_id, NOT p_is_active, v_actor_staff_id, now())
+  ON CONFLICT (business_id) DO UPDATE
+    SET is_paused = EXCLUDED.is_paused,
+        updated_by_staff_id = EXCLUDED.updated_by_staff_id,
+        updated_at = EXCLUDED.updated_at;
+
   WITH changed AS (
     UPDATE public.ai_agents
        SET is_active = p_is_active
@@ -115,6 +138,7 @@ BEGIN
   RETURN jsonb_build_object(
     'business_id', p_business_id,
     'is_active', p_is_active,
+    'is_paused', NOT p_is_active,
     'changed_count', v_changed
   );
 END;
