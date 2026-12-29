@@ -632,3 +632,11 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Added Journey 8 regression assertions in `tests/database/16_cross_module_journeys.sql`, commit `e601d231762096e5a21c8a527c6558a65d84c212`: authenticated owner attempts to change another staff row's `user_id` and `id`; both must raise SQLSTATE 42501. A valid replacement auth user fixture is seeded so a foreign-key error cannot masquerade as the authorization guard.
 - Exact integration PR #1164 head at this checkpoint: `e601d231762096e5a21c8a527c6558a65d84c212`. Exact-head Actions runs were created (CI `52551297841`, chain verification `52551297836`, schema drift `52551297919`, ASAL-5 `52551297814`, plus security/UX/feature gates); initial poll showed 20 runs queued/pending, with no test execution result. Combined Vercel status still reports the Free/Hobby build-rate-limit failure. No exact-head test pass or deployment is claimed.
 - Verification still required: full migration replay, Journey 8, independent inspection of trigger behavior under owner/admin and service/invite contexts, exact-head CI, and RLS/tenant suite. No production migration or customer data mutation performed. Release remains **NO-GO**.
+
+
+### 2026-12-29 — integration head advanced after staff identity fix
+
+- PR #1164 now points to `d1fabc9129e71bfdefb393063ad30628e352d4e2`, one commit ahead of the staff identity regression checkpoint `e601d231762096e5a21c8a527c6558a65d84c212`. The only additional changed file in that one-commit comparison is `scripts/security_launch_audit.py`; the staff identity migration and Journey 8 test remain in the ancestor history.
+- New exact-head workflow set for `d1fabc9`: CI `52551467042`, Chain Verification `52551467353`, Schema Drift `52551467330`, ASAL-5 `52551467071`, Operationalization `52551467782`, plus security, UX, performance, dependency and release gates. Initial poll: 20 runs queued/pending; no new exact-head test results.
+- Prior CI run `52551297841` for `e601d23` was superseded/cancelled when the branch advanced: its migration replay and unit-test jobs remained queued, and the other jobs were cancelled. It provides no pass evidence for the staff identity change.
+- Combined Vercel status on `d1fabc9` still reports Free/Hobby build-rate-limit failure. No paid upgrade. Release remains **NO-GO** pending exact-head execution and review.
