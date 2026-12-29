@@ -177,3 +177,10 @@ This is the single ordered control register for the Avenize master workstream. I
 - Added a frontend regression for visible/retryable approval queue read failures. Static contract literal corrected to valid SQL string quoting.
 - Exact branch head at this record: `c044206fa553c462bcba313dabc77cd77dc09eed`; compare is 25 ahead / 0 behind. GitHub returned no Actions runs for this exact head at readback; combined status shows Vercel Free/Hobby build-rate quota failure only. The runtime SQL file is implemented and wired, not yet executed.
 - Still open: fresh migration replay and CI execution; runtime test correction from actual runner output; true two-session concurrency test; frontend tests, typecheck, lint, build, generated RPC/contract manifest refresh and independent review. Production remains NO-GO.
+
+
+### Concurrent decision race coverage — 2026-12-29
+- Added `tests/database/50_atomic_approval_decision_concurrency.sh` and wired it into the database CI job. It creates isolated test fixtures, holds session A's transaction after the decision RPC acquires the row lock, starts session B against the same approval, and asserts B observes the non-pending state while exactly one audit action/status transition commits.
+- This is an authored two-session regression, not yet executed. The CI run observed on candidate `2aae325f...` passed Brand Constitution, UI/UX Constitution, Schema Drift Check and Shadowed Columns; its CI/migration jobs were still queued. Subsequent concurrency test + workflow changes advanced the head to `0116d98162588baa0edb6c6e4609e388e8244f82`, so those earlier passes are not exact-head evidence for the latest candidate.
+- Latest compare at this update: 31 ahead / 0 behind. No Actions runs were yet returned for `0116d981...`; Vercel status still reports the Free/Hobby build-rate quota failure. No upgrade.
+- Next gate: obtain exact-head CI/migration execution; fix any real runner failures; then complete generated production-contract/RPC manifest reconciliation and independent review. Production remains NO-GO.
