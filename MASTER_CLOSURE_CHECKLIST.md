@@ -1,4 +1,24 @@
-## Master workstream register update — 2026-12-29 14:40 WAT
+## Master workstream register update — 2026-12-29 15:05 WAT
+
+### Ordered active queue
+1. **Vercel token scope diagnosis — IMPLEMENTED, EXACT-HEAD CI PENDING.** Vercel's official token documentation confirms project-scoped tokens cannot access user-level resources. The previous workflow proved the token could read `/v9/projects/{id}` and Preview environment metadata, while Vercel CLI failed to resolve the user (404). Added `scripts/vercel/verify-token-identity.mjs` and a fail-fast `GET /v2/user` check before CLI deployment (commit `1a8e870f7733441c223130cb90fee2cf80038dc7`; workflow wiring `ffe6aafe22804345e3e8a0a9b643cfa4369dce85`). It never logs user identity or token data. The GitHub `VERCEL_TOKEN` must be a personal access token with **Full Account** or **Apped team** scope, not project scope. User must replace the secret; no token value is accessible to or changed by this workflow.
+2. **Launch Performance independence — IMPLEMENTED, VERIFICATION PENDING.** Commit `37d726d80251002bb6bb7d475880a5cf09d7c33d` removes the unnecessary Vercel CLI/API dependency from the non-deployed performance build. It now uses `PREVIEW_SUPABASE_URL` and `PREVIEW_SUPABASE_ANON_KEY` from protected GitHub `preview` environment, maps them to Vite variables, and runs build, marketing smoke and Lighthouse locally. Confirm both secrets exist there and contain staging-only credentials; values remain private.
+3. **Vercel Preview deployment — OPEN.** Preview remains blocked until the correctly scoped token is rotated and exact-head CI runs. Manual `workflow_dispatch` support was added (`15f695b`) for a Preview-only retry. Verify the resulting deployment metadata/URL for the exact PR SHA. An earlier deployment attempt returned HTTP 402 after the Hobby free API deployment quota was exhausted for 24 hours; this is separate from the current user-identity 404. If 402 recurs, do not upgrade or use a paid fallback; wait for quota reset.
+4. **Fresh DB chain + public booking lockdown — FIXED IN SOURCE, VERIFICATION PENDING.** The `46_public_booking_surface_lockdown.sql` CI step previously omitted `PGPASSWORD`; the missing step-scoped password was added in `cb438710d9cfa1bd2ee035ab9feafefd16de7b65`. Rerun must prove suite 46 itself passes; no weakening of anonymous privilege assertions.
+5. **Webhook SSRF gate — AUDIT ALIGNMENT FIXED IN SOURCE, VERIFICATION PENDING.** The dispatch function delegates HTTPS/special-address/DNS checks to `supabase/functions/_shared/outbound-webhook-url.ts`; the static audit now inspects the helper and caller together (commit `3576b07e921225da993330d571cf6e2f47611b1a`). All 12 source predicates passed; CI/live DNS certification remains outstanding.
+6. **Dependency, security and governance gates — PARTIAL / OPEN.** Verify current exact-head results. Do not suppress Semgrep/adversarial findings, historical secret scans, generated governance drift, cross-module `NOT_AUTHORIZED`, or the Cloudflare Managed Challenge 403 production probe. Preserve BLOCKED where evidence is unavailable.
+7. **Production/live proof — BLOCKED / NOT AUTHORIZED.** Payment lifecycle, production-serving headers, DNS, customer-data and live migration proof remain unverified. No production data, payments, secrets, DNS or production release changed.
+
+### Evidence boundary
+- PR #1191 remains **draft / NO-GO**. Implemented source changes are not considered verified, integrated, certified or released until exact-head CI, independent validation and Preview proof complete.
+- The last completed Preview/Performance runs showed Vercel CLI user identity 404 after project API and Preview environment metadata checks passed. The new `/v2/user` preflight distinguishes a project-scoped token from a usable account/team-scoped personal token before the CLI step.
+- Launch Performance now avoids Vercel CLI; its staging credentials are sourced from the protected GitHub `preview` environment, not fabricated. Their presence is not yet verified.
+- The manual Preview dispatch path is implemented; no deployment is claimed until an exact-SHA deployment record and URL are independently confirmed.
+- No production database, customer data, payment, secret value, DNS, hosting traffic or production deployment was changed.
+
+---
+
+
 
 ### Ordered active queue
 1. **Vercel GitHub Actions identity — BLOCKED ON USER SECRET ROTATION.** PR #1191 head before this register update: `a73090b9090137ef60d8d95da9a18befd3984da3`. Preview workflow run `52539313101` and Launch Performance run `52539313092` both passed project-settings API access and isolated Preview environment metadata checks, then failed at Vercel CLI identity resolution with `User not found (404)`. The connected Vercel MCP account is separate from GitHub Actions `VERCEL_TOKEN`. Replace that GitHub Actions secret with a newly issued personal token from an active Vercel user who is a member of Apped and can access project `fabric`. Do not paste the token into chat. No token was read or changed here.
