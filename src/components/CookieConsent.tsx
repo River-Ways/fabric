@@ -28,12 +28,15 @@ export default function CookieConsent() {
    * leaves a visitor who previously granted analytics still granted.
    */
   const ensureGtmLoaded = (prefs: CookiePreferences) => {
-    if (!prefs.analytics || typeof document === 'undefined') return
+    if ((!prefs.analytics && !prefs.marketing) || typeof document === 'undefined') return
+    const host = window.location.hostname
+    const isAppHost = host === 'app.avenize.com' || host === 'localhost' || host === '127.0.0.1'
+    if (!isAppHost) return
     const w = window as Window & { __avenizeGtmLoaded?: boolean }
     if (w.__avenizeGtmLoaded || document.querySelector('script[data-avenize-gtm]')) return
     const dataLayerWindow = window as Window & { dataLayer?: unknown[] }
     dataLayerWindow.dataLayer = dataLayerWindow.dataLayer || []
-    dataLayerWindow.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js', avenizeAnalyticsConsent: true })
+    dataLayerWindow.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js', avenizeAnalyticsConsent: prefs.analytics, avenizeMarketingConsent: prefs.marketing })
     const script = document.createElement('script')
     script.async = true
     script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-P5V9QWQX'
@@ -157,8 +160,8 @@ export default function CookieConsent() {
       ...prefs,
       timestamp: new Date().toISOString(),
     }))
-    // Apply marketing consent to Meta Pixel as well as the Google consent
-    // signals. The Pixel remains hard-blocked until this explicit decision.
+    // Publish the explicit marketing decision to the app GTM container. GTM
+    // owns Pixel loading; the application never injects fbevents.js.
     setMarketingConsent(prefs.marketing)
     // Apply the full decision — grant AND revoke — so a changed or withdrawn
     // preference is always reflected in Consent Mode.
