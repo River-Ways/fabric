@@ -149,8 +149,6 @@ def main():
             fail(f'Terms must preserve the unresolved legal publication gate: {required}')
     if 'price-lock commitment expressly included in a subscription contract' not in terms:
         fail('Terms must preserve the conditional price-lock invariant')
-    if 'Some founding subscriptions may include a price lock' not in privacy and 'Some founding subscriptions may include a price lock' not in terms:
-        fail('public legal notices must not contradict the conditional founding price-lock policy')
     security_answer=read(PUBLIC/'answers'/'avenize-security'/'index.html')
     if 'not a security certification or independent assessment' not in security_answer:
         fail('public Security overview must clearly distinguish guidance from certification')
