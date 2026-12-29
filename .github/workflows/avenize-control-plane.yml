@@ -110,6 +110,7 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           import base64
+          import binascii
           import json
           import os
           import re
@@ -147,7 +148,7 @@ jobs:
                       payload_part = token.split('.')[1]
                       payload_part += '=' * (-len(payload_part) % 4)
                       payload = json.loads(base64.urlsafe_b64decode(payload_part.encode('ascii')))
-                  except (ValueError, UnicodeDecodeError, json.JSONDecodeError):
+                  except (ValueError, UnicodeDecodeError, json.JSONDecodeError, binascii.Error):
                       continue
                   if isinstance(payload, dict) and payload.get('role') == 'anon':
                       public_key = token
