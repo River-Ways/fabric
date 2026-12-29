@@ -409,6 +409,30 @@ class HistoricalSecretScanTests(unittest.TestCase):
             unit_wasm_fixture, 53, unit_wasm_fixture
         ))
 
+        tesseract_comment_fixture = (
+            "# match the AWS key shape (e.g. \"" + "AKIA" + "TYCACAMLQCQAUEBR"
+            + "\" inside an encoded"
+        )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "tests/security/test_historical_secret_scan.py",
+            tesseract_comment_fixture, 417, tesseract_comment_fixture
+        ))
+        docs_tesseract_note = (
+            "allowlists " + "AKIA" + "TYCACAMLQCQAUEBR"
+            + " (a byte sequence in the vendored Tesseract"
+        )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md",
+            docs_tesseract_note, 396, docs_tesseract_note
+        ))
+        unit_expectation_fixture = (
+            "expect(redacted).toContain('" + "AKIA" + "IOSFODNN7REALKEY" + "')"
+        )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "tests/unit/secretScannerPrecision.test.ts",
+            unit_expectation_fixture, 56, unit_expectation_fixture
+        ))
+
         nonempty_env_secret = "SUPABASE_SERVICE_ROLE_KEY=" + ("A" * 40)
         unrelated_docs_secret = (
             "a file containing " + bt + "sk_live_" + ("A" * 24) + bt + " still fails."
