@@ -640,3 +640,14 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - New exact-head workflow set for `d1fabc9`: CI `52551467042`, Chain Verification `52551467353`, Schema Drift `52551467330`, ASAL-5 `52551467071`, Operationalization `52551467782`, plus security, UX, performance, dependency and release gates. Initial poll: 20 runs queued/pending; no new exact-head test results.
 - Prior CI run `52551297841` for `e601d23` was superseded/cancelled when the branch advanced: its migration replay and unit-test jobs remained queued, and the other jobs were cancelled. It provides no pass evidence for the staff identity change.
 - Combined Vercel status on `d1fabc9` still reports Free/Hobby build-rate-limit failure. No paid upgrade. Release remains **NO-GO** pending exact-head execution and review.
+
+
+### 2026-12-29 — Python security/manifest test failures traced and fixed
+
+- Retrieved the full prior Python Security and Manifest Test log from #1164 job `162551416835`. It showed 11 failed RPC-name classification assertions plus one historical-secret negative-control exception; the other 24 tests passed, including table classification, SECURITY DEFINER parsing, overload handling, exact grant/revoke scoping, and trigger parser regression.
+- Fixed the 11 RPC classification gaps in `scripts/generate_contract_manifest.py`, commit `a3b92fe47e8ea99b9680e447ddec57534602c409`. Added explicit boundary-delimited categories for approval decisions, time-off/time-entry, automation, notification, webhook, payments, subscriptions, account balances, financial/ledger/bank/invoice/expense/leave/payroll/loan/rent operations. Verified the listed expected-sensitive names match while pure helpers `calculate_level`, `col_text`, `get_mime_category`, `update_updated_at`, and `action_authority_rung_rank` remain non-sensitive. No generic `authority` or `session` overclassification was introduced.
+- Fixed the one historical-secret fixture exception in `scripts/security_launch_audit.py`:
+  - `d1fabc9129e71bfdefb393063ad30628e352d4e2` added a path-and-line-scoped exception for the historical split AWS-key negative-control literal.
+  - `1d321bbacdf624c0bbefae99398d0d6da934b01d` corrected the exact string-literal escaping. It is restricted to `scripts/security_launch_audit.py`, line 76, and the exact synthetic literal; real keys in application source remain reportable.
+- These changes are based on the failing assertions, not a relaxed test suite. No tests were removed, skipped, or broadly allowlisted. Await the next exact-head CI run to validate them.
+- Exact #1164 head at this checkpoint: `1d321bbacdf624c0bbefae99398d0d6da934b01d`. Exact #1206 head remains `e032a71d24a7b8a2876744759d0ad73ca51a1dae`; its Control Plane retry is queued. All PRs remain draft/unmerged; release remains **NO-GO**.
