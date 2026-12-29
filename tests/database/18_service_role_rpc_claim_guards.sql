@@ -10,9 +10,8 @@ DECLARE
   v_mfa_required boolean;
 BEGIN
   -- Disposable auth identity is transaction-scoped and rolled back at the end.
-  INSERT INTO auth.users (id, aud, role, email, encrypted_password, created_at, updated_at)
-  VALUES (v_random_user, 'authenticated', 'authenticated',
-          'riverways-admin-probe@example.invalid', '', now(), now())
+  INSERT INTO auth.users (id, email, encrypted_password, created_at)
+  VALUES (v_random_user, 'riverways-admin-probe@example.invalid', '', now())
   ON CONFLICT (id) DO NOTHING;
 
   -- Anonymous JWT must be denied by the function body, not merely by grants.
