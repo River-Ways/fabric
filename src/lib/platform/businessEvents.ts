@@ -18,6 +18,9 @@ export const BUSINESS_EVENTS = {
   MEETING_COMPLETED: 'meeting_completed',
   SARAH_ACTION_REQUESTED: 'sarah_action_requested',
   SARAH_ACTION_COMPLETED: 'sarah_action_completed',
+  APPROVAL_STEP_APPROVED: 'approval_step_approved',
+  APPROVAL_APPROVED: 'approval_approved',
+  APPROVAL_REJECTED: 'approval_rejected',
 } as const
 
 export type BusinessEventType = (typeof BUSINESS_EVENTS)[keyof typeof BUSINESS_EVENTS]
