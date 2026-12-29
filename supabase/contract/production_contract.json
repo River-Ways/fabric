@@ -8172,7 +8172,8 @@
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
-        ""
+        "",
+        "p_user_id uuid"
       ]
     },
     {
