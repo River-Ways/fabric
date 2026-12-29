@@ -1323,3 +1323,14 @@ No production deployment, database write, migration application, payment transac
 10. **P2 — Keep PR #1178 draft and unreleased** until exact-head checks, security findings, isolated Preview and independent validation are complete.
 
 **Release boundary:** No production deployment, DNS/domain change, production database write/migration, customer-data change, payment transaction, secret disclosure/rotation, paid Vercel upgrade, gate weakening or branch deletion was performed in this verification pass.
+
+
+## 41. Browser-storage audit precision correction — 29 December 2026
+
+- The exact-head security audit in section 40 exposed three false positives caused by treating the literal `cookie_consent` preference key as a secret solely because its name contains “cookie”. The stored value is the visitor's consent-category preferences and timestamp; it is not an authentication cookie, credential or token.
+- Updated `scripts/security/audit-browser-storage.mjs` to exempt only exact `cookie_consent` get/set/remove operations from the sensitive-key heuristic. Other cookie-like keys, token/password/secret patterns, PII-key checks and the legacy onboarding/invite localStorage rule remain active.
+- Final corrected source commit: `ce101c7afaa237337db17e7ee10045f233e8b531`. The resulting regex was re-read from the branch and its escaping confirmed.
+- **Verification pending:** the browser-storage audit and its owning security workflow have not yet run on the corrected exact head. This correction addresses only the three consent-key false positives; the Join invite state and Onboarding OAuth state findings remain open and the gate is expected to remain fail-closed until those flows are safely corrected and tested.
+- No onboarding behavior, token persistence, auth callback, security policy or production data was changed in this step.
+
+**Next:** trace invite/OAuth state across email confirmation and callback navigation; implement the minimum-lifetime safe storage/callback design with regression coverage before changing the remaining storage findings.
