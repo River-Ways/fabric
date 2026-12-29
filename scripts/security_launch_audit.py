@@ -56,6 +56,16 @@ def _is_regex_pattern_definition(line: str) -> bool:
 
 
 
+def _historical_context_window(content: str, line_number: int, before: int, after: int) -> str:
+    """Return nearby blob context, or the supplied bounded snippet if line offsets are global."""
+    lines = content.splitlines()
+    if not lines or line_number < 1 or line_number > len(lines):
+        return content.lower()
+    start = max(0, line_number - 1 - before)
+    end = min(len(lines), line_number + after)
+    return "\n".join(lines[start:end]).lower()
+
+
 def _is_known_historical_false_positive(path: str, content: str, line_number: int, line_text: str) -> bool:
     """Narrowly recognize reviewed scanner fixtures and documented binary false positives.
 
@@ -151,10 +161,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             and "ABCDEFGHIJKLMNOPQRSTUVWX" in line_text
             and "still fails" in line_text
         ):
-            lines = content.splitlines()
-            start = max(0, line_number - 3)
-            end = min(len(lines), line_number + 2)
-            context = "\\n".join(lines[start:end]).lower()
+            context = _historical_context_window(content, line_number, before=3, after=2)
             if '"agents.md"' in context:
                 return True
         if (
@@ -165,10 +172,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             ))
             and "akia" in line_text.lower()
         ):
-            lines = content.splitlines()
-            start = max(0, line_number - 2)
-            end = min(len(lines), line_number + 3)
-            context = "\\n".join(lines[start:end]).lower()
+            context = _historical_context_window(content, line_number, before=2, after=2)
             if "base64" in context and "wasm" in context:
                 return True
         return (
