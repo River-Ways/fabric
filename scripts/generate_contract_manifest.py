@@ -154,8 +154,9 @@ SECURITY_TABLE_NAME_PATTERNS = re.compile(
     r"account_balances|account_deletion_requests|accounts|"
     r"business_entitlements?|business_product_entitlements|business_subscriptions|business_feature_overrides|"
     r"payment|payments|subscription|subscriptions|"
+    r"financial|ledger|bank|invoice|invoices|expense|expenses|leave|payroll|"
     r"organization_data_retention_policies|organization_legal_holds|retention_policies|legal_holds|"
-    r"bank_accounts|bank_transactions|loan_repayments|rent_payments|functional_roles|"
+    r"loan_repayments|rent_payments|functional_roles|"
     r"ai_capability_authorities|authority_graph|staff_hr_sensitive|staff_visible_birthdays)(?:_|$)",
     re.IGNORECASE,
 )
