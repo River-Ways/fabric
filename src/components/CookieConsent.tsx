@@ -30,7 +30,8 @@ export default function CookieConsent() {
   const ensureGtmLoaded = (prefs: CookiePreferences) => {
     if ((!prefs.analytics && !prefs.marketing) || typeof document === 'undefined') return
     const host = window.location.hostname
-    const isAppHost = host === 'app.avenize.com' || host === 'localhost' || host === '127.0.0.1'
+    const isProjectPreviewHost = host.startsWith('fabric-') && host.endsWith('.vercel.app')
+    const isAppHost = host === 'app.avenize.com' || host === 'localhost' || host === '127.0.0.1' || isProjectPreviewHost
     if (!isAppHost) return
     const w = window as Window & { __avenizeGtmLoaded?: boolean }
     if (w.__avenizeGtmLoaded || document.querySelector('script[data-avenize-gtm]')) return
