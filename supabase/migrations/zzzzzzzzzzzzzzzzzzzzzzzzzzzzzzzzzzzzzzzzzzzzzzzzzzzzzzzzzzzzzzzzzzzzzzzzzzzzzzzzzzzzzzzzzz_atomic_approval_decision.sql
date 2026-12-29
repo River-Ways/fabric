@@ -195,48 +195,40 @@ CREATE INDEX IF NOT EXISTS idx_action_protocol_runs_approval_id
   ON public.action_protocol_runs (business_id, (context->>'approval_id'))
   WHERE context ? 'approval_id';
 
-CREATE OR REPLACE FUNCTION public.start_approval_protocol(
+-- Internal protocol starter is only callable by the database owner and the
+-- event dispatcher. It is bound to a committed approval event and action.
+CREATE OR REPLACE FUNCTION public.start_approval_protocol_internal(
   p_business_id UUID,
   p_approval_id UUID,
-  p_initiator_id UUID
+  p_initiator_id UUID,
+  p_event_id UUID
 ) RETURNS UUID
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, extensions, auth, pg_temp
 AS $$
 DECLARE
-  v_actor_id UUID;
-  v_actor_count BIGINT;
+  v_event public.business_events%ROWTYPE;
   v_approval public.approvals%ROWTYPE;
   v_action_id UUID;
-  v_event_id UUID;
   v_run_id UUID;
   v_existing_initiator UUID;
   v_context JSONB;
 BEGIN
-  IF auth.uid() IS NULL THEN
-    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
-  END IF;
-
-  SELECT COUNT(*) INTO v_actor_count
-  FROM public.get_current_staff() cs
-  WHERE cs.business_id = p_business_id;
-  IF v_actor_count <> 1 THEN
-    RAISE EXCEPTION 'Exactly one active staff identity in this business is required'
-      USING ERRCODE = '42501';
-  END IF;
-
-  SELECT cs.id INTO v_actor_id
-  FROM public.get_current_staff() cs
-  WHERE cs.business_id = p_business_id;
-  IF p_initiator_id IS DISTINCT FROM v_actor_id THEN
-    RAISE EXCEPTION 'Protocol initiator must be the authenticated staff member'
-      USING ERRCODE = '42501';
-  END IF;
-
-  -- Serialize duplicate starts for this approval before looking for an
-  -- existing run. The browser can safely retry after a lost response.
   PERFORM pg_advisory_xact_lock(hashtext('approval_protocol'), hashtext(p_approval_id::text));
+
+  SELECT * INTO v_event
+  FROM public.business_events be
+  WHERE be.id = p_event_id
+    AND be.business_id = p_business_id
+    AND be.event_type = 'approval_approved'
+    AND be.entity_type = 'approval'
+    AND be.entity_id = p_approval_id
+    AND be.actor_id = p_initiator_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Matching final-approval event is required to start this protocol'
+      USING ERRCODE = '42501';
+  END IF;
 
   SELECT * INTO v_approval
   FROM public.approvals a
@@ -249,31 +241,15 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  -- The final approver must have a committed approval action and its matching
-  -- durable event. This prevents protocol runs from being detached from the
-  -- decision evidence that authorized them.
   SELECT aa.id INTO v_action_id
   FROM public.approval_actions aa
   WHERE aa.approval_id = p_approval_id
-    AND aa.approver_id = v_actor_id
+    AND aa.approver_id = p_initiator_id
     AND aa.action = 'approve'
   ORDER BY aa.created_at DESC
   LIMIT 1;
   IF NOT FOUND THEN
     RAISE EXCEPTION 'No final approval action exists for this initiator'
-      USING ERRCODE = '42501';
-  END IF;
-
-  SELECT be.id INTO v_event_id
-  FROM public.business_events be
-  WHERE be.business_id = p_business_id
-    AND be.event_type = 'approval_approved'
-    AND be.entity_type = 'approval'
-    AND be.entity_id = p_approval_id
-    AND be.actor_id = v_actor_id
-  LIMIT 1;
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'The durable final-approval event is missing'
       USING ERRCODE = '42501';
   END IF;
 
@@ -285,7 +261,7 @@ BEGIN
   ORDER BY apr.created_at
   LIMIT 1;
   IF FOUND THEN
-    IF v_existing_initiator IS DISTINCT FROM v_actor_id THEN
+    IF v_existing_initiator IS DISTINCT FROM p_initiator_id THEN
       RAISE EXCEPTION 'An existing protocol run has a different initiator'
         USING ERRCODE = '42501';
     END IF;
@@ -295,9 +271,9 @@ BEGIN
   v_context := jsonb_build_object(
     'approval_id', v_approval.id,
     'approval_action_id', v_action_id,
-    'approval_event_id', v_event_id,
+    'approval_event_id', v_event.id,
     'business_id', p_business_id,
-    'approver_id', v_actor_id,
+    'approver_id', p_initiator_id,
     'requester_id', v_approval.requester_id,
     'entity_type', v_approval.entity_type,
     'entity_id', v_approval.entity_id,
@@ -313,7 +289,7 @@ BEGIN
   ) VALUES (
     p_business_id,
     'user',
-    v_actor_id,
+    p_initiator_id,
     format('Approved %s request', COALESCE(v_approval.entity_type, 'business item')),
     v_context,
     'AUTHORIZE',
@@ -342,16 +318,16 @@ BEGIN
     jsonb_build_object(
       'status', v_approval.status,
       'business_id', p_business_id,
-      'approval_event_id', v_event_id
+      'approval_event_id', v_event.id
     )
   );
   PERFORM public.advance_action_step(
     v_run_id, 'CONTEXTUALIZE',
     format('Final approver and event evidence attached for %s', v_approval.id),
     jsonb_build_object(
-      'approver_id', v_actor_id,
+      'approver_id', p_initiator_id,
       'approval_action_id', v_action_id,
-      'approval_event_id', v_event_id
+      'approval_event_id', v_event.id
     )
   );
 
@@ -359,16 +335,115 @@ BEGIN
 END;
 $$;
 
+REVOKE ALL ON FUNCTION public.start_approval_protocol_internal(UUID, UUID, UUID, UUID)
+  FROM PUBLIC, anon, authenticated, service_role;
+COMMENT ON FUNCTION public.start_approval_protocol_internal(UUID, UUID, UUID, UUID) IS
+  'Internal idempotent action-protocol starter. Requires the exact final-approval event, approved record and matching approver action; stores decision evidence in the protocol run.';
+
+-- Authenticated wrapper for an approver who needs to retrieve/retry the
+-- protocol after the event has been committed.
+CREATE OR REPLACE FUNCTION public.start_approval_protocol(
+  p_business_id UUID,
+  p_approval_id UUID,
+  p_initiator_id UUID
+) RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions, auth, pg_temp
+AS $$
+DECLARE
+  v_actor_id UUID;
+  v_actor_count BIGINT;
+  v_event_id UUID;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT COUNT(*) INTO v_actor_count
+  FROM public.get_current_staff() cs
+  WHERE cs.business_id = p_business_id;
+  IF v_actor_count <> 1 THEN
+    RAISE EXCEPTION 'Exactly one active staff identity in this business is required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT cs.id INTO v_actor_id
+  FROM public.get_current_staff() cs
+  WHERE cs.business_id = p_business_id;
+  IF p_initiator_id IS DISTINCT FROM v_actor_id THEN
+    RAISE EXCEPTION 'Protocol initiator must be the authenticated staff member'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT be.id INTO v_event_id
+  FROM public.business_events be
+  WHERE be.business_id = p_business_id
+    AND be.event_type = 'approval_approved'
+    AND be.entity_type = 'approval'
+    AND be.entity_id = p_approval_id
+    AND be.actor_id = v_actor_id
+  LIMIT 1;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'The durable final-approval event is missing'
+      USING ERRCODE = '42501';
+  END IF;
+
+  RETURN public.start_approval_protocol_internal(
+    p_business_id, p_approval_id, v_actor_id, v_event_id
+  );
+END;
+$$;
+
 REVOKE ALL ON FUNCTION public.start_approval_protocol(UUID, UUID, UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.start_approval_protocol(UUID, UUID, UUID) TO authenticated;
 COMMENT ON FUNCTION public.start_approval_protocol(UUID, UUID, UUID) IS
-  'Idempotently starts the action protocol only for a finally approved request in the caller business, anchored to its committed approval action and durable approval event, with evidence recorded in protocol context and steps.';
+  'Idempotently retrieves or starts the action protocol for a finally approved request in the caller business, bound to the caller and its durable approval event.';
 
--- Keep approval outcomes on the canonical event bus so tenant workflows can
--- subscribe without introducing a second event architecture.
+-- The event dispatcher starts the protocol even if the browser closes after
+-- the approval decision. The internal function is not exposed to API roles.
+CREATE OR REPLACE FUNCTION public.handler_start_approval_protocol(p_event_id UUID)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions, auth, pg_temp
+AS $$
+DECLARE
+  v_event public.business_events%ROWTYPE;
+  v_approval_id UUID;
+BEGIN
+  SELECT * INTO v_event
+  FROM public.business_events be
+  WHERE be.id = p_event_id;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Approval event % not found', p_event_id;
+  END IF;
+  IF v_event.event_type <> 'approval_approved' THEN
+    RETURN;
+  END IF;
+
+  v_approval_id := NULLIF(v_event.payload->>'approval_id', '')::UUID;
+  IF v_approval_id IS NULL THEN
+    RAISE EXCEPTION 'Final-approval event % is missing its approval_id', p_event_id;
+  END IF;
+
+  PERFORM public.start_approval_protocol_internal(
+    v_event.business_id, v_approval_id, v_event.actor_id, v_event.id
+  );
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.handler_start_approval_protocol(UUID)
+  FROM PUBLIC, anon, authenticated, service_role;
+COMMENT ON FUNCTION public.handler_start_approval_protocol(UUID) IS
+  'Internal business-event handler that starts the idempotent action protocol from a final approval event.';
+
+-- Keep approval outcomes on the canonical event bus. Final approval starts
+-- its action protocol through the dispatcher; no browser follow-up is needed.
 INSERT INTO public.business_event_handlers(event_type, handler_fn, run_order, description)
 VALUES
   ('approval_step_approved', 'handler_update_entity_freshness', 10, 'Refresh approval freshness after an intermediate decision'),
   ('approval_approved', 'handler_update_entity_freshness', 10, 'Refresh approval freshness after final approval'),
+  ('approval_approved', 'handler_start_approval_protocol', 20, 'Start the idempotent action protocol from final approval evidence'),
   ('approval_rejected', 'handler_update_entity_freshness', 10, 'Refresh approval freshness after rejection')
 ON CONFLICT (event_type, handler_fn) DO NOTHING;
