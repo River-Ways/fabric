@@ -12,7 +12,7 @@ import { initErrorCapture } from './lib/errorCapture'
 import { initSentry } from './lib/sentry'
 import GlobalOrganismRuntime from './components/GlobalOrganismRuntime'
 import PremiumMotion from './components/PremiumMotion'
-import { getNativeHandoffReference, nativeCheckoutReturnUrl } from './lib/nativeCheckoutReturn'
+import { getNativeHandoffProvider, getNativeHandoffReference, nativeCheckoutReturnPath, nativeCheckoutReturnUrl } from './lib/nativeCheckoutReturn'
 
 // Mark the authenticated browser surface so the app-only visual system never
 // changes the public Avenize marketing site.
@@ -48,6 +48,11 @@ window.addEventListener('unhandledrejection', (event) => { if (recoverableRuntim
 if (Capacitor.isNativePlatform()) {
   void App.addListener('appUrlOpen', ({ url }: { url: string }) => {
     try {
+      const checkoutPath = nativeCheckoutReturnPath(url)
+      if (checkoutPath) {
+        window.location.assign(checkoutPath)
+        return
+      }
       const parsed = new URL(url)
       if (parsed.protocol !== 'com.avenize.app:' || parsed.host !== 'auth' || parsed.pathname !== '/callback') return
       window.location.assign(`/auth/callback${parsed.search}${parsed.hash}`)
@@ -55,7 +60,8 @@ if (Capacitor.isNativePlatform()) {
   })
 } else {
   const reference = getNativeHandoffReference(window.location.search)
-  if (reference) window.location.replace(nativeCheckoutReturnUrl(reference))
+  const provider = getNativeHandoffProvider(window.location.search)
+  if (reference && provider) window.location.replace(nativeCheckoutReturnUrl(reference, provider))
 }
 
 createRoot(document.getElementById('root')!).render(
