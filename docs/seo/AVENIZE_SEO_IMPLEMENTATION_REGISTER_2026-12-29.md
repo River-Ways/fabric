@@ -1578,3 +1578,12 @@ No production deployment, database write, payment, credential rotation, DNS chan
 - Preserved provider identity (Paystack default, Paddle explicit) through browser-to-native handoff. Added strict rejection for duplicate/unknown provider values and tests for both provider paths, malformed references and hostile origins.
 - Updated `sarah-memory.ts`'s type-only Supabase dependency to the existing locked npm specifier in the prior commit; both changes now await exact-head CI.
 - Status: implemented, not yet verified. Required: TypeScript, unit tests, native Android build, and payment-entrypoint audit on the latest head. Real provider return and server-side verification remain external E2E requirements; no real payment was initiated.
+
+
+## 51. Semgrep finding adjudication and regression guards — 29 December 2026
+
+- Inspected the exact Semgrep JSON artifact from run `52530542653`. The three findings were: Android's required exported launcher/deep-link activity; a constant `X-Frame-Options: DENY` response header with CSP `frame-ancestors 'none'`; and the HTTPS transport's explicit `ssl.create_default_context()` passed to `HTTPSConnection`.
+- Kept the Android launcher exported because Android requires it for launcher/deep-link dispatch. `MainActivity` is a plain `BridgeActivity`; external paths are constrained to the app's auth and checkout schemes, and the native listener now routes checkout references only to the authenticated billing verifier. Added a manifest/entrypoint regression test and a narrowly scoped Semgrep rationale; did not disable the launcher or mark the activity private.
+- Added an executed Worker response test proving the output header remains `DENY` even when the request supplies an `ALLOWALL` header, and CSP independently sets `frame-ancestors 'none'`. Added a single-line Semgrep rationale for the constant response value.
+- The HTTPS helper already creates a default TLS context with certificate verification and hostname checking. Strengthened the Python test to assert `check_hostname` and `CERT_REQUIRED`, and documented a single-line Semgrep rationale for the explicit context.
+- Status: implementation and tests added, not yet verified on a new exact head. The suppressions are one-rule/one-line only; no blanket suppression or gate weakening. Fresh Semgrep, Python transport tests, unit tests and native build must decide closure.
