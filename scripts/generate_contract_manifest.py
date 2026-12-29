@@ -318,14 +318,47 @@ def function_has_security_controls(name, migration_text):
     return bool(revoked_execute.search(migration_text))
 
 
+def function_security_header(name, migration_text):
+    """Return only the CREATE FUNCTION header for this function name.
+
+    Migration-wide policy markers must not classify unrelated helpers in the
+    same migration as security controls.
+    """
+    for match in RE_FUNCTION_HEAD.finditer(migration_text):
+        if match.group(1).lower() != name.lower():
+            continue
+        args = extract_balanced_args(migration_text, match.end())
+        after_args = match.end() + len(args) + 1
+        tail = migration_text[after_args:]
+        as_match = re.search(r"\bAS\s+(?:\$[A-Za-z_][A-Za-z0-9_]*\$|\$\$)", tail, re.IGNORECASE)
+        return tail[:as_match.start()] if as_match else tail.split(";", 1)[0]
+    return ""
+
+
 def is_security_sensitive(name, kind, defining_migration_text):
     name_pattern = SECURITY_TABLE_NAME_PATTERNS if kind == "table" else SECURITY_NAME_PATTERNS
     if name_pattern.search(name):
         return True
-    if kind == "function" and function_has_security_controls(name, defining_migration_text):
-        return True
-    return False
+    if kind != "function" or not defining_migration_text:
+        return False
 
+    header = function_security_header(name, defining_migration_text)
+    if re.search(r"\bSECURITY\s+DEFINER\b", header, re.IGNORECASE):
+        return True
+
+    function_name = re.escape(name)
+    exact_privilege = re.compile(
+        rf"\b(?:REVOKE|GRANT)\s+(?:EXECUTE|ALL(?:\s+PRIVILEGES)?)\s+ON\s+FUNCTION\s+(?:public\.)?{function_name}\s*\(",
+        re.IGNORECASE,
+    )
+    if exact_privilege.search(defining_migration_text):
+        return True
+
+    exact_search_path = re.compile(
+        rf"\bALTER\s+FUNCTION\s+(?:public\.)?{function_name}\s*\([^;]*?\)\s+SET\s+search_path\b",
+        re.IGNORECASE,
+    )
+    return bool(exact_search_path.search(defining_migration_text))
 
 def sql_quote(value: str) -> str:
     return "'" + value.replace("'", "''") + "'"
