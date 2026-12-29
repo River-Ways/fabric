@@ -123,7 +123,12 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             and '"AKIA"' in line_text
         ):
             return True
-        if "const source =" in line_text and "token=ghp_" in line_text:
+        if (
+            "const source =" in line_text
+            and "token=" in line_text
+            and "ghp_" in line_text
+            and "abcdefghijklmnopqrstuvwxyz1234567890" in line_text
+        ):
             lines = content.splitlines()
             start = max(0, line_number - 7)
             context = "\\n".join(lines[start:line_number]).lower()
