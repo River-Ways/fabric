@@ -7,7 +7,7 @@ type RouteSeo = {
 }
 
 const PUBLIC_ROUTES = new Set([
-  '/', '/pricing', '/signup', '/book', '/leads', '/lead', '/resources', '/growth',
+  '/', '/pricing', '/signup', '/leads', '/lead', '/resources', '/growth',
   '/privacy', '/terms', '/cookies', '/contact',
   '/alternatives', '/answers', '/compare',
 ])
@@ -43,9 +43,9 @@ const SEO: Record<string, RouteSeo> = {
     description: 'Compare Avenize with popular CRM, work management and business software platforms using factual evaluation criteria.',
   },
   '/privacy': { title: 'Avenize Privacy Policy', description: 'Read the Avenize privacy policy and understand how information is handled.' },
-  '/terms': { title: 'Avenize Terms of Service', description: 'Read the Avenize terms of service governing use of the platform.' },
-  '/cookies': { title: 'Avenize Cookie Policy', description: 'Read the Avenize cookie policy and manage your cookie preferences.' },
-  '/contact': { title: 'Contact Avenize', description: 'Contact Avenize for product, support and business enquiries.' },
+  '/terms': { title: 'Avenize Terms of Service', description: 'Review the terms governing Avenize workspace access, account responsibilities, subscriptions, payments, acceptable use and service limitations.' },
+  '/cookies': { title: 'Avenize Cookie Policy', description: 'Understand the cookies and similar technologies used by Avenize, how consent works and how to change or withdraw your preferences.' },
+  '/contact': { title: 'Contact Avenize', description: 'Find the right Avenize route for product questions, existing workspace guidance, business enquiries, privacy and security information.' },
   '/knowledge': { title: 'Avenize Knowledge', description: 'Explore Avenize guidance and practical business operating information.' },
 }
 
