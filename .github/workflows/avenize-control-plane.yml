@@ -95,7 +95,6 @@ jobs:
           print('Production control-plane credentials hydrated from Vercel where configured.')
           PY
       - name: Hydrate public production verification environment
-        if: env.ENABLE_PRODUCTION_MUTATION_TESTS == '1'
         shell: bash
         run: |
           set -euo pipefail
