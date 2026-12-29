@@ -376,3 +376,33 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Follow-on exact head for #1206: a6c6f5eec07323ac16c27c2a1636f874c210db8f. The inactive-member assertion's diagnostic string was normalized to a single escaped newline; this is formatting-only. No workflow-run record had appeared for this exact SHA at the time of this register update. Prior queued/failing runs remain tied to older SHAs.
 
 - CI dispatch subsequently appeared for #1206 exact head a6c6f5eec07323ac16c27c2a1636f874c210db8f: Schema Drift Check run 52537225670, CI run 52537225657 and Brand Constitution run 52537225509. At refresh, all Schema Drift subjobs (including migration-test and contract-manifest) were queued; no fresh pass/fail result yet. PR #1164 latest head 8fb7821164110aa67e0dbbca527a9b4f090749bc also has its broad gate suite queued. The queue is system capacity/pending work, not evidence of pass or failure.
+
+## Master control-point refresh — 2026-12-29 14:06 UTC
+
+**Current integration source:** PR #1164, branch integration/avenize-master-workstream-20261228, head 8fb7821164110aa67e0dbbca527a9b4f090749bc. PR remains draft. This refresh supersedes the older 285baa baseline for current implementation status; historical check results remain tied to their original SHAs.
+
+### New implementation and fixes
+- Ads Readiness runner-target parsing was hardened for scalar, flow-sequence and block-sequence YAML, quoted labels, inline comments and exact case-insensitive membership. Local targeted smoke test previously passed 9/9; repository Vitest execution remains pending.
+- Historical-secret scanner test fixtures were changed to construct synthetic credential examples from fragments (3fbb929d, ce6f0a45). Current-file readback shows no contiguous AWS/GitHub/Stripe token-pattern matches. Python test suite and full-history scan must rerun.
+- Contract generation now preserves previously reviewed security_sensitive=true or repairable=false classifications and fails closed if the existing contract cannot be parsed (1ad25c64). Regression coverage added (f2bdcce6). Generated manifests are not to be accepted until exact-head regeneration is reviewed; do not silently downgrade security controls.
+
+### Exact-head evidence and blockers
+- On prior candidate 0f8cbb86, fresh PostgreSQL migration replay and included RLS/security suites passed. This includes cross-module journey tests, public booking lockdown, money-table write lockdown, payment E2E closeout contract, own-account security-event isolation, trigger field resolution, checkout rate-limit trigger and canonical notification route. These results do not certify later heads.
+- On that same prior candidate, Typecheck, lint, build and unit tests passed (153 files / 1,419 tests). Operationalization failed only at the uncommitted generated-artifact guard after exposing RPC/trigger/contract drift. The attached diff showed security-classification downgrades; generator preservation is now implemented but not yet re-run.
+- ASAL-5 static gate, typecheck, lint, seven ASAL contract tests and production dependency audit passed (zero production dependency vulnerabilities). Live production security probing returned BLOCKED because Cloudflare Managed Challenge returned HTTP 403 for avenize.com/, avenize.com/security, and app.avenize.com/app. This is not a pass and must not be bypassed.
+- Acquisition readiness returned 11 PASS, 3 BLOCKED and 6 NOTE, decision NO-GO: EXTERNAL EVIDENCE REQUIRED. Blockers: live Cloudflare HTTP verification, real production payment lifecycle/revenue attribution, and exact-head CI success.
+- Current integration head 8fb7821164110aa67e0dbbca527a9b4f090749bc has a complete workflow suite created, but jobs remained queued at the last poll. No current-head CI result is claimed. Vercel status still fails on Free/Hobby deployment quota; no paid upgrade is authorized.
+
+### Cross-branch reconciliation
+- PR #1206 (null-role link_entities authorization bypass) and PR #1200 (atomic Paystack/Paddle settlement) remain separate open/draft candidates. #1206 was 13 commits ahead / 17 behind the current integration branch at last comparison, with merge base 285baa304874f74de90a18d2432247dea0716846. #1200 is also based on an older integration SHA. Preserve both; reconcile their source changes deliberately onto current integration rather than wholesale merging either branch.
+- PR #1164 is the active integration candidate. PR #1205 is this portfolio register. No merge, production migration, customer-data mutation, live payment, DNS/secret change, production cutover or paid-plan upgrade was performed.
+
+### Reordered next actions
+1. **P0 — tenant authorization:** port and independently test the null-role link_entities correction from #1206 on the current integration base; verify internal no-JWT, explicit service_role, subject-only member, anonymous and non-member behavior, plus effective ACLs. Do not merge #1206 as-is.
+2. **P0 — exact-head CI/security:** obtain a fresh complete check set for one current SHA; resolve Python scanner, CodeQL, launch-security, MobSF and migration failures without weakening tests.
+3. **P0 — contract integrity:** rerun both generators after the monotonic classification fix; inspect every remaining security-sensitive increase and trigger/provenance change before committing generated outputs.
+4. **P0 — payment settlement:** reconcile #1200 atomic settlement changes with current integration and #1206; validate provider identity, signature, idempotency, underpayment, duplicate/replay and entitlement/accounting effects in isolated tests. No live charge.
+5. **P0 — release evidence:** restore free Preview availability when quota permits; obtain a valid production security inspection path through the existing Cloudflare challenge configuration, plus independent real-session consent and payment evidence. Do not treat challenge responses as security-header passes.
+6. **P1 — customer activation and core lifecycle journeys:** only after the authorization and integration spine is stable, validate fresh signup-to-first-value and lead-to-cash/support-to-resolution.
+
+**Control decision:** integration remains draft; Ads Gate and release remain **NO-GO**. Status transitions require exact-SHA evidence.
