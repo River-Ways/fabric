@@ -13,7 +13,7 @@ on:
       - 'wrangler.jsonc'
       - '.github/workflows/acquisition-readiness.yml'
   push:
-    branches: [main]
+    branches: [main, 'integration/**', 'fix/**']
     paths:
       - 'scripts/ads-readiness-gate.mjs'
       - 'scripts/store-readiness.mjs'
@@ -33,7 +33,7 @@ permissions:
 concurrency:
   # Each commit gets its own evidence run. A later push must not cancel the
   # exact-head CI poll for an earlier commit before it can report its result.
-  group: avenize-acquisition-readiness-${{ github.event.pull_request.head.sha || github.sha }}
+  group: avenize-acquisition-readiness-${{ github.event_name }}-${{ github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: false
 
 jobs:
