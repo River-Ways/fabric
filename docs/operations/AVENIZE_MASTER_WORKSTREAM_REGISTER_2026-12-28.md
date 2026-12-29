@@ -328,3 +328,5 @@ This is the single ordered control register for the Avenize master workstream. I
 - PR #1198 remains draft and unmerged. No production migration, ACL change, release, DNS or hosting cutover occurred.
 - Status: **implemented fixes; exact-head revalidation pending; manifest artifacts pending; independent security validation pending; not certified; not released**.
 - Next critical action: ensure CI is triggered for the new head, inspect generated manifest diffs, commit reviewed generated outputs, then rerun the complete CI + schema drift workflows. Do not merge until all required jobs pass and independent security review is recorded.
+
+- Follow-up branch/base reconciliation check after corrective commits: integration ref advanced to `923b2b65be29b787bae20ababea8903b0091b49e`; PR #1198 candidate `3f7caafa86440d8242d7c0d266581fabb74ae452` compares ahead 12 / behind 34, status diverged, merge base `3d07ca066959274b86c887c2a3e6063c11ba54f2`. Preserve both histories and plan a reviewed two-parent reconciliation only after the candidate's manifest artifacts and exact-head validation are complete. Do not merge the current draft.
