@@ -3,6 +3,7 @@
 from pathlib import Path
 from urllib.parse import urlparse
 import re, sys, json
+from html import unescape
 ROOT=Path(__file__).resolve().parents[1]; PUBLIC=ROOT/'public'; ORIGIN='https://avenize.com'
 PREFIXES=('/alternatives','/answers','/compare')
 def fail(msg): print(f'DISCOVERY CONTRACT FAIL: {msg}', file=sys.stderr); raise SystemExit(1)
@@ -98,16 +99,24 @@ def main():
         fail('static homepage Security link must target the public Security overview, not gated app settings')
     for unsupported in ('30-minute conversational flow','Job updates and photos are captured offline','fall back to SMS','Founding-rate customers keep their rate','multi-location operations and multi-subsidiary structures'):
         if unsupported in marketing: fail(f'static homepage contains an unverified product/pricing claim: {unsupported}')
-    visible_questions=[re.sub(r'<[^>]+>','',q).strip() for q in re.findall(r'<summary[^>]*>([\s\S]*?)</summary>',marketing)]
+    def clean_faq_text(value):
+        return re.sub(r'\s+',' ',unescape(re.sub(r'<[^>]+>',' ',value))).strip()
+    visible_faq=[
+        (clean_faq_text(question),clean_faq_text(answer))
+        for question,answer in re.findall(r'<details[^>]*>\s*<summary[^>]*>([\s\S]*?)</summary>\s*<p[^>]*>([\s\S]*?)</p>\s*</details>',marketing)
+    ]
     faq_schema=None
     for raw_schema in re.findall(r'<script type="application/ld\+json">([\s\S]*?)</script>',marketing):
         try: schema=json.loads(raw_schema)
         except json.JSONDecodeError: continue
         if schema.get('@type')=='FAQPage': faq_schema=schema; break
     if faq_schema is None: fail('static homepage FAQPage JSON-LD missing')
-    schema_questions=[item.get('name','').strip() for item in faq_schema.get('mainEntity',[])]
-    if visible_questions != schema_questions:
-        fail('static homepage FAQPage JSON-LD must match the visible FAQ questions in order')
+    schema_faq=[
+        (item.get('name','').strip(),item.get('acceptedAnswer',{}).get('text','').strip())
+        for item in faq_schema.get('mainEntity',[])
+    ]
+    if not visible_faq or visible_faq != schema_faq:
+        fail('static homepage FAQPage JSON-LD must match visible questions and answers in order')
     help_center=read(ROOT/'src/pages/HelpCenter.tsx')
     for unsupported in ('30-minute conversational flow','Job updates and photos are captured offline','Critical alerts can fall back to SMS','Founding-rate customers keep their rate'):
         if unsupported in help_center: fail(f'Help Center contains an unverified product/pricing claim: {unsupported}')
