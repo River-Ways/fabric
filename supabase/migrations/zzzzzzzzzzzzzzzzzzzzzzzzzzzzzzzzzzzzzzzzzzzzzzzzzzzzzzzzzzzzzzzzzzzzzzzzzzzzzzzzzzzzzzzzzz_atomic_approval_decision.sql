@@ -21,6 +21,9 @@ DECLARE
   v_actor_count BIGINT;
   v_authority RECORD;
   v_sod RECORD;
+  v_event_type TEXT;
+  v_event_id UUID;
+  v_event_error TEXT;
 BEGIN
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
@@ -129,11 +132,51 @@ BEGIN
       updated_at = NOW()
   WHERE id = v_approval.id;
 
+  -- Publish every decision step through the existing durable business event
+  -- bus. The emitter dispatches registered handlers and reusable workflows;
+  -- failures are retained on the event without rolling back the decision.
+  v_event_type := CASE
+    WHEN p_action = 'reject' THEN 'approval_rejected'
+    WHEN v_next_status = 'approved' THEN 'approval_approved'
+    ELSE 'approval_step_approved'
+  END;
+  v_event_id := public.emit_business_event(
+    v_approval.business_id,
+    v_event_type,
+    'approval',
+    v_approval.id,
+    jsonb_build_object(
+      'approval_id', v_approval.id,
+      'decision', p_action,
+      'status', v_next_status,
+      'entity_type', v_approval.entity_type,
+      'entity_id', v_approval.entity_id,
+      'step', v_current_step,
+      'total_steps', v_total_steps
+    ),
+    CASE
+      WHEN v_approval.entity_id IS NULL THEN '[]'::jsonb
+      ELSE jsonb_build_array(jsonb_build_object(
+        'entity_type', v_approval.entity_type,
+        'entity_id', v_approval.entity_id
+      ))
+    END,
+    'staff',
+    v_actor_id,
+    NULL,
+    NULL
+  );
+  SELECT processing_error INTO v_event_error
+  FROM public.business_events
+  WHERE id = v_event_id;
+
   RETURN jsonb_build_object(
     'approval_id', v_approval.id,
     'status', v_next_status,
     'current_step', v_next_step,
-    'total_steps', v_total_steps
+    'total_steps', v_total_steps,
+    'event_id', v_event_id,
+    'follow_up_error', v_event_error IS NOT NULL
   );
 END;
 $$;
@@ -142,7 +185,7 @@ REVOKE ALL ON FUNCTION public.decide_approval(UUID, TEXT, TEXT) FROM PUBLIC, ano
 GRANT EXECUTE ON FUNCTION public.decide_approval(UUID, TEXT, TEXT) TO authenticated;
 
 COMMENT ON FUNCTION public.decide_approval(UUID, TEXT, TEXT) IS
-  'Atomically records an approval action and updates the canonical approvals row. Resolves actor from auth.uid(), locks the approval, checks business membership and existing approval enforcement, and rolls back both writes on any failure.';
+  'Atomically records an approval action, updates the canonical approvals row, and publishes a server-attributed approval event to the durable business event bus. Resolves actor from auth.uid(), locks the approval, checks business membership and existing approval enforcement, and rolls back the decision and event together on any failure. Downstream handler errors remain recorded on the event.';
 
 
 -- Harden the post-decision protocol entry point as well: the browser may not
@@ -214,3 +257,12 @@ REVOKE ALL ON FUNCTION public.start_approval_protocol(UUID, UUID, UUID) FROM PUB
 GRANT EXECUTE ON FUNCTION public.start_approval_protocol(UUID, UUID, UUID) TO authenticated;
 COMMENT ON FUNCTION public.start_approval_protocol(UUID, UUID, UUID) IS
   'Starts the action protocol only for an approved request in the caller business, with initiator resolved and checked against auth.uid().';
+
+-- Keep approval outcomes on the canonical event bus so tenant workflows can
+-- subscribe without introducing a second event architecture.
+INSERT INTO public.business_event_handlers(event_type, handler_fn, run_order, description)
+VALUES
+  ('approval_step_approved', 'handler_update_entity_freshness', 10, 'Refresh approval freshness after an intermediate decision'),
+  ('approval_approved', 'handler_update_entity_freshness', 10, 'Refresh approval freshness after final approval'),
+  ('approval_rejected', 'handler_update_entity_freshness', 10, 'Refresh approval freshness after rejection')
+ON CONFLICT (event_type, handler_fn) DO NOTHING;
