@@ -19,6 +19,18 @@ This is the single ordered control register for the Avenize master workstream. I
 | P6 | Ads Gate end-to-end certification | Historical partial evidence: no-consent and analytics-only 0/0; granted positive control 2 requests/1 beacon; withdrawal 0 new; negative control caught. Gate 4 duplicate suppression 6/6; Gate 6 CSP 5/5 plus ASAL-5 and Cloudflare config 31/31; Gate 7 groundwork 7/7. Meta CAPI still has no caller. These are not current integrated certification. | **Partially verified historically; overall Ads Gate NOT certified.** | Complete integrated Preview/human session, recheck exact-candidate consent behavior, obtain real provider-verified transaction evidence, and secure outside review after publication. |
 | P7 | Production schema/RLS and platform security | Production schema drift and tenant/RLS/grant risks remain documented. Current work is limited to isolated CI/test migrations and source changes. No production migration or permission change has been applied. | **Open production blocker.** | Continue read-only evidence gathering and forward-only migration/test design. Do not replay historical migrations wholesale, change production ACLs, or certify security from static markers alone. |
 
+
+
+### Download–install–integrate workfile — 2026-12-29
+
+- Created the consolidated execution workfile at `docs/engineering/AVENIZE_DOWNLOAD_INSTALL_INTEGRATION_WORKFILE_2026-12-29.md` on branch `integration/avenize-download-install-workflow-20261229`.
+- Workfile commit: `6c7cddd571180f5bbeeece52f22c2eec1c98d568`; fetched-back blob SHA: `b4a4f52126b7f2d0a59c8778ca2a0a932153b7ea`. Fetch-back confirmed the file exists and is 16,888 characters.
+- The workfile maps existing Avenize anchors: ACES-001 work-item standard, business event bus (058), context graph (060/087), businessOS client helpers, generated production contract, existing workflow/approval foundations and the existing operational/product gap audits.
+- It records OpenWorkspace as a selective benchmark only: common execution pipeline, resource/action authorization, durable workflows, event traceability and permission-aware knowledge. No external code or package has been installed; license/security/compatibility review remains required for any later source reuse.
+- Current open master integration queue already contains higher-priority work: #1166 staff tenant-identity guard; #1171 public-table ACL closure; #1172 schema-drift workflow hardening; #1164 master integration/generated contract reconciliation; #1156/#1173 brand v4 integration; #1169 atomic payment settlement. These must be reconciled rather than duplicated by a new benchmark implementation.
+- Immediate execution order: (1) reconcile current master branch/register and exact PR heads; (2) close/verify P0 staff identity and public-table authorization changes; (3) reconcile generated contract manifests and CI hardening; (4) continue brand v4 and Ads Gate integration; (5) only then implement confirmed workflow/event/knowledge gaps from the workfile.
+- No product runtime code, migrations, production resources, customer data, payments, secrets, DNS, hosting traffic or deployment settings were changed in this workfile commit.
+
 ## Immediate next actions
 
 1. Complete current-head verification for #1166 and #1171; fix failures at their source.
