@@ -48,13 +48,13 @@ describe('deployment contract', () => {
   describe('Vercel Preview is explicit and cannot auto-promote', () => {
     const vercel = JSON.parse(read('vercel.json'))
 
-    it('git deployments stay disabled and the ignore hook skips', () => {
+    it('automatic Git deployments stay disabled while the controlled Preview workflow deploys', () => {
       expect(vercel.git.deploymentEnabled).toBe(false)
-      expect(vercel.ignoreCommand).toContain('vercel-ignore-command.mjs')
-    })
-
-    it('the ignore hook always exits 0 (fail-closed to skip)', () => {
-      expect(read('scripts/vercel-ignore-command.mjs')).toMatch(/process\.exit\(0\)/)
+      expect(vercel.github.autoAlias).toBe(false)
+      const preview = read('.github/workflows/cloudflare-preview.yml')
+      expect(preview).toContain('vercel@latest deploy --prebuilt --target=preview')
+      expect(preview).toContain('vercel@latest inspect')
+      expect(preview).not.toContain('--prod')
     })
 
     // The old file declared `Cache-Control: no-store` on every route, which
