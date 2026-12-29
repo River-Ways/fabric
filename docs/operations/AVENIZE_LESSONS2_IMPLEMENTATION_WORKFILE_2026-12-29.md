@@ -147,3 +147,24 @@ Exact-head runs for code/workflow head `0a363d25e352b85c38ae33b5e4541af5c33a546f
 - Cloudflare PR Preview `52543856267` — preview-disabled job queued; preview/cleanup skipped by configuration.
 
 Readback confirms all four workflow files now have exact-head concurrency and cancellation disabled. No job on this head is yet a pass. The Vercel READY comment still references the earlier `3e5e860` code head; a matching deployment for the later UI/workflow changes is not yet evidenced. PR #1203 remains draft/open and production remains **NO-GO**.
+
+
+## Retry-worker versus direct-dispatch concurrency regression — 2026-12-29
+
+The earlier retry-worker lock-order correction had a static source test, but no true overlap test proving the worker and direct dispatcher cannot deadlock. Added a third scenario to the existing two-session event-bus harness, which is already executed by the Schema Drift migration-test job:
+
+- `08751b4d` — adds a real two-session race: session A holds the per-event advisory lock and then updates/recoveries the event; session B invokes the actual service-role `retry_failed_approval_events(1)` worker while A holds the lock.
+- `3d073585` — corrects and verifies the psql shell escapes and command-array expansion in the new harness.
+- Expected result: B waits on the advisory lock without first holding the event row; A commits its recovery; B then acquires the lock, revalidates the event, skips the now-recovered row and returns 0. The old row-lock-first implementation would form the deadlock cycle and fail this test.
+- The harness verifies B's actual PostgreSQL wait event is `advisory`, requires A to commit successfully, requires the worker to return 0, and checks the persisted event is recovered. A cleanup trap removes the test event and terminates leftover sessions on failure.
+
+Source readback at `3d073585021ec6d038b318f2cf7a4e3d1f909213` confirms the third case, one psql shell escape, and correct `PSQL_ARR` expansion. It is **authored, not yet executed**.
+
+Exact-head Actions on `3d073585`:
+- CI `52544303941` — 15 jobs queued.
+- Schema Drift `52544303956` — 7 jobs queued; its `migration-test` job executes `tests/database/15_event_bus_concurrent_dispatch.sh`, including the new overlap case.
+- Brand Constitution `52544303962` queued.
+- Launch Performance `52544303926` queued.
+- Cloudflare PR Preview `52544303929` queued, with actual preview/cleanup disabled by configuration.
+
+The exact-head concurrency workflow correction is now present, so these runs should remain independently observable as the branch moves. No result is yet a pass. PR #1203 remains draft/open; production remains **NO-GO**.
