@@ -78,6 +78,27 @@ function ensureInit(): boolean {
   inject(); window.fbq('init', id); initDone = true; return true
 }
 
+/**
+ * Synchronize Meta's own consent state with the visitor's current choice.
+ * This is necessary when the Pixel was initialized during an earlier grant:
+ * suppressing our wrapper events alone does not explicitly revoke consent
+ * from the already-loaded third-party library.
+ */
+export function setMetaPixelConsent(granted: boolean): void {
+  if (typeof window === 'undefined') return
+
+  if (!granted) {
+    // Never bootstrap or load the Pixel just to communicate a denial.
+    if (typeof window.fbq === 'function') window.fbq('consent', 'revoke')
+    return
+  }
+
+  if (!pixelId() || !hasMarketingConsent()) return
+  if (ensureInit() && typeof window.fbq === 'function') {
+    window.fbq('consent', 'grant')
+  }
+}
+
 function track(event: string, params?: Record<string, unknown>): void {
   if (!ensureInit()) return
   window.fbq!('track', event, params)
