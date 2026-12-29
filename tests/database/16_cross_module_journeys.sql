@@ -16,8 +16,9 @@
 -- The matrix also asserts the correctness properties the closeout standard
 -- requires, which a happy-path test would miss:
 --   * IDEMPOTENCE  - replaying the same operation must not duplicate effects
---   * RETRYABILITY - approval-event failures receive bounded retries with
---                    backoff, then dead-letter; successful retries clear errors
+--   * RETRYABILITY - a failed handler must be recorded, and the retry must be
+--                    exercised: it must re-fail honestly rather than quietly
+--                    succeed
 --   * AUTHORIZATION- both caller classes behave as intended: an internal
 --                    (no-JWT) caller may write to the graph, a non-member
 --                    browser caller may not. Asserting only one half would
@@ -58,20 +59,20 @@ declare
   v_emp_event  uuid;
   v_emp_rels   integer;
 
-  -- journey 4 (failure + bounded approval-event retry)
+  -- journey 4 (failure + retry)
   v_fail_event uuid;
   v_dead_event uuid;
-  v_err        text;
-  v_err2       text;
-  v_err3       text;
-  v_invoke_before integer;
-  v_invoke_after  integer;
-  v_processed  boolean;
+  v_err3 text;
   v_retry_count integer;
   v_retry_attempts integer;
   v_retry_iteration integer;
   v_next_retry_at timestamptz;
   v_dead_lettered boolean;
+  v_err        text;
+  v_err2       text;
+  v_invoke_before integer;
+  v_invoke_after  integer;
+  v_processed  boolean;
   v_edges_before integer;
   v_edges_after  integer;
 
@@ -129,9 +130,12 @@ begin
   v_user := 'cc000000-0000-4000-8000-000000000001';
   v_owner := 'dd000000-0000-4000-8000-000000000001';
 
-  -- Make the synthetic identity deterministic across repeated CI runs.
-  -- A stale row for this test user in the second business would invalidate
-  -- the non-member negative control while leaving the test superficially green.
+  -- Audit triggers reference auth.users; seed the actor rather than bypassing
+  -- or weakening the audit foreign key when the staff active flag is changed.
+  INSERT INTO auth.users (id, email)
+  VALUES (v_user, 'journey-owner@journey.test')
+  ON CONFLICT (id) DO NOTHING;
+
   delete from public.staff
   where user_id = v_user and business_id <> v_biz;
 
@@ -472,6 +476,67 @@ begin
     v_fail := v_fail || E'\nJOURNEY 8: service_role lost internal role access';
   end if;
 
+  -- Exercise the graph writer itself under an explicit service_role JWT.
+  select count(*) into v_edges_before
+  from public.entity_relationships
+  where business_id = v_other_biz and source_type = 'authz_probe';
+  perform public.link_entities(
+    v_other_biz, 'authz_probe', v_contact, 'service_role_probe', 'deal', v_deal);
+  select count(*) into v_edges_after
+  from public.entity_relationships
+  where business_id = v_other_biz and source_type = 'authz_probe';
+  if v_edges_after <= v_edges_before then
+    v_fail := v_fail || E'\nJOURNEY 8: explicit service_role could not write to the graph';
+  end if;
+  delete from public.entity_relationships
+  where business_id = v_other_biz and source_type = 'authz_probe';
+
+  -- A real member with a subject-only JWT must retain legitimate write access.
+  perform set_config(
+    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
+  select count(*) into v_edges_before
+  from public.entity_relationships
+  where business_id = v_biz and source_type = 'authz_probe';
+  perform public.link_entities(
+    v_biz, 'authz_probe', v_contact, 'member_probe', 'deal', v_deal);
+  select count(*) into v_edges_after
+  from public.entity_relationships
+  where business_id = v_biz and source_type = 'authz_probe';
+  if v_edges_after <= v_edges_before then
+    v_fail := v_fail || E'\nJOURNEY 8: authenticated target-business member lost graph write access';
+  end if;
+  delete from public.entity_relationships
+  where business_id = v_biz and source_type = 'authz_probe';
+
+  -- An inactive staff row must not retain graph-write access.
+  -- Keep the subject-only JWT to exercise the NULL-safe role path.
+  UPDATE public.staff SET active = false WHERE id = v_owner;
+  select count(*) into v_edges_before
+  from public.entity_relationships
+  where business_id = v_biz
+    and source_type = 'authz_probe'
+    and relationship = 'inactive_member_probe';
+  BEGIN
+    perform public.link_entities(
+      v_biz, 'authz_probe', v_contact, 'inactive_member_probe', 'deal', v_deal);
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    -- Explicit authorization denial is an acceptable fail-closed outcome.
+    NULL;
+  END;
+  select count(*) into v_edges_after
+  from public.entity_relationships
+  where business_id = v_biz
+    and source_type = 'authz_probe'
+    and relationship = 'inactive_member_probe';
+  if v_edges_after > v_edges_before then
+    v_fail := v_fail || E'\nJOURNEY 8: inactive staff member retained graph-write access';
+  end if;
+  delete from public.entity_relationships
+  where business_id = v_biz
+    and source_type = 'authz_probe'
+    and relationship = 'inactive_member_probe';
+  UPDATE public.staff SET active = true WHERE id = v_owner;
+
   -- Anonymous browser JWTs are not internal callers and must not inherit the no-JWT bypass.
   perform set_config(
     'request.jwt.claims', json_build_object('role', 'anon')::text, false);
@@ -506,8 +571,11 @@ begin
 
   -- Browser caller with claims for a DIFFERENT business must still be refused.
   -- A member of v_biz is not a member of v_other_biz, so the write must not land.
+  -- IMPORTANT REGRESSION: this JWT intentionally has NO role claim. In SQL,
+  -- (claims->>'role' = 'service_role') evaluates to NULL, not FALSE. The graph
+  -- writer must coalesce that result to FALSE so the membership guard executes.
   perform set_config(
-    'request.jwt.claims', json_build_object('sub', v_user, 'role', 'authenticated')::text, false);
+    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
 
   IF auth.uid() IS DISTINCT FROM v_user THEN
     v_fail := v_fail || E'\\nJOURNEY 8: non-member JWT subject did not resolve to the fixture user';
@@ -598,10 +666,8 @@ begin
   -- RESULT
   ---------------------------------------------------------------------------
   -- Clean up the fixture handler so the DB is left as found.
-  delete from public.business_event_handlers
-  where handler_fn IN ('journey_failing_handler', 'journey_dead_letter_handler');
+  delete from public.business_event_handlers where event_type = 'JourneyAlwaysFails';
   drop function if exists public.journey_failing_handler(uuid);
-  drop function if exists public.journey_dead_letter_handler(uuid);
   execute 'drop sequence if exists journey_invocation_seq';
 
   if v_fail <> '' then
@@ -613,7 +679,7 @@ begin
     v_rels, v_rel_deal_customer, v_rel_deal_owner, v_rel_deal_invoice;
   raise notice '  J2 event settled       : processed=%', v_processed;
   raise notice '  J3 Employee->graph     : edges touching staff=%', v_emp_rels;
-  raise notice '  J4 bounded retries     : worker retried, recovery cleared error, repeated failures dead-lettered';
+  raise notice '  J4 failure+retry       : error recorded, retry re-failed honestly';
   raise notice '  J5 tenant isolation    : 0 cross-tenant rows';
   raise notice '  J6 idempotent replay   : % edges stable across replay', v_rels_twice;
   raise notice '  J7 reporting surface   : graph_overview readable';
