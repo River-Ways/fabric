@@ -46,6 +46,32 @@ const expectedUiGateEvidence = {
   ],
 }
 
+// MobSF 1.2.0 does not resolve Gradle's targetSdkVersion and reports
+// manifest-only task-hijacking findings even when the supported Android
+// mitigations are present. Review only the exact launcher activity and only
+// when both independent mitigations are proven in tracked source.
+function reviewedTaskHijackingFalsePositive(rule) {
+  if (!['android_task_hijacking1', 'android_task_hijacking2'].includes(rule)) return false
+  const findings = results[rule]?.files || []
+  if (findings.length !== 1 || findings[0].file_path !== 'android/app/src/main/AndroidManifest.xml') return false
+  let manifest = ''
+  let gradle = ''
+  try {
+    manifest = readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8')
+    gradle = readFileSync('android/variables.gradle', 'utf8')
+  } catch {
+    return false
+  }
+  const targetSdk = Number(gradle.match(/targetSdkVersion\\s*=\\s*(\\d+)/)?.[1] || 0)
+  const launcherActivity = manifest.match(/<activity\\b[\\s\\S]*?android:name="\\.MainActivity"[\\s\\S]*?>/)
+  if (!launcherActivity) return false
+  const activity = launcherActivity[0]
+  const singleTask = /android:launchMode="singleTask"/.test(activity)
+  const emptyAffinity = /android:taskAffinity=""/.test(activity)
+  const exported = /android:exported="true"/.test(activity)
+  return targetSdk >= 29 && singleTask && emptyAffinity && exported
+}
+
 const uiGateRule = results.js_client_side_auth_gate
 const uiGateFindings = uiGateRule?.files || []
 const actualUiCounts = Object.fromEntries(
@@ -85,6 +111,10 @@ for (const [rule, value] of Object.entries(results)) {
   const files = value?.files || []
   if (files.length === 0) continue
   if (rule === 'js_client_side_auth_gate' && exactUiSet) continue
+  if (reviewedTaskHijackingFalsePositive(rule)) {
+    console.log(`MobSFscan: ${rule} is mitigated by targetSdkVersion >= 29 and an explicitly empty launcher taskAffinity.`)
+    continue
+  }
   failures.push(`Unreviewed MobSF finding: ${rule} (${files.length} file finding(s))`)
 }
 
