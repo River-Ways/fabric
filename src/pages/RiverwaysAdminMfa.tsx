@@ -69,10 +69,11 @@ export default function RiverwaysAdminMfa() {
     {stage==='enroll'&&<div className="mt-6 space-y-4"><p className="text-sm text-slate-300">Scan this QR code with your authenticator app. If scanning is unavailable, enter the setup key manually.</p><div className="mx-auto flex w-fit rounded-xl bg-white p-3"><img src={qrCode} alt="River Ways admin authenticator QR code" className="h-48 w-48"/></div><div><p className="text-xs text-slate-500">Manual setup key</p><code className="mt-1 block break-all rounded-lg bg-slate-950 p-3 text-sm text-emerald-200">{secret}</code></div></div>}
     {stage==='challenge'&&<p className="mt-6 text-sm text-slate-300">Enter the current six-digit code from your registered authenticator app.</p>}
     {error&&<p role="alert" className="mt-4 text-sm text-rose-300">{error}</p>}
+    {stage==='error'&&<button type="button" onClick={()=>window.location.reload()} className="mt-4 w-full rounded-xl border border-white/10 px-4 py-3 text-sm text-slate-300 hover:bg-white/5">Retry setup</button>}
     <form className="mt-6 space-y-4" onSubmit={event=>{event.preventDefault();void verify()}}>
       <label className="block text-sm text-slate-300" htmlFor="riverways-admin-totp">Authenticator code</label>
       <input id="riverways-admin-totp" value={code} onChange={event=>setCode(event.target.value.replace(/\D/g,'').slice(0,6))} inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="w-full rounded-xl border border-white/10 bg-slate-950 px-4 py-3 text-center font-mono text-xl tracking-[0.35em] text-white outline-none focus:border-emerald-500" placeholder="000000"/>
-      <button type="submit" disabled={busy||code.length!==6||!factorId||!challengeId} className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{busy&&<LoaderCircle className="animate-spin" size={16}/ >}{busy?'Verifying…':'Verify and open control plane'}</button>
+      <button type="submit" disabled={busy||code.length!==6||!factorId||!challengeId} className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{busy&&<LoaderCircle className="animate-spin" size={16} />}{busy?'Verifying…':'Verify and open control plane'}</button>
     </form><button type="button" onClick={()=>navigate('/login')} className="mt-4 w-full text-sm text-slate-500 hover:text-slate-300">Return to sign in</button>
   </section></main>
 }

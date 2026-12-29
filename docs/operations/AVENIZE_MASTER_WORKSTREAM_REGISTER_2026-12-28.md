@@ -318,3 +318,12 @@ This is the single ordered control register for the Avenize master workstream. I
 - Production certification now enrolls and verifies a temporary native TOTP factor and uses the resulting AAL2 access token for governance probes. Deleting the disposable auth identity removes its factor.
 - A missing/404 admin-deactivation RPC is a cleanup failure, not success; the temporary identity is retained and certification is BLOCKED until deactivation is confirmed.
 - No production mutation has been run. Certification still requires explicit `ENABLE_PRODUCTION_MUTATION_TESTS=1`.
+
+
+### Native River Ways MFA enrollment and certification — 2026-12-29
+
+- Platform-admin MFA has an authenticated setup route: roster members at AAL1 are redirected to `/riverways-admin/mfa`, where Supabase Auth TOTP is enrolled or challenged; the control plane opens only after the status RPC confirms AAL2.
+- `riverways_admin_access_status()` returns only the signed-in caller's roster membership, MFA requirement and current assurance level; it does not expose the roster or another user's details.
+- Production certification now enrolls and verifies a temporary native TOTP factor and uses the resulting AAL2 access token for governance probes. Deleting the disposable auth identity removes its factor.
+- A missing/404 admin-deactivation RPC is a cleanup failure, not success; the temporary identity is retained and certification is BLOCKED until deactivation is confirmed.
+- No production mutation has been run. Certification still requires explicit `ENABLE_PRODUCTION_MUTATION_TESTS=1`.
