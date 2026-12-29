@@ -54,11 +54,11 @@ jobs:
         shell: bash
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_ORG_ID: team_3aQajPMibBD6X0nVUmDB8JHp
+          VERCEL_PROJECT_ID: prj_lhKViL5SoP123mxzLzGXY4AiucnT
         run: |
           set -euo pipefail
-          for key in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+          for key in VERCEL_TOKEN; do
             if [[ -z "${!key:-}" ]]; then
               echo "::error::Missing required GitHub secret: $key"
               exit 1
@@ -71,7 +71,7 @@ jobs:
       - name: Link the existing Avenize Vercel project
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_ORG_ID: team_3aQajPMibBD6X0nVUmDB8JHp
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: npx --yes vercel@latest link --yes --project="$VERCEL_PROJECT_ID" --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
 
