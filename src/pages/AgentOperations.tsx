@@ -55,6 +55,16 @@ type SarahApproval = {
   sarah_action_runs: { question: string; action_type: string; risk: 'low' | 'medium' | 'high' | 'critical'; requester_id: string } | null
 }
 
+type AgentControlEvent = {
+  id: string
+  agent_id: string
+  previous_is_active: boolean
+  new_is_active: boolean
+  reason: string | null
+  created_at: string
+  ai_agents: { name: string } | null
+}
+
 type AgentLog = {
   id: string
   output_type: string
@@ -94,9 +104,11 @@ function Status({ children, tone = 'neutral' }: { children: React.ReactNode; ton
 
 export default function AgentOperations() {
   const { staff } = useAuth()
-  const { activeBusinessId } = useBusiness()
+  const { activeBusinessId, accessibleBusinesses } = useBusiness()
   const { showToast } = useToast()
   const businessId = activeBusinessId ?? staff?.business_id
+  const activeWorkspaceRole = accessibleBusinesses.find(item => item.business_id === businessId)?.access_role ?? (businessId === staff?.business_id ? staff?.role : null)
+  const canControlAgents = activeWorkspaceRole === 'owner' || activeWorkspaceRole === 'admin'
   const [agents, setAgents] = useState<Agent[]>([])
   const [automationRuns, setAutomationRuns] = useState<AutomationRun[]>([])
   const [agentRuns, setAgentRuns] = useState<AgentRun[]>([])
@@ -105,6 +117,9 @@ export default function AgentOperations() {
   const [actingOnApproval, setActingOnApproval] = useState<string | null>(null)
   const [pendingApprovalCount, setPendingApprovalCount] = useState<number | null>(null)
   const [logs, setLogs] = useState<AgentLog[]>([])
+  const [controlEvents, setControlEvents] = useState<AgentControlEvent[]>([])
+  const [controlEventsUnavailable, setControlEventsUnavailable] = useState(false)
+  const [agentControlBusy, setAgentControlBusy] = useState(false)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -123,7 +138,7 @@ export default function AgentOperations() {
     else setLoading(true)
     setError(null)
 
-    const [agentResult, automationResult, runResult, approvalResult, sarahApprovalResult, logResult, approvalCountResult, sarahApprovalCountResult] = await Promise.all([
+    const [agentResult, automationResult, runResult, approvalResult, sarahApprovalResult, logResult, approvalCountResult, sarahApprovalCountResult, controlEventResult] = await Promise.all([
       supabase.from('ai_agents')
         .select('id,name,role,responsibility,can_execute,requires_human_review,is_active')
         .eq('business_id', businessId)
@@ -157,9 +172,10 @@ export default function AgentOperations() {
         .limit(8),
       supabase.from('approval_requests').select('id', { count: 'exact', head: true }).eq('business_id', businessId).eq('status', 'pending'),
       supabase.from('sarah_action_approvals').select('id', { count: 'exact', head: true }).eq('business_id', businessId).eq('status', 'pending'),
+      supabase.from('ai_agent_control_events').select('id,agent_id,previous_is_active,new_is_active,reason,created_at,ai_agents!inner(name,business_id)').eq('business_id', businessId).order('created_at', { ascending: false }).limit(10),
     ])
 
-    const failures = [agentResult.error, automationResult.error, runResult.error, approvalResult.error, sarahApprovalResult.error, logResult.error, approvalCountResult.error, sarahApprovalCountResult.error].filter(Boolean)
+    const failures = [agentResult.error, automationResult.error, runResult.error, approvalResult.error, sarahApprovalResult.error, logResult.error, approvalCountResult.error, sarahApprovalCountResult.error, controlEventResult.error].filter(Boolean)
     if (failures.length) {
       setError('Some operational data could not be loaded. Counts below are not presented as complete.')
     }
@@ -168,6 +184,7 @@ export default function AgentOperations() {
     setWorkflowDataUnavailable(Boolean(automationResult.error))
     setRunDataUnavailable(Boolean(runResult.error))
     setLogDataUnavailable(Boolean(logResult.error))
+    setControlEventsUnavailable(Boolean(controlEventResult.error))
     setAgents((agentResult.data ?? []) as Agent[])
     setAutomationRuns((automationResult.data ?? []) as unknown as AutomationRun[])
     setAgentRuns((runResult.data ?? []) as AgentRun[])
@@ -175,6 +192,7 @@ export default function AgentOperations() {
     setSarahApprovals((sarahApprovalResult.data ?? []) as unknown as SarahApproval[])
     setPendingApprovalCount((approvalCountResult.count ?? 0) + (sarahApprovalCountResult.count ?? 0))
     setLogs((logResult.data ?? []) as unknown as AgentLog[])
+    setControlEvents((controlEventResult.data ?? []) as unknown as AgentControlEvent[])
     setLoading(false)
     setRefreshing(false)
   }, [businessId])
@@ -201,6 +219,29 @@ export default function AgentOperations() {
   }), [automationRuns])
   const chartMax = Math.max(1, ...chart.map(item => item.count))
   const hasAgentData = agents.length > 0
+
+  const setAllAgentsActive = async (isActive: boolean) => {
+    if (!businessId || !canControlAgents || agentControlBusy) return
+    const action = isActive ? 'resume' : 'pause'
+    const confirmed = window.confirm(isActive
+      ? 'Resume all AI agents in this business? They may continue their configured work.'
+      : 'Pause all AI agents in this business? New autonomous work will be stopped where the agent runtime observes this state.')
+    if (!confirmed) return
+    setAgentControlBusy(true)
+    const { data, error: controlError } = await supabase.rpc('set_ai_agents_active', {
+      p_business_id: businessId,
+      p_is_active: isActive,
+      p_reason: isActive ? 'Resumed by an authorised business owner/admin from AI Operations.' : 'Paused by an authorised business owner/admin from AI Operations.',
+    })
+    if (controlError) {
+      showToast(controlError.message || 'Agent control could not be changed.', 'error')
+    } else {
+      const changed = Number((data as { changed_count?: number } | null)?.changed_count ?? 0)
+      showToast(changed ? `${changed} agent${changed === 1 ? '' : 's'} ${action}d.` : `No agents needed to be ${action}d.`, 'success')
+      await load(true)
+    }
+    setAgentControlBusy(false)
+  }
 
   const decideSarahApproval = async (runId: string, decision: 'approve' | 'reject') => {
     if (actingOnApproval) return
@@ -277,8 +318,9 @@ export default function AgentOperations() {
             </div>
           )}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--av-border)] pt-4">
-            <p className="max-w-xl text-xs text-[var(--av-text-muted)]">Global pause is intentionally unavailable until a server-enforced, owner/admin-only control is in place. This screen does not simulate a kill switch.</p>
-            <span className="inline-flex h-8 cursor-not-allowed items-center gap-2 rounded-lg border border-[var(--av-border)] px-3 text-xs font-medium text-[var(--av-text-muted)]" aria-disabled="true" title="Requires a server-enforced agent control endpoint"><Pause size={13} /> Pause agents <span className="text-[10px]">Locked</span></span>
+            <p className="max-w-xl text-xs text-[var(--av-text-muted)]">Pausing changes the active state for every agent in this business and records an audit event. Runtime workers must honour this state before starting work.</p>
+            <button type="button" onClick={() => void setAllAgentsActive(false)} disabled={!canControlAgents || agentControlBusy || activeAgents.length === 0} title={!canControlAgents ? 'Only this business owner/admin can pause agents' : 'Pause every active agent in this business'} className="inline-flex h-8 items-center gap-2 rounded-lg border border-[var(--av-danger)]/40 px-3 text-xs font-semibold text-[var(--av-danger)] disabled:cursor-not-allowed disabled:opacity-40"><Pause size={13} /> {agentControlBusy ? 'Saving…' : 'Pause agents'}</button>
+            <button type="button" onClick={() => void setAllAgentsActive(true)} disabled={!canControlAgents || agentControlBusy || agents.length === 0 || activeAgents.length === agents.length} title={!canControlAgents ? 'Only this business owner/admin can resume agents' : 'Resume every paused agent in this business'} className="inline-flex h-8 items-center gap-2 rounded-lg border border-[var(--av-border)] px-3 text-xs font-semibold text-[var(--av-text)] disabled:cursor-not-allowed disabled:opacity-40">Resume agents</button>
           </div>
         </div>
 
@@ -321,6 +363,11 @@ export default function AgentOperations() {
       <section className="av-card-base p-5">
         <div className="mb-4 flex items-center justify-between"><div><h2 className="font-semibold text-[var(--av-text)]">Agent activity</h2><p className="mt-0.5 text-xs text-[var(--av-text-muted)]">Recent recorded observations and outputs.</p></div><Clock3 size={18} className="text-[var(--av-primary)]" /></div>
         {logDataUnavailable ? <p role="status" className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center text-sm text-[var(--av-text-muted)]">Agent activity could not be verified.</p> : !logs.length ? <p className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center text-sm text-[var(--av-text-muted)]">No agent activity has been recorded.</p> : <div className="divide-y divide-[var(--av-border)]">{logs.map(log => <div key={log.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between"><div className="min-w-0"><p className="text-sm text-[var(--av-text)]">{log.summary}</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">{log.ai_agents?.name || 'AI agent'} · {log.output_type} · {log.claim_type || 'Unclassified'}</p></div><div className="flex shrink-0 items-center gap-2"><Status tone={log.human_reviewed ? 'good' : 'neutral'}>{log.human_reviewed ? 'Reviewed' : 'Unreviewed'}</Status><span className="text-xs text-[var(--av-text-muted)]">{dateLabel(log.created_at)}</span></div></div>)}</div>}
+      </section>
+
+      <section className="av-card-base p-5">
+        <div className="mb-4 flex items-center justify-between"><div><h2 className="font-semibold text-[var(--av-text)]">Agent control history</h2><p className="mt-0.5 text-xs text-[var(--av-text-muted)]">Owner/admin pause and resume events for this business.</p></div><ShieldCheck size={18} className="text-[var(--av-primary)]" /></div>
+        {controlEventsUnavailable ? <p role="status" className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center text-sm text-[var(--av-text-muted)]">Agent control history could not be verified.</p> : !controlEvents.length ? <p className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center text-sm text-[var(--av-text-muted)]">No pause or resume events recorded.</p> : <div className="divide-y divide-[var(--av-border)]">{controlEvents.map(event => <div key={event.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="text-sm font-medium text-[var(--av-text)]">{event.new_is_active ? 'Agent resumed' : 'Agent paused'} · {event.ai_agents?.name || 'AI agent'}</p>{event.reason && <p className="mt-1 text-xs text-[var(--av-text-muted)]">{event.reason}</p>}</div><span className="shrink-0 text-xs text-[var(--av-text-muted)]">{dateLabel(event.created_at)}</span></div>)}</div>}
       </section>
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface-2)] p-4">
