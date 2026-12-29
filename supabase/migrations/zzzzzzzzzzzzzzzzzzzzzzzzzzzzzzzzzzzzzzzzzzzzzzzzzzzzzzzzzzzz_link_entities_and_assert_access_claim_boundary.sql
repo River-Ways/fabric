@@ -11,6 +11,64 @@
 
 BEGIN;
 
+-- Membership predicates must use the same role-aware distinction. The older
+-- "sub IS NULL means internal" rule also trusted role-only anon JWTs.
+CREATE OR REPLACE FUNCTION public.is_business_member(p_business_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SET search_path = public, auth, pg_temp
+AS $function$
+  WITH request_context AS (
+    SELECT COALESCE(
+      NULLIF(current_setting('request.jwt.claims', true), ''),
+      '{}'
+    )::jsonb AS claims
+  )
+  SELECT
+    (
+      (claims = '{}'::jsonb AND session_user IN ('postgres', 'supabase_admin', 'service_role'))
+      OR claims->>'role' = 'service_role'
+      OR auth.role() = 'service_role'
+    )
+    OR EXISTS (
+      SELECT 1
+        FROM public.get_current_accessible_businesses() AS ab
+       WHERE ab.business_id = p_business_id
+    )
+  FROM request_context;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.has_business_role(
+  p_business_id uuid,
+  p_roles text[]
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SET search_path = public, auth, pg_temp
+AS $function$
+  WITH request_context AS (
+    SELECT COALESCE(
+      NULLIF(current_setting('request.jwt.claims', true), ''),
+      '{}'
+    )::jsonb AS claims
+  )
+  SELECT
+    (
+      (claims = '{}'::jsonb AND session_user IN ('postgres', 'supabase_admin', 'service_role'))
+      OR claims->>'role' = 'service_role'
+      OR auth.role() = 'service_role'
+    )
+    OR EXISTS (
+      SELECT 1
+        FROM public.get_current_staff() AS cs
+       WHERE cs.business_id = p_business_id
+         AND cs.role = ANY(p_roles)
+    )
+  FROM request_context;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.assert_business_access(p_business_id uuid)
 RETURNS void
 LANGUAGE plpgsql
@@ -132,6 +190,14 @@ BEGIN
   SELECT pg_get_functiondef('public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)'::regprocedure)
     INTO v_link;
 
+  IF pg_get_functiondef('public.is_business_member(uuid)'::regprocedure)
+       NOT LIKE '%claims = ''{}''::jsonb%' THEN
+    RAISE EXCEPTION 'is_business_member is missing role-aware JWT discrimination';
+  END IF;
+  IF pg_get_functiondef('public.has_business_role(uuid,text[])'::regprocedure)
+       NOT LIKE '%claims = ''{}''::jsonb%' THEN
+    RAISE EXCEPTION 'has_business_role is missing role-aware JWT discrimination';
+  END IF;
   IF position('v_claims = ''{}''::jsonb' IN v_assert) = 0
      OR position('session_user IN' IN v_assert) = 0
      OR position('v_claims->>''role'' = ''service_role''' IN v_assert) = 0 THEN
