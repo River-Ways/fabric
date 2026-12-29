@@ -47,8 +47,6 @@ export default function Terms() {
                 Avenize is the product and service name used by RIVER WAY'S ENTERPRISE, a Business Name registered in Nigeria, trading as Avenize. RIVER WAY'S ENTERPRISE is the contracting party for these Terms. Avenize is not a separate incorporated entity.
               </p>
               <p>
-              </p>
-              <p>
                 These Terms of Service ("Terms") apply to all users of Avenize, including but not limited to browsers, customers, merchants, and contributors of content.
               </p>
             </section>
