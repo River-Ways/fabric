@@ -14,10 +14,14 @@ contain, derived from the canonical sources:
      FAILS (this is the generalized schema-drift gate).
 
 Outputs:
-  supabase/contract/production_contract.json   - the machine-readable contract
-  supabase/migrations/20261228210000_contract_integrity_seed_refresh.sql
-      - seeds integrity_rules rows (one per contract object) so the DB-side
-        scanner (run_integrity_scan) checks the SAME contract server-side.
+  supabase/contract/production_contract.json - the machine-readable contract
+  supabase/contract/integrity_rules_seed.sql - optional reviewable SQL snapshot,
+      emitted only when --emit-integrity-seed is explicitly supplied.
+
+The initial integrity seed migration is historical/applied migration history.
+Normal contract generation must never rewrite an existing migration. To create
+a production change, generate the optional SQL snapshot, review it, then use the
+Supabase CLI to create a new migration; do not edit the historical seed file.
 
 Classification (used by the verifier + the DB scanner):
   repairable=True            -> missing object may be restored by applying the
@@ -39,7 +43,7 @@ MIGRATIONS = ROOT / "supabase" / "migrations"
 FUNCTIONS_DIR = ROOT / "supabase" / "functions"
 SRC = ROOT / "src"
 CONTRACT_DIR = ROOT / "supabase" / "contract"
-SEED_MIGRATION = MIGRATIONS / "20261228210000_contract_integrity_seed_refresh.sql"
+SEED_OUTPUT = CONTRACT_DIR / "integrity_rules_seed.sql"
 
 RE_TABLE = re.compile(
     r"create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
@@ -128,14 +132,29 @@ RE_FE_EDGE_URL = re.compile(r"/functions/v1/([a-zA-Z0-9_-]+)\b")
 
 # Objects whose absence/mutation is a SECURITY event, never a silent repair.
 SECURITY_NAME_PATTERNS = re.compile(
-    r"auth|security|rate_limit|password|webauthn|mfa|totp|api_key|secret|"
-    r"platform_admin|riverways|get_current_staff|get_current_accessible|"
-    r"is_platform_admin|is_riverways_admin|rls|permission|tenant_guard|"
-    r"member_kind|role_immutability|structural_immutability|audit",
+    r"(?:^|_)(?:auth(?:entication|orized|orization)?|security|rate_limit|password|"
+    r"webauthn|mfa|totp|api_key|secret|platform_admin|riverways|"
+    r"get_current_staff|get_current_accessible|is_platform_admin|is_riverways_admin|"
+    r"rls|permission|tenant_guard|member_kind|role_immutability|"
+    r"structural_immutability|business_member|business_role|accessible_business|"
+    r"assert_business_access|membership|audit|sso|invite|portal|entitlement|"
+    r"session|otp|domain|admin|active_role|user_in_business|can_access_module|api_keys|rate_limits|capability_authorities|authority_graph)(?:_|$)",
     re.IGNORECASE,
 )
 SECURITY_MIGRATION_HINTS = re.compile(
     r"revoke|create\s+policy|drop\s+policy|security\s+definer", re.IGNORECASE
+)
+
+# Table names need a narrower classifier than RPC names. Broad terms such as
+# "session", "portal", "sso", or "admin" describe many ordinary product tables;
+# they must not silently convert every such table into a protected object.
+SECURITY_TABLE_NAME_PATTERNS = re.compile(
+    r"(?:^|_)(?:auth|security|rate_limits?|password|webauthn|mfa|totp|"
+    r"api_keys?|secrets?|platform_admins?|riverways_admins?|rls|permission|"
+    r"tenant_guard|member_kind|business_member|business_role|audit|staff|businesses|"
+    r"ai_capability_authorities|authority_graph|"
+    r"staff_hr_sensitive|staff_visible_birthdays)(?:_|$)",
+    re.IGNORECASE,
 )
 
 SKIP_TABLE_PREFIXES = ("pg_", "sql_")
@@ -272,7 +291,8 @@ def parse_edge_functions():
 
 
 def is_security_sensitive(name, kind, defining_migration_text):
-    if SECURITY_NAME_PATTERNS.search(name):
+    name_pattern = SECURITY_TABLE_NAME_PATTERNS if kind == "table" else SECURITY_NAME_PATTERNS
+    if name_pattern.search(name):
         return True
     if kind == "function" and defining_migration_text and SECURITY_MIGRATION_HINTS.search(
         defining_migration_text
@@ -395,7 +415,7 @@ def main():
             f"{sql_quote(severity)},{auto_repair},"
             + sql_quote("apply_canonical_migration" if obj["repairable"] else "security_repair_required")
             + f",{sql_quote(contract_json)}::jsonb) on conflict(rule_key) do update"
-            + " set contract = excluded.contract, contract_status = 'registered', updated_at = now();"
+            + " set name = excluded.name, description = excluded.description, severity = excluded.severity, auto_repair = excluded.auto_repair, repair_action = excluded.repair_action, contract = excluded.contract, contract_status = 'registered', updated_at = now();"
         )
     # The rules table mirrors the contract exactly: remove rules for objects
     # that left the contract (dropped objects, parser refinements). Only
@@ -406,7 +426,11 @@ def main():
         + f" and rule_key <> all (array[{keys}]::text[]);"
     )
     lines.append("")
-    SEED_MIGRATION.write_text("\n".join(lines), encoding="utf-8")
+    if "--emit-integrity-seed" in sys.argv:
+        SEED_OUTPUT.write_text("\n".join(lines), encoding="utf-8")
+        print(f"wrote review-only integrity seed: {SEED_OUTPUT.relative_to(ROOT)}")
+    else:
+        print("integrity seed unchanged (use --emit-integrity-seed for a review-only SQL snapshot)")
 
     print(f"contract: {len(objects)} objects "
           f"({len(tables)} tables, {len(views)} views, {len(functions)} functions, "
