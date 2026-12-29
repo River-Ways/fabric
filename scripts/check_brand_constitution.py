@@ -140,8 +140,8 @@ def main() -> int:
 
     if "import './styles/avenize.css'" not in main_ts:
         fail("src/main.tsx must use the single canonical stylesheet entrypoint", failures)
-    if 'import "../index.css"' not in css_entry or 'import "./avenize-brand-final.css"' not in css_entry or css_entry.find('import "../index.css"') > css_entry.find('import "./avenize-brand-final.css"'):
-        fail("the canonical stylesheet entrypoint must load index.css before runtime overrides", failures)
+    if 'import "../index.css"' not in css_entry or 'import "./avenize-constitution.css"' not in css_entry or css_entry.find('import "../index.css"') > css_entry.find('import "./avenize-constitution.css"'):
+        fail("the canonical stylesheet entrypoint must load index.css before the v4 token layer", failures)
 
     deployment_policy = vercel.get("git", {}).get("deploymentEnabled")
     if not isinstance(deployment_policy, dict) or deployment_policy.get("main") is not False:
@@ -161,9 +161,9 @@ def main() -> int:
             fail("Cloudflare production promotion must remain restricted to main + PROMOTE", failures)
 
     print("=== Avenize Brand Constitution gate ===")
-    print("brand: The Avenue for Business")
-    print("typeface: Hanken Grotesk Variable (self-hosted)")
-    print("visual identity: neutral-first, human, non-AI")
+    print("brand: Your business, in clear view.")
+    print("typefaces: Newsreader / Plus Jakarta Sans / JetBrains Mono (self-hosted)")
+    print("visual identity: forest / parchment / obsidian / slate / emerald / solar gold")
     print("deployment policy: Vercel branch Previews only; main production disabled; Cloudflare promotion remains explicit/manual")
 
     failures.extend(check_runtime_identity())
