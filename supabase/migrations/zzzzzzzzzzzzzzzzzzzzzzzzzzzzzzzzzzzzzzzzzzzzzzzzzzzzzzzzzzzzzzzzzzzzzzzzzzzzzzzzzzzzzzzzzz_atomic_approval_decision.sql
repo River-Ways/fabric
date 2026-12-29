@@ -16,6 +16,9 @@ DECLARE
   v_actor_id UUID;
   v_next_step INTEGER;
   v_next_status TEXT;
+  v_actor_count INTEGER;
+  v_authority RECORD;
+  v_sod RECORD;
 BEGIN
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
@@ -32,12 +35,14 @@ BEGIN
     RAISE EXCEPTION 'Approval not found' USING ERRCODE = 'P0002';
   END IF;
 
-  SELECT cs.id INTO v_actor_id
+  SELECT COUNT(*), MIN(cs.id) INTO v_actor_count, v_actor_id
   FROM public.get_current_staff() cs
-  WHERE cs.business_id = v_approval.business_id
-  LIMIT 1;
-  IF v_actor_id IS NULL THEN
+  WHERE cs.business_id = v_approval.business_id;
+  IF v_actor_count = 0 THEN
     RAISE EXCEPTION 'Active membership in the approval business is required'
+      USING ERRCODE = '42501';
+  ELSIF v_actor_count > 1 THEN
+    RAISE EXCEPTION 'Ambiguous active staff identity in the approval business'
       USING ERRCODE = '42501';
   END IF;
   IF NOT public.can_act_on_approval(p_approval_id, v_actor_id) THEN
@@ -47,11 +52,9 @@ BEGIN
     RAISE EXCEPTION 'Approval is no longer pending' USING ERRCODE = '55000';
   END IF;
 
-  -- Intermediate approvals and rejections use the same server-side authority
-  -- and separation-of-duties gate. Final approval is checked again by the
-  -- existing BEFORE UPDATE trigger after the action row has been inserted.
-  IF (p_action = 'approve' AND v_approval.current_step < v_approval.total_steps)
-     OR p_action = 'reject' THEN
+  -- Approval uses the established gate. Final approval is checked again by
+  -- the existing BEFORE UPDATE trigger after the action row is inserted.
+  IF p_action = 'approve' AND v_approval.current_step < v_approval.total_steps THEN
     PERFORM * FROM public.enforce_approval(
       v_approval.business_id,
       v_actor_id,
@@ -60,6 +63,36 @@ BEGIN
       COALESCE(v_approval.amount, 0),
       TRUE
     );
+  ELSIF p_action = 'reject' THEN
+    -- A rejection still requires approval authority, but separation-of-duties
+    -- rules must evaluate the actual 'reject' action, not silently treat it
+    -- as 'approve'. This keeps the authority model and action policy distinct.
+    SELECT * INTO v_authority
+    FROM public.can_approve(
+      v_approval.business_id,
+      v_actor_id,
+      v_approval.entity_type,
+      COALESCE(v_approval.amount, 0)
+    );
+    IF COALESCE(v_authority.can, FALSE) IS NOT TRUE THEN
+      RAISE EXCEPTION 'Rejection blocked: %',
+        COALESCE(v_authority.reason, 'Insufficient approval authority')
+        USING ERRCODE = '42501';
+    END IF;
+
+    SELECT * INTO v_sod
+    FROM public.check_separation_of_duties(
+      v_approval.business_id,
+      v_actor_id,
+      v_approval.entity_type,
+      v_approval.entity_id,
+      'reject'
+    );
+    IF COALESCE(v_sod.allowed, FALSE) IS NOT TRUE THEN
+      RAISE EXCEPTION 'Rejection blocked: %',
+        COALESCE(v_sod.violated_rule, 'Separation of duties violation')
+        USING ERRCODE = '42501';
+    END IF;
   END IF;
 
   INSERT INTO public.approval_actions (
