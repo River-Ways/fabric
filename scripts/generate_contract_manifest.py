@@ -429,11 +429,35 @@ def is_security_sensitive(name, kind, defining_migration_text, all_migration_tex
     return bool(exact_search_path.search(privilege_scope))
 
 
+def previously_sensitive_objects(contract: dict) -> set[tuple[str, str]]:
+    """Return prior security classifications that generation must never downgrade.
+
+    The manifest is also a reviewed security boundary. A narrower heuristic may
+    improve new classifications, but it must not silently turn a previously
+    protected object into an auto-repairable one. Human review can explicitly
+    change the stored classification in a separate, evidenced edit.
+    """
+    return {
+        (obj["kind"], obj["name"])
+        for obj in contract.get("objects", [])
+        if obj.get("security_sensitive") is True or obj.get("repairable") is False
+    }
+
+
 def sql_quote(value: str) -> str:
     return "'" + value.replace("'", "''") + "'"
 
 
 def main():
+    previous_contract = {}
+    if CONTRACT_PATH.exists():
+        try:
+            previous_contract = json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"ERROR: existing production contract cannot be read safely: {exc}", file=sys.stderr)
+            return 1
+    prior_sensitive = previously_sensitive_objects(previous_contract)
+
     tables, views, functions, buckets = parse_migrations()
     fe = parse_frontend()
     edge_functions = parse_edge_functions()
@@ -449,7 +473,7 @@ def main():
     all_migration_text = "\n".join(migration_texts.values())
 
     def add(kind, name, defined_in):
-        sec = is_security_sensitive(
+        sec = (kind, name) in prior_sensitive or is_security_sensitive(
             name,
             kind,
             migration_texts.get(defined_in, ""),

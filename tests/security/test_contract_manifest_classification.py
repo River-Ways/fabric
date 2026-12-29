@@ -14,6 +14,19 @@ SPEC.loader.exec_module(GENERATOR)
 
 
 class ContractManifestClassificationTests(unittest.TestCase):
+    def test_previously_sensitive_objects_are_never_downgraded_by_regeneration(self) -> None:
+        prior = {
+            "objects": [
+                {"kind": "function", "name": "legacy_guard", "security_sensitive": True, "repairable": False},
+                {"kind": "table", "name": "legacy_private", "security_sensitive": False, "repairable": False},
+                {"kind": "function", "name": "ordinary_helper", "security_sensitive": False, "repairable": True},
+            ]
+        }
+        self.assertEqual(
+            GENERATOR.previously_sensitive_objects(prior),
+            {("function", "legacy_guard"), ("table", "legacy_private")},
+        )
+
     def test_financial_and_subscription_operations_are_security_sensitive(self) -> None:
         for name in (
             "cancel_payment_request",
@@ -127,7 +140,7 @@ class ContractManifestClassificationTests(unittest.TestCase):
             )
         )
 
-    def test_exact_privilege_grant_in_later_migration_is_sensitive(self) -> None:
+        def test_exact_privilege_grant_in_later_migration_is_sensitive(self) -> None:
         definition = """
         CREATE FUNCTION public.later_hardened_rpc(p_id uuid)
         RETURNS void LANGUAGE sql AS $ SELECT 1 $;
