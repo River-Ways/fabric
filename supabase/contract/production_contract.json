@@ -8167,7 +8167,7 @@
     {
       "kind": "function",
       "name": "is_riverways_admin",
-      "defined_in": "20260821000000_riverways_admin.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_zz_riverways_admin_mfa_control_plane_bridge.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,

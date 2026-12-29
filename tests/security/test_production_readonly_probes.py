@@ -87,6 +87,14 @@ class ProductionReadOnlyProbeTests(unittest.TestCase):
                 )
                 request.assert_not_called()
 
+    def test_column_probe_limit_truncation_is_blocked(self):
+        with tempfile.TemporaryDirectory() as directory:
+            report = str(Path(directory) / "columns.json")
+            with patch.dict(os.environ, {"SUPABASE_URL": "https://example.supabase.co", "SUPABASE_KEY": "public-key"}):
+                with patch.object(COLUMNS, "extract_frontend_columns", return_value={"contacts": {"id", "name"}}):
+                    with patch.object(COLUMNS, "probe_column", return_value="ok"):
+                        with patch.object(sys, "argv", ["verify_production_columns.py", "--require-confirmed", "--limit", "1", "--json", report]):
+                            self.assertEqual(COLUMNS.main(), 2)
     def test_column_probe_unknown_is_blocked_when_confirmation_is_required(self):
         with tempfile.TemporaryDirectory() as directory:
             report = str(Path(directory) / "columns.json")

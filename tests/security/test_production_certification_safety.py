@@ -50,27 +50,18 @@ class ProductionCertificationSafetyTests(unittest.TestCase):
         self.assertEqual(token,"aal2-token"); self.assertIn("aal2",status); self.assertEqual(probe.call_count,4)
         verify_body=json.loads(probe.call_args_list[3].args[4])
         self.assertRegex(verify_body["code"],r"^\d{6}$")
-    def test_missing_admin_rpc_does_not_delete_temporary_identity(self):
-        CERT.SERVICE_KEY="test-service-key"; CERT.TEMP_USER_ID="00000000-0000-0000-0000-000000000099"
-        CERT.TEMP_EMAIL="avenize-cert-1234567890@example.com"; CERT.TEMP_ADMIN=True
-        with patch.object(CERT,"http_probe",return_value=(404,"not found")) as probe:
-            CERT.cleanup_e2e_identity("https://example.invalid")
-        self.assertTrue(CERT.CLEANUP_FAILED); self.assertTrue(CERT.TEMP_ADMIN); self.assertTrue(CERT.TEMP_USER_ID)
-        probe.assert_called_once()
-    def test_authentication_enrolls_and_verifies_native_totp(self):
-        synthetic_secret = CERT.base64.b32encode(b"unit-test-totp-key").decode()
-        with patch.object(CERT,"ensure_e2e_identity",return_value=("avenize-cert-1234567890@example.com","temporary-password","disposable-admin")), patch.object(
-            CERT,"http_probe",side_effect=[
-                (200,json.dumps({"access_token":"aal1-token"})),
-                (200,json.dumps({"id":"factor-1","totp":{"secret":synthetic_secret}})),
-                (200,json.dumps({"id":"challenge-1"})),
-                (200,json.dumps({"access_token":"aal2-token"})),
-            ],
-        ) as probe:
-            token,status=CERT.authenticate_admin("https://example.invalid","public-key")
-        self.assertEqual(token,"aal2-token"); self.assertIn("aal2",status); self.assertEqual(probe.call_count,4)
-        verify_body=json.loads(probe.call_args_list[3].args[4])
-        self.assertRegex(verify_body["code"],r"^\d{6}$")
+    def test_publishable_key_is_not_sent_as_bearer_token(self):
+        class Response:
+            status = 200
+            def read(self): return b"{}"
+            def __enter__(self): return self
+            def __exit__(self, *_args): return False
+        with patch.object(CERT.HTTP_OPENER, "open", return_value=Response()) as opener:
+            CERT.http_probe("https://example.invalid", "sb_publishable_public-key", "/rest/v1/probe")
+        request = opener.call_args.args[0]
+        self.assertIsNone(request.get_header("Authorization"))
+        self.assertEqual(request.get_header("Apikey"), "sb_publishable_public-key")
+        self.assertEqual(request.get_header("User-agent"), "AvenizeProductionCertification/1.0 (+https://avenize.com)")
     def test_confirmed_cleanup_deactivates_admin_before_deleting_identity(self):
         CERT.SERVICE_KEY="test-service-key";CERT.TEMP_USER_ID="00000000-0000-0000-0000-000000000099"
         CERT.TEMP_EMAIL="avenize-cert-1234567890@example.com";CERT.TEMP_ADMIN=True

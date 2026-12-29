@@ -32,7 +32,9 @@ CLEANUP_FAILED = False
 
 def http_probe(base: str, key: str, endpoint: str, method: str = "GET", body: bytes | None = None, bearer: str | None = None):
     import urllib.error
-    headers = {"apikey": key, "Authorization": f"Bearer {bearer or key}"}
+    headers = {"apikey": key, "User-Agent": "AvenizeProductionCertification/1.0 (+https://avenize.com)"}
+    token = bearer or (key if key.startswith("eyJ") else "")
+    if token: headers["Authorization"] = f"Bearer {token}"
     if body is not None: headers["Content-Type"] = "application/json"
     req = urllib.request.Request(base + endpoint, headers=headers, method=method, data=body)
     try:

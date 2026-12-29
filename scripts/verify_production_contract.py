@@ -23,7 +23,7 @@ _OPENAPI_CACHE = None
 
 
 def request(url, key, method="GET", body=None, timeout=20):
-    headers = {"apikey": key, "Accept": "application/json"}
+    headers = {"apikey": key, "Accept": "application/json", "User-Agent": "AvenizeProductionVerification/1.0 (+https://avenize.com)"}
     if body is not None:
         headers["Content-Type"] = "application/json"
     req = urllib.request.Request(url, headers=headers, method=method, data=body)
@@ -174,6 +174,7 @@ def browser_preflight_ok(base, name, key, origin="https://app.avenize.com"):
         "Origin": origin,
         "Access-Control-Request-Method": "POST",
         "Access-Control-Request-Headers": "authorization,content-type,apikey,x-client-info",
+        "User-Agent": "AvenizeProductionVerification/1.0 (+https://avenize.com)",
     })
     try:
         with HTTP_OPENER.open(req, timeout=20) as res:

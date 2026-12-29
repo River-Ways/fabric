@@ -41,7 +41,7 @@ on conflict do nothing;
 insert into auth.users (id, email) values
   (:'admin_user'::uuid, 'closeout-admin@riverways.test')
 on conflict (id) do nothing;
-insert into public.riverways_admins (email) values ('closeout-admin@riverways.test')
+insert into public.riverways_admins (email, mfa_required) values ('closeout-admin@riverways.test', true)
 on conflict (email) do nothing;
 
 -- Production customer: fully reconciled (ledger = base+tax = requested, evidence present).
