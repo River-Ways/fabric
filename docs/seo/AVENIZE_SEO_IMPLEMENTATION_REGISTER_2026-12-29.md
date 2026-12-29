@@ -1557,3 +1557,12 @@ No production deployment, database write, payment, credential rotation, DNS chan
 - **Status: implemented, not yet verified.** This commit has not yet passed Python tests, Semgrep, full CI, or independent security review. The helper uses only the standard HTTPS port and deliberately does not follow redirects; callers must treat redirect responses as failed probes.
 - Next: run the new transport tests and exact-head Semgrep; inspect every remaining finding and repair Android/Worker cases separately. Preserve the PR draft and release boundary.
 
+
+
+## 49. Edge-function test dependency integrity — 29 December 2026
+
+- Exact baseline: `c27f0fbe5afdb802827f2334fbdcefcb54e5dcd4`.
+- CI job `Edge Functions Type Check` passed the 36/36 individual `deno check` operations, then failed during `deno test --node-modules-dir=none --allow-all supabase/functions/_shared/` because the mutable esm.sh transitive `tslib@2.8.1` response did not match the hash recorded in `deno.lock` (observed `ebce3cd5…`, expected `c38da5dd…`). Do not replace the lock hash with the unverified response or disable integrity checking.
+- Targeted source inspection found `sarah-memory.ts` importing only the `SupabaseClient` type from the mutable esm.sh `@supabase/supabase-js@2` URL. The repository already pins Supabase JS through its Deno npm lock mapping (`npm:@supabase/supabase-js@^2.111.0` resolves to the locked 2.112.3 package and its npm dependency graph).
+- Implemented a targeted import-source correction in `sarah-memory.ts` to use that existing locked npm specifier, avoiding the esm.sh transitive module for this shared type dependency. This is not yet verified; the new exact-head Deno type-check and shared tests must pass before closure.
+- No lock hash was edited, no integrity check was disabled, no production deployment or migration was performed.
