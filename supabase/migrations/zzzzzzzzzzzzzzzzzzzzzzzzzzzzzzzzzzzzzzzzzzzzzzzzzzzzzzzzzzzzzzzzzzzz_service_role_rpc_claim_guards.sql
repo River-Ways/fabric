@@ -396,22 +396,6 @@ BEGIN
   RETURN;
 END;
 
-$guard$ LANGUAGE plpgsql SECURITY DEFINER;
-
-CREATE OR REPLACE FUNCTION public.resolve_canonical(p_business_id UUID, p_alias TEXT)
-RETURNS TABLE(canonical_type TEXT, canonical_table TEXT)
-AS $guard$
-
-BEGIN
--- Canonical tenant guard: only members of the business may use this RPC (Session-33 security closure).
-  IF NOT EXISTS (SELECT 1 FROM public.get_current_staff() cs WHERE cs.business_id = p_business_id) THEN
-    RETURN;
-  END IF;
-  RETURN QUERY SELECT canonical_type, canonical_table FROM business_ontology
-WHERE business_id = p_business_id AND lower(alias) = lower(p_alias)
-LIMIT 1;
-END;
-
 $guard$ LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path TO public, extensions, auth, storage, pg_temp;
 
 DO $verify_metrics$
