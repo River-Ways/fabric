@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'npm:@supabase/supabase-js@^2.111.0'
+import { readBoundedRawBody, parseJsonObjectText } from '../_shared/strictJsonObject.ts'
 
 const cors = {
   'Content-Type': 'application/json',
@@ -58,19 +59,27 @@ serve(async (req) => {
   const secret = Deno.env.get('PADDLE_WEBHOOK_SECRET')
   if (!secret) return json({ error: 'Not configured' }, 503)
 
-  const raw = await req.text()
+  const bounded = await readBoundedRawBody(req, 256 * 1024)
+  if (!bounded.ok) return json({ error: bounded.error }, bounded.status)
+  const raw = bounded.raw
   if (!(await signatureOk(raw, req.headers.get('Paddle-Signature'), secret))) {
     return json({ error: 'Invalid signature' }, 401)
   }
 
-  let event: any
-  try { event = JSON.parse(raw) } catch { return json({ error: 'Invalid JSON' }, 400) }
+  const parsed = parseJsonObjectText(raw)
+  if (!parsed.ok) return json({ error: parsed.error }, parsed.status)
+  const event = parsed.value
+  const eventId = typeof event.event_id === 'string'
+    ? event.event_id
+    : typeof event.notification_id === 'string' ? event.notification_id : ''
+  const eventType = typeof event.event_type === 'string' ? event.event_type : ''
+  const dataValue = event.data
+  if (!eventId || eventId.length > 200 || !eventType || eventType.length > 120 ||
+      !dataValue || typeof dataValue !== 'object' || Array.isArray(dataValue)) {
+    return json({ error: 'Invalid event identity or data' }, 400)
+  }
 
-  const eventId = String(event?.event_id || event?.notification_id || '')
-  const eventType = String(event?.event_type || '')
-  if (!eventId || !eventType) return json({ error: 'Missing event identity' }, 400)
-
-  const data = event?.data ?? {}
+  const data = dataValue as Record<string, any>
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
 
   const { data: existingEvent, error: existingEventError } = await admin
