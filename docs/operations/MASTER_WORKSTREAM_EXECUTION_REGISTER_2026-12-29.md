@@ -291,3 +291,12 @@ The eight domains are reporting lenses only. Work items, branches, PRs, evidence
 6. **Rerun all required checks on one exact integration SHA** and obtain independent security review. Only then return to the Vercel Preview/human-session path when the free quota allows.
 
 No PR was merged, no production migration or ACL change was applied, no real provider transaction was initiated, and no deployment or paid-plan upgrade was triggered by this refresh.
+
+
+
+## 2026-12-29 follow-up source comparison
+
+- Compared the complete replacement `public.link_entities` body against the immediately preceding final-order definition in `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_and_assert_access_claim_boundary.sql`. The only executable body change is the intended NULL-safe service-role discriminator; signature, SECURITY DEFINER/search_path, membership branch, insert/upsert behavior and metadata/confidence semantics are preserved.
+- Confirmed the new migration's `zzzz...` filename follows the repository's established append-only migration naming convention; it is not an isolated malformed filename.
+- Re-polled exact-head workflow runs `52530021138` and `52530021074`: all 22 associated jobs remain queued. Brand Constitution `52530021078` remains passed. No exact-head test conclusion is available.
+- **No source code change made in this follow-up.** Do not invent a code fix while the actual blocker is unavailable CI execution. Keep PR #1206 draft/unmerged pending the exact-head checks and independent runtime ACL evidence.
