@@ -8,7 +8,7 @@ type RouteSeo = {
 
 const PUBLIC_ROUTES = new Set([
   '/', '/pricing', '/signup', '/book', '/leads', '/lead', '/resources', '/growth',
-  '/privacy', '/terms', '/cookies', '/contact', '/knowledge',
+  '/privacy', '/terms', '/cookies', '/contact',
   '/alternatives', '/answers', '/compare',
 ])
 const PUBLIC_PREFIXES = ['/book/', '/lead/', '/alternatives/', '/answers/', '/compare/', '/industry/']
