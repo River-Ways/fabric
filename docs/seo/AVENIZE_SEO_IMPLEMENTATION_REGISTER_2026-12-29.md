@@ -1009,3 +1009,29 @@ Boundary: no production deployment, production database write, migration applica
 3. Keep the integration split and current-head check queue open; no merge or production release.
 
 **Status:** pricing validator coverage implemented; exact-head checks queued; Vercel Preview blocked by Free-tier build rate limit; no deployment certified.
+
+
+## 33. Resource-page discovery and soft-404 boundary — 29 December 2026
+
+### Confirmed gap and correction implemented
+
+- The sitemap lists two static resource articles: `/resources/business-operating-system` and `/resources/odoo-alternative-african-smes`. Both exist as static HTML artifacts, have unique canonicals, index/follow robots directives and JSON-LD.
+- The Cloudflare Worker explicitly lists both articles in `STATIC_MARKETING_PAGES`, but `STATIC_MARKETING_PREFIXES` omitted `/resources/`. Consequently, an unknown nested resource URL was not rejected by the static-route guard and could fall through to the SPA public-prefix handler as a soft 404.
+- Added `/resources/` to the Worker static-prefix guard. Known resource articles continue to be served from their static HTML artifacts; unknown nested resource URLs now follow the same explicit 404 boundary as the other static SEO clusters.
+- Added `/resources/` to the discovery-contract validator's static page prefixes. The two sitemap resource articles are now checked for canonical URL, index/follow robots, JSON-LD and Open Graph title/description/URL. The SPA-owned `/resources` hub remains outside this static-prefix contract.
+- This is a strict coverage correction; no test was weakened and no product claims/content were changed.
+
+### Verification boundary
+
+- **Implemented:** Worker route guard and Python discovery-contract coverage updated on this branch.
+- **Not yet verified:** the validator and Worker tests have not run on the new commit; no pass is claimed.
+- **Not yet independently validated:** Cloudflare Preview/live HTTP behavior for known resource articles and unknown nested resource paths.
+- **Not released:** PR #1178 remains draft/open; production routing is unchanged.
+
+### Ordered next actions
+
+1. P0 — Run the discovery-contract validator and Worker route tests on the exact new head; fix failures without weakening assertions.
+2. P0 — Recheck the entire latest-head CI set and Vercel Free-tier availability; do not upgrade or bypass the quota.
+3. P0 — Continue separating SEO-owned files from shared brand, app, security, database and deployment changes before integration.
+4. P1 — Independently verify both resource articles return their intended static HTML and an unknown nested resource URL returns a real 404 on Preview.
+5. P2 — Keep PR #1178 draft/unreleased until current-head CI, Preview, claim review and independent validation pass.
