@@ -549,3 +549,14 @@ This is the single ordered control register for the Avenize master workstream. I
 - Fresh exact-head Actions now exist: CI run `52520283698`, Schema Drift run `52520283672`, Brand Constitution run `52520283690`. Brand Constitution completed **success**. Schema Drift's `dead-ui` job completed **success**; remaining jobs are queued. CI jobs have started/are queued; no overall CI or schema-drift conclusion yet.
 - Combined commit status still includes Vercel build-rate-limit failure; do not upgrade the plan. This does not invalidate or replace the GitHub Actions results.
 - Status: **integration overlap reconciled at source; Brand Constitution passed; dead-UI passed; CI and Schema Drift still running; migration/RLS runtime outcome pending; not certified/released**.
+
+
+### RLS attack-suite failure traced to privileged test session identity — 2026-12-29
+
+- First exact-head PostgreSQL 15 run `52520283698` proved the full migration chain applies cleanly and the schema is queryable. The RLS suite then failed at the staff self-promotion regression: the fixture user changed their own `role/member_kind` to owner.
+- Root cause: the suite switched only `current_user` using `SET LOCAL ROLE authenticated`; `session_user` remained `postgres`. The new staff trigger intentionally permits trusted maintenance when `session_user IN ('postgres','supabase_admin')`, so later suite sections accidentally ran through the maintenance bypass. The earlier correction covered invite spoof tests only, not the entire RLS suite.
+- Corrected the full test session model: all authenticated client sections now use `SET SESSION AUTHORIZATION authenticated`; transitions back to privileged fixture/maintenance setup use `RESET SESSION AUTHORIZATION`. The explicit `SET LOCAL ROLE service_role` positive control remains, and resets back to the original postgres session before client impersonation resumes. Updated header comments explain why `SET ROLE` alone is insufficient.
+- Test file commit: `c8a85eb30fbab99750d67b5a20b86ef54135ae69`; blob `e5a688a3c3dc31036a76fb44fc548b0dd768760d`. This is a test-harness correction; it does not weaken the production trigger's trusted-maintenance boundary.
+- A fresh exact-head run set has been created for commit `c8a85eb30fbab99750d67b5a20b86ef54135ae69`: Brand Constitution `52520898375`, Schema Drift `52520898439`, CI `52520898384`. Await the rerun before claiming the regression is fixed.
+- Previous run evidence: migration apply succeeded; RLS suite failed at self-promotion; subsequent DB tests were skipped. No CI/DB gate is certified yet. Candidate now 30 ahead / 54 behind integration; PR #1198 remains draft/unmerged.
+- Status: **root cause identified; RLS test harness corrected; rerun pending; not certified/released**.
