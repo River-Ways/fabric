@@ -102,3 +102,31 @@ Use the existing Avenize shell and design tokens; do not copy Operly's shell dim
 | P1 | Independent review, certification and release decision | Not started; PR remains draft. |
 
 **Release boundary:** no production migration application, customer-data change, payment, secret rotation/disclosure, DNS change, hosting traffic switch or production deployment was performed in this pass.
+
+
+## Follow-up corrections after exact-head CI feedback — 2026-12-29
+
+- Fresh-database Chain Verification applied all 470 migrations and passed the RLS attack suite. It then ran suite 45 and exposed an assertion defect: the test expected an inactive-to-inactive audit transition even though the implementation correctly records active-to-inactive on pause. Corrected suite 45 to assert `previous_is_active = true` and `new_is_active = false` for both agent events (`4da40cf`). The corrected suite has not yet rerun.
+- The Vercel Preview workflow now validates the environment pulled from the Vercel Preview project, runs the deployment-env preflight, verifies the built artifact and deploys only with `--target=preview`. Deployment contract tests and the release verifier now check this actual workflow rather than requiring raw Cloudflare-style environment injection (`14ece90`, `a283ac7`, `e5e6301`, `4f9ff24`).
+- The marketing performance smoke test was asserting a removed homepage heading, section IDs and onboarding dialog. Replaced those obsolete expectations with the current canonical homepage's heading, modules, relationship map, FAQ, canonical links and interaction state (`6d9bde0`).
+- Fixed an invite confirmation security/flow defect found by browser-storage review: new invite signups already return through `/auth/callback?token=...`, but the callback did not consume that token; the app instead persisted it in localStorage with no consumer. The authenticated callback now calls the existing server-side `accept_invite` RPC after PKCE exchange and MFA checks, and Join no longer stores the bearer token in browser storage (`0638448`, `a14680e`). Onboarding also no longer reads a dead OAuth profile-storage key; it uses authenticated user metadata (`e37b09b`).
+- Narrowed the browser-storage audit so the non-sensitive `cookie_consent` preference record is not mistaken for an authentication cookie. This does not exempt tokens, passwords, MFA data or other sensitive values (`4c0ec9e`).
+- The earlier edge-function test failure is an integrity mismatch for the locked remote specifier `https://esm.sh/tslib@2.8.1/denonext/tslib.mjs` (actual SHA-256 differs from the committed lock). Do not rewrite the hash blindly; verify the upstream package/source or replace the remote transitive dependency with a pinned, integrity-verifiable npm import.
+- The earlier performance run reached the marketing browser smoke and failed because its expected content was obsolete; the smoke test is now aligned with the live source. Latest exact-head rerun remains pending.
+
+## Updated closure register — after follow-up fixes
+
+| Priority | Work | Status / evidence |
+|---|---|---|
+| P0 | Corrected suite 45 pause audit transition assertion | Source corrected; exact-head DB rerun pending. |
+| P0 | Vercel Preview environment + artifact verification | Workflow and contract tests corrected; latest run pending; no Preview URL certified yet. |
+| P0 | Invite confirmation after email verification | Source path corrected to call server-side `accept_invite`; automated callback test and exact-head execution still required. |
+| P0 | Marketing performance smoke | Test aligned to current public homepage; exact-head browser run pending. |
+| P0 | Edge-function dependency integrity | Open: esm.sh transitive `tslib` hash mismatch; investigate upstream integrity without bypassing lock enforcement. |
+| P1 | Cross-module journey failure | Still open: `tests/database/16_cross_module_journeys.sql:424`, `NOT_AUTHORIZED`; preserve server-side authorization. |
+| P1 | High/critical npm dependency advisories | Still open: earlier audit reported 48 total vulnerabilities (3 critical, 33 high, 12 moderate); exact package-level remediation and regression tests required. |
+| P1 | Semgrep findings | Still open: 79 findings; triage by rule/path, do not suppress wholesale. |
+| P1 | Brand Constitution mismatch | Still open: current gate enforces retired tagline/neutral palette/Cloudflare-only production policy, contrary to approved Avenize brand and Vercel direction. Requires coordinated source + gate correction, not a skip. |
+| P1 | Independent authorization and mobile/accessibility QA | Outstanding. |
+
+**Current release status:** source fixes committed; no certification, merge, production migration, production deployment, or customer-data change.
