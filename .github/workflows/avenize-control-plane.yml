@@ -83,7 +83,7 @@ jobs:
           import os
           from pathlib import Path
           path = Path('.env.production.local')
-          wanted = {'SUPABASE_SERVICE_ROLE_KEY', 'E2E_EMAIL', 'E2E_PASSWORD', 'SUPABASE_URL', 'SUPABASE_KEY', 'SUPABASE_ANON_KEY'}
+          wanted = {'SUPABASE_SERVICE_ROLE_KEY', 'E2E_EMAIL', 'E2E_PASSWORD', 'SUPABASE_URL', 'SUPABASE_KEY', 'SUPABASE_ANON_KEY', 'VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY', 'VITE_SUPABASE_PUBLISHABLE_KEY'}
           values = {}
           for raw in path.read_text(encoding='utf-8').splitlines():
               line = raw.strip()
@@ -112,10 +112,32 @@ jobs:
           import base64
           import binascii
           import json
+          import base64
+          import json
           import os
           import re
           import urllib.request
           production_supabase_url = 'https://kgsgqvatyleetyquffya.supabase.co'
+
+          def is_public_supabase_key(value):
+              if not value:
+                  return False
+              if value.startswith(('sb_publishable_', 'sb_anon_')):
+                  return True
+              # Legacy Supabase anon keys are JWTs; require the anon role claim.
+              parts = value.split('.')
+              if len(parts) != 3:
+                  return False
+              try:
+                  payload = parts[1] + '=' * (-len(parts[1]) % 4)
+                  claims = json.loads(base64.urlsafe_b64decode(payload.encode()).decode())
+                  return claims.get('role') == 'anon'
+              except Exception:
+                  return False
+
+          public_key = next((os.environ.get(name, '').strip() for name in (
+              'VITE_SUPABASE_PUBLISHABLE_KEY', 'VITE_SUPABASE_ANON_KEY', 'SUPABASE_ANON_KEY', 'SUPABASE_KEY'
+          ) if is_public_supabase_key(os.environ.get(name, '').strip())), '')
           app = os.environ['APP_URL'].rstrip('/')
           request = urllib.request.Request(app + '/', headers={'User-Agent': 'Avenize-Control-Plane/1.0'})
           try:
@@ -123,7 +145,7 @@ jobs:
           except Exception as exc:
               raise SystemExit(f'Production app is not reachable at {app}: {exc}')
           html = response.read().decode('utf-8', 'replace')
-          bundles = re.findall(r'(?:src|href)=["\']([^"\']+\.js)["\']', html)
+          bundles = re.findall(r'(?:src|href)=["\\']([^"\\']+\\.js)["\\']', html)
           bundles = [bundle if bundle.startswith('http') else app + ('/' if not bundle.startswith('/') else '') + bundle.lstrip('/') for bundle in bundles]
           if not bundles:
               raise SystemExit('No production JavaScript bundle found at APP_URL')
@@ -131,38 +153,24 @@ jobs:
           for bundle in bundles:
               try:
                   candidate = urllib.request.urlopen(urllib.request.Request(bundle, headers={'User-Agent': 'Avenize-Control-Plane/1.0'}), timeout=20).read().decode('utf-8', 'replace')
-                  if 'supabase.co' in candidate or 'sb_publishable_' in candidate or 'sb_anon_' in candidate or 'placeholder.supabase.co' in candidate or 'eyJ' in candidate:
-                      js = candidate
-                      break
+                  if 'supabase.co' in candidate or 'sb_publishable_' in candidate or 'sb_anon_' in candidate or 'eyJ' in candidate or 'placeholder.supabase.co' in candidate:
+                      js += candidate + '\\n'
               except Exception:
                   continue
-          url_match = re.search(r'https://[0-9a-z]+\.supabase\.co', js) if js else None
-          key_match = re.search(r'sb_(?:publishable|anon)_[A-Za-z0-9_-]+', js) if js else None
-          public_key = key_match.group(0) if key_match else None
-          if not public_key and js:
-              # Legacy Supabase anon keys are JWTs. Accept only a token whose
-              # decoded role claim is exactly "anon"; never mistake a
-              # service_role JWT or unrelated application token for the key.
-              for token in re.findall(r'eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+', js):
-                  try:
-                      payload_part = token.split('.')[1]
-                      payload_part += '=' * (-len(payload_part) % 4)
-                      payload = json.loads(base64.urlsafe_b64decode(payload_part.encode('ascii')))
-                  except (ValueError, UnicodeDecodeError, json.JSONDecodeError, binascii.Error):
-                      continue
-                  if isinstance(payload, dict) and payload.get('role') == 'anon':
-                      public_key = token
+          url_match = re.search(r'https://[0-9a-z]+\\.supabase\\.co', js) if js else None
+          if not public_key:
+              for match in re.finditer(r'(?:sb_(?:publishable|anon)_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+)', js):
+                  candidate = match.group(0)
+                  if is_public_supabase_key(candidate):
+                      public_key = candidate
                       break
           if not public_key:
-              raise SystemExit('Public production bundle did not expose a supported publishable key or a legacy JWT with role=anon; live control-plane checks must fail closed.')
-          print(f'Public bundle Supabase configuration observed at {url_match.group(0) if url_match else production_supabase_url}; using authoritative production project URL and its public key.')
+              raise SystemExit('No valid Supabase public anon/publishable key was found in Vercel production env or deployed bundle; refusing service-role fallback.')
+          print(f'Validated public Supabase key for {url_match.group(0) if url_match else production_supabase_url}; key type is publishable/anon only.')
           with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
-              out.write(f'SUPABASE_URL={production_supabase_url}\n')
-              # The production journey script consumes SUPABASE_KEY. Never
-              # substitute the service-role key here: this is the public
-              # anon/publishable key embedded in the deployed client bundle.
-              out.write(f'SUPABASE_KEY={public_key}\n')
-          print('Authoritative production Supabase URL and public client key hydrated for the control plane.')
+              out.write(f'SUPABASE_URL={production_supabase_url}\\n')
+              out.write(f'SUPABASE_KEY={public_key}\\n')
+          print('Authoritative production Supabase URL and validated public client key hydrated for the control plane.')
           PY
       - name: Run Avenize Control Plane
         run: npm run avenize:control-plane
