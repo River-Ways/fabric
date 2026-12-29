@@ -147,7 +147,29 @@ PGAPPNAME=avenize-retry-order-dispatcher "${PSQL_ARR[@]}" -d "$DB" -v ON_ERROR_S
 BEGIN;
 SELECT pg_advisory_xact_lock(hashtext('business_event'), hashtext('$RETRY_EVENT'::text));
 \! touch "$RETRY_READY"
-SELECT pg_sleep(8);
+DO $wait$
+DECLARE
+  v_waiting BOOLEAN := FALSE;
+  i INTEGER;
+BEGIN
+  -- Do not rely on a fixed sleep: hold the advisory lock until session B is
+  -- demonstrably blocked on that exact lock.
+  FOR i IN 1..300 LOOP
+    SELECT EXISTS (
+      SELECT 1 FROM pg_stat_activity
+      WHERE application_name = 'avenize-retry-order-worker'
+        AND state = 'active'
+        AND wait_event_type = 'Lock'
+        AND wait_event = 'advisory'
+    ) INTO v_waiting;
+    EXIT WHEN v_waiting;
+    PERFORM pg_sleep(0.1);
+  END LOOP;
+  IF NOT v_waiting THEN
+    RAISE EXCEPTION 'retry worker never waited on the dispatch advisory lock';
+  END IF;
+END
+$wait$;
 UPDATE public.business_events
 SET processed = true, processing_error = NULL, next_retry_at = NULL
 WHERE id = '$RETRY_EVENT';
@@ -182,7 +204,7 @@ SQL
 retry_b_pid=$!
 
 waiting=0
-for _ in $(seq 1 100); do
+for _ in $(seq 1 300); do
   state="$(q "select exists (
     select 1 from pg_stat_activity
     where application_name='avenize-retry-order-worker'
