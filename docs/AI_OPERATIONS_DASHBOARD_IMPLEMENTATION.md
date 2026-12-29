@@ -74,3 +74,31 @@ Use the existing Avenize shell and design tokens; do not copy Operly's shell dim
 | P1 | Independent review and Preview validation | Not run |
 
 **Evidence rule:** Source presence is implementation evidence only. Do not mark verified, certified or released until exact-head checks and runtime evidence are recorded.
+
+
+## Latest CI findings and corrections — 2026-12-29
+
+- Removed the CodeQL-reported unused local variable from `src/pages/AgentOperations.tsx` (commit `2be5c5a`).
+- Added the missing Vite `preview` script so the launch-performance workflow can start its built artifact (commit `99c3366`). This is a workflow prerequisite fix; it does not constitute a deployed Preview.
+- Corrected the documented invocation in database suite 45 (commit `211c1fd`).
+- The Chain Verification run on the preceding source head applied the full migration chain and passed its RLS attack suite, including the migration containing the AI control plane. Its separate cross-module journey suite failed at `tests/database/16_cross_module_journeys.sql:424` with `NOT_AUTHORIZED`; this is a separate existing journey failure and must be investigated without weakening authorization.
+- The dedicated AI control-plane suite 45 is included in `scripts/verify-local-ci.sh --with-db`, but has not yet been executed. The Chain Verification workflow did not run suite 45.
+- The preceding Launch Performance run passed typecheck, lint and production build, then failed to start the Preview server because the `preview` npm script was absent. The script is now present; a successful rerun is still required.
+- Repository-wide gates surfaced unrelated blockers: the Brand Constitution script enforces the retired “The Avenue for Business” wording and a Cloudflare-only deployment policy; Operationalization regenerated 11 unrelated governance/contract/source artifacts and correctly failed rather than leaving them uncommitted; Dependency Review rejects GPL license identifiers; the launch-security audit remains BLOCKED/WARN on repository-wide controls; and the security scans report dependency and historical-secret-fixture findings requiring separate triage. None of these findings is being waived or represented as resolved by the AI Operations change.
+- Production dependency audit identified high-severity advisories affecting DOMPurify and React Router. Resolve against the lockfile and test compatibility before changing dependency versions; do not apply a blind force-upgrade.
+- GitHub Actions were queued again for the latest branch head after the fixes. Until those exact-head runs complete, the feature remains source-implemented but not verified, certified or released.
+
+## Updated ordered closure register
+
+| Priority | Work | Status / evidence |
+|---|---|---|
+| P0 | Exact-head typecheck, lint, unit tests and production build | Previous head: typecheck/lint/build passed in Launch Performance; latest-head rerun pending. |
+| P0 | Apply full migration chain and execute AI control-plane suite 45 | Migration chain applied successfully on previous head; suite 45 wired in local CI, execution outstanding. |
+| P0 | Investigate cross-module journey authorization failure | Open: `16_cross_module_journeys.sql:424`, `NOT_AUTHORIZED`; preserve authorization boundaries. |
+| P0 | Independently verify pause/resume authorization, tenant isolation, audit integrity and Sarah claim guard | Source + test authored; independent execution/review outstanding. |
+| P1 | Resolve repository dependency advisories and static security findings | Open; no blind upgrades or scan suppressions. |
+| P1 | Correct stale Brand Constitution / hosting policy checks | Open separate platform-governance work; current gate contradicts approved Avenize brand and Vercel direction. |
+| P1 | Preview artifact smoke and responsive/keyboard/accessibility QA | Preview script added; latest rerun pending; human browser QA outstanding. |
+| P1 | Independent review, certification and release decision | Not started; PR remains draft. |
+
+**Release boundary:** no production migration application, customer-data change, payment, secret rotation/disclosure, DNS change, hosting traffic switch or production deployment was performed in this pass.
