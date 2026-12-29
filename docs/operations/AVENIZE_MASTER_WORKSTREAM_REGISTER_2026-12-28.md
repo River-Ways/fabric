@@ -405,3 +405,12 @@ This is the single ordered control register for the Avenize master workstream. I
 - Job-level inspection confirms no executable job has started. There are no exact-head test passes to record. Source readback of tests 34, 49 and 50 confirms the approval visibility cases, psql fail-fast directive and database-side row-lock handshake are present; this is not execution evidence.
 - **Next critical gate:** obtain an executable zero-cost exact-head runner path without weakening CI, then run clean migration replay, SQL tests 18/34/49/50 and event retry/dispatcher test15; deterministic contract/RPC manifest generation; full frontend/type/lint/build/UX/design/performance suite; independent authorization/transaction review; and current-head Preview/browser validation when Vercel Free/Hobby quota permits.
 - PR remains draft/open/unmerged. No production migration, customer data, live approval, payment, secret, DNS, paid Vercel upgrade or production release. **Production remains NO-GO.**
+
+
+### Lessons 2 — approval audit writes restricted to atomic RPC — 2026-12-29
+
+- Security finding: the legacy `approval_actions` INSERT policy allowed any active same-business member to write an action as themselves. Since approval visibility recognizes prior approvers, a caller who knew an approval UUID could self-enrol as a prior approver and potentially gain request visibility without authority.
+- Migration `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_actions_rpc_only.sql`, commit `dd067dd706dad3edd5449b83dc036188bd269ebf`, revokes direct table privileges from PUBLIC/anon/authenticated, restores authenticated SELECT only, drops legacy INSERT/UPDATE policies, and verifies the atomic decision RPC remains executable.
+- Regression coverage: test34 commit `c656a6c7183699409c0070dc2288bcda042862d4` checks requester, ordinary member, authorized approver, forged identity and cross-business direct-write denial plus no visibility escalation. Test48 commit `be2b9a7fec30c3ed225c025a79e6de06c4f3834a` enforces the RPC-only write contract.
+- Domain documentation updated in commit `a93a39fa248eeaf57535586d124af3afb2e295e6`.
+- Static readback only. Migration replay, tests34/48/49/50, legacy database-function write-path audit, manifest regeneration, exact-head CI and independent security review remain outstanding. PR #1203 remains draft/open. Production remains **NO-GO**.
