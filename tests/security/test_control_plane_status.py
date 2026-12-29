@@ -60,6 +60,27 @@ class ControlPlaneCheckStatusTests(unittest.TestCase):
     def test_other_optional_nonzero_exit_is_warning(self):
         self.assertEqual(self._run_with_exit_code(1, required=False)["status"], "WARN")
 
+    def test_workflow_requires_manual_production_opt_ins(self):
+        workflow_path = (
+            Path(__file__).resolve().parents[2]
+            / ".github"
+            / "workflows"
+            / "avenize-control-plane.yml"
+        )
+        workflow = workflow_path.read_text(encoding="utf-8")
+        self.assertIn("run_production_certification:", workflow)
+        self.assertIn("run_production_e2e:", workflow)
+        self.assertGreaterEqual(workflow.count("default: false"), 2)
+        self.assertIn(
+            "github.event_name == 'workflow_dispatch' && inputs.run_production_certification",
+            workflow,
+        )
+        self.assertIn(
+            "github.event_name == 'workflow_dispatch' && inputs.run_production_e2e",
+            workflow,
+        )
+        self.assertNotIn("vercel env pull", workflow)
+
     def test_production_mutations_are_blocked_without_explicit_opt_in(self):
         code, report, fake_run = self._run_main({
             "AVENIZE_ENABLE_PRODUCTION_CERTIFICATION": "false",
