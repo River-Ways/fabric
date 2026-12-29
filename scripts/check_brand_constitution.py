@@ -121,14 +121,14 @@ def main() -> int:
 
     if "Newsreader" not in typography_doc or "Plus Jakarta Sans" not in typography_doc or "JetBrains Mono" not in typography_doc:
         fail("AVENIZE_TYPOGRAPHY.md must define the three approved v4 typeface roles", failures)
-    if "Hanken Grotesk" in typography_doc:
-        fail("AVENIZE_TYPOGRAPHY.md must not retain the retired Hanken primary typeface", failures)
+    if "Do not reintroduce Hanken Grotesk" not in typography_doc:
+        fail("AVENIZE_TYPOGRAPHY.md must explicitly prohibit the retired Hanken primary typeface", failures)
     if '@import url("/avenize-static-tokens.css")' not in static_css or '@import url("/avenize-fonts.css")' not in static_css:
         fail("public/discovery.css must load canonical static tokens and generated self-hosted fonts", failures)
     for token in ("#12372A", "#F5F1E6", "#101614", "#55615C", "#0F7A55", "#D9A21B"):
         if token not in static_tokens:
             fail(f"public/avenize-static-tokens.css is missing approved palette token {token}", failures)
-    if "copy-public-brand-fonts.mjs" not in package.get("scripts", {}).get("build", "") or "dist/fonts" not in font_copy:
+    if "copy-public-brand-fonts.mjs" not in package.get("scripts", {}).get("build", "") or "path.join(root, 'dist', 'fonts')" not in font_copy:
         fail("the build must copy self-hosted font assets into the static public output", failures)
 
     if "Your business, in clear view." not in brand_doc:
