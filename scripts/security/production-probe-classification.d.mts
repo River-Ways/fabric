@@ -8,6 +8,9 @@ export interface ProductionProbeResult {
   status?: number
   missing?: string[]
   reason?: string
+  cfRay?: string
+  cfMitigated?: string
+  server?: string
 }
 
 export function classifyProductionResponse(input: {
