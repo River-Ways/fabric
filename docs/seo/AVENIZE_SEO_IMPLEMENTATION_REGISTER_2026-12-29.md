@@ -444,3 +444,40 @@ The previous v3-only brand-gate diagnosis is superseded. No claim of visual cert
 - Root cause confirmed in source: `copy-public-brand-fonts.mjs` generated `/avenize-fonts.css` and copied font files to `/fonts/`, while the static homepage and shared static-page shell loaded only `/discovery.css`. The font CSS therefore existed in the build output but was not referenced by those HTML documents.
 - Corrected the public homepage to load `/avenize-fonts.css`; updated `normalize-marketing-shells.mjs` to inject and verify that stylesheet on all normalized static SEO pages; updated the browser smoke to wait for the homepage font set before navigating through the 32-page inventory; added discovery-contract assertions.
 - Status: source correction committed in this branch; rerun of Launch Performance and rendered browser verification pending. No production deploy or Vercel Preview created.
+
+
+## 18. Latest verification evidence and unresolved release gates — 29 December 2026
+
+### Implemented on the current branch
+
+- Tenant-scoped public booking catalogue: commit `e79c4f1cf145d7b85f6f7b997e153c6cc3c4c682`; follow-up business projection narrowed to confirmed public fields at `be1770338df104e95ed9a0c7aa48412c0f4816e2`.
+- Static typography delivery: homepage and normalized static SEO pages now load the generated `/avenize-fonts.css`; browser smoke waits for the font set. Commits: `b0eb7ea068823216b55cd21fb9a6fa9830f17198`, `85521a16573ab8cdeed3f9644968005e21b7b3fd`, `5ca664164b707fc95873336fecf5fe705ede7e4e`.
+- Discovery contract is now executable through `npm run avenize:discovery:check` and wired into Launch Performance QA, including triggers for route, Vercel, Cloudflare and discovery-contract changes. Workflow commit: `054146d00a01d93aee8a181a3a387ce5aed288cc`.
+- A subsequent security commit adds a source contract rejecting inline database connection credentials in four high-risk operational runbooks/scripts: `524ebb2fd7f016b463a24b28136e3482e4449b43`. Reviewed the current versions of those four files; no matching inline credential URI remains in them.
+
+### Observed failures from the completed prior-head run set
+
+- Operationalization: CI's codemod, generated-manifest steps and `oxlint --fix` changed 11 tracked files in the verification workspace. The job correctly failed rather than writing to the branch. The generated changes include a historical contract-integrity seed migration; do not blindly rewrite an already-applied migration. Review the generated contract delta and determine a forward-only migration strategy before committing any database migration changes.
+- Contract manifest: generated production contract and historical seed SQL are stale relative to the generator. This is not certified closed.
+- Governance: generated enforcement and Supabase constitution manifests are stale. Regeneration output needs review before committing.
+- ASAL-5: production dependency audit reported zero total vulnerabilities (zero high/critical). The production security probe was BLOCKED because Cloudflare Managed Challenge returned HTTP 403 on all three inspected production URLs. A challenge response is not a security-header pass; no bypass was attempted.
+- Launch Security: static audit reported zero hard FAIL controls but returned BLOCKED/WARN (control 2 historical secret purge blocked; controls 4, 6, 7, 8, 11, 12 and 14 remain WARN). This is intentionally a non-zero release gate, not a false green.
+- TruffleHog: 0 verified and 21 unverified historical findings. They include test-fixture Postgres/URI patterns and password-bearing connection-string-shaped records in historical test code. The scan could not verify several because network resolution/verification was unavailable. Do not classify these as confirmed secrets or as safe without provenance review; no credential rotation or history rewrite was performed.
+- Native mobile build: the QA build did not receive a publishable Supabase key at build time. Do not inject Production credentials into a QA artifact; provide an isolated Preview/staging project and its build-time variables before certifying native artifacts.
+- Launch Performance: all 32 static SEO pages passed rendered content/metadata checks on the previous head, but the font-delivery assertion failed. The missing stylesheet link has since been fixed; the new run must confirm the fix.
+
+### Current verification control
+
+- Latest PR head: `524ebb2fd7f016b463a24b28136e3482e4449b43`.
+- PR #1178 remains open and draft. Its latest-head workflow run set is queued; none is yet a pass for this head.
+- Vercel Preview remains constrained by the Free daily deployment quota. No paid upgrade, production deployment, domain/DNS change, database write, customer-data change or credential rotation was performed.
+- No post-change rendered OpenSEO audit exists because the branch has not been released.
+
+### Ordered next actions
+
+1. Inspect the latest-head discovery-contract, Launch Performance and CI results; fix source/test failures before requesting a Preview.
+2. Review the 11 Operationalization-generated changes individually. Preserve applied migration immutability; generate a forward-only migration only if the contract delta is confirmed and required.
+3. Reconcile the historical TruffleHog findings against repository history and credential provenance. If any connection string was ever live, rotate the affected database password through the approved secure process; do not publish or copy credential values into chat or source.
+4. Close the seven Launch Security evidence gaps and resolve the production Cloudflare challenge inspection path without weakening the gate.
+5. Configure isolated Preview/staging Supabase build inputs for native QA; do not embed Production database credentials in QA artifacts.
+6. After CI passes and Vercel Free quota resets, create one latest-head Preview; complete desktop/mobile QA, rendered SEO smoke and only then seek release approval.
