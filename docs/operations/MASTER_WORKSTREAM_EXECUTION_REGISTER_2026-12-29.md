@@ -752,3 +752,10 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 
 - On #1164 exact head 5e28aaa149851573a431af2b7f3542d04783e8d2, Chain Verification job 162647105446 completed SUCCESS. It applied every migration and passed the RLS attack suite, public booking anonymous-surface lockdown, money-table write lockdown, payment E2E closeout contract, security-event isolation, trigger field resolution / shadowed-column regression, checkout rate-limit trigger existence, and canonical notification-email route.
 - The separate Security Invariants job also passed. This verifies the fresh migration chain and those database security contracts on the webhook-hardening head; the broader CI Migrations Apply Clean and Schema Drift migration-test jobs remain queued, and Edge Functions Type Check remains queued. Do not close the migration gate from Chain Verification alone.
+
+
+### 2026-12-29 — operationalization and security-invariant passes on webhook-hardening head
+
+- On #1164 exact head 5e28aaa149851573a431af2b7f3542d04783e8d2, Operationalization run 52566507747 / job 162647166261 completed SUCCESS. It regenerated contract/governance artifacts with no uncommitted diff, passed typecheck, lint, build, and all **1,421 unit tests across 154 files**. The generated-artifact clean-tree guard passed; this resolves the previous manifest-drift/clean-tree failure on this exact head.
+- Chain Verification run 52566507499 completed SUCCESS for both fresh database migration chain and Security Invariants. The latter passed browser storage, public surface, storage, mass-assignment, payment entrypoint, webhook egress, workflow safety, infrastructure, internal RPC exposure, session lifecycle and TypeScript checks.
+- Schema Drift schema-drift, dead-ui, and design-constitution passed; CI Type Check, Lint and UI/UX Constitution passed. Schema Drift migration-test and contract-manifest are still queued/in progress, as are CI Migrations Apply Clean, Edge Functions Type Check, and Python Security/Manifest tests. Do not close the full CI gate yet.
