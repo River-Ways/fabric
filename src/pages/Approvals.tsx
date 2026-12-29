@@ -114,7 +114,7 @@ export default function Approvals() {
       const decision = decisionData as { follow_up_error?: boolean } | null
       if (decision?.follow_up_error) {
         showToast(
-          'Rejection was saved, but a follow-up business workflow needs attention. Please contact an administrator.',
+          'Rejection was saved. A follow-up workflow is delayed and queued for retry; contact an administrator if it remains unresolved.',
           'info',
         )
       }
