@@ -72,7 +72,7 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: team_3aQajPMibBD6X0nVUmDB8JHp
-          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_PROJECT_ID: prj_lhKViL5SoP123mxzLzGXY4AiucnT
         run: npx --yes vercel@latest link --yes --project="$VERCEL_PROJECT_ID" --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
 
       - name: Pull isolated Vercel Preview environment
@@ -105,7 +105,7 @@ jobs:
         shell: bash
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_ORG_ID: team_3aQajPMibBD6X0nVUmDB8JHp
         run: |
           set -euo pipefail
           output="$(npx --yes vercel@latest deploy --prebuilt --target=preview --yes --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN" 2>&1)"
