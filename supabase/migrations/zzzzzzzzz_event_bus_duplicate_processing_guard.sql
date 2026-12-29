@@ -150,6 +150,92 @@ comment on function public.process_business_event(uuid) is
   'Dispatch a business event under a per-event advisory lock. Persists each attempt outcome, schedules bounded retries only for idempotent approval lifecycle events, and dead-letters after three retries.';
 
 
+-- Serialize the logical event key before the idempotency lookup. The
+-- per-row lock in process_business_event cannot prevent two concurrent
+-- emitters from inserting two different rows for the same logical event.
+CREATE OR REPLACE FUNCTION public.emit_business_event(
+  p_business_id UUID,
+  p_event_type TEXT,
+  p_entity_type TEXT,
+  p_entity_id UUID DEFAULT NULL,
+  p_payload JSONB DEFAULT '{}'::JSONB,
+  p_related_entities JSONB DEFAULT '[]'::JSONB,
+  p_source TEXT DEFAULT 'system',
+  p_actor_id UUID DEFAULT NULL,
+  p_capture_mode TEXT DEFAULT NULL,
+  p_confidence NUMERIC DEFAULT NULL
+) RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions, pg_temp
+AS $$
+DECLARE
+  v_id UUID;
+  v_hash TEXT;
+  v_legacy_hash TEXT;
+  v_payload JSONB := COALESCE(p_payload, '{}'::JSONB);
+BEGIN
+  IF p_business_id IS NULL OR p_event_type IS NULL OR p_entity_type IS NULL THEN
+    RAISE EXCEPTION 'business_id, event_type and entity_type are required'
+      USING ERRCODE = '22023';
+  END IF;
+
+  v_hash := md5(
+    p_business_id::TEXT || '|' || p_event_type || '|' || p_entity_type || '|' ||
+    COALESCE(p_entity_id::TEXT, '') || '|' || v_payload::TEXT
+  );
+  -- Match rows created by the legacy key as well, avoiding duplicates for
+  -- previously emitted events after this forward-only migration.
+  v_legacy_hash := md5(
+    p_business_id::TEXT || '|' || p_event_type || '|' ||
+    COALESCE(p_entity_id::TEXT, '') || '|' || v_payload::TEXT
+  );
+
+  PERFORM pg_advisory_xact_lock(
+    hashtextextended('business_event_emit|' || v_hash, 0)
+  );
+
+  SELECT be.id INTO v_id
+  FROM public.business_events be
+  WHERE be.business_id = p_business_id
+    AND be.event_type = p_event_type
+    AND be.entity_type = p_entity_type
+    AND be.entity_id IS NOT DISTINCT FROM p_entity_id
+    AND (
+      md5(
+        be.business_id::TEXT || '|' || be.event_type || '|' || be.entity_type || '|' ||
+        COALESCE(be.entity_id::TEXT, '') || '|' || COALESCE(be.payload, '{}'::JSONB)::TEXT
+      ) = v_hash
+      OR
+      md5(
+        be.business_id::TEXT || '|' || be.event_type || '|' ||
+        COALESCE(be.entity_id::TEXT, '') || '|' || COALESCE(be.payload, '{}'::JSONB)::TEXT
+      ) = v_legacy_hash
+    )
+  ORDER BY be.occurred_at DESC
+  LIMIT 1;
+
+  IF v_id IS NOT NULL THEN
+    RETURN v_id;
+  END IF;
+
+  INSERT INTO public.business_events (
+    business_id, event_type, entity_type, entity_id, payload,
+    related_entities, source, actor_id, capture_mode, confidence
+  ) VALUES (
+    p_business_id, p_event_type, p_entity_type, p_entity_id, v_payload,
+    COALESCE(p_related_entities, '[]'::JSONB), COALESCE(p_source, 'system'),
+    p_actor_id, p_capture_mode, p_confidence
+  ) RETURNING id INTO v_id;
+
+  PERFORM public.process_business_event(v_id);
+  RETURN v_id;
+END;
+$$;
+
+COMMENT ON FUNCTION public.emit_business_event(UUID, TEXT, TEXT, UUID, JSONB, JSONB, TEXT, UUID, TEXT, NUMERIC) IS
+  'Idempotently emits and dispatches a business event. A transaction-scoped advisory lock serializes the full logical key before lookup/insert; the key includes business, event, entity type, entity id and payload, with legacy-key matching for forward compatibility.';
+  
 CREATE OR REPLACE FUNCTION public.retry_failed_approval_events(p_limit INTEGER DEFAULT 50)
 RETURNS INTEGER
 LANGUAGE plpgsql
