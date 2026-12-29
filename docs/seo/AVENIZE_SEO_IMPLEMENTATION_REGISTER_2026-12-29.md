@@ -1807,3 +1807,46 @@ The workflow set created for register head `d00b8952f0e9aa45c4b67996a19154abb8a1
 7. **P2 — Keep PR #1178 draft, unmerged and unreleased until all exact-head, independent and release gates close.**
 
 **Safety boundary:** this was a source-and-test change only. No production deployment, DNS/Worker route change, project mutation, environment-variable decryption, migration application, live payment, customer-data mutation, credential rotation, paid-plan upgrade or gate weakening was performed.
+
+
+## 61. Consent boundary regression and privacy disclosure alignment — 29 December 2026
+
+### New source findings
+
+Review of `src/lib/metaPixel.ts` and `tests/frontend/lib/metaPixel.test.ts` found that the test named “does not consume the dedupe key before consent” initialized marketing consent to `true` before its first Purchase call. It therefore did not test the behavior its name and comments claimed to prove.
+
+The implementation itself checks marketing consent before writing the session deduplication key. The test was corrected to begin with marketing denied, prove that neither the key nor Purchase event is created, then grant marketing consent and prove the first permitted Purchase is emitted. A separate regression test now proves subsequent PageView/ViewContent/Purchase calls stop after marketing consent is withdrawn and that a denied Purchase does not consume its dedupe key.
+
+### Visitor-facing disclosure alignment
+
+The cookie banner previously said it used cookies to improve experience, analyze traffic and serve personalized content without explaining that analytics and marketing are optional choices. The Privacy Policy's tracking section also listed personalized advertising as a general use without tying it to the consent categories.
+
+Implemented:
+- `src/components/CookieConsent.tsx`: banner now distinguishes essential service storage from optional analytics and marketing technologies, and says the latter are used only if enabled by the visitor.
+- `src/pages/Privacy.tsx`: tracking disclosure now states analytics technologies load only after analytics consent; Meta Pixel requires a configured deployment and recorded marketing consent; technologies may vary by deployment; visitors can change/withdraw consent through the Cookie Policy control.
+- `tests/frontend/lib/consentBehaviour.test.tsx`: regression coverage for visitor-facing opt-in wording.
+- `tests/frontend/pages/privacyTrackingDisclosure.test.tsx`: regression coverage for Privacy Policy consent alignment and the preference-control link.
+- `tests/frontend/lib/metaPixel.test.ts`: corrected consent-before-dedupe test and added explicit withdrawal coverage.
+
+Commits:
+- Meta Pixel test correction: `5d033ab02a06ad773517dcb371552bafd9542115`.
+- Withdrawal regression test: `b13efe93d29c955f270464261465ca720d77075b`.
+- Consent banner copy: `7aa10becf75389a7f47a35394ca43ece0af26c61`.
+- Privacy tracking disclosure: `5a941ce5ffb5ce0d4189fa4d21df5c3dbf7d094c`.
+- Consent banner regression: `7d5794d3fa8c0378dde5a4754e29db339efba80f`.
+- Privacy disclosure regression: `768cd026bd43cbe6bfcfc41303a24c612570dd15`.
+
+**Status:** code and tests committed. No test has yet executed successfully for these commits. The exact-head workflow set for the predecessor `bfb76193372618cd72769e7fb04f5245dc5fd241` was cancelled as superseded after source commits began; this is not a test failure or pass. Fresh exact-head CI is required.
+
+### Current ordered workstream
+
+1. **P0 — Exact-head CI and security:** obtain fresh workflow execution for the current PR head; inspect actual test/typecheck/build, Semgrep, dependency, secret scan, security, Preview and acquisition evidence. Treat superseded cancellations and conditional skips as neither pass nor failure.
+2. **P0 — Consent and telemetry certification:** prove consent grant, restore, withdrawal, independent analytics/marketing choices, Meta Pixel gating, server-verified Purchase provenance, deduplication and absence of tracking on app-only routes in browser tests and deployed behavior.
+3. **P0 — Cookie/storage inventory and legal review:** enumerate actual deployed cookies and browser storage, verify vendor expiry settings, confirm registered operator particulars against CAC evidence, and complete legal review before publication or paid subscriptions.
+4. **P0 — Operationalization drift:** retrieve the current generated artifact, reconcile each changed file deterministically and commit only semantically reviewed outputs.
+5. **P0 — Vercel Preview and reversible hosting parity:** retry on project `fabric` only after Hobby quota reset; preserve active Cloudflare production routes until exact-SHA Preview, auth, billing callbacks, assets, crawler behavior, security headers and rollback all pass.
+6. **P0 — Independent security/revenue evidence:** classify historical secret findings from redacted provenance and obtain live security/payment attribution evidence without exposing secrets or initiating an unapproved live transaction.
+7. **P1 — Native Android/iOS build and real-device acceptance.**
+8. **P2 — Keep PR #1178 draft, unmerged and unreleased until all exact-head and release gates close.**
+
+**Safety boundary:** only application copy and regression tests changed. No production deployment, DNS/Worker route change, project mutation, environment-variable decryption, migration application, live payment, customer-data mutation, credential rotation, paid-plan upgrade or gate weakening was performed.
