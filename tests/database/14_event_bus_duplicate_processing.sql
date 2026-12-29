@@ -233,12 +233,12 @@ CREATE SEQUENCE IF NOT EXISTS public.event_guard_approval_retry_seq;
 ALTER SEQUENCE public.event_guard_approval_retry_seq RESTART WITH 1;
 
 CREATE OR REPLACE FUNCTION public.event_guard_approval_retry_handler(p_event_id uuid)
-RETURNS void LANGUAGE plpgsql AS $
+RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
   PERFORM nextval('public.event_guard_approval_retry_seq');
   RAISE EXCEPTION 'intentional approval retry failure';
 END;
-$;
+$$;
 
 INSERT INTO public.business_event_handlers(event_type, handler_fn, run_order, is_active)
 VALUES ('approval_step_approved', 'event_guard_approval_retry_handler', 1, TRUE)
@@ -249,14 +249,14 @@ INSERT INTO public.business_events
 VALUES
   ('c0e00000-0000-0000-8000-0000000000c2',
    'b0e00000-0000-0000-0000-0000000000b0',
-   'approval_step_approved', 'approval', '{}'::jsonb, 'test', FALSE, NULL)
+   'approval_step_approved', 'approval', '{}'::jsonb, 'system', FALSE, NULL)
 ON CONFLICT (id) DO UPDATE SET
   processed = FALSE, processing_error = NULL, retry_count = 0,
   next_retry_at = NULL, dead_lettered = FALSE;
 
 SELECT public.process_business_event('c0e00000-0000-0000-8000-0000000000c2');
 
-DO $
+DO $$
 DECLARE
   v_event public.business_events%ROWTYPE;
   v_invocations bigint;
@@ -266,6 +266,7 @@ BEGIN
   WHERE id = 'c0e00000-0000-0000-8000-0000000000c2';
   IF v_event.processing_error IS NULL
      OR v_event.retry_count <> 0
+     OR v_event.next_retry_at IS NULL
      OR v_event.next_retry_at <= now()
      OR v_event.dead_lettered IS TRUE THEN
     RAISE EXCEPTION 'APPROVAL RETRY FAILED: initial attempt did not schedule bounded retry';
@@ -318,8 +319,8 @@ BEGIN
     RAISE EXCEPTION 'APPROVAL RETRY FAILED: worker privilege boundary is incorrect';
   END IF;
   RAISE NOTICE 'PASS 5/5: approval retries are bounded, service-only and recoverable';
-END
-$;
+END;
+$$;
 
 DELETE FROM public.business_event_handlers
 WHERE event_type = 'approval_step_approved'
