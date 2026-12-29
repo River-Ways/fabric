@@ -266,3 +266,28 @@ This is the single ordered control register for the Avenize master workstream. I
 - GitHub now reports PR #1190 mergeable=true; the earlier mergeability=false response was stale. Branch history still needs the two newer base commits reconciled before final integration/merge. No merge performed.
 - Vercel status continues to show a Free/Hobby build-rate-limit failure; this is separate from the queued GitHub Actions jobs. No paid upgrade.
 - Status remains **implemented; CI queued (not passed); independent security validation pending; not certified; not released**.
+
+
+### Final-base reconciliation and single-use invite proof hardening — PR #1198 — 2026-12-29
+
+- Active security candidate: [PR #1198](https://github.com/River-Ways/fabric/pull/1198), branch `security/staff-invite-transaction-proof-final-integration-head-20261229`.
+- Integration advanced repeatedly during reconciliation. A controlled two-parent merge commit preserved both histories and used the integration tree as base, overlaying only the reviewed forward-only migration and RLS test:
+  - Integration parent at merge: `c882878deb69e89540966091e6799d3ea9ae8871`.
+  - Prior candidate parent: `6d2cfa0735d3a0fba7bbc062211af235dd419b02`.
+  - Reconciliation merge commit: `aa8a15e2c1480454d1239f27d16ffc6471dea735`.
+  - Follow-up test commit: `10211d95457362a54121b07bee3b479400b21c41`.
+- Additional review found the initial proof-table design allowed multiple proof rows in one transaction and deleted all rows matching actor/business/role/member kind. Hardened it:
+  - Proof table primary key is now **transaction_id only**, enforcing one invite redemption proof per transaction.
+  - Trigger selects the exact invite ID and deletes only that proof row.
+  - Added a regression asserting the proof table primary key is exactly `transaction_id`.
+- Final migration path: `supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_staff_identity_transaction_proof_closure.sql`. Existing integration migration history remains unchanged.
+- Exact-head Actions for `10211d95457362a54121b07bee3b479400b21c41` were accepted:
+  - CI run `52490931487` — 15 jobs queued, including Migrations Apply Clean, Unit Tests, RLS/security/manifest, Type Check, Lint and UX gates.
+  - Schema Drift Check run `52490931490` — 7 jobs queued.
+  - Avenize Brand Constitution run `52490931428` — pending/queued.
+- Earlier PR #1190 run family `52489650625` remained queued at last check; Schema Drift run `52489650697` had schema-drift, dead-ui, design-constitution and shadowed-columns pass, while other jobs were cancelled. Earlier #1190 run family `524894...` was cancelled. None is a complete certification.
+- The candidate branch has a two-parent merge preserving integration ancestry. Latest comparison showed candidate ahead 5 / behind 0 and PR #1198 metadata reported mergeable=true. The integration head was `c882878deb69e89540966091e6799d3ea9ae8871` at the latest fetch; recheck before merge because this branch has been moving.
+- Vercel Free/Hobby still reports build-rate-limit failure; no paid upgrade, quota bypass, production cutover or production action.
+- Earlier candidate PRs #1190, #1194, #1195, #1196 and #1197 are explicitly marked superseded/provenance. They remain open and unmerged; do not merge independently.
+- Candidate status: **implemented; integration ancestry reconciled; exact-head CI queued, not passed; independent validation pending; not certified; not released**.
+- Next: inspect exact-head CI results/logs, fix migration replay/RLS/unit failures on the active branch, rerun exact-head CI, then obtain independent security review. No production migration or live ACL change has occurred.
