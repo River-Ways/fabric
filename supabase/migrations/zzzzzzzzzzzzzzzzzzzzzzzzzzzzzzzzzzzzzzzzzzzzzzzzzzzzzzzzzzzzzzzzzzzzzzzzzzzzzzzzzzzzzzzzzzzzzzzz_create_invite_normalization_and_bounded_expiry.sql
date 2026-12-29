@@ -28,7 +28,8 @@ BEGIN
   SELECT * INTO v_inviter
     FROM public.staff s
    WHERE s.user_id = auth.uid()
-     AND COALESCE(s.is_active, s.active, true)
+     AND COALESCE(s.is_active, true)
+     AND COALESCE(s.active, true)
      AND (p_business_id IS NULL OR s.business_id = p_business_id)
    ORDER BY s.business_id
    LIMIT 1;
