@@ -330,4 +330,39 @@ WHERE id = 'c0e00000-0000-0000-8000-0000000000c2';
 DROP FUNCTION IF EXISTS public.event_guard_approval_retry_handler(uuid);
 DROP SEQUENCE IF EXISTS public.event_guard_approval_retry_seq;
 
+-- 6. The emitter must serialize the logical idempotency key before its
+-- SELECT/INSERT and remain a pinned, service-role-only SECURITY DEFINER.
+DO $
+DECLARE
+  v_emit regprocedure := to_regprocedure(
+    'public.emit_business_event(uuid,text,text,uuid,jsonb,jsonb,text,uuid,text,numeric)'
+  );
+  v_definer BOOLEAN;
+  v_config TEXT[];
+  v_definition TEXT;
+BEGIN
+  IF v_emit IS NULL THEN
+    RAISE EXCEPTION 'EVENT EMITTER FAILED: canonical emit_business_event overload is missing';
+  END IF;
+  SELECT prosecdef, proconfig INTO v_definer, v_config
+  FROM pg_proc WHERE oid = v_emit;
+  IF v_definer IS DISTINCT FROM TRUE
+     OR NOT (COALESCE(v_config, ARRAY[]::TEXT[]) @> ARRAY['search_path=public, extensions, pg_temp']) THEN
+    RAISE EXCEPTION 'EVENT EMITTER FAILED: SECURITY DEFINER search_path is not pinned';
+  END IF;
+  IF has_function_privilege('anon', v_emit, 'EXECUTE')
+     OR has_function_privilege('authenticated', v_emit, 'EXECUTE')
+     OR has_function_privilege('service_role', v_emit, 'EXECUTE') IS DISTINCT FROM TRUE THEN
+    RAISE EXCEPTION 'EVENT EMITTER FAILED: service-role-only execution boundary is incorrect';
+  END IF;
+  v_definition := pg_get_functiondef(v_emit);
+  IF position('pg_advisory_xact_lock' IN lower(v_definition)) = 0
+     OR position('hashtextextended' IN lower(v_definition)) = 0
+     OR position('entity_type' IN lower(v_definition)) = 0
+     OR position('v_legacy_hash' IN lower(v_definition)) = 0 THEN
+    RAISE EXCEPTION 'EVENT EMITTER FAILED: logical idempotency lock or legacy-key compatibility is missing';
+  END IF;
+END
+$;
+
 select 'ALL EVENT-BUS GUARD CHECKS PASSED' as result;
