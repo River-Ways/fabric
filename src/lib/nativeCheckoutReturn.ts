@@ -76,7 +76,9 @@ function parseCheckoutReturnDetails(url: string): { reference: string; provider:
       !parsed.password &&
       !parsed.port &&
       references.length === 1 &&
-      providers.length <= 1
+      providers.length <= 1 &&
+      !parsed.hash &&
+      [...parsed.searchParams.keys()].every((key) => key === 'reference' || key === 'provider')
     const provider = providers.length === 0 ? 'paystack' : providers[0]
     if (!isCustomScheme || !isValidCheckoutReference(references[0]) ||
         (provider !== 'paystack' && provider !== 'paddle')) return null
@@ -100,7 +102,7 @@ export function nativeCheckoutReturnPath(url: string): string | null {
 
 /** True when a page load is a valid native payment return. */
 export function isNativeHandoffReturn(search: string): boolean {
-  return getNativeHandoffReference(search) !== null
+  return getNativeHandoffReference(search) !== null && getNativeHandoffProvider(search) !== null
 }
 
 export function rememberPendingCheckout(reference: string): void {
