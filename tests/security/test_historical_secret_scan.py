@@ -355,6 +355,37 @@ class HistoricalSecretScanTests(unittest.TestCase):
         self.assertTrue(AUDIT._is_known_historical_false_positive(
             "tests/security/test_security_launch_audit.py", security_test_line, 22, security_test_line
         ))
+        historical_secret_test_line = (
+            "'line = \\'example = \"" + "AKIA" + "1234567890ABCDEF" + "\"\\\'',"
+        )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "tests/security/test_historical_secret_scan.py",
+            historical_secret_test_line, 407, historical_secret_test_line
+        ))
+        scanner_literal_line = (
+            '                and line_text.strip() == "' + "AKIA" + "TYCACAMLQCQAUEBR" + '"'
+        )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "scripts/security_launch_audit.py", scanner_literal_line, 194, scanner_literal_line
+        ))
+        docs_negative_control = (
+            "a file containing `" + "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX" + "` still fails."
+        )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md",
+            docs_negative_control, 405, docs_negative_control
+        ))
+        empty_env_assignment = "SUPABASE_SERVICE_ROLE_KEY="
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "supabase/functions/.env.example", empty_env_assignment, 2, empty_env_assignment
+        ))
+        unit_wasm_fixture = (
+            'const source = \'const wasm = "' + "AKIA" + "IOSFODNN7REALKEY" + '"; const payload'
+        )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "tests/unit/secretScannerPrecision.test.ts",
+            unit_wasm_fixture, 53, unit_wasm_fixture
+        ))
         for path, line in (
             ("src/lib/auth.ts", script_line),
             ("src/lib/auth.ts", agents_line),
