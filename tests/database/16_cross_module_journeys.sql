@@ -228,7 +228,7 @@ begin
      OR v_invite_expires_at IS NULL
      OR v_invite_expires_at <= now() + interval '20 hours'
      OR v_invite_expires_at > now() + interval '26 hours' THEN
-    v_fail := v_fail || E'\\nONBOARDING: invite role normalization or 1-day minimum expiry failed';
+    v_fail := v_fail || E'\nONBOARDING: invite role normalization or 1-day minimum expiry failed';
   END IF;
   DELETE FROM public.invites WHERE token = v_invite_token;
 
