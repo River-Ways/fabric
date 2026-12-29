@@ -89,7 +89,11 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             if "scripts/critical-excellence/redact-evidence.test.mjs" in context:
                 return True
         if (
-            line_text.lstrip().startswith(('"The reported match', '"A flagged string'))
+            line_text.lstrip().startswith((
+                '"The reported match',
+                '"- The reported match',
+                '"A flagged string',
+            ))
             and "akia" in line_text.lower()
         ):
             lines = content.splitlines()
@@ -122,10 +126,23 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
                 and "wasm" in line_text.lower()
                 and "AKIA" in line_text
             )
-            or line_text.strip() in {
-                "'AKIA" + "TYCACAMLQCQAUEBR',",
-                "'AKIA" + "SIDBEADQCADKAIAI',",
-            }
+            or (
+                line_text.strip().startswith('"\\'AKIA')
+                and any(token in line_text for token in (
+                    "TYCACAMLQCQAUEBR",
+                    "SIDBEADQKAIAI",
+                    "SIDBEADQCADKAIAI",
+                ))
+            )
+        )
+    if path == "tests/security/test_security_launch_audit.py":
+        return (
+            "line = 'example = \\"AKIA1234567890ABCDEF\\"'" in line_text
+        )
+    if path == "AGENTS.md":
+        return (
+            line_text.lstrip().startswith("Negative control: `sk_live_")
+            and line_text.rstrip().endswith("` still fails.")
         )
     if path == "scripts/critical-excellence/redact-evidence.test.mjs":
         return (
@@ -139,7 +156,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         context = "\\n".join(lines[start:end]).lower()
         return (
             line_text.lstrip().startswith("**The match.**")
-            and "akiatycacamlqcuebr" in line_text.lower()
+            and "akiatycacamlqcqauebr" in line_text.lower()
             and "public/tesseract/tesseract-core-lstm.wasm.js" in context
             and "base64-encoded bytecode" in context
             and "not an aws access key" in context
