@@ -9808,7 +9808,8 @@
       "frontend_referenced": true,
       "signatures": [
         ""
-      ],
+      ]
+    },
     {
       "kind": "function",
       "name": "riverways_admin_list_accounts",
