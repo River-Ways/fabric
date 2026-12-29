@@ -171,7 +171,7 @@ def main():
     def clean_faq(value):
         return re.sub(r'\s+',' ',unescape(re.sub(r'<[^>]+>',' ',value))).strip()
     def visible_faq_pairs(page_html):
-        return [(clean_faq(q),clean_faq(a)) for _,q,a in re.findall(r'<h([2-4])[^>]*>([\s\S]*?\?)</h\\1>\s*<p[^>]*>([\s\S]*?)</p>',page_html)]
+        return [(clean_faq(q),clean_faq(a)) for q,a in re.findall(r'<h[2-4][^>]*>([^<]*\\?)</h[2-4]>\\s*<p[^>]*>([\\s\\S]*?)</p>',page_html)]
     def schema_faq_pairs(page_html):
         for raw in re.findall(r'<script[^>]*>([\s\S]*?)</script>',page_html):
             try: data=json.loads(raw)
