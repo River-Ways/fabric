@@ -41,20 +41,23 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - name: Regenerate lockfile from the approved dependency manifest
-        run: npm install --package-lock-only --ignore-scripts
-      - name: Commit lockfile only when changed
+      - name: Regenerate lockfile and generated contract manifests
+        run: |
+          npm install --package-lock-only --ignore-scripts
+          python3 scripts/generate_contract_manifest.py
+          python3 scripts/generate_supabase_manifests.py
+      - name: Commit generated artifacts only when changed
         env:
           BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
-          if git diff --quiet -- package-lock.json; then
-            echo "Lockfile already matches package.json."
+          if git diff --quiet -- package-lock.json supabase/contract/production_contract.json supabase/constitution/; then
+            echo "Lockfile and generated contract artifacts are current."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          git commit -m "chore(deps): refresh lockfile for patched build tools"
+          git add package-lock.json supabase/contract/production_contract.json supabase/constitution/
+          git commit -m "chore(repo): refresh lockfile and generated contract manifests"
           git push origin "HEAD:${BRANCH}"
 
   agent-harness:
