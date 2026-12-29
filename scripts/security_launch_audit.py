@@ -137,10 +137,11 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             ))
             and "akia" in line_text.lower()
         ):
-            lines = content.splitlines()
-            start = max(0, line_number - 2)
-            end = min(len(lines), line_number + 3)
-            context = "\\n".join(lines[start:end]).lower()
+            # The caller may provide a bounded context string rather than a
+            # complete blob. Inspect that supplied context directly; using the
+            # repository line number here can select an empty range and make
+            # this reviewed negative control fail nondeterministically.
+            context = content.lower()
             if "base64" in context and "wasm" in context:
                 return True
         return (
