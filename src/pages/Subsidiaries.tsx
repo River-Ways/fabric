@@ -107,6 +107,7 @@ export default function Subsidiaries() {
     setCreating(true)
     const { data, error } = await supabase.rpc('create_subsidiary', {
       p_name: createName.trim(),
+      p_parent_business_id: activeBusinessId,
       p_industry: createIndustry.trim() || null,
       p_business_model: createModel.trim() || null,
       p_description: createDescription.trim() || null,
