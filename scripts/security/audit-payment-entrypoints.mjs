@@ -60,6 +60,8 @@ if (!/p_expected_amount_cents:\s*requestedAmount\b/.test(webhook)) failures.push
 if (!/p_expected_amount_cents:\s*Number\(ledger\.amount_cents\)/.test(verify)) failures.push('Paystack browser verification must bind expected amount to the canonical ledger')
 if (!/p_expected_amount_cents:\s*expectedAmount\b/.test(reconcile) || !/p_expected_amount_cents:\s*Number\(tx\.amount_cents\)/.test(reconcile)) failures.push('Paystack reconciliation must bind expected amount to the canonical ledger or server-side price')
 if (!/p_expected_amount_cents:\s*expectedAmountCents\b/.test(paddleWebhook)) failures.push('Paddle webhook must bind expected amount to the canonical ledger price')
+if (!/\.eq\(\s*['"]provider_subscription_id['"]\s*,\s*subscriptionId\s*\)/.test(paddleWebhook)) failures.push('Paddle lifecycle events must match the exact provider subscription ID stored by verified settlement')
+if (!/\.eq\(\s*['"]provider_customer_code['"]\s*,\s*customerId\s*\)/.test(paddleWebhook)) failures.push('Paddle lifecycle events must match the stored provider customer ID')
 if (/from\(['"]business_subscriptions['"]\)\.upsert/.test(webhook + paddleWebhook + verify + reconcile + reconcileCron)) failures.push('provider settlement paths must not write subscriptions outside the atomic settlement RPC')
 if (/from\(['"]payment_transactions['"]\)\.update\(\s*\{\s*status:\s*['"]success['"]/.test(reconcile + reconcileCron + verify)) failures.push('Paystack reconciliation and verification paths must not mark the payment ledger successful outside the atomic settlement RPC')
 const directMoneyWrite = /from\(['"](?:subscription_payments|payments)['"]\)\s*\.\s*(?:insert|upsert|update)\s*\(/
