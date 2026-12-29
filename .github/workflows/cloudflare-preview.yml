@@ -9,7 +9,6 @@ on:
       - 'scripts/verify-cloudflare-build.mjs'
       - 'scripts/verify-cloudflare-production.mjs'
       - 'scripts/lib/csp.mjs'
-      - '.github/workflows/cloudflare-preview.yml'
 
 permissions:
   contents: read
