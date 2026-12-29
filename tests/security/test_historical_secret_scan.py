@@ -117,6 +117,45 @@ class HistoricalSecretScanTests(unittest.TestCase):
             )
         )
 
+
+    def test_historical_negative_controls_are_scoped_to_known_fixture_paths(self) -> None:
+        cases = (
+            (
+                "scripts/security_launch_audit.py",
+                "real_assignment = 'AWS_ACCESS_KEY_ID=AKIA1234567890ABCDEF'",
+            ),
+            (
+                "scripts/critical-excellence/redact-evidence.test.mjs",
+                'const source = "token=ghp_abcdefghijklmnopqrstuvwxyz1234567890"',
+            ),
+        )
+        for path, line in cases:
+            with self.subTest(path=path):
+                self.assertTrue(AUDIT._is_known_historical_false_positive(path, line, 1, line))
+                self.assertFalse(AUDIT._is_known_historical_false_positive("src/app.ts", line, 1, line))
+
+    def test_reviewer_package_wasm_exception_requires_explanatory_context(self) -> None:
+        doc = (
+            "A flagged string (AKIATYCACAMLQCQAUEBR) is an AWS-key-pattern match inside a\\n"
+            "3,807,148-character base64 run that decodes to a WASM binary.\\n"
+        )
+        self.assertTrue(
+            AUDIT._is_known_historical_false_positive(
+                "docs/operations/AVZ-29_REVIEWER_PACKAGE.md",
+                doc,
+                1,
+                doc.splitlines()[0],
+            )
+        )
+        self.assertFalse(
+            AUDIT._is_known_historical_false_positive(
+                "docs/security/other.md",
+                doc,
+                1,
+                doc.splitlines()[0],
+            )
+        )
+
     def test_binary_blob_is_not_scanned_as_text(self) -> None:
         token = b"ghp_" + (b"A" * 36)
         self.commit_file(b"binary\x00payload:" + token)
