@@ -3,35 +3,35 @@ import { ArrowLeft, AlertTriangle, Scale } from 'lucide-react'
 
 export default function Terms() {
   return (
-    <div className="min-h-screen bg-[#F8F9FA]">
+    <div className="min-h-screen bg-[var(--av-color-parchment)]">
       {/* Header */}
-      <header className="bg-white border-b border-black/5 sticky top-0 z-10">
+      <header className="bg-[var(--av-color-parchment)] border-b border-[var(--av-color-slate)]/20 sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 text-black hover:text-[var(--av-primary)] transition">
+          <Link to="/" className="flex items-center gap-2 text-[var(--av-color-obsidian)] hover:text-[var(--av-color-forest)] transition">
             <ArrowLeft size={20} />
             <span className="font-medium">Back</span>
           </Link>
-          <span className="text-lg font-semibold text-black">Terms of Service</span>
+          <span className="text-lg font-semibold text-[var(--av-color-obsidian)]">Terms of Service</span>
           <div className="w-20"></div>
         </div>
       </header>
 
       {/* Content */}
       <main className="max-w-4xl mx-auto px-4 py-12">
-        <div className="bg-white rounded-2xl border border-black/5 p-8 md:p-12">
+        <div className="bg-[var(--av-color-parchment)] rounded-2xl border border-[var(--av-color-slate)]/20 p-8 md:p-12">
           {/* Title */}
           <div className="text-center mb-12">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-[var(--av-primary)]/10 rounded-full mb-4">
-              <Scale className="w-8 h-8 text-[var(--av-primary)]" />
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-[var(--av-color-forest)]/10 rounded-full mb-4">
+              <Scale className="w-8 h-8 text-[var(--av-color-forest)]" />
             </div>
-            <h1 className="text-3xl font-bold text-black mb-2">Terms of Service</h1>
-            <p className="text-black">Last updated: August 3, 2026</p>
+            <h1 className="text-3xl font-[var(--av-font-display)] font-semibold text-[var(--av-color-obsidian)] mb-2">Terms of Service</h1>
+            <p className="text-[var(--av-color-obsidian)]">Last updated: August 3, 2026</p>
           </div>
 
           {/* Important Notice */}
-          <div className="bg-[var(--av-warning-soft)] border border-[var(--av-warning)]/30 rounded-xl p-4 mb-8 flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-[var(--av-warning)] shrink-0 mt-0.5" />
-            <p className="text-sm text-amber-800">
+          <div className="bg-[var(--av-warning-soft)] border border-[var(--av-color-solar-gold)]/30 rounded-xl p-4 mb-8 flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-[var(--av-color-solar-gold)] shrink-0 mt-0.5" />
+            <p className="text-sm text-[var(--av-color-slate)]">
               <strong>Legal review pending:</strong> This notice is not final. Avenize must confirm its contracting entity, governing law, and verified legal contact channel before enabling paid subscriptions. Do not rely on this page as a final statement of those details.
             </p>
           </div>
@@ -246,10 +246,10 @@ export default function Terms() {
 
         {/* Footer Links */}
         <div className="mt-8 flex flex-wrap justify-center gap-6 text-sm">
-          <Link to="/privacy" className="text-black hover:text-black">Privacy Policy</Link>
-          <Link to="/cookies" className="text-black hover:text-black">Cookie Policy</Link>
-          <Link to="/contact" className="text-black hover:text-black">Contact Us</Link>
-          <Link to="/signup" className="text-black hover:text-black">Sign Up</Link>
+          <Link to="/privacy" className="text-[var(--av-color-obsidian)] hover:text-[var(--av-color-obsidian)]">Privacy Policy</Link>
+          <Link to="/cookies" className="text-[var(--av-color-obsidian)] hover:text-[var(--av-color-obsidian)]">Cookie Policy</Link>
+          <Link to="/contact" className="text-[var(--av-color-obsidian)] hover:text-[var(--av-color-obsidian)]">Contact Us</Link>
+          <Link to="/signup" className="text-[var(--av-color-obsidian)] hover:text-[var(--av-color-obsidian)]">Sign Up</Link>
         </div>
       </main>
     </div>
