@@ -194,3 +194,22 @@ This is the single ordered control register for the Avenize master workstream. I
 
 
 - Final ancestry reconciliation for this continuation: merge commit `0b78830158b0cdaa88c5a0958fdd940964554435` includes integration parent `4cb57c3b5933cc75264833ecca68be6af80de246`; the candidate compares 47 commits ahead / 0 behind the integration head at reconciliation. The latest scoped historical negative-control implementation and tests are included. PR #1200 remains draft and must not merge until exact-head checks and provider evidence pass.
+
+
+## Ads Gate continuation — 2026-12-29 (fresh failure triage and corrective commits)
+
+- Active candidate: PR #1200, exact head `818620e569f63d4dafc4f1b98b77c27f17713c30`, base integration `4cb57c3b5933cc75264833ecca68be6af80de246`. The branch advanced during this review; all next checks must be read against the latest head, not prior SHA outcomes.
+- Exact-head evidence from preceding candidate `f890e8f1b7e50d524b10234b4dee071eca330e28`:
+  - Fresh migration chain replay: PASS; schema drift: PASS; TypeScript: PASS; lint: PASS; Edge Functions typecheck: PASS; Brand Constitution: PASS; Design Constitution: PASS; UI/UX Constitution: PASS; Anti-Slop: PASS; Agent Harness: PASS; Session Lifecycle Contract: PASS; UI Contract: PASS; Localization Catalog: PASS.
+  - Launch Security failed on historical scanner negative controls (scanner test fixtures and historical detector patterns; current-tree secret hits were none). Chain Verification's migration job passed, but Security Invariants failed on the same infrastructure scanner finding in `tests/security/test_historical_secret_scan.py`.
+  - Python Security and Manifest Tests failed only the generic `portal_accounts` table being overclassified as security-sensitive; the root cause was the generic `accounts` token in the table-name regex.
+  - Unit Tests: 1,411 passed / 1 failed. The failing edge-request test asserted removed `pendingClaim`/`processingClaim` code in Paystack verification instead of the current strict request validation + exact membership + atomic settlement contract.
+- Corrective commits now present after that candidate:
+  - `abf9673` — remove generic `accounts` from broad table-sensitive classifier; dedicated account-balance and account-deletion patterns remain.
+  - `39bce27` — update Paystack verification regression assertions to current strict JSON allowlist, business membership, requested-amount validation, verification event and atomic settlement RPC contract.
+  - `440a4ce` — scope infrastructure credential-scan exception to the dedicated synthetic secret-scanner regression fixture; other tracked files remain scanned.
+  - `27a9089` — reconcile historical scanner negative-control fixtures to exact reviewed paths/context.
+- These fixes are implemented, not yet verified. Fresh exact-head CI, manifest, launch-security, chain-verification and migration checks were queued for `818620e569f63d4dafc4f1b98b77c27f17713c30` at last readback. Do not infer results from queue state.
+- Vercel Preview became READY for the earlier `f890e8f` candidate at `https://fabric-git-fix-continuous-operationalization-ads-fb2d1e-apped2.vercel.app`. This is not exact-head evidence for `818620e569f63d4dafc4f1b98b77c27f17713c30`; deploy quota had previously blocked attempts. No production alias, domain, or paid plan changed.
+- Remaining concerns: fresh exact-head regression results; current-head Preview; generated production contract/RPC manifest diff and focused integrity-rule registration; sandbox provider transaction; authenticated consent/recovery browser evidence; live production schema/RLS reconciliation; independent review.
+- PR #1200 remains draft/unmerged. Ads Gate remains NO-GO / NOT CERTIFIED. No production migration, customer data mutation, real payment, DNS change or production release.
