@@ -24,7 +24,14 @@ CREATE TABLE IF NOT EXISTS public.staff_invite_insert_proofs (
 );
 ALTER TABLE public.staff_invite_insert_proofs ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.staff_invite_insert_proofs FROM PUBLIC, anon, authenticated, service_role;
-GRANT SELECT, INSERT, DELETE ON TABLE public.staff_invite_insert_proofs TO postgres, supabase_admin;
+GRANT SELECT, INSERT, DELETE ON TABLE public.staff_invite_insert_proofs TO postgres;
+DO $grant_supabase_admin$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = 'supabase_admin') THEN
+    EXECUTE 'GRANT SELECT, INSERT, DELETE ON TABLE public.staff_invite_insert_proofs TO supabase_admin';
+  END IF;
+END;
+$grant_supabase_admin$;
 
 CREATE OR REPLACE FUNCTION public.guard_staff_identity_scope()
 RETURNS trigger
