@@ -112,6 +112,17 @@ describe('no mutation reports success it did not verify', () => {
     expect(src.match(/if \(decisionError\) throw decisionError/g)?.length).toBe(3)
   })
 
+  it('Approvals page: failed queue reads are visible and retryable', () => {
+    const src = read('src/pages/Approvals.tsx')
+    expect(src).toMatch(/error: pendingError/)
+    expect(src).toMatch(/error: historyError/)
+    expect(src).toMatch(/if \(pendingError\) throw pendingError/)
+    expect(src).toMatch(/if \(historyError\) throw historyError/)
+    expect(src).toMatch(/setLoadError\('Approvals could not be loaded/)
+    expect(src).toMatch(/role="alert"/)
+    expect(src).toMatch(/onClick=\{loadApprovals\}/)
+  })
+
   it('Approvals page: approve and reject use one atomic server-side decision', () => {
     const src = read('src/pages/Approvals.tsx')
     expect(src.match(/rpc\('decide_approval'/g)).toHaveLength(2)
