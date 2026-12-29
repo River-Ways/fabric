@@ -1,119 +1,115 @@
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Mail, HelpCircle, Book, Video, FileText } from 'lucide-react'
+import { ArrowLeft, Mail, HelpCircle, Book, FileText } from 'lucide-react'
 import { useLocale } from '../lib/LocaleContext'
 
 const FAQ_ITEMS = [
   {
-    q: "Do I need an IT person to set this up?",
-    a: "No. Setup is a 30-minute conversational flow — tell us what you do, how many staff, what you sell, and it's ready. No configuration, no consultants, unlike the ERPs that need three months to stand up."
+    q: 'Do I need an IT person to set this up?',
+    a: 'No. Avenize is designed for owner-led setup, so you can create your workspace and add your business details without an implementation consultant. How long setup takes depends on your business and the modules you choose.',
   },
   {
-    q: "What if my field staff have bad internet on site?",
-    a: "Job updates and photos are captured offline and sync automatically once signal returns. Critical alerts can fall back to SMS. It's built for the network you actually have, not the one a demo assumes."
+    q: 'What if my field staff have bad internet on site?',
+    a: 'Attendance and field-visit events can be queued on the device while offline and synced when the connection returns. Offline support does not cover every screen or photo and file upload. SMS delivery is not available in this deployment; use in-app and email notifications where configured.',
   },
   {
-    q: "Does this replace my accountant?",
-    a: "No — and it won't pretend to. We track invoicing, payments, VAT and WHT, and export cleanly to your accounting software. Your accountant still files; we just make sure they're working from real numbers."
+    q: 'Does this replace my accountant?',
+    a: 'No. Avenize helps you keep day-to-day business information and workflows organised, but it does not replace your accountant or tax adviser. Confirm tax treatment, statutory filings and any accounting-system export requirements with your accountant before relying on a workflow.',
   },
   {
-    q: "My team uses chat apps. Won't they just ignore this?",
-    a: "Department groups, photo sharing, and one-tap task creation are designed to feel as fast as your current tools — but every message links back to a real job, invoice, or stock item instead of disappearing into a chat history nobody can search."
+    q: 'My team uses chat apps. Won’t they just ignore this?',
+    a: 'Avenize brings team communication and work workflows into the same workspace. The records and actions connected to a message depend on the workflow and modules enabled, so check that the specific job, invoice or stock process your team needs is supported before rolling it out.',
   },
   {
-    q: "What happens to my price after the first year?",
-    a: "Nothing, if you stay subscribed. Founding-rate customers keep their rate for as long as they remain active — list price only applies to new signups after the founding period ends."
+    q: 'What happens to my price after the first year?',
+    a: 'Your plan price and renewal terms are shown at checkout and in your billing details. If you joined on a special offer, refer to the offer terms shown when you subscribed. Contact us if you need help confirming the terms that apply to your account.',
   },
 ]
 
 const HELP_RESOURCES = [
   {
     icon: Book,
-    title: 'Knowledge Base',
-    description: 'Step-by-step guides for every feature',
-    link: '/app/knowledge'
-  },
-  {
-    icon: Video,
-    title: 'Video Tutorials',
-    description: 'Watch how to get the most out of Avenize',
-    link: '/app/knowledge'
+    title: 'Guides & Answers',
+    description: 'Browse available guides for common business workflows',
+    link: '/app/knowledge',
   },
   {
     icon: FileText,
     title: 'API Documentation',
-    description: 'Technical docs for integrations',
-    link: '/app/api'
+    description: 'Reference material for API capabilities available to your account',
+    link: '/app/api',
   },
 ]
 
 export default function HelpCenter() {
   const { translations } = useLocale()
   const tr = (key: string, fallback: string) => (translations as unknown as Record<string, string>)?.[key] || fallback
-  
+
   return (
-    <div className="min-h-screen bg-white">
-      {/* Header */}
-      <header className="bg-white border-b border-black">
+    <div className="min-h-screen bg-[var(--av-color-parchment)] text-[var(--av-color-obsidian)]">
+      <header className="bg-[var(--av-color-forest)] border-b border-[var(--av-color-slate)]/30">
         <div className="max-w-4xl mx-auto px-4 py-4">
-          <Link to="/" className="inline-flex items-center gap-2 text-black hover:text-black text-sm">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 text-[var(--av-color-parchment)] hover:text-[var(--av-color-parchment)]/80 text-sm transition"
+          >
             <ArrowLeft size={16} />
             {tr('backToAvenize', 'Back to Avenize')}
           </Link>
         </div>
       </header>
 
-      {/* Hero */}
       <section className="py-16 px-4">
         <div className="max-w-3xl mx-auto text-center">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[var(--av-primary)]/10 mb-6">
-            <HelpCircle className="w-8 h-8 text-[var(--av-primary)]" />
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-[var(--av-color-forest)]/10 mb-6">
+            <HelpCircle className="w-8 h-8 text-[var(--av-color-forest)]" />
           </div>
-          <h1 className="text-4xl font-bold text-black mb-4">
+          <h1 className="font-[var(--av-font-display)] text-4xl font-semibold text-[var(--av-color-obsidian)] mb-4">
             {tr('helpTitle', 'How can we help you?')}
           </h1>
-          <p className="text-lg text-black mb-8">
+          <p className="text-lg text-[var(--av-color-slate)] mb-8">
             {tr('helpSubtitle', 'Find answers to common questions, or get in touch with our team.')}
           </p>
         </div>
       </section>
 
-      {/* FAQ */}
-      <section className="py-12 px-4 bg-white">
+      <section className="py-12 px-4 bg-[var(--av-color-parchment)]">
         <div className="max-w-3xl mx-auto">
-          <h2 className="text-2xl font-bold text-black mb-8 text-center">
+          <h2 className="font-[var(--av-font-display)] text-2xl font-semibold text-[var(--av-color-obsidian)] mb-8 text-center">
             {tr('faqTitle', 'Frequently Asked Questions')}
           </h2>
-          <div className="space-y-6">
-            {FAQ_ITEMS.map((item, i) => (
-              <div key={i} className="bg-white rounded-xl p-6">
-                <h3 className="font-semibold text-black mb-2">{item.q}</h3>
-                <p className="text-black">{item.a}</p>
-              </div>
+          <div className="space-y-4">
+            {FAQ_ITEMS.map((item) => (
+              <article
+                key={item.q}
+                className="bg-[var(--av-color-parchment)] border border-[var(--av-color-slate)]/20 rounded-xl p-6 shadow-sm"
+              >
+                <h3 className="font-semibold text-[var(--av-color-obsidian)] mb-2">{item.q}</h3>
+                <p className="text-[var(--av-color-slate)] leading-relaxed">{item.a}</p>
+              </article>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Resources */}
       <section className="py-12 px-4">
         <div className="max-w-3xl mx-auto">
-          <h2 className="text-2xl font-bold text-black mb-8 text-center">
+          <h2 className="font-[var(--av-font-display)] text-2xl font-semibold text-[var(--av-color-obsidian)] mb-8 text-center">
             {tr('resourcesTitle', 'More Resources')}
           </h2>
-          <div className="grid md:grid-cols-3 gap-4">
-            {HELP_RESOURCES.map((resource, i) => {
+          <div className="grid md:grid-cols-2 gap-4">
+            {HELP_RESOURCES.map((resource) => {
               const Icon = resource.icon
               return (
                 <Link
-                  key={i}
+                  key={resource.title}
                   to={resource.link}
-                  className="bg-white rounded-xl p-6 hover:shadow-md transition group"
+                  className="bg-[var(--av-color-parchment)] border border-[var(--av-color-slate)]/20 rounded-xl p-6 hover:shadow-md transition group"
                 >
-                  <div className="w-10 h-10 rounded-lg bg-[var(--av-primary)]/5 flex items-center justify-center mb-4 group-hover:bg-[var(--av-primary)]/10 transition">
-                    <Icon className="w-5 h-5 text-[var(--av-primary)]" />
+                  <div className="w-10 h-10 rounded-lg bg-[var(--av-color-forest)]/10 flex items-center justify-center mb-4 group-hover:bg-[var(--av-color-forest)]/15 transition">
+                    <Icon className="w-5 h-5 text-[var(--av-color-forest)]" />
                   </div>
-                  <h3 className="font-semibold text-black mb-1">{resource.title}</h3>
-                  <p className="text-sm text-black">{resource.description}</p>
+                  <h3 className="font-semibold text-[var(--av-color-obsidian)] mb-1">{resource.title}</h3>
+                  <p className="text-sm text-[var(--av-color-slate)]">{resource.description}</p>
                 </Link>
               )
             })}
@@ -121,36 +117,31 @@ export default function HelpCenter() {
         </div>
       </section>
 
-      {/* Contact */}
-      <section className="py-16 px-4 bg-[var(--av-primary)]">
+      <section className="py-16 px-4 bg-[var(--av-color-forest)] text-[var(--av-color-parchment)]">
         <div className="max-w-3xl mx-auto text-center">
-          <h2 className="text-2xl font-bold text-white mb-4">
+          <h2 className="font-[var(--av-font-display)] text-2xl font-semibold mb-4">
             {tr('stillNeedHelp', 'Still need help?')}
           </h2>
-          <p className="text-white/90 mb-8">
+          <p className="text-[var(--av-color-parchment)]/85 mb-8">
             {tr('contactSubtitle', 'Our verified support intake is not available yet. Check the Contact page for current status.')}
           </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Link
-              to="/contact"
-              className="inline-flex items-center gap-2 px-6 py-3 bg-white text-[var(--av-primary)] font-semibold rounded-lg hover:bg-[var(--av-primary)]/5 transition"
-            >
-              <Mail size={18} />
-              {tr('contactSupport', 'Contact Support')}
-            </Link>
-
-          </div>
+          <Link
+            to="/contact"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--av-color-parchment)] text-[var(--av-color-forest)] font-semibold rounded-lg hover:brightness-95 transition"
+          >
+            <Mail size={18} />
+            {tr('contactSupport', 'Contact Support')}
+          </Link>
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="py-8 px-4 bg-[var(--av-primary)]">
-        <div className="max-w-4xl mx-auto text-center text-white/80 text-sm">
+      <footer className="py-8 px-4 bg-[var(--av-color-forest)] text-[var(--av-color-parchment)]/80 text-sm">
+        <div className="max-w-4xl mx-auto text-center">
           <p>&copy; {new Date().getFullYear()} Avenize. {tr('allRights', 'All rights reserved.')}</p>
           <div className="flex items-center justify-center gap-4 mt-4">
-            <Link to="/privacy" className="hover:text-white">{tr('privacy', 'Privacy')}</Link>
-            <Link to="/terms" className="hover:text-white">{tr('terms', 'Terms')}</Link>
-            <Link to="/cookies" className="hover:text-white">{tr('cookies', 'Cookies')}</Link>
+            <Link to="/privacy" className="hover:text-[var(--av-color-parchment)] transition">{tr('privacy', 'Privacy')}</Link>
+            <Link to="/terms" className="hover:text-[var(--av-color-parchment)] transition">{tr('terms', 'Terms')}</Link>
+            <Link to="/cookies" className="hover:text-[var(--av-color-parchment)] transition">{tr('cookies', 'Cookies')}</Link>
           </div>
         </div>
       </footer>
