@@ -39,6 +39,11 @@ declare
   v_other_biz  uuid;
   v_owner      uuid;
   v_user       uuid;
+  v_onboarding_user uuid := 'cc000000-0000-4000-8000-000000000003';
+  v_onboarding_business uuid;
+  v_onboarding_staff uuid;
+  v_subsidiary_business uuid;
+  v_onboarding_org uuid;
 
   -- journey 1 (CRM -> relationship graph -> Finance)
   v_contact    uuid;
@@ -157,6 +162,80 @@ begin
   EXCEPTION WHEN SQLSTATE '42501' THEN
     NULL;
   END;
+  PERFORM set_config('request.jwt.claims', '', false);
+
+  ---------------------------------------------------------------------------
+  -- ONBOARDING + SUBSIDIARY STAFF INSERTS
+  -- Both are legitimate SECURITY DEFINER flows. The staff identity guard
+  -- must permit only their scoped verified insert context, not disable the
+  -- trigger or broaden browser-role privileges.
+  ---------------------------------------------------------------------------
+  PERFORM set_config(
+    'request.jwt.claims', json_build_object('role', 'service_role')::text, false);
+  SELECT id INTO v_onboarding_org
+    FROM public.organizations
+   WHERE name = 'Journey Onboarding Guard Probe'
+   LIMIT 1;
+  IF v_onboarding_org IS NOT NULL THEN
+    DELETE FROM public.businesses WHERE organization_id = v_onboarding_org;
+    DELETE FROM public.organization_memberships WHERE organization_id = v_onboarding_org;
+    DELETE FROM public.organizations WHERE id = v_onboarding_org;
+  END IF;
+
+  INSERT INTO auth.users (id, email)
+  VALUES (v_onboarding_user, 'journey-onboarding-owner@journey.test')
+  ON CONFLICT (id) DO NOTHING;
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object(
+      'role', 'authenticated',
+      'sub', v_onboarding_user,
+      'email', 'journey-onboarding-owner@journey.test'
+    )::text,
+    false
+  );
+
+  SELECT p_business_id, p_staff_id
+    INTO v_onboarding_business, v_onboarding_staff
+  FROM public.create_business_and_owner(
+    'Journey Onboarding Guard Probe', 'services', 'Journey Onboarding Owner', 'Owner'
+  );
+  IF NOT EXISTS (
+    SELECT 1 FROM public.staff
+     WHERE id = v_onboarding_staff
+       AND business_id = v_onboarding_business
+       AND user_id = v_onboarding_user
+       AND role = 'owner'
+  ) THEN
+    v_fail := v_fail || E'\\nONBOARDING: canonical business creation did not persist the authenticated owner staff row';
+  END IF;
+
+  v_subsidiary_business := public.create_subsidiary(
+    'Journey Onboarding Guard Subsidiary',
+    'subsidiary',
+    v_onboarding_business,
+    'services',
+    NULL,
+    NULL
+  );
+  IF NOT EXISTS (
+    SELECT 1 FROM public.staff
+     WHERE business_id = v_subsidiary_business
+       AND user_id = v_onboarding_user
+       AND role = 'owner'
+  ) THEN
+    v_fail := v_fail || E'\\nONBOARDING: authorized subsidiary creation did not persist the creator staff row';
+  END IF;
+
+  SELECT organization_id INTO v_onboarding_org
+    FROM public.businesses WHERE id = v_onboarding_business;
+  PERFORM set_config(
+    'request.jwt.claims', json_build_object('role', 'service_role')::text, false);
+  DELETE FROM public.businesses
+   WHERE id IN (v_onboarding_business, v_subsidiary_business);
+  DELETE FROM public.organization_memberships
+   WHERE organization_id = v_onboarding_org;
+  DELETE FROM public.organizations WHERE id = v_onboarding_org;
   PERFORM set_config('request.jwt.claims', '', false);
 
   ---------------------------------------------------------------------------
