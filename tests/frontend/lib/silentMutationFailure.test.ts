@@ -123,6 +123,23 @@ describe('no mutation reports success it did not verify', () => {
     expect(src).toMatch(/onClick=\{loadApprovals\}/)
   })
 
+  it('Approvals page: resolves membership before rendering a queue spinner', () => {
+    const src = read('src/pages/Approvals.tsx')
+    expect(src).toMatch(/loading: authLoading, staffChecked, membership/)
+    expect(src).toMatch(/authLoading \|\| !staffChecked/)
+    expect(src).toMatch(/membership !== 'member'/)
+    expect(src).toMatch(/role="alert"/)
+    expect(src).toMatch(/setLoading\(false\)/)
+  })
+
+  it('Approvals page: recent history is not permanently filtered out', () => {
+    const src = read('src/pages/Approvals.tsx')
+    expect(src).not.toMatch(/filterStatus/)
+    const history = src.slice(src.indexOf('const filteredHistory'), src.indexOf('if (authLoading'))
+    expect(history).toMatch(/history\.filter/)
+    expect(history).toMatch(/filterType/)
+  })
+
   it('Approvals page: approve and reject use one atomic server-side decision', () => {
     const src = read('src/pages/Approvals.tsx')
     expect(src.match(/rpc\('decide_approval'/g)).toHaveLength(2)
