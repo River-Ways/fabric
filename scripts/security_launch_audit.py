@@ -82,6 +82,22 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             and '"AKIA"' in line_text
         ):
             return True
+        if "const source =" in line_text and "token=ghp_" in line_text:
+            lines = content.splitlines()
+            start = max(0, line_number - 7)
+            context = "\\n".join(lines[start:line_number]).lower()
+            if "scripts/critical-excellence/redact-evidence.test.mjs" in context:
+                return True
+        if (
+            line_text.lstrip().startswith(('"The reported match', '"A flagged string'))
+            and "akia" in line_text.lower()
+        ):
+            lines = content.splitlines()
+            start = max(0, line_number - 2)
+            end = min(len(lines), line_number + 3)
+            context = "\\n".join(lines[start:end]).lower()
+            if "base64" in context and "wasm" in context:
+                return True
         return (
             "self.commit_path(" in line_text
             and "AKIA" in line_text
