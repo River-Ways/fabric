@@ -96,6 +96,15 @@ This is the single ordered control register for the Avenize master workstream. I
 - Consolidated #1166 latest head: `875b5c3617d92903c63e7f29651656c0a4435562`. Exact-head CI must rerun; generated artifacts still require canonical regeneration/review.
 - PRs #1176 and #1177 were updated to state they are diagnostic/provenance branches superseded by the consolidated #1166 candidate. Preserve their branches; do not merge them independently or duplicate changes.
 
+
+
+### Integration readiness boundary — 2026-12-29
+
+- Consolidated P0 candidate PR #1166 is open/draft at head `875b5c3617d92903c63e7f29651656c0a4435562`; exact CI run `52416081795` is pending with all jobs queued at last poll.
+- GitHub currently reports PR #1166 as `mergeable=false` against `integration/avenize-master-workstream-20261228`. Do not merge. After exact-head CI, reconcile the branch against the latest integration head and resolve any conflicts deliberately.
+- Documentation PR #1175 and diagnostic branches #1176/#1177 also report `mergeable=false`; they remain draft/provenance only. Do not merge them independently. Preserve all branches while reconciling the single master path.
+- Production remains unchanged. No migration has been applied to the live Supabase project.
+
 ## Immediate next actions
 
 1. Complete current-head verification for #1166 and #1171; fix failures at their source.
