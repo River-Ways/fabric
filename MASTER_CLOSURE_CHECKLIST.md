@@ -1,3 +1,23 @@
+## Master workstream register update — 2026-12-29 12:30 WAT
+
+### Ordered active queue
+1. **Exact-head CI reconciliation — IN PROGRESS.** Current branch `feat/avenize-ai-operations-dashboard`, head `3576b07e921225da993330d571cf6e2f47611b1a`, PR #1191 draft / NO-GO. Brand Constitution and Dependency Review passed on the immediately preceding head `ae8f480892b7da988a84a56bdcfecee433f28c00`; UX mobile passed; schema-drift core check and Agent Harness passed. New exact-head workflow set is queued/pending and must be rechecked before certification.
+2. **Fresh DB chain + public booking lockdown — FIXED IN SOURCE, VERIFICATION PENDING.** The `46_public_booking_surface_lockdown.sql` CI step omitted `PGPASSWORD`, so psql could not authenticate even though the preceding suite 45 passed. Added the missing step-scoped `PGPASSWORD: postgres` in `.github/workflows/avenize-chain-verification.yml` (commit `cb438710d9cfa1bd2ee035ab9feafefd16de7b65`). Rerun must prove suite 46 itself passes; no weakening of its anonymous privilege assertions.
+3. **Webhook SSRF gate — AUDIT ALIGNMENT FIXED IN SOURCE, VERIFICATION PENDING.** The dispatch function correctly delegates HTTPS/special-address/DNS checks to `supabase/functions/_shared/outbound-webhook-url.ts`, but the static audit only searched the caller file and falsely failed. Updated `scripts/security/audit-webhook-egress.mjs` to inspect the shared guard and caller together (commit `3576b07e921225da993330d571cf6e2f47611b1a`). All 12 audit predicates were exercised against the fetched exact source contents and returned true; the GitHub CI rerun is still pending. This is a test-alignment correction, not a claim of live DNS/egress certification.
+4. **Vercel Preview — OPEN.** Previous-head preview run failed during Vercel project linking; the newer `ae8f...` run was cancelled by a newer push during unit tests before credentials/linking. Latest-head preview workflow is pending. Keep Preview-only; do not switch to paid Vercel or production deploy. Earlier Vercel free API quota HTTP 402 remains an external constraint unless a later run proves otherwise.
+5. **Dependency and security gates — PARTIAL / OPEN.** Current lockfile contains DOMPurify `3.5.2` and React Router `7.18.8`; exact-head ASAL-5 on `ae8f...` cleared dependency-audit stage and failed only at production security probe because Cloudflare Managed Challenge returned HTTP 403 on all three public URLs. This is BLOCKED external evidence, not PASS. Launch Security still reports unresolved controls; Semgrep and adversarial battery findings require individual review, not suppression.
+6. **Cross-module authorization journey — OPEN.** Previous-head `16_cross_module_journeys.sql` fails at internal no-JWT `link_entities` with `NOT_AUTHORIZED`. Preserve the two-sided invariant: internal no-JWT service path allowed, non-member browser path denied. Inspect canonical function and trusted internal caller design; do not broadly bypass tenant authorization.
+7. **Governance/contract artifacts — OPEN.** Prior-head governance registry generation and production contract generated artifacts were stale; regenerate only from canonical source and commit derived artifacts after reviewing diff. Do not hand-edit generated output.
+8. **Production/live proof — BLOCKED / NOT AUTHORIZED.** Payment lifecycle, production-serving headers, DNS, customer-data and live migration proof remain unverified. No production data, payments, secrets, DNS or production release changed.
+
+### Evidence boundary
+- PR #1191 remains draft / NO-GO. Implemented source changes are not considered verified, integrated, certified or released until exact-head CI, independent validation and Preview proof complete.
+- `tests/database/45_ai_agent_control_plane.sql` passed in the fresh migration workflow on `ae8f...`; pause/resume owner authorization, audit events, staff denial, cross-tenant read protection and Sarah claim pause/resume were observed. The new suite 46 then failed before execution because its workflow step lacked the database password; fixed as above.
+- `scripts/security/audit-webhook-egress.mjs` now checks the helper that actually implements SSRF protection; exact source predicates were evaluated and all passed locally in the connector execution context, but CI rerun is pending.
+- Do not interpret Cloudflare 403 Managed Challenge as a production security pass; retain external blocker until an authorized inspection route or verified Preview is available.
+
+---
+
 # Avenize Master Build / Closure Checklist
 
 ## Active workstream update — 2026-12-29
