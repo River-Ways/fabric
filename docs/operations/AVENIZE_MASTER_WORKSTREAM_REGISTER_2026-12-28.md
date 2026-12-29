@@ -154,3 +154,12 @@ This is the single ordered control register for the Avenize master workstream. I
 - The PR workflow suite has now appeared for the updated master integration head containing the runner-label remediation and register update `3318885f706def29d8fe300ae072f31f8093092c`. Key run IDs: CI `52533765040`; Acquisition Readiness `52533765147`; Launch Security `52533765330`; Chain Verification `52533764960`; Schema Drift `52533765284`; Free Adversarial Security Battery `52533765174`.
 - At the latest job poll, all executable jobs in these runs remained **queued** with no completed steps. Nuclei and OWASP ZAP were **skipped**, not passed. No exact-head unit/Vitest, typecheck, lint, migration replay, security scan or acquisition result is available yet.
 - This supersedes the earlier immediate lookup that returned no workflow runs; the workflow suite was subsequently created. Queued jobs are still not verification evidence. If runner allocation remains unavailable, diagnose the Actions quota/runner state rather than bypassing or relabelling checks.
+
+### Runner-target parser hardening — 2026-12-29
+
+- `7439a559823dd0b14f6dbd7224bd48bfd68ee5e0` introduced support for scalar, flow-sequence and YAML block-sequence `runs-on` declarations, including inline comments and quoted labels.
+- `58ff3942a3ff0b509d309768435637b37672e5dc` corrected parser escaping after GitHub readback exposed that the first generated revision had over-escaped regular-expression tokens. The corrected source was read back from GitHub before continuing.
+- `b2afd1dc84411b5e5cfd58f914b738a28b160287` expanded Vitest regression coverage for block sequences, inline comments and quoted values containing commas.
+- Local Node smoke validation of the corrected parser passed **9/9** cases. This is a targeted runtime smoke test, not a repository Vitest run; the new Vitest suite still requires exact-head CI execution.
+- The previously observed workflow suite belonged to `7084aaa5b8297f549c6fae87afef2e10d0903a7a`; it cannot certify these later commits. At that prior head, CI jobs remained queued and Nuclei/OWASP ZAP were skipped. New exact-head checks are required for the current source.
+- No changes to production, customer data, migrations, payment providers, DNS, secrets, hosting plans or billing were made. Ads Gate remains **NO-GO**.
