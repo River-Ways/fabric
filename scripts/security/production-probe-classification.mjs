@@ -11,7 +11,7 @@ export const REQUIRED_PRODUCTION_HEADERS = [
  * redirect, or HTTP error as a successful verification.
  *
  * @param {{url:string,status:number,headers:Headers,requiredHeaders?:string[]}} input
- * @returns {{state:'pass'|'fail'|'blocked',url:string,status:number,missing?:string[],reason?:string}}
+ * @returns {{state:'pass'|'fail'|'blocked',url:string,status:number,missing?:string[],reason?:string,cfRay?:string,cfMitigated?:string,server?:string}}
  */
 export function classifyProductionResponse({ url, status, headers, requiredHeaders = REQUIRED_PRODUCTION_HEADERS }) {
   const normalized = new Map([...headers.entries()].map(([key, value]) => [key.toLowerCase(), value]))
@@ -20,7 +20,10 @@ export function classifyProductionResponse({ url, status, headers, requiredHeade
       state: 'blocked',
       url,
       status,
-      reason: 'Cloudflare Managed Challenge prevented inspection of the origin response headers.',
+      reason: 'Cloudflare challenge prevented inspection of the origin response headers; the response does not identify which Cloudflare security product issued it.',
+      cfRay: normalized.get('cf-ray'),
+      cfMitigated: normalized.get('cf-mitigated'),
+      server: normalized.get('server'),
     }
   }
 
