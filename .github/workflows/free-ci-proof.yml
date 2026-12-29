@@ -1,8 +1,7 @@
 name: Avenize Free CI Proof
 
 on:
-  # Diagnostic duplicate of canonical CI; run on demand to conserve the
-  # private-repository included Actions allowance.
+  # Manual-only: run trusted revisions on the existing owner-controlled runner.
   workflow_dispatch:
 
 permissions:
@@ -14,26 +13,47 @@ concurrency:
 
 jobs:
   verify:
-    name: Typecheck and unit tests
-    # Hosted fallback while the free self-hosted runner is unavailable.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    name: Typecheck and unit tests (owner-controlled Windows runner)
+    # Use the previously registered zero-cost runner; do not consume hosted minutes.
+    runs-on: [self-hosted, Windows, X64, avenize-free]
+    timeout-minutes: 45
     steps:
-      - name: Checkout
+      - name: Checkout trusted revision
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+
+      - name: Verify runner allocation and toolchain
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Write-Host "AVENIZE_RUNNER_NAME=$env:RUNNER_NAME"
+          Write-Host "AVENIZE_RUNNER_OS=$env:RUNNER_OS"
+          Write-Host "AVENIZE_RUNNER_ARCH=$env:RUNNER_ARCH"
+          if ($env:RUNNER_OS -ne "Windows") { throw "Expected the registered Windows runner." }
+          node --version
+          npm --version
+
       - name: Setup Node
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version-file: '.nvmrc'
           cache: npm
-      - name: Install
+
+      - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
+
       - name: Typecheck
         run: npm run typecheck
+
       - name: Unit tests
         run: npm run test:unit
+
       - name: Evidence
-        shell: bash
-        run: 'echo "AVENIZE FREE CI PROOF: PASS"'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Write-Host "AVENIZE FREE SELF-HOSTED CI PROOF: PASS"
+          Write-Host "Commit: $env:GITHUB_SHA"
+          Write-Host "Runner: $env:RUNNER_NAME"
+          Write-Host "Checks: npm ci, typecheck, unit tests"
