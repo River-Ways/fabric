@@ -96,8 +96,75 @@ jobs:
           PY
       - name: Hydrate public production verification environment
         shell: bash
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
           set -euo pipefail
+          if [[ -z "${VERCEL_TOKEN:-}" || -z "${VERCEL_ORG_ID:-}" || -z "${VERCEL_PROJECT_ID:-}" ]]; then
+            echo "::warning::Vercel read-only configuration credentials are unavailable; production read-only checks will remain BLOCKED."
+            exit 0
+          fi
+          npm i -g vercel
+          rm -rf .vercel .env.production.local
+          trap 'rm -f .env.production.local' EXIT
+          if ! vercel link --yes --project="${VERCEL_PROJECT_ID}" --scope="${VERCEL_ORG_ID}" --token="${VERCEL_TOKEN}"; then
+            echo "::warning::Vercel could not authenticate; production read-only checks will remain BLOCKED."
+            exit 0
+          fi
+          if ! vercel env pull .env.production.local --environment=production --yes --token="${VERCEL_TOKEN}"; then
+            echo "::warning::Vercel production environment could not be read; production read-only checks will remain BLOCKED."
+            exit 0
+          fi
+          python3 - <<'PY'
+          import base64
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          expected_url = "https://kgsgqvatyleetyquffya.supabase.co"
+          allowed_url_names = ("SUPABASE_URL", "VITE_SUPABASE_URL")
+          allowed_key_names = (
+              "SUPABASE_ANON_KEY",
+              "SUPABASE_PUBLISHABLE_KEY",
+              "VITE_SUPABASE_ANON_KEY",
+              "VITE_SUPABASE_PUBLISHABLE_KEY",
+          )
+          values = {}
+          for raw in Path(".env.production.local").read_text(encoding="utf-8").splitlines():
+              line = raw.strip()
+              if not line or line.startswith("#") or "=" not in line:
+                  continue
+              name, value = line.split("=", 1)
+              name, value = name.strip(), value.strip()
+              if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\\"":
+                  value = value[1:-1]
+              if name in allowed_url_names + allowed_key_names and value:
+                  values[name] = value
+
+          url = next((values[name] for name in allowed_url_names if values.get(name)), "")
+          key = next((values[name] for name in allowed_key_names if values.get(name)), "")
+          if url.rstrip("/") != expected_url:
+              raise SystemExit("Vercel production Supabase URL is missing or does not match the approved production project.")
+          is_publishable = key.startswith(("sb_publishable_", "sb_anon_"))
+          if key.startswith("eyJ"):
+              try:
+                  payload = key.split(".")[1]
+                  payload += "=" * (-len(payload) % 4)
+                  claims = json.loads(base64.urlsafe_b64decode(payload))
+                  is_publishable = claims.get("role") == "anon"
+              except Exception:
+                  is_publishable = False
+          if not is_publishable:
+              raise SystemExit("Vercel production environment did not provide a verified publishable/anon key.")
+          for name, value in (("SUPABASE_URL", expected_url), ("SUPABASE_KEY", key)):
+              print(f"::add-mask::{value}")
+              with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as out:
+                  out.write(f"{name}={value}\\n")
+          print("Verified public Supabase URL and anon/publishable key hydrated; privileged keys were not exported.")
+          PY
           python3 - <<'PY'
           import os
           import re
