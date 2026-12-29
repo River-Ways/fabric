@@ -145,7 +145,6 @@ SECURITY_NAME_PATTERNS = re.compile(
     r"member_kind|role_immutability|structural_immutability|audit|ai_agent_control|control_plane",
     re.IGNORECASE,
 )
-SECURITY_MIGRATION_HINTS = re.compile(
     r"revoke|create\s+policy|drop\s+policy|security\s+definer", re.IGNORECASE
 )
 
@@ -296,7 +295,7 @@ def is_security_sensitive(name, kind, function_definition_header=""):
     if SECURITY_NAME_PATTERNS.search(name):
         return True
     if kind == "function" and re.search(
-        r"\\bsecurity\\s+definer\\b", function_definition_header, re.IGNORECASE
+        r"\bsecurity\s+definer\b", function_definition_header, re.IGNORECASE
     ):
         return True
     return False
