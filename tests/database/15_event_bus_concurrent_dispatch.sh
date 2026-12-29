@@ -132,12 +132,12 @@ insert into public.business_events
 values
   ('$RETRY_EVENT', 'b0c00000-0000-0000-0000-0000000000b0',
    'approval_step_approved', 'approval', '{}'::jsonb, 'system',
-   true, 'test retry waiting for dispatcher lock', 0, now() - interval '1 minute', false)
+   true, 'test retry waiting for dispatcher lock', 0, '-infinity'::timestamptz, false)
 on conflict (id) do update set
   processed = true,
   processing_error = 'test retry waiting for dispatcher lock',
   retry_count = 0,
-  next_retry_at = now() - interval '1 minute',
+  next_retry_at = '-infinity'::timestamptz,
   dead_lettered = false;
 SQL
 
@@ -193,6 +193,9 @@ if [[ "$ready" -ne 1 ]]; then
   exit 1
 fi
 
+# Put this fixture at the oldest possible due timestamp so the worker's
+# bounded global candidate scan reaches this exact event first, even if other
+# migration/test fixtures left unrelated approval retries due in the database.
 # Session B invokes the actual service-role retry worker. It must block on
 # the advisory lock without holding the event row, then re-check the row after
 # session A commits and skip the now-recovered event (return 0).
