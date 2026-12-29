@@ -6,9 +6,9 @@ import { AvenizeMark } from '../components/AvenizeMark'
 const routes = [
   {
     icon: CalendarDays,
-    title: 'Explore Avenize or discuss fit',
-    body: 'Review the published plans first, or use the booking page if you need a guided conversation about your business requirements.',
-    links: [{ label: 'View pricing', to: '/pricing' }, { label: 'Booking options', to: '/book' }],
+    title: 'Explore Avenize and check product fit',
+    body: 'Review the published plans and feature descriptions to understand the product scope before deciding whether Avenize fits your business.',
+    links: [{ label: 'View pricing', to: '/pricing' }, { label: 'Explore features', to: '/features/crm' }],
   },
   {
     icon: BookOpen,
