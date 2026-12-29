@@ -112,7 +112,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             ))
             or (
                 "match the aws key shape" in line_text.lower()
-                and "akiatycacamlqcauebr" in context
+                and "akiatycacamlqcqauebr" in context
                 and "encoded" in context
             )
             or (
