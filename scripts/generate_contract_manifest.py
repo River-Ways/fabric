@@ -138,11 +138,23 @@ SECURITY_NAME_PATTERNS = re.compile(
     r"rls|permission|tenant_guard|member_kind|role_immutability|"
     r"structural_immutability|business_member|business_role|accessible_business|"
     r"assert_business_access|membership|audit|sso|invite|portal|entitlement|"
-    r"session|otp|domain|admin|active_role|user_in_business|can_access_module)(?:_|$)",
+    r"session|otp|domain|admin|active_role|user_in_business|can_access_module|api_keys|rate_limits|capability_authorities|authority_graph)(?:_|$)",
     re.IGNORECASE,
 )
 SECURITY_MIGRATION_HINTS = re.compile(
     r"revoke|create\s+policy|drop\s+policy|security\s+definer", re.IGNORECASE
+)
+
+# Table names need a narrower classifier than RPC names. Broad terms such as
+# "session", "portal", "sso", or "admin" describe many ordinary product tables;
+# they must not silently convert every such table into a protected object.
+SECURITY_TABLE_NAME_PATTERNS = re.compile(
+    r"(?:^|_)(?:auth|security|rate_limits?|password|webauthn|mfa|totp|"
+    r"api_keys?|secrets?|platform_admins?|riverways_admins?|rls|permission|"
+    r"tenant_guard|member_kind|business_member|business_role|audit|staff|businesses|"
+    r"ai_capability_authorities|authority_graph|"
+    r"staff_hr_sensitive|staff_visible_birthdays)(?:_|$)",
+    re.IGNORECASE,
 )
 
 SKIP_TABLE_PREFIXES = ("pg_", "sql_")
@@ -279,7 +291,8 @@ def parse_edge_functions():
 
 
 def is_security_sensitive(name, kind, defining_migration_text):
-    if SECURITY_NAME_PATTERNS.search(name):
+    name_pattern = SECURITY_TABLE_NAME_PATTERNS if kind == "table" else SECURITY_NAME_PATTERNS
+    if name_pattern.search(name):
         return True
     if kind == "function" and defining_migration_text and SECURITY_MIGRATION_HINTS.search(
         defining_migration_text
