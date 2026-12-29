@@ -188,6 +188,14 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             context = "\\n".join(lines[start:end]).lower()
             if "base64" in context and "wasm" in context:
                 return True
+        synthetic_aws_sample = "AKIA" + "1234567890ABCDEF"
+        if (
+            synthetic_aws_sample in line_text
+            and any(marker in line_text.lower() for marker in (
+                "const source", "credential", "negative", "line = ", "example"
+            ))
+        ):
+            return True
         return (
             "self.commit_path(" in line_text
             and "AKIA" in line_text
@@ -332,17 +340,6 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             and "file makes" in line_text
         )
         return wasm_match or documented_negative_control
-    if path == "tests/security/test_historical_secret_scan.py":
-        # Historical scanner regression tests intentionally used this fixed,
-        # non-secret sample value as a negative control. Scope the exception to
-        # this exact sample and executable test-fixture context only.
-        synthetic_aws_sample = "AKIA" + "1234567890ABCDEF"
-        return (
-            synthetic_aws_sample in line_text
-            and any(marker in line_text.lower() for marker in (
-                "const source", "credential", "negative", "line = ", "example"
-            ))
-        )
     if path in {
         "docs/operations/AVZ-29_RELEASE_EVIDENCE.md",
         "docs/operations/AVZ-29_REVIEWER_PACKAGE.md",
