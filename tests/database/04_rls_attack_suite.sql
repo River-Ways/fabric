@@ -761,6 +761,88 @@ BEGIN
 END;
 $demoted_inviter_manager_invite$;
 
+-- A caller-settable custom GUC is not proof of a validated invite.
+-- User 555 has only legacy elevated invites created by a manager; a direct
+-- staff INSERT must remain denied even when the client sets the old GUC.
+RESET ROLE;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object(
+    'sub', '55555555-5555-5555-5555-555555555555',
+    'role', 'authenticated',
+    'email', 'new-staff@biz-a.test'
+  )::text,
+  true
+);
+SET LOCAL ROLE authenticated;
+SELECT set_config('app.avenize_staff_invite_verified', 'true', true);
+DO $spoofed_invite_context$
+DECLARE
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    INSERT INTO public.staff (
+      business_id, user_id, name, email, role, member_kind
+    ) VALUES (
+      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+      '55555555-5555-5555-5555-555555555555',
+      'Spoofed Invite', 'new-staff@biz-a.test', 'staff', 'staff'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: caller-settable invite GUC bypassed staff identity guard';
+  END IF;
+END;
+$spoofed_invite_context$;
+SELECT set_config('app.avenize_staff_invite_verified', '', true);
+
+-- Positive control: a valid, unexpired staff invitation created by an active
+-- owner is redeemable by the matching authenticated email and receives one
+-- correctly scoped staff identity. Business B has an available seat.
+RESET ROLE;
+SELECT set_config('request.jwt.claims', '', true);
+INSERT INTO auth.users (id, email)
+VALUES ('66666666-6666-6666-6666-666666666666', 'new-staff@biz-b.test')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO public.invites (
+  business_id, email, role, member_kind, token, created_by, expires_at, used
+) VALUES (
+  'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+  'new-staff@biz-b.test',
+  'staff',
+  'staff',
+  'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
+  'bb000000-0000-0000-0000-000000000001',
+  now() + interval '1 day',
+  false
+);
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object(
+    'sub', '66666666-6666-6666-6666-666666666666',
+    'role', 'authenticated',
+    'email', 'new-staff@biz-b.test'
+  )::text,
+  true
+);
+SET LOCAL ROLE authenticated;
+SELECT * FROM public.accept_invite(
+  'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc',
+  'Invite Positive'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT count(*)::text FROM public.staff
+      WHERE user_id = '66666666-6666-6666-6666-666666666666'
+        AND business_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+        AND role = 'staff' AND member_kind = 'staff'$q$,
+  ARRAY['1'],
+  'valid owner-issued invite creates one staff identity in the invited business'
+);
+RESET ROLE;
+SELECT set_config('request.jwt.claims', '', true);
+
 SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
 -- Even a business owner may manage roles inside the tenant, but cannot move
 -- either another member or their own auth identity into a different tenant.
