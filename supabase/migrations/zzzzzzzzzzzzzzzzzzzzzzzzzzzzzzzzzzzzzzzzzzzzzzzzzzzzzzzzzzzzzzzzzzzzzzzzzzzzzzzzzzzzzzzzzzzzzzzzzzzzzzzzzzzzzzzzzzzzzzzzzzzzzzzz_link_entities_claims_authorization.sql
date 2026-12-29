@@ -38,6 +38,11 @@ BEGIN
     '{}'
   )::jsonb;
 
+  IF jsonb_typeof(v_claims) IS DISTINCT FROM 'object' THEN
+    RAISE EXCEPTION 'Invalid JWT claims context for relationship graph write'
+      USING ERRCODE = '42501';
+  END IF;
+
   v_is_service_role := v_claims->>'role' = 'service_role';
 
   -- An empty claims object is a server-side internal session. A service-role
@@ -92,7 +97,8 @@ BEGIN
   IF NOT has_function_privilege('service_role', v_signature, 'EXECUTE') THEN
     RAISE EXCEPTION 'service_role must retain link_entities execution';
   END IF;
-  IF position('v_claims <> ''{}''::jsonb' in pg_get_functiondef(v_signature)) = 0
+  IF position('jsonb_typeof(v_claims) IS DISTINCT FROM ''object''' in pg_get_functiondef(v_signature)) = 0
+     OR position('v_claims <> ''{}''::jsonb' in pg_get_functiondef(v_signature)) = 0
      OR position('v_is_service_role' in pg_get_functiondef(v_signature)) = 0 THEN
     RAISE EXCEPTION 'link_entities role-aware JWT guard is missing';
   END IF;
