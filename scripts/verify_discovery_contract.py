@@ -210,7 +210,7 @@ def main():
             fail(f'{page_name} FAQPage structured data must match its visible question/answer content')
     for protected_path in ('scripts/apply_migrations_live.sh','LIVE_DB_APPLY_RUNBOOK.md','docs/operations/CLIENT_PAYMENT_GATE.md','scripts/test_convergence_guards.sh'):
         protected_text=read(ROOT/protected_path)
-        if re.search(r'(?:postgres(?:ql)?|mysql|redis)://[^/:\\s@]+:[^@\\s]+@',protected_text,re.I):
+        if re.search(r'(?:postgres(?:ql)?|mysql|redis)://[^/:\s@]+:[^@\s]+@',protected_text,re.I):
             fail(f'{protected_path} must not contain inline database credentials; use a protected environment variable')
     print(f'DISCOVERY CONTRACT PASS: {len(locs)} sitemap URLs; inclusive audience and crawler boundary verified')
 if __name__=='__main__': main()
