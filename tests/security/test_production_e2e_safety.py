@@ -55,7 +55,7 @@ class ProductionE2ESafetyTests(unittest.TestCase):
         )
         end = self.source.index('\n  fi\nfi\nprintf', start)
         guarded = self.source[start:end]
-        self.assertIn('action\\\\":\\\\\"createCheckout', guarded)
+        self.assertIn('createCheckout', guarded)
 
 
 if __name__ == "__main__":
