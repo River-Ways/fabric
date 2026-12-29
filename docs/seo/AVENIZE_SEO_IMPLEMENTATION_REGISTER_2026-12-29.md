@@ -822,3 +822,47 @@ Queried the explicitly designated production Supabase project kgsgqvatyleetyquff
 6. P2 — Reconcile Search Console discovery/indexing after the published page has passed Preview and release gates.
 
 **Boundary:** pricing catalog inspection was read-only. No payment attempt, subscription, entitlement change, database mutation, migration, Edge Function deployment, provider-secret inspection, production deployment, DNS change or paid Vercel upgrade was performed. PR #1178 remains draft, unmerged and unreleased.
+
+
+## 31. Semgrep artifact classification and latest CI state — 29 December 2026
+
+### Artifact-level Semgrep breakdown
+
+Downloaded and inspected the Semgrep JSON artifact from run 52499205298. The 79 findings classify as follows:
+
+| Count | Rule family | Initial assessment |
+|---:|---|---|
+| 57 | Mutable GitHub Actions action tags/branch references | Supply-chain hardening backlog; pin reviewed actions to immutable commit SHAs, retaining version comments. |
+| 10 | Dynamic urllib URL use in Python governance/probe scripts | Review URL sources and enforce HTTPS/host/scheme allowlists; distinguish trusted configuration from externally influenced input. |
+| 3 | GitHub Actions run-shell-injection errors in cloudflare-production.yml | High priority; move untrusted GitHub context values into environment variables and quote/validate at the script boundary. |
+| 1 | curl output piped to shell in security-battery.yml | High priority; download to a file, verify integrity and execute only the pinned/verified artifact. |
+| 1 | Tainted environment passed to subprocess in validate_convergence_plan.py | High priority; replace shell interpretation with an argument array and validate the accepted command/arguments. |
+| 2 | Workflow-level secret exposure in ci.yml | High priority; narrow secret scope to the exact trusted job/step and ensure untrusted pull-request code cannot access them. |
+| 2 | Dependabot missing cooldown | Add an explicit cooldown policy to both package ecosystems after checking update cadence. |
+| 1 | Android exported activity | Verify the required deep-link/launcher contract and narrow exported state/permissions where possible. |
+| 1 | Worker X-Frame-Options configuration | Review response-header construction and ensure user input cannot select or weaken the value. |
+| 1 | Browser open redirect in src/main.tsx | Validate redirect destinations against same-origin/approved-route policy. |
+
+These are scan findings, not 79 confirmed exploitable vulnerabilities. The five ERROR findings and workflow-level secret exposure are the first manual-review targets. The 57 mutable references are a broad supply-chain maintenance task, not a reason to pin every action without reviewing its exact upstream release/commit.
+
+No rule was suppressed and no Semgrep finding was marked resolved by assumption. These repository-wide security changes remain in the security workstream rather than being mixed into the public pricing correction.
+
+### Latest branch/CI state observed
+
+- PR #1178 latest observed head before this register update: 7e9a776b8ab04cf284ed3a511be2e82db3e31415; draft, unmerged, mergeable, 265 commits ahead of main and 0 behind.
+- The workflow set on the preceding head cf0d187fa2fa70ffb921c17e05e5776ee45b83a7 was superseded; its queued jobs were cancelled. It does not validate the later pricing changes.
+- On head 7e9a776, only Brand Constitution run 52501169139 was visible and its job remained queued. No completed current-head CI result was available.
+- Vercel – fabric remained failed with the Free build-rate-limit status. No Preview was produced, no paid upgrade was made.
+
+### Next ordered security and SEO actions
+
+1. P0 — Re-run full CI on the latest source head and verify pricing tests, font smoke and all public discovery contracts; require exact-SHA evidence.
+2. P0 — Fix the three shell-injection findings, curl-to-shell install and tainted subprocess call in their owning workflow/scripts, with tests.
+3. P0 — Restrict workflow secret scope and ensure untrusted PR code cannot access privileged secrets.
+4. P0 — Complete browser-storage review and operationalization drift reconciliation in their owning workstreams.
+5. P1 — Pin mutable Actions references after upstream SHA verification; add Dependabot cooldowns.
+6. P1 — Resolve the worker header and open-redirect findings; independently review Android exported activity and Python probe URL handling.
+7. P1 — Obtain a zero-cost Vercel Preview when the Free build limit permits; complete the 32-page desktop/mobile smoke and independent SEO review.
+8. P2 — Re-run Search Console inspection after the public page is safely released; do not claim indexing or ranking gains before observed evidence.
+
+**Closure:** the Semgrep artifact has been classified, not remediated. Latest current-head CI is not complete; PR #1178 remains draft and unreleased.
