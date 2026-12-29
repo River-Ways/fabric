@@ -173,6 +173,32 @@ serve(async (req) => {
       return json({ status: 'ignored' })
     }
 
+    const customerId = String(data.customer_id || '')
+    if (!customerId) {
+      await finish('ignored', 'missing Paddle customer identity')
+      return json({ status: 'ignored' })
+    }
+
+    // Bind lifecycle events to the exact provider subscription and customer
+    // persisted by the verified transaction settlement. A business_id in
+    // custom_data alone is not sufficient authority to mutate a subscription.
+    const { data: currentSubscription, error: lookupError } = await admin
+      .from('business_subscriptions')
+      .select('id')
+      .eq('business_id', businessId)
+      .eq('provider', 'paddle')
+      .eq('provider_subscription_id', subscriptionId)
+      .eq('provider_customer_code', customerId)
+      .maybeSingle()
+    if (lookupError) {
+      await finish('failed', lookupError.message)
+      return json({ status: 'failed' }, 500)
+    }
+    if (!currentSubscription) {
+      await finish('ignored', 'Paddle subscription/customer does not match the canonical business subscription')
+      return json({ status: 'ignored' })
+    }
+
     const { error } = await admin.from('business_subscriptions').update({
       provider: 'paddle',
       provider_customer_code: data.customer_id || null,
@@ -184,7 +210,10 @@ serve(async (req) => {
       cancel_at_period_end: Boolean(data.scheduled_change?.action === 'cancel'),
       cancelled_at: status === 'cancelled' ? (data.canceled_at || new Date().toISOString()) : null,
       updated_at: new Date().toISOString(),
-    }).eq('business_id', businessId).eq('provider', 'paddle')
+    }).eq('business_id', businessId)
+      .eq('provider', 'paddle')
+      .eq('provider_subscription_id', subscriptionId)
+      .eq('provider_customer_code', customerId)
     if (error) {
       await finish('failed', error.message)
       return json({ status: 'failed' }, 500)
