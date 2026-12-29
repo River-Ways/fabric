@@ -92,15 +92,31 @@ try {
     pageResults.push({ path, titleLength: title.length, descriptionLength: description.length, visibleWords })
   }
 
-  await page.evaluate(() => document.fonts.ready)
-  if (!fontResponses.some((item) => item.status === 200)) throw new Error('No self-hosted v4 font asset loaded successfully')
+  const fontFaceResults = await page.evaluate(async () => {
+    const families = ['Newsreader Variable', 'Plus Jakarta Sans Variable', 'JetBrains Mono Variable']
+    const results = []
+    for (const family of families) {
+      const faces = await document.fonts.load(`400 16px "${family}"`, 'Avenize 0123456789')
+      results.push({ family, count: faces.length, statuses: faces.map((face) => face.status) })
+    }
+    await document.fonts.ready
+    return results
+  })
+  for (const result of fontFaceResults) {
+    if (result.count === 0 || result.statuses.some((status) => status !== 'loaded')) {
+      throw new Error(`Self-hosted v4 font failed to load: ${result.family} (faces: ${result.count}; statuses: ${result.statuses.join(', ')})`)
+    }
+  }
+  if (!fontResponses.length || fontResponses.some((item) => item.status !== 200)) {
+    throw new Error(`Self-hosted font requests returned non-200 responses: ${JSON.stringify(fontResponses)}`)
+  }
   const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon|ERR_BLOCKED_BY_CLIENT/i.test(message))
   if (blockingErrors.length) throw new Error(`Marketing/SEO smoke found runtime errors:\n${blockingErrors.join('\n')}`)
 
   console.log(`Marketing smoke passed for ${baseUrl}`)
   if (pageResults.length !== 32) throw new Error(`Expected 32 static SEO pages; checked ${pageResults.length}`)
   console.log(`Rendered SEO contract passed for ${pageResults.length} static pages.`)
-  console.log(`Self-hosted font assets loaded: ${fontResponses.filter((item) => item.status === 200).length}.`)
+  console.log(`Self-hosted v4 font families loaded: ${fontFaceResults.map((item) => item.family).join(', ')}.`)
 } finally {
   await browser.close()
 }
