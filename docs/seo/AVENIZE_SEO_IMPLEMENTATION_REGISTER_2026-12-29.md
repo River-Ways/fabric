@@ -116,3 +116,12 @@ Preserve exact PR/commit evidence and do not mark a workstream closed until its 
 - `738cf4d410f39f6506848b1e33625c0a9f8c3f53` — expanded Contact page into a structured decision-support page; no unsupported contact method or response-time promise was added.
 
 **Verification status:** GitHub Actions reported no push workflow runs for the contact commit at the time checked. These changes are implemented in the feature branch but are not yet build-verified, browser-verified, independently re-audited or released.
+
+
+## 9. Integration and current branch status
+
+- Draft PR: [#1178 — SEO: implement indexability corrections and contact page architecture](https://github.com/River-Ways/fabric/pull/1178).
+- Head commit: `de03f4d03155e7807a7615ded5c37360de405978`.
+- The sitemap now contains 48 URLs after removing the two non-indexable entries (`/signup` redirect and `/knowledge` pending Help Center content verification).
+- PR is open as draft, not merged. No production deployment has been performed.
+- The commit has no GitHub Actions workflow runs and no combined status checks reported at the time of this update. Build/typecheck/lint and browser QA are therefore **not verified**.
