@@ -136,7 +136,7 @@ def _live_converged() -> tuple[bool, str]:
             capture_output=True,
             text=True,
             timeout=300,
-            env=env,
+            env=env,  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args — argv is fixed, shell is disabled, and env contains only the explicit Supabase probe allowlist.
         )
     except Exception as e:  # noqa: BLE001
         return False, f"live probe could not run: {e}"
