@@ -31,6 +31,7 @@ describe('cloudflare worker marketing-host routing (executed)', () => {
     expect(await status('/answers/nope')).toBe(404)
     expect(await status('/alternatives/nope')).toBe(404)
     expect(await status('/compare/nope')).toBe(404)
+    expect(await status('/resources/nope')).toBe(404)
   })
 
   it('still serves the root and known static marketing pages', async () => {
@@ -39,6 +40,8 @@ describe('cloudflare worker marketing-host routing (executed)', () => {
     expect(await status('/features/crm')).toBe(200)
     expect(await status('/answers/what-is-avenize')).toBe(200)
     expect(await status('/compare/avenize-vs-zoho')).toBe(200)
+    expect(await status('/resources/business-operating-system')).toBe(200)
+    expect(await status('/resources/odoo-alternative-african-smes')).toBe(200)
   })
 
   it('keeps legitimate public SPA routes reachable on the marketing host', async () => {
