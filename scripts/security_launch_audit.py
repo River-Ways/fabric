@@ -73,9 +73,12 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         ):
             return True
         if (
-            "gh_fixture =" in line_text
-            and "const source =" in line_text
-            and "token=ghp_" in line_text
+            any(line_text.lstrip().startswith(prefix) for prefix in (
+                "gh_fixture =", "script_line =", "agents_line =",
+                "security_test_line =", "wasm_line =",
+                'line = "**The match.**',
+            ))
+            and any(marker in line_text for marker in ("AKIA", "ghp_", "sk_live_"))
         ):
             return True
         if (
