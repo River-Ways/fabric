@@ -188,3 +188,17 @@ The following results were read from GitHub Actions job records/logs for this ex
 - Next actions: restore/await CI execution; inspect exact-head migration-test, Python security/manifest and contract-manifest outcomes; review every generated security-sensitivity downgrade before accepting artifacts; then rerun required checks and independently inspect effective function definition/ACLs.
 
 **Status:** PR #1206 implemented in draft; exact-head verification blocked by queued GitHub jobs and provider deployment quotas. P0 tenant-isolation blocker remains open.
+
+
+## 2026-12-29 verification and corrective follow-up — PR #1206
+
+- Corrective PR #1206 advanced to exact head `5a4dbd3f14d1db197e0d7aaceb3b018d2b6cce49` on branch `fix/link-entities-null-role-claim-20261229`. It remains draft and unmerged.
+- Exact prior-head `d18a262a7adff85d15425ce98606fd48d4fd4168` migration-test **PASSED**. Full migration replay completed; Journey 8 emitted `PASS: all cross-module journeys satisfied` and `J8 caller authorization: internal(no-JWT) allowed, non-member refused`. The suite also passed the transaction-scoped service-role RPC claim guard fixture. This is CI test-database evidence, not production verification.
+- On that same exact prior head, Migrations Apply Clean, Schema Drift Check and Unit Tests passed; CI typecheck, lint, edge-function typecheck, session lifecycle, agent harness, UI contract, design/UX and localization gates passed. UX Gate was still running at last poll.
+- Two failures were isolated: (1) Python security suite failed only `test_remaining_historical_negative_controls_are_scoped` because the reviewed WASM fixture was supplied as bounded context but the scanner sliced it using an unrelated repository line number; (2) contract-manifest diff contained 37 security-sensitivity downgrades, including risk scoring, approval/configuration, automation, notification, platform payload sanitization, account deletion and support-state operations.
+- Corrective follow-up committed to PR branch: `ece89e58527c0c8aad046d7c893a8e9cdeb4adc1` changes the WASM fixture exception to inspect the supplied bounded context directly, retaining exact path/line-prefix and WASM/base64 checks. `5a4dbd3f14d1db197e0d7aaceb3b018d2b6cce49` expands the contract classifier to retain sensitive classification for consequential risk, approval, automation, notification, payload-sanitization, account-deletion and support operations. This avoids accepting broad generated downgrades without review.
+- Fresh exact-head CI run `52530021138`, Schema Drift Check run `52530021074`, and Brand Constitution run `52530021078` were created for `5a4dbd3f14d1db197e0d7aaceb3b018d2b6cce49`. At the last poll all 23 jobs were queued; no new-head pass is claimed yet.
+- A separate experimental branch was created during branch-name reconciliation; it is not the PR head and is not part of the release candidate. Preserve it; do not merge it. The PR head above is authoritative.
+- No production data, production migrations, payments, DNS or deployment changed. Vercel Free/Hobby quota remains a deployment constraint; do not upgrade.
+
+**Current status:** The critical Journey 8 security regression is fixed and has passed full CI migration replay on the previous candidate SHA. Two test/governance failures have targeted source corrections on the current PR head; their rerun is pending. P0 remains open until exact-current-head CI, independent ACL/function review and controlled release evidence are complete.
