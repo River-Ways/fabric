@@ -52,7 +52,7 @@ describe('deployment contract', () => {
       expect(vercel.git.deploymentEnabled).toBe(false)
       expect(vercel.github.autoAlias).toBe(false)
       const preview = read('.github/workflows/cloudflare-preview.yml')
-      expect(preview).toContain('./node_modules/.bin/vercel deploy --prebuilt --target=preview')
+      expect(preview).toContain('vercel deploy --target=preview --yes')
       expect(preview).toContain('./node_modules/.bin/vercel inspect')
       expect(preview).not.toContain('--prod')
     })
@@ -117,8 +117,10 @@ describe('deployment contract', () => {
     it('production and Vercel Preview verify the built artifact before publishing', () => {
       expect(read('.github/workflows/cloudflare-production.yml')).toContain('deploy:cloudflare')
       const preview = read('.github/workflows/cloudflare-preview.yml')
-      expect(preview).toContain('./node_modules/.bin/vercel build --target=preview')
-      expect(preview).toContain('npm run verify:cloudflare-build')
+      expect(preview).toContain('vercel deploy --target=preview --yes')
+      expect(preview).toContain('node scripts/vercel/verify-preview-env.mjs')
+      expect(preview).not.toContain('vercel build --target=preview')
+      expect(preview).not.toContain('verify:cloudflare-build')
     })
   })
 
@@ -131,7 +133,7 @@ describe('deployment contract', () => {
       expect(production).toContain("REQUIRE_DEPLOY_ENV: '1'")
 
       const preview = read('.github/workflows/cloudflare-preview.yml')
-      expect(preview).toContain('./node_modules/.bin/vercel pull --yes --environment=preview')
+      expect(preview).toContain('vercel deploy --target=preview --yes')
       expect(preview).toContain('node scripts/vercel/verify-preview-env.mjs')
       expect(preview).toContain('vercel deploy --target=preview --yes')
       expect(preview).not.toContain('secrets.PREVIEW_SUPABASE_URL')
@@ -142,7 +144,7 @@ describe('deployment contract', () => {
       expect(performance).toContain('Build non-deployed performance artifact and flamegraph')
       expect(performance).not.toContain('secrets.PREVIEW_SUPABASE_URL')
       expect(performance).not.toContain('secrets.PREVIEW_SUPABASE_ANON_KEY')
-      expect(preview).toContain('npm run verify:cloudflare-build')
+      expect(preview).not.toContain('npm run verify:cloudflare-build')
     })
 
     it('the env preflight fails on missing and on placeholder values', () => {
