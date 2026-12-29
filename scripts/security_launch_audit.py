@@ -62,6 +62,10 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
     These exceptions are tied to exact historical paths and explanatory context.
     They do not suppress matches in application source or arbitrary documentation.
     """
+    dq = chr(34)
+    sq = chr(39)
+    bs = chr(92)
+    bt = chr(96)
     # Exact, non-secret historical fixture lines are allowlisted by content
     # as well as by path below. These are detector descriptions/assertions,
     # not credential values or application configuration.
