@@ -218,3 +218,21 @@ This is the single ordered control register for the Avenize master workstream. I
 - Current exact-head Actions runs: CI `52534696224`; Schema Drift `52534696260`; Brand Constitution `52534696256`; Performance `52534696283`; Cloudflare PR Preview `52534696393`. At latest poll, all executable jobs were queued. Preview and cleanup jobs were skipped because Preview is disabled. No test or build is yet recorded as passed on this head.
 - Next critical order: (1) migration-test + runtime approval SQL; (2) concurrency harness; (3) contract-manifest deterministic generation and full artifact diff; (4) Python security/manifest tests; (5) Type Check, Unit Tests, Lint, UX and Performance; (6) independent authorization/transaction review. Fix source failures rather than weakening checks.
 - No production migration, customer-data change, live approval, payment, secret, DNS, paid Vercel upgrade or production release. Production remains **NO-GO**.
+
+### Runner-target parser hardening — 2026-12-29
+
+- `7439a559823dd0b14f6dbd7224bd48bfd68ee5e0` introduced support for scalar, flow-sequence and YAML block-sequence `runs-on` declarations, including inline comments and quoted labels.
+- `58ff3942a3ff0b509d309768435637b37672e5dc` corrected parser escaping after GitHub readback exposed that the first generated revision had over-escaped regular-expression tokens. The corrected source was read back from GitHub before continuing.
+- `b2afd1dc84411b5e5cfd58f914b738a28b160287` expanded Vitest regression coverage for block sequences, inline comments and quoted values containing commas.
+- Local Node smoke validation of the corrected parser passed **9/9** cases. This is a targeted runtime smoke test, not a repository Vitest run; the new Vitest suite still requires exact-head CI execution.
+- The previously observed workflow suite belonged to `7084aaa5b8297f549c6fae87afef2e10d0903a7a`; it cannot certify these later commits. At that prior head, CI jobs remained queued and Nuclei/OWASP ZAP were skipped. New exact-head checks are required for the current source.
+- No changes to production, customer data, migrations, payment providers, DNS, secrets, hosting plans or billing were made. Ads Gate remains **NO-GO**.
+
+### Exact-head CI allocation refresh — 2026-12-29
+
+- The corrected parser, regression tests and register are present at master integration head `24482f7c2d627d88f051b3a7172494f2d47c84a2`.
+- A subsequent GitHub Actions lookup did return the exact-head PR workflow suite (run IDs include CI `52535661878`, Operationalization `52535661967`, Free Adversarial Security Battery `52535661819`, Acquisition Readiness `52535661890`, Chain Verification `52535661854`, Free Security Certification `52535661926`, and Schema Drift `52535661795`).
+- Job polling found all executable jobs still **queued**. Nuclei and OWASP ZAP are **skipped**. No exact-head TypeScript, lint, Vitest, migration, Semgrep, secret-scan or acquisition result is available. This is not a pass or fail and does not by itself prove the cause of the queue.
+- Combined commit status also reports **Vercel – fabric: failure**, target `https://vercel.com/apped2?upgradeToPro=build-rate-limit`. This remains a Preview build-rate-limit blocker; no paid plan upgrade is authorized.
+- Next action: preserve the fail-closed checks and wait for/restore legitimate runner allocation; do not reduce security coverage, falsify check results, or treat skipped scans as passes. Re-run the complete exact-head suite after this register update and use only the resulting commit's evidence.
+- Ads Gate and release remain **NO-GO**. No production action or billing change.
