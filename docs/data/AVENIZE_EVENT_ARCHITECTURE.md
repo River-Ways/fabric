@@ -11,7 +11,7 @@ Operational detail: root `BUSINESS_EVENT_CATALOG.md`.
 - **Catalog (real, emitted):** DealWon, DealLost, InvoiceOverdue, TaskCompleted,
   ProjectDelayed, CustomerInactive, InventoryLow, EmployeeExited, CampaignConverted,
   ContractExpiring, PayrollDue, approval_step_approved, approval_approved
-  (starts the action protocol through the event dispatcher), approval_rejected
+  (starts the action protocol through the event dispatcher; approval lifecycle events use bounded retries), approval_rejected
   + AI-captured events from parse-intent.
 - **Rules:** triggers are AFTER, idempotent (guards against re-emission), and
   best-effort; detectors (CustomerInactive/ContractExpiring/PayrollDue) are windowed
