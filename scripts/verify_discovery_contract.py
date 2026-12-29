@@ -38,6 +38,8 @@ def main():
         fail('Vercel marketing-host authentication routes must redirect to app.avenize.com')
     if not any(r.get('source')=='/' and r.get('destination')=='/app' and any(h.get('type')=='host' and h.get('value')=='app.avenize.com' for h in r.get('has', [])) for r in redirects):
         fail('Vercel app.avenize.com root must redirect to /app')
+    if not any(r.get('source')=='/security' and r.get('destination')=='/answers/avenize-security' and any(h.get('type')=='host' and h.get('value')=='avenize.com' for h in r.get('has', [])) for r in redirects):
+        fail('Vercel /security must redirect to the public Security overview')
     if not any(r.get('source')=='/app(.*)' and any(h.get('key')=='X-Robots-Tag' and 'noindex' in h.get('value','') for h in r.get('headers', [])) for r in headers):
         fail('Vercel app routes must be marked noindex')
     for static_prefix in PREFIXES:
