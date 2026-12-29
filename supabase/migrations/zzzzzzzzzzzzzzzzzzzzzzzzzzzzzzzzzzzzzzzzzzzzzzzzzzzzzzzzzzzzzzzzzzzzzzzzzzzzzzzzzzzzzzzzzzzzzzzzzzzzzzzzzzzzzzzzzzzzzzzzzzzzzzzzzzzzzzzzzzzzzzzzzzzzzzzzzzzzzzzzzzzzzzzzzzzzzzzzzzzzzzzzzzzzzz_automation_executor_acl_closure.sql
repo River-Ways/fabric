@@ -44,15 +44,15 @@ GRANT EXECUTE ON FUNCTION public.mark_automation_run_success(uuid) TO service_ro
 -- Remove the default PUBLIC grant and explicitly preserve authenticated access.
 REVOKE ALL ON FUNCTION public.revive_dead_lettered_automation(uuid)
   FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.revive_dead_lettered_automation(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.revive_dead_lettered_automation(uuid) TO authenticated, service_role;
 
 REVOKE ALL ON FUNCTION public.automation_health(uuid)
   FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.automation_health(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.automation_health(uuid) TO authenticated, service_role;
 
 REVOKE ALL ON FUNCTION public.automation_health_with_dlq(uuid)
   FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.automation_health_with_dlq(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.automation_health_with_dlq(uuid) TO authenticated, service_role;
 
 DO $automation_executor_acl$
 DECLARE
@@ -83,7 +83,7 @@ BEGIN
     FROM pg_proc WHERE oid = v_signature;
     IF NOT v_is_definer
        OR NOT EXISTS (
-         SELECT 1 FROM unnest(coalesce(v_config, ARRAY[]::text[])) AS setting
+         SELECT 1 FROM unnest(coalesce(v_config, ARRAY[]::text[])) AS settings(setting)
          WHERE setting LIKE 'search_path=%'
            AND position('pg_temp' IN setting) > 0
        ) THEN
@@ -102,7 +102,8 @@ BEGIN
     END IF;
 
     IF has_function_privilege('anon', v_signature, 'EXECUTE')
-       OR NOT has_function_privilege('authenticated', v_signature, 'EXECUTE') THEN
+       OR NOT has_function_privilege('authenticated', v_signature, 'EXECUTE')
+       OR NOT has_function_privilege('service_role', v_signature, 'EXECUTE') THEN
       RAISE EXCEPTION 'Tenant-scoped automation RPC % has an unsafe execute ACL', v_name;
     END IF;
 
@@ -110,7 +111,7 @@ BEGIN
     FROM pg_proc WHERE oid = v_signature;
     IF NOT v_is_definer
        OR NOT EXISTS (
-         SELECT 1 FROM unnest(coalesce(v_config, ARRAY[]::text[])) AS setting
+         SELECT 1 FROM unnest(coalesce(v_config, ARRAY[]::text[])) AS settings(setting)
          WHERE setting LIKE 'search_path=%'
            AND position('pg_temp' IN setting) > 0
        ) THEN
