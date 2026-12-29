@@ -5,7 +5,7 @@ from urllib.parse import urlparse
 import re, sys, json
 from html import unescape
 ROOT=Path(__file__).resolve().parents[1]; PUBLIC=ROOT/'public'; ORIGIN='https://avenize.com'
-PREFIXES=('/alternatives','/answers','/compare','/features')
+PREFIXES=('/pricing','/alternatives','/answers','/compare','/features')
 def fail(msg): print(f'DISCOVERY CONTRACT FAIL: {msg}', file=sys.stderr); raise SystemExit(1)
 def read(path):
     if not path.is_file(): fail(f'missing required file: {path.relative_to(ROOT)}')
