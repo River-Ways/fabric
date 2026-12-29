@@ -242,3 +242,15 @@ This is the single ordered control register for the Avenize master workstream. I
 - Exact-head GitHub Actions lookup returned no workflow runs. Combined status currently reports Vercel `fabric` and `fabric-live` failures pointing to the Vercel build-rate-limit page. These are not application test results and no CI pass is claimed. No paid plan upgrade is authorized.
 - Candidate status: **implemented on draft PR; not CI-verified; independent security review pending; not certified; not released**. No production migration, live ACL change, customer data, payments, secrets, DNS, hosting traffic, or production configuration was changed.
 - Next actions: inspect current base advancement; run or restore a zero-cost exact-head CI path; validate migration replay, RLS attack suite, first-owner bootstrap, successful invite, unproven SECURITY DEFINER insert rejection, invite replay rejection, schema drift and full UX gates. Preserve PR #1166 and all diagnostic branches as provenance; do not merge them separately.
+
+
+### PR #1190 validation queue — 2026-12-29
+
+- Exact head remains `a9fbe0871b4c863450b49d34d9bb8f863d68f329`.
+- GitHub Actions has now accepted three runs for this exact PR head; all were **queued** at the latest check (not yet passed):
+  - CI run `52489463415` (run number 15263)
+  - Schema Drift Check run `52489463320` (run number 12272)
+  - Avenize Brand Constitution run `52489463453` (run number 15294)
+- Vercel – fabric and Vercel – fabric-live still report build-rate-limit failures. Keep this separate from GitHub Actions test outcomes; no Vercel Free/Hobby quota bypass or paid upgrade.
+- PR #1190 remains draft/open and GitHub reports mergeable=true. The base branch has advanced since the candidate branch point; comparison showed 3 commits ahead / 2 behind. Before merge or certification, reconcile the newer base commits and re-run checks on the final exact head.
+- No CI result is claimed until all queued jobs complete and their logs/results are reviewed.
