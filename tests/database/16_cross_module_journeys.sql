@@ -123,6 +123,12 @@ begin
   v_user := 'cc000000-0000-4000-8000-000000000001';
   v_owner := 'dd000000-0000-4000-8000-000000000001';
 
+  -- Audit triggers reference auth.users; seed the actor rather than bypassing
+  -- or weakening the audit foreign key when the staff active flag is changed.
+  INSERT INTO auth.users (id, email)
+  VALUES (v_user, 'journey-owner@journey.test')
+  ON CONFLICT (id) DO NOTHING;
+
   insert into public.staff (id, business_id, user_id, name, email, role, active)
   values (v_owner, v_biz, v_user, 'Journey Owner', 'owner@journey.test', 'owner', true)
   on conflict (id) do nothing;
@@ -375,6 +381,67 @@ begin
     v_fail := v_fail || E'\nJOURNEY 8: service_role lost internal role access';
   end if;
 
+  -- Exercise the graph writer itself under an explicit service_role JWT.
+  select count(*) into v_edges_before
+  from public.entity_relationships
+  where business_id = v_other_biz and source_type = 'authz_probe';
+  perform public.link_entities(
+    v_other_biz, 'authz_probe', v_contact, 'service_role_probe', 'deal', v_deal);
+  select count(*) into v_edges_after
+  from public.entity_relationships
+  where business_id = v_other_biz and source_type = 'authz_probe';
+  if v_edges_after <= v_edges_before then
+    v_fail := v_fail || E'\nJOURNEY 8: explicit service_role could not write to the graph';
+  end if;
+  delete from public.entity_relationships
+  where business_id = v_other_biz and source_type = 'authz_probe';
+
+  -- A real member with a subject-only JWT must retain legitimate write access.
+  perform set_config(
+    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
+  select count(*) into v_edges_before
+  from public.entity_relationships
+  where business_id = v_biz and source_type = 'authz_probe';
+  perform public.link_entities(
+    v_biz, 'authz_probe', v_contact, 'member_probe', 'deal', v_deal);
+  select count(*) into v_edges_after
+  from public.entity_relationships
+  where business_id = v_biz and source_type = 'authz_probe';
+  if v_edges_after <= v_edges_before then
+    v_fail := v_fail || E'\nJOURNEY 8: authenticated target-business member lost graph write access';
+  end if;
+  delete from public.entity_relationships
+  where business_id = v_biz and source_type = 'authz_probe';
+  
+  -- An inactive staff row must not retain graph-write access.
+  -- Keep the subject-only JWT to exercise the NULL-safe role path.
+  UPDATE public.staff SET active = false WHERE id = v_owner;
+  select count(*) into v_edges_before
+  from public.entity_relationships
+  where business_id = v_biz
+    and source_type = 'authz_probe'
+    and relationship = 'inactive_member_probe';
+  BEGIN
+    perform public.link_entities(
+      v_biz, 'authz_probe', v_contact, 'inactive_member_probe', 'deal', v_deal);
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    -- Explicit authorization denial is an acceptable fail-closed outcome.
+    NULL;
+  END;
+  select count(*) into v_edges_after
+  from public.entity_relationships
+  where business_id = v_biz
+    and source_type = 'authz_probe'
+    and relationship = 'inactive_member_probe';
+  if v_edges_after > v_edges_before then
+    v_fail := v_fail || E'\nJOURNEY 8: inactive staff member retained graph-write access';
+  end if;
+  delete from public.entity_relationships
+  where business_id = v_biz
+    and source_type = 'authz_probe'
+    and relationship = 'inactive_member_probe';
+  UPDATE public.staff SET active = true WHERE id = v_owner;
+
   -- Anonymous browser JWTs are not internal callers and must not inherit the no-JWT bypass.
   perform set_config(
     'request.jwt.claims', json_build_object('role', 'anon')::text, false);
@@ -409,6 +476,9 @@ begin
 
   -- Browser caller with claims for a DIFFERENT business must still be refused.
   -- A member of v_biz is not a member of v_other_biz, so the write must not land.
+  -- IMPORTANT REGRESSION: this JWT intentionally has NO role claim. In SQL,
+  -- (claims->>'role' = 'service_role') evaluates to NULL, not FALSE. The graph
+  -- writer must coalesce that result to FALSE so the membership guard executes.
   perform set_config(
     'request.jwt.claims', json_build_object('sub', v_user)::text, false);
 

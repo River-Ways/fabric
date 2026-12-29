@@ -138,7 +138,7 @@ SECURITY_NAME_PATTERNS = re.compile(
     r"rls|permission|tenant_guard|member_kind|role_immutability|"
     r"structural_immutability|business_member|business_role|accessible_business|"
     r"assert_business_access|membership|audit|sso|invite|portal|entitlement|"
-    r"session|otp|domain|admin|active_role|user_in_business|can_access_module|api_keys|rate_limits|capability_authorities|authority_graph|staff_identity_scope|can_add_team_member|payment_transaction_transition|staff_active)(?:_|$)",
+    r"session|otp|domain|admin|active_role|user_in_business|can_access_module|api_keys|rate_limits|capability_authorities|authority_graph|staff_identity_scope|can_add_team_member|payment_transaction_transition|staff_active|approve_time_off|deny_time_off|add_manual_time_entry|execute_automation_action|send_notification|trigger_webhook|cancel_payment_request|cancel_subscription|confirm_plan_payment|get_account_balance|update_subscription_from_webhook|action_protocol_steps|br_set_risk_score|check_deal_automations|check_invoice_automations|check_staff_automations|check_task_automations|create_default_channel|create_default_kb_space|demand_notify|enforce_content_quality_gate|ensure_business_approval_config|on_business_created|sanitize_platform_payload|set_first_response|touch_account_deletion_requests|trigger_deal_automation|trigger_task_automation)(?:_|$)",
     re.IGNORECASE,
 )
 SECURITY_FUNCTION_DEFINER = re.compile(r"\bsecurity\s+definer\b", re.IGNORECASE)
