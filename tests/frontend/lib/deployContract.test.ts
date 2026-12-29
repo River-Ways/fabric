@@ -138,7 +138,7 @@ describe('deployment contract', () => {
   })
 
   describe('build-time environment contract', () => {
-    it('production injects explicit Supabase config and Preview uses Vercel remote environment', () => {
+    it('production injects explicit Supabase config and Preview uses protected GitHub environment secrets', () => {
       const production = read('.github/workflows/cloudflare-production.yml')
       expect(production).toContain('VITE_SUPABASE_URL:')
       expect(production).toContain('VITE_SUPABASE_ANON_KEY:')
@@ -151,25 +151,27 @@ describe('deployment contract', () => {
       expect(preview).not.toContain('secrets.PREVIEW_SUPABASE_URL')
       expect(preview).not.toContain('secrets.PREVIEW_SUPABASE_ANON_KEY')
       expect(preview).not.toContain('vercel build --target=preview')
+
       const performance = read('.github/workflows/launch-performance.yml')
+      expect(performance).toContain('environment: preview')
+      expect(performance).toContain('secrets.PREVIEW_SUPABASE_URL')
+      expect(performance).toContain('secrets.PREVIEW_SUPABASE_ANON_KEY')
       expect(performance).toContain('node scripts/vercel/pull-preview-env.mjs')
       expect(performance).toContain('Build non-deployed performance artifact and flamegraph')
       expect(performance).toContain('REQUIRE_DEPLOY_ENV=1')
+      expect(performance).not.toContain('VERCEL_TOKEN')
       expect(performance).not.toContain('vercel env pull')
-      expect(performance).not.toContain('verify-token-identity.mjs')
 
       const pullPreviewEnv = read('scripts/vercel/pull-preview-env.mjs')
-      expect(pullPreviewEnv).toContain("endpoint.searchParams.set('target', 'preview')")
-      expect(pullPreviewEnv).toContain("!entry.target.includes('production')")
       expect(pullPreviewEnv).toContain("const required = ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY']")
+      expect(pullPreviewEnv).toContain('mode: 0o600')
+      expect(pullPreviewEnv).toContain('process.env[name]')
+      expect(pullPreviewEnv).not.toContain('api.vercel.com')
+      expect(pullPreviewEnv).not.toMatch(/console\.(?:log|error)\([^)]*\$\{(?:value|body)/i)
+
       const previewMetadata = read('scripts/vercel/verify-preview-env.mjs')
       expect(previewMetadata).toContain("!entry.target.includes('production')")
       expect(previewMetadata).toContain('applicable.length !== 1')
-      expect(pullPreviewEnv).toContain('/v1/projects/')
-      expect(pullPreviewEnv).toContain('mode: 0o600')
-      expect(pullPreviewEnv).not.toMatch(/console\.(?:log|error)\([^)]*\$\{(?:value|body)/i)
-      expect(performance).not.toContain('secrets.PREVIEW_SUPABASE_URL')
-      expect(performance).not.toContain('secrets.PREVIEW_SUPABASE_ANON_KEY')
       expect(preview).not.toContain('npm run verify:cloudflare-build')
     })
 

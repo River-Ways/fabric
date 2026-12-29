@@ -21,6 +21,7 @@ concurrency:
 
 jobs:
   performance:
+    environment: preview
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -41,15 +42,14 @@ jobs:
         run: npm run lint
       - name: Build non-deployed performance artifact and flamegraph
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_PROJECT_ID: prj_lhKViL5SoP123mxzLzGXY4AiucnT
-          VERCEL_TEAM_ID: team_3aQajPMibBD6X0nVUmDB8JHp
+          VITE_SUPABASE_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.PREVIEW_SUPABASE_ANON_KEY }}
         run: |
           set -euo pipefail
           env_file="$RUNNER_TEMP/avenize-preview.env"
           trap 'rm -f "$env_file"' EXIT
-          # Use project-scoped REST API access; avoid Vercel CLI's user-level
-          # identity lookup. Only Preview variables are fetched, never Production.
+          # The protected GitHub "preview" environment supplies staging-only
+          # values. Never read Production variables from Vercel or Supabase.
           AVENIZE_PREVIEW_ENV_FILE="$env_file" node scripts/vercel/pull-preview-env.mjs
           export DOTENV_CONFIG_PATH="$env_file"
           export NODE_OPTIONS="--require=dotenv/config"
