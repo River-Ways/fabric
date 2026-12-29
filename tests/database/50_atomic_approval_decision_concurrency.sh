@@ -68,7 +68,7 @@ BEGIN;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims', '{"sub":"$actor","role":"authenticated"}', TRUE);
 SELECT public.decide_approval('$approval', 'approve', 'session A');
-\\! touch "$ready_file"
+\! touch "$ready_file"
 SELECT pg_sleep(2);
 COMMIT;
 SQL
