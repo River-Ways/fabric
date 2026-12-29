@@ -238,3 +238,13 @@ This is the single ordered control register for the Avenize master workstream. I
 - Cloudflare build checks remain red in GitHub and must be reconciled with the user's Vercel-first deployment direction. Do not change Cloudflare account triggers, deploy hooks, DNS, or production Worker state as a workaround. Resolve the CI integration at repository/configuration level only after confirming intended Preview provider and branch trigger policy.
 - Latest head recorded at this register snapshot: `7de5464b56fab0aa31be26d58ef35c70843f7314`. Any new commit triggers a new exact-head verification cycle; do not carry these results forward to a later SHA.
 - Ads Gate remains **NO-GO / NOT CERTIFIED**. PR #1200 remains draft/unmerged.
+
+
+### Integration reconciliation — 2026-12-29
+
+- Reconciled the latest integration branch into PR #1200 with merge commit `7bf965648df84d688b5106c3c00a854d4c5a20ef`; parents are integration `634f947177012e2cfdcc142f1b8edd243ee42bd9` and prior candidate `b85a0c7eb40f55f6e4c9288ec853bbd1056f1e75`. The candidate is now ahead of the current integration branch with zero commits behind; GitHub reports the PR mergeable.
+- Preserved the latest integration security hardening: history scanner advances beyond benign fixture matches, requires every path in a multi-path blob to qualify before ignoring a match, validates real later matches on separate lines/context, and keeps secret-shaped test fixtures non-literal. The generic portal-account classifier and explicit customer-success account protection are retained.
+- Reconciled the payment contract on top of that base: the generator and regression suite explicitly classify `settle_provider_payment` and the other payment/HR/automation operations as security-sensitive while preserving the core `accounts` and `customer_success_accounts` controls.
+- Kept the launch-security workflow's integration-branch trigger while restoring the latest base's `always()` audit steps so dependency and secret scans still execute after a static-audit failure.
+- Exact merge-commit checks were triggered. At first readback, all GitHub Actions jobs were queued; Cloudflare Workers external checks reported failure. No green status is inferred. Fresh migration, manifest, security, unit and UX evidence remains pending.
+- PR #1200 remains draft/unmerged. No production migration, customer data change, real payment, DNS change, paid Vercel upgrade or production release. Ads Gate remains NO-GO / NOT CERTIFIED.
