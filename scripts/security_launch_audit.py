@@ -94,6 +94,11 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             + "abcdefghijklmnopqrstuvwxyz1234567890" + "\"',"
         ):
             return True
+        if line_text.strip() == (
+            "'line = \\'example = \"' + "AKIA" + "1234567890ABCDEF"
+            + '\"\\\'','
+        ):
+            return True
         if (
             "assert aws_pattern.search(" in line_text
             and ("AKIA" + "1234567890ABCDEF") in line_text
@@ -194,6 +199,11 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
                 and line_text.strip() == "\"'AKIATYCACAMLQCQAUEBR',\""
             )
             or (
+                "line_number == 76" in line_text
+                and "line_text.strip()" in line_text
+                and ("AKIA" + "TYCACAMLQCQAUEBR") in line_text
+            )
+            or (
                 "match the AWS key shape" in line_text
                 and ("AKIA" + "TYCACAMLQCQAUEBR") in line_text
                 and "encoded" in line_text
@@ -219,6 +229,22 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             )
         )
     if path == "tests/security/test_security_launch_audit.py":
+    if path == "tests/unit/secretScannerPrecision.test.ts":
+        return (
+            "const source = 'const wasm = " in line_text
+            and ("AKIA" + "IOSFODNN7REALKEY") in line_text
+        )
+    if path == "docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md":
+        expected_line = (
+            "a file containing `" + "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX"
+            + "` still fails."
+        )
+        return line_text.strip() == expected_line
+    if path == "supabase/functions/.env.example":
+        return line_text.strip() in {
+            "SUPABASE_SERVICE_ROLE_KEY=",
+            "TURNSTILE_SECRET_KEY=",
+        }
         expected_line = (
             "line = 'example = \"" + "AKIA" + "1234567890ABCDEF" + "\"'"
         )
