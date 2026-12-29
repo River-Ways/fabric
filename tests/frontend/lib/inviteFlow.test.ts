@@ -18,7 +18,7 @@ describe('invitation confirmation flow', () => {
 
   it('does not persist invitation bearer tokens in browser storage', () => {
     expect(join).not.toContain('avenize_pending_invite')
-    expect(join).not.toMatch(/localStorage\\.(?:setItem|getItem|removeItem)/)
+    expect(join).not.toMatch(/localStorage\.(?:setItem|getItem|removeItem)/)
   })
 
   it('preserves the invite token only through the validated canonical signup callback', () => {
