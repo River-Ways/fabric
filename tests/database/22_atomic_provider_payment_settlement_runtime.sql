@@ -143,7 +143,7 @@ BEGIN
 
   v_result := public.settle_provider_payment(
     'paystack', 'ATOMIC-INVOICE-001', 'atomic-test:invoice:001',
-    now(), 10000, 10000, 'NGN',
+    now(), 10500, 10000, 'NGN',
     jsonb_build_object('business_id','f2000000-0000-0000-0000-000000000001','source','ci_invoice_test')
   );
   IF v_result->>'status' <> 'processed' THEN
