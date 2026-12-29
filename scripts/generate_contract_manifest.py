@@ -145,9 +145,6 @@ SECURITY_NAME_PATTERNS = re.compile(
     r"member_kind|role_immutability|structural_immutability|audit|ai_agent_control|control_plane",
     re.IGNORECASE,
 )
-    r"revoke|create\s+policy|drop\s+policy|security\s+definer", re.IGNORECASE
-)
-
 SKIP_TABLE_PREFIXES = ("pg_", "sql_")
 
 
