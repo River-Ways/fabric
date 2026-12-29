@@ -5689,7 +5689,7 @@
     {
       "kind": "function",
       "name": "control_plane_set_riverways_admin",
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_zz_riverways_admin_mfa_control_plane_bridge.sql",
+      "defined_in": "20261229124500_riverways_admin_mfa_control_plane_bridge.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8167,7 +8167,7 @@
     {
       "kind": "function",
       "name": "is_riverways_admin",
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_zz_riverways_admin_mfa_control_plane_bridge.sql",
+      "defined_in": "20261229124500_riverways_admin_mfa_control_plane_bridge.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -9802,7 +9802,7 @@
     {
       "kind": "function",
       "name": "riverways_admin_access_status",
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_zz_riverways_admin_mfa_control_plane_bridge.sql",
+      "defined_in": "20261229124500_riverways_admin_mfa_control_plane_bridge.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -12693,7 +12693,8 @@
       ""
     ],
     "is_riverways_admin": [
-      ""
+      "",
+      "p_user_id uuid"
     ],
     "is_scheduler_context": [
       ""
