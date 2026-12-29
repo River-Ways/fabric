@@ -73,9 +73,13 @@ jobs:
       - name: Agent harness contract and payment entrypoint audit
         env:
           HARNESS_EVIDENCE_FILE: .artifacts/agent-harness-evidence.json
+        shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           npm run avenize:harness
+          if ($LASTEXITCODE -ne 0) { throw "Agent harness contract failed." }
           node scripts/security/audit-payment-entrypoints.mjs
+          if ($LASTEXITCODE -ne 0) { throw "Atomic payment entrypoint audit failed." }
 
       - name: Upload agent harness evidence
         if: always()
