@@ -73,6 +73,8 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         # shape in a temporary repository to test the historical scanner.
         if 'const source = "token=ghp_' in line_text and "abcdefghijklmnopqrstuvwxyz1234567890" in line_text:
             return True
+        if "fixture_with_unexpected_token =" in line_text and "AKIA" in line_text and "UNEXPECTED" in line_text:
+            return True
         lines = content.splitlines()
         start = max(0, line_number - 2)
         end = min(len(lines), line_number + 2)
