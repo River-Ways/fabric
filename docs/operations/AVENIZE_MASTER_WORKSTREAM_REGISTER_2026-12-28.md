@@ -537,3 +537,15 @@ This is the single ordered control register for the Avenize master workstream. I
 - Existing RLS regression already covers an invite remaining unusable after the inviter is demoted before redemption. A true two-session race test is not in the current harness; the row-lock behavior is therefore source-level hardening, not concurrency-test evidence.
 - Exact-head Actions remains empty; combined status remains only the Vercel build-rate-limit failure. Candidate comparison is now 25 ahead / 54 behind live integration head `285baa304874f74de90a18d2432247dea0716846`, merge base `3d07ca066959274b86c887c2a3e6063c11ba54f2`.
 - Status: **race mitigation implemented and statically reviewed; no SQL execution or concurrency test; generated RPC matrix stale; not certified/released**.
+
+
+### Integration overlap reconciliation and fresh CI evidence — 2026-12-29
+
+- Reviewed the 14 integration-only changed paths from merge base `3d07ca066959274b86c887c2a3e6063c11ba54f2`; only three paths overlap the security candidate: `scripts/generate_contract_manifest.py`, `supabase/migrations/*_service_role_rpc_claim_guards.sql`, and `tests/security/test_contract_manifest_classification.py`.
+- Ported the integration branch's expanded high-impact finance/legal/tenant table classifier and tests into the candidate while retaining the candidate's financial/subscription/notification/webhook/automation/time-off/manual-time-entry RPC classification and `payment_is_e2e_test` pure-helper regression. Candidate generator/test blobs now reflect both workstreams.
+- Preserved integration's `refresh_business_metrics(uuid)` catalog volatility assertion using `pg_proc.provolatile = 'v'` rather than a brittle `pg_get_functiondef` text check. Candidate service-role migration blob now matches integration's reviewed version.
+- The remaining 11 integration-only paths (workflows, webhook egress audit, security-launch audit, three edge functions, entity/access-boundary and legacy-RLS helper migrations, cross-module journey and historical-secret tests) remain untouched on the integration parent and will be preserved by the planned two-parent reconciliation. No blind cherry-pick or merge was performed.
+- Candidate head: `4a4dbb8cfde503da6a9e2daed475f577b13d7fdf`; live integration head: `285baa304874f74de90a18d2432247dea0716846`; comparison: 29 ahead / 54 behind, still diverged. PR #1198 remains draft and unmerged.
+- Fresh exact-head Actions now exist: CI run `52520283698`, Schema Drift run `52520283672`, Brand Constitution run `52520283690`. Brand Constitution completed **success**. Schema Drift's `dead-ui` job completed **success**; remaining jobs are queued. CI jobs have started/are queued; no overall CI or schema-drift conclusion yet.
+- Combined commit status still includes Vercel build-rate-limit failure; do not upgrade the plan. This does not invalidate or replace the GitHub Actions results.
+- Status: **integration overlap reconciled at source; Brand Constitution passed; dead-UI passed; CI and Schema Drift still running; migration/RLS runtime outcome pending; not certified/released**.
