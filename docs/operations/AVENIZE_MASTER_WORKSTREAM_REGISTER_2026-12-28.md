@@ -254,3 +254,15 @@ This is the single ordered control register for the Avenize master workstream. I
 - Vercel – fabric and Vercel – fabric-live still report build-rate-limit failures. Keep this separate from GitHub Actions test outcomes; no Vercel Free/Hobby quota bypass or paid upgrade.
 - PR #1190 remains draft/open and GitHub reports mergeable=true. The base branch has advanced since the candidate branch point; comparison showed 3 commits ahead / 2 behind. Before merge or certification, reconcile the newer base commits and re-run checks on the final exact head.
 - No CI result is claimed until all queued jobs complete and their logs/results are reviewed.
+
+
+### PR #1190 exact-head test expansion — 2026-12-29
+
+- Latest PR head: `441c8703bc6691077e0f3f2f22d33116ea7c77ce`. The RLS attack suite now additionally asserts that the transaction proof row is consumed (no current-transaction residue) and that authenticated clients have no SELECT/INSERT/UPDATE/DELETE privileges on the proof table.
+- Exact-head GitHub Actions runs have been queued:
+  - CI: `52489650625` — 15 jobs queued, including **Migrations Apply Clean**, **Unit Tests**, **Python Security and Manifest Tests**, Type Check, Lint, UX Gate and Agent Harness.
+  - Schema Drift Check: `52489650697` — 7 jobs queued, including migration-test and contract-manifest.
+  - Avenize Brand Constitution: `52489650674` — 1 job queued.
+- GitHub now reports PR #1190 mergeable=true; the earlier mergeability=false response was stale. Branch history still needs the two newer base commits reconciled before final integration/merge. No merge performed.
+- Vercel status continues to show a Free/Hobby build-rate-limit failure; this is separate from the queued GitHub Actions jobs. No paid upgrade.
+- Status remains **implemented; CI queued (not passed); independent security validation pending; not certified; not released**.
