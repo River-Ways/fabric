@@ -52,6 +52,7 @@ const staticSeoPaths = [
 try {
   const homeResponse = await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
   if (!homeResponse || !homeResponse.ok()) throw new Error(`Marketing homepage returned ${homeResponse?.status() ?? 'no response'}`)
+  await page.evaluate(() => document.fonts.ready)
 
   await page.getByRole('heading', { name: /Run your business\.\s*Not five different systems\./i }).waitFor()
   if (await page.locator('main section').count() !== 7) throw new Error('Marketing homepage must render its seven planned sections')
