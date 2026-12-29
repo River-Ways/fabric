@@ -674,3 +674,24 @@ The previous v3-only brand-gate diagnosis is superseded. No claim of visual cert
 5. Only after all required evidence passes should the PR be taken out of draft, reviewed, merged and released under the existing production safeguards.
 
 **Closure:** font smoke assertion improved in source; no font-load pass, CI pass, Preview certification, SEO uplift or release is claimed.
+
+
+## 28. Sitemap and public analytics boundary inspection — 29 December 2026
+
+- Inspected current branch source `public/sitemap.xml`: it already lists both `https://avenize.com/pricing` and `https://avenize.com/compare/avenize-vs-odoo`. The file also lists the homepage, feature pages, alternatives, answers, seven comparison pages, legal/contact pages, resources and industry pages. Therefore these two missing-from-index URLs are not simply absent from the branch sitemap.
+- Inspected `public/robots.txt`: it allows public crawling, disallows private/application/admin routes, and declares `Sitemap: https://avenize.com/sitemap.xml`. No robots exclusion explains the two unknown URLs.
+- Sitemap source has older `lastmod` values (2026-09-29 and 2026-10-16) on several entries; many URLs have no `lastmod`. Do not mass-update lastmod to the current date without confirming meaningful page changes. Sitemap lastmod must represent actual modification dates, not a recrawl request signal.
+- Live HTTP verification of `/sitemap.xml`, `/robots.txt`, `/pricing` and `/compare/avenize-vs-odoo` could not be completed through the available read path in this turn. The Google URL Inspection result is not a substitute for fetching the live deployed sitemap or checking the Sitemaps report.
+- Inspected `public/marketing/index.html`: the static marketing homepage contains canonical/metadata/structured data and substantive content, but no visible GA4 or GTM loader in the fetched source. `src/components/CookieConsent.tsx` loads GTM `GTM-P5V9QWQX` only after analytics consent in the React application. It is not yet established whether the public root is served from this static file or a separate deployment artifact at the current live host; do not inject another tag before route/build and GTM-container inspection.
+- GTM container destination inspection is not exposed by the connected tools available in this session. No attempt was made to guess its configuration, disable it or duplicate its tags.
+
+### Corrected priority order
+
+1. **P0 — Establish actual deployment source and current live HTTP response** for `/`, `/sitemap.xml`, `/robots.txt`, `/pricing` and `/compare/avenize-vs-odoo`; compare live responses to branch output and inspect status, redirect chain, canonical, robots, content and sitemap inclusion.
+2. **P0 — Inspect GTM container `GTM-P5V9QWQX` in Google Tag Manager** (GA4 destinations, triggers, consent settings, duplicate tags) and confirm whether static marketing and SPA share a tag architecture. No second GA4 loader until this is resolved.
+3. **P0 — Verify the existing GA4 source correction with unit tests and consent scenarios** (first visit, reject, accept analytics only, withdraw, reload) and confirm no analytics requests before consent.
+4. **P0 — Compare Search Console Performance and Sitemaps UI with the connector**, because index inspection confirms three indexed pages while performance API dimensions still return zero rows.
+5. **P1 — After live response and sitemap report are verified, repair only the specific discovery/indexation fault** for pricing and comparison URLs; request indexing only after final rendered page passes canonical/content checks.
+6. **P1 — Build the measured high-impression/low-CTR and non-brand opportunity register when actual performance rows are available.**
+
+**Current state:** source sitemap and robots rules already include/allow the target URLs; Google nevertheless reports two target URLs unknown. This narrows the issue to live deployment, sitemap processing/discovery or page delivery—not a missing entry in the branch sitemap. Static marketing analytics coverage is unconfirmed; avoid duplicate tag installation. PR #1178 remains draft, unmerged and unreleased.
