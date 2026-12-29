@@ -83,15 +83,15 @@ $$;
 -- cross the internal-caller boundary. Fall back to the active DB role only
 -- when no JWT role claim is present.
 CREATE OR REPLACE FUNCTION auth.role() RETURNS TEXT
-LANGUAGE sql STABLE AS $
+LANGUAGE sql STABLE AS '
   SELECT COALESCE(
-    NULLIF(NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role', ''),
+    NULLIF(NULLIF(current_setting(''request.jwt.claims'', true), '''')::jsonb ->> ''role'', ''''),
     CASE
-      WHEN current_user IN ('anon', 'authenticated', 'service_role') THEN current_user::text
-      ELSE 'authenticated'
+      WHEN current_user IN (''anon'', ''authenticated'', ''service_role'') THEN current_user::text
+      ELSE ''authenticated''
     END
   );
-$;
+';
 -- Supabase grants authenticated API roles access to the auth helper schema
 -- and functions. Keep auth.users itself ungranted so direct table access stays
 -- denied while SECURITY INVOKER tenant guards can evaluate the current JWT.
