@@ -105,9 +105,9 @@ the approver without reversing the committed decision.
 
 | Event type | Trigger | Entity | Source | Migration |
 |------------|---------|--------|--------|-----------|
-| approval_step_approved | Non-final approval step | approval | staff (server-derived) | atomic approval decision |
+| approval_step_approved | Non-final approval step; freshness and tenant workflows use bounded retries | approval | staff (server-derived) | atomic approval decision |
 | approval_approved | Final approval step; starts the idempotent action protocol and dispatches tenant workflows with bounded retries | approval | staff (server-derived) | atomic approval decision |
-| approval_rejected | Rejection | approval | staff (server-derived) | atomic approval decision |
+| approval_rejected | Rejection; freshness and tenant workflows use bounded retries | approval | staff (server-derived) | atomic approval decision |
 
 ## Operational lifecycle events now emitted ✅
 
