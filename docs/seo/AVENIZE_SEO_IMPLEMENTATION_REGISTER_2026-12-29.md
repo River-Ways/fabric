@@ -198,7 +198,6 @@ The Accounting feature description and Multi-Subsidiary answer description were 
 
 **This is source inspection only.** It does not substitute for TypeScript compilation, HTML validation, rendered preview, mobile QA, actual capability verification or the post-release OpenSEO crawl.
 
-
 ## 8. CI and implementation triage — 29 December 2026
 
 Latest observed CI run set for the prior head `70b6cdd2d924a88b8bc766ba52598bf8f4a73fe0` (workflow run IDs below). These results are diagnostic evidence, not a pass for the current branch head. A new run is required after the follow-up commits.
@@ -397,8 +396,7 @@ The previous v3-only brand-gate diagnosis is superseded. No claim of visual cert
 ### Next critical sequence
 
 1. Obtain a fresh CI run for the current head and resolve actual code/test failures (not cancelled-run noise).
-2. Confirm the new production audit parser reports zero high/critical production vulnerabilities and Dependency Review accepts the corrected SPDX deny-list.
-3. Confirm the static marketing + 30-page rendered smoke passes, including self-hosted font loads.
+2. Confirm the new production audit parser reports zero high/critical production vulnerabilities and Dependency Review accepts the corrected SPDX deny-list.3. Confirm the static marketing + 30-page rendered smoke passes, including self-hosted font loads.
 4. After the Vercel Free quota resets, create one Preview for the latest head only; avoid duplicate builds.
 5. Perform authenticated desktop/mobile QA on the Preview and validate host routing for marketing vs app.
 6. Only after Preview certification, merge/release through the existing approval process and run a fresh JS-rendered OpenSEO audit. Production remains untouched until explicitly authorized.
@@ -505,3 +503,23 @@ The previous v3-only brand-gate diagnosis is superseded. No claim of visual cert
 - The newly wired discovery-contract check ran on head `7b22e6fd24b658bbfbd800a3763c5934a3d87143` and correctly failed because the audience answer page did not contain the exact owner-audience question required by the contract. The page already said Avenize was not limited to owners, but its visible FAQ and FAQPage structured data did not include that question.
 - Added the visible question and answer to `public/answers/who-is-avenize-for/index.html` and added the matching FAQPage entity in the same order as the visible FAQ. Commit: `80144c40d72442427118490501fe34cb12f6adef`.
 - This is a content/schema parity fix, not a relaxation of the contract. The discovery-contract and Launch Performance jobs must pass on the new head before this item is verified.
+
+## 21. Search demand intelligence system — 29 December 2026
+
+- Added the operating specification at [AVENIZE_SEARCH_DEMAND_INTELLIGENCE_2026-12-29.md](AVENIZE_SEARCH_DEMAND_INTELLIGENCE_2026-12-29.md). It formalizes the user's original six-part method (questions, AI-style prompts, comparisons, ready-to-buy searches, non-brand traffic, and high-impression/low-CTR quick wins) as seven discovery engines, with evidence rules, opportunity schema, priority definitions, the original eight keyword clusters, ten educational topics, and mapping to existing repository surfaces.
+- Fresh Search Console checks against the selected property sc-domain:avenize.com returned zero rows for the last 28 days, last 3 months and last 16 months, including query and page dimensions. The last-3-month non-brand query read and query/page read with a 50-impression threshold also returned zero rows. The connected Google account has siteOwner permission; the property is selected and does not require reconnect. This rules out a simple missing-property selection/reconnect issue, but does not explain the empty data. Do not claim there are no searches or invent P0 opportunities.
+- AI visibility tracker read returned configured=false with no prompts, topics, engines or runs. No prompt collection was started.
+- The saved 61-issue site audit is an older published-site baseline and predates the current branch edits. It remains diagnostic only; its 36 thin-content, 15 short-description and other warnings must not be represented as current live defects without a fresh audit.
+- No paid OpenSEO keyword, SERP, AI prompt or competitor research credits were spent. No prompt tracking was configured, no keyword tags were changed, and no production/SEO release action was taken.
+
+### Updated ordered next actions
+
+1. **P0 — Diagnose Search Console zero-row response:** reconcile the selected property and date/timezone with the Search Console UI; repeat unfiltered query/page/country/date reads and confirm data availability before using CTR or non-brand metrics.
+2. **P1 — Populate opportunity register:** when GSC rows are available, capture query/page baseline, position-matched CTR comparison, non-brand share, market/device and striking-distance queries; prioritize the actual high-impression/low-CTR opportunities first.
+3. **P1 — Map existing pages to original keyword clusters:** validate SERP intent and map each cluster to one existing page; create no duplicate page until a genuine gap is established.
+4. **P2 — Question and AI-prompt discovery:** collect exact questions/prompts and cited-source evidence. Any credit-bearing dataset research or AI visibility tracking requires separate approval.
+5. **P2 — Comparison and purchase-intent validation:** inspect actual SERPs and buyer intent before changing or adding comparison/pricing pages; credit-bearing OpenSEO calls remain approval-gated.
+6. **P3 — Trend and competitor intelligence:** add dated evidence only; no fabricated trend direction or search volumes.
+7. **P3 — Conversion measurement:** validate GA4 landing-to-signup/lead events and use them to distinguish traffic from acquisition.
+
+**Current state:** methodology implemented in source control; actual GSC quick-win list blocked by zero returned rows; AI prompt/trend/SERP research not yet run; PR #1178 remains draft, unmerged and unreleased.
