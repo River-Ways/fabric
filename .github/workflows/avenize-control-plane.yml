@@ -110,9 +110,6 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           import base64
-          import binascii
-          import json
-          import base64
           import json
           import os
           import re
@@ -145,7 +142,7 @@ jobs:
           except Exception as exc:
               raise SystemExit(f'Production app is not reachable at {app}: {exc}')
           html = response.read().decode('utf-8', 'replace')
-          bundles = re.findall(r'(?:src|href)=["\\']([^"\\']+\\.js)["\\']', html)
+          bundles = re.findall(r'(?:src|href)=["\\']([^"\\']+\.js)["\\']', html)
           bundles = [bundle if bundle.startswith('http') else app + ('/' if not bundle.startswith('/') else '') + bundle.lstrip('/') for bundle in bundles]
           if not bundles:
               raise SystemExit('No production JavaScript bundle found at APP_URL')
@@ -154,12 +151,12 @@ jobs:
               try:
                   candidate = urllib.request.urlopen(urllib.request.Request(bundle, headers={'User-Agent': 'Avenize-Control-Plane/1.0'}), timeout=20).read().decode('utf-8', 'replace')
                   if 'supabase.co' in candidate or 'sb_publishable_' in candidate or 'sb_anon_' in candidate or 'eyJ' in candidate or 'placeholder.supabase.co' in candidate:
-                      js += candidate + '\\n'
+                      js += candidate + '\n'
               except Exception:
                   continue
-          url_match = re.search(r'https://[0-9a-z]+\\.supabase\\.co', js) if js else None
+          url_match = re.search(r'https://[0-9a-z]+\.supabase\.co', js) if js else None
           if not public_key:
-              for match in re.finditer(r'(?:sb_(?:publishable|anon)_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+)', js):
+              for match in re.finditer(r'(?:sb_(?:publishable|anon)_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)', js):
                   candidate = match.group(0)
                   if is_public_supabase_key(candidate):
                       public_key = candidate
