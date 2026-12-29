@@ -213,3 +213,11 @@ This is the single ordered control register for the Avenize master workstream. I
 - Branch comparison against `integration/avenize-master-workstream-20261228` is **diverged**: candidate is 161 commits ahead and 103 behind; merge base `d103e25b37fcc748fb073582718ef1e8d5c7a2e8`. GitHub continues to report PR #1166 non-mergeable. Do not retarget, merge, or attempt an automated conflict resolution over this divergence. First produce a reviewed integration/reconciliation plan that preserves unrelated work and re-runs exact-head CI after any reconciliation.
 - PR #1166 remains open and draft. Security candidate status: **implemented; CI verified; integration not reconciled; independent validation and certification pending; not released**.
 - No production database, customer data, payment state, secrets, DNS, hosting traffic, or deployment configuration was changed.
+
+
+### PR #1166 reconciliation impact inventory — 2026-12-29
+
+- Compared both sides from merge base `d103e25b37fcc748fb073582718ef1e8d5c7a2e8`: integration branch has 103 unique commits / 44 changed paths; security candidate has 161 unique commits / 36 changed paths.
+- **23 paths overlap** and require deliberate three-way review before reconciliation. Overlap includes CI/workflow policy, schema/contract generation, manifests, staff-scope guard migrations, RPC role-authorization closure, RLS attack suite, shared test shim, payment/Meta sources, and shared UI styles. A simple cherry-pick or conflict-marker-only resolution is not an acceptable security integration method.
+- Integration-only work includes Ads/GA4 consent bridge, current production verification/certification scripts, CookieConsent and related tests, and the active master register. Candidate-only work includes tenant/invite guard migrations, bootstrap proof closure, invite-seat tests, contract classifier tests, and the consolidated security fixes.
+- Next safe action: build a path-by-path reconciliation matrix from both sides and preserve integration-only Ads Gate/certification work while transplanting the candidate's security changes. Re-run all exact-head CI, especially migration replay, RLS attack suite, schema drift and UX gates. Keep PR #1166 open/draft until the reconciled candidate has a clean, reviewed ancestry and passes CI.
