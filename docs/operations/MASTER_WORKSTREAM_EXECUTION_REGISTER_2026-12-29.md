@@ -765,3 +765,9 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 
 - On #1164 exact head 5e28aaa149851573a431af2b7f3542d04783e8d2, Schema Drift contract-manifest job 162647138386 completed SUCCESS: production contract coverage verified, generated artifacts uploaded for review, and committed-artifact freshness check passed. This closes the previously stale generated-artifact/clean-tree blocker on this exact head.
 - CI Unit Tests job 162647118145 independently completed SUCCESS with 1,421 tests across 154 files; CI Type Check and Lint also passed. Schema Drift migration-test is currently applying all migrations; CI Edge Functions Type Check, Migrations Apply Clean and Python Security/Manifest tests remain queued.
+
+
+### 2026-12-29 — migration replay and cross-module security journey pass
+
+- On #1164 exact head 5e28aaa149851573a431af2b7f3542d04783e8d2, Schema Drift migration-test job 162647138212 completed SUCCESS after applying every migration. All subsequent checks passed: schema queryability, cross-tenant RLS attack suite, money-table write lockdown, payment E2E closeout contract, security-event isolation, reporting/requisition/portal/timesheet tenant guards, internal writer reachability, event-bus duplicate-processing guard, cross-module business journeys, service-only RPC JWT-role guards, and RPC authorization audit.
+- On the same SHA, Schema Drift contract-manifest and schema-drift passed; Chain Verification fresh migration chain and Security Invariants passed; Operationalization passed with clean generated artifacts and 1,421 unit tests; CI Type Check, Lint, Unit Tests, UI/UX Constitution and Anti-Slop Release Gate passed. Dedicated Edge Functions Type Check is now running deno check across every edge function. CI Migrations Apply Clean, Agent Harness, Design Constitution, Session Lifecycle Contract, UI Contract, Python Security/Manifest and Localization remain queued/in progress.
