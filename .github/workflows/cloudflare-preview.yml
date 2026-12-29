@@ -14,12 +14,13 @@ on:
       - 'vercel.json'
       - '.github/workflows/cloudflare-preview.yml'
       - 'scripts/vercel/**'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: avenize-vercel-pr-${{ github.event.pull_request.number }}
+  group: avenize-vercel-pr-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -30,7 +31,7 @@ jobs:
       - name: Checkout PR
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
 
       - name: Setup Node
