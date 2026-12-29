@@ -178,3 +178,13 @@ This is the single ordered control register for the Avenize master workstream. I
 - This directly exercises the two identity fields required by the Paddle lifecycle webhook's exact-match guard; the earlier test asserted only the subscription ID and could not prove the customer binding.
 - Latest candidate head: `1d1ab00139fcd1a96e430e1e1e6da2ce78f748c9`. Exact-head CI, migration replay, runtime SQL tests and payment-entrypoint audit are queued; this test change is implemented but not yet verified.
 - Vercel status remains blocked by the Hobby daily deployment quota (HTTP 402). No paid plan, deployment alias, DNS or production state changed.
+
+
+## Ads Gate continuation — 2026-12-29 (integration security reconciliation)
+
+- PR #1200 has been reconciled with the latest integration branch. Merge commit: `5dd7bac36cb17dc73534171e4c3be6872eec3872`; first parent is the payment candidate branch, second parent is integration head `8418c8add391ca94ef0b2eb81b10012dd99b2b83`. GitHub compare confirms 41 commits ahead and 0 behind the current integration head; PR mergeability is true (checks still unstable/pending).
+- Reconciled integration security changes include role-aware membership and `link_entities` JWT checks, hardened legacy RLS helper search paths, the cross-module anonymous-JWT/search-path attack tests, service-role RPC claim guards, and the latest financial/legal/HR contract classifications.
+- Preserved the payment candidate's catalog-aware `refresh_business_metrics` verifier, actual-versus-expected payment settlement controls, payment RPC classification, and exact regression coverage.
+- Historical secret scanner was reconciled to the latest integration implementation, including path/context-scoped reviewed false-positive handling and environment-indirection/placeholder tests. The broad global literal exception was not retained.
+- Latest exact merge-commit check readback: 28 checks queued, 0 running, 0 passed, 2 failed (Cloudflare Workers Builds integrations); all core migration, schema, Python security, launch security, and payment checks were still queued at readback. No new verification result may be inferred from queue status.
+- PR #1200 remains draft/unmerged. No production migration, real payment, Vercel deployment, paid plan upgrade, DNS change, or production release was performed. Ads Gate remains NO-GO / NOT CERTIFIED.
