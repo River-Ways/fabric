@@ -67,9 +67,9 @@ def urlopen(request: Request | str, timeout: int = 20):
     if parsed.query:
         path += "?" + parsed.query
     # Explicit default trust roots, hostname checking, and CERT_REQUIRED; never disable TLS verification.
-    connection = http.client.HTTPSConnection(
+    connection = http.client.HTTPSConnection(  # nosemgrep: python.lang.security.audit.httpsconnection-detected.httpsconnection-detected
         parsed.hostname, port=port, timeout=timeout, context=ssl.create_default_context()
-    )  # nosemgrep: python.lang.security.audit.httpsconnection-detected.httpsconnection-detected
+    )
     try:
         connection.request(req.method, path, body=req.data, headers=req.headers)
         response = connection.getresponse()
