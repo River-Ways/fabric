@@ -170,8 +170,21 @@ The following results were read from GitHub Actions job records/logs for this ex
 
 ### P0 security remediation — PR #1206
 
-- Corrective candidate: [#1206](https://github.com/River-Ways/fabric/pull/1206), head `44590d13852fb2ad3b787fd277dd1b7aa03d7fd1`.
+- Corrective candidate: [#1206](https://github.com/River-Ways/fabric/pull/1206), head `d18a262a7adff85d15425ce98606fd48d4fd4168`.
 - Root cause: SQL three-valued logic. The absent JWT role claim produced NULL; `NOT NULL` remained NULL, and the PL/pgSQL IF skipped the membership guard.
 - Fix: later append-only migration explicitly coalesces the role comparison to FALSE. The no-role-claim JWT case is retained as the regression test.
-- Current validation: GitHub Actions runs for Schema Drift Check, Brand Constitution and CI are queued on exact head `44590d13852fb2ad3b787fd277dd1b7aa03d7fd1`. Cloudflare Workers build checks for `fabric` and `avenize` have already reported failure on this branch; provider build logs must be inspected separately.
+- Current validation: As of 2026-12-29 13:13 UTC, GitHub Actions Schema Drift Check, Brand Constitution and CI runs remain queued on exact head `d18a262a7adff85d15425ce98606fd48d4fd4168`; all 23 associated jobs inspected are still queued, with no job steps/logs available yet. This is an execution/runner bottleneck, not a passing result. Cloudflare Workers build checks for `fabric` and `avenize` have reported failure/skip on this branch; provider build logs remain separate evidence.
 - Status remains **implemented in draft PR; verification pending**. Do not mark closed until Journey 8 and exact-head checks pass.
+
+
+## 2026-12-29 continuation update — exact head `d18a262a7adff85d15425ce98606fd48d4fd4168`
+
+- PR #1206 remains open, draft, and unmerged. Its head is `d18a262a7adff85d15425ce98606fd48d4fd4168`; base remains integration SHA `285baa304874f74de90a18d2432247dea0716846`.
+- Re-read the PR metadata and patch: the append-only `link_entities` migration uses `COALESCE(v_claims->>'role' = 'service_role', false)`, preserves empty-claims internal callers and explicit service-role callers, and checks target-business membership for all other non-empty JWTs. Journey 8 includes subject-only member, subject-only non-member, anonymous and service-role cases. This is source review only, not execution proof.
+- The test-18 fixture adds `platform.riverways_admins` inside the test transaction so clean migration replay does not depend on an externally provisioned control-plane table. Exact-head migration-test remains unverified until the workflow executes.
+- Latest exact-head workflow state at 13:13 UTC: Brand Constitution, CI and Schema Drift Check are all `queued`; all 23 jobs across these runs are `queued`. No logs or step results are available. Recheck runner availability; do not infer success from queued jobs.
+- Vercel deployment bots reported `api-deployments-free-per-day` (>100 deployments/day) for both `fabric-live` and `fabric` at 12:32 UTC. Do not upgrade or spend; wait for quota reset and use the previous ready Preview only as static smoke evidence. Cloudflare preview reported `Skipped` / `Not deployed`, not a deployment success.
+- No production migration, production deployment, merge, customer-data change or payment operation performed.
+- Next actions: restore/await CI execution; inspect exact-head migration-test, Python security/manifest and contract-manifest outcomes; review every generated security-sensitivity downgrade before accepting artifacts; then rerun required checks and independently inspect effective function definition/ACLs.
+
+**Status:** PR #1206 implemented in draft; exact-head verification blocked by queued GitHub jobs and provider deployment quotas. P0 tenant-isolation blocker remains open.
