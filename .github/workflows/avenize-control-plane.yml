@@ -121,13 +121,17 @@ jobs:
                   continue
           url_match = re.search(r'https://[0-9a-z]+\.supabase\.co', js) if js else None
           key_match = re.search(r'sb_(?:publishable|anon)_[A-Za-z0-9_-]+', js) if js else None
-          if url_match and key_match:
-              print(f'Public bundle Supabase configuration observed at {url_match.group(0)}; using authoritative production project URL.')
-          else:
-              print('Public bundle did not expose a Supabase marker; using authoritative production project URL.')
+          if not key_match:
+              raise SystemExit('Public production bundle did not expose a supported Supabase publishable/anon key; live control-plane checks must fail closed.')
+          public_key = key_match.group(0)
+          print(f'Public bundle Supabase configuration observed at {url_match.group(0) if url_match else production_supabase_url}; using authoritative production project URL and its public key.')
           with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
               out.write(f'SUPABASE_URL={production_supabase_url}\n')
-          print('Authoritative production Supabase URL hydrated for the control plane.')
+              # The production journey script consumes SUPABASE_KEY. Never
+              # substitute the service-role key here: this is the public
+              # anon/publishable key embedded in the deployed client bundle.
+              out.write(f'SUPABASE_KEY={public_key}\n')
+          print('Authoritative production Supabase URL and public client key hydrated for the control plane.')
           PY
       - name: Run Avenize Control Plane
         run: npm run avenize:control-plane
