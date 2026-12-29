@@ -2,6 +2,7 @@
 // This is an optional, isolated document-Q&A service. It does not replace
 // Ask Avenize, query live business records, or perform business mutations.
 import { createClient } from 'npm:@supabase/supabase-js@^2.111.0'
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 
 const ALLOWED_ORIGINS = new Set([
   'https://avenize.com',
@@ -92,22 +93,13 @@ Deno.serve(async (req: Request) => {
   const jwt = authorization.match(/^Bearer\s+(.+)$/i)?.[1]
   if (!jwt) return reply({ error: 'Unauthorized' }, 401, origin)
 
-  const contentLength = Number(req.headers.get('Content-Length') || 0)
-  if (contentLength > MAX_REQUEST_BYTES) return reply({ error: 'Request body is too large.' }, 413, origin)
-
-  let body: unknown
-  try {
-    const rawBody = await readLimitedText(req, MAX_REQUEST_BYTES)
-    body = JSON.parse(rawBody)
-  } catch (error) {
-    if (error instanceof Error && error.message === 'Response exceeds size limit') {
-      return reply({ error: 'Request body is too large.' }, 413, origin)
-    }
-    return reply({ error: 'Invalid JSON' }, 400, origin)
+  const parsedBody = await parseStrictJsonObject(req, MAX_REQUEST_BYTES)
+  if (!parsedBody.ok) return reply({ error: parsedBody.error }, parsedBody.status, origin)
+  const body = parsedBody.value
+  if (rejectUnknownFields(body, ['question']).length) {
+    return reply({ error: 'Unknown request fields' }, 400, origin)
   }
-  const rawQuestion = body && typeof body === 'object' && 'question' in body
-    ? (body as { question: unknown }).question
-    : null
+  const rawQuestion = body.question
   if (typeof rawQuestion !== 'string') {
     return reply({ error: 'Ask a question about your company documents.' }, 400, origin)
   }
