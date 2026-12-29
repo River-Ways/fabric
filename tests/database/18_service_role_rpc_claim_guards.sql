@@ -13,6 +13,43 @@ CREATE TABLE IF NOT EXISTS platform.riverways_admins (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- A real active member is needed to prove subject-only JWTs retain the
+-- intended same-business path while being denied for another tenant.
+INSERT INTO public.organizations (id, name)
+VALUES ('00000000-0000-0000-0000-000000000090', 'KPI Guard Org')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.businesses (id, name, organization_id)
+VALUES (
+  '00000000-0000-0000-0000-000000000091',
+  'KPI Guard Business',
+  '00000000-0000-0000-0000-000000000090'
+)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO auth.users (id, email)
+VALUES ('00000000-0000-0000-0000-000000000095', 'kpi-member@journey.test')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.staff
+  (id, business_id, user_id, name, email, role, active, is_active)
+VALUES (
+  '00000000-0000-0000-0000-000000000094',
+  '00000000-0000-0000-0000-000000000091',
+  '00000000-0000-0000-0000-000000000095',
+  'KPI Guard Member',
+  'kpi-member@journey.test',
+  'owner',
+  true,
+  true
+)
+ON CONFLICT (id) DO UPDATE SET
+  business_id = EXCLUDED.business_id,
+  user_id = EXCLUDED.user_id,
+  role = EXCLUDED.role,
+  active = true,
+  is_active = true;
+
 DO $test$
 DECLARE
   v_random_user uuid := '00000000-0000-0000-0000-000000000099';
@@ -76,6 +113,26 @@ BEGIN
   FROM public.refresh_business_metrics('00000000-0000-0000-0000-000000000098');
   IF v_rows <> 0 THEN
     RAISE EXCEPTION 'subject-only non-member caller received KPI refresh rows';
+  END IF;
+
+  -- A subject-only JWT for an active staff member must be limited to that
+  -- member's own business: another tenant returns no metrics, while the
+  -- member's own business remains usable.
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', '00000000-0000-0000-0000-000000000095')::text,
+    false
+  );
+  SELECT count(*) INTO v_rows
+  FROM public.refresh_business_metrics('00000000-0000-0000-0000-000000000098');
+  IF v_rows <> 0 THEN
+    RAISE EXCEPTION 'subject-only business member received another tenant KPI rows';
+  END IF;
+
+  SELECT count(*) INTO v_rows
+  FROM public.refresh_business_metrics('00000000-0000-0000-0000-000000000091');
+  IF v_rows = 0 THEN
+    RAISE EXCEPTION 'subject-only active business member was denied own KPI refresh';
   END IF;
 
   -- Explicit service_role JWT must pass the function-level guard.
