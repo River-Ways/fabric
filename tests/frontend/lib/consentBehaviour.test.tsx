@@ -153,6 +153,12 @@ describe('consent — withdrawal must be reachable (D3)', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+    // @ts-expect-error test cleanup
+    delete window.fbq
+    // @ts-expect-error test cleanup
+    delete window._fbq
+    document.head.querySelectorAll('script[src*="fbevents"]').forEach((s) => s.remove())
+    vi.unstubAllEnvs()
   })
 
   /** The exact event the Cookie Policy "Manage cookie preferences" button dispatches. */
