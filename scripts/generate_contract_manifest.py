@@ -118,6 +118,8 @@ def _find_function_as(text: str, start: int) -> int:
             depth += 1
         elif ch == ")":
             depth = max(0, depth - 1)
+        elif ch == ";" and depth == 0:
+            return -1
         elif depth == 0 and text[i:i + 2].lower() == "as":
             before = text[i - 1] if i else " "
             after = text[i + 2] if i + 2 < len(text) else " "
@@ -168,8 +170,22 @@ def iter_function_defs(text: str):
                     delimiter = tag.group(0)
                     closing_body = text.find(delimiter, body_start + len(delimiter))
                     body_end = len(text) if closing_body < 0 else closing_body + len(delimiter)
-            elif body_start < len(text) and text[body_start] in ("'", '"'):
-                body_end = _skip_sql_quoted(text, body_start)
+            else:
+                quote_start = body_start
+                if (
+                    body_start + 1 < len(text)
+                    and text[body_start] in "eEbBxX"
+                    and text[body_start + 1] in ("'", '"')
+                ):
+                    quote_start += 1
+                elif (
+                    body_start + 2 < len(text)
+                    and text[body_start:body_start + 2].lower() == "u&"
+                    and text[body_start + 2] in ("'", '"')
+                ):
+                    quote_start += 2
+                if quote_start < len(text) and text[quote_start] in ("'", '"'):
+                    body_end = _skip_sql_quoted(text, quote_start)
             statement_end = _find_statement_end(text, body_end)
             header = text[m.start():as_pos] + " " + text[body_end:statement_end]
         yield m.group(1), args, header
