@@ -110,6 +110,13 @@ BEGIN
     RAISE EXCEPTION 'Canonical onboarding/subsidiary RPC grants are not correctly scoped';
   END IF;
 
+  IF NOT has_function_privilege(
+      'authenticated', 'public.create_invite(text,text,text,uuid,integer)', 'EXECUTE')
+     OR has_function_privilege(
+      'anon', 'public.create_invite(text,text,text,uuid,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'create_invite must be callable only by authenticated business members';
+  END IF;
+
   IF has_function_privilege(
       'authenticated', 'public.bootstrap_business(text,text,uuid)', 'EXECUTE')
      OR has_function_privilege(
