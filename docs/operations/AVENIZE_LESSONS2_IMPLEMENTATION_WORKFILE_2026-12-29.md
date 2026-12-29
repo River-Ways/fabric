@@ -248,3 +248,17 @@ Runner/evidence status:
 - Cloudflare Workers checks are separate provider checks; no Cloudflare production action is authorized. Vercel Preview evidence remains stale at `3e5e860`.
 
 Next: restore an executable exact-head Actions path without weakening checks; then run clean migrations, the KPI subject-only positive/negative tests, approval runtime, decision concurrency and retry-worker/dispatcher overlap. Canonical contract regeneration and independent review remain required. Production remains **NO-GO**.
+
+
+## Approval decision concurrency harness made deterministic — 2026-12-29
+
+A final review found the two-session approval race test still used a fixed eight-second sleep to keep session A's transaction open. Replaced the timing assumption in commit `260a48c5`:
+
+- Session A now holds the approval row lock until PostgreSQL confirms session B is actively waiting on the corresponding `transactionid` lock.
+- The SQL dollar-quote tag is escaped through the unquoted shell heredoc.
+- Session B's wait probe now checks the specific `transactionid` wait, not an arbitrary lock.
+- The bounded handshake fails closed if the second session never reaches the real row-lock wait.
+
+Readback at `260a48c56c9bf9636b804a49edbb567bc8caa41e` confirms the escaped `DO \$wait\$` block, exact psql marker and row-lock wait assertion. The harness remains authored, not executed. CI source readback confirms `tests/database/50_atomic_approval_decision_concurrency.sh` is invoked by the CI database job; `tests/database/15_event_bus_concurrent_dispatch.sh` is invoked by Schema Drift's migration-test job.
+
+Latest source head: `260a48c56c9bf9636b804a49edbb567bc8caa41e`. No exact-head Actions run has been returned for the recent KPI/approval harness changes. The latest available CI run remains queued with `runner_id=0`; runner allocation is still unresolved. No current-head runtime or migration pass is claimed.
