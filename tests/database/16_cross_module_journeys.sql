@@ -141,15 +141,6 @@ begin
   values ('ff000000-0000-4000-8000-000000000003', v_biz,
           'Automation security probe', v_owner, 'prospect');
 
-  insert into public.automations
-    (id, business_id, name, trigger_type, action_type, action_config, enabled, created_by)
-  values
-    ('ab000000-0000-4000-8000-000000000001', v_biz, 'Journey deal trigger',
-     'deal_stage_changed', 'send_notification', '{}'::jsonb, true, v_owner),
-    ('ab000000-0000-4000-8000-000000000002', v_biz, 'Journey invoice trigger',
-     'invoice_created', 'send_notification', '{}'::jsonb, true, v_owner),
-    ('ab000000-0000-4000-8000-000000000003', v_biz, 'Journey staff trigger',
-     'staff_joined', 'send_notification', '{}'::jsonb, true, v_owner);
 
   ---------------------------------------------------------------------------
   -- JOURNEY 1: CRM -> relationship graph -> Finance
@@ -504,6 +495,16 @@ begin
   -- Trigger handlers invoke a private SECURITY DEFINER executor. They must
   -- validate the originating business, not grant the executor to API roles.
   ---------------------------------------------------------------------------
+  insert into public.automations
+    (id, business_id, name, trigger_type, action_type, action_config, enabled, created_by)
+  values
+    ('ab000000-0000-4000-8000-000000000001', v_biz, 'Journey deal trigger',
+     'deal_stage_changed', 'send_notification', '{}'::jsonb, true, v_owner),
+    ('ab000000-0000-4000-8000-000000000002', v_biz, 'Journey invoice trigger',
+     'invoice_created', 'send_notification', '{}'::jsonb, true, v_owner),
+    ('ab000000-0000-4000-8000-000000000003', v_biz, 'Journey staff trigger',
+     'staff_joined', 'send_notification', '{}'::jsonb, true, v_owner);
+
   perform set_config(
     'request.jwt.claims',
     json_build_object('sub', v_user, 'role', 'authenticated')::text,
