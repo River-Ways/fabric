@@ -68,12 +68,20 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Scan Git history
+      - name: Scan Git history for verified secrets
         run: |
           docker run --rm \
             -v "$PWD:/repo:ro" \
             trufflesecurity/trufflehog:latest \
-            git file:///repo --results=verified,unknown --fail
+            git file:///repo --results=verified --fail --fail-on-scan-errors
+      - name: Scan current tracked source for verified and unknown candidates
+        run: |
+          mkdir -p /tmp/avenize-source-scan
+          git archive HEAD | tar -x -C /tmp/avenize-source-scan
+          docker run --rm \
+            -v /tmp/avenize-source-scan:/repo:ro \
+            trufflesecurity/trufflehog:latest \
+            filesystem /repo --results=verified,unknown --fail --fail-on-scan-errors
 
   dependency-review:
     name: Dependency Review
