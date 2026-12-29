@@ -95,7 +95,7 @@ SELECT tests.assert_true(
   'pause state is persisted for every agent in the owner business');
 SELECT tests.assert_true(
   (SELECT count(*) = 2 AND bool_and(NOT previous_is_active AND NOT new_is_active)
-   FROM public.ai_agent_control_events WHERE business_id = 'a4320000-0000-0000-0000-000000000001'),
+   FROM public.ai_agent_control_events WHERE event_scope = 'agent' AND business_id = 'a4320000-0000-0000-0000-000000000001'),
   'each pause creates an attributable control audit event');
 SELECT tests.assert_true(
   (SELECT is_paused FROM public.ai_agent_control_state
@@ -111,7 +111,7 @@ SELECT tests.assert_true(
   (public.set_ai_agents_active('a4320000-0000-0000-0000-000000000001', false, 'repeat pause')->>'changed_count')::int = 0,
   'repeating pause changes zero rows');
 SELECT tests.assert_true(
-  (SELECT count(*) = 2 FROM public.ai_agent_control_events
+  (SELECT count(*) = 3 FROM public.ai_agent_control_events
    WHERE business_id = 'a4320000-0000-0000-0000-000000000001'),
   'no duplicate audit event is written for a no-op');
 
@@ -157,8 +157,9 @@ SELECT tests.assert_true(
   (public.set_ai_agents_active('a4320000-0000-0000-0000-000000000001', true, 'test resume')->>'changed_count')::int = 2,
   'business owner resumes both agents');
 SELECT tests.assert_true(
-  (SELECT count(*) = 4
-     AND count(*) FILTER (WHERE previous_is_active AND new_is_active) = 2
+  (SELECT count(*) = 6
+     AND count(*) FILTER (WHERE event_scope = 'agent' AND previous_is_active AND new_is_active) = 2
+     AND count(*) FILTER (WHERE event_scope = 'business' AND previous_is_active AND new_is_active) = 1
    FROM public.ai_agent_control_events
    WHERE business_id = 'a4320000-0000-0000-0000-000000000001'),
   'resume events record the prior and resulting states');
