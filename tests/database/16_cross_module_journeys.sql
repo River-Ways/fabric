@@ -39,11 +39,11 @@ declare
   v_other_biz  uuid;
   v_owner      uuid;
   v_user       uuid;
-  v_onboarding_user uuid := 'cc000000-0000-4000-8000-000000000003';
+  v_onboarding_user uuid := gen_random_uuid();
+  v_onboarding_email text := 'journey-onboarding-' || gen_random_uuid()::text || '@journey.test';
   v_onboarding_business uuid;
   v_onboarding_staff uuid;
   v_subsidiary_business uuid;
-  v_onboarding_org uuid;
   v_invite_token text;
   v_invite_expires_at timestamptz;
   v_invite_role text;
@@ -174,33 +174,23 @@ begin
   -- must permit only their scoped verified insert context, not disable the
   -- trigger or broaden browser-role privileges.
   ---------------------------------------------------------------------------
-  PERFORM set_config(
-    'request.jwt.claims', json_build_object('role', 'service_role')::text, false);
-  FOR v_onboarding_org IN
-    SELECT id FROM public.organizations
-     WHERE name = 'Journey Onboarding Guard Probe'
-  LOOP
-    DELETE FROM public.channel_members
-     WHERE staff_id IN (
-       SELECT id FROM public.staff
-        WHERE business_id IN (
-          SELECT id FROM public.businesses WHERE organization_id = v_onboarding_org
-        )
-     );
-    DELETE FROM public.businesses WHERE organization_id = v_onboarding_org;
-    DELETE FROM public.organization_memberships WHERE organization_id = v_onboarding_org;
-    DELETE FROM public.organizations WHERE id = v_onboarding_org;
-  END LOOP;
+  PERFORM set_config('request.jwt.claim.sub', '', false);
+  PERFORM set_config('request.jwt.claim.role', '', false);
+  PERFORM set_config('request.jwt.claim.email', '', false);
+  PERFORM set_config('request.jwt.claims', '', false);
 
   INSERT INTO auth.users (id, email)
-  VALUES (v_onboarding_user, 'journey-onboarding-owner@journey.test')
+  VALUES (v_onboarding_user, v_onboarding_email)
   ON CONFLICT (id) DO NOTHING;
+  PERFORM set_config('request.jwt.claim.sub', v_onboarding_user::text, false);
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', false);
+  PERFORM set_config('request.jwt.claim.email', v_onboarding_email, false);
   PERFORM set_config(
     'request.jwt.claims',
     json_build_object(
       'role', 'authenticated',
       'sub', v_onboarding_user,
-      'email', 'journey-onboarding-owner@journey.test'
+      'email', v_onboarding_email
     )::text,
     false
   );
@@ -256,20 +246,12 @@ begin
     v_fail := v_fail || E'\nONBOARDING: authorized subsidiary creation did not persist the creator staff row';
   END IF;
 
-  SELECT organization_id INTO v_onboarding_org
-    FROM public.businesses WHERE id = v_onboarding_business;
-  PERFORM set_config(
-    'request.jwt.claims', json_build_object('role', 'service_role')::text, false);
-  DELETE FROM public.channel_members
-   WHERE staff_id IN (
-     SELECT id FROM public.staff
-      WHERE business_id IN (v_onboarding_business, v_subsidiary_business)
-   );
-  DELETE FROM public.businesses
-   WHERE id IN (v_onboarding_business, v_subsidiary_business);
-  DELETE FROM public.organization_memberships
-   WHERE organization_id = v_onboarding_org;
-  DELETE FROM public.organizations WHERE id = v_onboarding_org;
+  -- Leave the isolated CI fixtures in the disposable database. Avoid deleting
+  -- business rows here: audit-history foreign keys intentionally retain the
+  -- event trail. Reset every Supabase JWT setting before the remaining journeys.
+  PERFORM set_config('request.jwt.claim.sub', '', false);
+  PERFORM set_config('request.jwt.claim.role', '', false);
+  PERFORM set_config('request.jwt.claim.email', '', false);
   PERFORM set_config('request.jwt.claims', '', false);
 
   ---------------------------------------------------------------------------
