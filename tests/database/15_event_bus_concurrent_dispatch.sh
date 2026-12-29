@@ -143,10 +143,10 @@ SQL
 
 # Session A models the canonical dispatcher: it takes the event advisory
 # lock, then holds it briefly before writing the event outcome.
-PGAPPNAME=avenize-retry-order-dispatcher "\${PSQL_ARR[@]}" -d "$DB" -v ON_ERROR_STOP=1 -qAt >"$RETRY_A_LOG" 2>&1 <<SQL &
+PGAPPNAME=avenize-retry-order-dispatcher "${PSQL_ARR[@]}" -d "$DB" -v ON_ERROR_STOP=1 -qAt >"$RETRY_A_LOG" 2>&1 <<SQL &
 BEGIN;
 SELECT pg_advisory_xact_lock(hashtext('business_event'), hashtext('$RETRY_EVENT'::text));
-\\! touch "$RETRY_READY"
+\! touch "$RETRY_READY"
 SELECT pg_sleep(8);
 UPDATE public.business_events
 SET processed = true, processing_error = NULL, next_retry_at = NULL
@@ -174,7 +174,7 @@ fi
 # Session B invokes the actual service-role retry worker. It must block on
 # the advisory lock without holding the event row, then re-check the row after
 # session A commits and skip the now-recovered event (return 0).
-PGAPPNAME=avenize-retry-order-worker "\${PSQL_ARR[@]}" -d "$DB" -v ON_ERROR_STOP=1 -qAt >"$RETRY_B_LOG" 2>&1 <<SQL &
+PGAPPNAME=avenize-retry-order-worker "${PSQL_ARR[@]}" -d "$DB" -v ON_ERROR_STOP=1 -qAt >"$RETRY_B_LOG" 2>&1 <<SQL &
 SET ROLE service_role;
 SELECT public.retry_failed_approval_events(1);
 RESET ROLE;
