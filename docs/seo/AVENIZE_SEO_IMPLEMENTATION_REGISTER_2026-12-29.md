@@ -1124,3 +1124,39 @@ Boundary: no production deployment, production database write, migration applica
 5. **P1 — Vercel Preview and 32-page responsive/canonical/sitemap review** when the Free quota permits.
 6. **P2 — Keep PR #1178 draft/unreleased** until current-head CI, security, Preview and independent validation pass.
 
+## 36. Launch Security workflow correction and latest-head control position — 29 December 2026
+
+### Launch Security workflow defect corrected
+
+- The Launch Security run on head `58af146ce66a864b4c47c722411cafa73390f84a` failed before the history scan because the multiline Docker invocation in `.github/workflows/security-launch.yml` contained doubled continuation backslashes. Docker interpreted the malformed command and exited with `invalid reference format`.
+- Replaced the multiline invocation with one explicit command:
+  `docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:latest detect --source=/repo --no-banner --redact --exit-code 1`.
+- Fix commit: `57d3d0e960ad69ef1bb2d33f6bb1d94fc8a724da`.
+- Source re-read confirms the corrected one-line invocation is present. **Execution and Gitleaks findings are pending** on the new head; the scan is not yet marked passed.
+
+### Separate ASAL-5 production probe blocker
+
+- ASAL-5 on the preceding head completed its static contract tests (7/7 passed), Oxlint (0 errors; 1,138 warnings), and production dependency audit (0 high/critical findings).
+- Its production security probe returned HTTP 403 on `avenize.com`, `avenize.com/security` and `app.avenize.com/app` because Cloudflare Managed Challenge prevented response-header inspection. The workflow correctly exited blocked.
+- This is an external inspection/access blocker, not proof that the production headers are wrong or correct. Do not bypass the challenge or convert blocked checks into passes.
+
+### Current integration position
+
+- PR #1178 remains open/draft/unmerged; latest implementation commit is `57d3d0e960ad69ef1bb2d33f6bb1d94fc8a724da`, with 96 changed files.
+- The exact-head Actions run set has been created for the Gitleaks correction. CI, Launch Security, ASAL-5, Launch Performance, Cloudflare Preview, Schema Drift, UX, Brand and other gates are queued/pending; no fresh exact-head pass is claimed.
+- Cloudflare Workers Builds for both `fabric` and `avenize` still report failure with build IDs but no compiler/build diagnostics in the GitHub check annotation. Root cause remains undiagnosed; do not infer it or deploy/rollback to investigate.
+- Vercel reports `Deployment rate limited — retry in 24 hours` on the Free tier. No paid upgrade or quota bypass.
+- The PR still mixes SEO content with brand/app runtime, booking, security workflows, Vercel/Cloudflare routing and database contract changes. Scope isolation remains required before merge; do not merge the full PR blindly.
+
+### Updated ordered register
+
+1. **P0 — Verify the corrected Gitleaks history scan** on the newest exact head; inspect findings and preserve fail-closed behavior.
+2. **P0 — Inspect current-head CI, Launch Performance, UX and Brand results**, including the discovery validator and Worker resource-route regression tests.
+3. **P0 — Diagnose Cloudflare Workers build failures** using actual build logs before any source change or deployment action.
+4. **P0 — Resolve ASAL-5's Managed Challenge inspection blocker** through an approved, non-bypass inspection path; keep the control blocked until independently evidenced.
+5. **P0 — Reconcile Operationalization generated artifacts and database contract drift** in their owning workstream; no generated migration application or production database write.
+6. **P0 — Isolate the SEO-owned changes from app/security/database/deployment work** and establish a controlled integration boundary.
+7. **P1 — Obtain a zero-cost Preview after the Vercel Free quota resets**; verify all static SEO routes, canonical/metadata, mobile rendering and unknown-route 404 behavior.
+8. **P2 — Keep PR #1178 draft/unreleased** until exact-head checks, security evidence, Preview and independent validation pass.
+
+**Status:** Gitleaks command defect fixed in source; exact-head scan pending. ASAL-5 production inspection blocked by Managed Challenge. Cloudflare build failures undiagnosed. Vercel Free-tier rate limit remains. No production release, paid-plan upgrade, DNS change, migration application, customer-data change, security-gate weakening or deployment rollback.
