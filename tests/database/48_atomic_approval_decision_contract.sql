@@ -34,12 +34,18 @@ BEGIN
   v_definition := pg_get_functiondef('public.start_approval_protocol(uuid,uuid,uuid)'::regprocedure);
   FOREACH v_required IN ARRAY ARRAY[
     'auth.uid()', 'get_current_staff()', 'p_initiator_id IS DISTINCT FROM v_actor_id',
-    'a.status = ''approved''', 'REVOKE'
+    'a.status = ''approved'''
   ] LOOP
     IF position(lower(v_required) IN lower(v_definition)) = 0 THEN
       RAISE EXCEPTION 'start_approval_protocol is missing required contract: %', v_required;
     END IF;
   END LOOP;
+  IF has_function_privilege('anon', 'public.start_approval_protocol(uuid,uuid,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anon must not execute start_approval_protocol';
+  END IF;
+  IF has_function_privilege('authenticated', 'public.start_approval_protocol(uuid,uuid,uuid)', 'EXECUTE') IS DISTINCT FROM TRUE THEN
+    RAISE EXCEPTION 'authenticated must execute start_approval_protocol';
+  END IF;
   RAISE NOTICE 'PASS: atomic approval decision and authenticated protocol contracts are present';
 END
 $$;
