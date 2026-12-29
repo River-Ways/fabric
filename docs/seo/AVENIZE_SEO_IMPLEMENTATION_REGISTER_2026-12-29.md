@@ -1488,3 +1488,36 @@ No production deployment, database write, migration application, payment transac
 8. **P0 — Resolve external inspection and revenue attribution blockers** through approved account controls and a real provider lifecycle; no bypass or fabricated evidence.
 9. **P0 — Isolate SEO-owned changes from the mixed PR** and independently validate on a valid zero-cost Preview before any merge decision.
 10. **P2 — Keep PR #1178 draft/unreleased** until exact-head verification and independent review complete.
+
+
+## 46. Exact-head CI triage and targeted repair — 29 December 2026
+
+### Exact evidence
+- PR #1178 exact source head observed: `114fe30f034d99a4aa05b8c8d1753604f77ad0d1`; PR remains draft, open, unmerged and unreleased.
+- CI run 52522481898: Type Check, Lint, Unit Tests, UX Gate, migration application, cross-tenant RLS attack suite, payment closeout contract, and multiple UI/session/security subchecks passed. Unit result: 152 files / 1,412 tests. The overall CI failed on UI Constitution (undefined `--av-color-slate`) and Edge Functions Type Check.
+- Edge check run 52522481898: all 36 Edge Function entrypoints passed; shared test files failed because Deno's assertion API rejects an optional `string | undefined` message argument in `test-assert.ts`.
+- UI Constitution identified `--av-color-slate` referenced by Contact, CookiePolicy, HelpCenter, IndustryPage, Privacy and Terms, but not declared. The approved palette already defines `--av-color-midnight-slate: #55615C`; the correct repair is a compatibility alias to that existing token, not a new colour.
+- UX Tests run 52522481949 passed. Android native debug build passed in run 52522482062; iOS job was cancelled, so mobile matrix is incomplete.
+- Operationalization run 52522482017: typecheck, lint, production build and 1,412 unit tests passed; workflow correctly failed because generated contract/governance outputs were modified and uncommitted.
+- Semgrep run 52522482074: dependency/repository hygiene passed; Semgrep reported 12 blocking findings. JSON artifact review is still required; no finding is waived.
+- Launch Security run 52522482134 stopped at Gitleaks history scan. Static/dependency checks were skipped; historical matches remain unclassified.
+- ASAL-5 run 52522482111: secret scan, static gate, typecheck, lint, security contract tests and dependency audit passed; production probe remains blocked by external Cloudflare Managed Challenge.
+- Cloudflare PR Preview run 52522482011: typecheck, lint and unit tests passed; deploy preflight failed because isolated Preview job had no `VITE_SUPABASE_URL` or `VITE_SUPABASE_ANON_KEY`. No production credentials were substituted.
+- Acquisition readiness run 52522481969: 12 PASS, 0 FAIL, 3 BLOCKED, 5 NOTE. External blocks are live Cloudflare inspection, real production payment/revenue attribution and successful CI certification.
+
+### Targeted fixes committed after exact-head evidence
+- Added `--av-color-slate: var(--av-color-midnight-slate)` to the v4 runtime token layer. This preserves the approved #55615C slate value and restores the missing compatibility token without introducing a new palette colour.
+- Updated shared Deno test assertion wrappers to pass deterministic fallback messages when callers omit the optional message, resolving the exact TS2769 type mismatch without changing assertion semantics.
+- These changes are source fixes only until fresh exact-head CI reruns them.
+
+### Updated ordered register
+1. P0 — Run fresh CI for the two targeted fixes; require UI Constitution and all Edge Function/shared-test checks to pass on the new exact head.
+2. P0 — Inspect all 12 Semgrep findings from run 52522482074 artifact; fix true positives and document false positives individually.
+3. P0 — Review Gitleaks historical matches; do not suppress or rotate credentials without identifying whether any exposed value is active and using an approved rotation plan.
+4. P0 — Review generated contract/governance artifact diffs against their generators and authoritative schema; keep generated migration out of this SEO PR unless independently justified.
+5. P0 — Restore isolated Preview-only Supabase variables to the Preview environment; never fall back to Production credentials.
+6. P0 — Obtain safe external production-header observation and real controlled payment/revenue evidence; current 403/payment blockers remain blocked.
+7. P1 — Complete iOS native build and current Vercel Free Preview/browser review when quota allows; no paid upgrade.
+8. P2 — Keep PR #1178 draft, unmerged and unreleased until all release gates and independent review close.
+
+**Boundary:** no production database change, migration application, payment, customer-data mutation, secret disclosure/rotation, DNS/domain change, production deployment, paid-plan upgrade, or security-gate weakening was performed.
