@@ -3,7 +3,7 @@
 **Date:** 2026-12-29  
 **Branch:** `feat/avenize-ai-operations-dashboard`  
 **Base:** `ee853666ec98fde08273db0f83dad35f6829b227`  
-**Status:** UI implementation started; verification and control-plane work remain open.  
+**Status:** Dashboard, approval wiring and Sarah runtime pause gate implemented in source; exact-head verification and certification remain open.  
 **Product boundary:** This is an Avenize surface inside the existing application, not a separate Operly clone or a new workflow engine.
 
 ## Product outcome
