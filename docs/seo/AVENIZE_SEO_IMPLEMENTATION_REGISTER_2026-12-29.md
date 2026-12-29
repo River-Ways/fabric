@@ -1185,3 +1185,30 @@ Boundary: no production deployment, production database write, migration applica
 9. **P2 — Keep PR #1178 draft/unreleased** until the full exact-head evidence set is green and independently validated.
 
 **Status:** Native build root cause identified as missing GitHub Production environment scope; workflow corrected, awaiting rerun. Both Cloudflare Worker builds still fail without useful diagnostics. Vercel Free quota still blocks Preview. No production release, paid-plan upgrade, DNS change, migration application, customer-data change, security-gate weakening or deployment rollback.
+
+## 38. Cloudflare build-check provenance correction — 29 December 2026
+
+### Cloudflare check results are skipped builds, not compiler failures
+
+Read-only inspection of the Cloudflare build API for the check IDs attached to head `db1506aec47386857cd1feefb8435eba7d5bea01` returned:
+
+- `fabric`: build UUID `e0017932-885b-4b66-9525-1b697a81369b`; status `stopped`; outcome `skipped`; no log lines or events.
+- `avenize`: build UUID `68484775-0419-46fe-9220-3159ec565015`; status `stopped`; outcome `skipped`; no log lines or events.
+- Both build triggers are configured with `branch_includes` containing only `security/seo-pr-semgrep-p0-hardening-2026-12-29`, and the recorded push event names that branch. The PR under review is `seo/public-page-purpose-architecture-2026-12-29`.
+- The `fabric` trigger's build command injects explicit test placeholder values; the `avenize` trigger has a configured Supabase project URL and publishable key. No key values are reproduced here.
+- Therefore these two GitHub check failures do **not** currently establish a TypeScript/compiler failure in the SEO PR. The underlying Cloudflare build records show skipped builds with no build diagnostics, and the trigger configuration is scoped to a different branch. Treat them as **invalid/inconclusive preview evidence**, not code failures or passes.
+- No Cloudflare trigger configuration, build variables, Worker version, traffic, deployment or DNS was changed.
+
+### Updated ordered register
+
+1. **P0 — Verify native environment-scope fix**: exact-head Android/iOS rerun must show the native bundle verifier finds the publishable key without printing it, then both QA builds must complete.
+2. **P0 — Restore valid Cloudflare Preview evidence**: reconcile the Worker build trigger branch filters with the intended PR preview branch through a reviewed, non-production configuration change; do not alter active production Worker configuration or deploy as a diagnostic.
+3. **P0 — Verify Gitleaks / Launch Security** on the latest exact head and inspect real findings.
+4. **P0 — Complete exact-head CI, schema, UX, Brand, discovery and Worker route checks**; stale-head results do not certify current code.
+5. **P0 — Resolve ASAL-5 Managed Challenge inspection block** through an approved route, without bypassing the challenge.
+6. **P0 — Reconcile Operationalization generated artifacts and database contract drift** in their owning workstream; no production migration or customer-data write.
+7. **P0 — Isolate SEO-owned changes from app, security, database, mobile and deployment changes** before any merge decision.
+8. **P1 — Zero-cost Preview and independent SEO validation** after a valid preview path is restored.
+9. **P2 — Keep PR #1178 draft/unreleased** until exact-head evidence is complete and independently validated.
+
+**Status:** Native build environment scope corrected, awaiting rerun. Cloudflare build checks reclassified as skipped/inconclusive due branch-scoped triggers and empty logs—not proven compiler failures. Vercel Free-tier rate limit remains. No production release, paid-plan upgrade, DNS change, migration application, customer-data change, security-gate weakening or deployment rollback.
