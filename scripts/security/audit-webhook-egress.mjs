@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs'
 const dispatch = readFileSync('supabase/functions/dispatch-webhooks/index.ts','utf8')
+const helper = readFileSync('supabase/functions/_shared/outbound-webhook-url.ts','utf8')
 const failures=[]
 if(!/MAX_BODY_BYTES\s*=\s*256\s*\*\s*1024/.test(dispatch)) failures.push('dispatch-webhooks must cap request bodies at 256 KiB')
 if(!/req\.text\(\)/.test(dispatch)) failures.push('dispatch-webhooks must measure the actual request body')
