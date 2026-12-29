@@ -1763,3 +1763,47 @@ Read-only source inspection confirms the workflow deliberately runs codemods, re
 7. **P2 — Release boundary:** keep PR #1178 draft, unmerged and unreleased until exact-head checks, independent review and all release gates close.
 
 **Safety boundary:** no production deployment, DNS/Worker route change, Vercel project mutation, environment-variable decryption, migration application, live payment, customer-data mutation, credential rotation, paid-plan upgrade or gate weakening was performed in this update.
+
+
+## 60. Cookie disclosure accuracy correction — 29 December 2026
+
+### Source findings
+
+A read-only review of `src/components/CookieConsent.tsx` and its behavioral tests established the implemented consent controls:
+- Essential is always enabled.
+- Analytics and marketing are off by default and can be opted into separately.
+- The Google Tag Manager container is loaded only after analytics consent; the consent component sends explicit grant and denial states.
+- The functional preference is stored by the panel, but source review did not establish a distinct optional functional-cookie provider.
+- Meta Pixel is conditional on a configured deployment and marketing consent.
+
+The previous Cookie Policy also described generic A/B testing, broad cookie purposes, and a fixed “30 days to 2 years” expiry range without a verified deployed cookie inventory or expiry evidence. Those statements overstated what the source establishes.
+
+### Implemented correction
+
+- Updated `src/pages/CookiePolicy.tsx` to describe the four consent categories in terms of the implemented preference controls and to distinguish those controls from a verified per-cookie inventory.
+- Removed the unsupported A/B-testing and generic functional-cookie examples.
+- Replaced the blanket cookie-lifetime range with an accurate statement that duration depends on the specific technology/provider configuration and requires an actual deployed inventory before fixed periods are published.
+- Kept the existing preference-reopening control and the policy's explicit privacy-contact readiness warning.
+- Added `tests/frontend/pages/cookiePolicyAccuracy.test.tsx` to assert the updated disclosure, guard against reintroduction of the unsupported A/B and expiry claims, and preserve the preferences control.
+
+Commits:
+- Policy correction: `7b2476befd0cf1466ebff09e9a29836a7475b1a6`.
+- Regression test: `3811376ca7038b7a53593ce6359f42d2b65664e4`.
+
+**Status:** implementation and test committed; not yet executed by CI. No legal publication approval is implied. A complete deployed cookie/storage inventory, vendor-specific expiry evidence, and legal review remain required before treating the policy as final.
+
+### Exact-head workflow disposition
+
+The workflow set created for register head `d00b8952f0e9aa45c4b67996a19154abb8a1402e` began to be superseded after the source correction. At the latest poll, CI's Lint, Type Check, UX, migration, Edge Function, unit-test, build and Playwright jobs had been cancelled; Operationalization, Preview, ASAL-5, launch security/performance and acquisition jobs were also cancelled. Semgrep and selected security jobs remained queued. These cancellations are supersession effects, not passes or code failures. Fresh verification is required for the new source head.
+
+### Updated ordered workstream
+
+1. **P0 — Fresh exact-head CI/security:** obtain a fresh run set for the latest source and register commits; inspect test, typecheck, build, Semgrep, dependency and security evidence.
+2. **P0 — Operationalization drift:** inspect the current generated artifact and deterministically reconcile each output; do not blindly commit generated governance files or migrations.
+3. **P0 — Cookie inventory and legal approval:** enumerate actual cookies/browser storage and deployed vendor expiry settings; verify the legal operator name against the CAC certificate; keep privacy/terms/cookie publication and paid-subscription readiness blocked until reviewed.
+4. **P0 — Vercel Preview and reversible hosting validation:** retry on project `fabric` only after Hobby quota reset; preserve Cloudflare production routes until exact-SHA Preview and all parity/rollback checks pass.
+5. **P0 — Security and revenue evidence:** classify historical secret findings using redacted provenance; obtain live security and real payment/revenue attribution evidence without exposing secrets or initiating an unapproved live transaction.
+6. **P1 — Native Android/iOS build and real-device acceptance.**
+7. **P2 — Keep PR #1178 draft, unmerged and unreleased until all exact-head, independent and release gates close.**
+
+**Safety boundary:** this was a source-and-test change only. No production deployment, DNS/Worker route change, project mutation, environment-variable decryption, migration application, live payment, customer-data mutation, credential rotation, paid-plan upgrade or gate weakening was performed.
