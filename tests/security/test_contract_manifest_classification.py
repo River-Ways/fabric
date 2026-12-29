@@ -105,6 +105,28 @@ class ContractManifestClassificationTests(unittest.TestCase):
             GENERATOR.is_security_sensitive("overloaded_action", "function", migration)
         )
 
+    def test_security_definer_overload_in_earlier_migration_is_not_hidden(self) -> None:
+        earlier_migration = """
+        CREATE OR REPLACE FUNCTION public.cross_migration_helper(p_id uuid)
+        RETURNS void LANGUAGE plpgsql SECURITY DEFINER AS $body$
+        BEGIN
+          PERFORM 1;
+        END;
+        $body$;
+        """
+        later_migration = """
+        CREATE OR REPLACE FUNCTION public.cross_migration_helper()
+        RETURNS integer LANGUAGE sql SECURITY INVOKER AS $body$ SELECT 1 $body$;
+        """
+        self.assertTrue(
+            GENERATOR.is_security_sensitive(
+                "cross_migration_helper",
+                "function",
+                later_migration,
+                earlier_migration + later_migration,
+            )
+        )
+
     def test_exact_privilege_grant_in_later_migration_is_sensitive(self) -> None:
         definition = """
         CREATE FUNCTION public.later_hardened_rpc(p_id uuid)
