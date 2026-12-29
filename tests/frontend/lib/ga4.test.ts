@@ -13,6 +13,11 @@ describe('ga4 funnel telemetry', () => {
     vi.restoreAllMocks()
   })
 
+  it('targets the connected Avenize Marketing GA4 web stream', async () => {
+    const mod = await import('../../../src/lib/ga4')
+    expect(mod.MEASUREMENT_ID).toBe('G-2P8RL1T60E')
+  })
+
   it('emits signup and business milestones without PII', async () => {
     const mod = await import('../../../src/lib/ga4')
 
