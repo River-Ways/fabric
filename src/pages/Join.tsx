@@ -8,7 +8,6 @@ type InviteInfo = {
   business_id: string
   business_name: string
   role: string
-  email: string
   invited_by_name?: string
   valid: boolean
   expires_at?: string
@@ -21,6 +20,7 @@ export default function Join() {
   const [info, setInfo] = useState<InviteInfo | null>(null)
   const [loadingInfo, setLoadingInfo] = useState(true)
   const [fullName, setFullName] = useState('')
+  const [inviteEmail, setInviteEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -46,7 +46,7 @@ export default function Join() {
   useEffect(() => {
     if (!inviteId) return
     
-    supabase.rpc('get_invite_info', { invite_id: inviteId }).then(({ data, error: rpcError }) => {
+    supabase.rpc('get_invite_public_info', { invite_token: inviteId }).then(({ data, error: rpcError }) => {
       if (rpcError || !data || data.length === 0) {
         setInfo(null)
       } else {
@@ -76,7 +76,7 @@ export default function Join() {
 
     // Sign up new user
     const { data: authData, error: signUpError } = await supabase.auth.signUp({
-      email: info.email,
+      email: inviteEmail.trim().toLowerCase(),
       password,
       options: {
         data: { full_name: fullName },
@@ -175,7 +175,7 @@ export default function Join() {
             <p className="text-black/60 mt-2">
               We sent a confirmation link to
             </p>
-            <p className="font-semibold text-[var(--av-primary, #4285F4)] mt-1">{info.email}</p>
+            <p className="font-semibold text-[var(--av-primary, #4285F4)] mt-1">{inviteEmail.trim().toLowerCase()}</p>
           </div>
           
           <div className="bg-[var(--av-primary-subtle)] rounded-2xl p-5 text-left">
@@ -239,10 +239,14 @@ export default function Join() {
               <label className="block text-sm font-medium text-black/70 mb-1.5">Email</label>
               <input
                 type="email"
-                value={info.email}
-                disabled
-                className="w-full rounded-xl border border-black/10 px-4 py-3 text-sm bg-white text-black"
+                required
+                autoComplete="email"
+                placeholder="you@example.com"
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+                className="w-full rounded-xl border border-black/10 px-4 py-3 text-sm bg-white text-black focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/30"
               />
+              <p className="text-xs text-black/50 mt-1">Use the email address this invitation was sent to.</p>
             </div>
             <div>
               <label className="block text-sm font-medium text-black/70 mb-1.5">Password *</label>
@@ -307,7 +311,7 @@ export default function Join() {
             </div>
             <button
               type="submit"
-              disabled={submitting || !fullName || !password || !confirmPassword}
+              disabled={submitting || !fullName.trim() || !inviteEmail.trim() || !password || !confirmPassword}
               className="w-full rounded-xl avenize-gradient text-white py-3.5 text-sm font-semibold disabled:opacity-50"
             >
               {submitting ? (
