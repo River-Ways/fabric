@@ -113,23 +113,27 @@ def main() -> int:
         if re.search(r"Google Sans", text, re.IGNORECASE):
             fail(f"retired Google Sans runtime reference found in {path}", failures)
 
-    if "The Avenue for Business" not in index_html:
-        fail("index.html must expose the canonical brand line: The Avenue for Business", failures)
+    if "Your business, in clear view." not in index_html:
+        fail("index.html must expose the approved public tagline: Your business, in clear view.", failures)
+    if "The Avenue for Business" in index_html:
+        fail("index.html must not restore the retired public brand line", failures)
     if "The Business Operating System" not in index_html:
         fail("index.html should retain Business Operating System as the descriptive category", failures)
 
     required_css_fragments = [
-        "--av-primary: #111111",
-        "--av-surface: #FFFFFF",
-        "--av-surface-2: #F5F5F5",
-        "--av-gradient: none",
-        "--av-atmosphere: none",
-        "--av-glass-blur: 0px",
-        "backdrop-filter: none",
+        "--av-color-forest: #12372A",
+        "--av-color-parchment: #F5F1E6",
+        "--av-color-obsidian: #101614",
+        "--av-color-midnight-slate: #55615C",
+        "--av-color-electric-emerald: #0F7A55",
+        "--av-color-solar-gold: #D9A21B",
     ]
     for fragment in required_css_fragments:
-        if fragment not in brand_css:
-            fail(f"canonical brand CSS missing required neutral-first rule: {fragment}", failures)
+        if fragment not in constitution_css:
+            fail(f"canonical v4 brand token layer missing approved palette rule: {fragment}", failures)
+    for fragment in ("--av-primary: var(--av-color-forest)", "--av-surface: var(--av-color-parchment)", "--av-text: var(--av-color-obsidian)"):
+        if fragment not in app_css:
+            fail(f"authenticated app brand overrides must map to v4 semantic tokens: {fragment}", failures)
     for retired in ("#8B5CF6", "#6366F1", "from-purple-", "via-purple-", "to-purple-"):
         if retired.lower() in brand_css.lower() or retired.lower() in app_css.lower():
             fail(f"retired AI/gradient identity token remains in canonical app brand CSS: {retired}", failures)
