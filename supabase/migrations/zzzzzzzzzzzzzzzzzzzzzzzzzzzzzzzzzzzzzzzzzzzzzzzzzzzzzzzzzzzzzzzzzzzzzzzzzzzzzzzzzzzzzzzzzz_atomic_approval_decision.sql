@@ -16,6 +16,8 @@ DECLARE
   v_actor_id UUID;
   v_next_step INTEGER;
   v_next_status TEXT;
+  v_current_step INTEGER;
+  v_total_steps INTEGER;
   v_actor_count BIGINT;
   v_authority RECORD;
   v_sod RECORD;
@@ -23,7 +25,7 @@ BEGIN
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
   END IF;
-  IF p_action NOT IN ('approve', 'reject') THEN
+  IF p_action IS NULL OR p_action NOT IN ('approve', 'reject') THEN
     RAISE EXCEPTION 'Unsupported approval decision' USING ERRCODE = '22023';
   END IF;
 
@@ -55,9 +57,12 @@ BEGIN
     RAISE EXCEPTION 'Approval is no longer pending' USING ERRCODE = '55000';
   END IF;
 
+  v_current_step := GREATEST(COALESCE(v_approval.current_step, 1), 1);
+  v_total_steps := GREATEST(COALESCE(v_approval.total_steps, 1), 1);
+
   -- Approval uses the established gate. Final approval is checked again by
   -- the existing BEFORE UPDATE trigger after the action row is inserted.
-  IF p_action = 'approve' AND v_approval.current_step < v_approval.total_steps THEN
+  IF p_action = 'approve' AND v_current_step < v_total_steps THEN
     PERFORM * FROM public.enforce_approval(
       v_approval.business_id,
       v_actor_id,
@@ -102,17 +107,17 @@ BEGIN
     approval_id, step, approver_id, action, comment
   ) VALUES (
     v_approval.id,
-    COALESCE(v_approval.current_step, 1),
+    v_current_step,
     v_actor_id,
     p_action,
     NULLIF(BTRIM(COALESCE(p_comment, '')), '')
   );
 
-  v_next_step := COALESCE(v_approval.current_step, 1)
+  v_next_step := v_current_step
     + CASE WHEN p_action = 'approve' THEN 1 ELSE 0 END;
   IF p_action = 'reject' THEN
     v_next_status := 'rejected';
-  ELSIF v_approval.current_step >= COALESCE(v_approval.total_steps, 1) THEN
+  ELSIF v_current_step >= v_total_steps THEN
     v_next_status := 'approved';
   ELSE
     v_next_status := 'pending';
@@ -128,7 +133,7 @@ BEGIN
     'approval_id', v_approval.id,
     'status', v_next_status,
     'current_step', v_next_step,
-    'total_steps', COALESCE(v_approval.total_steps, 1)
+    'total_steps', v_total_steps
   );
 END;
 $$;
