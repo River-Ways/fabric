@@ -57,15 +57,28 @@ jobs:
             tests/frontend/lib/productionCrashRegression.test.ts
           if-no-files-found: error
           retention-days: 7
-      - name: Reject uncommitted automated changes
+      - name: Record uncommitted automated changes
+        id: generated
+        shell: bash
         run: |
           if [[ -n "$(git status --porcelain)" ]]; then
-            echo 'Operationalization produced repository changes. Regenerate/commit them in the source branch; CI never writes to contributor branches.'
+            echo "generated_changes=true" >> "$GITHUB_OUTPUT"
+            echo 'Operationalization produced repository changes; preserving the evidence and running verification before failing closed.'
             git status --short
             git diff --stat
-            exit 1
+          else
+            echo "generated_changes=false" >> "$GITHUB_OUTPUT"
           fi
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm run build
-      - run: npm run test:unit
+      - name: Type check
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Production build
+        run: npm run build
+      - name: Unit tests
+        run: npm run test:unit
+      - name: Fail if generated operationalization outputs are uncommitted
+        if: steps.generated.outputs.generated_changes == 'true'
+        run: |
+          echo 'Operationalization generated uncommitted source/contract artifacts. Review and commit the exact outputs; CI never writes to contributor branches.'
+          exit 1
