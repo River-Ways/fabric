@@ -28,7 +28,7 @@ The correct next step is a controlled revalidation:
 1. Open **Repository → Settings → Actions → Runners** and check whether `avenize-windows-free` is online. Do not create a duplicate runner.
 2. Open **Actions → Avenize Free CI Proof**, select branch `recovery/windows-self-hosted-free-ci-proof-20261229`, and run the manual workflow. It targets the existing four-label Windows runner and runs locked dependency installation, typecheck and unit tests without consuming hosted minutes.
 3. If the run queues, inspect the runner's online state and exact labels. If it starts, retain the run ID, runner ID/name, executed steps and final result as evidence. Do not infer a code failure from a job that never allocated.
-4. After the compact proof passes, run **Avenize Free Self-Hosted Certification** on the same trusted branch. It now adds Python security/manifest tests, schema-drift, session-lifecycle, design and UI constitution checks, UI contract, anti-slop and design-skill-stack gates to lint, typecheck, unit tests, localization and production build.
+4. After the compact proof passes, run **Avenize Free Self-Hosted Certification** on the same trusted branch. It adds Python security/manifest tests, schema-drift, session-lifecycle, design and UI constitution checks, UI contract, Deno edge-function type checks and shared tests, anti-slop and design-skill-stack gates to lint, typecheck, unit tests, localization and production build.
 
 The manual workflows are intentionally restricted to trusted revisions. Never paste runner registration tokens into ChatGPT, tickets, source code or logs. Do not allow untrusted pull-request or fork code to execute on the owner-controlled machine.
 
@@ -39,7 +39,7 @@ The expanded workflow runs:
 - TypeScript typecheck, lint and unit tests;
 - Python security/manifest regression tests;
 - schema drift, session lifecycle, design constitution and UI constitution checks;
-- UI contract, anti-slop and design skill-stack gates;
+- UI contract, Deno type checks for every Supabase Edge Function entrypoint, shared Edge Function tests, anti-slop and design skill-stack gates;
 - localization catalog and formatting gates;
 - production build, including the build-time security checks.
 
