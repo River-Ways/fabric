@@ -33,6 +33,8 @@ def main():
     if "'/login'" in route_meta.split('const PUBLIC_ROUTES',1)[1].split('])',1)[0]: fail('login must not be in the indexable public route set')
     if '"not_found_handling": "single-page-application"' not in wrangler or '"run_worker_first"' not in wrangler: fail('Cloudflare SPA fallback / Worker routing configuration missing')
     locs=re.findall(r'<loc>([^<]+)</loc>',sitemap)
+    if any(u.rstrip('/').endswith('/signup') for u in locs): fail('redirecting signup URL must not be listed in the marketing sitemap')
+    if any(u.rstrip('/').endswith('/knowledge') for u in locs): fail('unverified Help Center content must remain out of the indexable sitemap')
     if not locs: fail('sitemap empty')
     if len(locs)!=len(set(locs)): fail('sitemap duplicate URLs')
     for u in locs:
