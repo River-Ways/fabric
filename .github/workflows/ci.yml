@@ -15,8 +15,8 @@ on:
   # monthly Actions allowance before the burn-budget job has a chance to run.
   workflow_dispatch:
 
-# CI jobs are read-only except this one-time, branch-restricted generated-manifest refresh.
-# Only generated Supabase contract artifacts may be committed.
+# CI is read-only. A compromised dependency or test cannot use the workflow token
+# to mutate repository contents, issues, releases, or deployments.
 concurrency:
   group: avenize-ci-${{ github.ref }}
   cancel-in-progress: true
@@ -26,38 +26,6 @@ permissions:
 
 
 jobs:
-  refresh-security-contract-manifests:
-    name: Refresh generated contracts for latest security migration (one-time)
-    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'brand/v4-integration-reconcile-20261229' && github.event.pull_request.head.repo.full_name == github.repository }}
-    runs-on: ubuntu-22.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: ${{ github.event.pull_request.head.ref }}
-          token: ${{ secrets.GITHUB_TOKEN }}
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
-        with:
-          python-version: '3.12'
-      - name: Regenerate production contract and Supabase manifests
-        run: |
-          python3 scripts/generate_contract_manifest.py
-          python3 scripts/generate_supabase_manifests.py
-      - name: Commit generated manifests only when changed
-        env:
-          BRANCH: ${{ github.event.pull_request.head.ref }}
-        run: |
-          if git diff --quiet -- supabase/contract/production_contract.json supabase/constitution/; then
-            echo "Generated manifests are current."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add supabase/contract/production_contract.json supabase/constitution/
-          git commit -m "chore(contracts): refresh manifests for JWT precedence migration"
-          git push origin "HEAD:${BRANCH}"
-
   agent-harness:
     name: Agent Harness
     runs-on: ubuntu-22.04
