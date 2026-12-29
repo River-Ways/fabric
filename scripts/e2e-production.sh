@@ -12,16 +12,27 @@ if [[ -n "${E2E_EMAIL:-}" || -n "${E2E_PASSWORD:-}" ]]; then
 fi
 APP_URL="${APP_URL:-https://app.avenize.com/app}"
 BASE="${SUPABASE_URL:-}"; KEY="${SUPABASE_KEY:-}"; SERVICE_KEY="${SUPABASE_SERVICE_ROLE_KEY:-}"
-EMAIL="${E2E_EMAIL:-}"; PASSWORD="${E2E_PASSWORD:-}"; DISPOSABLE_USER=""; BUSINESS_ID=""; PASS=0; FAIL=0
+EMAIL="${E2E_EMAIL:-}"; PASSWORD="${E2E_PASSWORD:-}"; DISPOSABLE_USER=""; BUSINESS_ID=""; PASS=0; FAIL=0; CLEANUP_FAILED=0
 cleanup(){
+  local code
   if [ -n "$BUSINESS_ID" ] && [ -n "$SERVICE_KEY" ]; then
-    curl -sS -X DELETE "$BASE/rest/v1/businesses?id=eq.${BUSINESS_ID}" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
+    code=$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE "$BASE/rest/v1/businesses?id=eq.${BUSINESS_ID}" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" || true)
+    case "$code" in 200|204|404) ;; *) echo "WARNING: disposable business cleanup not confirmed (HTTP ${code:-unknown})"; CLEANUP_FAILED=1 ;; esac
   fi
   if [ -n "$DISPOSABLE_USER" ] && [ -n "$SERVICE_KEY" ]; then
-    curl -sS -X DELETE "$BASE/auth/v1/admin/users/$DISPOSABLE_USER" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
+    code=$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE "$BASE/auth/v1/admin/users/$DISPOSABLE_USER" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" || true)
+    case "$code" in 200|204|404) ;; *) echo "WARNING: disposable auth identity cleanup not confirmed (HTTP ${code:-unknown})"; CLEANUP_FAILED=1 ;; esac
   fi
 }
-trap cleanup EXIT
+finish(){
+  local status=$?
+  trap - EXIT
+  cleanup
+  if [ "$CLEANUP_FAILED" -ne 0 ]; then status=1; fi
+  exit "$status"
+}
+trap finish EXIT
+trap 'exit 130' INT TERM
 pass(){ PASS=$((PASS+1)); printf '%-30s PASS  %s\n' "$1" "$2"; }
 fail(){ FAIL=$((FAIL+1)); printf '%-30s FAIL  %s\n' "$1" "$2"; }
 FRONTEND_URL="$APP_URL"; [[ "$FRONTEND_URL" == */app ]] || FRONTEND_URL="${FRONTEND_URL%/}/app"
