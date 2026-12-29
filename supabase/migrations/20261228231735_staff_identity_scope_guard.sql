@@ -291,14 +291,25 @@ $verify$;
 
 CREATE OR REPLACE FUNCTION public.is_platform_admin()
 RETURNS boolean
-LANGUAGE sql
+LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $function$
-  -- One platform-operator authority source: the active River Ways roster.
-  -- The legacy platform_admins email table is not an authorization source.
-  SELECT COALESCE(public.is_riverways_admin(), false);
+DECLARE
+  v_is_admin boolean;
+BEGIN
+  -- Legacy production may still expose is_riverways_admin(uuid DEFAULT auth.uid())
+  -- alongside the canonical zero-argument function. A direct zero-argument
+  -- call is ambiguous in that transitional schema. Resolve the exact overload
+  -- dynamically; the UUID compatibility overload itself must bind to auth.uid().
+  IF to_regprocedure('public.is_riverways_admin(uuid)') IS NOT NULL THEN
+    EXECUTE 'SELECT public.is_riverways_admin($1)' INTO v_is_admin USING auth.uid();
+  ELSE
+    EXECUTE 'SELECT public.is_riverways_admin()' INTO v_is_admin;
+  END IF;
+  RETURN COALESCE(v_is_admin, false);
+END;
 $function$;
 
 REVOKE EXECUTE ON FUNCTION public.is_platform_admin() FROM PUBLIC, anon;
