@@ -416,13 +416,13 @@ def is_security_sensitive(name, kind, defining_migration_text, all_migration_tex
         # cannot resolve that statement per function, so preserve the explicit
         # p.proname allowlist as a security-sensitive contract boundary.
         for match in re.finditer(
-            r"\\bp\\.proname\\s+IN\\s*\\((.*?)\\)",
+            r"\bp\.proname\s+IN\s*\((.*?)\)",
             all_migration_text,
             re.IGNORECASE | re.DOTALL,
         ):
             hardened_names = {
                 value.lower()
-                for value in re.findall(r"['\\"]([a-z_][a-z0-9_]*)['\\"]", match.group(1), re.IGNORECASE)
+                for value in re.findall(r"'([a-z_][a-z0-9_]*)'", match.group(1), re.IGNORECASE)
             }
             if name.lower() in hardened_names:
                 return True
