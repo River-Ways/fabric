@@ -90,8 +90,8 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         ):
             return True
         if line_text.strip() == (
-            ''const source = "token=' + "ghp_"
-            + "abcdefghijklmnopqrstuvwxyz1234567890" + '"','
+            "'const source = \"token=" + "ghp_"
+            + "abcdefghijklmnopqrstuvwxyz1234567890" + "\"',"
         ):
             return True
         if (
@@ -197,10 +197,10 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             or (
                 "AKIA" in line_text
                 and "IOSFODNN7REALKEY" in line_text
-                and "const source = 'const wasm = " in "\\n".join(
+                and "const source = 'const wasm = " in "\n".join(
                     content.splitlines()[max(0, line_number - 2):line_number + 1]
                 )
-                and "payload" in "\\n".join(
+                and "payload" in "\n".join(
                     content.splitlines()[max(0, line_number - 2):line_number + 1]
                 )
             )
