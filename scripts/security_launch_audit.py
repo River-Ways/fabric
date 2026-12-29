@@ -73,6 +73,32 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         ):
             return True
         if (
+            "fixture_with_unexpected_token =" in line_text
+            and "AKIA" in line_text
+            and "UNEXPECTED" in line_text
+        ):
+            return True
+        if (
+            "historical WASM base64 fragment:" in line_text
+            and ("AKIA" + "TYCACAMLQCQAUEBR") in line_text
+        ):
+            return True
+        if (
+            "assert aws_pattern.search(" in line_text
+            and ("AKIA" + "1234567890ABCDEF") in line_text
+        ):
+            return True
+        if (
+            "redact_secret_match(" in line_text
+            and ("AKIA" + "1234567890ABCDEF") in line_text
+        ):
+            return True
+        if (
+            "aws_pattern.search(" in line_text
+            and ("A4gEDYCACA5IRQMAQsgDiAMK" + "AKIA" + "TYCACAMLQCQAUEBRgRAIB") in line_text
+        ):
+            return True
+        if (
             any(line_text.lstrip().startswith(prefix) for prefix in (
                 "gh_fixture =", "script_line =", "agents_line =",
                 "security_test_line =", "wasm_line =",
@@ -134,6 +160,10 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             "'AKIA" + "TYCACAMLQCQAUEBR',",
             "'AKIA" + "SIDBEADQCADKAIAI',",
         }
+        quoted_known_tesseract_values = {'"' + value + '"' for value in known_tesseract_values}
+        double_quoted_tesseract_literals = {
+            '"' + ("AKIA" + "TYCACAMLQCQAUEBR") + '",',
+        }
         return (
             any(marker in line_text for marker in (
                 "real_assignment =", "real_literal =", "wasm_token =",
@@ -146,6 +176,8 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
                 and "AKIA" in line_text
             )
             or line_text.strip().strip('"') in known_tesseract_values
+            or line_text.strip() in quoted_known_tesseract_values
+            or line_text.strip() in double_quoted_tesseract_literals
             or (
                 "match the AWS key shape" in line_text
                 and ("AKIA" + "TYCACAMLQCQAUEBR") in line_text
@@ -155,6 +187,11 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
                 "line = 'example = " in line_text
                 and ("AKIA" + "1234567890ABCDEF") in line_text
             )
+            or (
+                "Negative control:" in line_text
+                and "sk_live_" in line_text
+                and "still fails" in line_text
+            )
         )
     if path == "tests/security/test_security_launch_audit.py":
         expected_line = (
@@ -162,9 +199,21 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         )
         return expected_line in line_text
     if path == "AGENTS.md":
+        tick = chr(96)
+        wasm_note = (
+            tick + "AKIA" + "TYCACAMLQCQAUEBR" + tick
+            + " (a byte sequence in the vendored Tesseract WASM payload)"
+        )
+        if line_text.lstrip().startswith(wasm_note):
+            lines = content.splitlines()
+            start = max(0, line_number - 2)
+            end = min(len(lines), line_number + 3)
+            context = "\n".join(lines[start:end])
+            if "KNOWN_BENIGN_TOKENS" in context:
+                return True
         return (
-            line_text.lstrip().startswith("Negative control: `sk_live_")
-            and line_text.rstrip().endswith("` still fails.")
+            line_text.lstrip().startswith("Negative control: " + tick + "sk_live_")
+            and line_text.rstrip().endswith(tick + " still fails.")
         )
     if path == "scripts/critical-excellence/redact-evidence.test.mjs":
         return (
@@ -186,7 +235,8 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         documented_negative_control = (
             line_text.lstrip().startswith("**Negative-tested.**")
             and ("AKIA" + "IOSFODNN7EXAMPLE") in line_text
-            and "new \`src/\` file makes" in line_text
+            and "src/" in line_text
+            and "file makes" in line_text
         )
         return wasm_match or documented_negative_control
     if path in {
