@@ -568,3 +568,16 @@ No PR was merged, no production migration or ACL change was applied, no real pro
   - Test-only commit: `f4d9ad85a7436a8cfee51a1852201c9e81a75916` in #1164.
   - Exact #1164 head at this poll: `f4d9ad85a7436a8cfee51a1852201c9e81a75916`. New CI/Operationalization/Schema Drift runs were created but remain queued/pending; the fixture correction is not yet validated.
 - Both changes are source-level fixes only. Do not close either blocker until the exact-head database journey and public-key hydration steps pass. #1206 and #1164 remain draft/unmerged. Production E2E and production certification opt-ins remain false; no customer data, payment, production database, DNS, billing or release action was performed.
+
+### 2026-12-29 — Supabase public-key hydration compatibility fix
+
+- Control Plane run `52548184960` on PR #1206 SHA `0f10dadbe14b24a160dcc576a7d58f061aa529dc` failed before Control Plane execution. The failure was the public-environment hydration step: the production bundle did not expose a key matching the extractor's modern `sb_publishable_` / `sb_anon_` prefix-only pattern. The Control Plane itself was skipped; this was not a security-test result.
+- Updated `.github/workflows/avenize-control-plane.yml` to:
+  - Pull Vite public Supabase key variables from the Vercel production environment when present.
+  - Accept modern `sb_publishable_` / `sb_anon_` public keys.
+  - Accept legacy JWT-format keys only after decoding the payload and confirming `role=anon`.
+  - Search all relevant deployed JS bundles for either supported key format.
+  - Refuse to substitute `SUPABASE_SERVICE_ROLE_KEY`; key values are not printed.
+- Workflow commits: `0dcf90a08596104e5d62b6035c1dd2583bffc7cf` (parser extension) and `e032a71d24a7b8a2876744759d0ad73ca51a1dae` (regex escaping correction). Exact PR #1206 head at register refresh: `e032a71d24a7b8a2876744759d0ad73ca51a1dae`.
+- Push runs `52550374972` and `52550454251` were both observed **cancelled** before usable job steps/logs were available. No validation pass is claimed for the new parser. Need a fresh, non-cancelled exact-head run and inspect the hydration step output.
+- PR #1206 remains OPEN, DRAFT and UNMERGED. No production certification/E2E opt-in, customer-data mutation, payment, production database mutation, DNS, billing or release action was performed.
