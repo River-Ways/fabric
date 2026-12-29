@@ -202,3 +202,17 @@ The following results were read from GitHub Actions job records/logs for this ex
 - No production data, production migrations, payments, DNS or deployment changed. Vercel Free/Hobby quota remains a deployment constraint; do not upgrade.
 
 **Current status:** The critical Journey 8 security regression is fixed and has passed full CI migration replay on the previous candidate SHA. Two test/governance failures have targeted source corrections on the current PR head; their rerun is pending. P0 remains open until exact-current-head CI, independent ACL/function review and controlled release evidence are complete.
+
+
+
+## 2026-12-29 exact-head recheck — PR #1206
+
+- Authoritative PR head is `5a4dbd3f14d1db197e0d7aaceb3b018d2b6cce49` on branch `fix/link-entities-null-role-claim-guard-20261229` (the `-guard` suffix is part of the actual PR branch). PR remains open, draft, unmerged, based on integration SHA `285baa304874f74de90a18d2432247dea0716846`.
+- Brand Constitution run `52530021078` completed **success**; its sole job passed.
+- CI run `52530021138` and Schema Drift Check run `52530021074` remain **queued** at this recheck. All 15 CI jobs and all 7 schema-drift jobs are queued; no steps/logs are available. In particular Python Security and Manifest Tests job `162520841793`, contract-manifest job `162520772483`, and migration-test job `162520772690` have not executed. Do not count these as passes.
+- Source re-review confirms the bounded-WASM-context scanner correction is constrained to the exact documented historical-report line shape and requires both `base64` and `wasm` in the supplied context. The Tesseract exception remains confined to `scripts/security_launch_audit.py` and exact fixture text. The contract classifier explicitly protects the reviewed high-impact approval, HR, automation, notification, platform-payload, account-deletion and support operations; remaining generated classifications still require CI diff review.
+- Migration source review confirms the appended `link_entities` replacement coalesces a missing role claim to false, preserves empty-claims internal and explicit service-role callers, checks target-business membership for other non-empty claims, and verifies effective anon/authenticated/service-role privileges inside the migration. This is source review, not executed ACL proof.
+- The PR description has been refreshed to identify the actual branch/head and current evidence state. No merge, production migration, payment, DNS change, paid-plan upgrade or production deployment occurred.
+- **Status:** implemented in draft; exact-head verification is currently blocked by queued GitHub runners. P0 remains open.
+
+**Next:** poll the same run IDs; inspect Python/manifest and migration-test results first; review every generated security-sensitive classification change; then independently validate the effective function definition and ACLs on the isolated migration database.
