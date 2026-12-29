@@ -44,10 +44,13 @@ jobs:
         run: npm run avenize:discovery:check
       - name: Lint
         run: npm run lint
-      - name: Production build
-        run: npm run build
+      # The flamegraph config writes to the normal dist directory. Run it
+      # before the production build so the latter's font-copy and static-shell
+      # normalization remain the final artifact served by vite preview.
       - name: Build flamegraph
         run: npx vite build --config vite.flamegraph.config.mjs
+      - name: Production build
+        run: npm run build
       - name: Start preview server
         run: |
           mkdir -p artifacts/perf
