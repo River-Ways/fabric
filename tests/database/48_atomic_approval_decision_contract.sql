@@ -16,6 +16,22 @@ DECLARE
   v_cron_scheduled boolean;
 BEGIN
   IF v_proc IS NULL THEN RAISE EXCEPTION 'decide_approval(uuid,text,text) is missing'; END IF;
+  IF has_table_privilege('authenticated', 'public.approval_actions', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.approval_actions', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.approval_actions', 'DELETE')
+     OR has_table_privilege('authenticated', 'public.approval_actions', 'TRUNCATE') THEN
+    RAISE EXCEPTION 'authenticated must not mutate approval_actions outside decide_approval';
+  END IF;
+  IF has_table_privilege('authenticated', 'public.approval_actions', 'SELECT') IS DISTINCT FROM TRUE THEN
+    RAISE EXCEPTION 'authenticated must retain RLS-filtered approval_actions reads';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'approval_actions'
+      AND cmd IN ('INSERT', 'UPDATE', 'ALL')
+  ) THEN
+    RAISE EXCEPTION 'approval_actions must not expose direct client write policies';
+  END IF;
   SELECT p.prosecdef INTO v_definer FROM pg_proc p WHERE p.oid = v_proc;
   IF v_definer IS DISTINCT FROM TRUE THEN RAISE EXCEPTION 'decide_approval must be SECURITY DEFINER'; END IF;
   IF has_function_privilege('anon', v_proc, 'EXECUTE') THEN RAISE EXCEPTION 'anon must not execute decide_approval'; END IF;
