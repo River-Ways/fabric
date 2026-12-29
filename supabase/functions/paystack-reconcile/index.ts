@@ -88,7 +88,7 @@ serve(async(req)=>{
     if(eventError) return json({error:'Could not record provider reconciliation event'},500,corsHeaders)
     const {data:settlement,error:settlementError}=await admin.rpc('settle_provider_payment',{
       p_provider:'paystack',p_provider_reference:reference,p_event_id:eventId,p_paid_at:paidAt,
-      p_amount_cents:requestedAmount,p_expected_amount_cents:expectedAmount,p_currency:requestedCurrency,
+      p_amount_cents:amount,p_expected_amount_cents:expectedAmount,p_currency:requestedCurrency,
       p_provider_metadata:{business_id:staff.business_id,plan_code:requestedPlan,provider_amount:amount,provider_requested_amount:requestedAmount,fees:p.fees??null,gateway_response:p.gateway_response??null,source:'paystack_external_payment_link',external_reconciliation:true}
     })
     if(settlementError||!['processed','already_settled'].includes(String(settlement?.status))) {
