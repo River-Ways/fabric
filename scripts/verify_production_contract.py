@@ -12,6 +12,8 @@ import os
 import re
 import sys
 import urllib.error
+
+HTTP_OPENER = urllib.request.build_opener(urllib.request.HTTPHandler(), urllib.request.HTTPSHandler())
 import urllib.request
 from pathlib import Path
 
@@ -26,7 +28,7 @@ def request(url, key, method="GET", body=None, timeout=20):
         headers["Content-Type"] = "application/json"
     req = urllib.request.Request(url, headers=headers, method=method, data=body)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as res:
+        with HTTP_OPENER.open(req, timeout=timeout) as res:
             return res.status, res.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as e:
         return e.code, e.read().decode("utf-8", errors="replace")
@@ -159,7 +161,7 @@ def browser_preflight_ok(base, name, key, origin="https://app.avenize.com"):
         "Access-Control-Request-Headers": "authorization,content-type,apikey,x-client-info",
     })
     try:
-        with urllib.request.urlopen(req, timeout=20) as res:
+        with HTTP_OPENER.open(req, timeout=20) as res:
             code, acao = res.status, res.headers.get("Access-Control-Allow-Origin")
     except urllib.error.HTTPError as e:
         code, acao = e.code, e.headers.get("Access-Control-Allow-Origin")
