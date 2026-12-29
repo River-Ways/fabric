@@ -347,6 +347,8 @@ begin
   -- Internal caller: clear any claims so auth.uid() is NULL, exactly as a
   -- trigger or a service-role edge function would present.
   perform set_config('request.jwt.claims', '', false);
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform set_config('request.jwt.claim.role', '', false);
 
   perform public.link_entities(
     v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
@@ -364,10 +366,14 @@ begin
   -- once. Restore claims too, since set_config with is_local=false persists.
   delete from public.entity_relationships where business_id = v_other_biz;
   perform set_config('request.jwt.claims', '', false);
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform set_config('request.jwt.claim.role', '', false);
 
   -- An explicit service_role JWT remains a trusted internal caller.
   perform set_config(
     'request.jwt.claims', json_build_object('role', 'service_role')::text, false);
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform set_config('request.jwt.claim.role', 'service_role', false);
   if not public.is_business_member(v_other_biz) then
     v_fail := v_fail || E'\nJOURNEY 8: service_role lost internal membership access';
   end if;
@@ -378,6 +384,8 @@ begin
   -- Anonymous browser JWTs are not internal callers and must not inherit the no-JWT bypass.
   perform set_config(
     'request.jwt.claims', json_build_object('role', 'anon')::text, false);
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform set_config('request.jwt.claim.role', 'anon', false);
 
   if auth.role() <> 'anon' then
     v_fail := v_fail || E'\nJOURNEY 8: CI/Supabase auth.role did not resolve the anonymous JWT role';
@@ -411,6 +419,8 @@ begin
   -- A member of v_biz is not a member of v_other_biz, so the write must not land.
   perform set_config(
     'request.jwt.claims', json_build_object('role', 'authenticated', 'sub', v_user)::text, false);
+  perform set_config('request.jwt.claim.sub', v_user::text, false);
+  perform set_config('request.jwt.claim.role', 'authenticated', false);
 
   -- A rejected browser write is expected to raise SQLSTATE 42501. Catch
   -- only that authorization denial; all other database errors still fail.
@@ -430,6 +440,8 @@ begin
 
   delete from public.entity_relationships where business_id = v_other_biz;
   perform set_config('request.jwt.claims', '', false);
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform set_config('request.jwt.claim.role', '', false);
 
   ---------------------------------------------------------------------------
   -- JOURNEY 9: SECURITY DEFINER SEARCH_PATH SHADOWING
