@@ -2,6 +2,37 @@
 -- All fixtures are isolated in this transaction and rolled back at the end.
 BEGIN;
 
+
+-- Canonical entitlement contract: one row per business with a JSONB feature
+-- map. The legacy scalar feature column, if present, is compatibility-only
+-- and must not be a required value for payment activation.
+DO $entitlement_schema_contract$
+DECLARE
+  v_feature_required boolean;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+     WHERE table_schema = 'public'
+       AND table_name = 'business_entitlements'
+       AND column_name = 'features'
+       AND data_type = 'jsonb'
+  ) THEN
+    RAISE EXCEPTION 'Canonical business_entitlements.features JSONB map is missing';
+  END IF;
+
+  SELECT is_nullable = 'NO'
+    INTO v_feature_required
+    FROM information_schema.columns
+   WHERE table_schema = 'public'
+     AND table_name = 'business_entitlements'
+     AND column_name = 'feature';
+
+  IF coalesce(v_feature_required, false) THEN
+    RAISE EXCEPTION 'Legacy business_entitlements.feature must be nullable; plan access is stored in features JSONB';
+  END IF;
+END;
+$entitlement_schema_contract$;
+
 DO $seed$
 DECLARE
   r record;
