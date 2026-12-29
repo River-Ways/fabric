@@ -16,7 +16,7 @@ import { resolve } from "node:path";
 import { bundleProblems, inspectBundle } from "./lib/bundle-env.mjs";
 
 const assetsDir = (process.env.VERCEL_ASSETS_DIR ?? "").trim() || resolve("dist/assets");
-const pixelId = (process.env.VITE_META_PIXEL_ID ?? "").trim();
+const pixelId = (process.env.VITE_META_PIXEL_ID ?? process.env.META_PIXEL_ID ?? "").trim();
 const problems = [];
 
 if (!/^\d{5,20}$/.test(pixelId)) {
