@@ -291,7 +291,7 @@ def parse_edge_functions():
 
 
 RE_REVOKE_FUNCTION = re.compile(
-    r"\\brevoke\\s+(?:all|execute)\\s+on\\s+function\\s+(?:public\\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
+    r"\brevoke\s+(?:all|execute)\s+on\s+function\s+(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
     re.IGNORECASE,
 )
 
@@ -310,9 +310,9 @@ def function_has_security_controls(name: str, migration_text: str) -> bool:
         args = extract_balanced_args(text, match.end())
         header_start = match.end() + len(args) + 1
         tail = text[header_start:]
-        as_match = re.search(r"\\bAS\\b", tail, re.IGNORECASE)
+        as_match = re.search(r"\bAS\b", tail, re.IGNORECASE)
         header = tail[:as_match.start()] if as_match else tail[: min(len(tail), 1200)]
-        if re.search(r"\\bSECURITY\\s+DEFINER\\b", header, re.IGNORECASE):
+        if re.search(r"\bSECURITY\s+DEFINER\b", header, re.IGNORECASE):
             return True
     return any(
         match.group(1).lower() == name.lower()
