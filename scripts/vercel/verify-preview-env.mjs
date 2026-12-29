@@ -27,7 +27,7 @@ const payload = await response.json()
 const envs = Array.isArray(payload.envs) ? payload.envs : []
 const required = ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY']
 const missing = required.filter((key) => !envs.some((entry) =>
-  entry.key === key && Array.isArray(entry.target) && entry.target.includes('preview')
+  entry.key === key && Array.isArray(entry.target) && entry.target.includes('preview') && !entry.target.includes('production')
 ))
 
 if (missing.length) {
