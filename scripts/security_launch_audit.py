@@ -127,7 +127,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
                 and "AKIA" in line_text
             )
             or (
-                line_text.strip().startswith("\\\"'AKIA")
+                line_text.strip().startswith("\"'AKIA")
                 and any(token in line_text for token in (
                     "TYCACAMLQCQAUEBR",
                     "SIDBEADQKAIAI",
