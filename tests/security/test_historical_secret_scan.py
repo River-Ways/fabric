@@ -410,15 +410,15 @@ class HistoricalSecretScanTests(unittest.TestCase):
         ))
 
         tesseract_comment_fixture = (
-            "# match the AWS key shape (e.g. \"" + "AKIA" + "TYCACAMLQCQAUEBR"
-            + "\" inside an encoded"
+            sq + "# match the AWS key shape (e.g. " + dq + "AKIA" + "TYCACAMLQCQAUEBR"
+            + dq + " inside an encoded" + sq + ","
         )
         self.assertTrue(AUDIT._is_known_historical_false_positive(
             "tests/security/test_historical_secret_scan.py",
             tesseract_comment_fixture, 417, tesseract_comment_fixture
         ))
         docs_tesseract_note = (
-            "allowlists " + "AKIA" + "TYCACAMLQCQAUEBR"
+            "allowlists " + bt + "AKIA" + "TYCACAMLQCQAUEBR" + bt
             + " (a byte sequence in the vendored Tesseract"
         )
         self.assertTrue(AUDIT._is_known_historical_false_positive(
