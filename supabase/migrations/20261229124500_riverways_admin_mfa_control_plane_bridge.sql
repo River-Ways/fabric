@@ -114,7 +114,10 @@ $function$;
 REVOKE ALL ON FUNCTION public.is_riverways_admin(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_riverways_admin(uuid) TO authenticated;
 
-CREATE OR REPLACE FUNCTION public.control_plane_set_riverways_admin(p_user_id uuid, p_active boolean DEFAULT true)
+-- Replace the legacy overload explicitly: CREATE OR REPLACE cannot remove or
+-- reshape existing input-parameter defaults on PostgreSQL.
+DROP FUNCTION IF EXISTS public.control_plane_set_riverways_admin(uuid, boolean);
+CREATE FUNCTION public.control_plane_set_riverways_admin(p_user_id uuid, p_active boolean DEFAULT true)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, auth, pg_temp
 AS $function$
