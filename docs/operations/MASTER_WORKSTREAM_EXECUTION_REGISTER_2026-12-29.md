@@ -340,3 +340,11 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 2. Commit generated artifacts only after deterministic review confirms that classifications and provenance are correct; rerun contract-manifest on the resulting exact head.
 3. Continue #1206's SQL authorization review and exact-head adversarial tests. Passing migration replay does not prove runtime grants or tenant authorization.
 4. Keep #1206 and #1205 open/draft. Do not merge, deploy, run live payments, apply production migrations, or alter production ACLs on this evidence.
+
+
+## Authorization regression expansion — 2026-12-29
+
+- PR #1206 advanced to exact head fc2e640dcff5763f306275c623dd627eaef2827d. Added a behavioral regression in tests/database/16_cross_module_journeys.sql: a staff row with active=false and a subject-only JWT must not write a relationship edge. The fixture restores active=true after the probe. This extends coverage beyond the existing active-member, cross-tenant non-member, anonymous JWT, explicit service_role JWT and empty-claims internal-caller cases.
+- The prior exact-head run 52532420126 still describes only SHA 781bb386d8bcb6961a6a34373443e5fd3a262b05. It is stale for the new head. The new head currently has no workflow-run record returned yet; do not transfer prior pass/fail results to it. Await fresh exact-head checks.
+- PR #1205 register branch advanced to d52e9aeb853d9004ae808ce26500fcc33865111f. Its new CI and Brand Constitution runs (52535461460 and 52535461552) are queued.
+- Next: obtain fresh #1206 checks, inspect generated contract artifact classifications and trigger inventory before any artifact commit, then address the contract-manifest stale-artifact gate without weakening it.
