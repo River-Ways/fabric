@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Preflight for a production deploy: fail clearly and early when a required
+ * Preflight for a hosted deploy: fail clearly and early when a required
  * build-time variable is missing or malformed.
  *
  * `verify:cloudflare-build` proves the artifact afterwards, which is the
@@ -46,7 +46,7 @@ for (const [name, rule] of Object.entries(REQUIRED)) {
     continue
   }
   if (!rule.test(value)) {
-    problems.push(`${name} is malformed (expected the production shape) — ${rule.why}`)
+    problems.push(`${name} is malformed (expected the hosted project shape) — ${rule.why}`)
   }
 }
 
@@ -54,7 +54,22 @@ for (const [name, rule] of Object.entries(REQUIRED)) {
 // would run against the wrong database and still look healthy.
 const url = (process.env.VITE_SUPABASE_URL ?? '').trim()
 if (url && /localhost|127\.0\.0\.1|example\.supabase\.co/.test(url)) {
-  problems.push(`VITE_SUPABASE_URL points at ${url} — not a production project`)
+  problems.push(`VITE_SUPABASE_URL points at ${url} — not a hosted Supabase project`)
+}
+
+if (process.env.REQUIRE_PREVIEW_ISOLATION === '1') {
+  const previewRef = (process.env.PREVIEW_SUPABASE_PROJECT_REF ?? '').trim()
+  const productionRef = (process.env.PRODUCTION_SUPABASE_PROJECT_REF ?? '').trim()
+  let urlRef = ''
+  try {
+    urlRef = new URL(url).hostname.split('.')[0]
+  } catch {
+    // The required URL validation above reports malformed or missing values.
+  }
+  if (!previewRef) problems.push('PREVIEW_SUPABASE_PROJECT_REF is not set — preview isolation cannot be verified')
+  if (!productionRef) problems.push('PRODUCTION_SUPABASE_PROJECT_REF is not set — preview isolation cannot be verified')
+  if (previewRef && urlRef && previewRef !== urlRef) problems.push('PREVIEW_SUPABASE_PROJECT_REF does not match VITE_SUPABASE_URL')
+  if (previewRef && productionRef && previewRef === productionRef) problems.push('Preview and production Supabase project refs must be different')
 }
 
 if (problems.length === 0) {
