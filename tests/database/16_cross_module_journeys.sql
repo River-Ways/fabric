@@ -133,6 +133,32 @@ begin
   values (v_owner, v_biz, v_user, 'Journey Owner', 'owner@journey.test', 'owner', true)
   on conflict (id) do nothing;
 
+  -- Owner-level staff administration must not reassign the row or its auth
+  -- identity. These identifiers are the stable link between auth and tenant
+  -- membership and are immutable even for privileged business roles.
+  INSERT INTO auth.users (id, email)
+  VALUES ('cc000000-0000-4000-8000-000000000002', 'replacement-user@journey.test')
+  ON CONFLICT (id) DO NOTHING;
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('role', 'authenticated', 'sub', v_user)::text, false);
+  BEGIN
+    UPDATE public.staff
+       SET user_id = 'cc000000-0000-4000-8000-000000000002'
+     WHERE id = v_owner;
+    RAISE EXCEPTION 'owner reassigned a staff authentication identity';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    NULL;
+  END;
+  BEGIN
+    UPDATE public.staff
+       SET id = 'dd000000-0000-4000-8000-000000000002'
+     WHERE id = v_owner;
+    RAISE EXCEPTION 'owner reassigned a staff row identity';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    NULL;
+  END;
+  PERFORM set_config('request.jwt.claims', '', false);
+
   ---------------------------------------------------------------------------
   -- JOURNEY 1: CRM -> relationship graph -> Finance
   --
