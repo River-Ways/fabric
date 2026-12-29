@@ -377,7 +377,7 @@ begin
 
   v_dead_event := public.emit_business_event(
     v_biz, 'approval_rejected', 'approval', v_deal, '{}'::jsonb);
-  FOR retry_no IN 1..3 LOOP
+  FOR v_retry_count IN 1..3 LOOP
     UPDATE public.business_events SET next_retry_at = now() WHERE id = v_dead_event;
     SELECT public.retry_failed_approval_events(10) INTO v_retry_attempts;
     IF v_retry_attempts <> 1 THEN
