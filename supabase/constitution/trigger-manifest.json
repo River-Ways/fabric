@@ -1,6 +1,6 @@
 {
   "counts": {
-    "triggers": 255
+    "triggers": 296
   },
   "triggers": [
     {
@@ -69,6 +69,11 @@
       "trigger": "update_assets_updated_at"
     },
     {
+      "defined_in": "20260925143900_bridge_legacy_attendance_writer.sql",
+      "table": "attendance_records",
+      "trigger": "trg_sync_legacy_attendance_writer"
+    },
+    {
       "defined_in": "039_operations_backbone.sql",
       "table": "attendance_records",
       "trigger": "update_attendance_records_updated_at"
@@ -92,6 +97,11 @@
       "defined_in": "007_automations.sql",
       "table": "automations",
       "trigger": "automations_updated_at"
+    },
+    {
+      "defined_in": "20260925144315_ensure_scheduled_automation_first_run.sql",
+      "table": "automations",
+      "trigger": "trg_ensure_scheduled_automation_first_run"
     },
     {
       "defined_in": "20260925002000_business_lifecycle_event_automation.sql",
@@ -154,6 +164,11 @@
       "trigger": "business_events_updated_at"
     },
     {
+      "defined_in": "20260817110000_presence_field_schema.sql",
+      "table": "business_locations",
+      "trigger": "business_locations_sync_point"
+    },
+    {
       "defined_in": "096_trust_dr_audit_extension.sql",
       "table": "business_risks",
       "trigger": "audit_business_risks"
@@ -172,6 +187,21 @@
       "defined_in": "056_trigger_based_audit_logging.sql",
       "table": "business_subscriptions",
       "trigger": "audit_business_subscriptions"
+    },
+    {
+      "defined_in": "20260822170000_resend_email_subsystem.sql",
+      "table": "business_subscriptions",
+      "trigger": "business_subscriptions_email"
+    },
+    {
+      "defined_in": "20260821170000_payment_entitlement_sync.sql",
+      "table": "business_subscriptions",
+      "trigger": "sync_entitlement_from_subscription"
+    },
+    {
+      "defined_in": "20260925002000_business_lifecycle_event_automation.sql",
+      "table": "business_subscriptions",
+      "trigger": "trg_business_event_subscription_cancelled"
     },
     {
       "defined_in": "20260925002000_business_lifecycle_event_automation.sql",
@@ -209,6 +239,11 @@
       "trigger": "on_business_created_kb"
     },
     {
+      "defined_in": "20260826190000_auth_data_contract_self_healing.sql",
+      "table": "businesses",
+      "trigger": "trg_business_organization_contract"
+    },
+    {
       "defined_in": "20260819050000_quick_capture_multimodal.sql",
       "table": "capture_attachments",
       "trigger": "trg_capture_attachments_updated_at"
@@ -244,9 +279,19 @@
       "trigger": "audit_claims"
     },
     {
+      "defined_in": "099_intelligence_notifications.sql",
+      "table": "claims",
+      "trigger": "trg_notify_critical_recommendation"
+    },
+    {
       "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
       "table": "comments",
       "trigger": "trg_notify_comment_mentions"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "table": "comments",
+      "trigger": "trg_sanitize_comment_mentions"
     },
     {
       "defined_in": "023_company_home_blocks.sql",
@@ -267,6 +312,11 @@
       "defined_in": "001_initial_schema.sql",
       "table": "contacts",
       "trigger": "contacts_updated_at"
+    },
+    {
+      "defined_in": "20260822010000_contacts_name_sync.sql",
+      "table": "contacts",
+      "trigger": "trg_contacts_sync_name"
     },
     {
       "defined_in": "20260819090000_discovery_intelligence.sql",
@@ -292,6 +342,16 @@
       "defined_in": "022_business_branding.sql",
       "table": "custom_domains",
       "trigger": "custom_domains_updated_at"
+    },
+    {
+      "defined_in": "20260914223000_harden_business_os_cross_entity_bindings.sql",
+      "table": "customer_success_accounts",
+      "trigger": "trg_customer_success_tenant_links"
+    },
+    {
+      "defined_in": "20260914223000_harden_business_os_cross_entity_bindings.sql",
+      "table": "customer_success_actions",
+      "trigger": "trg_customer_success_action_tenant_links"
     },
     {
       "defined_in": "018_time_tracking.sql",
@@ -322,6 +382,16 @@
       "defined_in": "001_initial_schema.sql",
       "table": "deals",
       "trigger": "deals_updated_at"
+    },
+    {
+      "defined_in": "090_event_catalog_completion.sql",
+      "table": "deals",
+      "trigger": "evt_deal_lost"
+    },
+    {
+      "defined_in": "090_event_catalog_completion.sql",
+      "table": "deals",
+      "trigger": "evt_deal_won"
     },
     {
       "defined_in": "007_automations.sql",
@@ -377,6 +447,11 @@
       "defined_in": "009_email_campaigns.sql",
       "table": "email_campaigns",
       "trigger": "email_campaigns_updated_at"
+    },
+    {
+      "defined_in": "109_event_catalog_completion_and_repairs.sql",
+      "table": "email_campaigns",
+      "trigger": "evt_campaign_converted"
     },
     {
       "defined_in": "009_email_campaigns.sql",
@@ -441,7 +516,17 @@
     {
       "defined_in": "20260925002000_business_lifecycle_event_automation.sql",
       "table": "expense_claims",
+      "trigger": "trg_business_event_expense_approved"
+    },
+    {
+      "defined_in": "20260925002000_business_lifecycle_event_automation.sql",
+      "table": "expense_claims",
       "trigger": "trg_business_event_expense_created"
+    },
+    {
+      "defined_in": "20260925002000_business_lifecycle_event_automation.sql",
+      "table": "expense_claims",
+      "trigger": "trg_business_event_expense_rejected"
     },
     {
       "defined_in": "039_operations_backbone.sql",
@@ -457,6 +542,11 @@
       "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
       "table": "feature_flags",
       "trigger": "feature_flags_updated_at"
+    },
+    {
+      "defined_in": "20260817110000_presence_field_schema.sql",
+      "table": "field_visits",
+      "trigger": "field_visits_sync_point"
     },
     {
       "defined_in": "013_notifications_calendar.sql",
@@ -499,9 +589,24 @@
       "trigger": "integrations_updated_at"
     },
     {
+      "defined_in": "109_event_catalog_completion_and_repairs.sql",
+      "table": "inventory",
+      "trigger": "evt_inventory_low_inv"
+    },
+    {
       "defined_in": "056_trigger_based_audit_logging.sql",
       "table": "invoices",
       "trigger": "audit_invoices"
+    },
+    {
+      "defined_in": "090_event_catalog_completion.sql",
+      "table": "invoices",
+      "trigger": "evt_invoice_overdue"
+    },
+    {
+      "defined_in": "059_event_emitter_triggers.sql",
+      "table": "invoices",
+      "trigger": "evt_invoice_paid"
     },
     {
       "defined_in": "001_initial_schema.sql",
@@ -517,6 +622,11 @@
       "defined_in": "20260925002000_business_lifecycle_event_automation.sql",
       "table": "invoices",
       "trigger": "trg_business_event_invoice_created"
+    },
+    {
+      "defined_in": "20260925002000_business_lifecycle_event_automation.sql",
+      "table": "invoices",
+      "trigger": "trg_business_event_invoice_sent"
     },
     {
       "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
@@ -602,6 +712,11 @@
       "defined_in": "zzzaaa_demand_capture.sql",
       "table": "lead_requests",
       "trigger": "trg_lead_requests_updated_at"
+    },
+    {
+      "defined_in": "zzzaaa_demand_capture.sql",
+      "table": "lead_requests",
+      "trigger": "trg_request_notify"
     },
     {
       "defined_in": "20260925002000_business_lifecycle_event_automation.sql",
@@ -749,6 +864,11 @@
       "trigger": "notifications_updated_at"
     },
     {
+      "defined_in": "20260822030000_notifications_message_body_sync.sql",
+      "table": "notifications",
+      "trigger": "trg_notifications_sync_message"
+    },
+    {
       "defined_in": "040_payments_email_whatsapp.sql",
       "table": "notifications",
       "trigger": "update_notifications_updated_at"
@@ -784,6 +904,11 @@
       "trigger": "payment_providers_updated_at"
     },
     {
+      "defined_in": "20260822170000_resend_email_subsystem.sql",
+      "table": "payment_transactions",
+      "trigger": "payment_transactions_email"
+    },
+    {
       "defined_in": "20260822150000_payment_provider_ledger.sql",
       "table": "payment_transactions",
       "trigger": "payment_transactions_transition"
@@ -802,6 +927,16 @@
       "defined_in": "059_event_emitter_triggers.sql",
       "table": "payments",
       "trigger": "evt_payment_received_insert"
+    },
+    {
+      "defined_in": "20260925002000_business_lifecycle_event_automation.sql",
+      "table": "payments",
+      "trigger": "trg_business_event_payment_failed"
+    },
+    {
+      "defined_in": "20260822050000_payments_missing_columns.sql",
+      "table": "payments",
+      "trigger": "trg_payments_sync_aliases"
     },
     {
       "defined_in": "040_payments_email_whatsapp.sql",
@@ -864,7 +999,7 @@
       "trigger": "process_workflows_operational_insert_boundary"
     },
     {
-      "defined_in": "059_event_emitter_triggers.sql",
+      "defined_in": "109_event_catalog_completion_and_repairs.sql",
       "table": "products",
       "trigger": "evt_inventory_low"
     },
@@ -879,9 +1014,19 @@
       "trigger": "project_templates_updated_at"
     },
     {
+      "defined_in": "090_event_catalog_completion.sql",
+      "table": "projects",
+      "trigger": "evt_project_delayed"
+    },
+    {
       "defined_in": "002_frontend_compat.sql",
       "table": "projects",
       "trigger": "projects_updated_at"
+    },
+    {
+      "defined_in": "20260925002000_business_lifecycle_event_automation.sql",
+      "table": "projects",
+      "trigger": "trg_business_event_project_completed"
     },
     {
       "defined_in": "20260925002000_business_lifecycle_event_automation.sql",
@@ -931,6 +1076,11 @@
     {
       "defined_in": "045_purchase_vendor_workflow.sql",
       "table": "purchase_orders",
+      "trigger": "audit_po"
+    },
+    {
+      "defined_in": "045_purchase_vendor_workflow.sql",
+      "table": "purchase_orders",
       "trigger": "po_number_gen"
     },
     {
@@ -941,12 +1091,22 @@
     {
       "defined_in": "20260925002000_business_lifecycle_event_automation.sql",
       "table": "purchase_orders",
+      "trigger": "trg_business_event_purchase_approved"
+    },
+    {
+      "defined_in": "20260925002000_business_lifecycle_event_automation.sql",
+      "table": "purchase_orders",
       "trigger": "trg_business_event_purchase_created"
     },
     {
       "defined_in": "042_push_subscriptions.sql",
       "table": "push_subscriptions",
       "trigger": "update_push_subscriptions_updated_at"
+    },
+    {
+      "defined_in": "zzzaaa_demand_capture.sql",
+      "table": "quotes",
+      "trigger": "trg_quote_notify"
     },
     {
       "defined_in": "048_quotes_table.sql",
@@ -989,9 +1149,19 @@
       "trigger": "requisitions_updated_at"
     },
     {
+      "defined_in": "20260914223000_harden_business_os_cross_entity_bindings.sql",
+      "table": "resource_allocations",
+      "trigger": "trg_resource_allocation_tenant_links"
+    },
+    {
       "defined_in": "039_operations_backbone.sql",
       "table": "resource_bookings",
       "trigger": "update_resource_bookings_updated_at"
+    },
+    {
+      "defined_in": "zzzaaa_demand_capture.sql",
+      "table": "sales_orders",
+      "trigger": "trg_order_notify"
     },
     {
       "defined_in": "zzzaaa_demand_capture.sql",
@@ -1027,6 +1197,11 @@
       "defined_in": "043_signatures_appointments_schema.sql",
       "table": "signature_requests",
       "trigger": "sigreq_updated_at"
+    },
+    {
+      "defined_in": "043_signatures_appointments_schema.sql",
+      "table": "signature_signers",
+      "trigger": "audit_signature_signer"
     },
     {
       "defined_in": "043_signatures_appointments_schema.sql",
@@ -1076,6 +1251,16 @@
     {
       "defined_in": "109_event_catalog_completion_and_repairs.sql",
       "table": "staff",
+      "trigger": "evt_staff_exited"
+    },
+    {
+      "defined_in": "109_event_catalog_completion_and_repairs.sql",
+      "table": "staff",
+      "trigger": "evt_staff_exited_status"
+    },
+    {
+      "defined_in": "109_event_catalog_completion_and_repairs.sql",
+      "table": "staff",
       "trigger": "evt_staff_joined"
     },
     {
@@ -1097,6 +1282,11 @@
       "defined_in": "zzzzzzzzzzzzzzzz_staff_active_flag_consistency_closure.sql",
       "table": "staff",
       "trigger": "trg_staff_active_flag_sync"
+    },
+    {
+      "defined_in": "20260925002050_staff_offboarding_active_configuration_continuity.sql",
+      "table": "staff",
+      "trigger": "trg_staff_offboarding_active_configuration"
     },
     {
       "defined_in": "20260914192000_harden_insert_system_fields_v1.sql",
@@ -1124,6 +1314,11 @@
       "trigger": "trg_task_time_logs_actual_hours"
     },
     {
+      "defined_in": "090_event_catalog_completion.sql",
+      "table": "tasks",
+      "trigger": "evt_task_completed"
+    },
+    {
       "defined_in": "007_automations.sql",
       "table": "tasks",
       "trigger": "on_task_updated_automation"
@@ -1142,6 +1337,11 @@
       "defined_in": "20260925002000_business_lifecycle_event_automation.sql",
       "table": "tasks",
       "trigger": "trg_business_event_task_created"
+    },
+    {
+      "defined_in": "20260925002000_business_lifecycle_event_automation.sql",
+      "table": "tasks",
+      "trigger": "trg_business_event_task_overdue"
     },
     {
       "defined_in": "20260914190000_harden_mass_assignment_column_privileges.sql",
@@ -1247,6 +1447,11 @@
       "defined_in": "011_gamification.sql",
       "table": "user_xp",
       "trigger": "user_xp_updated_at"
+    },
+    {
+      "defined_in": "045_purchase_vendor_workflow.sql",
+      "table": "vendor_invoices",
+      "trigger": "audit_vi"
     },
     {
       "defined_in": "045_purchase_vendor_workflow.sql",
