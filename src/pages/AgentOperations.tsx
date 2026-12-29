@@ -230,7 +230,7 @@ export default function AgentOperations() {
     const action = isActive ? 'resume' : 'pause'
     const confirmed = window.confirm(isActive
       ? 'Resume all AI agents in this business? They may continue their configured work.'
-      : 'Pause all AI agents in this business? New autonomous work will be stopped where the agent runtime observes this state.')
+      : 'Pause AI operations for this business? New Sarah actions will be prevented from executing. Actions already executing may finish; non-AI workflow automations continue.')
     if (!confirmed) return
     setAgentControlBusy(true)
     const { data, error: controlError } = await supabase.rpc('set_ai_agents_active', {
