@@ -256,6 +256,43 @@ SELECT tests.assert_results_eq(
   'canonical first-owner onboarding remains authorized by same-transaction group_owner membership'
 );
 
+-- Legacy bootstrap signature remains compatible but delegates to the canonical
+-- owner path instead of performing a second direct staff INSERT.
+INSERT INTO auth.users (id, email)
+VALUES ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'legacy-bootstrap@avenize.test')
+ON CONFLICT (id) DO NOTHING;
+SET SESSION AUTHORIZATION authenticated;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object(
+    'sub', 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee',
+    'role', 'authenticated',
+    'email', 'legacy-bootstrap@avenize.test'
+  )::text,
+  false
+);
+SELECT * FROM public.bootstrap_business(
+  'Legacy Bootstrap Regression',
+  'Legacy Bootstrap Owner',
+  'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'
+);
+RESET SESSION AUTHORIZATION;
+SELECT tests.assert_results_eq(
+  $q$SELECT count(*)::text
+      FROM public.staff s
+      JOIN public.businesses b ON b.id = s.business_id
+      JOIN public.organization_memberships om
+        ON om.organization_id = b.organization_id
+       AND om.user_id = s.user_id
+     WHERE s.user_id = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'
+       AND s.role = 'owner'
+       AND s.member_kind = 'owner'
+       AND om.role = 'group_owner'
+       AND om.is_active IS TRUE$q$,
+  ARRAY['1'],
+  'legacy bootstrap delegates to canonical same-transaction owner onboarding'
+);
+
 -- ------------------------------------------------------------------
 -- TEST GROUP 0: invariant — every business-scoped table must have RLS
 -- enabled. Without RLS, any authenticated user can read and write every

@@ -359,15 +359,57 @@ $function$;
 REVOKE EXECUTE ON FUNCTION public.accept_invite(text, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.accept_invite(text, text) TO authenticated;
 
+-- Keep the legacy RPC signature safe for older clients, but route it through
+-- the one canonical onboarding transaction. Do not duplicate staff INSERT
+-- authority in a second SECURITY DEFINER implementation.
+CREATE OR REPLACE FUNCTION public.bootstrap_business(
+  p_business_name text,
+  p_staff_full_name text,
+  p_user_id uuid DEFAULT auth.uid()
+) RETURNS TABLE(business_id uuid, user_id uuid, staff_id uuid)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, auth, pg_temp
+AS $function$
+DECLARE
+  v_user_id uuid := auth.uid();
+BEGIN
+  IF v_user_id IS NULL OR p_user_id IS DISTINCT FROM v_user_id THEN
+    RAISE EXCEPTION 'Not authorized' USING ERRCODE = '42501';
+  END IF;
+
+  RETURN QUERY
+  SELECT created.p_business_id, v_user_id, created.p_staff_id
+    FROM public.create_business_and_owner(
+      p_business_name,
+      NULL,
+      p_staff_full_name,
+      'Owner'
+    ) AS created;
+END;
+$function$;
+
+REVOKE EXECUTE ON FUNCTION public.bootstrap_business(text, text, uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bootstrap_business(text, text, uuid) TO authenticated;
+
 DO $verify$
 DECLARE
   v_guard text;
   v_accept text;
+  v_bootstrap text;
 BEGIN
   SELECT pg_get_functiondef('public.guard_staff_identity_scope()'::regprocedure)
     INTO v_guard;
   SELECT pg_get_functiondef('public.accept_invite(text,text)'::regprocedure)
     INTO v_accept;
+  SELECT pg_get_functiondef('public.bootstrap_business(text,text,uuid)'::regprocedure)
+    INTO v_bootstrap;
+
+  IF position('create_business_and_owner' IN v_bootstrap) = 0
+     OR position('INSERT INTO public.staff' IN v_bootstrap) > 0
+     OR position('p_user_id IS DISTINCT FROM v_user_id' IN v_bootstrap) = 0 THEN
+    RAISE EXCEPTION 'Legacy bootstrap RPC must delegate to canonical authenticated onboarding';
+  END IF;
 
   IF position('organization_memberships' IN v_guard) = 0
      OR position('group_owner' IN v_guard) = 0
