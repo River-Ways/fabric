@@ -331,6 +331,44 @@ class HistoricalSecretScanTests(unittest.TestCase):
             )
         )
         agents_line = "Negative control: `" + "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX" + "` still fails."
+        historical_agents_fixture = (
+            '"Negative control: `' + "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX"
+            + '` still fails.",'
+        )
+        self.assertTrue(
+            AUDIT._is_known_historical_false_positive(
+                "tests/security/test_historical_secret_scan.py",
+                historical_agents_fixture,
+                412,
+                historical_agents_fixture,
+            )
+        )
+        historical_ghp_fixture = (
+            ''const source = "token=' + "ghp_"
+            + "abcdefghijklmnopqrstuvwxyz1234567890" + '"','
+        )
+        self.assertTrue(
+            AUDIT._is_known_historical_false_positive(
+                "tests/security/test_historical_secret_scan.py",
+                historical_ghp_fixture,
+                275,
+                historical_ghp_fixture,
+            )
+        )
+        wasm_source_context = (
+            '                "const source = \'const wasm = " in line_text\\n'
+            '                and "AKIA' + "IOSFODNN7REALKEY" + '" in line_text\\n'
+            '                and "payload" in line_text'
+        )
+        wasm_source_line = '                and "AKIA' + "IOSFODNN7REALKEY" + '" in line_text'
+        self.assertTrue(
+            AUDIT._is_known_historical_false_positive(
+                "scripts/security_launch_audit.py",
+                wasm_source_context,
+                202,
+                wasm_source_line,
+            )
+        )
         self.assertTrue(
             AUDIT._is_known_historical_false_positive(
                 "AGENTS.md",
