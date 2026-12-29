@@ -324,6 +324,15 @@ BEGIN
   )
   RETURNING id INTO v_staff_id;
 
+  IF EXISTS (
+    SELECT 1 FROM public.staff_invite_insert_proofs
+     WHERE transaction_id = txid_current()
+       AND invite_id = v_invite.id
+  ) THEN
+    RAISE EXCEPTION 'Staff invite insert proof was not consumed by the identity guard'
+      USING ERRCODE = '42501';
+  END IF;
+
   UPDATE public.invites
      SET used = true, used_at = now()
    WHERE id = v_invite.id
