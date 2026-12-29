@@ -163,6 +163,11 @@ BEGIN
   END IF;
 
   -- ------------------------------------------------------------------ teardown
+  -- The preceding negative-control request left the manager JWT in the
+  -- session. Clear it before fixture cleanup so the trusted database test
+  -- context can remove rows from both businesses without impersonation.
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', '', false);
   DELETE FROM public.timesheets WHERE id = v_ts;
   DELETE FROM public.staff WHERE id IN (v_a_staff, v_b_staff, v_b_mgr);
   DELETE FROM public.businesses WHERE id IN (v_a_business, v_b_business);
