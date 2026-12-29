@@ -14,6 +14,8 @@ if (!token || !projectId || !teamId) {
 
 const endpoint = new URL(`https://api.vercel.com/v10/projects/${encodeURIComponent(projectId)}/env`)
 endpoint.searchParams.set('teamId', teamId)
+endpoint.searchParams.set('target', 'preview')
+endpoint.searchParams.set('limit', '100')
 
 const response = await fetch(endpoint, {
   headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
