@@ -374,6 +374,15 @@ class HistoricalSecretScanTests(unittest.TestCase):
 
 
 
+    def test_empty_service_role_key_does_not_consume_following_environment_name(self) -> None:
+        self.commit_file(
+            "SUPABASE_SERVICE_ROLE_KEY=\nTURNSTILE_SECRET_KEY=\n",
+            path="supabase/functions/.env.example",
+        )
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertIsNone(blocker)
+        self.assertEqual(findings, [])
+
     def test_known_fixture_blob_reused_in_unreviewed_path_is_reported(self) -> None:
         # rev-list --objects emits only one path for a shared blob. Resolve every
         # historical path before honoring the exception for the known test fixture.
