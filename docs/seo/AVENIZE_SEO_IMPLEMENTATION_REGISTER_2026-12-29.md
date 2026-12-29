@@ -304,3 +304,32 @@ Inspected all 30 changed static SEO documents across alternatives, comparisons, 
 3. Reconcile the approved Brand Constitution v4 into mainline without merging the broad 493-commit integration branch wholesale.
 4. Re-run GitHub CI and resolve remaining scope-relevant failures. Keep security, migration, onboarding and unrelated product-integrity blockers visible.
 5. Keep main production deployment disabled; no production release or DNS/domain switch is authorized by this Preview work.
+
+
+## 11. Brand Constitution v4 runtime and static-page integration — 29 December 2026
+
+This section supersedes the earlier note that Brand Constitution v4 was only available on a separate branch. The v4 standards and selected runtime/static assets have now been ported into this controlled branch without importing the broad integration branch.
+
+- Replaced `AVENIZE-BRAND-CONSTITUTION.md` with the approved v4 source of truth: forest `#12372A`, parchment `#F5F1E6`, obsidian `#101614`, slate `#55615C`, emerald `#0F7A55`, solar gold `#D9A21B`; public tagline “Your business, in clear view.”; lowercase text-only `avenize`; Newsreader / Plus Jakarta Sans / JetBrains Mono.
+- Added `src/styles/avenize-constitution.css` and made it the last import in the canonical app stylesheet. Updated app compatibility overrides and the legacy brand stylesheet alias to resolve to v4 semantic tokens.
+- Replaced the Hanken runtime import with the three approved self-hosted Fontsource variable families, pinned at `5.3.1`. Updated `package.json` and `package-lock.json` consistently and removed the Hanken dependency.
+- Added `scripts/copy-public-brand-fonts.mjs` to copy the same self-hosted font files into the Vite output and generate `dist/avenize-fonts.css`.
+- Added `public/avenize-static-tokens.css` and aligned `public/discovery.css` to the same v4 palette and typography. The 30 static SEO documents now inherit the shared public design system instead of a separate neutral/Hanken style system.
+- Updated `docs/constitution/AVENIZE_TYPOGRAPHY.md` to the v4 font roles and runtime contract.
+- Updated `scripts/check_brand_constitution.py` to enforce the v4 public tagline, source-of-truth palette, app token layer, typography packages/imports, static-page tokens/font assets and Vercel Preview-only deployment policy. The checker no longer accepts the retired v3 identity.
+- Source-level consistency check confirms all three font packages match in manifest and lockfile; Hanken is absent from package dependencies; app stylesheet imports the v4 token layer last; static discovery CSS imports its canonical token file and generated font CSS; build runs the public-font copy step.
+- This is implemented, not yet CI-certified or browser-certified. The next fresh Brand Constitution/CI run is authoritative. Visual contrast, font loading, multilingual glyph coverage, static SEO page layouts and mobile behaviour still require rendered QA.
+
+### Current status after v4 port
+
+| Area | Status |
+|---|---|
+| SEO static content and metadata | Implemented; source-level contract check passed |
+| App v4 semantic token layer | Implemented; CI verification pending |
+| Static SEO page v4 tokens/fonts | Implemented; CI/build verification pending |
+| Typography package/lock alignment | Source-level consistency passed |
+| Vercel Preview-only configuration | Implemented; latest Preview build pending |
+| Brand Constitution v4 gate | Updated to v4; latest CI result pending |
+| Production deployment / domains / DNS | Unchanged; production remains disabled for this branch |
+
+The previous v3-only brand-gate diagnosis is superseded. No claim of visual certification or production release is made.
