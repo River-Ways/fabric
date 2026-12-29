@@ -1,0 +1,82 @@
+name: One-time Avenize contract manifest refresh
+
+on:
+  push:
+    branches:
+      - fix/continuous-operationalization-manifest-refresh-20261229
+    paths:
+      - .ops/manifest-refresh.trigger
+
+permissions:
+  contents: write
+
+jobs:
+  regenerate-and-commit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: fix/continuous-operationalization-manifest-refresh-20261229
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Regenerate canonical contract manifests
+        run: |
+          python3 scripts/generate_contract_manifest.py
+          python3 scripts/generate_supabase_manifests.py
+
+      - name: Validate generated files and preserve security classifications
+        run: |
+          python3 - <<'PY'
+          import json
+          import subprocess
+          from pathlib import Path
+
+          contract_path = "supabase/contract/production_contract.json"
+          previous = json.loads(subprocess.check_output(
+              ["git", "show", f"HEAD:{contract_path}"], text=True
+          ))
+          current = json.loads(Path(contract_path).read_text())
+          def keyed(doc):
+              return {(x["kind"], x["name"]): x for x in doc["objects"]}
+          old, new = keyed(previous), keyed(current)
+          missing = sorted(set(old) - set(new))
+          if missing:
+              raise SystemExit(f"Contract objects unexpectedly disappeared: {missing[:20]}")
+          downgraded = []
+          for key, before in old.items():
+              after = new[key]
+              if before.get("security_sensitive") is True and after.get("security_sensitive") is not True:
+                  downgraded.append((key, "security_sensitive"))
+              if before.get("repairable") is False and after.get("repairable") is not False:
+                  downgraded.append((key, "repairable"))
+          if downgraded:
+              raise SystemExit(f"Security classification downgrade: {downgraded[:20]}")
+
+          expected = {
+              "supabase/constitution/rpc-manifest.json",
+              "supabase/constitution/trigger-manifest.json",
+              contract_path,
+          }
+          changed = set(subprocess.check_output(
+              ["git", "diff", "--name-only"], text=True
+          ).splitlines())
+          if changed != expected:
+              raise SystemExit(f"Unexpected generated file set: {sorted(changed)}")
+          for path in expected:
+              json.loads(Path(path).read_text())
+          subprocess.run(["git", "diff", "--check"], check=True)
+          print(f"Validated {len(new)} contract objects; no protected-object downgrade.")
+          print("Generated JSON valid; exactly three canonical artifacts changed.")
+          PY
+
+      - name: Commit only the three reviewed generated artifacts
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add supabase/constitution/rpc-manifest.json
+          git add supabase/constitution/trigger-manifest.json
+          git add supabase/contract/production_contract.json
+          git commit -m "chore: refresh canonical Supabase contract manifests"
+          git push origin HEAD:refs/heads/fix/continuous-operationalization-manifest-refresh-20261229
