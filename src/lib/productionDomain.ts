@@ -71,7 +71,9 @@ export function preserveValidatedInviteToken(
   try {
     const canonical = new URL(canonicalRedirect)
     const requested = new URL(requestedRedirect, currentOrigin)
-    if (canonical.pathname !== '/auth/callback') return canonicalRedirect
+    const isWebCallback = canonical.pathname === '/auth/callback'
+    const isNativeCallback = canonical.protocol === 'com.avenize.app:' && canonical.hostname === 'auth' && canonical.pathname === '/callback'
+    if (!isWebCallback && !isNativeCallback) return canonicalRedirect
     if (requested.origin !== currentOrigin || requested.pathname !== '/auth/callback') return canonicalRedirect
 
     const token = requested.searchParams.get('token')
