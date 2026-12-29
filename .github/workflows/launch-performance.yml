@@ -61,7 +61,7 @@ jobs:
           done
           cat /tmp/avenize-preview.log
           exit 1
-      - name: Public marketing and 30-page SEO smoke test
+      - name: Public marketing and 35-page SEO smoke test
         env:
           MARKETING_URL: http://127.0.0.1:4173/marketing/
           PLAYWRIGHT_BROWSERS_PATH: 0
