@@ -24,7 +24,7 @@ env:
 
 concurrency:
   group: avenize-avenize-control-plane-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   control-plane:
