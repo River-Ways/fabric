@@ -135,6 +135,26 @@ describe('no mutation reports success it did not verify', () => {
     for (const call of calls) expect(call).not.toMatch(/p_approver_id/)
   })
 
+  it('Approvals page: starts the follow-up protocol only after final approval', () => {
+    const src = read('src/pages/Approvals.tsx')
+    const approve = src.slice(src.indexOf('const handleApprove'), src.indexOf('const handleReject'))
+    expect(approve).toMatch(/data: decisionData, error/)
+    expect(approve).toMatch(/if \(decision\?\.status === 'approved'\)/)
+    expect(approve.indexOf("if (decision?.status === 'approved')")).toBeLessThan(
+      approve.indexOf("rpc('start_approval_protocol'"),
+    )
+    expect(approve).toMatch(/Approval was saved, but the follow-up workflow could not be started/)
+    expect(approve).toMatch(/showToast\([\s\S]*'info'/)
+  })
+
+  it('Approvals page: exposes rejection policy failures and prevents modal double submit', () => {
+    const src = read('src/pages/Approvals.tsx')
+    expect(src).toMatch(/msg\.includes\('Rejection blocked'\)/)
+    const modal = src.slice(src.indexOf('{selectedRequest &&'))
+    expect(modal).toMatch(/onClick=\{\(\) => handleReject\(selectedRequest\)\}[\s\S]{0,160}disabled=\{processing\}/)
+    expect(modal).toMatch(/onClick=\{\(\) => handleApprove\(selectedRequest\)\}[\s\S]{0,160}disabled=\{processing\}/)
+  })
+
   it('approvalWorkflow: the post-approval entity flip propagates its error', () => {
     const src = read('src/lib/approvalWorkflow.ts')
     // Each of the 7 entity updates must be checked; a silent failure leaves the
