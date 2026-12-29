@@ -16,9 +16,8 @@
 -- The matrix also asserts the correctness properties the closeout standard
 -- requires, which a happy-path test would miss:
 --   * IDEMPOTENCE  - replaying the same operation must not duplicate effects
---   * RETRYABILITY - a failed handler must be recorded, and the retry must be
---                    exercised: it must re-fail honestly rather than quietly
---                    succeed
+--   * RETRYABILITY - approval-event failures receive bounded retries with
+--                    backoff, then dead-letter; successful retries clear errors
 --   * AUTHORIZATION- both caller classes behave as intended: an internal
 --                    (no-JWT) caller may write to the graph, a non-member
 --                    browser caller may not. Asserting only one half would
@@ -59,14 +58,19 @@ declare
   v_emp_event  uuid;
   v_emp_rels   integer;
 
-  -- journey 4 (failure + retry)
+  -- journey 4 (failure + bounded approval-event retry)
   v_fail_event uuid;
+  v_dead_event uuid;
   v_err        text;
   v_err2       text;
   v_err3       text;
   v_invoke_before integer;
   v_invoke_after  integer;
   v_processed  boolean;
+  v_retry_count integer;
+  v_retry_attempts integer;
+  v_next_retry_at timestamptz;
+  v_dead_lettered boolean;
   v_edges_before integer;
   v_edges_after  integer;
 
@@ -246,10 +250,10 @@ begin
   end if;
 
   ---------------------------------------------------------------------------
-  -- JOURNEY 4: FAILURE + RETRY
+  -- JOURNEY 4: FAILURE + BOUNDED AUTOMATIC RETRY
   --
-  -- A handler that raises must be recorded in processing_error and the event
-  -- must remain eligible for retry - a failure must never look like success.
+  -- Approval lifecycle failures must be recorded, retried with backoff,
+  -- cleared after recovery, and dead-lettered after three failed retries.
   ---------------------------------------------------------------------------
   -- Register a handler that always fails, then emit its event type. The
   -- handler is created here rather than assumed, so the test is self-contained.
@@ -276,11 +280,11 @@ begin
   $fn$;
 
   insert into public.business_event_handlers (event_type, handler_fn, run_order, is_active)
-  values ('JourneyAlwaysFails', 'journey_failing_handler', 1, true)
+  values ('approval_step_approved', 'journey_failing_handler', 1, true)
   on conflict do nothing;
 
   v_fail_event := public.emit_business_event(
-    v_biz, 'JourneyAlwaysFails', 'deal', v_deal, '{}'::jsonb);
+    v_biz, 'approval_step_approved', 'approval', v_deal, '{}'::jsonb);
 
   select processing_error into v_err
   from public.business_events where id = v_fail_event;
@@ -315,9 +319,27 @@ begin
     v_fail := v_fail || E'\nJOURNEY 4: retry erased the failure (a failed retry must not look like success)';
   end if;
 
-  -- A later successful retry must clear the previous failure while leaving
-  -- the event settled. This distinguishes recoverable errors from permanent
-  -- failure markers.
+  SELECT retry_count, next_retry_at, dead_lettered
+  INTO v_retry_count, v_next_retry_at, v_dead_lettered
+  FROM public.business_events WHERE id = v_fail_event;
+  IF v_retry_count <> 1 OR v_next_retry_at IS NULL OR v_dead_lettered IS TRUE THEN
+    v_fail := v_fail || E'\nJOURNEY 4: first retry metadata is not scheduled correctly';
+  END IF;
+
+  -- Force the due time rather than waiting for wall-clock backoff. The worker
+  -- must claim and re-run this approval event, then preserve the next delay.
+  UPDATE public.business_events SET next_retry_at = now() WHERE id = v_fail_event;
+  SELECT public.retry_failed_approval_events(10) INTO v_retry_attempts;
+  SELECT retry_count, next_retry_at, dead_lettered, coalesce(processing_error, '')
+  INTO v_retry_count, v_next_retry_at, v_dead_lettered, v_err3
+  FROM public.business_events WHERE id = v_fail_event;
+  IF v_retry_attempts <> 1 OR v_retry_count <> 2 OR v_next_retry_at IS NULL
+     OR v_dead_lettered IS TRUE OR v_err3 = '' THEN
+    v_fail := v_fail || E'\nJOURNEY 4: automatic retry worker did not re-run and reschedule the failed event';
+  END IF;
+
+  -- A later successful worker retry must clear the failure and settle the
+  -- event without leaving a stale retry schedule.
   execute $fn$
     create or replace function public.journey_failing_handler(p_event_id uuid)
     returns void language plpgsql as $body$
@@ -326,13 +348,54 @@ begin
     end;
     $body$;
   $fn$;
-  perform public.process_business_event(v_fail_event);
-  select coalesce(processing_error, ''), processed
-    into v_err3, v_processed
-  from public.business_events where id = v_fail_event;
-  if v_err3 <> '' or v_processed is not true then
-    v_fail := v_fail || E'\nJOURNEY 4: successful retry did not clear the prior failure and settle the event';
+  UPDATE public.business_events SET next_retry_at = now() WHERE id = v_fail_event;
+  SELECT public.retry_failed_approval_events(10) INTO v_retry_attempts;
+  SELECT coalesce(processing_error, ''), processed, retry_count,
+         next_retry_at, dead_lettered
+    INTO v_err3, v_processed, v_retry_count, v_next_retry_at, v_dead_lettered
+  FROM public.business_events WHERE id = v_fail_event;
+  if v_retry_attempts <> 1 OR v_err3 <> '' OR v_processed is not true
+     OR v_next_retry_at IS NOT NULL OR v_dead_lettered IS TRUE
+     OR v_retry_count <> 2 then
+    v_fail := v_fail || E'\nJOURNEY 4: successful worker retry did not clear the failure and settle the event';
   end if;
+
+  -- A separate rejection event exercises the retry ceiling and dead-letter
+  -- state. It remains excluded from automatic processing after three retries.
+  execute $fn$
+    create or replace function public.journey_dead_letter_handler(p_event_id uuid)
+    returns void language plpgsql as $body$
+    begin
+      perform nextval('journey_invocation_seq');
+      raise exception 'journey dead-letter handler intentionally failed';
+    end;
+    $body$;
+  $fn$;
+  insert into public.business_event_handlers (event_type, handler_fn, run_order, is_active)
+  values ('approval_rejected', 'journey_dead_letter_handler', 1, true)
+  on conflict do nothing;
+
+  v_dead_event := public.emit_business_event(
+    v_biz, 'approval_rejected', 'approval', v_deal, '{}'::jsonb);
+  FOR retry_no IN 1..3 LOOP
+    UPDATE public.business_events SET next_retry_at = now() WHERE id = v_dead_event;
+    SELECT public.retry_failed_approval_events(10) INTO v_retry_attempts;
+    IF v_retry_attempts <> 1 THEN
+      v_fail := v_fail || E'\nJOURNEY 4: retry worker failed to claim dead-letter test event';
+    END IF;
+  END LOOP;
+
+  SELECT retry_count, next_retry_at, dead_lettered, coalesce(processing_error, '')
+  INTO v_retry_count, v_next_retry_at, v_dead_lettered, v_err3
+  FROM public.business_events WHERE id = v_dead_event;
+  IF v_retry_count <> 3 OR v_next_retry_at IS NOT NULL
+     OR v_dead_lettered IS NOT TRUE OR v_err3 = '' THEN
+    v_fail := v_fail || E'\nJOURNEY 4: event did not dead-letter after three failed retries';
+  END IF;
+  SELECT public.retry_failed_approval_events(10) INTO v_retry_attempts;
+  IF v_retry_attempts <> 0 THEN
+    v_fail := v_fail || E'\nJOURNEY 4: dead-lettered event was retried again';
+  END IF;
 
   ---------------------------------------------------------------------------
   -- JOURNEY 5: TENANT ISOLATION
@@ -511,8 +574,10 @@ begin
   -- RESULT
   ---------------------------------------------------------------------------
   -- Clean up the fixture handler so the DB is left as found.
-  delete from public.business_event_handlers where event_type = 'JourneyAlwaysFails';
+  delete from public.business_event_handlers
+  where handler_fn IN ('journey_failing_handler', 'journey_dead_letter_handler');
   drop function if exists public.journey_failing_handler(uuid);
+  drop function if exists public.journey_dead_letter_handler(uuid);
   execute 'drop sequence if exists journey_invocation_seq';
 
   if v_fail <> '' then
@@ -524,7 +589,7 @@ begin
     v_rels, v_rel_deal_customer, v_rel_deal_owner, v_rel_deal_invoice;
   raise notice '  J2 event settled       : processed=%', v_processed;
   raise notice '  J3 Employee->graph     : edges touching staff=%', v_emp_rels;
-  raise notice '  J4 failure+retry       : error recorded, retry re-failed honestly';
+  raise notice '  J4 bounded retries     : worker retried, recovery cleared error, repeated failures dead-lettered';
   raise notice '  J5 tenant isolation    : 0 cross-tenant rows';
   raise notice '  J6 idempotent replay   : % edges stable across replay', v_rels_twice;
   raise notice '  J7 reporting surface   : graph_overview readable';
