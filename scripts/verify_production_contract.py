@@ -62,7 +62,7 @@ def signature_body(signature):
     return body
 
 
-def rpc_status(base, name, key, signatures):
+def rpc_status(base, name, key, signatures, read_only=False):
     """Return (exists, drift) for an RPC.
 
     exists: True | False | None (None = not confirmable without a service key).
@@ -78,6 +78,16 @@ def rpc_status(base, name, key, signatures):
     frontend call fail with "not unique / could not choose a best candidate",
     which a presence-only check cannot see.
     """
+    if read_only:
+        # OpenAPI is fetched with GET. Do not POST even null-valued arguments:
+        # a function with defaults could still execute a business mutation.
+        confirmed = openapi_has_rpc(base, name, key)
+        if confirmed is True:
+            return True, None
+        if confirmed is False:
+            return False, None
+        return None, None
+
     candidates = signatures or [""]
     saw_schema_miss = False
     saw_known_signature = False
@@ -209,6 +219,8 @@ def main():
     # from production while every gate reported green.
     parser.add_argument("--include-backend", action="store_true",
                         help="also check RPCs referenced only by edge functions")
+    parser.add_argument("--read-only", action="store_true",
+                        help="use GET/HEAD/OPTIONS only; RPC presence is checked through the OpenAPI GET surface")
     args = parser.parse_args()
 
     base = (os.environ.get("SUPABASE_URL") or os.environ.get("VITE_SUPABASE_URL") or "").rstrip("/")
@@ -241,7 +253,7 @@ def main():
             else:
                 exists = table_exists(base, name, key)
         elif kind == "function":
-            exists, drift = rpc_status(base, name, key, obj.get("signatures"))
+            exists, drift = rpc_status(base, name, key, obj.get("signatures"), read_only=args.read_only)
         elif kind == "bucket":
             if not service_key:
                 exists = None
@@ -316,6 +328,9 @@ def main():
         if e.get("browser_preflight") is False:
             print(f"  edge {e['name']:<28} BROWSER-UNREACHABLE (OPTIONS {e['http']}, no CORS preflight)")
     verdict_ok = failed == 0 and all(e["deployed"] for e in edge_results) and not preflight_failed
+    if args.read_only and results["unknown"]:
+        print(f"\nRESULT: INCOMPLETE ({len(results['unknown'])} objects could not be confirmed using read-only credentials)")
+        return 2
     print(f"\nRESULT: {'CONTRACT HOLDS' if verdict_ok else 'CONTRACT BROKEN'}")
     return 0 if verdict_ok else 1
 
