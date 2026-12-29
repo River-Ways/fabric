@@ -376,3 +376,18 @@ This is the single ordered control register for the Avenize master workstream. I
 - Current candidate vs integration: diverged, candidate ahead 16 / behind 44; integration head `8688b2ef43354caea9ca824161043c844445db52`; merge base remains `3d07ca066959274b86c887c2a3e6063c11ba54f2`. Preserve both histories; no reconciliation or merge yet.
 - Exact-head Actions queries for pull_request and push still return no runs. Combined status only reports Vercel fabric build-rate-limit failure; no test result. The corrected SQL test has not been executed in PostgreSQL yet.
 - Status: **test defect corrected in code; execution unverified; generated manifests pending; 44-commit divergence unresolved; independent security validation pending; not certified; not released**. No production changes.
+
+
+### Exact-head proof-flow static review and execution gate — PR #1198 — 2026-12-29
+
+- Rechecked candidate head `4ae4647a10918b6210d7c55aca13e22db83308d2`, integration head `8688b2ef43354caea9ca824161043c844445db52`, and register branch head before updating this entry.
+- Re-reviewed the exact candidate migration and RLS regression at that SHA:
+  - `guard_staff_identity_scope()` is `SECURITY INVOKER`; its invite branch requires the exact transaction ID, invite ID, authenticated user, business, role and member kind, then deletes the matching proof before allowing the staff insert.
+  - `accept_invite(text,text)` is `SECURITY DEFINER`, locks the pending invite, validates the authenticated user's email, role/member kind, inviter authority and seat, creates the proof, inserts the staff row, asserts proof consumption, and only then marks the invite used.
+  - The proof table has RLS enabled, no API-role grants, and a transaction-ID-only primary key. The migration-time check rejects other SECURITY DEFINER functions that reference the proof table.
+  - The RLS test now switches back to the migration/connection owner only for the private proof cleanup read; its explicit authenticated privilege assertions remain after that switch and still inspect the authenticated role's grants.
+- This is source-level review only. No PostgreSQL instance or exact-head GitHub Actions run was available in this work session; no SQL execution, migration replay, or CI pass is claimed. Static inspection does not replace those checks.
+- Fresh exact-head GitHub Actions lookups remain empty for `pull_request` and `push`; review and inline review-thread lists are also empty. Combined commit status still contains only the Vercel `fabric` build-rate-limit failure, not test evidence.
+- Candidate/integration comparison remains diverged: candidate ahead 16 / behind 44; merge base `3d07ca066959274b86c887c2a3e6063c11ba54f2`. PR #1198 remains draft/unmerged. Do not merge or deploy.
+- Ordered next actions: (1) obtain an exact-head PostgreSQL migration + RLS test execution path; (2) regenerate and review all seven contract/constitution manifests from the complete exact-head tree; (3) resolve failures and obtain fresh complete CI; (4) independently validate security; (5) only then reconcile the current integration history in one reviewed two-parent merge preserving Ads Gate and integration-only work.
+- Status: **implementation present; static proof-flow review completed; database execution unverified; manifests pending; CI unavailable/no run; 44-commit divergence unresolved; independent security validation pending; not certified; not released**.
