@@ -13,6 +13,7 @@ concurrency:
 
 jobs:
   verify:
+    if: github.ref == 'refs/heads/recovery/windows-self-hosted-free-ci-proof-20261229'
     name: Typecheck and unit tests (owner-controlled Windows runner)
     # Use the previously registered zero-cost runner; do not consume hosted minutes.
     runs-on: [self-hosted, Windows, X64, avenize-free]
