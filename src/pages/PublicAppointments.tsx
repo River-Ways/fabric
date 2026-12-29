@@ -151,12 +151,10 @@ export default function PublicAppointmentsPage() {
         return
       }
 
-      const availability = new Map<number, boolean>(
-        (Array.isArray(data) ? data : []).map((row: { slot_index: number; available: boolean }) => [
-          Number(row.slot_index),
-          row.available === true,
-        ]),
-      )
+      const availability = new Map<number, boolean>()
+      for (const row of Array.isArray(data) ? data : []) {
+        availability.set(Number(row.slot_index), row.available === true)
+      }
       setAvailableSlots(TIME_SLOTS.map((time, index) => ({
         time,
         available: availability.get(index) === true,

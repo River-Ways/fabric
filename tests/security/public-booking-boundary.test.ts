@@ -26,18 +26,18 @@ describe('public booking security boundary', () => {
     expect(page).toContain('get_public_booking_page_by_slug')
     expect(page).toContain('get_public_booking_slots_by_slug')
     expect(page).toContain('book_appointment_by_slug')
-    expect(page).not.toMatch(/\\.from\\(['"](?:businesses|services|appointments)['"]\\)/)
+    expect(page).not.toMatch(/\.from\(['"](?:businesses|services|appointments)['"]\)/)
   })
 
   it('bounds availability queries and returns only slot indexes and booleans', () => {
-    expect(migration).toMatch(/RETURNS TABLE \\(slot_index integer, available boolean\\)/i)
-    expect(migration).toMatch(/cardinality\\(p_slot_starts\\) > 17/i)
-    expect(migration).toMatch(/candidate\\.slot_start > now\\(\\)/i)
+    expect(migration).toMatch(/RETURNS TABLE \(slot_index integer, available boolean\)/i)
+    expect(migration).toMatch(/cardinality\(p_slot_starts\) > 17/i)
+    expect(migration).toMatch(/candidate\.slot_start > now\(\)/i)
   })
 
   it('keeps public booking RPC execution explicit and server-authoritative', () => {
     expect(migration).toMatch(/SECURITY DEFINER/i)
-    expect(migration).toMatch(/GRANT EXECUTE ON FUNCTION public\\.book_appointment_by_slug/i)
+    expect(migration).toMatch(/GRANT EXECUTE ON FUNCTION public\.book_appointment_by_slug/i)
     expect(migration).toMatch(/staff member not available/i)
     expect(migration).toMatch(/booking time must be in the future/i)
   })
