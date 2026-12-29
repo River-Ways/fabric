@@ -90,11 +90,6 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         ):
             return True
         if line_text.strip() == (
-            "'line = \\'example = \"" + "AKIA" + "1234567890ABCDEF"
-            + "\"\\\'',"
-        ):
-            return True
-        if line_text.strip() == (
             "'const source = \"token=" + "ghp_"
             + "abcdefghijklmnopqrstuvwxyz1234567890" + "\"',"
         ):
