@@ -32,9 +32,10 @@ RE_POLICY = re.compile(
     r"\bcreate\s+policy\s+(\w+)\s+on\s+(?:public\.)?(\w+)", re.IGNORECASE)
 RE_DROP_POLICY = re.compile(
     r"\bdrop\s+policy\s+if\s+exists\s+(\w+)\s+on\s+(?:public\.)?(\w+)", re.IGNORECASE)
+RE_TRIGGER_EVENT = r"(?:insert|update(?:\\s+of\\s+[a-zA-Z_][a-zA-Z0-9_$]*(?:\\s*,\\s*[a-zA-Z_][a-zA-Z0-9_$]*)*)?|delete)"
 RE_TRIGGER = re.compile(
-    r"\bcreate\s+(?:or\s+replace\s+)?trigger\s+(\w+)\s+(?:before|after)\s+"
-    r"(?:insert|update|delete)(?:\s+or\s+(?:insert|update|delete))*?\s+on\s+(?:public\.)?(\w+)",
+    r"\\bcreate\\s+(?:or\\s+replace\\s+)?trigger\\s+(\\w+)\\s+(?:before|after)\\s+"
+    + RE_TRIGGER_EVENT + r"(?:\\s+or\\s+" + RE_TRIGGER_EVENT + r")*?\\s+on\\s+(?:public\\.)?(\\w+)",
     re.IGNORECASE)
 RE_DROP_TRIGGER = re.compile(
     r"\bdrop\s+trigger\s+(?:if\s+exists\s+)?(\w+)\s+on\s+(?:public\.)?(\w+)",
