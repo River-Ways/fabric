@@ -1,0 +1,86 @@
+name: Avenize Free PostgreSQL Capability Probe
+
+# Read-only diagnostic: do not install software, start services, or alter databases.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avenize-free-postgres-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    if: github.ref == 'refs/heads/recovery/windows-self-hosted-free-ci-proof-20261229'
+    name: Inspect existing Windows runner database capabilities
+    runs-on: [self-hosted, Windows, X64, avenize-free]
+    timeout-minutes: 10
+    steps:
+      - name: Inspect runner and PostgreSQL prerequisites
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $lines = [System.Collections.Generic.List[string]]::new()
+          $lines.Add("commit=$env:GITHUB_SHA")
+          $lines.Add("runner_name=$env:RUNNER_NAME")
+          $lines.Add("runner_os=$env:RUNNER_OS")
+          $lines.Add("runner_arch=$env:RUNNER_ARCH")
+          if ($env:RUNNER_OS -ne "Windows") { throw "Expected Windows runner." }
+
+          $docker = Get-Command docker -ErrorAction SilentlyContinue
+          if ($docker) {
+            $lines.Add("docker_cli=present")
+            $dockerInfo = & docker info --format '{{.ServerVersion}}' 2>&1
+            if ($LASTEXITCODE -eq 0) {
+              $lines.Add("docker_daemon=available")
+              $lines.Add("docker_server_version=$($dockerInfo -join ' ')")
+              $context = & docker context show 2>&1
+              $lines.Add("docker_context=$($context -join ' ')")
+            } else {
+              $lines.Add("docker_daemon=unavailable")
+              $lines.Add("docker_info_error=$($dockerInfo -join ' ')")
+            }
+          } else {
+            $lines.Add("docker_cli=missing")
+            $lines.Add("docker_daemon=not_testable")
+          }
+
+          $psql = Get-Command psql -ErrorAction SilentlyContinue
+          if ($psql) {
+            $lines.Add("psql_client=present")
+            $version = & psql --version 2>&1
+            $lines.Add("psql_version=$($version -join ' ')")
+          } else {
+            $lines.Add("psql_client=missing")
+          }
+
+          $pgServices = @(Get-Service -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'postgres' -or $_.DisplayName -match 'postgres' })
+          if ($pgServices.Count -gt 0) {
+            foreach ($service in $pgServices) {
+              $lines.Add("postgres_service=$($service.Name);status=$($service.Status)")
+            }
+          } else {
+            $lines.Add("postgres_service=none_detected")
+          }
+
+          $listener = Get-NetTCPConnection -State Listen -LocalPort 5432 -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($listener) {
+            $lines.Add("tcp_5432=LISTEN;address=$($listener.LocalAddress);pid=$($listener.OwningProcess)")
+          } else {
+            $lines.Add("tcp_5432=not_listening")
+          }
+
+          $lines | ForEach-Object { Write-Host $_ }
+          New-Item -ItemType Directory -Force -Path .artifacts | Out-Null
+          $lines | Set-Content -Encoding utf8 .artifacts/postgres-capability-probe.txt
+
+      - name: Upload capability evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: avenize-postgres-capability-probe-${{ github.run_id }}
+          path: .artifacts/postgres-capability-probe.txt
+          if-no-files-found: error
+          retention-days: 7
