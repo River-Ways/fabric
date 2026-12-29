@@ -123,7 +123,7 @@ describe('deployment contract', () => {
   })
 
   describe('build-time environment contract', () => {
-    it('production injects explicit Supabase config and Preview pulls isolated Vercel env', () => {
+    it('production injects explicit Supabase config and Preview uses dedicated isolated GitHub env secrets', () => {
       const production = read('.github/workflows/cloudflare-production.yml')
       expect(production).toContain('VITE_SUPABASE_URL:')
       expect(production).toContain('VITE_SUPABASE_ANON_KEY:')
@@ -132,8 +132,16 @@ describe('deployment contract', () => {
 
       const preview = read('.github/workflows/cloudflare-preview.yml')
       expect(preview).toContain('./node_modules/.bin/vercel pull --yes --environment=preview')
-      expect(preview).toContain('source .vercel/.env.preview.local')
+      expect(preview).toContain('environment: preview')
+      expect(preview).toContain('secrets.PREVIEW_SUPABASE_URL')
+      expect(preview).toContain('secrets.PREVIEW_SUPABASE_ANON_KEY')
+      expect(preview).not.toContain('source .vercel/.env.preview.local')
       expect(preview).toContain('REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env')
+      const performance = read('.github/workflows/launch-performance.yml')
+      expect(performance).toContain('environment: preview')
+      expect(performance).toContain('secrets.PREVIEW_SUPABASE_URL')
+      expect(performance).toContain('secrets.PREVIEW_SUPABASE_ANON_KEY')
+      expect(performance).not.toContain('source .vercel/.env.preview.local')
       expect(preview).toContain('npm run verify:cloudflare-build')
     })
 
