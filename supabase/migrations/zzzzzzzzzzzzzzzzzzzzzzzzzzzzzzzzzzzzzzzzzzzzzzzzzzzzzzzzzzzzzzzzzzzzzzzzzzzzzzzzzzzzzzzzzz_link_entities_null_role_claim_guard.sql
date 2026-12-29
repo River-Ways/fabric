@@ -103,8 +103,8 @@ BEGIN
      OR position('get_current_staff()' IN v_source) = 0 THEN
     RAISE EXCEPTION 'link_entities is missing the non-empty JWT membership guard';
   END IF;
-  IF has_function_privilege('anon', 'public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)', 'EXECUTE')
-     OR has_function_privilege('PUBLIC', 'public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)', 'EXECUTE') THEN
+  -- Checking anon's effective privilege also detects an inherited PUBLIC grant.
+  IF has_function_privilege('anon', 'public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)', 'EXECUTE') THEN
     RAISE EXCEPTION 'anon/PUBLIC must not execute link_entities';
   END IF;
   IF NOT has_function_privilege('authenticated', 'public.link_entities(uuid,text,uuid,text,text,uuid,text,numeric,jsonb)', 'EXECUTE')
