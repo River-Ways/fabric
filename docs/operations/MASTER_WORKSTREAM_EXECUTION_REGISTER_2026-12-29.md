@@ -581,3 +581,5 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Workflow commits: `0dcf90a08596104e5d62b6035c1dd2583bffc7cf` (parser extension) and `e032a71d24a7b8a2876744759d0ad73ca51a1dae` (regex escaping correction). Exact PR #1206 head at register refresh: `e032a71d24a7b8a2876744759d0ad73ca51a1dae`.
 - Push runs `52550374972` and `52550454251` were both observed **cancelled** before usable job steps/logs were available. No validation pass is claimed for the new parser. Need a fresh, non-cancelled exact-head run and inspect the hydration step output.
 - PR #1206 remains OPEN, DRAFT and UNMERGED. No production certification/E2E opt-in, customer-data mutation, payment, production database mutation, DNS, billing or release action was performed.
+
+- Follow-up action: re-ran the cancelled Control Plane job `162591105353` for run `52550454251` using GitHub's job retry. The run has returned to **QUEUED** for the same exact head `e032a71d24a7b8a2876744759d0ad73ca51a1dae`; no execution result is available yet.
