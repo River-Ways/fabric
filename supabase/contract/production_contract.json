@@ -2,7 +2,7 @@
   "counts": {
     "tables": 544,
     "views": 6,
-    "functions": 646,
+    "functions": 648,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -4951,7 +4951,7 @@
     {
       "kind": "function",
       "name": "book_appointment_by_slug",
-      "defined_in": "20260822000000_public_booking_rpc.sql",
+      "defined_in": "20261229130000_public_booking_privilege_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -7544,6 +7544,28 @@
       "frontend_referenced": true,
       "signatures": [
         ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "get_public_booking_page_by_slug",
+      "defined_in": "20261229130000_public_booking_privilege_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_slug text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "get_public_booking_slots_by_slug",
+      "defined_in": "20261229130000_public_booking_privilege_closure.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_business_slug text, p_service_id uuid, p_slot_starts timestamptz[], p_staff_id uuid"
       ]
     },
     {
@@ -12489,6 +12511,12 @@
     "get_pricing_tiers": [
       ""
     ],
+    "get_public_booking_page_by_slug": [
+      "p_business_slug text"
+    ],
+    "get_public_booking_slots_by_slug": [
+      "p_business_slug text, p_service_id uuid, p_slot_starts timestamptz[], p_staff_id uuid"
+    ],
     "get_public_profile": [
       "p_business_id uuid"
     ],
@@ -14003,6 +14031,8 @@
       "get_organization_consolidation_scope",
       "get_organization_operating_structure",
       "get_pricing_tiers",
+      "get_public_booking_page_by_slug",
+      "get_public_booking_slots_by_slug",
       "get_quote_by_token",
       "get_signature_request_by_token",
       "get_staff_roles",
