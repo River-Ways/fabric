@@ -158,3 +158,15 @@ This is the single ordered control register for the Avenize master workstream. I
 - **Other open evidence:** real authenticated browser consent/recovery and network journey, production schema/RLS reconciliation, independent reviewer, and final certification remain open. The Android MobSF minimum-SDK finding is a separate native-mobile release issue; do not raise the minimum Android version without a compatibility decision.
 
 **Decision: Ads Gate remains NO-GO / NOT CERTIFIED.** Do not promote or release to production until exact-head CI, generated contract, Vercel Preview when quota permits, provider-backed evidence, browser consent evidence, database security reconciliation and independent review all pass.
+
+
+## Ads Gate continuation — 2026-12-29 (exact-head CI remediation)
+
+- Active candidate: PR #1200, `fix/continuous-operationalization-ads-gate-20261229-r6`; current head at register update: `97263a81b3e5c6a5625448d1eacc19846580a4d8`; base integration head: `3d07ca066959274b86c887c2a3e6063c11ba54f2`.
+- Implemented remediation commits on this branch:
+  - `5d7fff0` — replaced fragile `pg_get_functiondef` formatting checks for `refresh_business_metrics` with catalog-backed volatility/search_path verification and explicit caller-role/tenant guard checks. This addresses the exact migration replay failure observed at `service_role_rpc_claim_guards.sql:422`; replay is pending.
+  - `5e421c8` — excludes the security-audit script's own historical detector definitions from its historical secret scan and adds one exact, previously documented Tesseract WASM false-positive literal exception. All other concrete secret patterns remain active.
+  - `97263a8` — adds a regression test for that exact documented WASM false positive; the existing concrete AWS-key negative control remains.
+- Prior exact-head findings on `76f35e9`: Brand Constitution PASS; Security Invariants PASS; migration replay failed on the metrics guard verifier; Launch Security failed because the historical scanner reported known false positives while current-tree hits were none. The migration and scanner fixes are implemented but have not yet been independently verified.
+- Latest checks observed for `97263a8`: 23 GitHub checks queued, 0 running, 0 successful, 0 failed at the time of readback; two Cloudflare Workers Builds checks had already failed. Vercel status remained a daily deployment-quota failure from the earlier exact-head attempt; no new Vercel deployment or paid upgrade was attempted.
+- Release gate remains NO-GO / NOT CERTIFIED. Do not merge PR #1200 until migration replay, SQL settlement tests, payment-entrypoint audit, contract/schema checks, full CI, launch security, chain verification, independent review and safe provider sandbox proof pass. Production payment, production migration, DNS change and production release remain untouched.
