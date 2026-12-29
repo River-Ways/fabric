@@ -151,7 +151,8 @@ SECURITY_MIGRATION_HINTS = re.compile(
 SECURITY_TABLE_NAME_PATTERNS = re.compile(
     r"(?:^|_)(?:auth|security|rate_limits?|password|webauthn|mfa|totp|"
     r"api_keys?|secrets?|platform_admins?|riverways_admins?|rls|permission|"
-    r"tenant_guard|member_kind|business_member|business_role|audit|"
+    r"tenant_guard|member_kind|business_member|business_role|audit|staff|businesses|"
+    r"ai_capability_authorities|authority_graph|"
     r"staff_hr_sensitive|staff_visible_birthdays)(?:_|$)",
     re.IGNORECASE,
 )
