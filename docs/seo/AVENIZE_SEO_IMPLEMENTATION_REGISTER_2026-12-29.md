@@ -265,3 +265,11 @@ Latest completed workflow set for head `4216ce40d8cb476b4348ffd638a8d162b295e1fa
 9. Release only after all required gates and human review pass; then run the post-release JavaScript-rendered OpenSEO audit against baseline `99a3c6da-4a0b-46b4-a05a-87fb152fffa1`.
 
 The latest run set is the evidence baseline for the next iteration. No release or certification is claimed.
+
+
+### Homepage identity and SEO metadata alignment
+
+- Updated the root HTML title, description, Open Graph/Twitter titles and descriptions, Organization/WebSite structured-data slogan/description, keyword list and browser theme colour to the approved public tagline “Your business, in clear view.” and forest theme token `#12372A`.
+- Updated the SPA route metadata for `/` to the same canonical title and description, preventing the React route metadata layer from restoring the retired generic title after hydration.
+- Removed the retired “The Avenue for Business” phrase from the homepage metadata and removed generic `/book` metadata while retaining the real `/book/:slug` route.
+- These are source changes only. No published-site re-audit has been performed, and the mainline Brand Constitution gate remains a separately tracked v3/v4 integration blocker.
