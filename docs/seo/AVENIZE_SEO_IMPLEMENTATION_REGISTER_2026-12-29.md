@@ -333,3 +333,22 @@ This section supersedes the earlier note that Brand Constitution v4 was only ava
 | Production deployment / domains / DNS | Unchanged; production remains disabled for this branch |
 
 The previous v3-only brand-gate diagnosis is superseded. No claim of visual certification or production release is made.
+
+
+## 12. Verification corrections and resource limits — 29 December 2026
+
+- The first Brand Constitution v4 run on commit `bd3c8c981a7c9b652ad80de61619ba4a7cedf1c1` failed immediately with a checker implementation error: `constitution_css` was referenced without being read. Added the missing file binding and tightened the checker to validate the complete homepage title/OG/Twitter metadata and forest theme colour. The corrected checker has not yet received a fresh run result.
+- Aligned all root HTML title, Open Graph title/description, Twitter title/description/image-alt, Organization/WebSite/SoftwareApplication structured data and theme colour. No old “Avenize — The Business Operating System” title remains in root HTML metadata; “business operating system” remains as a descriptive category in the keyword/category context.
+- The Vercel Preview deployment API returned HTTP 402: `api-deployments-free-per-day`, more than 100 deployments for the day, retry after 24 hours. GitHub reports `Vercel – fabric` failed with `upgradeToPro=build-rate-limit`. Do not upgrade or bypass the Free/Hobby limit. The last READY Preview (`dpl_C9GaHYXjze2b7BuZ4tNBSpGsqpok`, commit `afd24c38df8ae1325f0c0d95771fd1a4e0507fb7`) predates the final v4 font/token changes and is not the final QA target. Wait for the free daily limit reset before requesting another Preview.
+- Cancelled four obsolete queued Preview deployments from earlier commits in this branch to avoid consuming further build capacity; retained the latest queued deployment at the time. No production deployment was created or promoted.
+- CI Operationalization still fails because its generator modifies `supabase/contract/production_contract.json` and `supabase/migrations/20260822160000_contract_integrity_seed.sql`. This PR does not modify schema/migration inputs. Do not commit generated database artifacts without inspecting the exact deterministic diff and its source inputs; do not suppress the integrity check.
+- The Brand Constitution checker is now v4-aware. If the next run finds missing runtime tokens, typography imports, static font outputs or stale metadata, fix the source rather than relaxing the gate.
+- The latest GitHub Actions workflow set after commit `bd3c8c981a7c9b652ad80de61619ba4a7cedf1c1` did not yet include a fresh run for the subsequent checker/metadata fixes at the time of this register update. The prior NameError result must not be treated as the final checker result.
+
+### Current release posture
+
+- SEO source content and metadata: implemented; source-level checks passed for the 30 static documents.
+- Brand v4 app/static CSS and typography: implemented; CI and rendered QA pending.
+- Vercel Preview: configured Preview-only, but new deployment blocked by Free-tier daily build quota until reset.
+- Production deployment, aliases, custom domains and DNS: unchanged and disabled for this branch.
+- No certification or release claim.
