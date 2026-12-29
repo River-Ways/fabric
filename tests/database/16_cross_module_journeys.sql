@@ -81,6 +81,7 @@ declare
   v_graph      jsonb;
 
   v_fail text := '';
+  v_original_search_path text;
 begin
   ---------------------------------------------------------------------------
   -- FIXTURES
@@ -429,6 +430,46 @@ begin
 
   delete from public.entity_relationships where business_id = v_other_biz;
   perform set_config('request.jwt.claims', '', false);
+
+  ---------------------------------------------------------------------------
+  -- JOURNEY 9: SECURITY DEFINER SEARCH_PATH SHADOWING
+  --
+  -- Legacy RLS predicates must never resolve an attacker-controlled temporary
+  -- table named "staff". Force the caller search_path to put pg_temp first,
+  -- plant a fake owner row for another tenant, and prove the helpers still
+  -- consult public.staff.
+  ---------------------------------------------------------------------------
+  DROP TABLE IF EXISTS pg_temp.staff;
+  CREATE TEMP TABLE staff (
+    user_id uuid,
+    business_id uuid,
+    role text
+  ) ON COMMIT DROP;
+
+  INSERT INTO pg_temp.staff (user_id, business_id, role)
+  VALUES (v_user, v_other_biz, 'owner');
+
+  v_original_search_path := current_setting('search_path');
+  perform set_config(
+    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
+  perform set_config('search_path', 'pg_temp, public, auth', false);
+
+  if public.user_in_business(v_other_biz) then
+    v_fail := v_fail || E'\\nJOURNEY 9: user_in_business trusted a temporary-schema staff shadow';
+  end if;
+  if public.user_is_admin(v_other_biz) then
+    v_fail := v_fail || E'\\nJOURNEY 9: user_is_admin trusted a temporary-schema staff shadow';
+  end if;
+  if not public.user_in_business(v_biz) then
+    v_fail := v_fail || E'\\nJOURNEY 9: hardened user_in_business lost the real business membership';
+  end if;
+  if not public.user_is_admin(v_biz) then
+    v_fail := v_fail || E'\\nJOURNEY 9: hardened user_is_admin lost the real owner role';
+  end if;
+
+  DROP TABLE pg_temp.staff;
+  perform set_config('request.jwt.claims', '', false);
+  perform set_config('search_path', v_original_search_path, false);
 
   ---------------------------------------------------------------------------
   -- JOURNEY 7: REPORTING SURFACE reads the consequences
