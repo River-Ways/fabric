@@ -447,3 +447,25 @@ VALUES
   ('approval_approved', 'handler_start_approval_protocol', 20, 'Start the idempotent action protocol from final approval evidence'),
   ('approval_rejected', 'handler_update_entity_freshness', 10, 'Refresh approval freshness after rejection')
 ON CONFLICT (event_type, handler_fn) DO NOTHING;
+
+-- Schedule retries only after the approval protocol handler is registered.
+-- If pg_cron is unavailable, the service-role worker remains callable.
+DO $$
+BEGIN
+  IF to_regclass('cron.job') IS NULL THEN
+    RAISE NOTICE 'pg_cron is unavailable; approval retry worker remains service_role callable';
+  ELSIF NOT EXISTS (
+    SELECT 1 FROM cron.job WHERE jobname = 'avenize-failed-approval-events'
+  ) THEN
+    PERFORM cron.schedule(
+      'avenize-failed-approval-events',
+      '*/5 * * * *',
+      'SELECT public.retry_failed_approval_events(50);'
+    );
+  END IF;
+EXCEPTION
+  WHEN undefined_table OR undefined_function OR invalid_schema_name OR undefined_column OR insufficient_privilege THEN
+    RAISE NOTICE 'pg_cron could not be scheduled; approval retry worker remains service_role callable';
+END
+$$;
+
