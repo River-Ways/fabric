@@ -240,7 +240,16 @@ SECURITY_NAME_PATTERNS = re.compile(
     r"(?:^|_)auth(?:_|$)|security|rate_limit|password|webauthn|mfa|totp|api_key|secret|"
     r"platform_admin|riverways|get_current_staff|get_current_accessible|"
     r"is_platform_admin|is_riverways_admin|rls|permission|tenant_guard|"
-    r"member_kind|role_immutability|structural_immutability|audit|ai_agent_control|control_plane",
+    r"member_kind|role_immutability|structural_immutability|audit|ai_agent_control|control_plane|"
+    r"ai_capability_authorities|authority_graph|assert_business_access|has_business_role|"
+    r"is_business_member|can_access_module|can_add_team_member|list_accessible_modules|"
+    r"ensure_business_approval_config|enforce_payment_transaction_transition|"
+    r"guard_handoff_status_transition|account_deletion_retention_check|"
+    r"create_organization_legal_hold|release_organization_legal_hold|"
+    r"start_privacy_processing_run|upsert_organization_retention_policy|"
+    r"avenize_(?:allocate_payment|close_fiscal_period|post_inventory_movement|"
+    r"post_invoice_to_ledger|post_journal_entry|post_stock_reconciliation|"
+    r"reconcile_bank_account|release_stock_reservation|reserve_stock)",
     re.IGNORECASE,
 )
 SKIP_TABLE_PREFIXES = ("pg_", "sql_")
