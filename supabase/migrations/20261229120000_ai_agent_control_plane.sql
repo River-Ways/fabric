@@ -112,18 +112,23 @@ BEGIN
       USING ERRCODE = '22023';
   END IF;
 
+  -- Ensure a row exists, then serialize concurrent pause/resume commands
+  -- on that business's state row before computing the audit transition.
+  INSERT INTO public.ai_agent_control_state (business_id, is_paused, updated_by_staff_id, updated_at)
+  VALUES (p_business_id, FALSE, v_actor_staff_id, now())
+  ON CONFLICT (business_id) DO NOTHING;
+
   SELECT is_paused INTO v_previous_paused
     FROM public.ai_agent_control_state
    WHERE business_id = p_business_id
    FOR UPDATE;
   v_previous_paused := COALESCE(v_previous_paused, FALSE);
 
-  INSERT INTO public.ai_agent_control_state (business_id, is_paused, updated_by_staff_id, updated_at)
-  VALUES (p_business_id, NOT p_is_active, v_actor_staff_id, now())
-  ON CONFLICT (business_id) DO UPDATE
-    SET is_paused = EXCLUDED.is_paused,
-        updated_by_staff_id = EXCLUDED.updated_by_staff_id,
-        updated_at = EXCLUDED.updated_at;
+  UPDATE public.ai_agent_control_state
+     SET is_paused = NOT p_is_active,
+         updated_by_staff_id = v_actor_staff_id,
+         updated_at = now()
+   WHERE business_id = p_business_id;
 
   IF v_previous_paused IS DISTINCT FROM NOT p_is_active THEN
     INSERT INTO public.ai_agent_control_events (
