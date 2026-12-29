@@ -427,7 +427,7 @@ function AppRoutes() {
         <Route path="/field-location" element={guarded(<FieldLocation />)} />
         <Route path="/lead/:source?" element={guarded(<LeadCapture />)} />
         <Route path="/leads" element={guarded(<LeadCapture />)} />
-        <Route path="/book" element={guarded(<PublicAppointments />)} />
+        <Route path="/book" element={<Navigate to="/contact" replace />} />
         <Route path="/book/:slug" element={guarded(<PublicAppointments />)} />
         <Route path="/sign/:token" element={guarded(<SignDocument />)} />
         {/* Public customer quote portal — the access token IS the authorization */}
