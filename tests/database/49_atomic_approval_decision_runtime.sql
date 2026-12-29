@@ -120,7 +120,7 @@ SELECT tests.assert_true(
 
 -- Protocol starts only after final approval and is idempotent for the same
 -- approval. The run captures the exact action and event evidence.
-DO $
+DO $$
 DECLARE
   v_protocol_id UUID;
   v_protocol_repeat_id UUID;
@@ -185,7 +185,7 @@ BEGIN
     RAISE EXCEPTION 'TEST FAIL: protocol run is not idempotent or evidence-backed';
   END IF;
   RAISE NOTICE 'PASS: final approval starts one evidence-backed, idempotent protocol run';
-END $;
+END $$;
 
 -- A multi-step approval remains pending after the first step and only reaches
 -- approved after its configured final step.
@@ -205,7 +205,7 @@ SELECT tests.assert_true(
      AND processed IS TRUE),
   'intermediate approval publishes a step event without final approval'
 );
-DO $
+DO $$
 BEGIN
   BEGIN
     PERFORM public.start_approval_protocol(
@@ -217,7 +217,7 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'PASS: protocol requires final approval';
   END;
-END $;
+END $$;
 SELECT tests.assert_true(
   NOT EXISTS (SELECT 1 FROM public.action_protocol_runs
    WHERE business_id = 'a3000000-0000-0000-0000-000000000001'
@@ -289,7 +289,7 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     RAISE NOTICE 'PASS: cross-tenant decision is denied';
   END;
-END $;
+END $$;
 SELECT tests.assert_true(
   NOT EXISTS (SELECT 1 FROM public.business_events
    WHERE entity_type = 'approval'
