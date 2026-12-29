@@ -372,7 +372,7 @@ def function_security_statement(name, migration_text):
     return ""
 
 
-def is_security_sensitive(name, kind, defining_migration_text):
+def is_security_sensitive(name, kind, defining_migration_text, all_migration_text=None):
     name_pattern = SECURITY_TABLE_NAME_PATTERNS if kind == "table" else SECURITY_NAME_PATTERNS
     if name_pattern.search(name):
         return True
@@ -384,18 +384,23 @@ def is_security_sensitive(name, kind, defining_migration_text):
         return True
 
     function_name = re.escape(name)
+    # Function definitions are classified only from their own CREATE FUNCTION
+    # statement, but explicit grants/revocations and search_path hardening may
+    # legitimately live in a later migration. Search all migrations with an
+    # exact function-name/signature anchor so unrelated functions never leak.
+    privilege_scope = all_migration_text if all_migration_text is not None else defining_migration_text
     exact_privilege = re.compile(
         rf"\b(?:REVOKE|GRANT)\s+(?:EXECUTE|ALL(?:\s+PRIVILEGES)?)\s+ON\s+FUNCTION\s+(?:public\.)?{function_name}\s*\(",
         re.IGNORECASE,
     )
-    if exact_privilege.search(defining_migration_text):
+    if exact_privilege.search(privilege_scope):
         return True
 
     exact_search_path = re.compile(
         rf"\bALTER\s+FUNCTION\s+(?:public\.)?{function_name}\s*\([^;]*?\)\s+SET\s+search_path\b",
         re.IGNORECASE,
     )
-    return bool(exact_search_path.search(defining_migration_text))
+    return bool(exact_search_path.search(privilege_scope))
 
 
 def sql_quote(value: str) -> str:
@@ -415,9 +420,15 @@ def main():
             pass
 
     objects = []
+    all_migration_text = "\n".join(migration_texts.values())
 
     def add(kind, name, defined_in):
-        sec = is_security_sensitive(name, kind, migration_texts.get(defined_in, ""))
+        sec = is_security_sensitive(
+            name,
+            kind,
+            migration_texts.get(defined_in, ""),
+            all_migration_text,
+        )
         objects.append(
             {
                 "kind": kind,
