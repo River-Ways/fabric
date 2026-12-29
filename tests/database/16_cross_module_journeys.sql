@@ -524,7 +524,7 @@ begin
   where automation_id = 'ab000000-0000-4000-8000-000000000001';
 
   if v_auto_runs_after <> v_auto_runs_before + 1 then
-    v_fail := v_fail || E'\\nJOURNEY 9: authenticated member deal trigger did not execute its automation';
+    v_fail := v_fail || E'\nJOURNEY 9: authenticated member deal trigger did not execute its automation';
   end if;
 
   -- A non-member JWT must not execute another business's automation.
@@ -543,7 +543,7 @@ begin
   where automation_id = 'ab000000-0000-4000-8000-000000000001';
 
   if v_auto_runs_before <> v_auto_runs_after then
-    v_fail := v_fail || E'\\nJOURNEY 9: non-member JWT executed a business automation';
+    v_fail := v_fail || E'\nJOURNEY 9: non-member JWT executed a business automation';
   end if;
 
   -- A role-only anonymous JWT is not an internal server session.
@@ -559,7 +559,7 @@ begin
   where automation_id = 'ab000000-0000-4000-8000-000000000001';
 
   if v_auto_runs_before <> v_auto_runs_after then
-    v_fail := v_fail || E'\\nJOURNEY 9: role-only anon JWT executed a business automation';
+    v_fail := v_fail || E'\nJOURNEY 9: role-only anon JWT executed a business automation';
   end if;
 
   -- Explicit service-role JWT and empty-claims internal contexts remain valid.
@@ -575,7 +575,7 @@ begin
   where automation_id = 'ab000000-0000-4000-8000-000000000001';
 
   if v_auto_runs_before <> v_auto_runs_after + 1 then
-    v_fail := v_fail || E'\\nJOURNEY 9: service_role JWT could not execute an automation';
+    v_fail := v_fail || E'\nJOURNEY 9: service_role JWT could not execute an automation';
   end if;
 
   perform set_config('request.jwt.claims', '', false);
@@ -588,7 +588,7 @@ begin
   where automation_id = 'ab000000-0000-4000-8000-000000000001';
 
   if v_auto_runs_after <> v_auto_runs_before + 1 then
-    v_fail := v_fail || E'\\nJOURNEY 9: internal no-JWT automation execution was blocked';
+    v_fail := v_fail || E'\nJOURNEY 9: internal no-JWT automation execution was blocked';
   end if;
 
   -- Invoice-created automation must fire on INSERT in the authenticated business context.
@@ -609,7 +609,7 @@ begin
   where automation_id = 'ab000000-0000-4000-8000-000000000002';
 
   if v_auto_runs_after <> 1 then
-    v_fail := v_fail || E'\\nJOURNEY 9: invoice-created automation did not fire on INSERT';
+    v_fail := v_fail || E'\nJOURNEY 9: invoice-created automation did not fire on INSERT';
   end if;
 
   -- Staff-joined automation must use the same protected execution boundary.
@@ -625,14 +625,14 @@ begin
   where automation_id = 'ab000000-0000-4000-8000-000000000003';
 
   if v_auto_runs_after <> 1 then
-    v_fail := v_fail || E'\\nJOURNEY 9: staff-joined automation did not execute';
+    v_fail := v_fail || E'\nJOURNEY 9: staff-joined automation did not execute';
   end if;
 
   -- Malformed non-object claims must fail closed.
   perform set_config('request.jwt.claims', 'null', false);
   begin
     perform public.automation_trigger_context_allowed(v_biz);
-    v_fail := v_fail || E'\\nJOURNEY 9: malformed claims were accepted by automation guard';
+    v_fail := v_fail || E'\nJOURNEY 9: malformed claims were accepted by automation guard';
   exception when SQLSTATE '42501' then
     null;
   end;
