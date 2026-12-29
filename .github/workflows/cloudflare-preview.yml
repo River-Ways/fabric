@@ -88,7 +88,14 @@ jobs:
           VERCEL_ORG_ID: team_3aQajPMibBD6X0nVUmDB8JHp
         run: |
           set -euo pipefail
-          output="$(./node_modules/.bin/vercel deploy --target=preview --yes --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN" 2>&1)"
+          if ! output="$(./node_modules/.bin/vercel deploy --target=preview --yes --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN" 2>&1)"; then
+            # Preserve the provider's diagnostic; GitHub masks the configured token.
+            printf '%s\n' "$output"
+            if grep -qi 'User not found' <<<"$output"; then
+              echo "::error::The Vercel API token can read project settings but its CLI user identity is invalid. Reissue VERCEL_TOKEN from an active Vercel account with access to the Apped team and fabric project; do not paste the token into chat."
+            fi
+            exit 1
+          fi
           printf '%s\n' "$output"
           url="$(printf '%s\n' "$output" | grep -Eo 'https://[^[:space:]]+\.vercel\.app' | tail -n 1 || true)"
           if [[ -z "$url" ]]; then
