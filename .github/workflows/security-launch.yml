@@ -34,8 +34,10 @@ jobs:
       - name: Static 20-point audit
         run: npm run avenize:security-audit
       - name: Dependency vulnerability audit
+        if: ${{ always() && !cancelled() }}
         run: npm audit --omit=dev --audit-level=high
       - name: Secret-pattern scan
+        if: ${{ always() && !cancelled() }}
         shell: bash
         run: |
           set -euo pipefail
