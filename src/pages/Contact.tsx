@@ -130,7 +130,7 @@ export default function Contact() {
           <div className="divide-y divide-black/5">
             <details className="py-4">
               <summary className="font-medium cursor-pointer">Can I submit a message from this page?</summary>
-              <p className="text-sm leading-7 text-[var(--av-text-secondary)] mt-3">No. A direct contact form is not currently available here. Use the linked booking or self-service routes where they match your need.</p>
+              <p className="text-sm leading-7 text-[var(--av-text-secondary)] mt-3">No. A direct contact form is not currently available here. Use the self-service routes linked above where they match your need.</p>
             </details>
             <details className="py-4">
               <summary className="font-medium cursor-pointer">Where can I check plan details?</summary>
