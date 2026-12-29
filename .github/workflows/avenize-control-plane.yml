@@ -2,7 +2,7 @@ name: Avenize Control Plane
 
 on:
   push:
-    branches: [main, develop, 'fix/continuous-operationalization-*']
+    branches: [main, develop, 'fix/continuous-operationalization-*', 'fix/link-entities-null-role-claim-guard-20261229']
   schedule:
     # Live production gate is also available on push and manual dispatch.
     # Run one scheduled sweep/day to protect the 2,000-minute private-repo
