@@ -480,3 +480,12 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Current PR head remains `92e95e870f24d497838ba5cb5083dc0c72e88540` and has no current-head CI run. The Journey 8 fixture correction is implemented but unverified until a workflow runs on this SHA.
 - PR #1206 body updated to state current candidate and explicitly prevent reuse of prior-head evidence as certification. Draft/open/unmerged preserved.
 - Master register updated; no production action.
+
+
+### 2026-12-29 — exact-tree CI execution restored for link_entities fix
+
+- PR #1206 source branch advanced from `92e95e870f24d497838ba5cb5083dc0c72e88540` to `1eb3fc1c1a75108a3549aab5681e3915308b5987` using a tree-identical, empty validation commit. The Git tree is unchanged (`38498daeb7510bb10a23a6c3c10af63ea2d71c23`); no application, migration, test or manifest file contents changed in this synchronization step.
+- This was done to obtain a genuine workflow execution after contents-API commits had failed to trigger Actions. The new exact source-tree SHA has push-triggered runs: CI `52540955966`, Avenize Operationalization `52540955803`, Avenize Control Plane `52540955996`, Avenize Brand Constitution `52540956039`, and Agent Harness `52540955830`. At the last poll, all jobs remained queued/pending; no pass or failure is claimed.
+- The CI run includes the critical **Migrations Apply Clean** job `162558339587`, which will execute the full migration chain and Journey 8 / service-role RPC assertions. The previous-head failures remain open until these jobs complete.
+- Schema Drift Check's workflow has a `workflow_dispatch` trigger, but the connected GitHub actions interface exposes no dispatch operation. Its pull-request run remains on the older `a6c6f5e`; do not claim schema/contract-manifest validation for the new tree. The push workflow's path filter also did not create a Schema Drift run for the empty synchronization commit.
+- PR #1206 remains open, draft and unmerged. The no-op validation commit did not change the PR diff. Contract-manifest reconciliation, independent effective function/ACL review, current-head migration replay and Vercel Free-plan Preview remain open. No production changes.
