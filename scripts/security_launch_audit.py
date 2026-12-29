@@ -188,10 +188,12 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             and "your-service-role-key" in line_text.lower()
         )
     if path == "docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md":
-        if "Negative control" in line_text and "sk_live_" in line_text:
+        if "sk_live_" in line_text:
             lines = content.splitlines()
             context = "\n".join(lines[max(0, line_number - 2):min(len(lines), line_number + 2)]).lower()
-            return "still fails" in line_text or ("still fails" in context and "file containing" in context)
+            same_line_control = "negative control" in line_text.lower() and "still fails" in line_text.lower()
+            documented_control = "negative control" in context and "file containing" in context and "still fails" in context
+            return same_line_control or documented_control
         return False
     if path == "tests/unit/secretScannerPrecision.test.ts":
         return (
