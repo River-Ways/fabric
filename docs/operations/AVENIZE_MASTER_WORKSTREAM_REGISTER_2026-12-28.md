@@ -171,3 +171,14 @@ This is the single ordered control register for the Avenize master workstream. I
 - ASAL-5 and Acquisition Readiness probes were blocked by Cloudflare Managed Challenge (HTTP 403) on public URLs; origin response headers could not be inspected. This is BLOCKED, not a pass or proof of a source defect.
 - Vercel combined status remains blocked by the Free/Hobby daily build-rate limit. No paid upgrade. PR #1203 (Lessons 2) is closed, not merged; its branch and commits are preserved. PR #1206 remains a separate draft security change based on an older integration base and must be compared before selective integration.
 - No production migration, ACL change, customer-data mutation, payment operation, secret change, DNS/Worker change, paid upgrade or production release. Production remains NO-GO.
+
+
+### 2026-12-29 continuation — production E2E account isolation
+
+- Master integration PR #1164 advanced to c9b88c997e39451f2a82ca0a67d7c624e395860f on integration/avenize-master-workstream-20261228.
+- A safety review found scripts/e2e-production.sh could delete the resolved business and create CRM, deal, task, calendar and checkout records when run with a configured reusable E2E account. This could mutate an account that was not provisioned as disposable.
+- Selectively ported the safety correction from PR #1206: business deletion now requires both a disposable user and business ID; CRM/task/calendar writes and checkout initialization run only for a newly provisioned disposable user. A configured reusable E2E account is restricted to read-only membership and RPC checks. Commit 4d374c0bbe12b2ecde172a25c0534ac6b1cb0349.
+- Added tests/security/test_production_e2e_safety.py to the existing unittest discovery path. It checks Bash syntax, the cleanup guard, and that all business writes and checkout initialization remain inside the disposable-user guard. The final test correction is commit c9b88c997e39451f2a82ca0a67d7c624e395860f; source readback confirms the test and guard markers. These checks are authored, not executed.
+- The long-named link_entities_null_role_claim_guard migration from PR #1206 is already present on the integration branch with blob 9bb8617c2926a78959d492d3554ba172f9c8d70b. Do not duplicate it. The remaining PR #1206 changes must be compared and selectively reconciled; do not merge the older-base PR wholesale.
+- GitHub returned no workflow run for connector-authored head c9b88c9. Exact-head Bash/Python/CI execution remains pending. The earlier 4eb62a8 migration-test pass does not validate these later changes.
+- No production E2E script was executed against live credentials; no customer business, data, payment, production database, secret, DNS or deployment was changed. Production remains NO-GO.
