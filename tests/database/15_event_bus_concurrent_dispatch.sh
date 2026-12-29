@@ -147,7 +147,7 @@ PGAPPNAME=avenize-retry-order-dispatcher "${PSQL_ARR[@]}" -d "$DB" -v ON_ERROR_S
 BEGIN;
 SELECT pg_advisory_xact_lock(hashtext('business_event'), hashtext('$RETRY_EVENT'::text));
 \! touch "$RETRY_READY"
-DO $wait$
+DO \$wait\$
 DECLARE
   v_waiting BOOLEAN := FALSE;
   i INTEGER;
@@ -169,7 +169,7 @@ BEGIN
     RAISE EXCEPTION 'retry worker never waited on the dispatch advisory lock';
   END IF;
 END
-$wait$;
+\$wait\$;
 UPDATE public.business_events
 SET processed = true, processing_error = NULL, next_retry_at = NULL
 WHERE id = '$RETRY_EVENT';
