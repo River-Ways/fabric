@@ -204,18 +204,36 @@ class ContractManifestClassificationTests(unittest.TestCase):
         self.assertTrue(GENERATOR.is_security_sensitive("guard_staff_identity_scope", "function", ""))
 
     def test_non_definer_trigger_helpers_are_not_overclassified(self) -> None:
-        # These trigger functions are SECURITY INVOKER (or ordinary invoker
-        # functions) in the current security inventory. Their domain purpose
-        # alone must not mark them as protected security objects.
+        # These invoker helpers are not part of the explicit dynamic search-path
+        # hardening allowlist; their domain purpose alone is not a security signal.
+        dynamic_hardening = """
+        DO $
+        BEGIN
+          FOR r IN SELECT p.proname FROM pg_proc p
+          WHERE p.proname IN ('trigger_deal_automation', 'update_updated_at')
+          LOOP
+            EXECUTE format('ALTER FUNCTION %I.%I() SET search_path = public, pg_temp', 'public', r.proname);
+          END LOOP;
+        END $;
+        """
         for name in (
             "br_set_risk_score",
             "check_staff_automations",
             "create_default_channel",
             "set_first_response",
-            "trigger_deal_automation",
         ):
             with self.subTest(name=name):
-                self.assertFalse(GENERATOR.is_security_sensitive(name, "function", ""))
+                self.assertFalse(
+                    GENERATOR.is_security_sensitive(name, "function", "", dynamic_hardening)
+                )
+        self.assertTrue(
+            GENERATOR.is_security_sensitive(
+                "trigger_deal_automation",
+                "function",
+                "CREATE FUNCTION public.trigger_deal_automation() RETURNS trigger;",
+                dynamic_hardening,
+            )
+        )
 
     def test_dynamic_search_path_hardening_allowlist_is_security_sensitive(self) -> None:
         definition = "CREATE FUNCTION public.trigger_deal_automation() RETURNS trigger LANGUAGE plpgsql;"
