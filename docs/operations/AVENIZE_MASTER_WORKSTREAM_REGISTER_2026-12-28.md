@@ -363,3 +363,11 @@ This is the single ordered control register for the Avenize master workstream. I
 - No Actions run is returned for `5a1e0798`. Latest available CI run `52544955356` is for older head `beaf0283`; its jobs are queued with `runner_id=0` and no runner name. This confirms runner allocation has not occurred, not the exact billing/quota root cause.
 - Clean migration replay, KPI runtime, approval runtime/concurrency, retry-worker/dispatcher overlap, Python manifest tests, deterministic generator diff and browser validation remain unverified. Vercel READY remains for older `3e5e860`; Cloudflare external checks are not source CI.
 - Restore a real exact-head runner path without bypassing gates; then complete all listed tests and independent review. PR #1203 remains draft/open. Production remains **NO-GO**.
+
+
+### Lessons 2 — deterministic approval decision race harness — 2026-12-29 14:58 UTC
+
+- Commit `260a48c5` replaces the fixed sleep in `tests/database/50_atomic_approval_decision_concurrency.sh` with a PostgreSQL handshake: session A retains the approval row lock until session B is observed waiting on the specific `transactionid` lock. The dollar-quote and psql shell marker are preserved.
+- Readback confirms the handshake and exact wait assertion. Test is authored, not yet executed. CI source confirms test50 is invoked by the database CI job; event worker/dispatcher test15 is invoked by Schema Drift migration-test.
+- Latest source head `260a48c56c9bf9636b804a49edbb567bc8caa41e` has no exact-head Actions result returned. Latest available CI run remains queued with `runner_id=0`; runner allocation remains an external execution blocker.
+- Runtime, migration, Python manifest and browser validation remain unverified. Production remains **NO-GO**.
