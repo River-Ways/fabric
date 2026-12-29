@@ -11,7 +11,7 @@ export default function Privacy() {
             <ArrowLeft size={20} />
             <span className="font-medium">Back</span>
           </Link>
-          <h1 className="text-lg font-semibold text-black">Privacy Policy</h1>
+          <span className="text-lg font-semibold text-black">Privacy Policy</span>
           <div className="w-20"></div>
         </div>
       </header>
@@ -32,17 +32,17 @@ export default function Privacy() {
           <div className="grid md:grid-cols-3 gap-4 mb-12">
             <div className="bg-[var(--av-success-soft)] rounded-xl p-4 text-center">
               <Lock className="w-6 h-6 text-[var(--av-success)] mx-auto mb-2" />
-              <h3 className="font-semibold text-green-800">Security Measures</h3>
+              <p className="font-semibold text-green-800">Security Measures</p>
               <p className="text-sm text-[var(--av-success)] mt-1">Safeguards are designed to protect information</p>
             </div>
             <div className="bg-[var(--av-primary-soft)] rounded-xl p-4 text-center">
               <Eye className="w-6 h-6 text-[var(--av-primary)] mx-auto mb-2" />
-              <h3 className="font-semibold text-[var(--av-primary)]">Information Sharing</h3>
+              <p className="font-semibold text-[var(--av-primary)]">Information Sharing</p>
               <p className="text-sm text-[var(--av-primary)] mt-1">See how service providers may be involved</p>
             </div>
             <div className="bg-[var(--av-primary-soft)] rounded-xl p-4 text-center">
               <FileText className="w-6 h-6 text-[var(--av-primary)] mx-auto mb-2" />
-              <h3 className="font-semibold text-[var(--av-primary)]">Privacy Rights</h3>
+              <p className="font-semibold text-[var(--av-primary)]">Privacy Rights</p>
               <p className="text-sm text-[var(--av-primary)] mt-1">Rights depend on your location and applicable law</p>
             </div>
           </div>
