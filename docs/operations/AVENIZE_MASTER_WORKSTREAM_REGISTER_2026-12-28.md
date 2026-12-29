@@ -371,3 +371,12 @@ This is the single ordered control register for the Avenize master workstream. I
 - Readback confirms the handshake and exact wait assertion. Test is authored, not yet executed. CI source confirms test50 is invoked by the database CI job; event worker/dispatcher test15 is invoked by Schema Drift migration-test.
 - Latest source head `260a48c56c9bf9636b804a49edbb567bc8caa41e` has no exact-head Actions result returned. Latest available CI run remains queued with `runner_id=0`; runner allocation remains an external execution blocker.
 - Runtime, migration, Python manifest and browser validation remain unverified. Production remains **NO-GO**.
+
+
+### Lessons 2 — approval request view RLS boundary fixed — 2026-12-29 15:02 UTC
+
+- Found a P0 resource-authorization gap: `approval_requests` was a SECURITY BARRIER definer view without `security_invoker=true`; the page's business filter was client-side only and did not constrain a malicious caller.
+- Added a final-order migration (140-z prefix): `current_user_can_view_approval(uuid)` allows same-business owner/admin or current authority holders through canonical `can_approve` checks; a SELECT policy exposes current approvers without widening to ordinary members; the view now uses both security_barrier and security_invoker; anon/PUBLIC access revoked, authenticated/service_role SELECT granted.
+- Expanded test34 for requester, authorized approver, ordinary same-business member and cross-tenant visibility; added test34 to the GitHub CI database job. Readback confirms the migration is lexically last and CI wiring is present.
+- Source head `e9aa7f8837fee2697bb44bf0934431e463560d72`; exact-head Actions not returned. The latest available CI run has runner_id=0; no hosted runner assigned. Test is authored, not executed.
+- No current-head Preview or human validation. PR #1203 remains draft/open. Production remains **NO-GO**.
