@@ -278,13 +278,62 @@ def parse_edge_functions():
     return out
 
 
+RE_REVOKE_FUNCTION = re.compile(
+    r"\brevoke\s+(?:all(?:\s+privileges)?|execute)\s+on\s+function\s+(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
+    re.IGNORECASE,
+)
+
+
+def function_has_security_controls(name: str, migration_text: str) -> bool:
+    """Classify only this function's security attributes and explicit revokes."""
+    text = strip_sql_comments(migration_text)
+    for match in RE_FUNCTION_HEAD.finditer(text):
+        if match.group(1).lower() != name.lower():
+            continue
+
+        args = extract_balanced_args(text, match.end())
+        header_start = match.end() + len(args) + 1
+        tail = text[header_start:]
+
+        # PostgreSQL accepts function attributes on either side of the body:
+        # LANGUAGE plpgsql SECURITY DEFINER AS $$ ... $$;
+        # AS $$ ... $$ LANGUAGE plpgsql SECURITY DEFINER;
+        body_match = re.search(
+            r"\bAS\s+(\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$)",
+            tail,
+            re.IGNORECASE,
+        )
+        if body_match:
+            delimiter = body_match.group(1)
+            body_end = tail.find(delimiter, body_match.end())
+            if body_end >= 0:
+                header = tail[:body_match.start()]
+                trailing = tail[body_end + len(delimiter):].split(";", 1)[0]
+                if re.search(r"\bSECURITY\s+DEFINER\b", header + " " + trailing, re.IGNORECASE):
+                    return True
+        else:
+            quoted_body = re.search(r"\bAS\s+'(?:''|[^'])*'", tail, re.IGNORECASE | re.DOTALL)
+            if quoted_body:
+                header = tail[:quoted_body.start()]
+                trailing = tail[quoted_body.end():].split(";", 1)[0]
+                if re.search(r"\bSECURITY\s+DEFINER\b", header + " " + trailing, re.IGNORECASE):
+                    return True
+            else:
+                header = tail.split(";", 1)[0]
+                if re.search(r"\bSECURITY\s+DEFINER\b", header, re.IGNORECASE):
+                    return True
+
+    return any(
+        match.group(1).lower() == name.lower()
+        for match in RE_REVOKE_FUNCTION.finditer(text)
+    )
+
+
 def is_security_sensitive(name, kind, defining_migration_text):
     if SECURITY_NAME_PATTERNS.search(name):
         return True
-    if kind == "function" and defining_migration_text and SECURITY_MIGRATION_HINTS.search(
-        defining_migration_text
-    ):
-        return True
+    if kind == "function" and defining_migration_text:
+        return function_has_security_controls(name, defining_migration_text)
     return False
 
 
