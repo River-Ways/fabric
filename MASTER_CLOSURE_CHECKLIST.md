@@ -1,5 +1,19 @@
 # Avenize Master Build / Closure Checklist
 
+## Active workstream update — 2026-12-29
+
+### AI Operations dashboard — IN PROGRESS (source implementation only)
+
+- Feature branch: `feat/avenize-ai-operations-dashboard`.
+- New authenticated route: `/app/ai-operations`, gated by the existing intelligence module.
+- Existing Avenize sources reused: `ai_agents`, `automation_runs` → `automations`, `sarah_action_runs`, `sarah_action_approvals`, `approval_requests`, and `ai_agent_logs`.
+- AI approval decisions use the existing `approve_sarah_action` and `reject_sarah_action` server RPCs; the dashboard does not bypass the established requester/approver, risk-role or expiry controls.
+- Telemetry query failures are kept distinct from zero; no fabricated time-saved or connected-app metrics are displayed.
+- **Open P0:** exact-head typecheck/build, tenant-scope and role/risk/expiry tests, keyboard/mobile QA, independent review and Preview verification.
+- **Open P0 control gap:** global pause/resume is visibly locked until an owner/admin-only server-enforced command, audit event and adversarial tests are implemented. Client-only role checks are not accepted as a kill switch.
+- **Not verified / not certified / not released.** No production database, customer data, payment, secret, DNS or production deployment changes made.
+- Implementation map and acceptance gates: `docs/AI_OPERATIONS_DASHBOARD_IMPLEMENTATION.md`.
+
 ## Current closure state — 2026-10-13 (supersedes the historical 2026-10-03 snapshot)
 
 - Repository PR queue: **13 open PRs** (#458, #459, #460, #461, #466, #467, #468, #469, #470, #471, #472, #473, #474). These are not merged verification; new implementation PRs remain unverified pending execution evidence (#468 is open but not marked draft).
