@@ -165,7 +165,27 @@ def main():
     if 'control-test evidence and assessment status' not in security_answer:
         fail('public Security overview must direct buyers to current evidence and assessment status')
     answer=read(PUBLIC/'answers'/'what-is-avenize'/'index.html')
-    for token in ('Is Avenize only for business owners?','Can an employee use Avenize without owning the business?','FAQPage','og:image','twitter:card','employees'):
+    audience_answer=read(PUBLIC/'answers'/'who-is-avenize-for'/'index.html')
+    for token in ('Is Avenize only for business owners?','Can different people have different responsibilities?','FAQPage','og:image','twitter:card','employees'):
         if token not in answer: fail(f'Avenize answer page missing AEO/social audience contract: {token}')
+    def clean_faq(value):
+        return re.sub(r'\\s+',' ',unescape(re.sub(r'<[^>]+>',' ',value))).strip()
+    def visible_faq_pairs(page_html):
+        return [(clean_faq(q),clean_faq(a)) for q,a in re.findall(r'<h[2-4][^>]*>([\\s\\S]*?\\?)</h[2-4]>\\s*<p[^>]*>([\\s\\S]*?)</p>',page_html)]
+    def schema_faq_pairs(page_html):
+        for raw in re.findall(r'<script[^>]*>([\\s\\S]*?)</script>',page_html):
+            try: data=json.loads(raw)
+            except json.JSONDecodeError: continue
+            graph=data.get('@graph',[]) if isinstance(data,dict) else []
+            candidates=list(graph) if isinstance(graph,list) else []
+            if isinstance(data,dict) and data.get('@type')=='FAQPage': candidates.append(data)
+            faq=next((node for node in candidates if isinstance(node,dict) and node.get('@type')=='FAQPage'),None)
+            if faq:
+                return [(item.get('name','').strip(),item.get('acceptedAnswer',{}).get('text','').strip()) for item in faq.get('mainEntity',[])]
+        return []
+    for page_name,page_html in (('What Is Avenize',answer),('Who Is Avenize For',audience_answer)):
+        visible=visible_faq_pairs(page_html); structured=schema_faq_pairs(page_html)
+        if not visible or visible != structured:
+            fail(f'{page_name} FAQPage structured data must match its visible question/answer content')
     print(f'DISCOVERY CONTRACT PASS: {len(locs)} sitemap URLs; inclusive audience and crawler boundary verified')
 if __name__=='__main__': main()
