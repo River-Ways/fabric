@@ -391,3 +391,12 @@ This is the single ordered control register for the Avenize master workstream. I
 - Candidate/integration comparison remains diverged: candidate ahead 16 / behind 44; merge base `3d07ca066959274b86c887c2a3e6063c11ba54f2`. PR #1198 remains draft/unmerged. Do not merge or deploy.
 - Ordered next actions: (1) obtain an exact-head PostgreSQL migration + RLS test execution path; (2) regenerate and review all seven contract/constitution manifests from the complete exact-head tree; (3) resolve failures and obtain fresh complete CI; (4) independently validate security; (5) only then reconcile the current integration history in one reviewed two-parent merge preserving Ads Gate and integration-only work.
 - Status: **implementation present; static proof-flow review completed; database execution unverified; manifests pending; CI unavailable/no run; 44-commit divergence unresolved; independent security validation pending; not certified; not released**.
+
+
+### PR-base reference correction — PR #1198 — 2026-12-29
+
+- Re-fetched the live PR metadata and actual target branch ref. PR #1198 targets `integration/avenize-master-workstream-20261228`; its current live branch head is `fcb8dc44f55ef2a7b86e39791d0867133db8dfc7`.
+- The correct candidate comparison against that actual PR target is **diverged, 16 ahead / 47 behind**, merge base `3d07ca066959274b86c887c2a3e6063c11ba54f2`. Earlier 16/44 figures compared against a different integration ref and must not be used for merge planning.
+- Updated PR #1198's body to identify the correct target branch/head and comparison, and to state both Cloudflare preview builds are skipped/not deployed. PR remains open, draft, unmerged and non-mergeable.
+- Static review also confirmed the preceding migration creates `staff_identity_scope_guard` as a BEFORE INSERT/UPDATE/DELETE trigger and verifies `accept_invite` is SECURITY DEFINER owned by `postgres` or `supabase_admin`. The new migration uses CREATE OR REPLACE, which preserves the existing function owner; this remains source-level evidence, not runtime validation.
+- Status: **reference correction committed to PR metadata and register; candidate still 16/47 diverged; no exact-head Actions runs; PostgreSQL execution and manifests pending; not certified/released**.
