@@ -1020,6 +1020,10 @@ BEGIN
   END IF;
 END;
 $invite_replay$;
+-- The application role deliberately has no SELECT privilege on the private
+-- proof table. Return to the migration owner for the internal cleanup check;
+-- the privilege assertions below still test the authenticated role directly.
+RESET ROLE;
 SELECT tests.assert_results_eq(
   $q$SELECT count(*)::text FROM public.staff_invite_insert_proofs
       WHERE transaction_id = txid_current()$q$,
