@@ -216,7 +216,7 @@ begin
   -- Invite inputs are normalized and every invite has a bounded expiry.
   SELECT p_token INTO v_invite_token
   FROM public.create_invite(
-    v_invite_email, 'STAFF', 'STAFF', v_onboarding_business, 0
+    v_invite_email, 'staff', 'staff', v_onboarding_business, 0
   );
   SELECT expires_at, role, member_kind
     INTO v_invite_expires_at, v_invite_role, v_invite_kind
