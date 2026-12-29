@@ -47,6 +47,7 @@ if (!/payment_transactions/.test(canonical) || !/status:\s*'pending'/.test(canon
 if (!/admin\.rpc\(\s*['\"]settle_provider_payment['\"]/.test(webhook)) failures.push('paystack-webhook success must use the atomic database settlement RPC')
 if (!/admin\.rpc\(\s*['\"]settle_provider_payment['\"]/.test(paddleWebhook)) failures.push('paddle-webhook success must use the atomic database settlement RPC')
 if (!/error:\s*ledgerError/.test(webhook) || !/if\s*\(ledgerError\)\s*return json\(\{error:'Could not read payment ledger'\},500\)/.test(webhook)) failures.push('Paystack webhook must return a retryable 500 when the payment ledger read fails')
+if (!/Paystack verification temporarily unavailable/.test(webhook) || !/status:503/.test(webhook)) failures.push('Paystack webhook must retry transient provider verification failures instead of permanently failing the payment')
 if (!/error:\s*ledgerError/.test(paddleWebhook) || !/if\s*\(ledgerError\)\s*return json\(\{ error: 'Could not read payment ledger' \}, 500\)/.test(paddleWebhook)) failures.push('Paddle webhook must return a retryable 500 when the payment ledger read fails')
 if (!/amount_cents:\s*catalogCents/.test(paddleCheckout)) failures.push('paddle-checkout must persist the verified catalogue amount before creating the provider transaction')
 if (!/persistError \|\| !persistedLedger/.test(paddleCheckout)) failures.push('paddle-checkout must fail closed unless the provider transaction reference is persisted to the canonical ledger')
