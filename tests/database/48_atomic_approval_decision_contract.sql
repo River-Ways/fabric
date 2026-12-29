@@ -1,5 +1,5 @@
 -- Contract-level regression for the atomic approval decision boundary.
--- Runtime approval fixtures remain a required follow-up before certification.
+-- Authenticated runtime approval journeys are exercised separately in 49_atomic_approval_decision_runtime.sql.
 \set ON_ERROR_STOP on
 DO $$
 DECLARE
