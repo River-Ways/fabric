@@ -59,6 +59,10 @@ jobs:
             /tmp/avenize-operationalization-diff-stat.txt
           if-no-files-found: error
           retention-days: 7
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run test:unit
       - name: Reject uncommitted automated changes
         run: |
           if [[ -n "$(git status --porcelain)" ]]; then
@@ -67,7 +71,3 @@ jobs:
             git diff --stat
             exit 1
           fi
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm run build
-      - run: npm run test:unit
