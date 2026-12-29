@@ -11,7 +11,7 @@ export default function Terms() {
             <ArrowLeft size={20} />
             <span className="font-medium">Back</span>
           </Link>
-          <h1 className="text-lg font-semibold text-black">Terms of Service</h1>
+          <span className="text-lg font-semibold text-black">Terms of Service</span>
           <div className="w-20"></div>
         </div>
       </header>
