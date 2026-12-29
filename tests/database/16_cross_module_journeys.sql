@@ -428,6 +428,20 @@ begin
   end if;
 
   delete from public.entity_relationships where business_id = v_other_biz;
+
+  -- A direct authenticated database role without JWT claims must not inherit
+  -- the trusted internal no-JWT bypass. PostgREST always sets role/claims for
+  -- browser requests, but this protects direct role-based invocation too.
+  perform set_config('request.jwt.claims', '', false);
+  SET LOCAL ROLE authenticated;
+  perform public.link_entities(
+    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+  RESET ROLE;
+  select count(*) into v_edges_after
+  from public.entity_relationships where business_id = v_other_biz;
+  if coalesce(v_edges_after, 0) <> 0 then
+    v_fail := v_fail || E'\nJOURNEY 8: authenticated role without JWT inherited internal graph-writer bypass';
+  end if;
   perform set_config('request.jwt.claims', '', false);
 
   ---------------------------------------------------------------------------
