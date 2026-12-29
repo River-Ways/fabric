@@ -42,7 +42,7 @@ describe('cloudflare worker marketing-host routing (executed)', () => {
   })
 
   it('keeps legitimate public SPA routes reachable on the marketing host', async () => {
-    for (const path of ['/book', '/leads', '/growth', '/resources', '/knowledge', '/contact', '/privacy', '/terms', '/cookies', '/download']) {
+    for (const path of ['/leads', '/growth', '/resources', '/knowledge', '/contact', '/privacy', '/terms', '/cookies', '/download']) {
       expect(await status(path), path).toBe(200)
     }
   })
@@ -52,6 +52,7 @@ describe('cloudflare worker marketing-host routing (executed)', () => {
     expect(await status('/join/invite1')).toBe(200)
     expect(await status('/portal/invite/tok')).toBe(200)
     expect(await status('/quote/tok')).toBe(200)
+    expect(await status('/book')).toBe(308)
     expect(await status('/book/my-slug')).toBe(200)
     expect(await status('/industry/retail')).toBe(200)
   })
