@@ -18,6 +18,7 @@
  *   node scripts/verify-deploy-env.mjs            # warn-only (local dev)
  *   REQUIRE_DEPLOY_ENV=1 node scripts/verify-deploy-env.mjs   # fail on problems
  */
+import { isPublishableAnonKey, isServiceRoleKey, legacyJwtProjectRef } from './lib/bundle-env.mjs'
 
 const REQUIRE = process.env.REQUIRE_DEPLOY_ENV === '1'
 
@@ -28,7 +29,7 @@ const REQUIRED = {
     why: 'the client cannot reach the database without it; the build falls back to placeholder.supabase.co',
   },
   VITE_SUPABASE_ANON_KEY: {
-    test: (v) => /^sb_(?:publishable|anon)_[A-Za-z0-9_-]{10,}$/.test(v) || /^eyJ[A-Za-z0-9_-]{20,}\./.test(v),
+    test: (v) => isPublishableAnonKey(v) && !isServiceRoleKey(v),
     why: 'no request can be authorized without it',
   },
 }
@@ -53,6 +54,12 @@ for (const [name, rule] of Object.entries(REQUIRED)) {
 // A non-empty URL that is not the production project is a real hazard: the app
 // would run against the wrong database and still look healthy.
 const url = (process.env.VITE_SUPABASE_URL ?? '').trim()
+const anonKey = (process.env.VITE_SUPABASE_ANON_KEY ?? '').trim()
+const urlProjectRef = (() => { try { return new URL(url).hostname.split('.')[0] } catch { return '' } })()
+const anonKeyProjectRef = legacyJwtProjectRef(anonKey)
+if (urlProjectRef && anonKeyProjectRef && urlProjectRef !== anonKeyProjectRef) {
+  problems.push('VITE_SUPABASE_ANON_KEY belongs to a different Supabase project than VITE_SUPABASE_URL')
+}
 if (url && /localhost|127\.0\.0\.1|example\.supabase\.co/.test(url)) {
   problems.push(`VITE_SUPABASE_URL points at ${url} — not a hosted Supabase project`)
 }
