@@ -144,6 +144,7 @@ end;
 $$;
 
 revoke all on function public.process_business_event(uuid) from public, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.process_business_event(uuid) TO service_role;
 
 comment on function public.process_business_event(uuid) is
   'Dispatch a business event under a per-event advisory lock. Persists each attempt outcome, schedules bounded retries only for idempotent approval lifecycle events, and dead-letters after three retries.';
@@ -154,7 +155,7 @@ RETURNS INTEGER
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, extensions, pg_temp
-AS $
+AS $$
 DECLARE
   v_event RECORD;
   v_limit INTEGER := LEAST(GREATEST(COALESCE(p_limit, 50), 1), 100);
@@ -178,7 +179,7 @@ BEGIN
   END LOOP;
   RETURN v_attempted;
 END;
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.retry_failed_approval_events(INTEGER)
   FROM PUBLIC, anon, authenticated;
@@ -187,7 +188,7 @@ GRANT EXECUTE ON FUNCTION public.retry_failed_approval_events(INTEGER)
 COMMENT ON FUNCTION public.retry_failed_approval_events(INTEGER) IS
   'Service-role worker for bounded, idempotent retries of approval lifecycle events only; other event types are excluded until their handler side effects are certified.';
 
-DO $
+DO $$
 BEGIN
   IF to_regclass('cron.job') IS NULL THEN
     RAISE NOTICE 'pg_cron is unavailable; approval retry worker remains service_role callable';
@@ -201,10 +202,10 @@ BEGIN
     );
   END IF;
 EXCEPTION
-  WHEN undefined_table OR undefined_function OR invalid_schema_name OR undefined_column THEN
+  WHEN undefined_table OR undefined_function OR invalid_schema_name OR undefined_column OR insufficient_privilege THEN
     RAISE NOTICE 'pg_cron could not be scheduled; approval retry worker remains service_role callable';
 END
-$;
+$$;
 
 -- A later lifecycle migration registers handler_global_business_event for
 -- seventeen event types, but no migration defines that function. Remove only
