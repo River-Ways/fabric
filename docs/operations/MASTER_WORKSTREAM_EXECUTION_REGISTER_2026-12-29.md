@@ -441,3 +441,13 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Added regressions in f5fa4b9410dff3509d178a1c49982c7d72065d3a for malformed prior manifests and in 3718d611cb3fb5d41951fd2d4915e54c9aee9568 for the canonical output path.
 - These are source-level corrections and regression additions; Python tests have not yet executed. The earlier exact-head suite belongs to f5fa4b9 and is stale for the latest source head 3718d611. Fresh exact-head CI is required.
 - Current branch remains draft. Generated manifests are still not committed; exact generator output must be reviewed after the new tests pass.
+
+
+### Exact-head security regression follow-up — 2026-12-29 14:20 UTC
+
+- PR #1206 exact head before test correction: a6c6f5eec07323ac16c27c2a1636f874c210db8f. Brand Constitution passed; schema-drift, design, pricing, shadowed-columns and dead-UI subjobs passed. CI was queued. Migration-test failed at the cross-module journey step with `Unauthorized: not a member of this business`; all migrations, schema queryability, RLS attack suite, money-table lockdown, payment closeout, security-event isolation, tenant guards, internal-writer reachability and duplicate-processing checks passed before that journey failure. The later service-role RPC/audit steps were skipped because the job stopped.
+- Root-cause review: the journey fixture seeded a synthetic staff owner but left the SQL session without that owner's subject-only JWT while running authenticated business operations through `emit_business_event`. The journey later explicitly clears claims to test internal no-JWT behavior, so the correct fix is to establish the owner JWT for the normal business journeys and preserve the dedicated no-JWT test section unchanged.
+- Corrective test-only commit: f9270114fa716195b82546d52a3a7b8f87e75424 adds the subject-only owner claims immediately after the staff fixture. It does not change production authorization logic or weaken any assertion.
+- Current #1206 head is f9270114fa716195b82546d52a3a7b8f87e75424. No pull_request or push workflow run was returned at the time of this refresh; this commit is therefore **not verified**. Recheck exact-head Actions before proceeding.
+- Contract-manifest failure remains open. The generated diff changes multiple RPC repairable/security_sensitive classifications and provenance/trigger entries. Do not commit those generated outputs until each classification is traced to the function's actual definition, grants, SECURITY DEFINER status and search_path, and the generator's preservation logic is tested.
+- No PR merge, production migration, customer-data mutation, live payment, ACL, secret, DNS, deployment or billing change. Release remains **NO-GO**.
