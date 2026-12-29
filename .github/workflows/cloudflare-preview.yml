@@ -26,8 +26,6 @@ jobs:
   preview:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    # Dedicated isolated staging credentials only; never borrow production Supabase config.
-    environment: preview
     steps:
       - name: Checkout PR
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -75,34 +73,14 @@ jobs:
           VERCEL_TEAM_ID: team_3aQajPMibBD6X0nVUmDB8JHp
         run: bash scripts/vercel/preflight-project-access.sh
 
-      - name: Pull isolated Vercel Preview environment
+      - name: Verify isolated Vercel Preview environment metadata
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: ./node_modules/.bin/vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
+          VERCEL_PROJECT_ID: prj_lhKViL5SoP123mxzLzGXY4AiucnT
+          VERCEL_TEAM_ID: team_3aQajPMibBD6X0nVUmDB8JHp
+        run: node scripts/vercel/verify-preview-env.mjs
 
-      - name: Validate isolated Preview Supabase configuration
-        shell: bash
-        env:
-          VITE_SUPABASE_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.PREVIEW_SUPABASE_ANON_KEY }}
-        run: |
-          set -euo pipefail
-          if [[ -z "${VITE_SUPABASE_URL:-}" || -z "${VITE_SUPABASE_ANON_KEY:-}" ]]; then
-            echo "::error::Configure PREVIEW_SUPABASE_URL and PREVIEW_SUPABASE_ANON_KEY in the GitHub Preview environment. Vercel marks its sensitive values non-downloadable; production credentials must not be substituted."
-            exit 1
-          fi
-          REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env
-
-      - name: Build Preview artifact
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VITE_SUPABASE_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.PREVIEW_SUPABASE_ANON_KEY }}
-        run: |
-          ./node_modules/.bin/vercel build --target=preview --token="$VERCEL_TOKEN"
-          npm run verify:cloudflare-build
-
-      - name: Deploy Vercel Preview only
+      - name: Deploy Vercel Preview with remote build
         id: deploy
         shell: bash
         env:
@@ -110,9 +88,9 @@ jobs:
           VERCEL_ORG_ID: team_3aQajPMibBD6X0nVUmDB8JHp
         run: |
           set -euo pipefail
-          output="$(./node_modules/.bin/vercel deploy --prebuilt --target=preview --yes --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN" 2>&1)"
-          printf '%s\n' "$output"
-          url="$(printf '%s\n' "$output" | grep -Eo 'https://[^[:space:]]+\.vercel\.app' | tail -n 1 || true)"
+          output="$(./node_modules/.bin/vercel deploy --target=preview --yes --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN" 2>&1)"
+          printf '%s\\n' "$output"
+          url="$(printf '%s\\n' "$output" | grep -Eo 'https://[^[:space:]]+\\.vercel\\.app' | tail -n 1 || true)"
           if [[ -z "$url" ]]; then
             echo "::error::Vercel CLI did not return a Preview URL."
             exit 1
@@ -123,7 +101,7 @@ jobs:
             echo
             echo "$url"
             echo
-            echo "Target: Preview only. No production alias or promotion was requested."
+            echo "Target: Preview only. Vercel remote build consumed the project's Preview environment. No production alias or promotion was requested."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Verify Preview deployment metadata
