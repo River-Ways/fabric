@@ -616,3 +616,10 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Exact PR #1206 head is now `91f1d79b1ff674f344192a8cdd80093301773ad9`; PR remains OPEN, DRAFT and UNMERGED.
 - New exact-head push Control Plane run `52550998011`, job `162593015148`, is **QUEUED**. The prior retry run `52550454251` remains a separate older-head attempt and cannot validate this correction. No hydration runtime result or Control Plane test result is available yet.
 - No production mutation, certification/E2E opt-in, payment, customer-data change, DNS, billing or release action was performed. Release remains **NO-GO**.
+
+### 2026-12-29 15:22 UTC — parser regression checks and runner state
+
+- Re-ran the latest Control Plane job `162593015148` / run `52550998011`: still **QUEUED**, with no steps or logs exposed. The preceding retry run `52550454251` is now terminal **CANCELLED**; its result does not validate the latest SHA.
+- Ran focused local regression checks for the current workflow parser behavior: Vite bundle script-tag extraction, modern `sb_publishable_` and `sb_anon_` prefixes, legacy JWT with `role=anon`, rejection of `role=service_role`, and rejection of malformed JWT. All assertions passed.
+- This local check validates the parsing rules, not GitHub runner execution, live Vercel environment retrieval, production bundle reachability, or the downstream Control Plane. The exact-head run remains the required runtime gate.
+- PR #1206 remains OPEN / DRAFT / UNMERGED at `91f1d79b1ff674f344192a8cdd80093301773ad9`. No source changes were made in this refresh; no production certification/E2E opt-in or production mutation occurred.
