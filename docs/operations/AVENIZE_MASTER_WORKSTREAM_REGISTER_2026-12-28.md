@@ -348,3 +348,12 @@ This is the single ordered control register for the Avenize master workstream. I
 - **Commits:** Paddle webhook `976fe9a`; Paystack webhook `675a1b9`; payment-entrypoint audit `bda8433`.
 - **Verification boundary:** Source readback confirms both guards and both audit assertions on `bda8433`. Exact-head CI, migration replay, Edge Function typecheck and the payment-entrypoint audit have not yet completed; fresh push runs are queued/pending. Vercel reports the Free-plan daily deployment limit, so no Preview exists for this candidate. No production payment, data mutation, migration, deployment or release was performed.
 - **Next priority:** Obtain exact-head CI and database/Edge Function results; fix only observed failures. Keep PR #1200 draft and Ads Gate NO-GO until the full evidence chain and independent review pass.
+
+
+## Paystack transient verification retry correction — 2026-12-29
+
+- **Candidate PR:** #1200, branch `fix/continuous-operationalization-ads-gate-20261229-r6`; implementation commits `93eb1381628024d66e45a95854d9e75fc946a64f` and regression guard `12ed30419523d7be7036a455aef9b080f808e85b`.
+- **Defect found:** the Paystack webhook treated an unsuccessful/temporarily unavailable verification API response as a failed payment and returned HTTP 409. That could permanently stop webhook retries while the provider's verification service was temporarily unhealthy or not yet consistent with a signed `charge.success` event.
+- **Fix implemented:** non-2xx, malformed, or unsuccessful Paystack verification responses now return HTTP 502; a signed `charge.success` event not yet confirmed as successful returns HTTP 503. Neither path mutates the payment ledger or marks the webhook event complete. Permanent amount/currency mismatches remain rejected separately.
+- **Regression guard:** payment entrypoint audit asserts the transient verification retry response remains present.
+- **Verification boundary:** source changes committed; exact-head Actions runs are not present for the latest SHA, and Vercel remains blocked by the Free-plan build-rate limit. This is implementation plus source-level guard only, not CI/runtime certification. No production payment, database mutation, deployment or release was performed.
