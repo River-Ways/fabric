@@ -247,5 +247,78 @@ class HistoricalSecretScanTests(unittest.TestCase):
         self.assertIn("Unable to start Git object scan", blocker or "")
 
 
+    def test_historical_fixture_exceptions_are_path_and_context_scoped(self) -> None:
+        gh_fixture = 'const source = "token=ghp_abcdefghijklmnopqrstuvwxyz1234567890"'
+        gh_context = (
+            '("scripts/critical-excellence/redact-evidence.test.mjs",\n'
+            + gh_fixture
+            + ")"
+        )
+        self.assertTrue(
+            AUDIT._is_known_historical_false_positive(
+                "tests/security/test_historical_secret_scan.py",
+                gh_context,
+                2,
+                gh_fixture,
+            )
+        )
+        self.assertFalse(
+            AUDIT._is_known_historical_false_positive(
+                "src/lib/auth.ts",
+                gh_context,
+                2,
+                gh_fixture,
+            )
+        )
+
+        wasm_line = '"A flagged string (AKIATYCACAMLQCQAUEBR) is an AWS-key-pattern match inside a"'
+        wasm_context = (
+            wasm_line
+            + "\\n3,807,148-character base64 run that decodes to a WASM binary."
+        )
+        self.assertTrue(
+            AUDIT._is_known_historical_false_positive(
+                "tests/security/test_historical_secret_scan.py",
+                wasm_context,
+                1,
+                wasm_line,
+            )
+        )
+        real_key_line = 'credential = "ghp_' + ("A" * 36) + '"'
+        self.assertFalse(
+            AUDIT._is_known_historical_false_positive(
+                "tests/security/test_historical_secret_scan.py",
+                real_key_line,
+                1,
+                real_key_line,
+            )
+        )
+
+    def test_closure_ledger_wasm_exception_requires_exact_evidence(self) -> None:
+        line = "**The match.** `AKIATYCACAMLQCQAUEBR` inside"
+        context = (
+            line
+            + "\\n`public/tesseract/tesseract-core-lstm.wasm.js`"
+            + "\\nbase64-encoded bytecode"
+            + "\\n`AKIA[0-9A-Z]{16}` — not an AWS access key."
+        )
+        self.assertTrue(
+            AUDIT._is_known_historical_false_positive(
+                "docs/operations/CLOSURE_LEDGER_2026-10-16.md",
+                context,
+                1,
+                line,
+            )
+        )
+        self.assertFalse(
+            AUDIT._is_known_historical_false_positive(
+                "docs/security/unreviewed.md",
+                context,
+                1,
+                line,
+            )
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
