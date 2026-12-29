@@ -608,3 +608,11 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Earlier #1164 runs on `f4d9ad85...` were cancelled when the branch advanced to `eae59b5...`; no conclusions from those cancelled runs are transferable.
 - The #1164 staff-exit test now sets explicit service_role claims for the trigger write and asserts the resulting `EmployeeExited` event is processed. It awaits the migration-test job on exact head.
 - Register remains the source of truth; no merge, production mutation, payment, production certification/E2E dispatch, DNS, paid upgrade or release action has occurred. Release remains **NO-GO**.
+
+### 2026-12-29 — bundle parser syntax defect independently reproduced and corrected
+
+- Further exact-source review of the key-hydration workflow found the HTML asset-discovery regex used a single-quoted Python raw string with an invalid quote escape. A local Python compile reproduction raised `SyntaxError`; therefore the preceding parser correction could not yet be considered executable.
+- Corrected the expression in workflow commit `91f1d79b1ff674f344192a8cdd80093301773ad9` using a triple-quoted raw regex. Independently compiled the exact expression successfully and tested it against a Vite-style script tag; it captured `/assets/index-abc123.js`.
+- Exact PR #1206 head is now `91f1d79b1ff674f344192a8cdd80093301773ad9`; PR remains OPEN, DRAFT and UNMERGED.
+- New exact-head push Control Plane run `52550998011`, job `162593015148`, is **QUEUED**. The prior retry run `52550454251` remains a separate older-head attempt and cannot validate this correction. No hydration runtime result or Control Plane test result is available yet.
+- No production mutation, certification/E2E opt-in, payment, customer-data change, DNS, billing or release action was performed. Release remains **NO-GO**.
