@@ -19,14 +19,18 @@ if [[ "$status" != "200" ]]; then
   exit 1
 fi
 
-node - "$response_file" "$VERCEL_PROJECT_ID" <<'NODE'
+node - "$response_file" "$VERCEL_PROJECT_ID" "$VERCEL_TEAM_ID" <<'NODE'
 const fs = require('node:fs');
 const project = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const expectedId = process.argv[3];
+const teamId = process.argv[4];
 if (project.id !== expectedId) {
-  process.stderr.write('::error::Vercel API returned a different project than the verified fabric project.\n');
+  process.stderr.write('::error::Vercel API returned a different project than the verified fabric project.\\n');
   process.exit(1);
 }
+fs.rmSync('.vercel', { recursive: true, force: true });
+fs.mkdirSync('.vercel', { recursive: true });
+fs.writeFileSync('.vercel/project.json', JSON.stringify({ projectId: expectedId, orgId: teamId }) + '\\n', { mode: 0o600 });
 NODE
 
 echo "PASS: Vercel token can read the verified fabric project."
