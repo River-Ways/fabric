@@ -145,8 +145,6 @@ BEGIN
         )
       );
     END LOOP;
-  END IF;
-
   ELSIF TG_OP = 'UPDATE' THEN
     IF NEW.status = 'paid' AND OLD.status IS DISTINCT FROM 'paid' THEN
       FOR v_automations IN
