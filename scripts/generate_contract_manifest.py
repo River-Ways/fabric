@@ -151,7 +151,7 @@ SECURITY_TABLE_NAME_PATTERNS = re.compile(
     r"api_keys?|secrets?|platform_admins?|riverways_admins?|riverways_account_types|"
     r"rls|permissions?|roles?|invites?|memberships?|tenant_guard|member_kind|"
     r"business_member|business_role|businesses|audit|staff|"
-    r"account_balances|account_deletion_requests|"
+    r"account_balances|account_deletion_requests|customer_success_accounts|"
     r"business_entitlements?|business_product_entitlements|business_subscriptions|business_feature_overrides|"
     r"payment|payments|subscription|subscriptions|"
     r"financial|ledger|bank|invoice|invoices|expense|expenses|leave|payroll|"
