@@ -135,6 +135,11 @@ class ContractManifestClassificationTests(unittest.TestCase):
             )
         )
 
+    def test_team_membership_and_staff_activation_guards_are_security_sensitive(self) -> None:
+        for name in ("can_add_team_member", "sync_staff_active_flag"):
+            with self.subTest(name=name):
+                self.assertTrue(GENERATOR.is_security_sensitive(name, "function", ""))
+
     def test_staff_identity_scope_guard_is_security_sensitive(self) -> None:
         # This SECURITY INVOKER trigger function protects staff identity and tenant boundaries.
         self.assertTrue(GENERATOR.is_security_sensitive("guard_staff_identity_scope", "function", ""))
