@@ -290,3 +290,13 @@ This is the single ordered control register for the Avenize master workstream. I
 - Vercel status remains failed by the Free/Hobby daily build-rate limit. No paid upgrade was attempted. Cloudflare preview/cleanup are skipped because preview is disabled. No preview or production deployment is claimed.
 - Next order: (1) exact-head migration apply and cross-module Journey 8; (2) approval runtime and true two-session concurrency; (3) Python security/manifest tests and deterministic generated-artifact diff; (4) typecheck, lint, unit, UI/UX and performance gates; (5) independent authorization/transaction review. Fix source failures only; do not weaken gates.
 - No production migration, customer-data mutation, live approval, payment, secret disclosure, DNS change, paid Vercel upgrade or production release. Production remains **NO-GO**.
+
+
+### Lessons 2 — latest exact-head implementation update — 2026-12-29 14:40 UTC
+
+- Active PR #1203 remains open/draft on `lessons2/approval-event-workflow-integration-20261229-r2`. Before this documentation update, latest code head was `54f58feadca8e292c59629d41a53ed2df323cc2f`; branch is based on integration `12e92e7dc59eee3c5d2feac4753314ff7391b309`.
+- New page fixes: `f9d9f21` resolves AuthContext membership/loading states so missing/deactivated/error membership does not leave the Approvals page spinning indefinitely; `54f58fe` removes the permanently-pending history filter and adds regression coverage for both defects.
+- Exact-head checks on `54f58fe`: CI `52543469106` (15 jobs queued), Schema Drift `52543468974` (7 jobs queued), Brand Constitution `52543469163` queued, Launch Performance `52543469129` queued. No pass/fail is claimed from queued jobs. Cloudflare preview remains disabled/skipped.
+- Vercel READY comment is tied to preceding head `3e5e860`, not the later UI-fix head; current-head Preview remains unverified until a matching deployment is observed. No paid Vercel upgrade.
+- Approval atomicity, event-driven protocol, retry worker, contract reconciliation and concurrency harness remain implemented but not yet certified. Required next: exact-head migration replay and runtime journeys, actual two-session approval race, deterministic manifest/no-diff, all frontend/CI checks, then independent security and browser review.
+- Preserve PR #1203 as a draft and reconcile it with master integration through controlled integration. No production migration, live approval, customer-data mutation, payment, DNS, or production release. Production remains **NO-GO**.
