@@ -170,3 +170,11 @@ This is the single ordered control register for the Avenize master workstream. I
 - Prior exact-head findings on `76f35e9`: Brand Constitution PASS; Security Invariants PASS; migration replay failed on the metrics guard verifier; Launch Security failed because the historical scanner reported known false positives while current-tree hits were none. The migration and scanner fixes are implemented but have not yet been independently verified.
 - Latest checks observed for `97263a8`: 23 GitHub checks queued, 0 running, 0 successful, 0 failed at the time of readback; two Cloudflare Workers Builds checks had already failed. Vercel status remained a daily deployment-quota failure from the earlier exact-head attempt; no new Vercel deployment or paid upgrade was attempted.
 - Release gate remains NO-GO / NOT CERTIFIED. Do not merge PR #1200 until migration replay, SQL settlement tests, payment-entrypoint audit, contract/schema checks, full CI, launch security, chain verification, independent review and safe provider sandbox proof pass. Production payment, production migration, DNS change and production release remain untouched.
+
+
+### Paddle identity test strengthening — 2026-12-29
+
+- `1d1ab00` extends the atomic settlement runtime test so the Paddle fixture supplies both `provider_subscription_id` and `provider_customer_code`, then asserts both values are persisted on the canonical business subscription row.
+- This directly exercises the two identity fields required by the Paddle lifecycle webhook's exact-match guard; the earlier test asserted only the subscription ID and could not prove the customer binding.
+- Latest candidate head: `1d1ab00139fcd1a96e430e1e1e6da2ce78f748c9`. Exact-head CI, migration replay, runtime SQL tests and payment-entrypoint audit are queued; this test change is implemented but not yet verified.
+- Vercel status remains blocked by the Hobby daily deployment quota (HTTP 402). No paid plan, deployment alias, DNS or production state changed.
