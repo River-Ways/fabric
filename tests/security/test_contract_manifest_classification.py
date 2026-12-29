@@ -135,6 +135,63 @@ class ContractManifestClassificationTests(unittest.TestCase):
             )
         )
 
+    def test_high_impact_tenant_finance_and_legal_tables_are_security_sensitive(self) -> None:
+        names = (
+            "kb_page_permissions",
+            "riverways_account_types",
+            "account_deletion_requests",
+            "business_entitlements",
+            "business_product_entitlements",
+            "business_subscriptions",
+            "business_feature_overrides",
+            "payment_transactions",
+            "payment_webhook_events",
+            "payment_refunds",
+            "payment_requests",
+            "payment_gateways",
+            "payment_providers",
+            "subscription_invoices",
+            "subscription_payments",
+            "subscription_provider_attempts",
+            "organization_memberships",
+            "organization_data_retention_policies",
+            "organization_legal_holds",
+            "bank_accounts",
+            "bank_transactions",
+            "account_balances",
+            "loan_repayments",
+            "rent_payments",
+            "functional_roles",
+            "avenize_bank_accounts",
+            "avenize_bank_reconciliations",
+            "avenize_event_subscriptions",
+            "avenize_financial_controls",
+            "avenize_inventory_ledger",
+            "avenize_payment_allocations",
+            "avenize_payroll_lines",
+            "avenize_payroll_runs",
+            "customer_cost_ledger",
+            "e_invoices",
+            "expense_categories",
+            "expense_claims",
+            "invoice_items",
+            "invoices",
+            "leave_balances",
+            "leave_request_history",
+            "leave_requests",
+            "leave_types",
+            "payroll_items",
+            "payroll_records",
+            "payroll_runs",
+            "platform_payment_instructions",
+            "push_subscriptions",
+            "recurring_expenses",
+            "vendor_invoices",
+        )
+        for name in names:
+            with self.subTest(name=name):
+                self.assertTrue(GENERATOR.is_security_sensitive(name, "table", ""))
+
     def test_team_membership_and_staff_activation_guards_are_security_sensitive(self) -> None:
         for name in ("can_add_team_member", "sync_staff_active_flag"):
             with self.subTest(name=name):
