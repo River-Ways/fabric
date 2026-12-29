@@ -73,6 +73,8 @@ BEGIN
   INSERT INTO auth.users (id, email) VALUES
     ('e1000000-0000-0000-0000-000000000001', 'owner-a@pol.test'),
     ('e1000000-0000-0000-0000-000000000003', 'staff-a@pol.test'),
+    ('e1000000-0000-0000-0000-000000000004', 'approver-a@pol.test'),
+    ('e1000000-0000-0000-0000-000000000005', 'ordinary-a@pol.test'),
     ('f1000000-0000-0000-0000-000000000002', 'owner-b@pol.test')
   ON CONFLICT (id) DO NOTHING;
 
@@ -89,9 +91,20 @@ BEGIN
   INSERT INTO public.staff (id, business_id, user_id, name, email, role, member_kind, is_active, active) VALUES
     ('e1000000-0000-0000-0000-000000000001', 'e1111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000001', 'Owner A Pol', 'owner-a@pol.test', 'owner', 'owner', true, true),
     ('e1000000-0000-0000-0000-000000000003', 'e1111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000003', 'Staff A Pol', 'staff-a@pol.test', 'staff', 'staff', true, true),
+    ('e1000000-0000-0000-0000-000000000004', 'e1111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000004', 'Approver A Pol', 'approver-a@pol.test', 'staff', 'staff', true, true),
+    ('e1000000-0000-0000-0000-000000000005', 'e1111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000005', 'Ordinary A Pol', 'ordinary-a@pol.test', 'staff', 'staff', true, true),
     ('f1000000-0000-0000-0000-000000000002', 'f1111111-1111-1111-1111-111111111111', 'f1000000-0000-0000-0000-000000000002', 'Owner B Pol', 'owner-b@pol.test', 'owner', 'owner', true, true)
   ON CONFLICT (id) DO NOTHING;
 END $fixture$;
+
+-- Only this staff member has current direct approval authority for expenses.
+INSERT INTO public.authority_graph
+  (business_id, staff_id, entity_type, authority_type, approval_limit, is_active)
+VALUES
+  ('e1111111-1111-1111-1111-111111111111',
+   'e1000000-0000-0000-0000-000000000004',
+   'expense', 'approve', 1000, true)
+ON CONFLICT DO NOTHING;
 
 -- A pending approval in business A, requested by staff A.
 DO $seed$
@@ -127,6 +140,12 @@ SELECT tests.assert_true(
      'approval_actions', 'approval_levels', 'user_activity_daily', 'feature_adoption')),
   'RLS is enabled on all four tables');
 
+SELECT tests.assert_true(
+  (SELECT COALESCE(c.reloptions, ARRAY[]::text[]) @>
+          ARRAY['security_barrier=true', 'security_invoker=true']
+   FROM pg_class c WHERE c.oid = 'public.approval_requests'::regclass),
+  'approval_requests is a security-barrier invoker view');
+
 -- ---------------------------------------------------------------------------
 -- GROUP 2: a member can record a decision and read it back. The SELECT policy
 -- on approval_actions consults approvals, whose own SELECT policy consults
@@ -135,6 +154,11 @@ SELECT tests.assert_true(
 -- ---------------------------------------------------------------------------
 SET LOCAL ROLE authenticated;
 SELECT tests.set_user('e1000000-0000-0000-0000-000000000003');
+
+SELECT tests.assert_true(
+  (SELECT count(*) FROM public.approval_requests
+     WHERE id = 'e2222222-2222-2222-2222-222222222222') = 1,
+  'approval_requests exposes the requester's own row under invoker RLS');
 
 SELECT tests.assert_true(
   (SELECT count(*) FROM public.approvals
@@ -170,7 +194,26 @@ SELECT tests.assert_denied(
              'e1000000-0000-0000-0000-000000000001', 'reject')$q$,
   'a member cannot forge an approver_id belonging to another staff member');
 
+SELECT tests.set_user('e1000000-0000-0000-0000-000000000004');
+
+SELECT tests.assert_true(
+  (SELECT count(*) FROM public.approval_requests
+     WHERE id = 'e2222222-2222-2222-2222-222222222222') = 1,
+  'current authority holder can see the approval they may act on');
+
+SELECT tests.set_user('e1000000-0000-0000-0000-000000000005');
+
+SELECT tests.assert_true(
+  (SELECT count(*) FROM public.approval_requests
+     WHERE id = 'e2222222-2222-2222-2222-222222222222') = 0,
+  'ordinary same-business member without approval authority cannot see the request');
+
 SELECT tests.set_user('f1000000-0000-0000-0000-000000000002');
+
+SELECT tests.assert_true(
+  (SELECT count(*) FROM public.approval_requests
+     WHERE business_id = 'e1111111-1111-1111-1111-111111111111') = 0,
+  'approval_requests view does not leak business A rows to business B');
 
 SELECT tests.assert_denied(
   $q$INSERT INTO public.approval_actions (approval_id, step, approver_id, action)
