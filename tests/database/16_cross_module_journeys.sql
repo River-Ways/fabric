@@ -387,7 +387,7 @@ begin
   select count(*) into v_edges_after
   from public.entity_relationships where business_id = v_other_biz;
   if v_edges_after <= v_edges_before then
-    v_fail := v_fail || E'\\nJOURNEY 8: explicit service_role JWT could not write to the graph';
+    v_fail := v_fail || E'\nJOURNEY 8: explicit service_role JWT could not write to the graph';
   end if;
   delete from public.entity_relationships where business_id = v_other_biz;
 
@@ -436,7 +436,7 @@ begin
   select count(*) into v_edges_after
   from public.entity_relationships where business_id = v_other_biz;
   if coalesce(v_edges_after, 0) <> 0 then
-    v_fail := v_fail || E'\\nJOURNEY 8: subject-only JWT with a NULL role claim used the internal graph-writer bypass';
+    v_fail := v_fail || E'\nJOURNEY 8: subject-only JWT with a NULL role claim used the internal graph-writer bypass';
   end if;
 
   -- Browser caller with claims for a DIFFERENT business must still be refused.
