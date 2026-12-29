@@ -299,6 +299,13 @@ AS $function$
 DECLARE
   v_is_admin boolean;
 BEGIN
+  -- Do not grant platform-admin authority during a partially applied rollout.
+  -- The MFA bridge creates this status RPC in the same transaction as the
+  -- MFA-aware is_riverways_admin definitions. Until it exists, fail closed.
+  IF to_regprocedure('public.riverways_admin_access_status()') IS NULL THEN
+    RETURN false;
+  END IF;
+
   -- Legacy production may still expose is_riverways_admin(uuid DEFAULT auth.uid())
   -- alongside the canonical zero-argument function. A direct zero-argument
   -- call is ambiguous in that transitional schema. Resolve the exact overload
