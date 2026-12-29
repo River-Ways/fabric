@@ -226,4 +226,107 @@ BEGIN
 END
 $$;
 
+-- ---------------------------------------------------------------------------
+-- 5. Approval lifecycle retries are bounded, service-only and recoverable.
+-- ---------------------------------------------------------------------------
+CREATE SEQUENCE IF NOT EXISTS public.event_guard_approval_retry_seq;
+ALTER SEQUENCE public.event_guard_approval_retry_seq RESTART WITH 1;
+
+CREATE OR REPLACE FUNCTION public.event_guard_approval_retry_handler(p_event_id uuid)
+RETURNS void LANGUAGE plpgsql AS $
+BEGIN
+  PERFORM nextval('public.event_guard_approval_retry_seq');
+  RAISE EXCEPTION 'intentional approval retry failure';
+END;
+$;
+
+INSERT INTO public.business_event_handlers(event_type, handler_fn, run_order, is_active)
+VALUES ('approval_step_approved', 'event_guard_approval_retry_handler', 1, TRUE)
+ON CONFLICT (event_type, handler_fn) DO UPDATE SET is_active = TRUE;
+
+INSERT INTO public.business_events
+  (id, business_id, event_type, entity_type, payload, source, processed, processing_error)
+VALUES
+  ('c0e00000-0000-0000-8000-0000000000c2',
+   'b0e00000-0000-0000-0000-0000000000b0',
+   'approval_step_approved', 'approval', '{}'::jsonb, 'test', FALSE, NULL)
+ON CONFLICT (id) DO UPDATE SET
+  processed = FALSE, processing_error = NULL, retry_count = 0,
+  next_retry_at = NULL, dead_lettered = FALSE;
+
+SELECT public.process_business_event('c0e00000-0000-0000-8000-0000000000c2');
+
+DO $
+DECLARE
+  v_event public.business_events%ROWTYPE;
+  v_invocations bigint;
+  i integer;
+BEGIN
+  SELECT * INTO v_event FROM public.business_events
+  WHERE id = 'c0e00000-0000-0000-8000-0000000000c2';
+  IF v_event.processing_error IS NULL
+     OR v_event.retry_count <> 0
+     OR v_event.next_retry_at <= now()
+     OR v_event.dead_lettered IS TRUE THEN
+    RAISE EXCEPTION 'APPROVAL RETRY FAILED: initial attempt did not schedule bounded retry';
+  END IF;
+
+  FOR i IN 1..3 LOOP
+    UPDATE public.business_events
+    SET next_retry_at = now() - interval '1 minute'
+    WHERE id = 'c0e00000-0000-0000-8000-0000000000c2';
+    IF public.retry_failed_approval_events(1) <> 1 THEN
+      RAISE EXCEPTION 'APPROVAL RETRY FAILED: due event was not claimed on retry %', i;
+    END IF;
+    SELECT * INTO v_event FROM public.business_events
+    WHERE id = 'c0e00000-0000-0000-8000-0000000000c2';
+    IF v_event.retry_count <> i OR v_event.processing_error IS NULL THEN
+      RAISE EXCEPTION 'APPROVAL RETRY FAILED: retry % outcome was not persisted', i;
+    END IF;
+  END LOOP;
+
+  IF v_event.dead_lettered IS NOT TRUE OR v_event.next_retry_at IS NOT NULL THEN
+    RAISE EXCEPTION 'APPROVAL RETRY FAILED: retry budget did not dead-letter the event';
+  END IF;
+
+  SELECT last_value INTO v_invocations FROM public.event_guard_approval_retry_seq;
+  IF v_invocations <> 4 THEN
+    RAISE EXCEPTION 'APPROVAL RETRY FAILED: expected four handler attempts, got %', v_invocations;
+  END IF;
+
+  EXECUTE $replace$
+    CREATE OR REPLACE FUNCTION public.event_guard_approval_retry_handler(p_event_id uuid)
+    RETURNS void LANGUAGE plpgsql AS $body$
+    BEGIN
+      RETURN;
+    END;
+    $body$;
+  $replace$;
+  PERFORM public.process_business_event('c0e00000-0000-0000-8000-0000000000c2');
+  SELECT * INTO v_event FROM public.business_events
+  WHERE id = 'c0e00000-0000-0000-8000-0000000000c2';
+  IF v_event.processing_error IS NOT NULL
+     OR v_event.dead_lettered IS TRUE
+     OR v_event.processed IS NOT TRUE THEN
+    RAISE EXCEPTION 'APPROVAL RETRY FAILED: successful operator retry did not recover the dead-lettered event';
+  END IF;
+
+  IF has_function_privilege('anon', 'public.retry_failed_approval_events(integer)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.retry_failed_approval_events(integer)', 'EXECUTE')
+     OR has_function_privilege('service_role', 'public.retry_failed_approval_events(integer)', 'EXECUTE') IS DISTINCT FROM TRUE
+     OR has_function_privilege('service_role', 'public.process_business_event(uuid)', 'EXECUTE') IS DISTINCT FROM TRUE THEN
+    RAISE EXCEPTION 'APPROVAL RETRY FAILED: worker privilege boundary is incorrect';
+  END IF;
+  RAISE NOTICE 'PASS 5/5: approval retries are bounded, service-only and recoverable';
+END
+$;
+
+DELETE FROM public.business_event_handlers
+WHERE event_type = 'approval_step_approved'
+  AND handler_fn = 'event_guard_approval_retry_handler';
+DELETE FROM public.business_events
+WHERE id = 'c0e00000-0000-0000-8000-0000000000c2';
+DROP FUNCTION IF EXISTS public.event_guard_approval_retry_handler(uuid);
+DROP SEQUENCE IF EXISTS public.event_guard_approval_retry_seq;
+
 select 'ALL EVENT-BUS GUARD CHECKS PASSED' as result;
