@@ -372,6 +372,12 @@ BEGIN
     IF NOT coalesce(v_config @> ARRAY['search_path=public, pg_temp'], false) THEN
       RAISE EXCEPTION 'Automation trigger handler % must pin search_path', v_name;
     END IF;
+    IF position('automation_trigger_context_allowed(NEW.business_id)' in pg_get_functiondef(v_signature)) = 0 THEN
+      RAISE EXCEPTION 'Automation trigger handler % is missing its business-context guard', v_name;
+    END IF;
+    IF position('public.execute_automation_action(' in pg_get_functiondef(v_signature)) = 0 THEN
+      RAISE EXCEPTION 'Automation trigger handler % is no longer invoking the private executor', v_name;
+    END IF;
   END LOOP;
 END;
 $verify$;
