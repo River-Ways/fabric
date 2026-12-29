@@ -1414,3 +1414,51 @@ No production deployment, database write, migration application, payment transac
 9. **P2 — Keep PR #1178 draft/unreleased until exact-head evidence and independent review are complete.**
 
 **Release boundary:** No production migration, deploy, customer data write, invitation acceptance, secret rotation/disclosure, DNS change, payment action, paid Vercel upgrade, scanner suppression or branch deletion was performed.
+
+
+## 44. Public booking security closure, workflow hardening and exact-head verification — 29 December 2026
+
+### Public booking boundary — implemented; isolated database evidence passed on predecessor head
+
+- Replaced anonymous direct reads of `businesses`, `services` and `appointments` in `src/pages/PublicAppointments.tsx` with two narrow RPCs: `get_public_booking_page_by_slug` returns only the business display name/slug and active service display fields; `get_public_booking_slots_by_slug` returns only zero-based slot indexes and availability booleans. The public page no longer reads tenant tables directly.
+- The single authoritative migration is `supabase/migrations/20261229130000_public_booking_privilege_closure.sql`. A weaker duplicate migration was removed so it cannot run later and overwrite the stronger contract.
+- The migration drops the broad anonymous appointment/client policies, revokes anonymous and PUBLIC table privileges on appointments, businesses, clients, services and staff, and scopes the authenticated services read policy to the caller's own business memberships.
+- The server-side booking RPC validates required input and lengths, future start time and a 365-day horizon, validates service/staff ownership, serializes booking writes on the business row to prevent concurrent double-booking, and rechecks overlap before insert. Availability requests are bounded to 17 candidate slots, one 24-hour window and the 365-day horizon; null candidate timestamps are rejected.
+- Security-definer functions now set `search_path` to `pg_catalog, public, pg_temp`. Public read responses do not expose appointment rows, client details, booking references or staff identifiers.
+- Fixed the public booking local-date conversion so the selected local calendar date is not shifted to the previous UTC date. Added `tests/security/public-booking-boundary.test.ts`; updated `scripts/verify_discovery_contract.py` to enforce the RPC contract rather than the retired direct-table reads.
+- **Evidence on predecessor head `f3ea18b789e62e55cfe9c630ba0dc48cd6861ab4`:** Fresh PostgreSQL migration chain passed; RLS attack suite passed; public-surface audit passed with the explicit result that public booking is RPC-scoped and anonymous access to tenant booking tables is closed. The same run also passed browser-storage, storage-policy, mass-assignment, payment-entrypoint and webhook-egress audits. The workflow-safety subcheck failed on persisted checkout credentials; that issue is corrected below. These results are predecessor-head evidence, not a final certification for the current head.
+- Migration remains branch-only and **has not been applied to production**. Real public booking end-to-end checks and Preview validation remain pending.
+
+### Workflow and source-security hardening
+
+- Production Cloudflare workflow: removed untrusted `workflow_dispatch` input interpolation from PowerShell/Bash run scripts; passed values through step environment variables; constrained the job to `inputs.ref == main` and checked out literal `main`, preventing an operator-supplied ref from selecting untrusted code for a production job.
+- Nuclei installer: replaced `curl | bash` with a pinned Go module install at `v3.3.10`.
+- Convergence validation: removed the outer dynamic subprocess wrapper and now calls the existing read-only convergence probe function in-process; the probe retains its own fixed verifier calls and fail-closed result.
+- Operationalization workflow: stopped persisting checkout credentials in a pull-request workflow and removed the later authenticated fetch; `fetch-depth: 0` provides the `origin/main` ref for the generated-asset restore. The generated-artifact guard now records drift, allows typecheck/lint/build/unit tests to run, and still fails at the end if generated changes remain uncommitted. This preserves fail-closed behavior while improving evidence.
+- Marketing smoke now accepts valid cached font `304 Not Modified` responses while requiring an initial `200`; discovery validation now expects the privacy-safe booking RPCs.
+- Semgrep on head `eae1290ba8e5ac0dbfc9673eb97ae1af7490f5d1` reduced the original five ERROR findings to one. The final Python subprocess finding was then removed by the in-process probe refactor. The Semgrep rerun on the current head is pending; do not report a clean scan yet.
+- The workflow-safety audit on predecessor head `f3ea18b` flagged `persist-credentials: true` in the operationalization PR workflow. The checkout is now explicitly `persist-credentials: false`; exact-head workflow-safety rerun is pending.
+
+### Current evidence and remaining blockers
+
+- Current PR #1178 head at this register update: `53a06b40514250ec5f7b3b377e546c5b7284d956`; PR remains open and draft, with 376 commits and 120 changed files. No merge or release.
+- The acquisition source gate on predecessor head `eae1290ba8e5ac0dbfc9673eb97ae1af7490f5d1` reported **12 PASS, 0 FAIL, 3 BLOCKED**. The free-runner semantic-label correction is now passing. Remaining blockers are live Cloudflare HTTP inspection, a real production payment/revenue-attribution lifecycle, and a successful CI execution. The current-head rerun is pending.
+- ASAL-5 on a predecessor head remains blocked because Cloudflare Managed Challenge returns HTTP 403 for the production inspection URLs. This is not a pass and must not be bypassed.
+- Operationalization on head `8a6e9ed2be82cba60685c57c686379c0d6041d43` found 11 generated files changed (703 insertions / 62 deletions). The guard correctly failed closed. The workflow was changed to run tests before the final guard; on `f3ea18b`, typecheck passed in the operationalization verification workspace and lint was still running when the branch advanced. Exact-head lint/build/unit results remain pending.
+- The Vercel status remains failed due to the Free-tier deployment rate limit. No paid upgrade or quota bypass.
+- PR scope remains mixed: 120 files include SEO pages/docs, app/runtime changes, database migrations/contracts, security workflows, deployment and other work. The SEO-owned subset must be isolated and independently reviewed before merge; do not merge the broad PR as one unit.
+- No production deployment, production migration, customer-data write, live payment, DNS change, secret disclosure/rotation or paid Vercel upgrade was performed.
+
+### Updated ordered workstream register
+
+1. **P0 — Obtain one stable exact-head CI window.** The branch has advanced repeatedly during validation and cancelled several runs. Hold further pushes until the current head's checks complete; record only exact-head outcomes.
+2. **P0 — Complete current-head verification:** fresh migration/RLS/security invariants, Semgrep, workflow safety, launch security, typecheck/lint/build/unit tests, UX, performance, Android/iOS and Cloudflare Preview. Queued/cancelled jobs are not passes.
+3. **P0 — Review and reconcile the 11 operationalization-generated outputs** (governance registry, staff columns, readiness script, Supabase manifests/contract/seed migration and regression test). Commit only reviewed deterministic outputs; do not suppress or weaken the guard.
+4. **P0 — Complete public booking runtime verification** on isolated Preview: public page catalogue, slot availability, successful booking, invalid/expired/past inputs, wrong-business service/staff, concurrent same-slot requests and proof that anonymous clients cannot read appointment/client rows. Production migration remains separately gated.
+5. **P0 — Resolve external acquisition/security blockers:** Cloudflare Managed Challenge inspection through an approved path; real production payment and revenue-attribution lifecycle; TruffleHog unverified history matches; MobSF Android task-hijacking findings; and actual `avenize-free` runner availability.
+6. **P0 — Restore a valid zero-cost Cloudflare Preview** with Preview-only Supabase configuration. No Production credentials or production Worker configuration changes.
+7. **P0 — Isolate the SEO-owned files from the 120-file mixed PR** into a reviewed merge set; preserve all unrelated app/security/database/deployment work and branch history.
+8. **P1 — Independently validate SEO pages on a valid Preview:** rendered content, factual product claims, metadata/canonicals, sitemap, mobile/desktop layout, internal links and unknown-route 404s.
+9. **P2 — Keep PR #1178 draft and unreleased** until exact-head checks, independent review and release gates are complete.
+
+**Release boundary:** No production migration, deployment, customer-data mutation, payment action, DNS change, secret disclosure/rotation, scanner suppression, branch deletion or paid-plan upgrade was performed in this pass.
