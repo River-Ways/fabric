@@ -116,6 +116,16 @@ No status may advance based only on an implementation claim. If evidence is unav
 - Status remains **implemented; verification pending**. No production migration, customer-data mutation, payment action or production deployment has occurred. Do not merge until migration replay, the full Journey 8 matrix, exact-head CI, effective function/ACL review and Preview smoke tests are complete.
 
 
+### P0 validation update — 2026-12-29 12:39 UTC
+
+- Vercel Preview deployment `dpl_FBwfzcPAA9gtteBmgEgzcSU2mnYF` reached **READY** for exact source SHA `5b538f800536055432d6dc50eb54a2ba859180fd`; GitHub's `Vercel – fabric` status is **success**.
+- Preview HTTP smoke checks returned **200 OK** for `/`, `/login`, `/signup` and `/pricing`; these prove static hosting/SPA fallback only, not client-rendered browser flows or authenticated business journeys.
+- Schema Drift Check workflow `52521987697` completed **success** on this exact SHA.
+- The migration-test job in that workflow and the main CI workflow are still queued; no database replay or Journey 8 pass is yet established.
+- Vercel build logs report `npm ci` audited 611 packages and found **36 vulnerabilities (14 moderate, 21 high, 1 critical)**. Build continued and completed. Treat this as a separate dependency-security blocker: obtain the full audit tree, map direct/transitive paths and patched versions, then update with lockfile-preserving targeted changes. Do not run `npm audit fix --force` blindly.
+- Preview build also emitted non-fatal warnings: deprecated `glob@13.0.7`, deprecated `vercel@62.7.0`, unknown npm `cache-dir` config and undeclared-but-transitively-resolved `playwright-core`. These need classification; they did not block this Preview.
+
+
 **Register owner:** Avenize master integration workstream.  
 **Next update trigger:** Every material PR integration, exact-head check result, production verification or blocker change.
 
