@@ -414,3 +414,12 @@ This is the single ordered control register for the Avenize master workstream. I
 - Verified updated file blobs: migration `0402678cb771a5804cf600eaa32bbe48e429f31f`; RLS suite `0ae86252665aefe822ebbc5e961d9fce188f22b5`.
 - Correct live PR-base comparison: candidate ahead 17 / behind 47; merge base remains `3d07ca066959274b86c887c2a3e6063c11ba54f2`. Exact-head GitHub Actions still has no `pull_request` or `push` run; combined status remains Vercel Free deployment-rate-limit failure, not test evidence.
 - Status: **source fix committed; regression authored but not executed; no database/migration proof; manifests pending; 17/47 divergence unresolved; independent security validation pending; not certified/released**.
+
+
+### Staging environment suitability check — PR #1198 — 2026-12-29
+
+- Read-only inspection of Supabase project `avenize-staging` (`dirvyyngmsmphtgvkjoh`) found exactly **3** recorded migrations; latest recorded version is `20261127134517`.
+- `public.staff` exists, but `public.staff_invite_insert_proofs` does not. The staging schema therefore does not contain the candidate's prerequisite schema and is materially behind the candidate migration chain.
+- No DDL or data mutation was run against staging. The candidate migration and RLS attack suite were not applied there. The other connected Supabase project was not queried or modified.
+- This staging project cannot certify the candidate by applying only the final migration: the missing intermediate migration chain would make an out-of-order replay invalid and unsafe.
+- Status: **staging identified but unsuitable for exact-head replay; no database test executed; need a disposable database built from the complete candidate migration chain or an exact-head CI workflow**.
