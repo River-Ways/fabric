@@ -51,6 +51,19 @@ class HistoricalSecretScanTests(unittest.TestCase):
         self.assertTrue(findings)
         self.assertIn("fixture.txt", findings[0])
 
+
+    def test_regex_definition_is_not_reported_as_a_secret(self) -> None:
+        self.commit_file("detector = r'AKIA[0-9A-Z]{16}'\\n")
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertEqual(findings, [])
+        self.assertIsNone(blocker)
+
+    def test_concrete_aws_key_shape_is_still_reported(self) -> None:
+        self.commit_file("credential = " + "AKIA" + ("A" * 16) + "\\n")
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertIsNone(blocker)
+        self.assertTrue(findings)
+
     def test_binary_blob_is_not_scanned_as_text(self) -> None:
         token = b"ghp_" + (b"A" * 36)
         self.commit_file(b"binary\x00payload:" + token)
