@@ -1049,6 +1049,16 @@ SELECT tests.assert_results_eq(
   ARRAY['transaction_id'],
   'only one invite proof can exist per transaction'
 );
+SELECT tests.assert_results_eq(
+  $q$SELECT count(*)::text
+      FROM pg_proc p
+      JOIN pg_namespace n ON n.oid = p.pronamespace
+      WHERE p.prosecdef
+        AND p.oid <> 'public.accept_invite(text,text)'::regprocedure
+        AND position('staff_invite_insert_proofs' IN pg_get_functiondef(p.oid)) > 0$q$,
+  ARRAY['0'],
+  'only canonical accept_invite may issue the private invite proof'
+);
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '', false);
 
