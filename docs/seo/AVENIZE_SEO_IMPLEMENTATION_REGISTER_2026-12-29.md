@@ -1374,3 +1374,43 @@ No production deployment, database write, migration application, payment transac
 10. **P2 — Keep PR #1178 draft and unreleased** until all P0 evidence is independently validated.
 
 **Release boundary:** No production migration, deployment, customer data write, invite acceptance against live customer data, DNS change, payment action, paid Vercel upgrade, secret disclosure, scanner suppression or branch deletion was performed.
+
+
+## 43. Invite OAuth storage closure and free-runner gate precision — 29 December 2026
+
+### Additional invite-flow hardening after section 42
+
+- Review found one remaining bearer-token persistence path: the existing-account OAuth return helper would have stored `/join/<token>` in tab `sessionStorage`. Although tab-scoped and time-limited, this was unnecessary because the callback can carry the token directly.
+- Added `getInviteTokenFromPostLoginDestination` with an exact `/join/<bounded-token>` allowlist. Login now puts that token on the same-origin `/auth/callback?token=...` URL and clears the pending redirect slot instead of persisting the invite route. Other safe destinations (e.g. checkout) retain the existing short-lived tab-storage behavior.
+- Updated the Supabase OAuth wrapper to preserve only the validated callback token, using the same canonical-origin validation as signup. The callback then handles confirmation/MFA/acceptance as recorded in section 42.
+- Corrected the invite return-path regular expression after source review; the final source is `ba8c24562bd835f7aa9eee22ec5361503f668ac8`.
+- Regression tests now cover token extraction, no invitation-token storage, MFA continuation and web/native callback validation.
+
+### Acquisition readiness runner-gate correction
+
+- Commit `607be69eda189a20e94ed46199799ef17f141799` changed the free self-hosted certification check from exact YAML string matching to semantic label parsing.
+- Source review confirmed the actual workflow labels are `self-hosted, Windows, X64, avenize-free`; the previous exact comparison expected only `self-hosted, avenize-free` and falsely failed despite the correct dedicated runner labels.
+- The revised check requires both `self-hosted` and `avenize-free` labels and preserves the hosted fallback check. The runner itself remains a manual-only trusted workflow; no self-hosted machine was accessed or triggered.
+
+### Latest evidence checkpoint
+
+- Latest code head before this register update: `ba8c24562bd835f7aa9eee22ec5361503f668ac8` (PR #1178, 347 commits, 112 changed files). PR remains open and draft.
+- Source inspection confirmed the new public invite-preview contract returns no invitee email; Join asks for the email; signup/OAuth wrappers carry only a validated same-origin token; MFA and existing-account acceptance use the authenticated RPC; legacy invite/OAuth localStorage keys are absent from the edited pages.
+- Exact-head GitHub checks and workflow runs were queued at this checkpoint. The earlier run at `645c8b36` was cancelled after the branch advanced; its queued jobs are not certification evidence. No Vitest, TypeScript, lint, migration-chain, mobile or security pass is claimed for the final code head.
+- The Cloudflare PR Preview workflow had previously reached typecheck success on an earlier head, but that run was cancelled after another branch update. It must complete on the final head before any preview is considered valid.
+- Vercel remains rate-limited on the Free tier; no upgrade or bypass.
+- New migration `20261229120000_invite_public_preview_rpc.sql` remains branch-only and unapplied to production.
+
+### Reordered next actions
+
+1. **P0 — Let exact-head CI finish without another branch push:** Unit Tests, Type Check, Lint, Migrations Apply Clean, Security Invariants, UX, Android/iOS, secret scans and MobSF. Resolve actual failures; do not treat queued/cancelled jobs as passes.
+2. **P0 — Validate invitation migration and runtime journey:** apply the migration only in the isolated migration test database; exercise public preview, correct-email acceptance, wrong-email rejection, expired/reused token rejection, existing-account password/OAuth login, MFA and native deep link. Production application remains separately gated.
+3. **P0 — Re-run browser-storage audit and inspect its exact findings.** The exact consent key is the only narrow heuristic exception; no blanket storage suppression.
+4. **P0 — Reconcile Cloudflare PR Preview branch filters and Preview-only Supabase environment.** No production credentials, Worker configuration or production deployment changes.
+5. **P0 — Resolve TruffleHog unknown matches, MobSF Android findings and ASAL-5 Managed Challenge inspection.**
+6. **P0 — Confirm the semantic free-runner gate passes and separately restore/verify the actual `avenize-free` machine.** A workflow definition is not runner availability.
+7. **P0 — Isolate SEO-owned changes from the mixed 112-file PR before merge review.**
+8. **P1 — Independent SEO validation on a valid zero-cost Preview.**
+9. **P2 — Keep PR #1178 draft/unreleased until exact-head evidence and independent review are complete.**
+
+**Release boundary:** No production migration, deploy, customer data write, invitation acceptance, secret rotation/disclosure, DNS change, payment action, paid Vercel upgrade, scanner suppression or branch deletion was performed.
