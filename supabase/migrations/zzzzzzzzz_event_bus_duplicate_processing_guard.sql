@@ -242,7 +242,17 @@ DECLARE
   v_event RECORD;
   v_limit INTEGER := LEAST(GREATEST(COALESCE(p_limit, 50), 1), 100);
   v_attempted INTEGER := 0;
+  v_claimed BOOLEAN;
 BEGIN
+  -- Never take the event row lock before the dispatcher's advisory lock.
+  -- The old FOR UPDATE SKIP LOCKED loop inverted this order and could
+  -- deadlock: the retry worker held the row while waiting for the dispatcher,
+  -- and the dispatcher held the advisory lock while waiting to update the row.
+  --
+  -- Read candidate IDs without locking, serialize each candidate using the
+  -- exact same per-event advisory lock as process_business_event(), then
+  -- revalidate and lock the row. A second worker that waited behind the first
+  -- will see the committed outcome and skip the event if it is no longer due.
   FOR v_event IN
     SELECT id
     FROM public.business_events
@@ -254,10 +264,29 @@ BEGIN
       AND dead_lettered IS FALSE
     ORDER BY next_retry_at, id
     LIMIT v_limit
-    FOR UPDATE SKIP LOCKED
   LOOP
-    PERFORM public.process_business_event(v_event.id);
-    v_attempted := v_attempted + 1;
+    PERFORM pg_advisory_xact_lock(
+      hashtext('business_event'),
+      hashtext(v_event.id::text)
+    );
+
+    v_claimed := FALSE;
+    PERFORM 1
+    FROM public.business_events
+    WHERE id = v_event.id
+      AND event_type IN ('approval_step_approved', 'approval_approved', 'approval_rejected')
+      AND processed IS TRUE
+      AND COALESCE(processing_error, '') <> ''
+      AND next_retry_at IS NOT NULL
+      AND next_retry_at <= now()
+      AND dead_lettered IS FALSE
+    FOR UPDATE;
+
+    v_claimed := FOUND;
+    IF v_claimed THEN
+      PERFORM public.process_business_event(v_event.id);
+      v_attempted := v_attempted + 1;
+    END IF;
   END LOOP;
   RETURN v_attempted;
 END;
