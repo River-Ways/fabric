@@ -22,7 +22,7 @@ Give an authorized business member one operational view of Avenize's existing AI
 | Agent observations | `ai_agent_logs` joined to `ai_agents` | Preserve claim type and human-reviewed status. |
 | Connected apps | Per-business connection registry not yet confirmed | Do not count platform-level integrations as customer-connected apps. |
 | Time saved | No attributable time-saved telemetry confirmed | Do not display an estimate as a measured KPI. |
-| Global pause / kill switch | No verified owner/admin-only RPC confirmed | Keep the control visibly locked until a server-enforced, tenant-scoped, auditable endpoint and negative tests exist. Never use client-only role checks as authorization. |
+| Global pause / resume | `set_ai_agents_active` + `ai_agent_control_state` + immutable `ai_agent_control_events`; `claim_sarah_action` checks the business pause state under a row lock | Implemented in source. Owner/admin-only RPC; blocks new Sarah execution claims while paused. Existing in-flight Sarah actions may finish. Existing non-AI workflow automations are deliberately unaffected. Database suite 45 is wired but not yet executed. |
 
 ## Layout normalization
 
@@ -44,6 +44,7 @@ Use the existing Avenize shell and design tokens; do not copy Operly's shell dim
 - `src/components/Shell.tsx`: AI Operations navigation entry and route-module mapping.
 - Uses existing agent, automation, Sarah action, approval and agent-log sources.
 - Approval actions use the existing `approve_sarah_action` / `reject_sarah_action` server RPCs with explicit confirmation.
+- Owner/admin pause/resume uses a server-enforced RPC, persistent business pause state, append-only business/agent audit events, and a runtime guard at Sarah's execution-claim boundary.
 - Query failures are displayed as unavailable, not silently converted into zero.
 - No demo data, fake connected-app count or invented time-saved metric.
 
@@ -56,7 +57,7 @@ Use the existing Avenize shell and design tokens; do not copy Operly's shell dim
 5. Approval state changes only after the server confirms success; errors remain visible and refresh state is read back.
 6. Empty, loading, partial-error and unavailable states are distinct from a true zero.
 7. No time-saved or connected-app KPI is shown without a measured, attributable source.
-8. Global pause remains unavailable until an owner/admin-only server command, audit event and adversarial authorization tests are implemented.
+8. Global AI pause/resume is owner/admin-only, tenant-scoped, audited and blocks new Sarah execution claims; already executing actions may finish. Existing non-AI workflow automations remain independent.
 9. Keyboard access, focus visibility, readable status text and mobile stacking pass accessibility/UX checks.
 10. Typecheck, lint, unit tests, production build and authenticated tenant-scope browser checks pass on the exact PR head before certification.
 
@@ -66,7 +67,7 @@ Use the existing Avenize shell and design tokens; do not copy Operly's shell dim
 |---|---|---|
 | P0 | Verify exact-head typecheck/build and query contracts | Not run |
 | P0 | Add tenant-isolation and role/risk/expiry tests for AI approval surface | Not run |
-| P0 | Implement server-enforced global pause/resume with audit and negative tests | Blocked pending migration/schema-contract review |
+| P0 | Verify owner/admin pause/resume migration, runtime claim gate and adversarial database suite 45 | Implemented in source; tests wired, execution outstanding |
 | P1 | Verify per-business connected-app schema and health semantics | Not yet mapped |
 | P1 | Define attributable time-saved event model and calculation | Not yet implemented |
 | P1 | Responsive, keyboard and screen-reader QA | Not run |
