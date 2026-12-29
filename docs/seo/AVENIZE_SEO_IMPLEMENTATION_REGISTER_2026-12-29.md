@@ -1595,3 +1595,25 @@ No production deployment, database write, payment, credential rotation, DNS chan
 - Corrected the test to resolve repository-root files with process.cwd() and node:path.resolve, preserving every manifest, exported-activity, provider-privacy and deep-link assertion.
 - The operationalization workflow's typecheck, lint and production build all passed on head 608d88671849983d71bf039a05b35cdca754400a; unit tests failed only on this path-resolution exception. Generated-output reconciliation remains a separate gate and is not waived.
 - Status: correction committed; fresh exact-head unit tests, Android build, Semgrep and full CI are required before verification or closure. PR #1178 remains draft, unmerged and unreleased.
+
+
+
+## 53. Exact-head follow-up — 29 December 2026
+
+- PR #1178 was observed at head `036d622224c74308d5d078bf1f53c74fcfa9a931`; its earlier run set included CI run `52539079307`, Semgrep battery `52539079332`, Acquisition Readiness `52539080394`, and Operationalization `52539079348`. The PR remains open, draft, unmerged and unreleased.
+- CI's HTTPS Transport Tests job `162551881734` passed on that head. Type Check and Migrations Apply Clean were still in progress at inspection; other CI jobs were queued. Do not infer full CI success from the one passing job.
+- Semgrep run `52539079332` scanned 1,550 tracked files with 412 rules and reported one blocking low-confidence warning: `python.lang.security.audit.httpsconnection-detected.httpsconnection-detected` in `scripts/https_transport.py`. The warning concerns the standard-library HTTPSConnection call; the implementation supplies `ssl.create_default_context()`, and the Python regression test asserts hostname checking and CERT_REQUIRED. The one-rule rationale was placed on the closing line and was not recognized by this scan.
+- Corrected only the rationale placement so the exact rule directive is on the HTTPSConnection invocation line. Commit: `870f0616234069485666c7c437319f2f613832f4`. No TLS verification was disabled, no scanner rule was removed, and no broader suppression was introduced. Fresh Semgrep and Python transport test evidence on the new exact head is required.
+- Acquisition Readiness run `52539080394` reported 12 PASS, 0 FAIL, 3 BLOCKED, 5 NOTE and exited 2 as designed. External blockers remain live Cloudflare production inspection, a real production payment/revenue-attribution lifecycle, and observed successful CI certification.
+- **Deployment ownership mismatch remains P0:** the SEO branch has Vercel Preview configuration with production deployment on `main` disabled, while `package.json` still declares `npm run deploy:cloudflare` as the generic deploy command and `scripts/ads-readiness-gate.mjs` still asserts Cloudflare is authoritative. `wrangler.jsonc` also retains the app custom-domain declaration. Do not silently call Vercel authoritative or switch a deploy command until the intended production topology (Vercel app hosting plus any Cloudflare DNS/Worker/security responsibilities) is explicitly represented in one consistent contract. No deployment, DNS or production configuration was changed in this follow-up.
+- **Current ordered workstream:**
+  1. P0 — Run fresh exact-head CI, Semgrep, Python HTTPS tests, Edge Function checks, unit tests and Operationalization after commit `870f0616234069485666c7c437319f2f613832f4`; inspect every failure and generated artifact before any closure.
+  2. P0 — Reconcile Vercel-versus-Cloudflare deployment ownership across package scripts, Vercel config, Wrangler config, production verification and acquisition gate; keep production deploy disabled and Vercel Free/Hobby only.
+  3. P0 — Classify historical secret-scan matches using redacted metadata only; no blind rotations or disclosure.
+  4. P0 — Review and deterministically reconcile Operationalization-generated governance/contract drift; do not blindly commit generated migrations or outputs.
+  5. P0 — Keep live production header inspection, real payment/revenue attribution and CI certification externally blocked until their evidence exists.
+  6. P1 — Restore isolated Preview-only Supabase inputs and complete Vercel Preview/browser validation when free deployment quota permits; never substitute Production credentials.
+  7. P1 — Complete Android/iOS build/device matrix; current mobile run was cancelled.
+  8. P2 — Keep PR #1178 draft, unmerged and unreleased until exact-head verification, independent review and all release gates close.
+
+**Boundary:** no production deployment, migration application, live payment, customer-data mutation, credential rotation, DNS/domain change, paid Vercel upgrade, or gate weakening was performed.
