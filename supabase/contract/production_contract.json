@@ -10374,7 +10374,7 @@
     {
       "kind": "function",
       "name": "seed_ai_roles",
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_seed_ai_roles_admin_guard.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
