@@ -326,3 +326,12 @@ This is the single ordered control register for the Avenize master workstream. I
 - Readback confirms all four schedule assertions. Test is authored, not yet executed.
 - Latest code head `1bf0e8c6daf6cfe454332c3899fdc673925c3539` has no Actions run returned yet. Previous `3d073585` exact-head CI/Schema Drift/Brand/Performance runs remained queued at last poll; no prior result is carried forward.
 - Event retry/dispatcher concurrency regression is also authored in `tests/database/15_event_bus_concurrent_dispatch.sh` and is wired through Schema Drift migration-test. Production remains **NO-GO**.
+
+
+### Lessons 2 — deterministic retry/dispatcher race handshake — 2026-12-29 14:48 UTC
+
+- Improved the new event-bus worker/dispatcher overlap test before execution: session A now waits until PostgreSQL confirms session B is actively waiting on the exact advisory lock, rather than relying on a fixed sleep. This avoids a timing-only false negative on slow CI runners.
+- Escaped the SQL dollar-quote tag through the unquoted shell heredoc; source readback confirms the psql marker remains a single `\! touch` and the Bash command-array expansion is intact.
+- Commits: `9ab535e6` deterministic database-side wait handshake; `2e6d6c35` heredoc dollar-quote correction.
+- Exact-head runs on `2e6d6c35972bac5aab41ff18dbbb2338d91b6ca4`: Schema Drift `52544857189` (7 queued, including migration-test), CI `52544857407` (15 queued), Brand `52544857346` queued, Performance `52544857299` queued. No pass claimed.
+- Latest candidate remains unverified pending those jobs; production remains **NO-GO**.
