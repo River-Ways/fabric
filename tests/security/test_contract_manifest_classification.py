@@ -53,6 +53,46 @@ class ContractManifestClassificationTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertTrue(GENERATOR.is_security_sensitive(name, "table", ""))
 
+    def test_security_definer_after_dollar_body_is_sensitive(self) -> None:
+        migration = """
+        CREATE OR REPLACE FUNCTION public.protected_action(p_id uuid)
+        RETURNS void
+        AS $function$
+        BEGIN
+          PERFORM 1;
+        END;
+        $function$
+        LANGUAGE plpgsql SECURITY DEFINER;
+        CREATE OR REPLACE FUNCTION public.unrelated_helper()
+        RETURNS void
+        LANGUAGE sql
+        AS $ SELECT 1 $;
+        """
+        self.assertTrue(GENERATOR.is_security_sensitive("protected_action", "function", migration))
+        self.assertFalse(GENERATOR.is_security_sensitive("unrelated_helper", "function", migration))
+
+    def test_function_security_attribute_does_not_leak_across_same_migration(self) -> None:
+        migration = """
+        CREATE OR REPLACE FUNCTION public.public_helper()
+        RETURNS integer
+        LANGUAGE sql
+        AS $ SELECT 1 $;
+        CREATE OR REPLACE FUNCTION public.privileged_helper()
+        RETURNS integer
+        AS $body$ BEGIN RETURN 1; END; $body$
+        LANGUAGE plpgsql SECURITY DEFINER;
+        """
+        self.assertFalse(GENERATOR.is_security_sensitive("public_helper", "function", migration))
+        self.assertTrue(GENERATOR.is_security_sensitive("privileged_helper", "function", migration))
+
+    def test_exact_function_execute_revocation_is_sensitive(self) -> None:
+        migration = """
+        CREATE FUNCTION public.read_sensitive_record(p_id uuid)
+        RETURNS void LANGUAGE sql AS $ SELECT 1 $;
+        REVOKE EXECUTE ON FUNCTION public.read_sensitive_record(uuid) FROM PUBLIC;
+        """
+        self.assertTrue(GENERATOR.is_security_sensitive("read_sensitive_record", "function", migration))
+
     def test_pure_helpers_remain_non_sensitive(self) -> None:
         for name in ("calculate_level", "col_text", "get_mime_category", "update_updated_at", "action_authority_rung_rank"):
             with self.subTest(name=name):
