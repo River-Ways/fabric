@@ -116,7 +116,9 @@ BEGIN
     END IF;
   END IF;
 
-  -- Trusted maintenance and server-to-server operations remain available.
+  -- Trusted SQL maintenance and direct service_role statements remain available.
+  -- SECURITY DEFINER RPCs do not inherit this bypass: they must pass the
+  -- verified staff-actor checks below or the canonical invite-proof path above.
   IF session_user IN ('postgres', 'supabase_admin')
      OR current_user = 'service_role' THEN
     IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
