@@ -434,7 +434,7 @@ begin
     and source_type = 'authz_probe'
     and relationship = 'inactive_member_probe';
   if v_edges_after > v_edges_before then
-    v_fail := v_fail || E'\\nJOURNEY 8: inactive staff member retained graph-write access';
+    v_fail := v_fail || E'\nJOURNEY 8: inactive staff member retained graph-write access';
   end if;
   delete from public.entity_relationships
   where business_id = v_biz
