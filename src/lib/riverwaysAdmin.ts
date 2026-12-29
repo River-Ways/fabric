@@ -27,3 +27,10 @@ export async function getRiverwaysAdminOverview(): Promise<RiverwaysAdminOvervie
   if (error) throw error
   return data as RiverwaysAdminOverview
 }
+
+export type RiverwaysAdminAccessStatus = { is_admin_member: boolean; mfa_required: boolean; aal: string | null }
+export async function getRiverwaysAdminAccessStatus(): Promise<RiverwaysAdminAccessStatus> {
+  const { data, error } = await supabase.rpc('riverways_admin_access_status')
+  if (error) throw error
+  return data as RiverwaysAdminAccessStatus
+}

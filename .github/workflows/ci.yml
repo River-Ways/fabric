@@ -18,8 +18,10 @@ on:
 # CI is read-only. A compromised dependency/test cannot use the workflow token
 # to mutate repository contents, issues, releases, or deployments.
 concurrency:
-  group: avenize-ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep every exact commit/event evidence run alive. A newer push must not
+  # cancel the CI run that acquisition readiness is waiting to evaluate.
+  group: avenize-ci-${{ github.event_name }}-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -46,6 +48,8 @@ jobs:
       # required status check permanently "Expected" and block every PR.
       - name: Scheduled CI burn budget
         run: node scripts/check-ci-burn-budget.mjs
+      - name: Audit atomic payment entrypoints
+        run: node scripts/security/audit-payment-entrypoints.mjs
       - name: Upload harness evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -243,6 +247,10 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/ci_shim.sql
+      - name: Seed legacy River Ways admin schema before migrations
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/fixtures/legacy_riverways_admin_pre_migration.sql
       - name: Apply every migration and fail on any NEW migration error
         env:
           PGHOST: localhost
@@ -297,6 +305,15 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/06_payment_e2e_closeout.sql
 
+      - name: Atomic provider payment settlement contract
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/21_atomic_provider_payment_settlement.sql
+      - name: Atomic provider payment settlement runtime
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/22_atomic_provider_payment_settlement_runtime.sql
+
       - name: Security event isolation (own-account only)
         env:
           PGPASSWORD: postgres
@@ -343,6 +360,11 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/42_written_column_runtime.sql
+
+      - name: River Ways MFA bridge compatibility and identity spoofing regression
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/23_riverways_admin_mfa_boundary.sql
 
   edge-functions:
     name: Edge Functions Type Check

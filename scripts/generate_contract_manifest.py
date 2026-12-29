@@ -46,11 +46,13 @@ CONTRACT_DIR = ROOT / "supabase" / "contract"
 SEED_OUTPUT = CONTRACT_DIR / "integrity_rules_seed.sql"
 
 RE_TABLE = re.compile(
-    r"create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
+    r"create\s+table\s+(?:if\s+not\s+exists\s+)?"
+    r"(?:(?P<schema>[a-zA-Z_][a-zA-Z0-9_]*)\.)?(?P<name>[a-zA-Z_][a-zA-Z0-9_]*)",
     re.IGNORECASE,
 )
 RE_VIEW = re.compile(
-    r"create\s+(?:or\s+replace\s+)?view\s+(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
+    r"create\s+(?:or\s+replace\s+)?view\s+"
+    r"(?:(?P<schema>[a-zA-Z_][a-zA-Z0-9_]*)\.)?(?P<name>[a-zA-Z_][a-zA-Z0-9_]*)",
     re.IGNORECASE,
 )
 RE_FUNCTION_HEAD = re.compile(
@@ -86,7 +88,8 @@ def iter_function_defs(text: str):
 
 
 RE_DROP_HEAD = re.compile(
-    r"drop\s+(table|view|function)\s+(?:if\s+exists\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
+    r"drop\s+(table|view|function)\s+(?:if\s+exists\s+)?"
+    r"(?:(?P<schema>[a-zA-Z_][a-zA-Z0-9_]*)\.)?(?P<name>[a-zA-Z_][a-zA-Z0-9_]*)",
     re.IGNORECASE,
 )
 
@@ -102,7 +105,10 @@ def iter_drop_defs(text: str):
     single-overload drop erased a definition that is still present.
     """
     for m in RE_DROP_HEAD.finditer(text):
-        kind, name = m.group(1).lower(), m.group(2)
+        kind = m.group(1).lower()
+        schema, name = m.group("schema"), m.group("name")
+        if schema and schema.lower() != "public":
+            name = f"{schema}.{name}"
         signature = None
         if kind == "function":
             rest = text[m.end():]
@@ -146,6 +152,22 @@ SECURITY_FUNCTION_DEFINER = re.compile(r"\bsecurity\s+definer\b", re.IGNORECASE)
 # Table names need a narrower classifier than RPC names. Broad terms such as
 # "session", "portal", "sso", or "admin" describe many ordinary product tables;
 # they must not silently convert every such table into a protected object.
+SECURITY_FUNCTION_NAMES = {
+    "add_manual_time_entry",
+    "approve_time_off",
+    "cancel_payment_request",
+    "cancel_subscription",
+    "confirm_plan_payment",
+    "deny_time_off",
+    "enforce_payment_transaction_transition",
+    "execute_automation_action",
+    "get_account_balance",
+    "send_notification",
+    "settle_provider_payment",
+    "trigger_webhook",
+    "update_subscription_from_webhook",
+}
+
 SECURITY_TABLE_NAME_PATTERNS = re.compile(
     r"(?:^|_)(?:auth|security|rate_limits?|password|webauthn|mfa|totp|"
     r"api_keys?|secrets?|platform_admins?|riverways_admins?|riverways_account_types|"
@@ -246,12 +268,17 @@ def parse_migrations():
                     if not entry["signatures"]:
                         functions.pop(name, None)
         for m in RE_TABLE.finditer(text):
-            name = m.group(1)
-            if name.startswith(SKIP_TABLE_PREFIXES):
+            schema, name = m.group("schema"), m.group("name")
+            if schema and schema.lower() != "public":
+                name = f"{schema}.{name}"
+            if name.rsplit(".", 1)[-1].startswith(SKIP_TABLE_PREFIXES):
                 continue
             tables[name] = path.name
         for m in RE_VIEW.finditer(text):
-            views[m.group(1)] = path.name
+            schema, name = m.group("schema"), m.group("name")
+            if schema and schema.lower() != "public":
+                name = f"{schema}.{name}"
+            views[name] = path.name
         for name, raw_args in iter_function_defs(text):
             sig = normalize_signature(raw_args)
             entry = functions.setdefault(name, {"defined_in": path.name, "signatures": []})
@@ -387,11 +414,46 @@ def function_security_statements(name, migration_text):
 def is_security_sensitive(name, kind, defining_migration_text, all_migration_text=None):
     # The core accounts table is sensitive, but suffix-matching "accounts"
     # would also overclassify unrelated product tables such as portal_accounts.
-    if kind == "table" and name.lower() == "accounts":
+    classification_name = name.rsplit(".", 1)[-1]
+    if kind == "table" and classification_name.lower() == "accounts":
         return True
     name_pattern = SECURITY_TABLE_NAME_PATTERNS if kind == "table" else SECURITY_NAME_PATTERNS
-    if name_pattern.search(name):
+    if name_pattern.search(classification_name):
         return True
+    if kind == "function" and name.lower() in SECURITY_FUNCTION_NAMES:
+        return True
+    if kind == "function" and all_migration_text:
+        # Some SECURITY INVOKER trigger/helper functions are hardened by a
+        # dynamic DO block. Scope the proname allowlist to blocks that actually
+        # execute ALTER FUNCTION ... SET search_path; unrelated catalog queries
+        # and commented examples must not create security classifications.
+        migration_sql = strip_sql_comments(all_migration_text)
+        do_blocks = re.finditer(
+            r"\bDO\s+(\$[a-z_0-9]*\$).*?\1\s*;",
+            migration_sql,
+            re.IGNORECASE | re.DOTALL,
+        )
+        for block_match in do_blocks:
+            block = block_match.group(0)
+            if not re.search(r"\bEXECUTE\s+format\s*\(", block, re.IGNORECASE):
+                continue
+            if not re.search(
+                r"\bALTER\s+FUNCTION\b.*?\bSET\s+search_path\b",
+                block,
+                re.IGNORECASE | re.DOTALL,
+            ):
+                continue
+            for match in re.finditer(
+                r"\bp\.proname\s+IN\s*\((.*?)\)",
+                block,
+                re.IGNORECASE | re.DOTALL,
+            ):
+                hardened_names = {
+                    value.lower()
+                    for value in re.findall(r"'([a-z_][a-z0-9_]*)'", match.group(1), re.IGNORECASE)
+                }
+                if name.lower() in hardened_names:
+                    return True
     if kind != "function" or not defining_migration_text:
         return False
 

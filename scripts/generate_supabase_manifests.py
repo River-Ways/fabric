@@ -29,20 +29,25 @@ OUT_DIR = ROOT / "supabase" / "constitution"
 FUNCTIONS_DIR = ROOT / "supabase" / "functions"
 
 RE_POLICY = re.compile(
-    r"\bcreate\s+policy\s+(\w+)\s+on\s+(?:public\.)?(\w+)", re.IGNORECASE)
+    r"\bcreate\s+policy\s+(\w+)\s+on\s+(?:(?P<schema>\w+)\.)?(?P<table>\w+)", re.IGNORECASE)
 RE_DROP_POLICY = re.compile(
-    r"\bdrop\s+policy\s+if\s+exists\s+(\w+)\s+on\s+(?:public\.)?(\w+)", re.IGNORECASE)
+    r"\bdrop\s+policy\s+if\s+exists\s+(\w+)\s+on\s+(?:(?P<schema>\w+)\.)?(?P<table>\w+)", re.IGNORECASE)
 RE_TRIGGER_EVENT = r"(?:insert|update(?:\s+of\s+[a-zA-Z_][a-zA-Z0-9_$]*(?:\s*,\s*[a-zA-Z_][a-zA-Z0-9_$]*)*)?|delete)"
 RE_TRIGGER = re.compile(
     r"\bcreate\s+(?:or\s+replace\s+)?trigger\s+(\w+)\s+(?:before|after)\s+"
-    + RE_TRIGGER_EVENT + r"(?:\s+or\s+" + RE_TRIGGER_EVENT + r")*?\s+on\s+(?:public\.)?(\w+)",
+    + RE_TRIGGER_EVENT + r"(?:\s+or\s+" + RE_TRIGGER_EVENT + r")*?\s+on\s+(?:(?P<schema>\w+)\.)?(?P<table>\w+)",
     re.IGNORECASE)
 RE_DROP_TRIGGER = re.compile(
-    r"\bdrop\s+trigger\s+(?:if\s+exists\s+)?(\w+)\s+on\s+(?:public\.)?(\w+)",
+    r"\bdrop\s+trigger\s+(?:if\s+exists\s+)?(\w+)\s+on\s+(?:(?P<schema>\w+)\.)?(?P<table>\w+)",
     re.IGNORECASE)
 RE_INDEX = re.compile(
     r"\bcreate\s+(?:unique\s+)?index\s+(?:if\s+not\s+exists\s+)?(\w+)\s+on\s+"
-    r"(?:public\.)?(\w+)", re.IGNORECASE)
+    r"(?:(?P<schema>\w+)\.)?(?P<table>\w+)", re.IGNORECASE)
+
+
+def qualified_table(schema: str | None, table: str) -> str:
+    return f"{schema}.{table}" if schema and schema.lower() != "public" else table
+
 
 
 def strip_comments(text: str) -> str:
@@ -113,18 +118,28 @@ def scan_migration_patterns() -> dict:
         # trigger (or drop and recreate it) within one transaction.
         trigger_events = []
         for match in RE_DROP_TRIGGER.finditer(text):
-            trigger_events.append((match.start(), "drop", match.group(1), match.group(2)))
+            trigger_events.append((
+                match.start(), "drop", match.group(1),
+                qualified_table(match.group("schema"), match.group("table")),
+            ))
         for match in RE_TRIGGER.finditer(text):
-            trigger_events.append((match.start(), "create", match.group(1), match.group(2)))
+            trigger_events.append((
+                match.start(), "create", match.group(1),
+                qualified_table(match.group("schema"), match.group("table")),
+            ))
         for _, action, name, table in sorted(trigger_events):
             key = (table, name)
             if action == "drop":
                 triggers.pop(key, None)
             else:
                 triggers[key] = {"table": table, "trigger": name, "defined_in": rel}
-        for name, table in RE_POLICY.findall(text):
+        for match in RE_POLICY.finditer(text):
+            name = match.group(1)
+            table = qualified_table(match.group("schema"), match.group("table"))
             policies[(table, name)] = {"table": table, "policy": name, "defined_in": rel}
-        for name, table in RE_INDEX.findall(text):
+        for match in RE_INDEX.finditer(text):
+            name = match.group(1)
+            table = qualified_table(match.group("schema"), match.group("table"))
             indexes[(table, name)] = {"table": table, "index": name, "defined_in": rel}
 
     # DROP POLICY IF EXISTS is the canonical pre-create cleanup, not a

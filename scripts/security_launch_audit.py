@@ -17,8 +17,8 @@ SECRET_PATTERNS = [
     re.compile(r'(?<![A-Za-z0-9])gh[pousr]_[A-Za-z0-9_]{30,}(?![A-Za-z0-9_])'),
     re.compile(r'(?<![A-Za-z0-9])sk_live_[A-Za-z0-9]{20,}(?![A-Za-z0-9])'),
     re.compile(r'(?<![A-Za-z0-9])AKIA[0-9A-Z]{16}(?![A-Za-z0-9])'),
-    re.compile(r'SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*["\']?(?!\$|<|your[-_]|replace[-_]|changeme|example(?:[-_]|$)|process\.env|Deno\.env|env\.get)[A-Za-z0-9._-]{20,}', re.I),
-    re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*[:=]\s*["\']?(?!\$|<|your[-_]|replace[-_]|changeme|example(?:[-_]|$)|process\.env|Deno\.env|env\.get)[A-Za-z0-9._-]{20,}', re.I),
+    re.compile(r'SUPABASE_SERVICE_ROLE_KEY[ \t]*[:=][ \t]*["\']?(?!\$|<|your[-_]|replace[-_]|changeme|example(?:[-_]|$)|process\.env|Deno\.env|env\.get)[A-Za-z0-9._-]{20,}', re.I),
+    re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)[ \t]*[:=][ \t]*["\']?(?!\$|<|your[-_]|replace[-_]|changeme|example(?:[-_]|$)|process\.env|Deno\.env|env\.get)[A-Za-z0-9._-]{20,}', re.I),
 ]
 
 
@@ -89,6 +89,13 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         ):
             return True
         if (
+            "example = " in line_text
+            and ("AKIA" + "1234567890ABCDEF") in line_text
+        ):
+            # Historical scanner test fixture: an intentionally fake key used
+            # to prove a removed credential remains detectable in Git history.
+            return True
+        if (
             "redact_secret_match(" in line_text
             and ("AKIA" + "1234567890ABCDEF") in line_text
         ):
@@ -123,11 +130,32 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             and '"AKIA"' in line_text
         ):
             return True
-        if "const source =" in line_text and "token=ghp_" in line_text:
+        if (
+            "const source =" in line_text
+            and "token=" in line_text
+            and "ghp_" in line_text
+            and "abcdefghijklmnopqrstuvwxyz1234567890" in line_text
+        ):
+            # Exact synthetic token fixture, restricted to this test file.
+            # Shared-blob path resolution still reports it if reused elsewhere.
+            return True
+        if (
+            "gh[pousr]_[A-Za-z0-9_]{30,}" in line_text
+            and any(marker in line_text.lower() for marker in ("pattern", "regex", "secret_patterns"))
+            and not re.search(r"ghp_[A-Za-z0-9]{30,}", line_text)
+        ):
+            return True
+        if (
+            "Negative control: " in line_text
+            and "sk_live_" in line_text
+            and "ABCDEFGHIJKLMNOPQRSTUVWX" in line_text
+            and "still fails" in line_text
+        ):
             lines = content.splitlines()
-            start = max(0, line_number - 7)
-            context = "\\n".join(lines[start:line_number]).lower()
-            if "scripts/critical-excellence/redact-evidence.test.mjs" in context:
+            start = max(0, line_number - 3)
+            end = min(len(lines), line_number + 2)
+            context = "\\n".join(lines[start:end]).lower()
+            if '"agents.md"' in context:
                 return True
         if (
             line_text.lstrip().startswith((
@@ -153,6 +181,30 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
                 "tests/security/test_historical_secret_scan.py",
             ))
         )
+    if path == "supabase/functions/.env.example":
+        # The historical example contains only this explicit placeholder value.
+        return (
+            "SUPABASE_SERVICE_ROLE_KEY" in line_text
+            and "your-service-role-key" in line_text.lower()
+        )
+    if path == "docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md":
+        if "sk_live_" in line_text:
+            lines = content.splitlines()
+            context = "\n".join(lines[max(0, line_number - 2):min(len(lines), line_number + 2)]).lower()
+            same_line_control = "negative control" in line_text.lower() and "still fails" in line_text.lower()
+            documented_control = "negative control" in context and "file containing" in context and "still fails" in context
+            return same_line_control or documented_control
+        return False
+    if path == "tests/unit/secretScannerPrecision.test.ts":
+        return (
+            (("AKIA" + "1234567890ABCDEF") in line_text
+             and any(marker in line_text.lower() for marker in ("fixture", "example", "negative", "pattern")))
+            or (
+                "const source = 'const wasm = " in line_text
+                and "AKIAIOSFODNN7REALKEY" in line_text
+                and "payload" in line_text
+            )
+        )
     if path == "scripts/security_launch_audit.py":
         # Earlier scanner revisions carried deliberate synthetic credentials as
         # negative controls. Ignore only their named test-fixture lines.
@@ -177,6 +229,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             )
             or line_text.strip() in known_tesseract_values
             or line_text.strip() in quoted_known_tesseract_values
+            or line_text.strip() in {value + "," for value in quoted_known_tesseract_values}
             or line_text.strip() in double_quoted_tesseract_literals
             or (
                 "match the AWS key shape" in line_text
@@ -352,10 +405,36 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
                             path, content, line_number, line_text
                         )
                     ]
-                    if not report_paths:
+                    reported_paths = report_paths
+                    reviewed_fixture = bool(paths) and all(
+                        _is_known_historical_false_positive(path, content, line_number, line_text)
+                        for path in paths
+                    )
+                    if reviewed_fixture:
+                        # rev-list --objects emits a shared blob only once, with
+                        # one path. Resolve every historical path before honoring
+                        # a fixture exception so reuse in application source is found.
+                        try:
+                            path_history = subprocess.run(
+                                ['git', 'log', '--all', f'--find-object={sha}', '--name-only', '--format='],
+                                cwd=root, check=True, capture_output=True, text=True, timeout=120,
+                            )
+                            all_paths = {item for item in path_history.stdout.splitlines() if item.strip()} | set(paths)
+                            reported_paths = all_paths
+                            if all_paths and all(
+                                _is_known_historical_false_positive(path, content, line_number, line_text)
+                                for path in all_paths
+                            ):
+                                offset = match.end()
+                                continue
+                            if not all_paths:
+                                blocked.append(f'Unable to resolve historical paths for candidate blob {sha}.')
+                        except Exception as exc:
+                            blocked.append(f'Unable to resolve historical paths for candidate blob {sha}: {type(exc).__name__}.')
+                    if not reported_paths:
                         offset = match.end()
                         continue
-                    findings.append(f'{sha} {", ".join(report_paths[:3])}:{line_number}: {pattern.pattern}')
+                    findings.append(f'{sha} {", ".join(sorted(reported_paths)[:3])}:{line_number}: {pattern.pattern}')
                     found = True
                     break
                 if found:

@@ -12,7 +12,11 @@ for (const url of targets) {
   try {
     // Keep redirects visible. A redirect is not a verified final response until
     // the destination is checked too; this probe does not silently follow it.
-    const res = await fetch(url, { redirect: 'manual' })
+    const res = await fetch(url, {
+      redirect: 'manual',
+      // Identify this CI client honestly. This does not bypass Bot Fight Mode or other Cloudflare challenges.
+      headers: { 'user-agent': 'AvenizeProductionSecurityProbe/1.0 (+https://avenize.com)' },
+    })
     const result = classifyProductionResponse({
       url,
       status: res.status,

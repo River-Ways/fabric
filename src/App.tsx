@@ -114,6 +114,7 @@ const DiscoveryIntelligence = lazy(() => import('./pages/DiscoveryIntelligence')
 const BuilderDashboard = lazy(() => import('./pages/BuilderDashboard'))
 const PlatformOpsDashboard = lazy(() => import('./pages/PlatformOpsDashboard'))
 const RiverwaysAdmin = lazy(() => import('./pages/RiverwaysAdmin'))
+const RiverwaysAdminMfa = lazy(() => import('./pages/RiverwaysAdminMfa'))
 const MonthlyReview = lazy(() => import('./pages/MonthlyReview'))
 const Meetings = lazy(() => import('./pages/Meetings'))
 const MeetingCapture = lazy(() => import('./pages/MeetingCapture'))
@@ -443,6 +444,7 @@ function AppRoutes() {
         <Route path="/platform-ops" element={guarded(<RequireAuth><PlatformOpsDashboard /></RequireAuth>)} />
         {/* Riverways platform command center — backend gate
             (is_riverways_admin()) is the final authority. */}
+        <Route path="/riverways-admin/mfa" element={guarded(<RequireAuth><RiverwaysAdminMfa /></RequireAuth>)} />
         <Route path="/riverways-admin" element={guarded(<RequireAuth><RiverwaysAdmin /></RequireAuth>)} />
         {/* System Governance is reachable ONLY through the Riverways Admin
             Control Plane (section=governance). The old standalone path is a

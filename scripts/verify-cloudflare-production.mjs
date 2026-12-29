@@ -176,7 +176,12 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
 
   for (const check of liveChecks) {
     try {
-      const response = await fetch(check.url, { redirect: 'manual' })
+      const response = await fetch(check.url, {
+        redirect: 'manual',
+        // Cloudflare Browser Integrity Check challenges requests with missing or non-standard
+        // User-Agent values. Identify this legitimate public verification client explicitly.
+        headers: { 'user-agent': 'AvenizeProductionVerification/1.0 (+https://avenize.com)' },
+      })
       if (response.status !== check.status) {
         const mitigation = response.headers.get('cf-mitigated')
         const ray = response.headers.get('cf-ray')

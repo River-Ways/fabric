@@ -23,7 +23,7 @@ _OPENAPI_CACHE = None
 
 
 def request(url, key, method="GET", body=None, timeout=20):
-    headers = {"apikey": key, "Accept": "application/json"}
+    headers = {"apikey": key, "Accept": "application/json", "User-Agent": "AvenizeProductionVerification/1.0 (+https://avenize.com)"}
     if body is not None:
         headers["Content-Type"] = "application/json"
     req = urllib.request.Request(url, headers=headers, method=method, data=body)
@@ -62,7 +62,7 @@ def signature_body(signature):
     return body
 
 
-def rpc_status(base, name, key, signatures):
+def rpc_status(base, name, key, signatures, read_only=False, read_only_authoritative=False):
     """Return (exists, drift) for an RPC.
 
     exists: True | False | None (None = not confirmable without a service key).
@@ -78,6 +78,16 @@ def rpc_status(base, name, key, signatures):
     frontend call fail with "not unique / could not choose a best candidate",
     which a presence-only check cannot see.
     """
+    if read_only:
+        # OpenAPI is fetched with GET. Do not POST even null-valued arguments:
+        # a function with defaults could still execute a business mutation.
+        confirmed = openapi_has_rpc(base, name, key)
+        if confirmed is True:
+            return True, None
+        if confirmed is False and read_only_authoritative:
+            return False, None
+        return None, None
+
     candidates = signatures or [""]
     saw_schema_miss = False
     saw_known_signature = False
@@ -135,6 +145,11 @@ def rpc_exists(base, name, key, signatures):
 
 
 def table_exists(base, name, key):
+    # The REST Data API probes only exposed schemas. Protected internal schemas
+    # such as platform are intentionally not exposed; report them as unknown
+    # rather than inventing a missing-object finding or probing an invalid URL.
+    if "." in name and name.split(".", 1)[0].lower() != "public":
+        return None
     code, _ = request(f"{base}/rest/v1/{name}?limit=0", key, "HEAD")
     if code == 0:
         return None
@@ -159,6 +174,7 @@ def browser_preflight_ok(base, name, key, origin="https://app.avenize.com"):
         "Origin": origin,
         "Access-Control-Request-Method": "POST",
         "Access-Control-Request-Headers": "authorization,content-type,apikey,x-client-info",
+        "User-Agent": "AvenizeProductionVerification/1.0 (+https://avenize.com)",
     })
     try:
         with HTTP_OPENER.open(req, timeout=20) as res:
@@ -204,6 +220,8 @@ def main():
     # from production while every gate reported green.
     parser.add_argument("--include-backend", action="store_true",
                         help="also check RPCs referenced only by edge functions")
+    parser.add_argument("--read-only", action="store_true",
+                        help="use GET/HEAD/OPTIONS only; RPC presence is checked through the OpenAPI GET surface")
     args = parser.parse_args()
 
     base = (os.environ.get("SUPABASE_URL") or os.environ.get("VITE_SUPABASE_URL") or "").rstrip("/")
@@ -230,9 +248,13 @@ def main():
         entry = {"kind": kind, "name": name, "defined_in": obj["defined_in"], "security_sensitive": obj["security_sensitive"], "classification": None}
         drift = None
         if kind in ("table", "view"):
-            exists = table_exists(base, name, key)
+            if "." in name and name.split(".", 1)[0].lower() != "public":
+                exists = None
+                entry["reason"] = "non-public schema is intentionally not exposed through PostgREST"
+            else:
+                exists = table_exists(base, name, key)
         elif kind == "function":
-            exists, drift = rpc_status(base, name, key, obj.get("signatures"))
+            exists, drift = rpc_status(base, name, key, obj.get("signatures"), read_only=args.read_only, read_only_authoritative=bool(service_key))
         elif kind == "bucket":
             if not service_key:
                 exists = None
@@ -307,8 +329,14 @@ def main():
         if e.get("browser_preflight") is False:
             print(f"  edge {e['name']:<28} BROWSER-UNREACHABLE (OPTIONS {e['http']}, no CORS preflight)")
     verdict_ok = failed == 0 and all(e["deployed"] for e in edge_results) and not preflight_failed
-    print(f"\nRESULT: {'CONTRACT HOLDS' if verdict_ok else 'CONTRACT BROKEN'}")
-    return 0 if verdict_ok else 1
+    if not verdict_ok:
+        print("\\nRESULT: CONTRACT BROKEN")
+        return 1
+    if args.read_only and results["unknown"]:
+        print(f"\\nRESULT: INCOMPLETE ({len(results['unknown'])} objects could not be confirmed using read-only credentials)")
+        return 2
+    print("\\nRESULT: CONTRACT HOLDS")
+    return 0
 
 
 if __name__ == "__main__":

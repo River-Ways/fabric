@@ -24,9 +24,9 @@ import os
 import re
 import sys
 import urllib.error
+import urllib.request
 
 HTTP_OPENER = urllib.request.build_opener(urllib.request.HTTPHandler(), urllib.request.HTTPSHandler())
-import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -90,7 +90,10 @@ def extract_frontend_columns() -> dict[str, set[str]]:
 
 
 def request(url: str, key: str, timeout: int = 20):
-    req = urllib.request.Request(url, headers={"apikey": key, "Authorization": f"Bearer {key}"})
+    headers = {"apikey": key, "User-Agent": "AvenizeProductionVerification/1.0 (+https://avenize.com)"}
+    if key.startswith("eyJ"):
+        headers["Authorization"] = f"Bearer {key}"
+    req = urllib.request.Request(url, headers=headers)
     try:
         with HTTP_OPENER.open(req, timeout=timeout) as r:
             return r.status, r.read().decode("utf-8", "replace")
@@ -158,6 +161,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--json", dest="json_out", default=str(ROOT / "supabase" / "contract" / "column_drift_report.json"))
     ap.add_argument("--limit", type=int, default=600)
+    ap.add_argument("--require-confirmed", action="store_true", help="return BLOCKED when any read-only column probe is inconclusive")
     args = ap.parse_args()
 
     base = (os.environ.get("SUPABASE_URL") or os.environ.get("VITE_SUPABASE_URL") or "").rstrip("/")
@@ -173,9 +177,11 @@ def main() -> int:
         return 2
 
     refs = extract_frontend_columns()
-    probes = [(t, c) for t, cols in sorted(refs.items()) for c in sorted(cols)][: args.limit]
+    all_probes = [(t, c) for t, cols in sorted(refs.items()) for c in sorted(cols)]
+    probes = all_probes[: args.limit]
+    unprobed = max(0, len(all_probes) - len(probes))
 
-    drift, ok, unknown = [], 0, 0
+    drift, ok, unknown = [], 0, unprobed
     for table, column in probes:
         verdict = probe_column(base, key, table, column)
         if verdict == "drift":
@@ -195,7 +201,7 @@ def main() -> int:
 
     report = {
         "target": base,
-        "summary": {"probed": len(probes), "ok": ok, "drift": len(drift), "unknown": unknown},
+        "summary": {"probed": len(probes), "ok": ok, "drift": len(drift), "unknown": unknown, "unprobed": unprobed},
         "column_drift": drift,
     }
     Path(args.json_out).write_text(json.dumps(report, indent=2), encoding="utf-8")
@@ -206,6 +212,7 @@ def main() -> int:
     print(f"ok             : {ok}")
     print(f"column drift   : {len(drift)}")
     print(f"unknown        : {unknown}")
+    print(f"unprobed       : {unprobed}")
     for d in drift:
         origin = d["defined_in"] or "NO MIGRATION DEFINES IT (schema defect)"
         print(f"  {d['kind']}: {d['table']}.{d['column']} — {origin}")
@@ -213,6 +220,9 @@ def main() -> int:
     if drift:
         print("RESULT: COLUMN DRIFT — apply the repair migrations to production.")
         return 1
+    if args.require_confirmed and unknown:
+        print("RESULT: INCOMPLETE — read-only credentials could not confirm every frontend-referenced column.")
+        return 2
     print("RESULT: NO COLUMN DRIFT")
     return 0
 

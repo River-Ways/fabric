@@ -45,7 +45,14 @@ CREATE SCHEMA IF NOT EXISTS tests;
 CREATE OR REPLACE FUNCTION tests.set_user(p_user_uuid uuid)
 RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims',
-    json_build_object('sub', p_user_uuid::text, 'role', 'authenticated')::text,
+    json_build_object('sub', p_user_uuid::text, 'role', 'authenticated', 'aal', 'aal1')::text,
+    false);
+$$;
+
+CREATE OR REPLACE FUNCTION tests.set_user_aal(p_user_uuid uuid, p_aal text)
+RETURNS void LANGUAGE sql AS $$
+  SELECT set_config('request.jwt.claims',
+    json_build_object('sub', p_user_uuid::text, 'role', 'authenticated', 'aal', p_aal)::text,
     false);
 $$;
 
@@ -861,7 +868,12 @@ SET LOCAL ROLE authenticated;
 SELECT tests.set_user('99999999-9999-9999-9999-999999999999');
 SELECT tests.assert_results_eq(
   $q$SELECT public.is_riverways_admin()::text$q$,
-  ARRAY['true'], 'Active River Ways operator passes the authoritative admin gate'
+  ARRAY['false'], 'Password-only River Ways operator is denied by the MFA gate'
+);
+SELECT tests.set_user_aal('99999999-9999-9999-9999-999999999999', 'aal2');
+SELECT tests.assert_results_eq(
+  $q$SELECT public.is_riverways_admin()::text$q$,
+  ARRAY['true'], 'MFA-verified River Ways operator passes the authoritative admin gate'
 );
 SELECT tests.assert_results_eq(
   $q$SELECT public.is_platform_admin()::text$q$,

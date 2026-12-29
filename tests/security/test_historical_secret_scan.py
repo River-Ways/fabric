@@ -248,7 +248,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
 
 
     def test_historical_fixture_exceptions_are_path_and_context_scoped(self) -> None:
-        gh_fixture = 'const source = "token=ghp_abcdefghijklmnopqrstuvwxyz1234567890"'
+        gh_fixture = 'const source = "token=' + "ghp_" + 'abcdefghijklmnopqrstuvwxyz1234567890"'
         gh_context = (
             '("scripts/critical-excellence/redact-evidence.test.mjs",\n'
             + gh_fixture
@@ -271,7 +271,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
             )
         )
 
-        wasm_line = '"A flagged string (AKIATYCACAMLQCQAUEBR) is an AWS-key-pattern match inside a"'
+        wasm_line = '"A flagged string (AKIA' + 'TYCACAMLQCQAUEBR) is an AWS-key-pattern match inside a"'
         wasm_context = (
             wasm_line
             + "\\n3,807,148-character base64 run that decodes to a WASM binary."
@@ -295,7 +295,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
         )
 
     def test_closure_ledger_wasm_exception_requires_exact_evidence(self) -> None:
-        line = "**The match.** `AKIATYCACAMLQCQAUEBR` inside"
+        line = "**The match.** `" + "AKIA" + "TYCACAMLQCQAUEBR" + "` inside"
         context = (
             line
             + "\\n`public/tesseract/tesseract-core-lstm.wasm.js`"
@@ -321,7 +321,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
 
 
     def test_remaining_historical_negative_controls_are_scoped(self) -> None:
-        script_line = "                \"'AKIATYCACAMLQCQAUEBR',\","
+        script_line = "                \"'" + "AKIA" + "TYCACAMLQCQAUEBR" + "',\","
         self.assertTrue(
             AUDIT._is_known_historical_false_positive(
                 "scripts/security_launch_audit.py",
@@ -330,7 +330,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
                 script_line,
             )
         )
-        agents_line = "Negative control: `sk_live_ABCDEFGHIJKLMNOPQRSTUVWX` still fails."
+        agents_line = "Negative control: `" + "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX" + "` still fails."
         self.assertTrue(
             AUDIT._is_known_historical_false_positive(
                 "AGENTS.md",
@@ -339,7 +339,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
                 agents_line,
             )
         )
-        security_test_line = '    line = \'example = "AKIA1234567890ABCDEF"\''
+        security_test_line = "    line = 'example = \"" + "AKIA" + "1234567890ABCDEF\"'"
         self.assertTrue(
             AUDIT._is_known_historical_false_positive(
                 "tests/security/test_security_launch_audit.py",
@@ -358,20 +358,151 @@ class HistoricalSecretScanTests(unittest.TestCase):
                     AUDIT._is_known_historical_false_positive(path, line, 1, line)
                 )
 
-        wasm_line = '"- The reported match AKIATYCACAMLQCQAUEBR sits inside a"'
+        wasm_line = '"- The reported match AKIA' + 'TYCACAMLQCQAUEBR sits inside a"'
         wasm_context = (
             wasm_line
-            + "\\n3,807,148-character base64 run that decodes to a WASM binary."
+            + "\n3,807,148-character base64 run that decodes to a WASM binary."
         )
         self.assertTrue(
             AUDIT._is_known_historical_false_positive(
                 "tests/security/test_historical_secret_scan.py",
                 wasm_context,
-                80,
+                1,
                 wasm_line,
             )
         )
 
+
+
+    def test_empty_service_role_key_does_not_consume_following_environment_name(self) -> None:
+        self.commit_file(
+            "SUPABASE_SERVICE_ROLE_KEY=\nTURNSTILE_SECRET_KEY=\n",
+            path="supabase/functions/.env.example",
+        )
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertIsNone(blocker)
+        self.assertEqual(findings, [])
+
+    def test_known_fixture_blob_reused_in_unreviewed_path_is_reported(self) -> None:
+        # rev-list --objects emits only one path for a shared blob. Resolve every
+        # historical path before honoring the exception for the known test fixture.
+        line = 'real_assignment = "AKIA' + ("A" * 16) + '"'
+        self.commit_file(line + "\\n", path="scripts/security_launch_audit.py")
+        self.commit_file(line + "\\n", path="src/lib/auth.ts")
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertIsNone(blocker)
+        self.assertTrue(any("src/lib/auth.ts" in finding for finding in findings))
+
+    def test_unexpected_token_negative_control_is_allowed_only_in_its_fixture_file(self) -> None:
+        line = "fixture_with_unexpected_token = fixture + \"UNEXPECTED = '" + "AKIA" + "AAAAAAAAAAAAAAAA" + "'\\\\n\""
+        self.assertTrue(
+            AUDIT._is_known_historical_false_positive(
+                "tests/security/test_historical_secret_scan.py", line, 176, line
+            )
+        )
+        self.assertFalse(
+            AUDIT._is_known_historical_false_positive("src/lib/auth.ts", line, 176, line)
+        )
+
+    def test_historical_scanner_exceptions_match_only_reviewed_fixture_contexts(self) -> None:
+        cases = (
+            (
+                "tests/security/test_historical_secret_scan.py",
+                'scripts/critical-excellence/redact-evidence.test.mjs const source = "token=' + "ghp_" + 'abcdefghijklmnopqrstuvwxyz1234567890"',
+                'const source = "token=' + "ghp_" + 'abcdefghijklmnopqrstuvwxyz1234567890"',
+            ),
+            (
+                "tests/security/test_security_launch_audit.py",
+                'line = \'example = "' + "AKIA" + '1234567890ABCDEF"\'',
+                'line = \'example = "' + "AKIA" + '1234567890ABCDEF"\'',
+            ),
+            (
+                "AGENTS.md",
+                "Negative control: `" + "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX" + "` still fails.",
+                "Negative control: `" + "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX" + "` still fails.",
+            ),
+            (
+                "scripts/security_launch_audit.py",
+                '# match the AWS key shape (e.g. "AKIA' + 'TYCACAMLQCQAUEBR" inside an encoded',
+                '# match the AWS key shape (e.g. "AKIA' + 'TYCACAMLQCQAUEBR" inside an encoded',
+            ),
+        )
+        for path, content, line in cases:
+            with self.subTest(path=path):
+                self.assertTrue(AUDIT._is_known_historical_false_positive(path, content, 1, line))
+                self.assertFalse(AUDIT._is_known_historical_false_positive("src/lib/auth.ts", content, 1, line))
+
+        closure = (
+            "**The match.** `" + "AKIA" + "TYCACAMLQCQAUEBR" + "` inside\n"
+            "`public/tesseract/tesseract-core-lstm.wasm.js`.\n"
+            "598046 of a 3.9 MB emscripten WASM shim, surrounded by base64-encoded bytecode. "
+            "This is not an AWS access key."
+        )
+        self.assertTrue(
+            AUDIT._is_known_historical_false_positive(
+                "docs/operations/CLOSURE_LEDGER_2026-10-16.md",
+                closure,
+                1,
+                closure.splitlines()[0],
+            )
+        )
+        self.assertFalse(
+            AUDIT._is_known_historical_false_positive(
+                "docs/operations/OTHER.md",
+                closure,
+                1,
+                closure.splitlines()[0],
+            )
+        )
+
+        wasm_test_doc = (
+            '            "- The reported match AKIA' + 'TYCACAMLQCQAUEBR sits inside a 3,807,148-character'
+            "\\n"
+            '            + "base64 run that decodes to a WASM binary. No credential is present."'
+        )
+        self.assertTrue(
+            AUDIT._is_known_historical_false_positive(
+                "tests/security/test_historical_secret_scan.py",
+                wasm_test_doc,
+                1,
+                wasm_test_doc.splitlines()[0],
+            )
+        )
+
+
+    def test_exact_historical_fixture_exceptions_remain_path_scoped(self) -> None:
+        placeholder = "SUPABASE_SERVICE_ROLE_KEY=your-service-role-key"
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "supabase/functions/.env.example", placeholder, 2, placeholder
+        ))
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "supabase/functions/index.ts", placeholder, 2, placeholder
+        ))
+
+        docs_fixture = "Negative control: `" + "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX" + "` still fails."
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md",
+            docs_fixture, 405, docs_fixture
+        ))
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "src/lib/auth.ts", docs_fixture, 405, docs_fixture
+        ))
+
+        unit_fixture = 'fixture = "' + "AKIA" + "1234567890ABCDEF" + '"'
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "tests/unit/secretScannerPrecision.test.ts", unit_fixture, 53, unit_fixture
+        ))
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "src/lib/auth.ts", unit_fixture, 53, unit_fixture
+        ))
+
+        gh_pattern = 'pattern = r"gh[pousr]_[A-Za-z0-9_]{30,}"'
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "tests/security/test_historical_secret_scan.py", gh_pattern, 275, gh_pattern
+        ))
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "src/lib/auth.ts", gh_pattern, 275, gh_pattern
+        ))
 
 if __name__ == "__main__":
     unittest.main()

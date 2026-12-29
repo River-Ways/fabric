@@ -1,0 +1,4 @@
+-- Superseded by the versioned migration
+-- 20261229124500_riverways_admin_mfa_control_plane_bridge.sql.
+-- This no-op marker remains only so historical custom migration replay keeps
+-- a stable filename; deployable environments must apply the timestamped file.

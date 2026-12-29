@@ -7,8 +7,10 @@ on:
     branches: [main]
 
 concurrency:
-  group: avenize-operationalization-${{ github.ref }}
-  cancel-in-progress: true
+  # Each commit/event owns an independent evidence run; never cancel the
+  # operationalization result while acquisition readiness is collecting it.
+  group: avenize-operationalization-${{ github.event_name }}-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
