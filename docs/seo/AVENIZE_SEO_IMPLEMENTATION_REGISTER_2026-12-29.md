@@ -1893,3 +1893,59 @@ The fresh workflow set is now attached to `221d35918413b22158320e7547c6cde8b147f
 8. **P2 — Keep PR #1178 draft, unmerged and unreleased until all exact-head and release gates close.**
 
 **Safety boundary:** only read-only Cloudflare configuration/build inspection was performed. No Preview setting, build configuration, Worker, binding, environment variable, DNS route, production resource, customer record, payment, secret or subscription plan was changed.
+
+
+## 63. Meta Pixel vendor-consent synchronization — 29 December 2026
+
+### Finding
+
+A source-level review of the consent withdrawal path found that Avenize's own Meta Pixel wrapper stopped emitting new events when marketing consent became false, but it did not explicitly communicate revocation to an already initialized Meta Pixel library. Suppressing application events is not equivalent to synchronizing the vendor library's consent state.
+
+### Implementation
+
+- `src/lib/metaPixel.ts`: added `setMetaPixelConsent(granted)`.
+  - On withdrawal, if Meta Pixel is already present, it sends `fbq('consent', 'revoke')`.
+  - It does not inject or bootstrap Meta Pixel merely to communicate a denial.
+  - On grant, it requires both a configured Pixel ID and persisted marketing consent, initializes the library if needed, then sends `fbq('consent', 'grant')`.
+- `src/components/CookieConsent.tsx`: applies the stored marketing choice on restore and applies each newly saved choice to Meta Pixel as well as Google Consent Mode and the tag-container consent state.
+- `tests/frontend/lib/metaPixel.test.ts`: covers explicit revoke, explicit grant and the no-bootstrap-on-denial boundary.
+- `tests/frontend/lib/consentBehaviour.test.tsx`: covers the real preference-panel withdrawal journey and asserts the initialized Pixel receives the vendor revocation signal; test cleanup isolates global Pixel state and environment variables.
+
+Commits:
+- Implementation helper: `adb011e8d1ed299db397942ff60ca13a2289efb7`.
+- Consent component integration: `5728c23ebfa432a522dca8984cdb32b13d43dc6f`.
+- Pixel grant/revoke unit coverage: `4f76f369dcb2ec0d47ba82ebd23aa8822df4fa92`.
+- Real preference-panel integration coverage and cleanup: `8adb5b7da4a8c2dcc314c806377acf0df7b9a2d7`, `e3fba59a06abd086ecc61ee40ab286a19f4c8046`.
+
+**Status:** implementation and regression tests committed; execution is pending. This does not certify Meta's deployed behavior, third-party cookie deletion, or historical consent state. The vendor signal complements—not replaces—stopping application events and respecting consent at the tag-container level.
+
+### Latest verification queue
+
+PR #1178 remains draft and unmerged. At head `e3fba59a06abd086ecc61ee40ab286a19f4c8046`, a fresh pull-request workflow set was created:
+- CI: `52547786805`
+- Avenize Free Security Certification: `52547786760`
+- Adversarial Security Battery: `52547786869`
+- ASAL-5: `52547786833`
+- Schema Drift: `52547786934`
+- Cloudflare PR Preview: `52547786753`
+- Operationalization: `52547786776`
+- UX Tests: `52547786955`
+- Mobile Native Build: `52547786736`
+- Acquisition Readiness: `52547786887`
+- Launch Performance: `52547786841`
+- CodeQL: `52547787838`
+
+At the time of inspection these were queued or pending; no pass/fail is inferred. The Cloudflare Worker Build check for the same branch again resolves to a skipped build outcome on both Worker configurations. The Preview isolation blocker in Section 62 remains in force.
+
+### Current ordered workstream
+
+1. **P0 — Exact-head execution:** poll CI and security workflows for the current source head; inspect job logs and artifacts; fix evidenced failures only.
+2. **P0 — Consent/telemetry behavior:** execute the new Meta vendor grant/revoke tests, restore/withdrawal tests, GTM consent tests, purchase dedupe and server-verified purchase provenance checks.
+3. **P0 — Isolated Preview:** identify/provision a separate non-production Supabase project and audit all connected resources before enabling Cloudflare Preview; retry Vercel Preview only when quota permits and isolated Preview variables are confirmed.
+4. **P0 — Cookie/storage inventory and legal review:** enumerate actual deployed cookies/storage and provider expiry; confirm operator particulars against CAC evidence; complete qualified legal review and monitored privacy-request channel.
+5. **P0 — Operationalization drift:** inspect generated artifact changes against deterministic source generators; reconcile only semantically reviewed output.
+6. **P0 — Independent security and revenue evidence:** classify historical secret findings from redacted provenance and obtain live security/payment attribution evidence without exposing secrets or initiating unapproved live transactions.
+7. **P1 — Native Android/iOS and real-device acceptance.**
+8. **P2 — Keep PR #1178 draft, unmerged and unreleased until all exact-head, independent and release gates close.**
+
+**Safety boundary:** no production deployment, DNS/Worker route change, Cloudflare Preview enablement, production Supabase write, customer-data mutation, live payment, secret disclosure/rotation, paid-plan upgrade or release action was performed.
