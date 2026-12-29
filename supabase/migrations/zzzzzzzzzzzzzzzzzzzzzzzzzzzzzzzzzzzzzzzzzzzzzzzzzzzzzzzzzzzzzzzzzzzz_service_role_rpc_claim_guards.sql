@@ -61,36 +61,7 @@ BEGIN
   WHERE id=p_request_id AND status='in_review';
 END; $$;
 
-CREATE OR REPLACE FUNCTION public.control_plane_set_riverways_admin(
-  p_user_id uuid,
-  p_active boolean DEFAULT true
-)
-RETURNS boolean
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public, platform, auth, pg_temp
-AS $$
-BEGIN
-  IF COALESCE(NULLIF(current_setting('request.jwt.claims', true), ''), '{}')::jsonb->>'role'
-       IS DISTINCT FROM 'service_role' THEN
-    RAISE EXCEPTION 'unauthorized' USING ERRCODE = '42501';
-  END IF;
 
-  IF p_active THEN
-    INSERT INTO platform.riverways_admins (user_id, active, mfa_required)
-    VALUES (p_user_id, true, false)
-    ON CONFLICT (user_id)
-    DO UPDATE SET active = true, updated_at = now();
-  ELSE
-    UPDATE platform.riverways_admins
-       SET active = false,
-           updated_at = now()
-     WHERE user_id = p_user_id;
-  END IF;
-
-  RETURN true;
-END;
-$$;
 
 REVOKE ALL ON FUNCTION public.claim_account_deletion_requests(INTEGER) FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.finalize_account_deletion(UUID,BOOLEAN,TEXT) FROM PUBLIC, anon, authenticated;
