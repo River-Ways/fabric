@@ -216,3 +216,39 @@ The following results were read from GitHub Actions job records/logs for this ex
 - **Status:** implemented in draft; exact-head verification is currently blocked by queued GitHub runners. P0 remains open.
 
 **Next:** poll the same run IDs; inspect Python/manifest and migration-test results first; review every generated security-sensitive classification change; then independently validate the effective function definition and ACLs on the isolated migration database.
+
+---
+
+## Harmonized readiness architecture — 2026-12-29
+
+The six programmes and their A1–F4 workstream IDs above remain the detailed implementation register. The following eight readiness domains are the consolidated assessment view; they do **not** create parallel projects or replace existing IDs.
+
+| Unified domain | Existing register mapping | Acceptance outcome | Sequence |
+|---|---|---|---|
+| 1. Security and data integrity | A4–A6; relevant B/C/D identity and permission checks | Tenant boundaries, platform-admin separation, RLS/RPC/storage grants, migration integrity and security scans independently pass | P0 |
+| 2. Platform and release integrity | A1–A3; A2 Ads Gate; CI, Vercel, provenance, monitoring | One exact source SHA passes required checks, is preview-validated and has traceable release/rollback evidence | P0 |
+| 3. Identity and financial operations | B1–B4; C1; relevant A4 authorization | Signup/recovery, server-authoritative pricing, provider settlement, ledger, subscription and entitlement journeys pass | P0 |
+| 4. Product and business-process integrity | C2–C3; D1–D4 | Fresh business reaches first value; core operational lifecycles persist, reconcile, authorize, reverse and report correctly | P0/P1 |
+| 5. Customer experience and service operations | A7; D3; E1–E2; C3 | Mobile/accessibility, notifications, support, import/export, backup and recovery meet tested acceptance criteria | P1 |
+| 6. Legal, privacy and trust | A4–A7; B4; relevant C/D controls | River Ways Enterprise legal identity, customer terms, privacy, retention/deletion, audit and incident obligations match actual practice | P1 |
+| 7. Commercial and acquisition readiness | B1–B3; F1–F3 | Positioning, pricing, website, discovery, funnel attribution, customer validation and retention are measured with real evidence | P1 |
+| 8. Scale and international readiness | B4; E3–E4; F4; performance/cost work | Performance, regional coverage, localisation, integrations and operating cost are validated against an explicit target market and volume | P2 |
+
+### Unified execution sequence
+
+1. **P0 trust spine:** integrate safely; close tenant/privilege defects; reconcile migrations and generated contracts; verify secrets/dependencies; establish the authoritative deployment lane.
+2. **P0 customer and money paths:** authenticate; create a business and owner membership; prove first value; reconcile pricing → checkout → provider → ledger → subscription → entitlement.
+3. **P0/P1 complete business operations:** certify lead-to-cash, procure-to-pay/stock, employee lifecycle, project-to-profit and support-to-resolution journeys.
+4. **P1 customer operations and trust:** accessibility/mobile, communications, support, backup/restore, privacy/legal and data portability.
+5. **P1 commercial validation:** SEO/AEO, consent-aware analytics, pricing validation, controlled pilots, activation and retention evidence.
+6. **P2 expansion:** performance/load, international scope, integrations/offline capabilities and cost sustainability.
+
+### Current evidence refresh — 2026-12-29
+
+- PR #1206 current corrective branch received commit `781bb386d8bcb6961a6a34373443e5fd3a262b05`. The change removes `action_authority_rung_rank` from the broad security-name pattern because it is a pure authority-ranking helper, not an authorization decision. Existing Python and Vitest regression tests explicitly require this helper to remain non-sensitive while retaining checks for actual authorization functions.
+- Before that correction, the exact prior head's Schema Drift migration replay passed, but contract-manifest verification failed because generated artifacts were stale. CI's Python security/manifest suite and Vitest each exposed the same over-classification defect. The source correction is committed; rerun on the new exact head is required.
+- The prior exact-head CI had typecheck, lint, schema drift, migration replay, edge-function typecheck, session lifecycle and several design/UX gates pass; Unit Tests and Python Security/Manifest Tests failed on the helper classification; UX Gate was still running. Do not treat the overall CI as green.
+- Generated contract diffs also changed object-definition provenance and several security/repair classifications. Regenerate and review the complete artifact diff; do not accept broad classification changes without checking each consequential RPC and trigger.
+- PR #1205 remains the documentation integration point; PR #1206 remains a separate draft security fix. Neither is merged or certified. No production migration, production release, live payment, customer-data mutation, DNS change or paid-plan upgrade has been performed.
+
+The eight domains are reporting lenses only. Work items, branches, PRs, evidence and closure remain attached to the existing A1–F4 IDs so ownership and history are preserved.
