@@ -15,7 +15,7 @@ contain, derived from the canonical sources:
 
 Outputs:
   supabase/contract/production_contract.json   - the machine-readable contract
-  supabase/migrations/20260822160000_contract_integrity_seed.sql
+  supabase/contract/integrity_seed.sql (artifact; copied into a new forward-only migration)
       - seeds integrity_rules rows (one per contract object) so the DB-side
         scanner (run_integrity_scan) checks the SAME contract server-side.
 
@@ -39,7 +39,7 @@ MIGRATIONS = ROOT / "supabase" / "migrations"
 FUNCTIONS_DIR = ROOT / "supabase" / "functions"
 SRC = ROOT / "src"
 CONTRACT_DIR = ROOT / "supabase" / "contract"
-SEED_MIGRATION = MIGRATIONS / "20260822160000_contract_integrity_seed.sql"
+SEED_ARTIFACT = CONTRACT_DIR / "integrity_seed.sql"
 
 RE_TABLE = re.compile(
     r"create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
@@ -131,7 +131,7 @@ SECURITY_NAME_PATTERNS = re.compile(
     r"auth|security|rate_limit|password|webauthn|mfa|totp|api_key|secret|"
     r"platform_admin|riverways|get_current_staff|get_current_accessible|"
     r"is_platform_admin|is_riverways_admin|rls|permission|tenant_guard|"
-    r"member_kind|role_immutability|structural_immutability|audit",
+    r"member_kind|role_immutability|structural_immutability|audit|ai_agent_control|control_plane",
     re.IGNORECASE,
 )
 SECURITY_MIGRATION_HINTS = re.compile(
@@ -406,7 +406,8 @@ def main():
         + f" and rule_key <> all (array[{keys}]::text[]);"
     )
     lines.append("")
-    SEED_MIGRATION.write_text("\n".join(lines), encoding="utf-8")
+    SEED_ARTIFACT.write_text("\n".join(lines), encoding="utf-8")
+    print(f"integrity seed artifact: {SEED_ARTIFACT}")
 
     print(f"contract: {len(objects)} objects "
           f"({len(tables)} tables, {len(views)} views, {len(functions)} functions, "

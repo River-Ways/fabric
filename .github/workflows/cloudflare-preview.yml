@@ -13,6 +13,7 @@ on:
       - 'vite.config.ts'
       - 'vercel.json'
       - '.github/workflows/cloudflare-preview.yml'
+      - 'scripts/vercel/**'
 
 permissions:
   contents: read
@@ -67,6 +68,13 @@ jobs:
 
       - name: Remove stale local Vercel link metadata
         run: rm -rf .vercel
+
+      - name: Verify Vercel token can read project settings
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: prj_lhKViL5SoP123mxzLzGXY4AiucnT
+          VERCEL_TEAM_ID: team_3aQajPMibBD6X0nVUmDB8JHp
+        run: bash scripts/vercel/preflight-project-access.sh
 
       - name: Link the existing Avenize Vercel project
         env:
@@ -127,6 +135,6 @@ jobs:
       - name: Verify Preview deployment metadata
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_ORG_ID: team_3aQajPMibBD6X0nVUmDB8JHp
           PREVIEW_URL: ${{ steps.deploy.outputs.url }}
         run: npx --yes vercel@latest inspect "$PREVIEW_URL" --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
