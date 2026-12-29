@@ -5,13 +5,18 @@ BEGIN;
 DO $test$
 DECLARE
   v_random_user uuid := '00000000-0000-0000-0000-000000000099';
+  v_customer_user uuid := '00000000-0000-0000-0000-000000000096';
+  v_admin_email text := 'avenize-cert-1234567890@example.com';
   v_rows integer;
-  v_admin_active boolean;
   v_mfa_required boolean;
+  v_is_admin boolean;
 BEGIN
   -- Disposable auth identity is transaction-scoped and rolled back at the end.
   INSERT INTO auth.users (id, email, encrypted_password, created_at)
-  VALUES (v_random_user, 'riverways-admin-probe@example.invalid', '', now())
+  VALUES (v_random_user, v_admin_email, '', now())
+  ON CONFLICT (id) DO NOTHING;
+  INSERT INTO auth.users (id, email, encrypted_password, created_at)
+  VALUES (v_customer_user, 'customer-probe@example.invalid', '', now())
   ON CONFLICT (id) DO NOTHING;
 
   -- Anonymous JWT must be denied by the function body, not merely by grants.
@@ -76,34 +81,63 @@ BEGIN
   PERFORM * FROM public.claim_account_deletion_requests(1);
   PERFORM public.finalize_account_deletion(
     v_random_user, false, 'authorization regression test');
+  BEGIN
+    PERFORM public.control_plane_set_riverways_admin(v_customer_user, true);
+    RAISE EXCEPTION 'control-plane bridge promoted a non-disposable customer identity';
+  EXCEPTION WHEN SQLSTATE '42501' THEN NULL;
+  END;
+
   PERFORM public.control_plane_set_riverways_admin(v_random_user, true);
-  SELECT active, mfa_required INTO v_admin_active, v_mfa_required
-    FROM platform.riverways_admins WHERE user_id = v_random_user;
-  IF v_admin_active IS NOT TRUE OR v_mfa_required IS NOT TRUE THEN
-    RAISE EXCEPTION 'platform-admin provisioning must require MFA';
+  SELECT mfa_required INTO v_mfa_required
+    FROM public.riverways_admins
+   WHERE lower(email) = lower(v_admin_email) AND added_by = 'control-plane';
+  IF v_mfa_required IS NOT TRUE THEN
+    RAISE EXCEPTION 'River Ways platform-admin roster must require MFA';
   END IF;
 
+  PERFORM set_config('request.jwt.claim.sub', v_random_user::text, false);
+  PERFORM set_config('request.jwt.claim.email', v_admin_email, false);
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('role','authenticated','sub',v_random_user::text,'email',v_admin_email,'aal','aal1')::text,false);
+  SELECT public.is_riverways_admin() INTO v_is_admin;
+  IF v_is_admin IS NOT FALSE THEN
+    RAISE EXCEPTION 'River Ways admin gate accepted password-only aal1';
+  END IF;
+
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('role','authenticated','sub',v_random_user::text,'email',v_admin_email,'aal','aal2')::text,false);
+  SELECT public.is_riverways_admin() INTO v_is_admin;
+  IF v_is_admin IS NOT TRUE THEN
+    RAISE EXCEPTION 'River Ways admin gate rejected MFA-verified aal2';
+  END IF;
+
+  PERFORM set_config('request.jwt.claims', json_build_object('role','service_role')::text, false);
   PERFORM public.control_plane_set_riverways_admin(v_random_user, false);
-  SELECT active, mfa_required INTO v_admin_active, v_mfa_required
-    FROM platform.riverways_admins WHERE user_id = v_random_user;
-  IF v_admin_active IS NOT FALSE OR v_mfa_required IS NOT TRUE THEN
-    RAISE EXCEPTION 'platform-admin deactivation must preserve MFA requirement';
+  SELECT count(*) INTO v_rows FROM public.riverways_admins
+   WHERE lower(email)=lower(v_admin_email) AND added_by='control-plane';
+  IF v_rows <> 0 THEN
+    RAISE EXCEPTION 'disposable admin roster entry was not removed';
   END IF;
 
-  IF has_schema_privilege('anon', 'platform', 'USAGE')
-     OR has_schema_privilege('authenticated', 'platform', 'USAGE')
-     OR has_table_privilege('anon', 'platform.riverways_admins', 'SELECT')
-     OR has_table_privilege('authenticated', 'platform.riverways_admins', 'SELECT')
-     OR has_table_privilege('service_role', 'platform.riverways_admins', 'SELECT') THEN
-    RAISE EXCEPTION 'platform-admin roster must not be directly readable by API roles';
+  IF has_table_privilege('anon','public.riverways_admins','SELECT')
+     OR has_table_privilege('authenticated','public.riverways_admins','SELECT')
+     OR has_table_privilege('service_role','public.riverways_admins','SELECT')
+     OR has_table_privilege('service_role','public.riverways_admins','INSERT')
+     OR has_table_privilege('service_role','public.riverways_admins','UPDATE')
+     OR has_table_privilege('service_role','public.riverways_admins','DELETE') THEN
+    RAISE EXCEPTION 'River Ways roster must not be directly accessible to API roles';
   END IF;
 
-  IF NOT has_function_privilege(
-      'service_role', 'public.claim_account_deletion_requests(integer)', 'EXECUTE')
-     OR NOT has_function_privilege(
-      'service_role', 'public.finalize_account_deletion(uuid,boolean,text)', 'EXECUTE')
-     OR NOT has_function_privilege(
-      'service_role', 'public.control_plane_set_riverways_admin(uuid,boolean)', 'EXECUTE') THEN
+  IF has_function_privilege('anon','public.control_plane_set_riverways_admin(uuid,boolean)','EXECUTE')
+     OR has_function_privilege('authenticated','public.control_plane_set_riverways_admin(uuid,boolean)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.control_plane_set_riverways_admin(uuid,boolean)','EXECUTE')
+     OR has_function_privilege('anon','public.is_riverways_admin()','EXECUTE')
+     OR NOT has_function_privilege('authenticated','public.is_riverways_admin()','EXECUTE') THEN
+    RAISE EXCEPTION 'River Ways admin RPC grants violate the service-role/MFA contract';
+  END IF;
+
+  IF NOT has_function_privilege('service_role','public.claim_account_deletion_requests(integer)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.finalize_account_deletion(uuid,boolean,text)','EXECUTE') THEN
     RAISE EXCEPTION 'service_role lost EXECUTE access to its internal RPCs';
   END IF;
 END;

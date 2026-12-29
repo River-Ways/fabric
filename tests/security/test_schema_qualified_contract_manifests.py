@@ -26,21 +26,27 @@ VERIFIER = load_script("verify_production_contract")
 
 
 class SchemaQualifiedManifestTests(unittest.TestCase):
-    def test_contract_parser_preserves_platform_schema_and_security_classification(self):
-        tables, _, _, _ = CONTRACT.parse_migrations()
-        self.assertIn("platform.riverways_admins", tables)
-        self.assertNotIn("platform", tables)
+    def test_contract_parser_preserves_non_public_schema_qualification(self):
+        match = CONTRACT.RE_TABLE.search(
+            "CREATE TABLE IF NOT EXISTS platform.riverways_admins (user_id uuid)"
+        )
+        self.assertIsNotNone(match)
+        self.assertEqual(match.group("schema"), "platform")
+        self.assertEqual(match.group("name"), "riverways_admins")
         self.assertTrue(CONTRACT.is_security_sensitive(
             "platform.riverways_admins", "table", ""
         ))
 
-    def test_index_manifest_preserves_platform_schema(self):
-        patterns = MANIFESTS.scan_migration_patterns()
-        index = next(
-            item for item in patterns["indexes"]
-            if item["index"] == "riverways_admins_user_id_uidx"
+    def test_index_manifest_parser_preserves_non_public_schema(self):
+        match = MANIFESTS.RE_INDEX.search(
+            "CREATE UNIQUE INDEX IF NOT EXISTS riverways_admins_user_id_uidx "
+            "ON platform.riverways_admins (user_id)"
         )
-        self.assertEqual(index["table"], "platform.riverways_admins")
+        self.assertIsNotNone(match)
+        self.assertEqual(
+            MANIFESTS.qualified_table(match.group("schema"), match.group("table")),
+            "platform.riverways_admins",
+        )
 
     def test_trigger_manifest_replays_update_of_and_drop_recreate_in_source_order(self):
         with tempfile.TemporaryDirectory() as directory:
