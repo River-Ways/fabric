@@ -415,6 +415,20 @@ begin
     null;
   end;
 
+  -- A JWT with only a subject and no role is still a browser/user context.
+  -- SQL NULL from claims->>'role' must never be interpreted as service_role.
+  perform set_config(
+    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
+  perform set_config('request.jwt.claim.sub', v_user::text, false);
+  perform set_config('request.jwt.claim.role', '', false);
+  perform public.link_entities(
+    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+  select count(*) into v_edges_after
+  from public.entity_relationships where business_id = v_other_biz;
+  if coalesce(v_edges_after, 0) <> 0 then
+    v_fail := v_fail || E'\\nJOURNEY 8: subject-only JWT with a NULL role claim used the internal graph-writer bypass';
+  end if;
+
   -- Browser caller with claims for a DIFFERENT business must still be refused.
   -- A member of v_biz is not a member of v_other_biz, so the write must not land.
   perform set_config(
