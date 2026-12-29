@@ -144,7 +144,11 @@ describe('no mutation reports success it did not verify', () => {
       approve.indexOf("rpc('start_approval_protocol'"),
     )
     expect(approve).toMatch(/Approval was saved, but the follow-up workflow could not be started/)
+    expect(approve).toMatch(/decision\?\.follow_up_error/)
     expect(approve).toMatch(/showToast\([\s\S]*'info'/)
+    const reject = src.slice(src.indexOf('const handleReject'), src.indexOf('const getTypeIcon'))
+    expect(reject).toMatch(/decision\?\.follow_up_error/)
+    expect(reject).toMatch(/Rejection was saved, but a follow-up business workflow needs attention/)
   })
 
   it('Approvals page: exposes rejection policy failures and prevents modal double submit', () => {
