@@ -35,10 +35,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          docker run --rm \\
-            -v "$PWD:/repo:ro" \\
-            zricethezav/gitleaks:latest \\
-            detect --source=/repo --no-banner --redact --exit-code 1
+          docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:latest detect --source=/repo --no-banner --redact --exit-code 1
       - name: Static 20-point audit
         env:
           AVENIZE_GITLEAKS_HISTORY_SCAN: passed
