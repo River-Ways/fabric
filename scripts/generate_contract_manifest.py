@@ -431,11 +431,20 @@ def previously_sensitive_objects(contract: dict) -> set[tuple[str, str]]:
     protected object into an auto-repairable one. Human review can explicitly
     change the stored classification in a separate, evidenced edit.
     """
-    return {
-        (obj["kind"], obj["name"])
-        for obj in contract.get("objects", [])
-        if obj.get("security_sensitive") is True or obj.get("repairable") is False
-    }
+    if not isinstance(contract, dict) or not isinstance(contract.get("objects"), list):
+        raise ValueError("existing production contract must contain an objects array")
+
+    protected = set()
+    for obj in contract["objects"]:
+        if not isinstance(obj, dict):
+            raise ValueError("existing production contract contains a malformed object")
+        is_protected = obj.get("security_sensitive") is True or obj.get("repairable") is False
+        if not is_protected:
+            continue
+        if not isinstance(obj.get("kind"), str) or not isinstance(obj.get("name"), str):
+            raise ValueError("protected contract object is missing kind or name")
+        protected.add((obj["kind"], obj["name"]))
+    return protected
 
 
 def sql_quote(value: str) -> str:
@@ -443,14 +452,14 @@ def sql_quote(value: str) -> str:
 
 
 def main():
-    previous_contract = {}
+    prior_sensitive = set()
     if CONTRACT_PATH.exists():
         try:
             previous_contract = json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
+            prior_sensitive = previously_sensitive_objects(previous_contract)
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
             print(f"ERROR: existing production contract cannot be read safely: {exc}", file=sys.stderr)
             return 1
-    prior_sensitive = previously_sensitive_objects(previous_contract)
 
     tables, views, functions, buckets = parse_migrations()
     fe = parse_frontend()
