@@ -57,12 +57,22 @@ def ensure_e2e_identity(base: str) -> tuple[str, str, str]:
     return email, password, "disposable-admin"
 
 def cleanup_e2e_identity(base: str) -> None:
-    global TEMP_ADMIN
-    if TEMP_ADMIN and SERVICE_KEY and TEMP_USER_ID:
-        http_probe(base, SERVICE_KEY, "/rest/v1/rpc/control_plane_set_riverways_admin", "POST", json.dumps({"p_user_id": TEMP_USER_ID, "p_active": False}).encode(), SERVICE_KEY)
-        TEMP_ADMIN = False
-    if TEMP_USER_ID and SERVICE_KEY:
-        http_probe(base, SERVICE_KEY, f"/auth/v1/admin/users/{TEMP_USER_ID}", "DELETE", None, SERVICE_KEY)
+    global TEMP_ADMIN, TEMP_USER_ID, TEMP_EMAIL
+    if not base or not SERVICE_KEY:
+        return
+    if TEMP_ADMIN and TEMP_USER_ID:
+        code, body = http_probe(base, SERVICE_KEY, "/rest/v1/rpc/control_plane_set_riverways_admin", "POST", json.dumps({"p_user_id": TEMP_USER_ID, "p_active": False}).encode(), SERVICE_KEY)
+        if code in (200, 204, 404):
+            TEMP_ADMIN = False
+        else:
+            print(f"WARNING: temporary River Ways admin removal was not confirmed (HTTP {code}): {body[:160]}")
+    if TEMP_USER_ID:
+        code, body = http_probe(base, SERVICE_KEY, f"/auth/v1/admin/users/{TEMP_USER_ID}", "DELETE", None, SERVICE_KEY)
+        if code in (200, 204, 404):
+            TEMP_USER_ID = ""
+            TEMP_EMAIL = ""
+        else:
+            print(f"WARNING: temporary certification identity deletion was not confirmed (HTTP {code}): {body[:160]}")
 
 atexit.register(lambda: cleanup_e2e_identity(CLEANUP_BASE) if CLEANUP_BASE else None)
 
