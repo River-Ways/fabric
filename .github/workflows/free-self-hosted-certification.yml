@@ -18,7 +18,7 @@ jobs:
     # Windows x64 machine, and PowerShell is available without extra installs.
     # The custom label prevents unrelated self-hosted machines from matching.
     runs-on: [self-hosted, Windows, X64, avenize-free]
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
       - name: Checkout trusted repository revision
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -68,6 +68,11 @@ jobs:
       - name: Python security and manifest regression tests
         run: python -m unittest discover -s tests/security -p "test_*.py" -v
 
+      - name: Agent harness contract and payment entrypoint audit
+        run: |
+          npm run avenize:harness
+          node scripts/security/audit-payment-entrypoints.mjs
+
       - name: Schema drift contract
         run: python scripts/check_schema_drift.py
 
@@ -97,6 +102,32 @@ jobs:
           }
           deno test --node-modules-dir=none --allow-all supabase/functions/_shared/
           if ($LASTEXITCODE -ne 0) { throw "Shared edge-function tests failed." }
+
+      - name: Browser UX certification
+        env:
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_ANON_KEY: ci-test-key
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          npx playwright install chromium webkit
+          if ($LASTEXITCODE -ne 0) { throw "Playwright browser installation failed." }
+          $suites = @(
+            "accessibility",
+            "keyboard-navigation",
+            "error-messages",
+            "tap-targets",
+            "empty-states",
+            "visual-regression",
+            "gap-fill-modules",
+            "module-gate",
+            "auth-matrix"
+          )
+          foreach ($suite in $suites) {
+            Write-Host "Running UX suite: $suite"
+            npx playwright test "tests/ux/$suite.spec.ts"
+            if ($LASTEXITCODE -ne 0) { throw "UX suite failed: $suite" }
+          }
 
       - name: Anti-slop release gate
         run: npm run avenize:anti-slop
