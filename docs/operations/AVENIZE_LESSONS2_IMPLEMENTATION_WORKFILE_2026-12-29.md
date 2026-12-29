@@ -73,3 +73,9 @@ Preserve the existing master integration, Ads Gate, rebranding, SEO and payment 
 - Added `tests/database/50_atomic_approval_decision_concurrency.sh`, wired into the database CI job. It races two authenticated sessions on the same approval while session A holds the transaction open after its decision RPC returns.
 - Expected invariant: session A commits once; session B waits, then receives the non-pending decision error; the final database state contains one approval action and one approved status.
 - This is authored but not yet executed. Previous exact-head checks on `2aae325f...` included passes for Brand Constitution, UI/UX Constitution, Schema Drift Check and Shadowed Columns, but the current candidate advanced afterward. Await current-head CI and migration results before claiming validation.
+
+
+## Generated contract reconciliation blocker — 2026-12-29
+- Contract generator run `52508500389` passed canonical frontend-reference coverage but failed the committed-artifact check. It detects the new `decide_approval` RPC and shifts `start_approval_protocol` to the final-order migration. Schema manifest removes `approval_actions` from frontend-referenced tables because the page no longer writes it directly.
+- RPC manifest diff includes 40 existing security-sensitive classification flips. The generated output has been downloaded for review. Do not hand-edit JSON or commit broad classification changes without reviewing the generator's classification semantics and every security downgrade/upgrade.
+- Generated artifacts remain uncommitted; deterministic contract gate is open. Migration-test rerun is queued. This is a real integration blocker, not a pass.
