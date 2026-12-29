@@ -17,8 +17,8 @@ SECRET_PATTERNS = [
     re.compile(r'(?<![A-Za-z0-9])gh[pousr]_[A-Za-z0-9_]{30,}(?![A-Za-z0-9_])'),
     re.compile(r'(?<![A-Za-z0-9])sk_live_[A-Za-z0-9]{20,}(?![A-Za-z0-9])'),
     re.compile(r'(?<![A-Za-z0-9])AKIA[0-9A-Z]{16}(?![A-Za-z0-9])'),
-    re.compile(r'SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*["\']?(?!\$|<|your_|replace_|changeme|example)[A-Za-z0-9._-]{20,}', re.I),
-    re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*[:=]\s*["\']?(?!\$|<|your_|replace_|changeme|example)[A-Za-z0-9._-]{20,}', re.I),
+    re.compile(r'SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*["\']?(?!\$|<|your[-_]|replace[-_]|changeme|example(?:[-_]|$)|process\.env|Deno\.env|env\.get)[A-Za-z0-9._-]{20,}', re.I),
+    re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*[:=]\s*["\']?(?!\$|<|your[-_]|replace[-_]|changeme|example(?:[-_]|$)|process\.env|Deno\.env|env\.get)[A-Za-z0-9._-]{20,}', re.I),
 ]
 
 
@@ -40,23 +40,41 @@ def source_files(files: list[Path]) -> list[Path]:
 
 
 
-SAFE_HISTORICAL_SECRET_LITERALS = {
-    # Verified false-positive fragment from the checked-in Tesseract WASM
-    # base64 payload and its historical release-evidence explanation.
-    "AKIATYCACAMLQCQAUEBR",
-}
-
-
 def _is_regex_pattern_definition(line: str) -> bool:
-    """Ignore detector definitions and regex examples, never concrete keys."""
+    """Ignore regex syntax examples, not credential-shaped values.
+
+    Historical policy docs and scanner tests intentionally contain patterns
+    such as AKIA[0-9A-Z]{16}. Those are detector definitions, not credentials.
+    A concrete key value (for example AKIA followed by 16 alphanumeric chars)
+    does not satisfy these syntax markers and remains reportable.
+    """
     return bool(
         re.search(r"\[[^\]]+\]|\{\d+(?:,\d*)?\}|\\[sdbw]", line)
         or "(?<!" in line
         or "(?:" in line
-        or "re.compile(" in line
-        or "SECRET_PATTERNS" in line
-        or "AWS_KEY_PATTERNS" in line
     )
+
+
+
+def _is_known_historical_false_positive(path: str, content: str, line_number: int, line_text: str) -> bool:
+    """Narrowly recognize reviewed scanner fixtures and documented binary false positives.
+
+    These exceptions are tied to exact historical paths and explanatory context.
+    They do not suppress matches in application source or arbitrary documentation.
+    """
+    if path == "tests/security/test_historical_secret_scan.py":
+        return "assertIsNotNone" in line_text and "aws_pattern.search" in line_text and "AKIA" in line_text
+    if path == "docs/operations/AVZ-29_RELEASE_EVIDENCE.md":
+        lines = content.splitlines()
+        start = max(0, line_number - 2)
+        end = min(len(lines), line_number + 2)
+        context = "\\n".join(lines[start:end]).lower()
+        return (
+            line_text.lstrip().startswith("- The reported match")
+            and "base64 run" in context
+            and "wasm" in context
+        )
+    return False
 
 
 def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | None]:
@@ -114,11 +132,6 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
 
     try:
         for sha, paths in paths_by_sha.items():
-            # Do not recursively scan this detector's own historical regex
-            # definitions as if they were credentials.
-            scan_paths = paths - SELF_EXCLUDE
-            if not scan_paths:
-                continue
             proc.stdin.write((sha + '\n').encode('ascii'))
             proc.stdin.flush()
             raw_header = proc.stdout.readline()
@@ -142,11 +155,11 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
                 if match:
                     line_number = content.count('\n', 0, match.start()) + 1
                     line_text = content.splitlines()[line_number - 1] if content.splitlines() else ''
-                    if match.group(0) in SAFE_HISTORICAL_SECRET_LITERALS:
-                        continue
                     if _is_regex_pattern_definition(line_text):
                         continue
-                    findings.append(f'{sha} {", ".join(sorted(scan_paths)[:3])}:{line_number}: {pattern.pattern}')
+                    if any(_is_known_historical_false_positive(path, content, line_number, line_text) for path in paths):
+                        continue
+                    findings.append(f'{sha} {", ".join(sorted(paths)[:3])}:{line_number}: {pattern.pattern}')
                     break
     except Exception as exc:
         blocked.append(f'Git object scan incomplete: {type(exc).__name__}.')
