@@ -140,6 +140,22 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "UX suite failed: $suite" }
           }
 
+      - name: Critical user journey E2E suite
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          npm run test:e2e
+          if ($LASTEXITCODE -ne 0) { throw "Critical user journey E2E suite failed." }
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: avenize-free-playwright-report-${{ github.run_id }}
+          path: playwright-report/
+          if-no-files-found: warn
+          retention-days: 7
+
       - name: Anti-slop release gate
         run: npm run avenize:anti-slop
 
