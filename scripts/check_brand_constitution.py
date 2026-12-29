@@ -79,6 +79,7 @@ def main() -> int:
     main_ts = read("src/main.tsx")
     css_entry = read("src/styles/avenize.css")
     brand_css = read("src/styles/avenize-brand-final.css")
+    constitution_css = read_if_exists("src/styles/avenize-constitution.css")
     app_css = read("src/styles/app-brand-overrides.css")
     index_html = read("index.html")
     brand_doc = read("AVENIZE-BRAND-CONSTITUTION.md")
@@ -140,8 +141,8 @@ def main() -> int:
         fail("index.html must expose the approved public tagline: Your business, in clear view.", failures)
     if "The Avenue for Business" in index_html:
         fail("index.html must not restore the retired public brand line", failures)
-    if "The Business Operating System" not in index_html:
-        fail("index.html should retain Business Operating System as the descriptive category", failures)
+    if "business operating system" not in index_html.lower():
+        fail("index.html should retain business operating system as the descriptive category", failures)
 
     required_css_fragments = [
         "--av-color-forest: #12372A",
