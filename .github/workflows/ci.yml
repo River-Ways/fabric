@@ -46,6 +46,8 @@ jobs:
       # required status check permanently "Expected" and block every PR.
       - name: Scheduled CI burn budget
         run: node scripts/check-ci-burn-budget.mjs
+      - name: Audit atomic payment entrypoints
+        run: node scripts/security/audit-payment-entrypoints.mjs
       - name: Upload harness evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
