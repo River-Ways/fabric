@@ -816,7 +816,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_zz_riverways_admin_mfa_control_plane_bridge.sql",
+      "defined_in": "20261229124500_riverways_admin_mfa_control_plane_bridge.sql",
       "frontend_referenced": false,
       "name": "control_plane_set_riverways_admin",
       "security_sensitive": true,
@@ -2384,7 +2384,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_zz_riverways_admin_mfa_control_plane_bridge.sql",
+      "defined_in": "20261229124500_riverways_admin_mfa_control_plane_bridge.sql",
       "frontend_referenced": true,
       "name": "is_riverways_admin",
       "security_sensitive": true,
@@ -3420,7 +3420,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_zz_riverways_admin_mfa_control_plane_bridge.sql",
+      "defined_in": "20261229124500_riverways_admin_mfa_control_plane_bridge.sql",
       "frontend_referenced": true,
       "name": "riverways_admin_access_status",
       "security_sensitive": true,
