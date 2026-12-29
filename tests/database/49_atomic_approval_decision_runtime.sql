@@ -154,12 +154,18 @@ BEGIN
     'a1000000-0000-0000-0000-000000000001'
   );
 
-  SELECT count(*), max(context), max(steps), max(current_step), max(initiator_id)
-  INTO v_protocol_count, v_protocol_context, v_protocol_steps,
-       v_protocol_current_step, v_protocol_initiator
+  SELECT count(*) INTO v_protocol_count
   FROM public.action_protocol_runs
   WHERE business_id = 'a3000000-0000-0000-0000-000000000001'
     AND context->>'approval_id' = 'a4000000-0000-0000-0000-000000000001';
+
+  SELECT context, steps, current_step, initiator_id
+  INTO v_protocol_context, v_protocol_steps,
+       v_protocol_current_step, v_protocol_initiator
+  FROM public.action_protocol_runs
+  WHERE business_id = 'a3000000-0000-0000-0000-000000000001'
+    AND context->>'approval_id' = 'a4000000-0000-0000-0000-000000000001'
+  LIMIT 1;
 
   IF v_protocol_id IS DISTINCT FROM v_protocol_repeat_id
      OR v_protocol_count <> 1
