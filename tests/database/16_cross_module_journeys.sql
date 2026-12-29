@@ -223,7 +223,7 @@ begin
        AND user_id = v_onboarding_user
        AND role = 'owner'
   ) THEN
-    v_fail := v_fail || E'\\nONBOARDING: authorized subsidiary creation did not persist the creator staff row';
+    v_fail := v_fail || E'\nONBOARDING: authorized subsidiary creation did not persist the creator staff row';
   END IF;
 
   SELECT organization_id INTO v_onboarding_org
