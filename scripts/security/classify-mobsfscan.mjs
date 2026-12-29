@@ -54,6 +54,10 @@ function reviewedTaskHijackingFalsePositive(rule) {
   if (!['android_task_hijacking1', 'android_task_hijacking2'].includes(rule)) return false
   const findings = results[rule]?.files || []
   if (findings.length !== 1 || findings[0].file_path !== 'android/app/src/main/AndroidManifest.xml') return false
+  const expectedMatch = rule === 'android_task_hijacking1'
+    ? 'launchMode=singleTask and targetSdk<28'
+    : 'Activity exported, targetSdk<29 and launchMode != singleInstance or taskAffinity is not empty'
+  if (findings[0].match_string !== expectedMatch) return false
   let manifest = ''
   let gradle = ''
   try {
