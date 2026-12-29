@@ -399,7 +399,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
         cases = (
             (
                 "tests/security/test_historical_secret_scan.py",
-                'const source = "token=ghp_abcdefghijklmnopqrstuvwxyz1234567890"',
+                'scripts/critical-excellence/redact-evidence.test.mjs const source = "token=ghp_abcdefghijklmnopqrstuvwxyz1234567890"',
                 'const source = "token=ghp_abcdefghijklmnopqrstuvwxyz1234567890"',
             ),
             (
