@@ -154,3 +154,13 @@ This is the single ordered control register for the Avenize master workstream. I
 - Remaining Ads Gate proof: real authenticated browser consent/recovery journey; end-to-end provider-verified payment → atomic ledger → subscription/entitlement → revenue attribution; production schema/RLS reconciliation; exact-head full regression; independent review and final certification.
 
 **Current decision remains PRODUCTION NO-GO / Ads Gate NOT CERTIFIED.** Vercel Preview availability and source/CI fixes do not replace real browser, provider-backed, production-security or independent evidence. No production release, migration, payment, DNS, customer-data or Cloudflare production action was performed.
+
+
+### Security and payment continuation — 2026-12-29
+
+- **New P0 graph-writer defect:** `tests/database/16_cross_module_journeys.sql` reproduced that an anonymous JWT containing `role=anon` but no `sub` was misclassified as an internal caller by `link_entities`. The old guard checked only for a JWT subject. This was a real authorization bypass, not a test-only failure.
+- **Correction prepared:** migration `zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_internal_role_guard.sql` classifies every non-empty JWT as a caller context unless its verified role is `service_role`; no-JWT bypass is restricted to trusted database roles. Every other caller must prove business membership. The migration preserves internal event-bus/cron/service-role operation and keeps anonymous access revoked.
+- **Regression coverage:** `tests/database/16_cross_module_journeys.sql` continues to exercise the internal no-JWT positive control, anonymous role-only JWT negative control and non-member subject negative control. Exact-head migration CI is pending.
+- **Payment port:** stacked PR #1189 now ports the atomic Paystack/Paddle settlement implementation onto the current integration candidate (six Edge Function paths, shared SQL settlement RPC, final entitlement/privilege closure, contract/runtime SQL tests, CI steps and payment-entrypoint audit). It inherits the #1186 remediation branch as its base. Exact-head checks are pending; generated contract artifacts and focused integrity-rule registration must be reconciled after the new RPC is included.
+- The earlier PR #1169 remains open and unmergeable as historical source/provenance. Its SQL alias correction has been carried into #1189; its original branch must not be merged.
+- **Current release decision remains NO-GO.** No production data, migration, payment, entitlement, DNS, Cloudflare production traffic or production release action was performed.
