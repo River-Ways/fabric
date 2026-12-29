@@ -145,7 +145,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
                 and "wasm" in line_text.lower()
                 and "AKIA" in line_text
             )
-            or line_text.strip() in known_tesseract_values
+            or line_text.strip().strip('"') in known_tesseract_values
             or (
                 "match the AWS key shape" in line_text
                 and ("AKIA" + "TYCACAMLQCQAUEBR") in line_text
