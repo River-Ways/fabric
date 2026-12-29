@@ -94,10 +94,8 @@ Create Meta event tags, each triggered by `CE – Avenize Meta Event`, marketing
 | `ViewContent` | `ViewContent` | `content_name` |
 | `StartOnboarding` | `StartOnboarding` | none |
 | `PreSignupComplete` | `PreSignupComplete` | `industry`, `team_size`, `first_win` |
-| `InitiateCheckout` | `InitiateCheckout` | numeric `value`, `currency` |
-| `Purchase` | `Purchase` | numeric `value`, `currency` |
 
-Each tag must call the corresponding Meta `fbq('track', ...)` event. Use Data Layer Variables for values; do not hard-code event values or infer a purchase from a client-side success screen. Purchase is only emitted by the application's server-verified payment path.
+Each tag must call the corresponding Meta `fbq('track', ...)` event. Use Data Layer Variables for values; do not hard-code event values or infer a purchase from a client-side success screen. Checkout and Purchase are not Meta-only `avenizeMetaEvent` emissions: they come only from the canonical GA4 `begin_checkout` and server-verified `purchase` events in the table above. Do not create a second `InitiateCheckout` or `Purchase` tag from `avenizeMetaEvent`.
 
 ## GA4 consent separation
 
