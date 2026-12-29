@@ -77,10 +77,25 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: npx --yes vercel@latest pull --yes --environment=preview --token="$VERCEL_TOKEN"
 
+      - name: Validate pulled Preview environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -f .vercel/.env.preview.local ]]; then
+            echo "::error::Vercel Preview environment file was not created."
+            exit 1
+          fi
+          set -a
+          source .vercel/.env.preview.local
+          set +a
+          REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env
+
       - name: Build Preview artifact
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: npx --yes vercel@latest build --target=preview --token="$VERCEL_TOKEN"
+        run: |
+          npx --yes vercel@latest build --target=preview --token="$VERCEL_TOKEN"
+          npm run verify:cloudflare-build
 
       - name: Deploy Vercel Preview only
         id: deploy
