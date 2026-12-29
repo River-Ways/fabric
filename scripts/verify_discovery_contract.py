@@ -5,7 +5,7 @@ from urllib.parse import urlparse
 import re, sys, json
 from html import unescape
 ROOT=Path(__file__).resolve().parents[1]; PUBLIC=ROOT/'public'; ORIGIN='https://avenize.com'
-PREFIXES=('/pricing','/alternatives','/answers','/compare','/features','/resources/')
+PREFIXES=('/pricing','/alternatives','/answers','/compare','/features','/resources')
 def fail(msg): print(f'DISCOVERY CONTRACT FAIL: {msg}', file=sys.stderr); raise SystemExit(1)
 def read(path):
     if not path.is_file(): fail(f'missing required file: {path.relative_to(ROOT)}')
@@ -50,6 +50,8 @@ def main():
         fail('Vercel app.avenize.com root must redirect to /app')
     if not any(r.get('source')=='/security' and r.get('destination')=='/answers/avenize-security' and any(h.get('type')=='host' and h.get('value')=='avenize.com' for h in r.get('has', [])) for r in redirects):
         fail('Vercel /security must redirect to the public Security overview')
+    if any('resources' in r.get('source','') and r.get('destination') == '/index.html' and any(h.get('type') == 'host' and h.get('value') == 'avenize.com' for h in r.get('has', [])) for r in rewrites):
+        fail('Vercel marketing host must serve the static resources hub and articles, not the SPA shell')
     if 'headers' in vercel:
         fail('Vercel must not declare security headers; the Cloudflare Worker owns them')
     if 'noindex, nofollow' not in route_meta:
@@ -100,7 +102,7 @@ def main():
         if normalized_path.startswith(PREFIXES) and f"'{normalized_path}'" not in static_manifest:
             fail(f'Cloudflare Worker static route missing from explicit manifest: {normalized_path}')
         verify_page(u)
-    for hub in ('alternatives','answers','compare'): read(PUBLIC/hub/'index.html')
+    for hub in ('alternatives','answers','compare','resources'): read(PUBLIC/hub/'index.html')
     audience_page=read(PUBLIC/'answers'/'who-is-avenize-for'/'index.html')
     for token in ('Who is Avenize for?','Is Avenize only for business owners?','employees','invited team member','FAQPage','og:image','twitter:card'):
         if token not in audience_page: fail(f'audience answer page missing required content/metadata: {token}')
