@@ -9,7 +9,7 @@ function stripYamlComment(value) {
   for (let i = 0; i < value.length; i += 1) {
     const char = value[i]
     if (quote === '"') {
-      if (char === '\\\\') { i += 1; continue }
+      if (char === '\\') { i += 1; continue }
       if (char === '"') quote = null
       continue
     }
@@ -19,7 +19,7 @@ function stripYamlComment(value) {
       continue
     }
     if (char === '"' || char === "'") { quote = char; continue }
-    if (char === '#' && (i === 0 || /\\s/.test(value[i - 1]))) return value.slice(0, i).trim()
+    if (char === '#' && (i === 0 || /\s/.test(value[i - 1]))) return value.slice(0, i).trim()
   }
   return value.trim()
 }
@@ -27,7 +27,7 @@ function stripYamlComment(value) {
 function unquote(value) {
   const trimmed = value.trim()
   if (trimmed.length >= 2 && trimmed[0] === trimmed.at(-1) && (trimmed[0] === "'" || trimmed[0] === '"')) {
-    return trimmed[0] === "'" ? trimmed.slice(1, -1).replace(/''/g, "'") : trimmed.slice(1, -1).replace(/\\\\(["\\\\])/g, '$1')
+    return trimmed[0] === "'" ? trimmed.slice(1, -1).replace(/''/g, "'") : trimmed.slice(1, -1).replace(/\\(["\\])/g, '$1')
   }
   return trimmed
 }
@@ -39,7 +39,7 @@ function splitFlowSequence(value) {
   for (let i = 0; i < value.length; i += 1) {
     const char = value[i]
     if (quote === '"') {
-      if (char === '\\\\') { i += 1; continue }
+      if (char === '\\') { i += 1; continue }
       if (char === '"') quote = null
       continue
     }
@@ -63,9 +63,9 @@ export function hasRunnerLabel(workflow, expectedLabel) {
   if (typeof workflow !== 'string' || typeof expectedLabel !== 'string' || !expectedLabel.trim()) return false
 
   const expected = expectedLabel.trim().toLowerCase()
-  const lines = workflow.split(/\\r?\\n/)
+  const lines = workflow.split(/\r?\n/)
   for (let i = 0; i < lines.length; i += 1) {
-    const match = lines[i].match(/^\\s*runs-on:\\s*(.*?)\\s*$/i)
+    const match = lines[i].match(/^\s*runs-on:\s*(.*?)\s*$/i)
     if (!match) continue
 
     const rawValue = stripYamlComment(match[1])
@@ -85,15 +85,15 @@ export function hasRunnerLabel(workflow, expectedLabel) {
     // runs-on:
     //   - self-hosted
     //   - avenize-free
-    const parentIndent = lines[i].match(/^\\s*/)?.[0].length ?? 0
+    const parentIndent = lines[i].match(/^\s*/)?.[0].length ?? 0
     for (let j = i + 1; j < lines.length; j += 1) {
-      const child = lines[j].match(/^(\\s*)-\\s*(.*?)\\s*$/)
+      const child = lines[j].match(/^(\s*)-\s*(.*?)\s*$/)
       if (child && child[1].length > parentIndent) {
         const label = unquote(stripYamlComment(child[2]))
         if (label.toLowerCase() === expected) return true
         continue
       }
-      if (lines[j].trim() && (lines[j].match(/^\\s*/)?.[0].length ?? 0) <= parentIndent) break
+      if (lines[j].trim() && (lines[j].match(/^\s*/)?.[0].length ?? 0) <= parentIndent) break
       if (lines[j].trim() && !child) break
     }
   }
