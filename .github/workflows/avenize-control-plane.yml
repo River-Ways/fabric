@@ -9,6 +9,12 @@ on:
     # included allowance; frequent polling belongs in database/edge cron.
     - cron: '17 3 * * *'
   workflow_dispatch:
+    inputs:
+      enable_production_mutation_tests:
+        description: 'Explicitly authorize disposable production identity/data mutations and cleanup tests'
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -25,11 +31,8 @@ jobs:
     name: Unified contract and engineering gate
     runs-on: ubuntu-latest
     env:
-      REQUIRE_LIVE: '1'
       APP_URL: https://app.avenize.com/app
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
-      E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+      ENABLE_PRODUCTION_MUTATION_TESTS: ${{ github.event_name == 'workflow_dispatch' && inputs.enable_production_mutation_tests == true && '1' || '0' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
@@ -43,7 +46,8 @@ jobs:
         with:
           deno-version: v2.x
       - run: npm ci
-      - name: Hydrate production verification credentials from Vercel
+      - name: Hydrate production mutation credentials from Vercel (explicit opt-in only)
+        if: env.ENABLE_PRODUCTION_MUTATION_TESTS == '1'
         shell: bash
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -52,18 +56,18 @@ jobs:
         run: |
           set -uo pipefail
           if [[ -z "${VERCEL_TOKEN:-}" || -z "${VERCEL_ORG_ID:-}" || -z "${VERCEL_PROJECT_ID:-}" ]]; then
-            echo "Vercel deployment credentials are unavailable; relying on dedicated GitHub production credentials."
-            exit 0
+            echo "::error::Explicit production mutation tests were selected, but Vercel credentials are unavailable. No production mutation tests will run."
+            exit 1
           fi
           npm i -g vercel
           rm -rf .vercel
           if ! vercel link --yes --project="${VERCEL_PROJECT_ID}" --scope="${VERCEL_ORG_ID}" --token="${VERCEL_TOKEN}"; then
-            echo "::warning::Vercel credentials are configured but could not authenticate. Continuing with GitHub/Supabase production credentials."
-            exit 0
+            echo "::error::Vercel credentials could not authenticate. No production mutation tests will run."
+            exit 1
           fi
           if ! vercel env pull .env.production.local --environment=production --yes --token="${VERCEL_TOKEN}"; then
-            echo "::warning::Vercel environment pull failed. Continuing with GitHub/Supabase production credentials."
-            exit 0
+            echo "::error::Vercel environment pull failed. No production mutation tests will run."
+            exit 1
           fi
           python3 - <<'PY'
           import os
@@ -91,6 +95,7 @@ jobs:
           print('Production control-plane credentials hydrated from Vercel where configured.')
           PY
       - name: Hydrate public production verification environment
+        if: env.ENABLE_PRODUCTION_MUTATION_TESTS == '1'
         shell: bash
         run: |
           set -euo pipefail
