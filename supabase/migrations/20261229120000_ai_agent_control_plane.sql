@@ -5,9 +5,9 @@
 CREATE TABLE IF NOT EXISTS public.ai_agent_control_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   business_id uuid NOT NULL REFERENCES public.businesses(id) ON DELETE CASCADE,
-  agent_id uuid REFERENCES public.ai_agents(id) ON DELETE CASCADE,
+  agent_id uuid,
   event_scope text NOT NULL DEFAULT 'agent' CHECK (event_scope IN ('agent','business')),
-  actor_staff_id uuid NOT NULL REFERENCES public.staff(id) ON DELETE RESTRICT,
+  actor_staff_id uuid NOT NULL,
   actor_user_id uuid NOT NULL,
   previous_is_active boolean NOT NULL,
   new_is_active boolean NOT NULL,
