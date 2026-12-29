@@ -147,3 +147,10 @@ This is the single ordered control register for the Avenize master workstream. I
 - `6872762910f55508261eb44e8314aff9c81733fd` — added five Vitest regression cases covering self-hosted membership, hosted scalar equality, substring/missing-label negative controls, quoted/case-insensitive labels and malformed input.
 - GitHub readback confirms all three files contain the intended changes. The exact-head Actions lookup returned no workflow runs for `6872762910f55508261eb44e8314aff9c81733`; test execution is therefore **pending**, not passed. This repairs a source-gate false negative without changing the gate's fail-closed intent or claiming the dedicated runner is online.
 - No production deployment, migration, payment, customer-data, DNS, secret or billing action was performed. Ads Gate remains **NO-GO** pending exact-head CI, isolated Preview/browser/network evidence, GTM container verification, provider-backed payment/revenue proof and independent review.
+
+
+### Exact-head workflow allocation checkpoint — 2026-12-29
+
+- The PR workflow suite has now appeared for the updated master integration head containing the runner-label remediation and register update `3318885f706def29d8fe300ae072f31f8093092c`. Key run IDs: CI `52533765040`; Acquisition Readiness `52533765147`; Launch Security `52533765330`; Chain Verification `52533764960`; Schema Drift `52533765284`; Free Adversarial Security Battery `52533765174`.
+- At the latest job poll, all executable jobs in these runs remained **queued** with no completed steps. Nuclei and OWASP ZAP were **skipped**, not passed. No exact-head unit/Vitest, typecheck, lint, migration replay, security scan or acquisition result is available yet.
+- This supersedes the earlier immediate lookup that returned no workflow runs; the workflow suite was subsequently created. Queued jobs are still not verification evidence. If runner allocation remains unavailable, diagnose the Actions quota/runner state rather than bypassing or relabelling checks.
