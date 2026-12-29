@@ -123,6 +123,12 @@ begin
   v_user := 'cc000000-0000-4000-8000-000000000001';
   v_owner := 'dd000000-0000-4000-8000-000000000001';
 
+  -- Audit triggers reference auth.users; seed the actor rather than bypassing
+  -- or weakening the audit foreign key when the staff active flag is changed.
+  INSERT INTO auth.users (id, email)
+  VALUES (v_user, 'journey-owner@journey.test')
+  ON CONFLICT (id) DO NOTHING;
+
   insert into public.staff (id, business_id, user_id, name, email, role, active)
   values (v_owner, v_biz, v_user, 'Journey Owner', 'owner@journey.test', 'owner', true)
   on conflict (id) do nothing;
@@ -415,8 +421,13 @@ begin
   where business_id = v_biz
     and source_type = 'authz_probe'
     and relationship = 'inactive_member_probe';
-  perform public.link_entities(
-    v_biz, 'authz_probe', v_contact, 'inactive_member_probe', 'deal', v_deal);
+  BEGIN
+    perform public.link_entities(
+      v_biz, 'authz_probe', v_contact, 'inactive_member_probe', 'deal', v_deal);
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    -- Explicit authorization denial is an acceptable fail-closed outcome.
+    NULL;
+  END;
   select count(*) into v_edges_after
   from public.entity_relationships
   where business_id = v_biz
