@@ -15,8 +15,23 @@ declare global {
 
 const MEASUREMENT_ID = 'G-2P8RL1T60E'
 
+function hasAnalyticsConsent(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    const raw = window.localStorage.getItem('cookie_consent')
+    if (!raw) return false
+    const parsed = JSON.parse(raw) as { analytics?: unknown }
+    return parsed.analytics === true
+  } catch {
+    return false
+  }
+}
+
 function emit(event: string, params?: Record<string, unknown>): void {
-  if (typeof window === 'undefined' || typeof window.gtag !== 'function') return
+  // boot.js defines a local gtag queue before consent. Do not enqueue events
+  // into that queue until analytics consent is persisted, or GTM could replay
+  // pre-consent events when its container is loaded after a later grant.
+  if (!hasAnalyticsConsent() || typeof window.gtag !== 'function') return
   try {
     window.gtag('event', event, params ?? {})
   } catch {
@@ -25,7 +40,7 @@ function emit(event: string, params?: Record<string, unknown>): void {
 }
 
 export function isGa4Available(): boolean {
-  return typeof window !== 'undefined' && typeof window.gtag === 'function'
+  return hasAnalyticsConsent() && typeof window !== 'undefined' && typeof window.gtag === 'function'
 }
 
 export function trackSignupStarted(): void {

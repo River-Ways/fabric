@@ -1993,3 +1993,30 @@ This supplements Sections 50, 61 and 63: Purchase dedupe is not consumed before 
 6. **P0 — Independent security and revenue evidence:** redacted secret-finding classification and verified payment attribution without unapproved live transactions.
 7. **P1 — Native Android/iOS and real-device acceptance.**
 8. **P2 — PR #1178 remains draft, unmerged and unreleased until all release gates close.**
+
+
+## 66. GA4 pre-consent queue suppression and withdrawal enforcement — 29 December 2026
+
+### Finding
+
+`public/boot.js` defines a local `gtag` function and pushes the GA4 configuration into `dataLayer` before optional consent. The Google Tag Manager container itself is loaded only after analytics consent. However, `src/lib/ga4.ts` previously treated the mere presence of that local `gtag` stub as sufficient and enqueued funnel/revenue events even when analytics consent was denied.
+
+That created a pre-consent queue risk: events pushed before consent could remain in `dataLayer` and be processed when the GTM container was subsequently loaded after a later grant. It also meant event helpers could continue enqueueing after consent withdrawal, relying only on Consent Mode rather than enforcing the application's own boundary.
+
+### Implementation
+
+- `src/lib/ga4.ts`: added a fail-closed `hasAnalyticsConsent()` check reading the persisted `cookie_consent.analytics` choice. Every GA4 event now requires that choice, and `isGa4Available()` reflects the same consent boundary.
+- `tests/frontend/lib/ga4.test.ts`: existing positive telemetry tests now establish analytics consent explicitly. Added regressions proving no event is queued before consent despite the local gtag stub, and no event is emitted after withdrawal.
+- This is separate from Consent Mode updates: the application no longer puts denied events into the pre-GTM queue in the first place.
+
+**Status:** source and tests committed with this register update in one Git tree commit. Execution is pending. This does not certify third-party deployed tag configuration; it closes the identified application-side queue path.
+
+### Ordered workstream
+1. **P0 — Exact-head CI/security:** execute current-head unit tests, typecheck, lint, build, E2E, Semgrep, CodeQL, Gitleaks, TruffleHog, dependency, migration and schema checks; inspect all artifacts.
+2. **P0 — Consent and telemetry certification:** test GA4 and Meta grant/restore/withdrawal, no pre-consent queueing, vendor revocation, no post-withdrawal events, server-verified Purchase provenance and deduplication.
+3. **P0 — Isolated Preview:** identify a separate non-production Supabase project and audit resource sharing before enabling Cloudflare Preview; retry Vercel Preview when quota and isolated variables permit.
+4. **P0 — Cookie/storage and legal review:** inventory deployed cookies/storage, verify provider expiry, confirm CAC particulars and publish/test monitored privacy-request channel.
+5. **P0 — Operationalization drift:** reconcile generated artifacts from their source generators, with semantic review.
+6. **P0 — Independent security and revenue evidence:** classify historical secret findings and verify payment attribution without disclosing secrets or initiating unapproved live transactions.
+7. **P1 — Native Android/iOS and real-device acceptance.**
+8. **P2 — PR #1178 remains draft, unmerged and unreleased pending every release gate.**
