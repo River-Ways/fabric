@@ -27,10 +27,14 @@ SET search_path = public, pg_temp
 AS $fn$
 DECLARE
   v_jwt_role text;
+  v_has_jwt_claims boolean;
   v_caller_role text;
   v_trusted_internal boolean;
 BEGIN
   v_jwt_role := auth.jwt()->>'role';
+  v_has_jwt_claims :=
+    COALESCE(NULLIF(current_setting('request.jwt.claims', true), ''), '{}')::jsonb
+    <> '{}'::jsonb;
   v_caller_role := COALESCE(
     NULLIF(current_setting('role', true), 'none'),
     session_user
@@ -39,7 +43,7 @@ BEGIN
   v_trusted_internal :=
     v_jwt_role = 'service_role'
     OR (
-      v_jwt_role IS NULL
+      NOT v_has_jwt_claims
       AND v_caller_role IN ('postgres', 'supabase_admin', 'service_role')
     );
 
