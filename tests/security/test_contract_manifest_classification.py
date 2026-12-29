@@ -251,6 +251,44 @@ class ContractManifestClassificationTests(unittest.TestCase):
         self.assertTrue(GENERATOR.is_security_sensitive("update_updated_at", "function", "CREATE FUNCTION public.update_updated_at() RETURNS trigger;", hardening))
         self.assertFalse(GENERATOR.is_security_sensitive("ordinary_helper", "function", "CREATE FUNCTION public.ordinary_helper() RETURNS integer;", hardening))
 
+    def test_proname_allowlist_without_dynamic_search_path_ddl_is_ignored(self) -> None:
+        unrelated_catalog_loop = """
+        DO $
+        BEGIN
+          FOR r IN SELECT p.proname FROM pg_proc p
+          WHERE p.proname IN ('ordinary_helper')
+          LOOP
+            RAISE NOTICE 'catalog inspection only: %', r.proname;
+          END LOOP;
+        END $;
+        """
+        commented_example = """
+        -- DO $
+        -- BEGIN
+        --   FOR r IN SELECT p.proname FROM pg_proc p
+        --   WHERE p.proname IN ('commented_helper')
+        --   LOOP
+        --     EXECUTE format('ALTER FUNCTION %I.%I() SET search_path = public', 'public', r.proname);
+        --   END LOOP;
+        -- END $;
+        """
+        self.assertFalse(
+            GENERATOR.is_security_sensitive(
+                "ordinary_helper",
+                "function",
+                "CREATE FUNCTION public.ordinary_helper() RETURNS integer;",
+                unrelated_catalog_loop,
+            )
+        )
+        self.assertFalse(
+            GENERATOR.is_security_sensitive(
+                "commented_helper",
+                "function",
+                "CREATE FUNCTION public.commented_helper() RETURNS integer;",
+                commented_example,
+            )
+        )
+
     def test_pure_helpers_remain_non_sensitive(self) -> None:
         for name in ("calculate_level", "col_text", "get_mime_category", "update_updated_at", "action_authority_rung_rank"):
             with self.subTest(name=name):
