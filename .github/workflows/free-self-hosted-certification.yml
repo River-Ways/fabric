@@ -36,6 +36,11 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Setup Deno
+        uses: denoland/setup-deno@e95548e56dfa95d4e1a28d6f422fafe75c4c26fb
+        with:
+          deno-version: v2.x
+
       - name: Report runner allocation
         shell: pwsh
         run: |
@@ -78,6 +83,21 @@ jobs:
       - name: UI contract
         run: npm run test:ui-contract
 
+      - name: Edge function type checks and shared tests
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $functions = Get-ChildItem "supabase/functions" -Directory | Where-Object { Test-Path (Join-Path $_.FullName "index.ts") }
+          if ($functions.Count -eq 0) { throw "No Supabase edge functions were discovered." }
+          foreach ($function in $functions) {
+            $entrypoint = Join-Path $function.FullName "index.ts"
+            Write-Host "Checking $entrypoint"
+            deno check --node-modules-dir=none $entrypoint
+            if ($LASTEXITCODE -ne 0) { throw "Deno check failed for $entrypoint" }
+          }
+          deno test --node-modules-dir=none --allow-all supabase/functions/_shared/
+          if ($LASTEXITCODE -ne 0) { throw "Shared edge-function tests failed." }
+
       - name: Anti-slop release gate
         run: npm run avenize:anti-slop
 
@@ -100,4 +120,4 @@ jobs:
           Write-Host "AVENIZE FREE SELF-HOSTED CERTIFICATION: PASS"
           Write-Host "Commit: $env:GITHUB_SHA"
           Write-Host "Runner: $env:RUNNER_NAME"
-          Write-Host "Executed: npm ci, typecheck, lint, unit tests, Python security/schema/session/design/UI contracts, UI contract, anti-slop, design skill stack, localization gates, production build"
+          Write-Host "Executed: npm ci, typecheck, lint, unit tests, Python security/schema/session/design/UI contracts, UI contract, edge-function type checks and shared tests, anti-slop, design skill stack, localization gates, production build"
