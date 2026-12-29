@@ -740,3 +740,9 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - #1164 commit 5e28aaa149851573a431af2b7f3542d04783e8d2 adds shared bounded raw-body reading and strict JSON-object parsing for signed webhook payloads. Paystack is capped at 256 KiB, Paddle at 256 KiB, and Resend at 128 KiB. Oversized bodies, invalid UTF-8, malformed JSON, non-object payloads and malformed provider event identity/data are rejected before ledger or payment processing.
 - Signature verification still runs against the exact raw body before JSON parsing; provider-specific unknown fields are not blanket-rejected, preserving webhook forward compatibility. Paystack/Paddle settlement logic and Resend delivery-state progression were not otherwise changed.
 - Added shared regression tests for bounded-body rejection and JSON-object parsing in strictJsonObject_test.ts. This is implemented but not yet verified: exact-head workflows for 5e28aaa are queued/in progress (CI 52566507320, Schema Drift 52566507305, Chain Verification 52566507499, ASAL-5 52566507396, Operationalization 52566507747, among others). Do not claim a pass until the exact-head results finish.
+
+
+### 2026-12-29 — first exact-head verification after webhook hardening
+
+- #1164 remains at exact head 5e28aaa149851573a431af2b7f3542d04783e8d2. On this SHA, CI Type Check passed and UI/UX Constitution passed; Schema Drift dead-ui passed; Chain Verification Security invariants passed. Fresh migration-chain verification, migration-test, Edge Functions Type Check, lint, unit tests and remaining checks are still queued/in progress. These partial passes do not certify the webhook change.
+- Operationalization is still running its full typecheck/lint/build/unit-test sequence. Contract manifest regeneration and the clean-tree guard remain open; do not accept stale governance artifacts.
