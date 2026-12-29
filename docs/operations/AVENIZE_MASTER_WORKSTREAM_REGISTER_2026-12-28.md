@@ -188,3 +188,6 @@ This is the single ordered control register for the Avenize master workstream. I
 - Historical secret scanner was reconciled to the latest integration implementation, including path/context-scoped reviewed false-positive handling and environment-indirection/placeholder tests. The broad global literal exception was not retained.
 - Latest exact merge-commit check readback: 28 checks queued, 0 running, 0 passed, 2 failed (Cloudflare Workers Builds integrations); all core migration, schema, Python security, launch security, and payment checks were still queued at readback. No new verification result may be inferred from queue status.
 - PR #1200 remains draft/unmerged. No production migration, real payment, Vercel deployment, paid plan upgrade, DNS change, or production release was performed. Ads Gate remains NO-GO / NOT CERTIFIED.
+
+
+- Integration follow-up: incorporated latest integration security commit `44178192a6eb998e0a39a4038f6a27e2a03e5279` (scoped historical negative-control exceptions) into the candidate before final ancestry reconciliation. Exact-head checks were re-triggered; queued results are not passes.
