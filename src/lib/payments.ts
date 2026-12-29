@@ -5,7 +5,7 @@ import { supabase } from './supabase'
 import { Capacitor } from '@capacitor/core'
 import { getStoredAttribution } from './attribution'
 import { trackPurchase as trackMetaPurchase } from './metaPixel'
-import { trackPurchase as trackGaPurchase, trackSubscriptionStarted, trackPaymentVerified } from './ga4'
+import { isGa4Available, trackPurchase as trackGaPurchase, trackSubscriptionStarted, trackPaymentVerified } from './ga4'
 import { rememberPendingCheckout } from './nativeCheckoutReturn'
 
 export type CheckoutCurrency = 'NGN' | 'USD'
@@ -30,7 +30,9 @@ export interface PaymentVerdict {
   paidAt: string | null
 }
 
-const trackedSuccessfulPayments = new Set<string>()
+// GA4 telemetry has its own consent-aware dedupe. Payment verification must
+// remain repeatable so a later consent grant can emit the already-verified event.
+const trackedGa4Payments = new Set<string>()
 
 export function checkoutProviderForCurrency(currency: CheckoutCurrency): 'paystack' | 'paddle' {
   return currency === 'USD' ? 'paddle' : 'paystack'
@@ -109,12 +111,20 @@ export async function startPlanCheckout(planCode: string, billingCycle: 'monthly
 export async function verifyPaymentReturn(reference: string, provider: 'paystack' | 'paddle' = 'paystack'): Promise<PaymentVerdict | null> {
   try {
     const verdict = await callPaymentFunction<PaymentVerdict>(provider === 'paddle' ? 'paddle-verify' : 'paystack-verify', { reference })
-    if (verdict.status === 'success' && verdict.amountCents != null && verdict.currency && !trackedSuccessfulPayments.has(verdict.reference)) {
-      trackedSuccessfulPayments.add(verdict.reference)
+    if (verdict.status === 'success' && verdict.amountCents != null && verdict.currency) {
+      // Meta has its own marketing-consent and session-dedupe boundary. Calling
+      // it on each verified return lets its wrapper emit later if consent is
+      // granted after the original verification.
       trackMetaPurchase(verdict.amountCents / 100, verdict.currency, verdict.reference)
-      trackGaPurchase({ transactionId: verdict.reference, value: verdict.amountCents / 100, currency: verdict.currency, plan: verdict.planCode, billingCycle: verdict.billingCycle })
-      trackPaymentVerified({ transactionId: verdict.reference, provider, value: verdict.amountCents / 100, currency: verdict.currency })
-      if (verdict.planCode) trackSubscriptionStarted({ transactionId: verdict.reference, plan: verdict.planCode, billingCycle: verdict.billingCycle, value: verdict.amountCents / 100, currency: verdict.currency })
+
+      // Do not mark GA4 as handled while consent is denied or the gtag bootstrap
+      // is absent. A later verification can then emit the confirmed event.
+      if (isGa4Available() && !trackedGa4Payments.has(verdict.reference)) {
+        trackedGa4Payments.add(verdict.reference)
+        trackGaPurchase({ transactionId: verdict.reference, value: verdict.amountCents / 100, currency: verdict.currency, plan: verdict.planCode, billingCycle: verdict.billingCycle })
+        trackPaymentVerified({ transactionId: verdict.reference, provider, value: verdict.amountCents / 100, currency: verdict.currency })
+        if (verdict.planCode) trackSubscriptionStarted({ transactionId: verdict.reference, plan: verdict.planCode, billingCycle: verdict.billingCycle, value: verdict.amountCents / 100, currency: verdict.currency })
+      }
     }
     return verdict
   } catch {

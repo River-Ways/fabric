@@ -2020,3 +2020,31 @@ That created a pre-consent queue risk: events pushed before consent could remain
 6. **P0 — Independent security and revenue evidence:** classify historical secret findings and verify payment attribution without disclosing secrets or initiating unapproved live transactions.
 7. **P1 — Native Android/iOS and real-device acceptance.**
 8. **P2 — PR #1178 remains draft, unmerged and unreleased pending every release gate.**
+
+
+## 67. Preserve verified-payment telemetry across late analytics consent — 29 December 2026
+
+### Finding
+
+verifyPaymentReturn() previously used one in-memory set to suppress all telemetry after the first successful verification. The new GA4 consent gate correctly suppresses events before analytics consent, but the payment wrapper marked the reference as tracked even when GA4 had not emitted anything. If the customer later granted analytics consent and the payment return was verified again, the in-memory guard suppressed the GA4 Purchase, payment_verified and subscription_started events permanently for that page session.
+
+### Implementation
+
+- src/lib/payments.ts: separated the Meta Pixel and GA4 telemetry paths. Meta's own marketing-consent/session-dedupe wrapper is invoked for each server-verified successful return; GA4 deduplication is consumed only when isGa4Available() confirms consent and the gtag bootstrap are both present.
+- Payment verification remains server-authoritative and independent of consent. The client does not infer success from a redirect or payment URL.
+- tests/frontend/lib/payments.test.ts: added regression coverage for verification before consent, later consent and re-verification, once-only GA4 emission, and suppression for non-success verdicts.
+
+**Status:** implementation and tests are committed with this register update in one commit. Exact-head CI execution is pending; no telemetry certification is claimed. The Meta behavior is guarded by its own production wrapper and existing tests; this payment test mocks that wrapper and does not independently certify vendor delivery.
+
+### Ordered workstream
+
+1. **P0 — Exact-head CI/security:** inspect the queued CI, security, operationalization, UX, schema, migration, performance and acquisition runs for this exact commit; repair evidenced failures only.
+2. **P0 — Consent and payment telemetry:** verify Meta/GA4 grant, restore and withdrawal; late-consent re-verification; Purchase deduplication; server-verified payment provenance; and deployed tag behavior.
+3. **P0 — Isolated Preview:** identify a separate non-production Supabase project and audit resource sharing before enabling Cloudflare Preview; retry Vercel Preview only when quota and isolated variables permit.
+4. **P0 — Cookie/storage and legal review:** inventory deployed cookies/storage, verify provider expiry, confirm CAC particulars and publish/test a monitored privacy-request channel.
+5. **P0 — Operationalization drift:** reconcile generated artifacts from source generators with semantic review.
+6. **P0 — Independent security and revenue evidence:** classify historical secret findings and verify payment attribution without exposing secrets or initiating unapproved live transactions.
+7. **P1 — Native Android/iOS and real-device acceptance.
+8. **P2 — PR #1178 remains draft, unmerged and unreleased until all release gates close.
+
+**Safety boundary:** no production deployment, DNS/Worker route change, Preview enablement, production database write, customer-data mutation, live payment, secret disclosure/rotation, paid-plan upgrade or release action was performed.
