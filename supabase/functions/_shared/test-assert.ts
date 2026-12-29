@@ -24,5 +24,5 @@ export function assertEquals(actual: unknown, expected: unknown, message?: strin
 }
 
 export function assertStringIncludes(actual: string, expected: string, message?: string): void {
-  ok(actual.includes(expected), message ?? \`Expected string to include: \${expected}\`)
+  ok(actual.includes(expected), message ?? ('Expected string to include: ' + expected))
 }
