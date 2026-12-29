@@ -472,3 +472,15 @@ This is the single ordered control register for the Avenize master workstream. I
 - Latest candidate commit: `5891a552d499dd93a2cc93e53663d113c15cf6d5`. Migration blob `bd5fd477c9e59c9b1ef24e0e40f3b28c770e12f9`; RLS test blob `786d30c61831e19a44c932849964fc99aa7d73ca`.
 - Live PR target `integration/avenize-master-workstream-20261228` advanced to `ad19be3456034180eab0208f0ee3e52c8cc225e5`; candidate comparison now **23 ahead / 52 behind**, merge base `3d07ca066959274b86c887c2a3e6063c11ba54f2`. PR metadata still reports an older base snapshot. Exact-head Actions remain empty; only Vercel Free build-rate-limit failure is reported.
 - Status: **legacy and canonical owner paths unified in source; positive controls authored but not executed; generated RPC matrix stale; migration replay and full tests pending; 23/52 divergence unresolved; not certified/released**.
+
+
+### Legacy onboarding wrapper caller binding and grants asserted — PR #1198 — 2026-12-29
+
+- Strengthened the legacy `bootstrap_business` compatibility work:
+  - migration-time verifier now checks that `anon` lacks EXECUTE and `authenticated` has EXECUTE on the wrapper;
+  - RLS attack suite attempts to call the wrapper with a different user's UUID and requires `insufficient_privilege`;
+  - positive compatibility test then calls it with the authenticated user's own UUID and verifies the resulting owner staff row plus active `group_owner` membership.
+- Confirmed the canonical onboarding function's underlying `organizations.created_at` and `organization_memberships.created_at` columns default to `now()`, which is PostgreSQL's transaction timestamp; this is consistent with the first-owner trigger's same-transaction timestamp check. Source review only; no SQL replay.
+- Latest candidate commit: `6986fbd202a5f7755219e62bfaf31d81a9bf276d`. Migration blob `ef1049eff6463b3e6862ea6881dc07d78594567e`; test blob `2ba89e492f62e43809c6a6acb35c89c555733753`.
+- Live target remains `ad19be3456034180eab0208f0ee3e52c8cc225e5`; comparison now **24 ahead / 52 behind**, merge base `3d07ca066959274b86c887c2a3e6063c11ba54f2`. Exact-head Actions still show no runs; Vercel build-rate-limit is the only status.
+- Status: **wrapper source, verifier and positive/negative tests committed; test execution remains unverified; generated RPC matrix still requires regeneration; 24/52 divergence unresolved; not certified/released**.
