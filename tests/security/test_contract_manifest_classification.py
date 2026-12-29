@@ -14,6 +14,18 @@ SPEC.loader.exec_module(GENERATOR)
 
 
 class ContractManifestClassificationTests(unittest.TestCase):
+    def test_canonical_contract_path_is_defined(self) -> None:
+        self.assertEqual(
+            GENERATOR.CONTRACT_PATH,
+            GENERATOR.CONTRACT_DIR / "production_contract.json",
+        )
+
+    def test_malformed_prior_contract_fails_closed(self) -> None:
+        for malformed in ({}, {"objects": [None]}, {"objects": [{"security_sensitive": True}]}):
+            with self.subTest(malformed=malformed):
+                with self.assertRaises(ValueError):
+                    GENERATOR.previously_sensitive_objects(malformed)
+
     def test_previously_sensitive_objects_are_never_downgraded_by_regeneration(self) -> None:
         prior = {
             "objects": [
