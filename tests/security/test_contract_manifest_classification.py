@@ -139,7 +139,7 @@ class ContractManifestClassificationTests(unittest.TestCase):
         self.assertTrue(GENERATOR.is_security_sensitive("guard_staff_identity_scope", "function", ""))
 
     def test_pure_helpers_remain_non_sensitive(self) -> None:
-        for name in ("calculate_level", "col_text", "get_mime_category", "update_updated_at", "action_authority_rung_rank"):
+        for name in ("calculate_level", "col_text", "get_mime_category", "update_updated_at", "action_authority_rung_rank", "payment_is_e2e_test"):
             with self.subTest(name=name):
                 self.assertFalse(GENERATOR.is_security_sensitive(name, "function", ""))
 
