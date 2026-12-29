@@ -81,45 +81,11 @@ jobs:
           VERCEL_TEAM_ID: team_3aQajPMibBD6X0nVUmDB8JHp
         run: node scripts/vercel/verify-preview-env.mjs
 
-      - name: Verify token resolves to a Vercel user (CLI prerequisite)
+      - name: Deploy and verify Preview through scoped Vercel REST API
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: node scripts/vercel/verify-token-identity.mjs
-
-      - name: Deploy Vercel Preview with remote build
-        id: deploy
-        shell: bash
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: team_3aQajPMibBD6X0nVUmDB8JHp
-        run: |
-          set -euo pipefail
-          if ! output="$(./node_modules/.bin/vercel deploy --target=preview --yes --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN" 2>&1)"; then
-            # Preserve the provider's diagnostic; GitHub masks the configured token.
-            printf '%s\n' "$output"
-            if grep -qi 'User not found' <<<"$output"; then
-              echo "::error::The Vercel API token can read project settings but its CLI user identity is invalid. Reissue VERCEL_TOKEN from an active Vercel account with access to the Apped team and fabric project; do not paste the token into chat."
-            fi
-            exit 1
-          fi
-          printf '%s\n' "$output"
-          url="$(printf '%s\n' "$output" | grep -Eo 'https://[^[:space:]]+\.vercel\.app' | tail -n 1 || true)"
-          if [[ -z "$url" ]]; then
-            echo "::error::Vercel CLI did not return a Preview URL."
-            exit 1
-          fi
-          echo "url=$url" >> "$GITHUB_OUTPUT"
-          {
-            echo "## Avenize Vercel Preview"
-            echo
-            echo "$url"
-            echo
-            echo "Target: Preview only. Vercel remote build consumed the project's Preview environment. No production alias or promotion was requested."
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Verify Preview deployment metadata
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: team_3aQajPMibBD6X0nVUmDB8JHp
-          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
-        run: ./node_modules/.bin/vercel inspect "$PREVIEW_URL" --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
+          VERCEL_PROJECT_ID: prj_lhKViL5SoP123mxzLzGXY4AiucnT
+          VERCEL_TEAM_ID: team_3aQajPMibBD6X0nVUmDB8JHp
+          AVENIZE_COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GITHUB_EVENT_NUMBER: ${{ github.event.pull_request.number || '' }}
+        run: node scripts/vercel/deploy-preview.mjs
