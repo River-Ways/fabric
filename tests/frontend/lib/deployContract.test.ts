@@ -52,9 +52,15 @@ describe('deployment contract', () => {
       expect(vercel.git.deploymentEnabled).toBe(false)
       expect(vercel.github.autoAlias).toBe(false)
       const preview = read('.github/workflows/cloudflare-preview.yml')
-      expect(preview).toContain('vercel deploy --target=preview --yes')
-      expect(preview).toContain('./node_modules/.bin/vercel inspect')
+      expect(preview).toContain('node scripts/vercel/deploy-preview.mjs')
+      expect(preview).toContain('node scripts/vercel/deploy-preview.mjs')
       expect(preview).not.toContain('--prod')
+      const deployPreview = read('scripts/vercel/deploy-preview.mjs')
+      expect(deployPreview).toContain('/v13/deployments')
+      expect(deployPreview).toContain('gitSource: { type: \'github\', org, repo, ref: branch, sha: commitSha }')
+      expect(deployPreview).not.toMatch(/target:\s*['"]production['"]/)
+      expect(deployPreview).toContain('AVENIZE_COMMIT_SHA')
+      expect(deployPreview).toContain('No paid upgrade or production fallback')
     })
 
     // The old file declared `Cache-Control: no-store` on every route, which
@@ -117,7 +123,7 @@ describe('deployment contract', () => {
     it('production and Vercel Preview verify the built artifact before publishing', () => {
       expect(read('.github/workflows/cloudflare-production.yml')).toContain('deploy:cloudflare')
       const preview = read('.github/workflows/cloudflare-preview.yml')
-      expect(preview).toContain('vercel deploy --target=preview --yes')
+      expect(preview).toContain('node scripts/vercel/deploy-preview.mjs')
       expect(preview).toContain('node scripts/vercel/verify-preview-env.mjs')
       expect(preview).not.toContain('vercel build --target=preview')
       expect(preview).not.toContain('verify:cloudflare-build')
@@ -133,9 +139,9 @@ describe('deployment contract', () => {
       expect(production).toContain("REQUIRE_DEPLOY_ENV: '1'")
 
       const preview = read('.github/workflows/cloudflare-preview.yml')
-      expect(preview).toContain('vercel deploy --target=preview --yes')
+      expect(preview).toContain('node scripts/vercel/deploy-preview.mjs')
       expect(preview).toContain('node scripts/vercel/verify-preview-env.mjs')
-      expect(preview).toContain('vercel deploy --target=preview --yes')
+      expect(preview).toContain('node scripts/vercel/deploy-preview.mjs')
       expect(preview).not.toContain('secrets.PREVIEW_SUPABASE_URL')
       expect(preview).not.toContain('secrets.PREVIEW_SUPABASE_ANON_KEY')
       expect(preview).not.toContain('vercel build --target=preview')
