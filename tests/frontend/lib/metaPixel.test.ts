@@ -171,6 +171,18 @@ describe('Purchase dedupe (fires once per verified payment)', () => {
     expect(purchases[0]).toEqual(['track', 'Purchase', { value: 15000, currency: 'NGN' }])
   })
 
+  it('does not consume a verified purchase key when no Pixel is configured', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', '')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: false, marketing: true, functional: false }))
+    const mod = await loadModule()
+
+    mod.trackPurchase(15000, 'NGN', 'avz_ref_no_pixel')
+
+    expect(window.sessionStorage.getItem('avz_px_purchase_avz_ref_no_pixel')).toBeNull()
+    expect(window.fbq).toBeUndefined()
+    expect(document.head.querySelector('script[src*="fbevents"]')).toBeNull()
+  })
+
   it('different references each fire (two real payments are two purchases)', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
     window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))

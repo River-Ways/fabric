@@ -1970,3 +1970,26 @@ The real preference-panel integration test now checks the complete sequence in o
 6. **P0 — Independent security and revenue evidence:** classify historical secret findings and validate payment/revenue attribution without exposing secrets or initiating unapproved live payments.
 7. **P1 — Native Android/iOS and real-device acceptance.**
 8. **P2 — PR #1178 remains draft, unmerged and unreleased pending all gates.**
+
+
+## 65. Purchase deduplication waits for an available Pixel — 29 December 2026
+
+A further review of `trackPurchase` found that it checked marketing consent before writing the session deduplication key, but did not check whether a Meta Pixel ID was configured. With marketing consent granted and no Pixel ID in the deployment, the key could be consumed even though `track()` subsequently returned without sending or queueing a Purchase. If Pixel configuration became available later in the same session, a re-verified purchase could be incorrectly suppressed.
+
+Implemented:
+- `src/lib/metaPixel.ts`: Purchase now requires marketing consent, a configured Pixel ID and successful initialization before writing the deduplication key. It then emits the Purchase event through the initialized Pixel function.
+- `tests/frontend/lib/metaPixel.test.ts`: regression test proves a missing Pixel configuration does not consume the verified-purchase deduplication key or inject the Pixel script.
+
+**Status:** code and regression test are being committed with this register update in one Git tree commit so CI runs against the combined current head. Execution remains pending.
+
+This supplements Sections 50, 61 and 63: Purchase dedupe is not consumed before consent, when no Pixel is configured, or when Pixel initialization is unavailable. The payment verification source remains server-side; this client event does not create or assert payment success.
+
+### Ordered workstream
+1. **P0 — Current-head CI/security:** poll all checks for the combined commit and inspect actual test, type, lint, build, E2E, Semgrep, CodeQL, secret-scan, dependency, migration and schema evidence.
+2. **P0 — Consent and Purchase telemetry:** verify grant/restore/withdrawal, vendor consent signals, no events after withdrawal, missing-Pixel behavior, server-verified Purchase provenance and deduplication.
+3. **P0 — Isolated Preview:** separate non-production Supabase backend and resource audit before Cloudflare Preview; Vercel Preview when quota and isolated variables permit.
+4. **P0 — Cookie/storage inventory and legal review:** deployed storage inventory, vendor expiry evidence, CAC operator particulars and monitored privacy-request channel.
+5. **P0 — Operationalization drift:** deterministic generator review and reconciliation of generated artifacts.
+6. **P0 — Independent security and revenue evidence:** redacted secret-finding classification and verified payment attribution without unapproved live transactions.
+7. **P1 — Native Android/iOS and real-device acceptance.**
+8. **P2 — PR #1178 remains draft, unmerged and unreleased until all release gates close.**
