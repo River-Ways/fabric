@@ -2,7 +2,9 @@ name: ASAL-5 Security Gate
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - 'integration/**'
   pull_request:
     branches:
       - main
