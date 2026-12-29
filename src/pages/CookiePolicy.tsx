@@ -25,7 +25,7 @@ export default function CookiePolicy() {
               <Cookie className="w-8 h-8 text-[var(--av-color-solar-gold)]" />
             </div>
             <h1 className="text-3xl font-[var(--av-font-display)] font-semibold text-[var(--av-color-obsidian)] mb-2">Cookie Policy</h1>
-            <p className="text-[var(--av-color-obsidian)]">Last updated: September 24, 2026</p>
+            <p className="text-[var(--av-color-obsidian)]">Last updated: December 29, 2026</p>
           </div>
 
           {/* Quick Summary */}
@@ -34,6 +34,10 @@ export default function CookiePolicy() {
               <strong>TL;DR:</strong> We use essential storage for the service and, when you consent, analytics and marketing technologies. You can manage your preferences below.
             </p>
           </div>
+
+          <p className="text-sm text-[var(--av-color-slate)] mb-8">
+            This Cookie Policy applies to the Avenize website and service operated by RIVER WAY'S ENTERPRISE, a Business Name registered in Nigeria, trading as Avenize. Avenize is not a separate incorporated company.
+          </p>
 
           {/* Sections */}
           <div className="prose prose-slate max-w-none space-y-8">
@@ -157,7 +161,7 @@ export default function CookiePolicy() {
             <section>
               <h2>7. Contact Us</h2>
               <p>
-                The official privacy contact channel has not yet been verified. Do not send personal or sensitive information to an unverified address. You can manage or withdraw cookie preferences using the control above; privacy-contact readiness remains open until a monitored channel is published and tested.
+                The official privacy contact channel for RIVER WAY'S ENTERPRISE, trading as Avenize, has not yet been verified. Do not send personal or sensitive information to an unverified address. You can manage or withdraw cookie preferences using the control above; privacy-contact readiness remains open until a monitored channel is published and tested.
               </p>
             </section>
           </div>
