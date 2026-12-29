@@ -381,6 +381,16 @@ begin
     v_fail := v_fail || E'\nJOURNEY 8: service_role lost internal role access';
   end if;
 
+  -- An explicit service_role JWT remains trusted by the graph writer.
+  perform public.link_entities(
+    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+  select count(*) into v_edges_after
+  from public.entity_relationships where business_id = v_other_biz;
+  if v_edges_after <= v_edges_before then
+    v_fail := v_fail || E'\\nJOURNEY 8: explicit service_role JWT could not write to the graph';
+  end if;
+  delete from public.entity_relationships where business_id = v_other_biz;
+
   -- Anonymous browser JWTs are not internal callers and must not inherit the no-JWT bypass.
   perform set_config(
     'request.jwt.claims', json_build_object('role', 'anon')::text, false);
