@@ -81,6 +81,7 @@ declare
   v_graph      jsonb;
 
   v_fail text := '';
+  v_original_search_path text;
 begin
   ---------------------------------------------------------------------------
   -- FIXTURES
@@ -446,10 +447,11 @@ begin
   ) ON COMMIT DROP;
 
   INSERT INTO pg_temp.staff (user_id, business_id, role)
-  VALUES (v_owner, v_other_biz, 'owner');
+  VALUES (v_user, v_other_biz, 'owner');
 
+  v_original_search_path := current_setting('search_path');
   perform set_config(
-    'request.jwt.claims', json_build_object('sub', v_owner)::text, false);
+    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
   perform set_config('search_path', 'pg_temp, public, auth', false);
 
   if public.user_in_business(v_other_biz) then
@@ -467,6 +469,7 @@ begin
 
   DROP TABLE pg_temp.staff;
   perform set_config('request.jwt.claims', '', false);
+  perform set_config('search_path', v_original_search_path, false);
 
   ---------------------------------------------------------------------------
   -- JOURNEY 7: REPORTING SURFACE reads the consequences
