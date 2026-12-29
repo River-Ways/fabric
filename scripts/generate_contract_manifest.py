@@ -291,29 +291,54 @@ def parse_edge_functions():
 
 
 RE_REVOKE_FUNCTION = re.compile(
-    r"\brevoke\s+(?:all|execute)\s+on\s+function\s+(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
+    r"\brevoke\s+(?:all(?:\s+privileges)?|execute)\s+on\s+function\s+(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
     re.IGNORECASE,
 )
 
 
 def function_has_security_controls(name: str, migration_text: str) -> bool:
-    """Classify a function from its own header or a revoke targeting that function.
-
-    Never infer that every function in a migration is security-sensitive merely
-    because a different function in the same file is SECURITY DEFINER or the
-    migration also creates an RLS policy.
-    """
+    """Classify only this function's security attributes and explicit revokes."""
     text = strip_sql_comments(migration_text)
     for match in RE_FUNCTION_HEAD.finditer(text):
         if match.group(1).lower() != name.lower():
             continue
+
         args = extract_balanced_args(text, match.end())
         header_start = match.end() + len(args) + 1
         tail = text[header_start:]
-        as_match = re.search(r"\bAS\b", tail, re.IGNORECASE)
-        header = tail[:as_match.start()] if as_match else tail[: min(len(tail), 1200)]
-        if re.search(r"\bSECURITY\s+DEFINER\b", header, re.IGNORECASE):
-            return True
+
+        # PostgreSQL accepts function attributes on either side of the body:
+        #   LANGUAGE plpgsql SECURITY DEFINER AS $$ ... $$;
+        #   AS $$ ... $$ LANGUAGE plpgsql SECURITY DEFINER;
+        # Inspect the header and the options immediately after this function's
+        # own dollar-quoted or single-quoted body, never the rest of the file.
+        body_match = re.search(
+            r"\bAS\s+(\$(?:[A-Za-z_][A-Za-z0-9_]*)?\$)",
+            tail,
+            re.IGNORECASE,
+        )
+        if body_match:
+            delimiter = body_match.group(1)
+            body_end = tail.find(delimiter, body_match.end())
+            if body_end >= 0:
+                header = tail[:body_match.start()]
+                trailing = tail[body_end + len(delimiter):].split(";", 1)[0]
+                if re.search(r"\bSECURITY\s+DEFINER\b", header + " " + trailing, re.IGNORECASE):
+                    return True
+        else:
+            quoted_body = re.search(r"\bAS\s+'(?:''|[^'])*'", tail, re.IGNORECASE | re.DOTALL)
+            if quoted_body:
+                header = tail[:quoted_body.start()]
+                trailing = tail[quoted_body.end():].split(";", 1)[0]
+                if re.search(r"\bSECURITY\s+DEFINER\b", header + " " + trailing, re.IGNORECASE):
+                    return True
+            else:
+                # Functions without a recognizable quoted body still receive
+                # conservative header-only inspection.
+                header = tail.split(";", 1)[0]
+                if re.search(r"\bSECURITY\s+DEFINER\b", header, re.IGNORECASE):
+                    return True
+
     return any(
         match.group(1).lower() == name.lower()
         for match in RE_REVOKE_FUNCTION.finditer(text)
