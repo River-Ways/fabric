@@ -6,6 +6,7 @@ describe('invitation confirmation flow', () => {
   const callback = readFileSync('src/pages/AuthCallback.tsx', 'utf8')
   const supabase = readFileSync('src/lib/supabase.ts', 'utf8')
   const onboarding = readFileSync('src/pages/Onboarding.tsx', 'utf8')
+  const login = readFileSync('src/pages/Login.tsx', 'utf8')
   const migration = readFileSync('supabase/migrations/20261229120000_invite_public_preview_rpc.sql', 'utf8')
 
   it('uses a privacy-minimized public preview and collects the invitee email directly', () => {
@@ -37,6 +38,13 @@ describe('invitation confirmation flow', () => {
     expect(callback).toContain('const inviteReturn = inviteToken && /^[A-Za-z0-9_-]{32,256}$/')
     expect(acceptCall).toBeGreaterThan(mfaGate)
     expect(refresh).toBeGreaterThan(acceptCall)
+  })
+
+  it('keeps invitation bearer tokens out of session storage during OAuth', () => {
+    expect(login).toContain('getInviteTokenFromPostLoginDestination(requestedDestination)')
+    expect(login).toContain('persistPendingPostLoginDestination(inviteToken ? null : requestedDestination)')
+    expect(login).toContain('/auth/callback?token=')
+    expect(supabase).toContain('getAvenizeAuthRedirect(credentials.options?.redirectTo)')
   })
 
   it('supports existing accounts with MFA before invite acceptance', () => {
