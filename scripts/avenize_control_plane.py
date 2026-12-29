@@ -54,10 +54,20 @@ def main() -> int:
     checks.append(run("unit-tests", ["npm", "run", "test:unit"]))
     checks.append(run("build", ["npm", "run", "build"]))
 
-    if configured("SUPABASE_URL", "SUPABASE_KEY"):
+    certification_opt_in = os.environ.get("AVENIZE_ENABLE_PRODUCTION_CERTIFICATION", "").strip().lower() == "true"
+    if certification_opt_in and configured("SUPABASE_URL", "SUPABASE_KEY"):
         checks.append(run("production-certification", [sys.executable, "scripts/governance/production_certification.py"]))
     else:
-        checks.append({"name": "production-certification", "status": "BLOCKED", "required": True, "output_tail": "Live certification is not configured. SUPABASE_URL and SUPABASE_KEY are required; production state must not be inferred."})
+        checks.append({
+            "name": "production-certification",
+            "status": "BLOCKED",
+            "required": True,
+            "output_tail": (
+                "Production certification is intentionally disabled by default because it may provision a temporary production identity "
+                "and grant it River Ways platform-admin access for governance probes. To run it, explicitly dispatch this workflow with "
+                "run_production_certification=true and ensure the temporary identity/allowlist cleanup is acceptable."
+            ),
+        })
 
     app_url = os.environ.get("APP_URL", DEFAULT_APP_URL)
     e2e_opt_in = os.environ.get("AVENIZE_ENABLE_PRODUCTION_E2E", "").strip().lower() == "true"
