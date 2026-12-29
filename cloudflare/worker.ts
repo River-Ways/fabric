@@ -145,7 +145,7 @@ export default {
 
     if (host === LEGACY_HOST) return redirect(url, `https://avenize.com${url.pathname}`)
     if (host === 'www.avenize.com') return redirect(url, `https://avenize.com${url.pathname}`)
-    if (MARKETING_HOSTS.has(host) && url.pathname.replace(/\\/+$/, '') === '/book') return redirect(url, `https://avenize.com/contact`)
+    if (MARKETING_HOSTS.has(host) && (url.pathname === '/book' || url.pathname === '/book/')) return redirect(url, `https://avenize.com/contact`)
     // Paystack may return to the merchant's public callback/home URL when a
     // payment was initiated outside the canonical Avenize checkout. Never
     // strand the customer on marketing: hand the opaque provider reference to
