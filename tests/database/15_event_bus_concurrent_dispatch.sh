@@ -98,6 +98,136 @@ EMIT_ROWS=$(q "select count(*) from public.business_events
     and payload='{\"race\":\"same\"}'::jsonb;")
 EMIT_INVOCATIONS=$(q "select count(*) from public.concurrent_dispatch_probe;")
 
+
+# ---- case 3: retry worker and direct dispatcher use the same lock order -----
+# The direct dispatcher owns the per-event advisory lock, then updates the
+# event row. The retry worker must wait for that advisory lock BEFORE taking
+# its row lock. If it locks the row first, this overlap deadlocks when the
+# dispatcher tries to persist its outcome.
+RETRY_EVENT='c0c00000-0000-0000-0000-0000000000c2'
+RETRY_READY=$(mktemp)
+RETRY_A_LOG=$(mktemp)
+RETRY_B_LOG=$(mktemp)
+retry_a_pid=''
+retry_b_pid=''
+
+retry_cleanup() {
+  if [[ -n "$retry_b_pid" ]]; then
+    kill "$retry_b_pid" 2>/dev/null || true
+    wait "$retry_b_pid" 2>/dev/null || true
+  fi
+  if [[ -n "$retry_a_pid" ]]; then
+    kill "$retry_a_pid" 2>/dev/null || true
+    wait "$retry_a_pid" 2>/dev/null || true
+  fi
+  q "delete from public.business_events where id='$RETRY_EVENT';" >/dev/null 2>&1 || true
+  rm -f "$RETRY_READY" "$RETRY_A_LOG" "$RETRY_B_LOG"
+}
+trap retry_cleanup EXIT
+
+f <<SQL >/dev/null
+insert into public.business_events
+  (id, business_id, event_type, entity_type, payload, source,
+   processed, processing_error, retry_count, next_retry_at, dead_lettered)
+values
+  ('$RETRY_EVENT', 'b0c00000-0000-0000-0000-0000000000b0',
+   'approval_step_approved', 'approval', '{}'::jsonb, 'system',
+   true, 'test retry waiting for dispatcher lock', 0, now() - interval '1 minute', false)
+on conflict (id) do update set
+  processed = true,
+  processing_error = 'test retry waiting for dispatcher lock',
+  retry_count = 0,
+  next_retry_at = now() - interval '1 minute',
+  dead_lettered = false;
+SQL
+
+# Session A models the canonical dispatcher: it takes the event advisory
+# lock, then holds it briefly before writing the event outcome.
+PGAPPNAME=avenize-retry-order-dispatcher "\${PSQL_ARR[@]}" -d "$DB" -v ON_ERROR_STOP=1 -qAt >"$RETRY_A_LOG" 2>&1 <<SQL &
+BEGIN;
+SELECT pg_advisory_xact_lock(hashtext('business_event'), hashtext('$RETRY_EVENT'::text));
+\\! touch "$RETRY_READY"
+SELECT pg_sleep(8);
+UPDATE public.business_events
+SET processed = true, processing_error = NULL, next_retry_at = NULL
+WHERE id = '$RETRY_EVENT';
+COMMIT;
+SQL
+retry_a_pid=$!
+
+ready=0
+for _ in $(seq 1 100); do
+  if [[ -f "$RETRY_READY" ]]; then ready=1; break; fi
+  if ! kill -0 "$retry_a_pid" 2>/dev/null; then
+    cat "$RETRY_A_LOG"
+    echo "FAIL: direct dispatcher exited before acquiring its advisory lock" >&2
+    exit 1
+  fi
+  sleep 0.1
+done
+if [[ "$ready" -ne 1 ]]; then
+  cat "$RETRY_A_LOG"
+  echo "FAIL: direct dispatcher did not reach the advisory-lock marker" >&2
+  exit 1
+fi
+
+# Session B invokes the actual service-role retry worker. It must block on
+# the advisory lock without holding the event row, then re-check the row after
+# session A commits and skip the now-recovered event (return 0).
+PGAPPNAME=avenize-retry-order-worker "\${PSQL_ARR[@]}" -d "$DB" -v ON_ERROR_STOP=1 -qAt >"$RETRY_B_LOG" 2>&1 <<SQL &
+SET ROLE service_role;
+SELECT public.retry_failed_approval_events(1);
+RESET ROLE;
+SQL
+retry_b_pid=$!
+
+waiting=0
+for _ in $(seq 1 100); do
+  state="$(q "select exists (
+    select 1 from pg_stat_activity
+    where application_name='avenize-retry-order-worker'
+      and state='active' and wait_event_type='Lock' and wait_event='advisory'
+  );")"
+  if [[ "$state" == "t" ]]; then waiting=1; break; fi
+  if ! kill -0 "$retry_b_pid" 2>/dev/null; then break; fi
+  sleep 0.1
+done
+if [[ "$waiting" -ne 1 ]]; then
+  cat "$RETRY_A_LOG" "$RETRY_B_LOG"
+  echo "FAIL: retry worker did not wait on the dispatcher's per-event advisory lock" >&2
+  exit 1
+fi
+
+if wait "$retry_a_pid"; then
+  retry_a_pid=''
+else
+  status=$?
+  retry_a_pid=''
+  cat "$RETRY_A_LOG" "$RETRY_B_LOG"
+  echo "FAIL: dispatcher could not persist its outcome while retry worker waited (status=$status)" >&2
+  exit 1
+fi
+if wait "$retry_b_pid"; then
+  retry_b_pid=''
+else
+  status=$?
+  retry_b_pid=''
+  cat "$RETRY_A_LOG" "$RETRY_B_LOG"
+  echo "FAIL: retry worker failed after dispatcher released its advisory lock (status=$status)" >&2
+  exit 1
+fi
+
+if ! grep -qx '0' "$RETRY_B_LOG"; then
+  cat "$RETRY_B_LOG"
+  echo "FAIL: retry worker did not revalidate and skip the recovered event" >&2
+  exit 1
+fi
+q "select processed is true and processing_error is null and next_retry_at is null from public.business_events where id='$RETRY_EVENT';" | grep -qx 't'
+echo "PASS: retry worker waits for dispatcher advisory lock before row lock and skips recovered event"
+
+trap - EXIT
+retry_cleanup
+
 # ---- cleanup --------------------------------------------------------------
 q "delete from public.business_event_handlers where event_type in ('ConcurrentDispatchProbe','ConcurrentEmitProbe');" >/dev/null
 q "delete from public.business_events where event_type in ('ConcurrentDispatchProbe','ConcurrentEmitProbe');" >/dev/null
