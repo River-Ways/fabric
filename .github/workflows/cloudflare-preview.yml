@@ -81,6 +81,11 @@ jobs:
           VERCEL_TEAM_ID: team_3aQajPMibBD6X0nVUmDB8JHp
         run: node scripts/vercel/verify-preview-env.mjs
 
+      - name: Verify token resolves to a Vercel user (CLI prerequisite)
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: node scripts/vercel/verify-token-identity.mjs
+
       - name: Deploy Vercel Preview with remote build
         id: deploy
         shell: bash
