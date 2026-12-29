@@ -6,7 +6,7 @@ import { useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import {
   Activity, ArrowRight, Bot, CheckCircle2, CircleAlert, Clock3, Pause,
-  Play, RefreshCw, ShieldCheck, Workflow, Zap,
+  RefreshCw, ShieldCheck, Workflow, Zap,
 } from 'lucide-react'
 
 type Agent = {
@@ -112,6 +112,7 @@ export default function AgentOperations() {
   const [approvalDataUnavailable, setApprovalDataUnavailable] = useState(false)
   const [workflowDataUnavailable, setWorkflowDataUnavailable] = useState(false)
   const [runDataUnavailable, setRunDataUnavailable] = useState(false)
+  const [logDataUnavailable, setLogDataUnavailable] = useState(false)
 
   const load = useCallback(async (quiet = false) => {
     if (!businessId) {
@@ -166,6 +167,7 @@ export default function AgentOperations() {
     setApprovalDataUnavailable(Boolean(approvalResult.error || sarahApprovalResult.error || approvalCountResult.error || sarahApprovalCountResult.error))
     setWorkflowDataUnavailable(Boolean(automationResult.error))
     setRunDataUnavailable(Boolean(runResult.error))
+    setLogDataUnavailable(Boolean(logResult.error))
     setAgents((agentResult.data ?? []) as Agent[])
     setAutomationRuns((automationResult.data ?? []) as unknown as AutomationRun[])
     setAgentRuns((runResult.data ?? []) as AgentRun[])
@@ -243,7 +245,7 @@ export default function AgentOperations() {
       {error && <div role="alert" className="rounded-lg border border-[var(--av-warning)]/30 bg-[var(--av-warning-soft)] p-3 text-sm text-[var(--av-text)]">{error}</div>}
 
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="AI operations metrics">
-        <Metric label="Active agents" value={agentDataUnavailable ? '—' : activeAgents.length} note={hasAgentData ? `${agents.length} configured in this workspace` : 'No agent records configured'} icon={Bot} />
+        <Metric label="Active agents" value={agentDataUnavailable ? '—' : activeAgents.length} note={agentDataUnavailable ? 'Agent records unavailable' : hasAgentData ? `${agents.length} configured in this workspace` : 'No agent records configured'} icon={Bot} />
         <Metric label="Live agent runs" value={runDataUnavailable ? '—' : runningCount} note="Requested, executing or awaiting approval" icon={Activity} />
         <Metric label="Needs your approval" value={approvalDataUnavailable || pendingApprovalCount === null ? '—' : pendingApprovalCount} note="Pending business and AI action approvals" icon={ShieldCheck} />
         <Metric label="Successful workflow runs" value={workflowDataUnavailable || !automationRuns.length ? '—' : completedRuns} note={automationRuns.length ? `${failedRuns} failures in the latest ${automationRuns.length} runs` : 'No execution history available'} icon={CheckCircle2} />
@@ -294,7 +296,7 @@ export default function AgentOperations() {
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <div className="av-card-base min-w-0 p-5">
           <div className="mb-4 flex items-center justify-between"><div><h2 className="font-semibold text-[var(--av-text)]">Live runs</h2><p className="mt-0.5 text-xs text-[var(--av-text-muted)]">Recent agent requests and execution states.</p></div><Activity size={18} className="text-[var(--av-primary)]" /></div>
-          {!agentRuns.length ? <p className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center text-sm text-[var(--av-text-muted)]">No agent runs recorded yet.</p> : <div className="space-y-3">{agentRuns.slice(0, 6).map(run => <div key={run.id} className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-medium text-[var(--av-text)]">{run.question}</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">{run.action_type.replaceAll('_', ' ')} · {dateLabel(run.created_at)}</p></div><Status tone={run.status === 'failed' || run.status === 'rejected' ? 'danger' : run.status === 'awaiting_approval' ? 'warning' : run.status === 'verified' ? 'good' : 'neutral'}>{run.status.replaceAll('_', ' ')}</Status></div>)}</div>}
+          {runDataUnavailable ? <p role="status" className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center text-sm text-[var(--av-text-muted)]">Agent run history could not be verified.</p> : !agentRuns.length ? <p className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center text-sm text-[var(--av-text-muted)]">No agent runs recorded yet.</p> : <div className="space-y-3">{agentRuns.slice(0, 6).map(run => <div key={run.id} className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-medium text-[var(--av-text)]">{run.question}</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">{run.action_type.replaceAll('_', ' ')} · {dateLabel(run.created_at)}</p></div><Status tone={run.status === 'failed' || run.status === 'rejected' ? 'danger' : run.status === 'awaiting_approval' ? 'warning' : run.status === 'verified' ? 'good' : 'neutral'}>{run.status.replaceAll('_', ' ')}</Status></div>)}</div>}
           <Link to="/app/ask" className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-[var(--av-primary)] hover:underline">Open Avenize AI <ArrowRight size={14} /></Link>
         </div>
 
@@ -318,7 +320,7 @@ export default function AgentOperations() {
 
       <section className="av-card-base p-5">
         <div className="mb-4 flex items-center justify-between"><div><h2 className="font-semibold text-[var(--av-text)]">Agent activity</h2><p className="mt-0.5 text-xs text-[var(--av-text-muted)]">Recent recorded observations and outputs.</p></div><Clock3 size={18} className="text-[var(--av-primary)]" /></div>
-        {!logs.length ? <p className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center text-sm text-[var(--av-text-muted)]">No agent activity has been recorded.</p> : <div className="divide-y divide-[var(--av-border)]">{logs.map(log => <div key={log.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between"><div className="min-w-0"><p className="text-sm text-[var(--av-text)]">{log.summary}</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">{log.ai_agents?.name || 'AI agent'} · {log.output_type} · {log.claim_type || 'Unclassified'}</p></div><div className="flex shrink-0 items-center gap-2"><Status tone={log.human_reviewed ? 'good' : 'neutral'}>{log.human_reviewed ? 'Reviewed' : 'Unreviewed'}</Status><span className="text-xs text-[var(--av-text-muted)]">{dateLabel(log.created_at)}</span></div></div>)}</div>}
+        {logDataUnavailable ? <p role="status" className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center text-sm text-[var(--av-text-muted)]">Agent activity could not be verified.</p> : !logs.length ? <p className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center text-sm text-[var(--av-text-muted)]">No agent activity has been recorded.</p> : <div className="divide-y divide-[var(--av-border)]">{logs.map(log => <div key={log.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between"><div className="min-w-0"><p className="text-sm text-[var(--av-text)]">{log.summary}</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">{log.ai_agents?.name || 'AI agent'} · {log.output_type} · {log.claim_type || 'Unclassified'}</p></div><div className="flex shrink-0 items-center gap-2"><Status tone={log.human_reviewed ? 'good' : 'neutral'}>{log.human_reviewed ? 'Reviewed' : 'Unreviewed'}</Status><span className="text-xs text-[var(--av-text-muted)]">{dateLabel(log.created_at)}</span></div></div>)}</div>}
       </section>
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface-2)] p-4">
