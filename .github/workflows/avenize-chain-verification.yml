@@ -108,6 +108,8 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_ai_agent_control_plane.sql
       - name: Public booking anonymous surface lockdown
+        env:
+          PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/46_public_booking_surface_lockdown.sql
       - name: Money-table write lockdown (998 blanket-grant regression)
         env:
