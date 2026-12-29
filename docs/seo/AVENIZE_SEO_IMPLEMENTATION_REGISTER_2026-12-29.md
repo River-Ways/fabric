@@ -1334,3 +1334,43 @@ No production deployment, database write, migration application, payment transac
 - No onboarding behavior, token persistence, auth callback, security policy or production data was changed in this step.
 
 **Next:** trace invite/OAuth state across email confirmation and callback navigation; implement the minimum-lifetime safe storage/callback design with regression coverage before changing the remaining storage findings.
+
+
+## 42. Invitation journey repair — privacy-safe preview, email confirmation, MFA and existing accounts — 29 December 2026
+
+**Scope discovered:** The browser-storage security audit exposed a broken invite journey, not just a storage-style issue. The Join page called `get_invite_info` before signup even though the security migration revoked that RPC from `anon`; the RPC's return columns were also prefixed `p_` while the page expected unprefixed fields. The signup wrapper then replaced the invite callback URL with the canonical URL, dropping the token, and AuthCallback had no invitation acceptance branch. The OAuth profile localStorage reader had no writer.
+
+### Implemented on PR #1178 branch
+
+- Added `get_invite_public_info(text)` in `supabase/migrations/20261229120000_invite_public_preview_rpc.sql`. It exposes only business name, role, inviter display name, validity and expiry to a holder of the high-entropy invitation token; it does **not** return the invitee email. The existing authenticated `accept_invite` remains the authority and checks the signed-in user's email against the invite record.
+- Join now calls the public-preview RPC, asks the invitee to enter their email, and passes that email to signup. It no longer writes `avenize_pending_invite` to localStorage.
+- Added `preserveValidatedInviteToken` to `src/lib/productionDomain.ts`; it carries only a bounded token from an exact same-origin `/auth/callback` candidate into the canonical web callback, or the registered native callback URI. Arbitrary origins, paths, extra query parameters and malformed tokens are rejected.
+- The shared Supabase signup wrapper now preserves that validated token while continuing to enforce the canonical callback host.
+- AuthCallback consumes the invite only after email confirmation and MFA, calls the existing authenticated `accept_invite` RPC, refreshes canonical membership and routes to `/app`. If MFA is required, the invite route is carried through the login challenge as a validated internal return path; the token is not copied into browser storage.
+- Existing accounts can sign in and return to the invitation route. Join enforces MFA before accepting an invite for an existing session, then calls the same server-authoritative RPC and refreshes membership.
+- Removed the stale `avenize_oauth_pending` localStorage read/removal. Onboarding now uses Supabase user metadata for the provider name.
+- Added focused Vitest coverage in `tests/frontend/lib/productionDomain.test.ts`, `tests/frontend/lib/inviteFlow.test.ts` and `tests/frontend/lib/loginRedirect.test.ts`.
+
+### Evidence and boundaries
+
+- Source files and migration were re-read after the commits. Key implementation commits include `ce04124`, `e473d05`, `7b57936`, `35ae4b3`, `1219a6c`, `526ee94`, `8201e4b`, `2eeb6d1`, `931ec4f`, `9e96571`, `9c0a397`, `69c2b06`, `c51b0be`, `14d5090`, `858742c`, `3e8de8a`, `023006d`, `2643d6b` and `1c9b271`.
+- Latest observed PR head at this register update: `1c9b2717f6fa1f389cd650b887d0bcaa401ff6c9`. PR #1178 remains open/draft and unreleased. No check runs or workflow runs were visible for this final head at the time of recording; test execution and exact-head CI are therefore **pending**, not passed.
+- The new migration is committed to the branch only. It has **not** been applied to production. No existing permissions were loosened on `get_invite_info`; the new RPC is a separate privacy-minimized contract.
+- The invitee's email remains enforced by `accept_invite` on the server. A successful UI preview is not acceptance; the invitation is not complete until the authenticated RPC succeeds and membership refresh confirms access.
+- Browser-storage audit, typecheck, lint, unit tests, migration-chain/RLS tests, native/web build, real email-confirmation link, MFA, existing-account acceptance and end-to-end invite acceptance all remain to be executed on the exact head.
+- The earlier Cloudflare Managed Challenge, TruffleHog unverified-history matches, MobSF findings, free-runner wiring, broad PR scope isolation and Vercel Free-tier rate limit remain separate open workstreams.
+
+### Updated order
+
+1. **P0 — Verify invitation journey end-to-end** on exact head: unit tests, storage audit, migration chain, real preview/sign-up/email callback, MFA branch, existing-account sign-in, email mismatch rejection, single-use/expired token rejection and membership refresh.
+2. **P0 — Review and certify the new public preview RPC**: confirm only non-personal metadata is returned, token entropy/format is adequate, grants are scoped to anon/authenticated, and server acceptance remains email-bound. Do not apply the migration to production before migration-chain and security review pass.
+3. **P0 — Complete browser-storage audit**; only the exact consent-preference key is allowlisted. Confirm invite/OAuth legacy keys no longer trigger while credential/PII patterns remain detectable.
+4. **P0 — Resolve MobSF task-hijacking and TruffleHog unverified matches** without suppressing scanners.
+5. **P0 — Restore isolated Cloudflare Preview artifact with Preview-only Supabase configuration**; no production credentials in PR builds.
+6. **P0 — Repair free self-hosted certification runner wiring** and obtain exact-head CI, UX, performance and native build evidence.
+7. **P0 — Resolve ASAL-5 Managed Challenge inspection via approved route**; no bypass.
+8. **P0 — Isolate SEO-owned changes from the broad mixed PR before merge review.**
+9. **P1 — Zero-cost Preview and independent SEO route/content validation.**
+10. **P2 — Keep PR #1178 draft and unreleased** until all P0 evidence is independently validated.
+
+**Release boundary:** No production migration, deployment, customer data write, invite acceptance against live customer data, DNS change, payment action, paid Vercel upgrade, secret disclosure, scanner suppression or branch deletion was performed.
