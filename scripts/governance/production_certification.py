@@ -10,7 +10,7 @@ only with a server-side service key and temporarily added to the Riverways
 operator allowlist for the governance probe, then removed before exit.
 """
 from __future__ import annotations
-import atexit, json, os, subprocess, time
+import atexit, json, os, signal, subprocess, time
 from pathlib import Path
 import urllib.request
 HTTP_OPENER = urllib.request.build_opener(urllib.request.HTTPHandler(), urllib.request.HTTPSHandler())
@@ -74,6 +74,13 @@ def cleanup_e2e_identity(base: str) -> None:
         else:
             print(f"WARNING: temporary certification identity deletion was not confirmed (HTTP {code}): {body[:160]}")
 
+def cleanup_on_signal(signum, _frame):
+    if CLEANUP_BASE:
+        cleanup_e2e_identity(CLEANUP_BASE)
+    raise SystemExit(128 + signum)
+
+signal.signal(signal.SIGTERM, cleanup_on_signal)
+signal.signal(signal.SIGINT, cleanup_on_signal)
 atexit.register(lambda: cleanup_e2e_identity(CLEANUP_BASE) if CLEANUP_BASE else None)
 
 def authenticate_admin(base: str, key: str) -> tuple[str, str]:
