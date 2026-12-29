@@ -801,3 +801,14 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - The integration branch has 474 commits ahead of `main` at this snapshot. This is a large integration candidate; preserve all source PRs and do not merge wholesale.
 - The new workfile is documentation/plan implementation only. It does not change application code or production state. Operational implementation begins with current-head reconciliation and read-only production evidence, followed by isolated tests and forward-only source changes.
 - Production remains **NO-GO**. No production database, customer data, payment, secrets, DNS, production deployment or paid Vercel plan was changed.
+
+
+### 2026-12-29 — payment settlement exact-head failure isolated; corrective PR #1207 opened
+
+- On integration head `d5365cc007b1ef07741c015d4505a1d59cc38887`, CI run `52588105432` / Migrations Apply Clean job `162722184660` failed at `tests/database/22_atomic_provider_payment_settlement_runtime.sql:153`. Atomic Paystack/Paddle settlement reached the subscription trigger, which failed inserting into `business_entitlements` because legacy scalar column `feature` is NOT NULL and no scalar feature is supplied.
+- Root cause is conflicting historical entitlement table declarations. Canonical Avenize plan access is one row per business with plan + JSONB `features`; a second legacy per-feature schema introduced a scalar `feature NOT NULL` field. The scalar is compatibility-only and must be nullable.
+- Opened draft PR #1207: https://github.com/River-Ways/fabric/pull/1207. Branch `fix/payment-entitlement-schema-contract-20261229`, latest head `11f32213078eb1afb72b9af339559b4d83f2e037`.
+- Added forward-only migration `20261229220000_canonical_business_entitlements_schema.sql` to remove the obsolete NOT NULL requirement without deleting the field or existing values; added runtime assertions for JSONB feature map, nullable compatibility field and unique one-row-per-business key.
+- Refreshed generated contract artifacts from Schema Drift artifact `18172943957`; current generated file blob hashes exactly match the artifact for `production_contract.json` and `rpc-manifest.json`. This addresses the base candidate's stale-manifest finding, pending exact-head generator verification.
+- Latest #1207 head has no Actions run result returned yet; Vercel Preview is pending. Implementation is in draft; NOT VERIFIED / NOT CERTIFIED. Keep production NO-GO.
+- This correction changes source branch only. No production database, customer data, real payment, secrets, DNS, production deployment or paid Vercel plan action occurred.
