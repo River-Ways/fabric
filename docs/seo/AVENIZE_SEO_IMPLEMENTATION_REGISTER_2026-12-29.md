@@ -932,3 +932,39 @@ No rule was suppressed and no Semgrep finding was marked resolved by assumption.
 7. **P2 — Release only after** successful current-head checks, isolated integration review, Preview QA, independent validation and post-release live verification.
 
 **Status:** pricing source reconciliation passed at source level; no product code changed in this pass. PR integration, CI, live deployment, GA4 delivery, Search Console opportunity data and release remain open.
+
+
+## 30. Launch-performance artifact overwrite and final typography contract — 29 December 2026
+
+### Root cause: the browser preview was serving the wrong build output
+
+The launch-performance workflow built the production artifact, ran a second Vite flamegraph build using the same default `dist` output directory, and only then started `vite preview`. The flamegraph build therefore replaced the production build after its font-copy and static-shell normalization steps. This explains why CI reported 36/36 pages normalized during the production build but the browser later received a page without the generated font stylesheet link/file.
+
+**Correction:** `.github/workflows/launch-performance.yml` now runs the flamegraph build first and `npm run build` last. The preview server therefore serves the final production artifact with self-hosted fonts and normalized public pages intact. Commit: `88e86fc3b6f4b8aeb6eb6b8e1c77158a5380b572`.
+
+### Related brand and browser-test corrections
+
+- `public/discovery.css` had a higher-specificity `body:not(.avenize-home) :is(h1,h2,h3,h4)` rule forcing static SEO headings to the sans font. Removed that override so the canonical display-heading rule uses Newsreader Variable while body copy remains Plus Jakarta Sans Variable. Commit: `3a39c5976b40388e70457ffd0085878462ecdfc9`.
+- `scripts/marketing-smoke.mjs` now checks computed body and H1 font-family on every static SEO page, in addition to stylesheet and font network responses. Commit: `3726317003d20311bbc9acb66e55b50be866661e`.
+- The smoke assertion checks the shared `/discovery.css` stylesheet, which imports `/avenize-fonts.css`; it does not require an unnecessary direct HTML font stylesheet link.
+- `scripts/check_design_skill_stack.mjs` now checks Organization schema on `public/marketing/index.html`, the indexable public marketing document, rather than the noindex authenticated app shell. Commit: `56d6420e624912f55ee9ce0ebec9bf44869ba0f1`.
+
+### Verification state
+
+- The previous launch-performance browser run failed on a missing font stylesheet after the second build had replaced the normalized `dist` output. The source cause is now addressed in workflow ordering, but the corrected browser run is still required.
+- The design skill-stack gate failure was a wrong-source assertion, not a missing public Organization schema; the test now reads the marketing page containing the Organization JSON-LD and canonical logo.
+- No browser/computed-font assertion has yet passed on the corrected artifact. Do not mark the font integration as verified until the new launch-performance workflow completes.
+- The current PR remains draft and unmerged. Vercel's current-head check is blocked by the Free build-rate limit; no deployment was created for the immediately preceding head. No paid upgrade was requested or made.
+
+### Updated order
+
+1. **P0 — Fresh CI on the post-fix head:** launch-performance browser smoke, design skill-stack, unit/type/lint, schema and security gates.
+2. **P0 — Review current Semgrep and security-invariant artifacts** and fix confirmed findings without suppressions.
+3. **P0 — Keep Cloudflare Preview fail-closed** until dedicated staging credentials are wired to that workflow; do not substitute production credentials. The separate Vercel Preview environment is scoped to the staging Supabase project, but those values are not automatically available as GitHub Actions repository secrets.
+4. **P0 — Reconcile generated contract/migration drift** only against authoritative schema in the platform migration workstream; no blind migration commits or applications.
+5. **P0 — Resolve the Cloudflare Managed Challenge observation blocker** through an approved safe verification path.
+6. **P1 — Obtain one Vercel Preview when the Free build quota allows** and inspect all 32 static pages, responsive layouts, computed typography, canonical/social metadata, sitemap and crawl behavior.
+7. **P1 — Complete independent SEO/content validation and Search Console follow-up.**
+8. **P2 — Keep PR #1178 draft/unreleased** until all required evidence is current-head and release gates are satisfied.
+
+Boundary: no production deployment, production database write, migration application, payment transaction, credential rotation/disclosure, DNS change, paid Vercel upgrade, or security-gate suppression occurred.
