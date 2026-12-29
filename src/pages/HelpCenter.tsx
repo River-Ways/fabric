@@ -20,8 +20,8 @@ const FAQ_ITEMS = [
     a: 'Avenize brings team communication and work workflows into the same workspace. The records and actions connected to a message depend on the workflow and modules enabled, so check that the specific job, invoice or stock process your team needs is supported before rolling it out.',
   },
   {
-    q: 'What happens to my price after the first year?',
-    a: 'Your plan price and renewal terms are shown at checkout and in your billing details. If you joined on a special offer, refer to the offer terms shown when you subscribed. Contact us if you need help confirming the terms that apply to your account.',
+    q: 'Can my subscription price change?',
+    a: 'Your subscription renews according to the plan and terms shown when you subscribed. Some founding subscriptions may include a price lock; it applies only where it is explicitly part of your subscription terms. A future catalog price must not silently change an existing locked renewal price. Contact us if you need help confirming what applies to your account.',
   },
 ]
 
