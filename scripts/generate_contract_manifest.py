@@ -138,7 +138,7 @@ SECURITY_NAME_PATTERNS = re.compile(
     r"rls|permission|tenant_guard|member_kind|role_immutability|"
     r"structural_immutability|business_member|business_role|accessible_business|"
     r"assert_business_access|membership|audit|sso|invite|portal|entitlement|"
-    r"session|otp|domain|admin|active_role|user_in_business|can_access_module)(?:_|$)",
+    r"session|otp|domain|admin|active_role|user_in_business|can_access_module|api_keys|rate_limits|capability_authorities|authority_graph)(?:_|$)",
     re.IGNORECASE,
 )
 SECURITY_MIGRATION_HINTS = re.compile(
