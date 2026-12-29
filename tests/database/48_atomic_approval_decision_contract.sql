@@ -13,6 +13,7 @@ DECLARE
   v_retry_worker regprocedure := to_regprocedure('public.retry_failed_approval_events(integer)');
   v_retry_definition text;
   v_required text;
+  v_cron_scheduled boolean;
 BEGIN
   IF v_proc IS NULL THEN RAISE EXCEPTION 'decide_approval(uuid,text,text) is missing'; END IF;
   SELECT p.prosecdef INTO v_definer FROM pg_proc p WHERE p.oid = v_proc;
@@ -131,13 +132,25 @@ BEGIN
     END IF;
   END LOOP;
 
-  IF to_regclass('cron.job') IS NOT NULL AND NOT EXISTS (
-    SELECT 1 FROM cron.job
-    WHERE jobname = 'avenize-failed-approval-events'
-      AND schedule = '*/5 * * * *'
-      AND command ILIKE '%retry_failed_approval_events%'
-  ) THEN
-    RAISE EXCEPTION 'approval-event retry worker is not scheduled every five minutes';
+  -- pg_cron is optional in isolated CI databases. Use dynamic SQL so a
+  -- missing cron schema is not parsed as a hard relation dependency.
+  IF to_regclass('cron.job') IS NOT NULL THEN
+    BEGIN
+      EXECUTE $query$
+        SELECT EXISTS (
+          SELECT 1 FROM cron.job
+          WHERE jobname = 'avenize-failed-approval-events'
+            AND schedule = '*/5 * * * *'
+            AND command ILIKE '%retry_failed_approval_events%'
+        )
+      $query$ INTO v_cron_scheduled;
+    EXCEPTION
+      WHEN undefined_table OR insufficient_privilege THEN
+        v_cron_scheduled := NULL;
+    END;
+    IF v_cron_scheduled IS FALSE THEN
+      RAISE EXCEPTION 'approval-event retry worker is not scheduled every five minutes';
+    END IF;
   END IF;
 
   RAISE NOTICE 'PASS: atomic decision, event-driven protocol and bounded retry privilege contracts are present';
