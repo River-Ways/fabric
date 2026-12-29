@@ -26,14 +26,16 @@ Give an authorized business member one operational view of Avenize's existing AI
 
 ## Layout normalization
 
-Use the existing Avenize shell and design tokens. The reference's arithmetic is reconciled as follows for a 1440px content canvas:
+Use the existing Avenize shell and design tokens; do not copy Operly's shell dimensions over the product's existing navigation.
 
-- Existing shell owns the sidebar; do not add a second 248px sidebar inside the page.
-- Inner content max width: 1128px when using 32px left/right page insets.
-- Two-column content: 656px primary + 16px gutter + 456px secondary = 1128px.
-- If the workspace content is 1192px wide, use 32px page insets on each side.
-- Do not combine 656px + 536px + 16px: that exceeds the 1192px workspace by 16px.
-- Cards stack at tablet/mobile breakpoints; no forced three-track mobile layout.
+- Existing Avenize desktop sidebar: 240px (`w-60`), not 248px.
+- Existing desktop top header: 56px (`h-14`), not 52px.
+- Existing workspace main padding: 24px (`md:p-6`).
+- At a 1440px viewport, the remaining workspace is 1200px; after 24px left/right padding, the dashboard content width is 1152px.
+- Dashboard header band: minimum 98px within the workspace, below the existing 56px shell header.
+- Two-column content: 656px primary + 16px gutter + 480px secondary = 1152px.
+- The original 656px + 536px + 16px pairing is 1208px and does not fit either a 1192px or 1152px content area.
+- Cards stack at tablet/mobile breakpoints; the approval queue spans the full dashboard content width.
 
 ## Source changes started
 
