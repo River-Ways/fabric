@@ -95,7 +95,7 @@ serve(async (req) => {
         })
         if (settlementError) throw settlementError
         results.push({ reference: tx.provider_reference, status: settlement?.status === 'already_settled' ? 'already_settled' : 'success', providerStatus })
-      } else if (['abandoned','failed','reversed','cancelled'].includes(providerStatus) || !matches) {
+      } else if (['abandoned','failed','reversed','cancelled'].includes(providerStatus) || (providerStatus === 'success' && !matches)) {
         const { error: closeError } = await admin.from('payment_transactions')
           .update({ status:'failed', metadata, updated_at:new Date().toISOString() })
           .eq('id',tx.id).eq('status','processing')
