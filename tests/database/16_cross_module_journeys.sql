@@ -44,6 +44,10 @@ declare
   v_onboarding_staff uuid;
   v_subsidiary_business uuid;
   v_onboarding_org uuid;
+  v_invite_token text;
+  v_invite_expires_at timestamptz;
+  v_invite_role text;
+  v_invite_kind text;
 
   -- journey 1 (CRM -> relationship graph -> Finance)
   v_contact    uuid;
@@ -208,6 +212,25 @@ begin
   ) THEN
     v_fail := v_fail || E'\nONBOARDING: canonical business creation did not persist the authenticated owner staff row';
   END IF;
+
+  -- Invite inputs are normalized and every invite has a bounded expiry.
+  SELECT p_token INTO v_invite_token
+  FROM public.create_invite(
+    'journey-invite@journey.test', 'STAFF', 'STAFF', v_onboarding_business, 0
+  );
+  SELECT expires_at, role, member_kind
+    INTO v_invite_expires_at, v_invite_role, v_invite_kind
+  FROM public.invites
+  WHERE token = v_invite_token;
+  IF v_invite_token IS NULL
+     OR v_invite_role IS DISTINCT FROM 'staff'
+     OR v_invite_kind IS DISTINCT FROM 'staff'
+     OR v_invite_expires_at IS NULL
+     OR v_invite_expires_at <= now() + interval '20 hours'
+     OR v_invite_expires_at > now() + interval '26 hours' THEN
+    v_fail := v_fail || E'\\nONBOARDING: invite role normalization or 1-day minimum expiry failed';
+  END IF;
+  DELETE FROM public.invites WHERE token = v_invite_token;
 
   v_subsidiary_business := public.create_subsidiary(
     'Journey Onboarding Guard Subsidiary',
