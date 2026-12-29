@@ -138,3 +138,12 @@ This is the single ordered control register for the Avenize master workstream. I
 - Rebranding branch advanced to 253f9eb4aa18477d5993c22b5315012443f849e8 after the shim fix; fresh checks are queued/running. Earlier checks on e1571ae... are not exact-head evidence.
 - Current integration PR #1164 was updated with the root causes, fixes, evidence boundaries and no-production-change statement (comment 8168711552).
 - Next priority: obtain exact-head migration + contract-manifest results for master and rebrand; if contract-manifest still fails, inspect generated diff artifact and correct generator semantics rather than manually forcing generated JSON. Then triage the fresh staff/public-privilege security suites. Preserve all NO-GO gates.
+
+### Ads Readiness runner-label regression — 2026-12-29
+
+- `6dd46d2650ecffccbe00d9ed0ed054a4b8cc12ef` — replaced brittle literal `runs-on` substring checks in `scripts/ads-readiness-gate.mjs` with exact label-membership parsing via `scripts/lib/runner-targets.mjs`. The gate now correctly recognizes additional runner labels such as `Windows` and `X64`, while still rejecting a missing or merely similar `avenize-free` label.
+- `1a0ed70e2c056077549c7e8f55529fd5a8d8aa21` — added the shared parser, supporting scalar and flow-sequence runner declarations, quoted labels and case-insensitive GitHub label matching.
+- `3acb0abf576fe4b35907685e6dab15f9146d6750` — kept the helper import with the module imports.
+- `6872762910f55508261eb44e8314aff9c81733fd` — added five Vitest regression cases covering self-hosted membership, hosted scalar equality, substring/missing-label negative controls, quoted/case-insensitive labels and malformed input.
+- GitHub readback confirms all three files contain the intended changes. The exact-head Actions lookup returned no workflow runs for `6872762910f55508261eb44e8314aff9c81733`; test execution is therefore **pending**, not passed. This repairs a source-gate false negative without changing the gate's fail-closed intent or claiming the dedicated runner is online.
+- No production deployment, migration, payment, customer-data, DNS, secret or billing action was performed. Ads Gate remains **NO-GO** pending exact-head CI, isolated Preview/browser/network evidence, GTM container verification, provider-backed payment/revenue proof and independent review.
