@@ -1700,3 +1700,26 @@ Read-only provider evidence collected after section 56:
 9. P2 — Keep PR #1178 draft, unmerged and unreleased until exact-head checks, independent review and all release gates close.
 
 **Safety boundary:** no production deployment, DNS or Worker route change, project deletion/rename, environment-variable decryption, migration application, live payment, customer-data mutation, credential rotation, paid Vercel upgrade or gate weakening was performed.
+
+
+## 58. Deployment documentation corrected to live provider evidence — 29 December 2026
+
+- Updated `docs/operations/CLOUDFLARE_PRODUCTION.md` and `docs/operations/CLOUDFLARE_RELEASE.md` to remove stale statements that the Worker attachment was not yet active or that Vercel was only a disabled legacy connection.
+- Both documents now record the observed Cloudflare Worker deployment at 100%, the two active production Worker routes, the proxied Cloudflare DNS records, the verified Vercel domains on `fabric`, the separate unused/legacy `fabric-live` project, and the fact that Vercel is not yet validated as the active production request handler.
+- The documents state the intended Vercel direction and the explicit prerequisites for a reversible cutover. They do not authorize or execute a production routing change.
+- Commits: `de5adb6590059e979356ea87b2aa3f6a3ae7f61d` (Cloudflare production topology) and `77ad7e7872cd6cd9d8e2a741c19497574da01442` (release topology).
+- Vercel exact-SHA Preview attempt for PR #1178 was blocked by the Hobby daily API deployment quota (HTTP 402, retry-after 24 hours). No deployment was created and no paid upgrade was requested.
+- GitHub Actions at prior exact head `e9b8d860eb52a22d4ccafae32130f9e35feef2dd` remained queued. New docs-only head requires its own workflow result; no verification is inferred.
+
+**Updated ordered workstream**
+1. P0 — Get exact-head CI, security and Operationalization jobs to execute and return evidence; all prior jobs were still queued.
+2. P0 — Wait for Vercel Hobby deployment quota reset, then create/observe an exact-SHA Preview deployment on the intended `fabric` project; no quota bypass or plan upgrade.
+3. P0 — Complete host-by-host Vercel Preview parity and isolated Supabase, auth, payment return, asset, SEO/crawler, security-header and rollback acceptance.
+4. P0 — Reconcile duplicate Vercel project `fabric-live` through documented ownership/history review; preserve both projects until explicit resolution.
+5. P0 — Review Operationalization-generated governance and contract drift deterministically.
+6. P0 — Classify historical secret scan findings from redacted provenance.
+7. P0 — Complete live security, payment/revenue attribution and independent certification.
+8. P1 — Complete native Android/iOS build and device acceptance.
+9. P2 — Keep PR #1178 draft, unmerged and unreleased until all exact-head and release gates close.
+
+**Safety boundary:** documentation-only changes in this section. No production deploy, DNS/Worker route mutation, Vercel project mutation/deletion, environment-variable decryption, database migration, live payment, customer-data change, credential rotation or paid-plan upgrade.
