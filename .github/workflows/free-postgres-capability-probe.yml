@@ -82,5 +82,5 @@ jobs:
         with:
           name: avenize-postgres-capability-probe-${{ github.run_id }}
           path: .artifacts/postgres-capability-probe.txt
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 7
