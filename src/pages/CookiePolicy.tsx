@@ -49,39 +49,26 @@ export default function CookiePolicy() {
             </section>
 
             <section>
-              <h2>2. Types of Cookies We Use</h2>
-              
-              <h3>Essential Cookies</h3>
-              <p>Required for the website to function. Cannot be disabled.</p>
+              <h2>2. Consent Categories and Technologies</h2>
+              <p>
+                The Avenize preference panel separates essential, analytics, marketing and
+                functional choices. Essential storage is always enabled. Analytics and
+                marketing are off by default and are enabled only when you make the
+                corresponding choice. The functional preference is recorded by the panel;
+                this statement does not mean that a separate optional functional-cookie
+                provider is currently active.
+              </p>
               <ul>
-                <li><strong>Session cookies:</strong> Remember your login status and preferences</li>
-                <li><strong>Security cookies:</strong> Protect against fraud and unauthorized access</li>
-                <li><strong>Load balancing:</strong> Ensure website performance</li>
+                <li><strong>Essential:</strong> Required service storage and security-related operation. This category cannot be switched off in the preference panel.</li>
+                <li><strong>Analytics:</strong> Allows the configured Google Tag Manager container and analytics tags to load after analytics consent.</li>
+                <li><strong>Marketing:</strong> Controls advertising-consent signals. Marketing tags, including Meta Pixel where configured for a deployment, must also respect this choice.</li>
+                <li><strong>Functional:</strong> A preference recorded by the consent panel. The specific optional technologies, if any, must be identified before being described as active.</li>
               </ul>
-
-              <h3>Performance Cookies</h3>
-              <p>Help us understand how visitors interact with our website.</p>
-              <ul>
-                <li><strong>Analytics:</strong> Track page views, bounce rates, and user journeys</li>
-                <li><strong>Error tracking:</strong> Identify and fix technical issues</li>
-                <li><strong>A/B testing:</strong> Test different website versions</li>
-              </ul>
-
-              <h3>Functionality Cookies</h3>
-              <p>Remember your preferences and settings.</p>
-              <ul>
-                <li><strong>Language preferences:</strong> Remember your language selection</li>
-                <li><strong>Theme settings:</strong> Remember dark/light mode preference</li>
-                <li><strong>Form data:</strong> Auto-fill form information</li>
-              </ul>
-
-              <h3>Marketing Cookies</h3>
-              <p>Used to deliver relevant advertisements.</p>
-              <ul>
-                <li><strong>Advertising:</strong> Show relevant ads based on your interests</li>
-                <li><strong>Conversion tracking:</strong> Measure ad effectiveness</li>
-                <li><strong>Retargeting:</strong> Reach you on other platforms</li>
-              </ul>
+              <p>
+                A consent category is not a complete inventory of individual cookies or
+                browser-storage keys. The technologies actually used can vary by deployment
+                and by the services a visitor uses.
+              </p>
             </section>
 
             <section>
@@ -103,12 +90,15 @@ export default function CookiePolicy() {
             </section>
 
             <section>
-              <h2>4. How Long Do Cookies Last?</h2>
-              <ul>
-                <li><strong>Session cookies:</strong> Deleted when you close your browser</li>
-                <li><strong>Persistent cookies:</strong> Remain until they expire or you delete them</li>
-                <li><strong>Typical expiration:</strong> 30 days to 2 years</li>
-              </ul>
+              <h2>4. Cookie and Storage Duration</h2>
+              <p>
+                We do not state one retention period for all cookies or browser storage.
+                Duration depends on the specific technology, its configuration and the
+                provider's expiry settings. You can clear site data through your browser;
+                doing so may reset preferences or sign you out. Provider-specific durations
+                should be confirmed against the actual deployed tags and storage inventory
+                before a fixed period is published.
+              </p>
             </section>
 
             <section>
