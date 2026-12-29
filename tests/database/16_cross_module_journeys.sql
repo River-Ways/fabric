@@ -107,7 +107,9 @@ begin
   delete from public.automations
    where id in ('ab000000-0000-4000-8000-000000000001',
                 'ab000000-0000-4000-8000-000000000002',
-                'ab000000-0000-4000-8000-000000000003');
+                'ab000000-0000-4000-8000-000000000003',
+                'ab000000-0000-4000-8000-000000000004');
+  delete from public.tasks where id = '12000000-0000-4000-8000-000000000001';
   delete from public.deals where id = 'ff000000-0000-4000-8000-000000000003';
   delete from public.invoices where id = '11000000-0000-4000-8000-000000000002';
   delete from public.staff where id = 'dd000000-0000-4000-8000-000000000003';
@@ -140,6 +142,11 @@ begin
   insert into public.deals (id, business_id, title, owner_id, stage)
   values ('ff000000-0000-4000-8000-000000000003', v_biz,
           'Automation security probe', v_owner, 'prospect');
+  insert into public.tasks
+    (id, business_id, title, status, assignee_id, created_by)
+  values
+    ('12000000-0000-4000-8000-000000000001', v_biz,
+     'Automation task completion probe', 'todo', v_owner, v_owner);
 
 
   ---------------------------------------------------------------------------
@@ -503,7 +510,9 @@ begin
     ('ab000000-0000-4000-8000-000000000002', v_biz, 'Journey invoice trigger',
      'invoice_created', 'send_notification', '{}'::jsonb, true, v_owner),
     ('ab000000-0000-4000-8000-000000000003', v_biz, 'Journey staff trigger',
-     'staff_joined', 'send_notification', '{}'::jsonb, true, v_owner);
+     'staff_joined', 'send_notification', '{}'::jsonb, true, v_owner),
+    ('ab000000-0000-4000-8000-000000000004', v_biz, 'Journey task trigger',
+     'task_completed', 'send_notification', '{}'::jsonb, true, v_owner);
 
   perform set_config(
     'request.jwt.claims',
@@ -626,6 +635,19 @@ begin
 
   if v_auto_runs_after <> 1 then
     v_fail := v_fail || E'\nJOURNEY 9: staff-joined automation did not execute';
+  end if;
+
+  -- Task completion exercises the fourth guarded trigger handler.
+  update public.tasks
+  set status = 'done'
+  where id = '12000000-0000-4000-8000-000000000001';
+
+  select count(*) into v_auto_runs_after
+  from public.automation_runs
+  where automation_id = 'ab000000-0000-4000-8000-000000000004';
+
+  if v_auto_runs_after <> 1 then
+    v_fail := v_fail || E'\nJOURNEY 9: task-completed automation did not execute';
   end if;
 
   -- Malformed non-object claims must fail closed.
