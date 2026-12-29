@@ -51,6 +51,17 @@
       ],
       "destination": "https://app.avenize.com/$1$2",
       "permanent": true
+    },
+    {
+      "source": "/security",
+      "has": [
+        {
+          "type": "host",
+          "value": "avenize.com"
+        }
+      ],
+      "destination": "/answers/avenize-security",
+      "permanent": true
     }
   ],
   "rewrites": [
