@@ -677,3 +677,13 @@ No PR was merged, no production migration or ACL change was applied, no real pro
   - Acquisition Readiness reported 11 PASS, 3 BLOCKED, 6 NOTE. Its blocking reasons are the expected external Cloudflare live-HTTP restriction, the not-yet-verified real production payment lifecycle, and exact-head CI not yet observed. Do not weaken this fail-closed gate.
 - The updated #1164 Python security/manifest tests (11 RPC classifier fixes plus exact historical-fixture exception) are queued within CI; no passing result has been observed yet.
 - All changes remain on draft PRs. No environment values were decrypted, no production mutation/payment was executed, and no production deployment or DNS/billing change was made. Release remains **NO-GO**.
+
+
+### 2026-12-29 — migration journey fixture independently passes
+
+- On #1164 exact head `1d321bbacdf624c0bbefae99398d0d6da934b01d`, Schema Drift run `52551517028` job `162594826055` (**migration-test**) completed **success**.
+- The successful job applied all migrations and passed: schema queryability, cross-tenant RLS attack suite, money-table write lockdown, payment E2E closeout contract, security-event isolation, reporting/requisition/portal/ timesheet tenant guards, internal writer reachability, event-bus duplicate-processing guard, **cross-module business journeys**, service-only RPC JWT-role guards, and RPC authorization audit.
+- This validates the #1164 test-fixture correction using explicit service_role claims for staff event-trigger writes and the assertion that `EmployeeExited` is processed. The prior `emit_business_event` membership failure is resolved on this exact tested head. Keep the broader CI `Migrations Apply Clean` job pending until it independently finishes.
+- Schema Drift `dead-ui` job `162594826021` also passed all four checks. The `contract-manifest` job remains queued. CI Type Check and Lint have passed; Python Security and Manifest Tests and Migrations Apply Clean remain queued.
+- Operationalization still passes typecheck/lint/build and 1,419 unit tests, but its final generated-artifact cleanliness guard fails until the three regenerated governance files are reconciled and committed. Acquisition Readiness remains fail-closed with 11 PASS / 3 BLOCKED / 6 NOTE; its blockers are not waived.
+- #1206 current head `cbf2066cffd4aff9c3a171e5ff4c22a357aa3559`; Control Plane run `52552180010` remains queued. No live E2E or certification opt-in was performed. No production mutation/payment, DNS, billing, merge or release action occurred.
