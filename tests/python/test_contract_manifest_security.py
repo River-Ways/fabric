@@ -51,6 +51,11 @@ class ContractSecurityClassificationTests(unittest.TestCase):
         header = "CREATE FUNCTION public.calculate_margin(p_cost numeric) RETURNS numeric LANGUAGE sql"
         self.assertFalse(is_security_sensitive("calculate_margin", "function", header))
 
+    def test_authority_helper_name_is_not_mistaken_for_auth_control(self):
+        self.assertFalse(is_security_sensitive("action_authority_rung_rank", "function", ""))
+        self.assertFalse(is_security_sensitive("export_authority_for_user", "function", ""))
+        self.assertTrue(is_security_sensitive("check_auth_rate_limit", "function", ""))
+
 
 if __name__ == "__main__":
     unittest.main()
