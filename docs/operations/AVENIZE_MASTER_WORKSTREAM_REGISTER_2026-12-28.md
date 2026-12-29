@@ -318,3 +318,11 @@ This is the single ordered control register for the Avenize master workstream. I
 - Readback at `3d073585021ec6d038b318f2cf7a4e3d1f909213` confirms the race test and shell escapes. Test is authored, not yet executed.
 - Exact-head checks: CI `52544303941` (15 queued), Schema Drift `52544303956` (7 queued, including migration-test), Brand `52544303962` queued, Performance `52544303926` queued. No pass claimed. The four active workflows now preserve exact-head runs without cancellation.
 - Production remains **NO-GO**; PR #1203 remains draft/open. Next: execute the overlap test and approval runtime/concurrency journeys, finish migration replay and deterministic contract generation, inspect all checks, then independent review.
+
+
+### Lessons 2 — bounded retry schedule assertions — 2026-12-29 14:46 UTC
+
+- Strengthened `tests/database/14_event_bus_duplicate_processing.sql` in commit `1bf0e8c6`: assert the initial 5-minute retry, subsequent 10- and 20-minute backoffs, and dead-letter state/no next retry after the third failed retry. Existing test still checks retry count, four attempts and operator recovery.
+- Readback confirms all four schedule assertions. Test is authored, not yet executed.
+- Latest code head `1bf0e8c6daf6cfe454332c3899fdc673925c3539` has no Actions run returned yet. Previous `3d073585` exact-head CI/Schema Drift/Brand/Performance runs remained queued at last poll; no prior result is carried forward.
+- Event retry/dispatcher concurrency regression is also authored in `tests/database/15_event_bus_concurrent_dispatch.sh` and is wired through Schema Drift migration-test. Production remains **NO-GO**.
