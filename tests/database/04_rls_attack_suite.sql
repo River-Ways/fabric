@@ -43,18 +43,18 @@ CREATE SCHEMA IF NOT EXISTS tests;
 -- reads request.jwt.claims->'sub'; on real Supabase pgTAP impersonation uses
 -- the same mechanism.
 CREATE OR REPLACE FUNCTION tests.set_user(p_user_uuid uuid)
-RETURNS void LANGUAGE sql AS $
+RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims',
     json_build_object('sub', p_user_uuid::text, 'role', 'authenticated', 'aal', 'aal1')::text,
     false);
-$;
+$$;
 
 CREATE OR REPLACE FUNCTION tests.set_user_aal(p_user_uuid uuid, p_aal text)
-RETURNS void LANGUAGE sql AS $
+RETURNS void LANGUAGE sql AS $$
   SELECT set_config('request.jwt.claims',
     json_build_object('sub', p_user_uuid::text, 'role', 'authenticated', 'aal', p_aal)::text,
     false);
-$;
+$$;
 
 -- Assert the single-column result set of p_query equals p_expected.
 CREATE OR REPLACE FUNCTION tests.assert_results_eq(
