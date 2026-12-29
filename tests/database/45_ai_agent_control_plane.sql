@@ -159,8 +159,8 @@ SELECT tests.assert_true(
   'business owner resumes both agents');
 SELECT tests.assert_true(
   (SELECT count(*) = 6
-     AND count(*) FILTER (WHERE event_scope = 'agent' AND previous_is_active AND new_is_active) = 2
-     AND count(*) FILTER (WHERE event_scope = 'business' AND previous_is_active AND new_is_active) = 1
+     AND count(*) FILTER (WHERE event_scope = 'agent' AND NOT previous_is_active AND new_is_active) = 2
+     AND count(*) FILTER (WHERE event_scope = 'business' AND NOT previous_is_active AND new_is_active) = 1
    FROM public.ai_agent_control_events
    WHERE business_id = 'a4320000-0000-0000-0000-000000000001'),
   'resume events record the prior and resulting states');
