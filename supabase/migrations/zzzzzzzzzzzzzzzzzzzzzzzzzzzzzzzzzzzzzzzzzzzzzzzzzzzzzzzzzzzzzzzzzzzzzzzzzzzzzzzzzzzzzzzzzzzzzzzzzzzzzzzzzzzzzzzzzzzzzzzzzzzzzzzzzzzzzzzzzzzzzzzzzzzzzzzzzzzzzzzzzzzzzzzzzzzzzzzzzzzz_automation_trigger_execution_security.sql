@@ -147,24 +147,24 @@ BEGIN
     END LOOP;
   END IF;
 
-  IF TG_OP = 'UPDATE'
-     AND NEW.status = 'paid'
-     AND OLD.status IS DISTINCT FROM 'paid' THEN
-    FOR v_automations IN
-      SELECT id FROM public.automations
-      WHERE business_id = NEW.business_id
-        AND enabled = true
-        AND trigger_type = 'invoice_paid'
-    LOOP
-      PERFORM public.execute_automation_action(
-        v_automations.id,
-        jsonb_build_object(
-          'invoice_id', NEW.id,
-          'client_name', NEW.client_name,
-          'total', NEW.total
-        )
-      );
-    END LOOP;
+  ELSIF TG_OP = 'UPDATE' THEN
+    IF NEW.status = 'paid' AND OLD.status IS DISTINCT FROM 'paid' THEN
+      FOR v_automations IN
+        SELECT id FROM public.automations
+        WHERE business_id = NEW.business_id
+          AND enabled = true
+          AND trigger_type = 'invoice_paid'
+      LOOP
+        PERFORM public.execute_automation_action(
+          v_automations.id,
+          jsonb_build_object(
+            'invoice_id', NEW.id,
+            'client_name', NEW.client_name,
+            'total', NEW.total
+          )
+        );
+      END LOOP;
+    END IF;
   END IF;
 
   RETURN NEW;
