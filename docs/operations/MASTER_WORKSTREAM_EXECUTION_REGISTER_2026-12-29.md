@@ -374,3 +374,5 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - PR #1206 remains draft/unmerged. No production migration, customer data mutation, ACL change or release performed.
 
 - Follow-on exact head for #1206: a6c6f5eec07323ac16c27c2a1636f874c210db8f. The inactive-member assertion's diagnostic string was normalized to a single escaped newline; this is formatting-only. No workflow-run record had appeared for this exact SHA at the time of this register update. Prior queued/failing runs remain tied to older SHAs.
+
+- CI dispatch subsequently appeared for #1206 exact head a6c6f5eec07323ac16c27c2a1636f874c210db8f: Schema Drift Check run 52537225670, CI run 52537225657 and Brand Constitution run 52537225509. At refresh, all Schema Drift subjobs (including migration-test and contract-manifest) were queued; no fresh pass/fail result yet. PR #1164 latest head 8fb7821164110aa67e0dbbca527a9b4f090749bc also has its broad gate suite queued. The queue is system capacity/pending work, not evidence of pass or failure.
