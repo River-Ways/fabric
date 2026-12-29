@@ -53,6 +53,16 @@ This is the single ordered control register for the Avenize master workstream. I
 - #1176's earlier unit run exposed the verifier import-order defect and ran against a base without #1177's per-function classifier fix. These are now separately fixed on #1177; #1176 must be rerun after the base integration includes the classifier/verifier repairs. Do not conflate the two PR heads.
 - No production migration, live ACL, customer data, payments, secrets, DNS, hosting traffic or deployment was changed by these fixes.
 
+
+
+### Contract-classifier review correction — 2026-12-29
+
+- CI artifact diff on the first function-level classifier exposed an important false-negative: PostgreSQL permits `SECURITY DEFINER` after the dollar-quoted function body, not only before `AS`. The first classifier version would have downgraded many protected functions to repairable. It is not acceptable to merge that version.
+- Corrected `function_has_security_controls()` to inspect both the function's own pre-body attributes and its post-body options, bounded to that function's own quoted body. Explicit targeted `REVOKE EXECUTE`, `REVOKE ALL` and `REVOKE ALL PRIVILEGES` are recognized.
+- Added regression coverage for safe function, SECURITY DEFINER before body, SECURITY DEFINER after body, targeted EXECUTE revoke and targeted ALL PRIVILEGES revoke.
+- Latest classifier/test commit: `e2318ec0034a512ca504cbaa28c959a31237c32e` on PR #1177. Exact-head CI is pending. The previous generated-artifact diff is stale relative to this latest implementation and must not be accepted as the final artifact change.
+- Keep generated contract/constitution artifacts untouched until latest exact-head CI and canonical regeneration are reviewed together. Security classification changes are treated as a protected policy change, not a cosmetic manifest refresh.
+
 ## Immediate next actions
 
 1. Complete current-head verification for #1166 and #1171; fix failures at their source.
