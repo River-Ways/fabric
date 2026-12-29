@@ -101,7 +101,7 @@ export default function PublicAppointmentsPage() {
 
       const { data: biz, error: slugError } = await supabase
         .from('businesses')
-        .select('id, slug, business_name')
+        .select('id, slug, name')
         .eq('slug', slug)
         .maybeSingle()
 
@@ -315,7 +315,7 @@ export default function PublicAppointmentsPage() {
       <div className="bg-white border-b border-[var(--av-border)] px-6 py-4">
         <div className="max-w-4xl mx-auto">
           <h1 className="text-xl font-semibold text-[var(--av-text)]">
-            {business?.business_name || 'Book an Appointment'}
+            {business?.name || 'Book an Appointment'}
           </h1>
           <p className="text-sm text-[var(--av-text-muted)] mt-0.5">Schedule your appointment online</p>
         </div>
