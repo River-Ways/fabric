@@ -53,10 +53,19 @@ jobs:
       - name: Lint
         run: npm run lint
       - name: Build non-deployed performance artifact and flamegraph
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: team_3aQajPMibBD6X0nVUmDB8JHp
         run: |
           set -euo pipefail
-          # This artifact is never deployed; Vercel's remote Preview build uses the
-          # configured sensitive Preview variables. Keep local analysis isolated.
+          env_file="$RUNNER_TEMP/avenize-preview.env"
+          trap 'rm -f "$env_file"' EXIT
+          # Pull the existing Vercel Preview environment into an ephemeral runner
+          # file. Never print, upload, or commit these sensitive values.
+          ./node_modules/.bin/vercel env pull "$env_file" --environment=preview --yes --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
+          set -a
+          source "$env_file"
+          set +a
           npm run verify:deploy-env
           npm run build
           npx vite build --config vite.flamegraph.config.mjs
