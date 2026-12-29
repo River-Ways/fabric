@@ -12,7 +12,7 @@ import type { ApprovalRequest } from '../lib/approvalWorkflow'
 import { APPROVAL_TYPE_LABELS } from '../lib/approvalWorkflow'
 
 export default function Approvals() {
-  const { staff } = useAuth()
+  const { staff, loading: authLoading, staffChecked, membership } = useAuth()
   const { showToast } = useToast()
   const [pending, setPending] = useState<ApprovalRequest[]>([])
   const [history, setHistory] = useState<ApprovalRequest[]>([])
@@ -21,7 +21,6 @@ export default function Approvals() {
   const [selectedRequest, setSelectedRequest] = useState<ApprovalRequest | null>(null)
   const [actionComment, setActionComment] = useState('')
   const [processing, setProcessing] = useState(false)
-  const [filterStatus] = useState<'pending' | 'all'>('pending')
   const [filterType, setFilterType] = useState<string>('all')
 
   useEffect(() => {
@@ -29,7 +28,12 @@ export default function Approvals() {
   }, [staff?.business_id, staff?.role])
 
   const loadApprovals = async () => {
-    if (!staff?.business_id || !staff?.role) return
+    if (!staff?.business_id || !staff?.role) {
+      setPending([])
+      setHistory([])
+      setLoading(false)
+      return
+    }
     
     setLoading(true)
     setLoadError(null)
@@ -160,14 +164,35 @@ export default function Approvals() {
   })
 
   const filteredHistory = history.filter(r => {
-    if (filterStatus === 'pending') return false
     if (filterType !== 'all' && r.type !== filterType) return false
     return true
   })
 
+  if (authLoading || !staffChecked || (loading && membership === 'member')) {
+    return (
+      <div className="flex items-center justify-center h-64" role="status" aria-label="Loading approvals">
+        <div className="w-8 h-8 border-2 border-[#111111] border-t-transparent rounded-full animate-spin" />
+      </div>
+    )
+  }
+
+  if (membership !== 'member' || !staff?.business_id || !staff.role) {
+    const message = membership === 'error'
+      ? 'Your business membership could not be verified. Please refresh and try again.'
+      : membership === 'deactivated'
+        ? 'This staff membership is inactive. Contact your business administrator if you need access.'
+        : 'Approvals are available after you join an active business workspace.'
+    return (
+      <div className="p-6" role="alert">
+        <h1 className="text-xl font-bold text-[var(--av-text)]">Approvals</h1>
+        <p className="mt-2 text-sm text-[var(--av-text)]">{message}</p>
+      </div>
+    )
+  }
+
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
+      <div className="flex items-center justify-center h-64" role="status" aria-label="Loading approvals">
         <div className="w-8 h-8 border-2 border-[#111111] border-t-transparent rounded-full animate-spin" />
       </div>
     )
