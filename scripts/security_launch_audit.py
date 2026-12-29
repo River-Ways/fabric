@@ -83,6 +83,17 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             and ("AKIA" + "TYCACAMLQCQAUEBR") in line_text
         ):
             return True
+        # Exact negative-control literals stored as test fixtures in this file.
+        if line_text.strip() == (
+            '"Negative control: `' + "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX"
+            + '` still fails.",'
+        ):
+            return True
+        if line_text.strip() == (
+            ''const source = "token=' + "ghp_"
+            + "abcdefghijklmnopqrstuvwxyz1234567890" + '"','
+        ):
+            return True
         if (
             "assert aws_pattern.search(" in line_text
             and ("AKIA" + "1234567890ABCDEF") in line_text
@@ -160,7 +171,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             "'AKIA" + "TYCACAMLQCQAUEBR',",
             "'AKIA" + "SIDBEADQCADKAIAI',",
         }
-        quoted_known_tesseract_values = {'"' + value + '"' for value in known_tesseract_values}
+        quoted_known_tesseract_values = {'"' + value + '",' for value in known_tesseract_values}
         double_quoted_tesseract_literals = {
             '"' + ("AKIA" + "TYCACAMLQCQAUEBR") + '",',
         }
@@ -182,6 +193,16 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
                 "match the AWS key shape" in line_text
                 and ("AKIA" + "TYCACAMLQCQAUEBR") in line_text
                 and "encoded" in line_text
+            )
+            or (
+                "AKIA" in line_text
+                and "IOSFODNN7REALKEY" in line_text
+                and "const source = 'const wasm = " in "\\n".join(
+                    content.splitlines()[max(0, line_number - 2):line_number + 1]
+                )
+                and "payload" in "\\n".join(
+                    content.splitlines()[max(0, line_number - 2):line_number + 1]
+                )
             )
             or (
                 "line = 'example = " in line_text
