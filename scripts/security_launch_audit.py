@@ -67,10 +67,16 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
     if path == "scripts/security_launch_audit.py":
         # Earlier scanner revisions carried deliberate synthetic credentials as
         # negative controls. Ignore only their named test-fixture lines.
-        return any(marker in line_text for marker in (
-            "real_assignment =", "real_literal =", "wasm_token =",
-            "KNOWN_BENIGN_TOKENS", "token ==",
-        ))
+        return (
+            any(marker in line_text for marker in (
+                "real_assignment =", "real_literal =", "wasm_token =",
+                "KNOWN_BENIGN_TOKENS", "token ==",
+            ))
+            or line_text.strip() in {
+                "'AKIATYCACAMLQCQAUEBR',",
+                "'AKIASIDBEADQCADKAIAI',",
+            }
+        )
     if path == "scripts/critical-excellence/redact-evidence.test.mjs":
         return 'const source = "token=ghp_' in line_text
     if path in {
