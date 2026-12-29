@@ -402,3 +402,20 @@ The previous v3-only brand-gate diagnosis is superseded. No claim of visual cert
 4. After the Vercel Free quota resets, create one Preview for the latest head only; avoid duplicate builds.
 5. Perform authenticated desktop/mobile QA on the Preview and validate host routing for marketing vs app.
 6. Only after Preview certification, merge/release through the existing approval process and run a fresh JS-rendered OpenSEO audit. Production remains untouched until explicitly authorized.
+
+
+## 15. Public booking boundary and verification control — 29 December 2026
+
+- Reviewed the actual booking route and write path before changing SEO routing. `PublicAppointments.tsx` explicitly supports unauthenticated booking by business slug; the write goes through `book_appointment_by_slug`, whose SECURITY DEFINER function resolves the business from the supplied slug, verifies that the selected service belongs to that business and is active, and guards overlapping appointments.
+- Kept the generic `/book` route out of the sitemap and retained its redirect to `/contact`. This is intentional: the un-slugged page's old fallback selected the first business in the database, which is not an acceptable deterministic or tenant-safe public entry point. Business booking remains available at `/book/:slug`.
+- Added discovery-contract assertions to ensure the generic route cannot regress to arbitrary business selection, the slug route remains available, its write path remains slug-scoped through the booking RPC, and the booking prefix remains covered by route metadata.
+- Latest commit for this addition: `24f7d1eb40470097a6a2e9d91012dee925edb6ec`, on draft PR #1178. No production change.
+- At the time of this register update, the latest head had no attached workflow runs yet. Earlier latest-head checks showed Actions runs queued/pending and Vercel reporting its Free daily build-rate limit; neither condition is a passing build or rendered Preview. No test, security audit, browser QA, release or deployment is claimed from those pending checks.
+
+### Immediate verification order
+
+1. Wait for/trigger one CI run on the latest head and inspect actual job conclusions and failure logs.
+2. Run the discovery contract, TypeScript, unit tests and production dependency audit; fix failures before creating another Preview.
+3. After Vercel Free quota resets, create one Preview and verify marketing/app host separation, the generic `/book` redirect and a real slug-shaped booking route without submitting customer data.
+4. Complete authenticated desktop/mobile visual QA and the 30-page rendered SEO smoke.
+5. Only then consider merge/release approval and a post-deployment JavaScript-rendered OpenSEO re-audit.
