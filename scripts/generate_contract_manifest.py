@@ -364,12 +364,18 @@ def extract_sql_statement(text, start):
     return text[start:]
 
 
-def function_security_statement(name, migration_text):
-    """Return the complete CREATE FUNCTION statement for this function."""
+def function_security_statements(name, migration_text):
+    """Return every complete CREATE FUNCTION statement for this function name.
+
+    A contract entry groups overloads by name, so one SECURITY DEFINER overload
+    must keep the grouped entry security-sensitive even if another overload is
+    SECURITY INVOKER.
+    """
+    statements = []
     for match in RE_FUNCTION_HEAD.finditer(migration_text):
         if match.group(1).lower() == name.lower():
-            return extract_sql_statement(migration_text, match.start())
-    return ""
+            statements.append(extract_sql_statement(migration_text, match.start()))
+    return statements
 
 
 def is_security_sensitive(name, kind, defining_migration_text, all_migration_text=None):
@@ -379,8 +385,11 @@ def is_security_sensitive(name, kind, defining_migration_text, all_migration_tex
     if kind != "function" or not defining_migration_text:
         return False
 
-    statement = function_security_statement(name, defining_migration_text)
-    if re.search(r"\bSECURITY\s+DEFINER\b", statement, re.IGNORECASE):
+    statements = function_security_statements(name, defining_migration_text)
+    if any(
+        re.search(r"\bSECURITY\s+DEFINER\b", statement, re.IGNORECASE)
+        for statement in statements
+    ):
         return True
 
     function_name = re.escape(name)
