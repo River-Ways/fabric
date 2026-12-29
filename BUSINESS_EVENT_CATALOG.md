@@ -95,6 +95,20 @@ data → metrics → intelligence → recommendation → action → outcome → 
 
 ---
 
+## Approval lifecycle events now emitted ✅
+
+The canonical decide_approval RPC publishes tenant-scoped events after each
+committed decision step. Event actor and business are resolved server-side;
+the existing process_business_event dispatcher runs registered handlers and
+business workflows. Handler failures remain on the event and are surfaced to
+the approver without reversing the committed decision.
+
+| Event type | Trigger | Entity | Source | Migration |
+|------------|---------|--------|--------|-----------|
+| approval_step_approved | Non-final approval step | approval | staff (server-derived) | atomic approval decision |
+| approval_approved | Final approval step | approval | staff (server-derived) | atomic approval decision |
+| approval_rejected | Rejection | approval | staff (server-derived) | atomic approval decision |
+
 ## Operational lifecycle events now emitted ✅
 
 Major operational creation and status-transition events now pass through the canonical `business_events` emitter and dispatcher, making them available to reusable processes without module-specific automation.
