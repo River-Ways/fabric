@@ -1566,3 +1566,12 @@ No production deployment, database write, payment, credential rotation, DNS chan
 - Targeted source inspection found `sarah-memory.ts` importing only the `SupabaseClient` type from the mutable esm.sh `@supabase/supabase-js@2` URL. The repository already pins Supabase JS through its Deno npm lock mapping (`npm:@supabase/supabase-js@^2.111.0` resolves to the locked 2.112.3 package and its npm dependency graph).
 - Implemented a targeted import-source correction in `sarah-memory.ts` to use that existing locked npm specifier, avoiding the esm.sh transitive module for this shared type dependency. This is not yet verified; the new exact-head Deno type-check and shared tests must pass before closure.
 - No lock hash was edited, no integrity check was disabled, no production deployment or migration was performed.
+
+
+## 50. Native checkout deep-link completion — 29 December 2026
+
+- Exact finding: Android declares `com.avenize.app://checkout/return`, but `src/main.tsx`'s Capacitor `appUrlOpen` listener accepted only the `auth://callback` host. The browser-side bridge emitted checkout deep links, but the native listener ignored them, leaving a returned customer outside the authenticated billing verification route.
+- Corrected the native listener to accept only a validated checkout deep link and route it to the fixed `/app/subscription` verification page. The route carries only an allowlisted provider and validated opaque reference; it does not grant entitlements. Existing authentication callback handling remains intact.
+- Preserved provider identity (Paystack default, Paddle explicit) through browser-to-native handoff. Added strict rejection for duplicate/unknown provider values and tests for both provider paths, malformed references and hostile origins.
+- Updated `sarah-memory.ts`'s type-only Supabase dependency to the existing locked npm specifier in the prior commit; both changes now await exact-head CI.
+- Status: implemented, not yet verified. Required: TypeScript, unit tests, native Android build, and payment-entrypoint audit on the latest head. Real provider return and server-side verification remain external E2E requirements; no real payment was initiated.
