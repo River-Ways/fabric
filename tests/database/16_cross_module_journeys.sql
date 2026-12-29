@@ -207,7 +207,7 @@ begin
        AND user_id = v_onboarding_user
        AND role = 'owner'
   ) THEN
-    v_fail := v_fail || E'\\nONBOARDING: canonical business creation did not persist the authenticated owner staff row';
+    v_fail := v_fail || E'\nONBOARDING: canonical business creation did not persist the authenticated owner staff row';
   END IF;
 
   v_subsidiary_business := public.create_subsidiary(
