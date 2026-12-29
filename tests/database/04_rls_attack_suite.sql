@@ -1059,6 +1059,18 @@ SELECT tests.assert_results_eq(
   ARRAY['0'],
   'only canonical accept_invite may issue the private invite proof'
 );
+SELECT tests.assert_results_eq(
+  $q$SELECT (
+    position('app.avenize_staff_invite_verified' IN
+      pg_get_functiondef('public.guard_staff_identity_scope()'::regprocedure)) = 0
+    AND position('app.avenize_staff_invite_verified' IN
+      pg_get_functiondef('public.accept_invite(text,text)'::regprocedure)) = 0
+    AND position('set_config' IN
+      pg_get_functiondef('public.accept_invite(text,text)'::regprocedure)) = 0
+  )::text$q$,
+  ARRAY['true'],
+  'staff identity and invite redemption do not trust caller-settable GUCs'
+);
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '', false);
 
