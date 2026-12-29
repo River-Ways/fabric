@@ -89,3 +89,13 @@ Preserve the existing master integration, Ads Gate, rebranding, SEO and payment 
 - Current PR base moved to `7084aaa5b8297f549c6fae87afef2e10d0903a7a`; current branch head at this checkpoint is `6ddd9f6f6bc8bce2098047d71aa0ab962ca9ed63`, 106 commits ahead / 0 behind. PR #1203 remains open and draft.
 - Exact-head workflow runs now exist: CI `52534696224`, Schema Drift `52534696260`, Brand Constitution `52534696256`, Performance `52534696283`, Cloudflare PR Preview `52534696393`. At the latest poll all executable jobs remained queued; Preview and cleanup were skipped because preview is disabled. Queued is not pass.
 - Next: wait for and inspect exact-head migration-test, contract-manifest, security/manifest, Type Check, Unit Tests, Lint, UX and Performance results; fix any actual failures; rerun canonical generators and require deterministic no-diff; then obtain independent review. No merge or certification. Production remains NO-GO.
+
+
+## Retry-worker lock-order defect and correction — 2026-12-29
+
+- Source review found a real concurrency defect in the approval retry worker: it selected due events with `FOR UPDATE SKIP LOCKED` and then called `process_business_event()`, while direct dispatch acquires the per-event advisory lock before updating the event row. This inverted lock order could deadlock under overlap.
+- Added forward-only migration `supabase/migrations/zzzzzzzzzz_event_bus_retry_worker_lock_order.sql`. Candidate discovery is now lock-free; each candidate acquires the same per-event advisory lock first, then locks and revalidates the row before dispatch. This aligns the worker with direct dispatch and prevents processing stale/recovered candidates.
+- Added `tests/security/test_event_retry_lock_order.py` to guard lock acquisition order and post-wait revalidation in CI. The initial regex matcher was corrected in commit `3e98f63f`; test execution is still pending.
+- Implementation commits: `5cffdcc1` (migration), `bf0a1588` (regression test), `3e98f63f` (test matcher correction). Current head must be refreshed from PR #1203 before using these abbreviated SHAs as a checkpoint.
+- This is an identified-and-patched source defect, not yet runtime verified. Required next: exact-head CI and migration replay; add/execute a true worker-vs-direct-dispatch overlap test; re-run Journey 4; inspect all exact-head results.
+- No production migration, database mutation, release, or merge was performed.
