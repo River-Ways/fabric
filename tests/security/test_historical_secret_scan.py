@@ -409,6 +409,15 @@ class HistoricalSecretScanTests(unittest.TestCase):
             unit_wasm_fixture, 53, unit_wasm_fixture
         ))
 
+        wasm_explanation_fixture = (
+            dq + "**The match.** " + bt + "AKIA" + "TYCACAMLQCQAUEBR"
+            + bt + " inside" + bs + "n" + dq
+        )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "tests/security/test_historical_secret_scan.py",
+            wasm_explanation_fixture, 427, wasm_explanation_fixture
+        ))
+
         tesseract_comment_fixture = (
             sq + "# match the AWS key shape (e.g. " + dq + "AKIA" + "TYCACAMLQCQAUEBR"
             + dq + " inside an encoded" + sq + ","
