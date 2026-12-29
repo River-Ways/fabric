@@ -52,11 +52,17 @@ BEGIN
   IF public.is_riverways_admin() OR public.is_riverways_admin(v_admin) THEN
     RAISE EXCEPTION 'AAL1 session must not pass either River Ways admin signature';
   END IF;
+  IF public.is_platform_admin() THEN
+    RAISE EXCEPTION 'Platform-admin compatibility gate must fail closed for AAL1';
+  END IF;
 
   PERFORM set_config('request.jwt.claims',
     jsonb_build_object('sub', v_admin::text, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   IF NOT public.is_riverways_admin() OR NOT public.is_riverways_admin(v_admin) THEN
     RAISE EXCEPTION 'AAL2 legacy allowlisted user must pass both River Ways admin signatures';
+  END IF;
+  IF NOT public.is_platform_admin() THEN
+    RAISE EXCEPTION 'Platform-admin compatibility gate rejected the MFA-verified legacy administrator';
   END IF;
   IF public.is_riverways_admin(v_other) THEN
     RAISE EXCEPTION 'Caller must not authorize another allowlisted admin by supplying their UUID';
@@ -70,6 +76,9 @@ BEGIN
      OR v_status->>'mfa_required' IS DISTINCT FROM 'true'
      OR NOT public.is_riverways_admin() THEN
     RAISE EXCEPTION 'Canonical public-roster admin must pass the same AAL2 gate';
+  END IF;
+  IF NOT public.is_platform_admin() THEN
+    RAISE EXCEPTION 'Platform-admin compatibility gate rejected the MFA-verified canonical administrator';
   END IF;
 
   PERFORM set_config('request.jwt.claims',
