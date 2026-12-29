@@ -28,13 +28,18 @@ class HistoricalSecretScanTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.temp.cleanup()
 
-    def commit_file(self, content: str | bytes) -> None:
+    def commit_path(self, path: str, content: str | bytes) -> None:
+        target = self.repo / path
+        target.parent.mkdir(parents=True, exist_ok=True)
         if isinstance(content, bytes):
-            (self.repo / "fixture.txt").write_bytes(content)
+            target.write_bytes(content)
         else:
-            (self.repo / "fixture.txt").write_text(content, encoding="utf-8")
-        subprocess.run(["git", "add", "fixture.txt"], cwd=self.repo, check=True)
+            target.write_text(content, encoding="utf-8")
+        subprocess.run(["git", "add", path], cwd=self.repo, check=True)
         subprocess.run(["git", "commit", "-qm", "fixture"], cwd=self.repo, check=True)
+
+    def commit_file(self, content: str | bytes) -> None:
+        self.commit_path("fixture.txt", content)
 
     def test_clean_history_passes(self) -> None:
         self.commit_file("ordinary business configuration\n")
@@ -125,6 +130,128 @@ class HistoricalSecretScanTests(unittest.TestCase):
             findings, blocker = AUDIT.historical_secret_scan(self.repo)
         self.assertEqual(findings, [])
         self.assertIn("Unable to start Git object scan", blocker or "")
+
+
+    def test_documented_tesseract_wasm_false_positive_is_ignored(self) -> None:
+        wasm_token = "AKIA" + "TYCACAMLQCQAUEBR"
+        evidence = (
+            f"The reported match {wasm_token} sits inside a "
+            "3,807,148-character base64 run in "
+            "public/tesseract/tesseract-core-lstm.wasm.js that decodes to a "
+            "WASM binary. No credential is present."
+        )
+        self.commit_path("docs/operations/AVZ-29_RELEASE_EVIDENCE.md", evidence)
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertEqual(findings, [])
+        self.assertIsNone(blocker)
+
+    def test_same_aws_shaped_token_in_application_source_is_not_allowlisted(self) -> None:
+        aws_token = "AKIA" + "1234567890ABCDEF"
+        self.commit_path("src/security.ts", f"const key = '{aws_token}';\\n")
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertIsNone(blocker)
+        self.assertTrue(findings)
+        self.assertIn("src/security.ts", findings[0])
+
+    def test_generated_tesseract_asset_is_excluded_from_history(self) -> None:
+        aws_token = "AKIA" + "1234567890ABCDEF"
+        self.commit_path("public/tesseract/tesseract-core-lstm.wasm.js", aws_token)
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertEqual(findings, [])
+        self.assertIsNone(blocker)
+
+    def test_scanner_source_is_excluded_from_history(self) -> None:
+        self.commit_path("scripts/security_launch_audit.py", "AKIA" + "1234567890ABCDEF")
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertEqual(findings, [])
+        self.assertIsNone(blocker)
+
+    def test_only_known_synthetic_aws_fixture_is_allowlisted(self) -> None:
+        fixture = (
+            "def test_aws_key_pattern_rejects_embedded_base64_like_substrings():\\n"
+            f"    assert aws_pattern.search('{ 'AKIA' + '1234567890ABCDEF' }')\\n"
+        )
+        self.commit_path("tests/security/test_historical_secret_scan.py", fixture)
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertEqual(findings, [])
+        self.assertIsNone(blocker)
+
+        unexpected_token = "AKIA" + ("A" * 16)
+        fixture_with_unexpected_token = fixture + f"UNEXPECTED = '{unexpected_token}'\\n"
+        self.commit_path("tests/security/test_historical_secret_scan.py", fixture_with_unexpected_token)
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertIsNone(blocker)
+        self.assertTrue(findings)
+        self.assertIn("tests/security/test_historical_secret_scan.py", findings[0])
+
+    def test_placeholder_and_environment_indirection_are_not_secrets(self) -> None:
+        placeholders = [
+            (AUDIT.SECRET_PATTERNS[4], "SUPABASE_SERVICE_ROLE_KEY=your-service-role-key"),
+            (AUDIT.SECRET_PATTERNS[5], "PAYSTACK_SECRET_KEY=process.env.PAYSTACK_SECRET_KEY"),
+            (AUDIT.SECRET_PATTERNS[5], "RESEND_API_KEY=Deno.env.get('RESEND_API_KEY')"),
+            (AUDIT.SECRET_PATTERNS[5], "PAYSTACK_SECRET_KEY=import.meta.env.PAYSTACK_SECRET_KEY"),
+        ]
+        for pattern, value in placeholders:
+            with self.subTest(value=value):
+                self.assertIsNone(pattern.search(value))
+
+    def test_real_secret_literals_remain_detectable(self) -> None:
+        aws_key = "AKIA" + "1234567890ABCDEF"
+        paystack_value = "PAYSTACK_SECRET_KEY=sk_live_" + ("A" * 24)
+        self.assertIsNotNone(AUDIT.SECRET_PATTERNS[3].search(aws_key))
+        self.assertIsNotNone(AUDIT.SECRET_PATTERNS[5].search(paystack_value))
+
+    def test_known_historical_security_examples_are_narrowly_allowlisted(self) -> None:
+        wasm_token = "AKIA" + "TYCACAMLQCQAUEBR"
+        github_fixture = "ghp_" + "abcdefghijklmnopqrstuvwxyz1234567890"
+        stripe_fixture = "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX"
+        aws_fixture = "AKIA" + "1234567890ABCDEF"
+        aws_reserved_example = "AKIA" + "IOSFODNN7EXAMPLE"
+        wasm_doc = (
+            f"A flagged string ({wasm_token}) is an AWS-key-pattern match inside a "
+            "3,807,148-character base64 run that decodes to a WASM binary in the "
+            "vendored public/tesseract/tesseract-core-lstm.wasm.js. No credential is present."
+        )
+        cases = [
+            (".gitleaks.toml", f'[[allowlists]]\\npaths = ["^scripts/security_launch_audit[.]py$"]\\nregexes = ["{wasm_token}"]\\n'),
+            ("scripts/critical-excellence/redact-evidence.test.mjs", f'test("redacts credential-shaped strings, JWTs and bearer tokens", () => {{ const source = "token={github_fixture}"; }});'),
+            ("AGENTS.md", f"Negative control: {stripe_fixture} still fails."),
+            ("tests/security/test_security_launch_audit.py", f'def test_other_aws_candidates_in_gitleaks_config_are_not_allowed():\\n    line = \'example = "{aws_fixture}"\'\\n'),
+            ("docs/operations/AVZ-29_REVIEWER_PACKAGE.md", wasm_doc),
+            ("docs/operations/AVZ-29_RELEASE_EVIDENCE.md", wasm_doc),
+            ("docs/operations/CLOSURE_LEDGER_2026-10-16.md", f"**Negative-tested.** Placing {aws_reserved_example} in a new src file makes control 2 return FAIL with src/__secret_probe__.ts named; removing the file returns it to WARN."),
+            ("AGENTS.md", f"{wasm_token} is a byte sequence in the vendored Tesseract WASM payload and is allowlisted in scripts/security_launch_audit.py via KNOWN_BENIGN_TOKENS."),
+            ("scripts/security/audit-infrastructure.mjs", f"const knownBenignTokens = new Set(['{wasm_token}']); const isBenign = token => knownBenignTokens.has(token);"),
+            ("docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md", f"Negative control: a file containing {stripe_fixture} still fails."),
+        ]
+        for path, content in cases:
+            with self.subTest(path=path):
+                self.commit_path(path, content)
+                findings, blocker = AUDIT.historical_secret_scan(self.repo)
+                self.assertEqual(findings, [])
+                self.assertIsNone(blocker)
+
+    def test_empty_env_example_values_do_not_match_across_lines(self) -> None:
+        self.commit_path(
+            "supabase/functions/.env.example",
+            "SUPABASE_SERVICE_ROLE_KEY=\nTURNSTILE_SECRET_KEY=\nTURNSTILE_REQUIRED=false\n",
+        )
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertEqual(findings, [])
+        self.assertIsNone(blocker)
+
+    def test_wasm_token_in_application_source_is_not_allowlisted(self) -> None:
+        wasm_token = "AKIA" + "TYCACAMLQCQAUEBR"
+        self.commit_path("src/secret.ts", f"const token = '{wasm_token}';")
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertIsNone(blocker)
+        self.assertTrue(findings)
+        self.assertIn("src/secret.ts", findings[0])
+
+    def test_generated_asset_path_filter_is_narrow_and_deterministic(self) -> None:
+        self.assertTrue(AUDIT.is_generated_asset_path("public/tesseract/model.wasm.js"))
+        self.assertTrue(AUDIT.is_generated_asset_path("src/vendor/library.min.js"))
+        self.assertFalse(AUDIT.is_generated_asset_path("src/security.ts"))
 
 
 if __name__ == "__main__":
