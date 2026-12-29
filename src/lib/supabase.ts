@@ -46,7 +46,7 @@ const originalSignInWithOAuth = supabase.auth.signInWithOAuth.bind(supabase.auth
 supabase.auth.signInWithOAuth = (credentials) =>
   originalSignInWithOAuth({
     ...credentials,
-    options: { ...credentials.options, redirectTo: getAvenizeAuthRedirect() },
+    options: { ...credentials.options, redirectTo: getAvenizeAuthRedirect(credentials.options?.redirectTo) },
   })
 
 const originalSignUp = supabase.auth.signUp.bind(supabase.auth)
