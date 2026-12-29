@@ -147,10 +147,14 @@ export default function AuthCallback() {
       return
     }
 
+    const inviteToken = searchParams.get('token')
     if (activeSession) {
       const mfa = await getUserMfa(activeSession)
       if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
-        navigate('/login?mfa=1', { replace: true })
+        const inviteReturn = inviteToken && /^[A-Za-z0-9_-]{32,256}$/.test(inviteToken)
+          ? `&redirect=${encodeURIComponent(`/join/${inviteToken}`)}`
+          : ''
+        navigate(`/login?mfa=1${inviteReturn}`, { replace: true })
         return
       }
     }
@@ -158,7 +162,6 @@ export default function AuthCallback() {
     // Invitation tokens are one-time bearer credentials. They arrive only on
     // the validated same-origin email callback URL and are consumed server-side
     // after confirmation and the MFA gate; never copy them into browser storage.
-    const inviteToken = searchParams.get('token')
     if (inviteToken) {
       if (!activeSession) {
         setError('This invitation could not be completed because the confirmed sign-in session is unavailable. Please request a new invitation email.')
