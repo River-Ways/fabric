@@ -67,7 +67,10 @@ VALUES
    'b1000000-0000-0000-0000-000000000001', 1, 1, 'pending', 125, 'Cross-tenant'),
   ('a4000000-0000-0000-0000-000000000004', 'a3000000-0000-0000-0000-000000000001',
    'payroll', 'a5000000-0000-0000-0000-000000000004',
-   'a1000000-0000-0000-0000-000000000001', 1, 1, 'pending', 125, 'No authority rollback');
+   'a1000000-0000-0000-0000-000000000001', 1, 1, 'pending', 125, 'No authority rollback'),
+  ('a4000000-0000-0000-0000-000000000005', 'a3000000-0000-0000-0000-000000000001',
+   'expense', 'a5000000-0000-0000-0000-000000000005',
+   'a1000000-0000-0000-0000-000000000001', 1, 2, 'pending', 125, 'Multi-step approval');
 
 SET LOCAL ROLE authenticated;
 SELECT tests.set_user('a1000000-0000-0000-0000-000000000001');
@@ -85,6 +88,30 @@ SELECT tests.assert_true(
    WHERE approval_id = 'a4000000-0000-0000-0000-000000000001'
      AND action = 'approve' AND approver_id = 'a1000000-0000-0000-0000-000000000001'),
   'approve appends exactly one actor-bound audit action'
+);
+
+-- A multi-step approval remains pending after the first step and only reaches
+-- approved after its configured final step.
+SELECT public.decide_approval(
+  'a4000000-0000-0000-0000-000000000005', 'approve', 'step one'
+);
+SELECT tests.assert_true(
+  (SELECT status = 'pending' AND current_step = 2
+   FROM public.approvals WHERE id = 'a4000000-0000-0000-0000-000000000005'),
+  'intermediate approval advances the step without finalizing the request'
+);
+SELECT public.decide_approval(
+  'a4000000-0000-0000-0000-000000000005', 'approve', 'step two'
+);
+SELECT tests.assert_true(
+  (SELECT status = 'approved' AND current_step = 3
+   FROM public.approvals WHERE id = 'a4000000-0000-0000-0000-000000000005'),
+  'final approval completes the configured multi-step chain'
+);
+SELECT tests.assert_true(
+  (SELECT count(*) = 2 FROM public.approval_actions
+   WHERE approval_id = 'a4000000-0000-0000-0000-000000000005'),
+  'each multi-step decision has its own audit action'
 );
 
 -- The protocol entry point rejects a browser-supplied different initiator.
@@ -146,7 +173,7 @@ BEGIN
       'a4000000-0000-0000-0000-000000000004', 'approve', 'must roll back'
     );
     RAISE EXCEPTION 'TEST FAIL: approval without authority was accepted';
-  EXCEPTION WHEN OTHERS THEN
+  EXCEPTION WHEN insufficient_privilege OR raise_exception THEN
     IF SQLERRM LIKE 'TEST FAIL:%' THEN RAISE; END IF;
     RAISE NOTICE 'PASS: approval without authority is rejected';
   END;
