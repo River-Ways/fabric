@@ -112,6 +112,18 @@ describe('no mutation reports success it did not verify', () => {
     expect(src.match(/if \(decisionError\) throw decisionError/g)?.length).toBe(3)
   })
 
+  it('Approvals page: approve and reject use one atomic server-side decision', () => {
+    const src = read('src/pages/Approvals.tsx')
+    expect(src.match(/rpc\('decide_approval'/g)).toHaveLength(2)
+    expect(src).toMatch(/p_action: 'approve'/)
+    expect(src).toMatch(/p_action: 'reject'/)
+    expect(src).not.toMatch(/from\('approval_requests'\)\s*\.update/)
+    expect(src).not.toMatch(/from\('approval_actions'\)\.insert/)
+    const calls = src.match(/rpc\('decide_approval',[\s\S]*?\n\s*\}\)/g) ?? []
+    expect(calls).toHaveLength(2)
+    for (const call of calls) expect(call).not.toMatch(/p_approver_id/)
+  })
+
   it('approvalWorkflow: the post-approval entity flip propagates its error', () => {
     const src = read('src/lib/approvalWorkflow.ts')
     // Each of the 7 entity updates must be checked; a silent failure leaves the
