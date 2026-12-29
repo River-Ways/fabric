@@ -131,6 +131,15 @@ BEGIN
     END IF;
   END LOOP;
 
+  IF to_regclass('cron.job') IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM cron.job
+    WHERE jobname = 'avenize-failed-approval-events'
+      AND schedule = '*/5 * * * *'
+      AND command ILIKE '%retry_failed_approval_events%'
+  ) THEN
+    RAISE EXCEPTION 'approval-event retry worker is not scheduled every five minutes';
+  END IF;
+
   RAISE NOTICE 'PASS: atomic decision, event-driven protocol and bounded retry privilege contracts are present';
 END
 $$;
