@@ -941,6 +941,18 @@ DELETE FROM public.tasks WHERE id = '7a5c0001-0000-0000-0000-000000000001';
 DELETE FROM public.invoices WHERE id = '11110001-0000-0000-0000-0000000000ff';
 
 
+-- The CI auth.role() shim must preserve the role from the JWT. A constant
+-- authenticated shim would make anonymous negative controls meaningless.
+SELECT set_config('request.jwt.claims', '{"role":"anon"}', false);
+DO $auth_role_shim$
+BEGIN
+  IF auth.role() <> 'anon' THEN
+    RAISE EXCEPTION 'TEST FAIL: auth.role() did not preserve the anonymous JWT role';
+  END IF;
+END
+$auth_role_shim$;
+SELECT set_config('request.jwt.claims', '', false);
+
 -- RLS cannot protect TRUNCATE. Assert that browser roles have no non-row
 -- privileges on any exposed public table, while service_role retains admin.
 DO $special_privilege_assert$
