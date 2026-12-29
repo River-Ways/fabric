@@ -436,3 +436,11 @@ This is the single ordered control register for the Avenize master workstream. I
 - Current comparison against actual PR target branch head `fcb8dc44f55ef2a7b86e39791d0867133db8dfc7`: diverged, candidate ahead 18 / behind 47; merge base `3d07ca066959274b86c887c2a3e6063c11ba54f2`. No exact-head Actions runs; Vercel Free deployment-rate-limit status remains a failure, not test evidence.
 - Avenize staging is not suitable for replay: it has only 3 migration records through `20261127134517`, `public.staff` exists and the candidate proof table does not. No staging DDL was run.
 - Status: **source corrections and regressions committed; SQL execution unverified; staging baseline unsuitable; manifests pending; 18/47 divergence unresolved; independent validation pending; not certified/released**.
+
+
+### Live integration target advanced; merge-distance recalculated — PR #1198 — 2026-12-29
+
+- Re-fetched both the GitHub PR object and the actual target branch ref. The PR object still reports its earlier `base.sha` snapshot `ba924401838224a9206ba42fa2c74db8dcc2f462`, while the live target branch `integration/avenize-master-workstream-20261228` now points to `0e06ffa81ecac77c2972acccbcd7c6538adc7fc6`.
+- For safe merge planning, compared the candidate against the live branch ref, not the stale PR metadata snapshot: **diverged, 18 ahead / 49 behind**, merge base `3d07ca066959274b86c887c2a3e6063c11ba54f2`.
+- Updated PR #1198 body to state both the live branch head and stale PR base snapshot, and to use the current 18/49 divergence. Previous 16/44 and 18/47 counts referred to earlier refs and are superseded.
+- PR remains open, draft, unmerged and non-mergeable. Do not reconcile or merge until the current target branch history and Ads Gate/integration-only changes have been reviewed together.
