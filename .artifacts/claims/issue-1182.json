@@ -2,9 +2,17 @@
   "issue": 1182,
   "run_id": "automation-b-20261229T0632Z",
   "claimed_at": "2026-12-29T06:36:06Z",
-  "status": "in_progress",
+  "status": "completed",
   "branch": "openhands/ads-readiness-runner-label-20261229",
   "base": "main",
   "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
-  "note": "New P1 gate-integrity defect from engineering-queue rank 4 (no existing issue or PR). Repair: parse runs-on labels and test membership."
+  "note": "New P1 gate-integrity defect from engineering-queue rank 4 (no existing issue or PR). Repair: parse runs-on labels and test membership.",
+  "completed_at": "2026-12-29T06:36:00Z",
+  "pr": 1183,
+  "pr_created": true,
+  "fix_head": "8fd3b6521f0b0829d9095179328ba90662bbec54",
+  "verdict": "REPAIRED_ON_ISOLATED_BRANCH__DRAFT_PR_1183__REGRESSION_CONTROL_FAILS_BEFORE_PASSES_AFTER",
+  "evidence_path": ".artifacts/repair-runs/automation-b-20261229T0632Z-issue-1182.json",
+  "summary": "Parsed runs-on flow sequences into label sets and tested membership in scripts/ads-readiness-gate.mjs, replacing a literal substring that failed a workflow declaring [self-hosted, Windows, X64, avenize-free]. Regression control tests/test_ads_readiness_runner_label.py fails 3/3 on main and passes 3/3 on the fix head, with an adversarial control proving removal of the label still fails.",
+  "unverified": "No CI execution observed. Full gate not run (live probes). Workflow stays red at exit 2 until external evidence exists. New test not confirmed wired into blocking CI. Branch protection 403."
 }

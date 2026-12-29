@@ -1,0 +1,59 @@
+{
+  "stage": "automation-b-repair-loop",
+  "run_id": "automation-b-20261229T0632Z",
+  "timestamp_utc": "2026-12-29T06:36:00Z",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "repository": {
+    "requested_full_name": "akinsify00511-cpu/fabric",
+    "canonical_full_name": "River-Ways/fabric",
+    "note": "Requested path returns HTTP 301 Moved Permanently (repo id 1317623194). Same repository, renamed."
+  },
+  "issue": 1182,
+  "issue_url": "https://github.com/River-Ways/fabric/issues/1182",
+  "pr": 1183,
+  "pr_url": "https://github.com/River-Ways/fabric/pull/1183",
+  "pr_draft": true,
+  "branch": "openhands/ads-readiness-runner-label-20261229",
+  "base": "main",
+  "fix_head": "8fd3b6521f0b0829d9095179328ba90662bbec54",
+  "queue_source": ".artifacts/engineering-queue.json rank 4 (ads-readiness-gate-runner-label), generated 2026-12-29T06:10:00Z; dedup: no issue and no PR.",
+  "defect": {
+    "file": "scripts/ads-readiness-gate.mjs",
+    "line": 118,
+    "before": "freeSelfHostedCertification?.includes('runs-on: [self-hosted, avenize-free]')",
+    "why_wrong": "free-self-hosted-certification.yml:20 declares 'runs-on: [self-hosted, Windows, X64, avenize-free]', so the literal substring never matches and the gate fails a workflow that does target the runner.",
+    "class": "fail-closed gate false negative (wiring misattributed as a code defect)"
+  },
+  "commands": [
+    {"cmd": "node -e \"... literal includes vs parsed labels ...\"", "exit": 0, "result": "literal=false, membership=true", "class": "TEST-CONFIRMED"},
+    {"cmd": "python3 -m unittest tests.test_ads_readiness_runner_label -v  (on clean main worktree, test copied in)", "exit": 1, "result": "Ran 3 tests, FAILED (failures=3)", "class": "TEST-CONFIRMED"},
+    {"cmd": "python3 -m unittest tests.test_ads_readiness_runner_label -v  (on fix head)", "exit": 0, "result": "Ran 3 tests, OK", "class": "TEST-CONFIRMED"},
+    {"cmd": "node --check scripts/ads-readiness-gate.mjs", "exit": 0, "result": "syntax OK", "class": "TEST-CONFIRMED"},
+    {"cmd": "node --check scripts/lib/runner-targets.mjs", "exit": 0, "result": "syntax OK", "class": "TEST-CONFIRMED"},
+    {"cmd": "node -e \"membership over the three runner workflows\"", "exit": 0, "result": "cert=true, runner-smoke=false, free-ci-proof=false", "class": "TEST-CONFIRMED"}
+  ],
+  "tool_versions": {"node": "v24.22.3", "python": "3.13.15", "git": "2.47.3"},
+  "input_hashes_sha256": {
+    "scripts/ads-readiness-gate.mjs@main": "517939b (git blob prefix)",
+    "scripts/lib/runner-targets.mjs@fix": "new file",
+    "tests/test_ads_readiness_runner_label.py@fix": "new file"
+  },
+  "adversarial_controls": [
+    "Strip ', avenize-free' from free-self-hosted-certification.yml -> runsOnTargets returns false (gate still fails).",
+    "runner-smoke.yml and free-ci-proof.yml use ubuntu-24.04 -> membership false (not treated as avenize-free).",
+    "Empty and null workflow text -> false."
+  ],
+  "unverified": [
+    "No CI execution observed on this branch; a queued or absent workflow is not a pass.",
+    "Full `node scripts/ads-readiness-gate.mjs` was NOT run: it performs live Cloudflare probes and no production credential was read.",
+    "The fix does not make the ads-readiness workflow green. It exits 2 while two checks remain BLOCKED (production payment lifecycle; observed successful CI execution). Decision moves from NO-GO: SOURCE GATE FAILURE to NO-GO: EXTERNAL EVIDENCE REQUIRED.",
+    "The new regression test is not confirmed wired into a blocking workflow on main (runs under python3 -m unittest discover -s tests -p 'test_*.py', but no workflow on main is confirmed to run that discovery).",
+    "Whether any check is a REQUIRED status on main: branch protection returned 403 for this token (UNRESOLVED, inherited from the queue)."
+  ],
+  "dedup_findings_this_run": [
+    "Issue 614: covered by open draft PR 617 (head 68a9851f). Claim .artifacts/claims/issue-614.json is status completed; queue rank 9 says a human scope decision is required. Not re-claimed, not competed.",
+    "Issue 816 / PR 817: independently re-verified this run against current main. main's ci.yml pull_request is still [main] (hash unchanged); the PR's 2 test modules pass 9/9 on head 1f786199af and fail 2/5 + 3/4 on main. mergeable=true. PR is complete; only human merge is outstanding. No commit pushed, no second PR.",
+    "Queue rank 4 had no existing issue and no PR, so it was the highest independently actionable item without production credentials."
+  ],
+  "safety": "No production write, migration application, deployment, payment, billing change, or merge. SUPABASE_DB_URL and production credentials not read. No gate weakened: intent preserved and proven by adversarial control."
+}
