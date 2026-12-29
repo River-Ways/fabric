@@ -24,6 +24,12 @@ function run(args: string[] = []): { code: number; out: string } {
 describe('accessible button name gate', () => {
   it('passes on the current tree', () => {
     const { code, out } = run()
+    if (code !== 0) {
+      // Keep the CI failure actionable: print every offending control rather
+      // than only the ratchet summary, so the actual source can be repaired.
+      const diagnostics = run(['--list'])
+      console.error('Accessible-name violations on this tree:\\n' + diagnostics.out)
+    }
     expect(out).toContain('PASS')
     expect(code).toBe(0)
   })
