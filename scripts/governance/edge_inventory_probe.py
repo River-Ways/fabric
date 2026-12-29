@@ -86,7 +86,7 @@ LIVE_PLAN = ROOT / "governance" / "edge_inventory.json"
 
 def parse_deployed(url: str) -> tuple[str, str]:
     try:
-        html = urllib.request.urlopen(url, timeout=30).read().decode()
+        html = urllib.request.urlopen(_safe_https_url(url), timeout=30).read().decode()
         assets = re.findall(r'src="([^"]+\.js)"', html)
         for n in assets[:50]:
             data = urllib.request.urlopen(

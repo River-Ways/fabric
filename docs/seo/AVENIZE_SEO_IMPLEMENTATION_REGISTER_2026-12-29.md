@@ -1462,3 +1462,29 @@ No production deployment, database write, migration application, payment transac
 9. **P2 — Keep PR #1178 draft and unreleased** until exact-head checks, independent review and release gates are complete.
 
 **Release boundary:** No production migration, deployment, customer-data mutation, payment action, DNS change, secret disclosure/rotation, scanner suppression, branch deletion or paid-plan upgrade was performed in this pass.
+
+
+## 45. Current-head CI triage and outbound probe URL hardening — 29 December 2026
+
+- Current exact head before this register update: `00682970dd70bbcb990a40436909ac95a65e2c0a`. PR #1178 remains draft and unreleased.
+- Current-head CI reported: CodeQL, brand constitution, store readiness, standalone feature completeness, agent harness, launch performance, dependency review, capability foundation, chain verification and native Android/iOS build passed. UX tests were still running at triage time.
+- Operationalization: typecheck passed; lint reported 1,138 warnings and zero errors; production build completed; unit tests passed **152 files / 1,412 tests**. The job then failed closed on the generated-artifact guard. It also reported accessible-name debt growth; a test diagnostic was added to print the exact offending controls on the next run. Generated outputs are preserved as an artifact for review; they have not been blindly committed.
+- Semgrep reported 70 findings: 57 mutable GitHub Action references, six dynamic-URL findings in production/governance probes, one Android exported-activity finding, and one X-Frame-Options finding (plus remaining mutable-action references in the listed workflows). No scanner rules were suppressed. Added explicit HTTPS URL validation to six Python production-probe scripts so external/user-supplied values cannot select `file://` or other non-HTTPS handlers. This is an implementation change awaiting Semgrep re-run; it is not yet certified.
+- ASAL-5 production probe remains blocked by Cloudflare Managed Challenge (HTTP 403 on three production URLs); no bypass was attempted.
+- Launch Security history scan failed; findings require log review before remediation. Acquisition gate remains **12 PASS / 0 FAIL / 3 BLOCKED**; the blocked checks include live Cloudflare HTTP inspection and real payment/revenue attribution.
+- Cloudflare PR Preview preflight failed because the isolated GitHub Environment `preview` did not supply its required Preview Supabase URL and anon key. This is a configuration prerequisite, not permission to substitute Production credentials. No production secrets were exposed or used.
+- The security battery also failed Semgrep; ZAP/Nuclei dynamic scans were skipped. No clean security certification.
+- **No production deployment, migration, customer-data change, payment, DNS change, secret disclosure/rotation or paid Vercel upgrade.**
+
+### Updated ordered workstream register
+
+1. **P0 — Complete exact-head CI after URL hardening and diagnostic change.** Let the current run finish; do not push while its evidence is collecting.
+2. **P0 — Remediate 57 mutable GitHub Action references** by resolving and pinning trusted immutable commit SHAs; retain version comments and review transitive supply-chain implications.
+3. **P0 — Fix accessible-name debt growth** using the concrete TSX locations emitted by the new diagnostic; do not refresh the baseline to hide new violations.
+4. **P0 — Review all generated operationalization artifacts** against their source generators and production contract; commit only deterministic, reviewed outputs. The artifact is evidence, not authority.
+5. **P0 — Review Gitleaks history findings** and distinguish confirmed secrets from documented test fixtures; any real exposed credential requires owner-approved rotation and history remediation.
+6. **P0 — Complete Android exported-activity review** while preserving required launcher/deep-link behavior; verify URI allowlists and callback token validation. Treat the X-Frame-Options finding against constant `DENY` as a potential scanner false positive only after exact rule/source review.
+7. **P0 — Restore Preview-only environment configuration** for the isolated `preview` GitHub Environment; never fall back to Production credentials.
+8. **P0 — Resolve external inspection and revenue attribution blockers** through approved account controls and a real provider lifecycle; no bypass or fabricated evidence.
+9. **P0 — Isolate SEO-owned changes from the mixed PR** and independently validate on a valid zero-cost Preview before any merge decision.
+10. **P2 — Keep PR #1178 draft/unreleased** until exact-head verification and independent review complete.
