@@ -31,6 +31,7 @@ describe('deployment contract', () => {
       expect(worker).toContain('if (staticPage) return withSecurityHeaders(staticPage, host, url.pathname)')
       expect(worker).not.toContain('if (staticPage?.ok)')
       for (const path of [
+        'public/resources/index.html',
         'public/alternatives/zoho/index.html',
         'public/answers/what-is-avenize/index.html',
         'public/compare/avenize-vs-zoho/index.html',
