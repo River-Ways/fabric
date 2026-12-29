@@ -158,6 +158,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--json", dest="json_out", default=str(ROOT / "supabase" / "contract" / "column_drift_report.json"))
     ap.add_argument("--limit", type=int, default=600)
+    ap.add_argument("--require-confirmed", action="store_true", help="return BLOCKED when any read-only column probe is inconclusive")
     args = ap.parse_args()
 
     base = (os.environ.get("SUPABASE_URL") or os.environ.get("VITE_SUPABASE_URL") or "").rstrip("/")
@@ -213,6 +214,9 @@ def main() -> int:
     if drift:
         print("RESULT: COLUMN DRIFT — apply the repair migrations to production.")
         return 1
+    if args.require_confirmed and unknown:
+        print("RESULT: INCOMPLETE — read-only credentials could not confirm every frontend-referenced column.")
+        return 2
     print("RESULT: NO COLUMN DRIFT")
     return 0
 
