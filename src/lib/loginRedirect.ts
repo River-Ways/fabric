@@ -33,6 +33,13 @@ export function resolvePostLoginDestination(
   return '/app'
 }
 
+/** Extract an invite token from the one allowed internal invitation return path. */
+export function getInviteTokenFromPostLoginDestination(redirect: string | null | undefined): string | null {
+  if (!redirect) return null
+  const match = /^\\/join\\/([A-Za-z0-9_-]{32,256})$/.exec(redirect)
+  return match?.[1] ?? null
+}
+
 export function persistPendingPostLoginDestination(
   redirect: string | null | undefined,
   storage?: RedirectStorage,
