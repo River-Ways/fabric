@@ -14,6 +14,7 @@
   --av-color-forest: #12372A;
   --av-color-obsidian: #101614;
   --av-color-midnight-slate: #55615C;
+  --av-color-slate: var(--av-color-midnight-slate); /* compatibility alias for retained public-page components */
   --av-color-basalt: #ECE7DB;
   --av-color-stone-line: #D8D3C7;
   --av-color-parchment: #F5F1E6;
