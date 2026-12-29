@@ -19,6 +19,92 @@ This is the single ordered control register for the Avenize master workstream. I
 | P6 | Ads Gate end-to-end certification | Historical partial evidence: no-consent and analytics-only 0/0; granted positive control 2 requests/1 beacon; withdrawal 0 new; negative control caught. Gate 4 duplicate suppression 6/6; Gate 6 CSP 5/5 plus ASAL-5 and Cloudflare config 31/31; Gate 7 groundwork 7/7. Meta CAPI still has no caller. These are not current integrated certification. | **Partially verified historically; overall Ads Gate NOT certified.** | Complete integrated Preview/human session, recheck exact-candidate consent behavior, obtain real provider-verified transaction evidence, and secure outside review after publication. |
 | P7 | Production schema/RLS and platform security | Production schema drift and tenant/RLS/grant risks remain documented. Current work is limited to isolated CI/test migrations and source changes. No production migration or permission change has been applied. | **Open production blocker.** | Continue read-only evidence gathering and forward-only migration/test design. Do not replay historical migrations wholesale, change production ACLs, or certify security from static markers alone. |
 
+
+
+### Download–install–integrate workfile — 2026-12-29
+
+- Created the consolidated execution workfile at `docs/engineering/AVENIZE_DOWNLOAD_INSTALL_INTEGRATION_WORKFILE_2026-12-29.md` on branch `integration/avenize-download-install-workflow-20261229`.
+- Workfile commit: `6c7cddd571180f5bbeeece52f22c2eec1c98d568`; fetched-back blob SHA: `b4a4f52126b7f2d0a59c8778ca2a0a932153b7ea`. Fetch-back confirmed the file exists and is 16,888 characters.
+- The workfile maps existing Avenize anchors: ACES-001 work-item standard, business event bus (058), context graph (060/087), businessOS client helpers, generated production contract, existing workflow/approval foundations and the existing operational/product gap audits.
+- It records OpenWorkspace as a selective benchmark only: common execution pipeline, resource/action authorization, durable workflows, event traceability and permission-aware knowledge. No external code or package has been installed; license/security/compatibility review remains required for any later source reuse.
+- Current open master integration queue already contains higher-priority work: #1166 staff tenant-identity guard; #1171 public-table ACL closure; #1172 schema-drift workflow hardening; #1164 master integration/generated contract reconciliation; #1156/#1173 brand v4 integration; #1169 atomic payment settlement. These must be reconciled rather than duplicated by a new benchmark implementation.
+- Immediate execution order: (1) reconcile current master branch/register and exact PR heads; (2) close/verify P0 staff identity and public-table authorization changes; (3) reconcile generated contract manifests and CI hardening; (4) continue brand v4 and Ads Gate integration; (5) only then implement confirmed workflow/event/knowledge gaps from the workfile.
+- No product runtime code, migrations, production resources, customer data, payments, secrets, DNS, hosting traffic or deployment settings were changed in this workfile commit.
+
+
+
+### Staff tenant-identity guard — onboarding and invite preservation correction (2026-12-29)
+
+- **Confirmed integration gap:** `guard_staff_identity_scope()` required an existing `get_current_staff()` actor for all INSERTs. The canonical `create_business_and_owner` function creates the first owner staff row before such an actor exists, so first-time signup would be rejected by the new guard.
+- **Confirmed trust-boundary weakness:** the prior invite exception relied on `app.avenize_staff_invite_verified`, a caller-settable custom GUC. It must not be treated as authorization proof.
+- Added regression in `tests/database/04_rls_attack_suite.sql`: an authenticated user with no staff membership must successfully complete the canonical `create_business_and_owner` flow and receive exactly one owner/owner staff identity. Test is added; execution is pending.
+- Added forward-only final migration `supabase/migrations/zzzz…_staff_identity_bootstrap_proof_closure.sql` (exact 121-z filename on PR #1166 branch), commit `3454e5edea9410e8dcf1994714c469f7ef931932`. It validates first-owner bootstrap against a group-owner organization membership created in the same transaction, and invitation insertion against a matching unexpired invite, authenticated email, exact role/member-kind, active authorized inviter and available seat. It removes custom-GUC reliance from the guard and canonical `accept_invite`.
+- Migration filename ordering was checked against the current migration directory: the 121-z closure sorts after the existing 120-z `staff_invite_role_guard` migration.
+- PR #1166 updated with scope and verification boundaries. **Status: implemented, not verified.** Keep draft until migration replay, RLS attack suite, invitation acceptance tests, generated contract/manifests and exact-head CI pass. No production migration or ACL was applied.
+
+
+
+### 2026-12-29 integration verification findings and repairs
+
+- **PR #1166 staff identity guard:** identified that the initial guard would reject first-time founder onboarding because `create_business_and_owner` inserts the first owner before a staff actor exists. Also removed reliance on a caller-settable invite GUC. Added final-order forward-only migration and a canonical onboarding positive-path regression test; PR description updated. Commit: `3454e5edea9410e8dcf1994714c469f7ef931932`. CI push run `52415035689` is queued. Migration replay and RLS suite are not yet verified. PR remains draft.
+- **PR #1176 Deno helper:** exact CI showed two remaining TypeScript overload errors for optional `deepStrictEqual` message. Fixed by branching on undefined before calling the overload. Commit: `e306e234b502da421e1a521cd8f32e768f46998d`. Exact-head CI `52415258506`, Schema Drift `52415258652` and Brand Constitution `52415258583` are queued. Do not claim verified yet.
+- **PR #1177 contract classifier:** corrected regex escaping and fixed a confirmed `urllib.request` import-order defect in `verify_production_contract.py` after exact CI logs showed the import failure. Latest commit: `5429caf8eff8bcc5d43dc9ce272d4b0d224c880f`. Exact-head CI `52415282975`, Schema Drift `52415282971` and Brand Constitution `52415282983` are queued.
+- The earlier #1177 contract-manifest failure on run `52414658631` was caused by generated contract/constitution artifacts being stale after the function-classifier behavior changed. The artifact diff included many function repairability/security flags; it must be reviewed as a security policy change, not blindly committed. The later exact-head run is pending.
+- #1176's earlier unit run exposed the verifier import-order defect and ran against a base without #1177's per-function classifier fix. These are now separately fixed on #1177; #1176 must be rerun after the base integration includes the classifier/verifier repairs. Do not conflate the two PR heads.
+- No production migration, live ACL, customer data, payments, secrets, DNS, hosting traffic or deployment was changed by these fixes.
+
+
+
+### Contract-classifier review correction — 2026-12-29
+
+- CI artifact diff on the first function-level classifier exposed an important false-negative: PostgreSQL permits `SECURITY DEFINER` after the dollar-quoted function body, not only before `AS`. The first classifier version would have downgraded many protected functions to repairable. It is not acceptable to merge that version.
+- Corrected `function_has_security_controls()` to inspect both the function's own pre-body attributes and its post-body options, bounded to that function's own quoted body. Explicit targeted `REVOKE EXECUTE`, `REVOKE ALL` and `REVOKE ALL PRIVILEGES` are recognized.
+- Added regression coverage for safe function, SECURITY DEFINER before body, SECURITY DEFINER after body, targeted EXECUTE revoke and targeted ALL PRIVILEGES revoke.
+- Latest classifier/test commit: `e2318ec0034a512ca504cbaa28c959a31237c32e` on PR #1177. Exact-head CI is pending. The previous generated-artifact diff is stale relative to this latest implementation and must not be accepted as the final artifact change.
+- Keep generated contract/constitution artifacts untouched until latest exact-head CI and canonical regeneration are reviewed together. Security classification changes are treated as a protected policy change, not a cosmetic manifest refresh.
+
+
+
+### Exact CI outcomes — 2026-12-29 00:17 UTC
+
+- PR #1166 push CI run `52415035689`: Agent Harness PASS; Edge Functions Type Check PASS; Unit Tests FAIL with exactly one test failure (`contractSignatureDrift.test.ts` expects per-function security classification; PR #1166's base still contains the old migration-wide classifier). 1,415/1,416 unit tests passed. This failure is addressed on PR #1177 but must be rerun after that classifier is integrated into the shared base. Migration Apply Clean and other checks remain queued.
+- PR #1176 exact-head run `52415258506`: CI jobs still running/queued at last poll. Schema Drift run `52415258652` contract-manifest job failed on stale generated artifacts from the current branch baseline; this is not a pass. #1176 remains unverified.
+- PR #1177 latest head `e2318ec0034a512ca504cbaa28c959a31237c32e`: CI run `52415483915` and Schema Drift run `52415483790` are queued. The previous contract-manifest artifact diff exposed post-body SECURITY DEFINER syntax and is superseded by the new parser + regression cases; latest run is required.
+- The new #1166 onboarding test has not yet reached a completed migration-test result. Do not close or merge the staff guard until the exact migration replay and RLS attack suite pass.
+
+
+
+### Deno helper follow-up correction — 2026-12-29
+
+- Exact #1176 CI run `52415258506` caught an invalid escaped template literal in `assertStringIncludes` after the optional-message overload fix. The lint log pinpointed `supabase/functions/_shared/test-assert.ts:27:45`.
+- Replaced the escaped template literal with plain string concatenation in commit `faea3ba8329eb898e1fc53ca771d8b786560f5f2`. PR #1176 description updated. Exact-head rerun required; the helper is still **not verified**.
+
+
+
+### Staff invite acceptance regression coverage — 2026-12-29
+
+- Extended PR #1166's `tests/database/04_rls_attack_suite.sql` with both sides of the invite guard: (a) an authenticated user setting the legacy custom GUC still cannot directly insert a staff identity without a valid invitation; (b) a matching authenticated user can redeem an unexpired owner-issued staff invite into a business with an available seat.
+- Test commit: `3c12e4d90cb6723c03d7d23b835fd99682088fac`. PR #1166 description updated. Exact-head CI/migration replay is required; no pass is claimed.
+
+
+
+### Consolidation decision — one P0 integration candidate (2026-12-29)
+
+- Reconciled the Deno helper and production-contract classifier work into PR #1166's staff/security integration branch rather than maintaining parallel merge candidates.
+- PR #1166's existing typed assertion aliases (`assert: typeof ok`, `assertEquals: typeof deepStrictEqual`) passed its Edge Functions Type Check; the separate wrapper experiment in #1176 introduced overload/syntax churn and is not the chosen implementation.
+- Ported the function-level classifier into #1166 while preserving its newer security-name patterns. It now detects SECURITY DEFINER before and after quoted function bodies and targeted EXECUTE/ALL/ALL PRIVILEGES revocations. Extended regression tests cover both clause positions and targeted revokes.
+- Consolidated #1166 latest head: `875b5c3617d92903c63e7f29651656c0a4435562`. Exact-head CI must rerun; generated artifacts still require canonical regeneration/review.
+- PRs #1176 and #1177 were updated to state they are diagnostic/provenance branches superseded by the consolidated #1166 candidate. Preserve their branches; do not merge them independently or duplicate changes.
+
+
+
+### Integration readiness boundary — 2026-12-29
+
+- Consolidated P0 candidate PR #1166 is open/draft at head `875b5c3617d92903c63e7f29651656c0a4435562`; exact CI run `52416081795` is pending with all jobs queued at last poll.
+- GitHub currently reports PR #1166 as `mergeable=false` against `integration/avenize-master-workstream-20261228`. Do not merge. After exact-head CI, reconcile the branch against the latest integration head and resolve any conflicts deliberately.
+- Documentation PR #1175 and diagnostic branches #1176/#1177 also report `mergeable=false`; they remain draft/provenance only. Do not merge them independently. Preserve all branches while reconciling the single master path.
+- Production remains unchanged. No migration has been applied to the live Supabase project.
+
 ## Immediate next actions
 
 1. Complete current-head verification for #1166 and #1171; fix failures at their source.
