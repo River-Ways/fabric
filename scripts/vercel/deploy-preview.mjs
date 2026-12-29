@@ -15,7 +15,7 @@ const teamId = process.env.VERCEL_TEAM_ID
 const repository = process.env.GITHUB_REPOSITORY || 'River-Ways/fabric'
 const [org, repo] = repository.split('/')
 const branch = process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME || ''
-const commitSha = process.env.GITHUB_SHA || ''
+const commitSha = process.env.AVENIZE_COMMIT_SHA || process.env.GITHUB_SHA || ''
 const runId = process.env.GITHUB_RUN_ID || 'manual'
 const timeoutMs = 20 * 60 * 1000
 const pollMs = 10 * 1000
@@ -39,7 +39,7 @@ const requestBody = {
   project: projectId,
   gitSource: { type: 'github', org, repo, ref: branch, sha: commitSha },
   meta: {
-    avenize_pr: process.env.GITHUB_EVENT_NUMBER || '1191',
+    avenize_pr: process.env.GITHUB_EVENT_NUMBER || 'unknown',
     avenize_source: 'github_actions_preview',
     avenize_commit: commitSha,
     avenize_run_id: runId,
