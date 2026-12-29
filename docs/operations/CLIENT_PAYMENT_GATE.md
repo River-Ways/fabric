@@ -31,10 +31,13 @@ Green only when **every** line below is true, verified against **production** (n
 
 ## The P0 execution sequence (frozen)
 
+
+> **Credential handling:** This runbook intentionally contains no live database URL, access token or payment-provider key. Inject values from the approved secret store or protected environment at execution time. If any credential previously committed here was active, rotate it before further use.
+
 ```bash
-export SUPABASE_DB_URL='postgresql://postgres:****@db.<ref>.supabase.co:5432/postgres'
-export SUPABASE_ACCESS_TOKEN='sbp_****'
-export PAYSTACK_SECRET_KEY='sk_live_****'
+: "${SUPABASE_DB_URL:?Load from the approved secret store before running}"
+: "${SUPABASE_ACCESS_TOKEN:?Load from the approved secret store before running}"
+: "${PAYSTACK_SECRET_KEY:?Load from the approved secret store before running}"
 export RESEND_API_KEY='re_****'
 export EMAIL_FROM='Avenize <hello@avenize.app>'
 export RESEND_WEBHOOK_SECRET='whsec_****'
