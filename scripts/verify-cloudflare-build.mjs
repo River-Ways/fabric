@@ -43,6 +43,7 @@ await requireFile('dist/index.html')
 // application instead of the page. Assert the built files the Worker depends on.
 const STATIC_MARKETING_PAGES = [
   'dist/marketing/index.html',
+  'dist/resources/index.html',
   'dist/pricing/index.html',
   'dist/security/index.html',
   'dist/answers/index.html',
