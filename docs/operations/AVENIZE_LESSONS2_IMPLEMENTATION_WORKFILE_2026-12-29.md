@@ -124,3 +124,26 @@ Exact-head checks for `54f58feadca8e292c59629d41a53ed2df323cc2f`:
 - Vercel READY evidence in the PR comment is for the prior `3e5e860` head, before these two UI commits. Do not carry it forward as current-head Preview evidence until a deployment for `54f58fe` is confirmed.
 
 Next: inspect exact-head CI and migration results; resolve any observed source/test failures; run the approval runtime and true two-session race; verify generated contract artifacts deterministically; then perform independent authorization and browser review. PR #1203 remains draft/open. No production migration, customer data, live approval, payment, DNS, paid Vercel upgrade, or production release. Production remains **NO-GO**.
+
+
+## Exact-head CI cancellation correction — 2026-12-29
+
+A fresh poll of code head `54f58fe` showed GitHub had cancelled Type Check, Build, E2E, UI Contract and UX Gate while other jobs remained queued. Source inspection found the cause: the four active PR workflows used branch/ref or PR-number concurrency groups with `cancel-in-progress: true`. Moving the branch could cancel the evidence run being used to certify the prior code head.
+
+Corrected and read back on this branch:
+
+- `e6da606b` — `.github/workflows/ci.yml`
+- `2bce206b` — `.github/workflows/schema-drift.yml`
+- `2c01af92` — `.github/workflows/brand-constitution.yml`
+- `0a363d25` — `.github/workflows/launch-performance.yml`
+
+Each now keys concurrency by event type plus the exact PR head SHA (or push SHA) and sets `cancel-in-progress: false`. These changes preserve independent evidence runs; they do not skip, relax or alter test assertions.
+
+Exact-head runs for code/workflow head `0a363d25e352b85c38ae33b5e4541af5c33a546f`:
+- CI `52543856296` — 15 jobs queued.
+- Schema Drift `52543856219` — 7 jobs queued.
+- Brand Constitution `52543856335` — queued.
+- Launch Performance `52543856369` — queued.
+- Cloudflare PR Preview `52543856267` — preview-disabled job queued; preview/cleanup skipped by configuration.
+
+Readback confirms all four workflow files now have exact-head concurrency and cancellation disabled. No job on this head is yet a pass. The Vercel READY comment still references the earlier `3e5e860` code head; a matching deployment for the later UI/workflow changes is not yet evidenced. PR #1203 remains draft/open and production remains **NO-GO**.
