@@ -169,3 +169,11 @@ This is the single ordered control register for the Avenize master workstream. I
 - Exact-head Actions runs for `8d09aafb...` were queued: CI, schema drift, brand constitution, launch performance and Cloudflare PR Preview. No results had completed at readback. Vercel Free/Hobby status remains failed due the build-rate quota. No paid upgrade.
 - Remaining before certification: migration replay, execution of SQL contract tests, runtime positive/negative approval journeys (including concurrency and cross-tenant rejection), frontend tests, typecheck/lint/build, generated RPC/contract manifest reconciliation, and independent review. No pass or certification is claimed.
 - Production remains **NO-GO**; no production database mutation, customer data, live approval, payment, secret, DNS or release action was performed.
+
+
+### Runtime approval journey coverage added — 2026-12-29
+- Added `tests/database/49_atomic_approval_decision_runtime.sql` and wired it into CI after the privilege/source-contract test. The isolated rollback-only fixture covers final approve, reject, two-step progression, cross-tenant denial, forged protocol initiator denial, and rollback of both action + status when the final approval trigger blocks insufficient authority.
+- Normalized null/zero step values in the RPC before step comparisons and made a null action fail explicitly.
+- Added a frontend regression for visible/retryable approval queue read failures. Static contract literal corrected to valid SQL string quoting.
+- Exact branch head at this record: `c044206fa553c462bcba313dabc77cd77dc09eed`; compare is 25 ahead / 0 behind. GitHub returned no Actions runs for this exact head at readback; combined status shows Vercel Free/Hobby build-rate quota failure only. The runtime SQL file is implemented and wired, not yet executed.
+- Still open: fresh migration replay and CI execution; runtime test correction from actual runner output; true two-session concurrency test; frontend tests, typecheck, lint, build, generated RPC/contract manifest refresh and independent review. Production remains NO-GO.
