@@ -63,7 +63,15 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
     They do not suppress matches in application source or arbitrary documentation.
     """
     if path == "tests/security/test_historical_secret_scan.py":
-        return "assertIsNotNone" in line_text and "aws_pattern.search" in line_text and "AKIA" in line_text
+        # This test module deliberately constructs synthetic credential-shaped values
+        # to prove the scanner catches removed secrets. Allow only those named fixture
+        # construction/assertion lines; all other matches in the file remain findings.
+        return (
+            ("assertIsNotNone" in line_text and "aws_pattern.search" in line_text and "AKIA" in line_text)
+            or "historical_token = " in line_text
+            or ("credential = " in line_text and "AKIA" in line_text)
+            or 'token = b"ghp_' in line_text
+        )
     if path == "scripts/security_launch_audit.py":
         # Earlier scanner revisions carried deliberate synthetic credentials as
         # negative controls. Ignore only their named test-fixture lines.
