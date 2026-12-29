@@ -1066,3 +1066,24 @@ Boundary: no production deployment, production database write, migration applica
 6. P2 — Keep the PR draft/unreleased until exact-head checks and independent validation pass.
 
 **Status:** resource route regression assertions implemented; test execution pending. Operationalization and Launch Security are confirmed blockers. No security gate was weakened, no generated migration was applied, no production release occurred.
+
+
+## 35. Exact-head queue and Cloudflare build observation — 29 December 2026
+
+- Latest observed PR head before this register entry: `31360c6d8e08d5a6a68cb029d56ee7c1d276d703`; PR #1178 remains open/draft with 283 commits and 92 changed files.
+- The current check-run set was created for this head. At observation, 20+ GitHub checks were queued, with two authorized live scans skipped. The newly added resource-route assertions are therefore **not yet executed**.
+- A Cloudflare Workers Builds check named `Workers Builds: fabric` failed for this head. Its check annotation exposes the build ID but no compiler/build log. Do not infer the root cause from the status alone.
+- Read-only Cloudflare deployment history for Worker `fabric` reports the latest active deployment created `2026-11-13T22:13:35Z`, with its listed version serving 100% of traffic. This supports that the failed build check did not create a newer active deployment at the time inspected; production deployment remains unchanged from that observed deployment.
+- No Cloudflare deployment, version upload, traffic shift, rollback, DNS update or production change was initiated during this inspection.
+- Vercel combined status still reports the Free build-rate-limit failure. No paid upgrade.
+
+### Updated order
+
+1. P0 — Wait for the exact-head GitHub CI suite to execute the new resource Worker tests and discovery validator; inspect any failures by job log.
+2. P0 — Obtain Cloudflare Workers Build diagnostics through the supported dashboard/build log path before attempting any source change or deployment. The check summary alone is insufficient to diagnose.
+3. P0 — Keep the Operationalization generated-artifact drift and Launch Security unresolved controls in their owning workstreams; no broad changes inside the SEO PR to force green status.
+4. P0 — Complete the SEO/shared/unrelated 92-file scope map and establish a safe integration boundary without deleting branches or merging the mixed PR.
+5. P1 — Secure a zero-cost Preview and independently verify static resource responses, metadata and unknown nested-resource 404 behavior.
+6. P2 — Keep PR #1178 draft/unreleased until all required exact-head checks, preview, security review and independent validation pass.
+
+**Status:** regression assertions implemented; execution pending. Cloudflare build failed with insufficient diagnostics; last observed active deployment remains the November 13 version at 100%. No release certified.
