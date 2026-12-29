@@ -58,6 +58,13 @@ class HistoricalSecretScanTests(unittest.TestCase):
         self.assertEqual(findings, [])
         self.assertIsNone(blocker)
 
+    def test_documented_wasm_false_positive_is_not_reported(self) -> None:
+        self.commit_file("historical WASM base64 fragment: AKIATYCACAMLQCQAUEBR\\n")
+        self.commit_file("fragment removed from current tree\\n")
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertIsNone(blocker)
+        self.assertEqual(findings, [])
+
     def test_concrete_aws_key_shape_is_still_reported(self) -> None:
         self.commit_file("credential = " + "AKIA" + ("A" * 16) + "\\n")
         findings, blocker = AUDIT.historical_secret_scan(self.repo)
