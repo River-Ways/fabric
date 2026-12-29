@@ -55,6 +55,28 @@ def _is_regex_pattern_definition(line: str) -> bool:
     )
 
 
+
+def _is_known_historical_false_positive(path: str, content: str, line_number: int, line_text: str) -> bool:
+    """Narrowly recognize reviewed scanner fixtures and documented binary false positives.
+
+    These exceptions are tied to exact historical paths and explanatory context.
+    They do not suppress matches in application source or arbitrary documentation.
+    """
+    if path == "tests/security/test_historical_secret_scan.py":
+        return "assertIsNotNone" in line_text and "aws_pattern.search" in line_text and "AKIA" in line_text
+    if path == "docs/operations/AVZ-29_RELEASE_EVIDENCE.md":
+        lines = content.splitlines()
+        start = max(0, line_number - 2)
+        end = min(len(lines), line_number + 2)
+        context = "\\n".join(lines[start:end]).lower()
+        return (
+            line_text.lstrip().startswith("- The reported match")
+            and "base64 run" in context
+            and "wasm" in context
+        )
+    return False
+
+
 def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | None]:
     """Scan every reachable Git blob, not just the checked-out tree.
 
@@ -134,6 +156,8 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
                     line_number = content.count('\n', 0, match.start()) + 1
                     line_text = content.splitlines()[line_number - 1] if content.splitlines() else ''
                     if _is_regex_pattern_definition(line_text):
+                        continue
+                    if any(_is_known_historical_false_positive(path, content, line_number, line_text) for path in paths):
                         continue
                     findings.append(f'{sha} {", ".join(sorted(paths)[:3])}:{line_number}: {pattern.pattern}')
                     break
