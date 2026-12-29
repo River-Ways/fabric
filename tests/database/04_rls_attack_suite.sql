@@ -1020,6 +1020,22 @@ BEGIN
   END IF;
 END;
 $invite_replay$;
+SELECT tests.assert_results_eq(
+  $q$SELECT count(*)::text FROM public.staff_invite_insert_proofs
+      WHERE transaction_id = txid_current()$q$,
+  ARRAY['0'],
+  'transaction-scoped invite proof is consumed and leaves no reusable row'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT (
+    NOT has_table_privilege('authenticated', 'public.staff_invite_insert_proofs', 'SELECT')
+    AND NOT has_table_privilege('authenticated', 'public.staff_invite_insert_proofs', 'INSERT')
+    AND NOT has_table_privilege('authenticated', 'public.staff_invite_insert_proofs', 'UPDATE')
+    AND NOT has_table_privilege('authenticated', 'public.staff_invite_insert_proofs', 'DELETE')
+  )::text$q$,
+  ARRAY['true'],
+  'authenticated clients have no access to private invite proof rows'
+);
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '', false);
 
