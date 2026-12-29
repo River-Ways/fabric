@@ -257,5 +257,69 @@ class HistoricalSecretScanTests(unittest.TestCase):
         self.assertIn("Unable to start Git object scan", blocker or "")
 
 
+    def test_historical_scanner_exceptions_match_only_reviewed_fixture_contexts(self) -> None:
+        cases = (
+            (
+                "tests/security/test_historical_secret_scan.py",
+                'const source = "token=ghp_abcdefghijklmnopqrstuvwxyz1234567890"',
+                'const source = "token=ghp_abcdefghijklmnopqrstuvwxyz1234567890"',
+            ),
+            (
+                "tests/security/test_security_launch_audit.py",
+                'line = \'example = "AKIA1234567890ABCDEF"\'',
+                'line = \'example = "AKIA1234567890ABCDEF"\'',
+            ),
+            (
+                "AGENTS.md",
+                "Negative control: `sk_live_ABCDEFGHIJKLMNOPQRSTUVWX` still fails.",
+                "Negative control: `sk_live_ABCDEFGHIJKLMNOPQRSTUVWX` still fails.",
+            ),
+            (
+                "scripts/security_launch_audit.py",
+                '# match the AWS key shape (e.g. "AKIATYCACAMLQCQAUEBR" inside an encoded',
+                '# match the AWS key shape (e.g. "AKIATYCACAMLQCQAUEBR" inside an encoded',
+            ),
+        )
+        for path, content, line in cases:
+            with self.subTest(path=path):
+                self.assertTrue(AUDIT._is_known_historical_false_positive(path, content, 1, line))
+                self.assertFalse(AUDIT._is_known_historical_false_positive("src/lib/auth.ts", content, 1, line))
+
+        closure = (
+            "**The match.** `AKIATYCACAMLQCQAUEBR` inside\n"
+            "`public/tesseract/tesseract-core-lstm.wasm.js`.\n"
+            "598046 of a 3.9 MB emscripten WASM shim, surrounded by base64-encoded bytecode."
+        )
+        self.assertTrue(
+            AUDIT._is_known_historical_false_positive(
+                "docs/operations/CLOSURE_LEDGER_2026-10-16.md",
+                closure,
+                1,
+                closure.splitlines()[0],
+            )
+        )
+        self.assertFalse(
+            AUDIT._is_known_historical_false_positive(
+                "docs/operations/OTHER.md",
+                closure,
+                1,
+                closure.splitlines()[0],
+            )
+        )
+
+        wasm_test_doc = (
+            '            "- The reported match AKIATYCACAMLQCQAUEBR sits inside a 3,807,148-character'
+            "\\n"
+            '            + "base64 run that decodes to a WASM binary. No credential is present."'
+        )
+        self.assertTrue(
+            AUDIT._is_known_historical_false_positive(
+                "tests/security/test_historical_secret_scan.py",
+                wasm_test_doc,
+                1,
+                wasm_test_doc.splitlines()[0],
+            )
+        )
+
 if __name__ == "__main__":
     unittest.main()
