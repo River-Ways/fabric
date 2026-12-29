@@ -41,6 +41,6 @@ jobs:
       - name: Security contract tests
         run: npm run test:unit -- tests/security/asal5-contracts.test.ts
       - name: Dependency audit
-        run: npm audit --omit=dev --audit-level=high
+        run: npm run security:audit:production
       - name: Production security probe
         run: npm run security:production
