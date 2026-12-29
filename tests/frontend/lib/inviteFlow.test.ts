@@ -32,8 +32,10 @@ describe('invitation confirmation flow', () => {
     const acceptCall = callback.indexOf("supabase.rpc('accept_invite'")
     const refresh = callback.indexOf('const acceptedMembership = await refreshStaff()')
     expect(mfaGate).toBeGreaterThan(-1)
-    expect(inviteBranch).toBeGreaterThan(mfaGate)
-    expect(acceptCall).toBeGreaterThan(inviteBranch)
+    expect(inviteBranch).toBeGreaterThan(-1)
+    expect(inviteBranch).toBeLessThan(mfaGate)
+    expect(callback).toContain('const inviteReturn = inviteToken && /^[A-Za-z0-9_-]{32,256}$/')
+    expect(acceptCall).toBeGreaterThan(mfaGate)
     expect(refresh).toBeGreaterThan(acceptCall)
   })
 
