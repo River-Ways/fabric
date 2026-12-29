@@ -351,3 +351,18 @@ Next: retain the free-tier constraint; wait for Vercel quota reset and runner av
 - Corrected `tests/database/15_event_bus_concurrent_dispatch.sh` in commit `6d6c567e8e2bcd22b9cb5964553e5bb50a8274f8`: its target retry event now uses `'-infinity'::timestamptz` so it sorts before ordinary due fixtures in the bounded global scan. The test still requires the worker to block on the exact advisory lock, the dispatcher to commit, and the worker to revalidate/skip the recovered target.
 - The updated test is **implemented, not executed**. The previous run's event-bus SQL assertions passed 5/5; the concurrency shell harness failed before the isolation correction. Re-run the migration-test job on the current exact head before accepting this diagnosis.
 - Supersedes the preceding provisional note that identified the final retry worker as having the lock-order defect. No production release or certification is claimed.
+
+
+## Approval audit writes restricted to the atomic RPC — 2026-12-29
+
+A security review found that the legacy `approval_actions` INSERT policy accepted any active same-business member acting as themselves. Because approval visibility recognizes prior approvers, a member who knew an approval UUID could potentially self-insert an audit row and gain visibility to a request without holding approval authority. The new decision RPC did not by itself close this direct-table path.
+
+Implemented on this branch:
+- Migration `supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_actions_rpc_only.sql` (commit `dd067dd706dad3edd5449b83dc036188bd269ebf`) revokes all direct table privileges from PUBLIC, anon and authenticated, then restores authenticated SELECT only. It drops the legacy INSERT/UPDATE policies and checks that authenticated retains RLS-filtered reads and EXECUTE on `decide_approval(uuid,text,text)`.
+- `tests/database/34_rls_policy_closure.sql` (commit `c656a6c7183699409c0070dc2288bcda042862d4`) now verifies that requester, ordinary member, authorized approver, forged identity and cross-business caller cannot write audit rows directly; it also verifies a denied write does not grant approval visibility.
+- `tests/database/48_atomic_approval_decision_contract.sql` (commit `be2b9a7fec30c3ed225c025a79e6de06c4f3834a`) checks the RPC-only write contract.
+- `docs/domains/WORK.md` (commit `a93a39fa248eeaf57535586d124af3afb2e295e6`) now documents atomic decision/audit/event semantics and the read-only client table boundary.
+
+Static readback confirms the migration and tests are present at their recorded commits. The frontend `Approvals.tsx` uses `decide_approval`; no direct insert call was found in that page. This does not yet establish that no other legacy database function writes `approval_actions`, nor does it establish runtime behavior.
+
+Outstanding: clean ordered migration replay; test34/48/49/50 execution; exact-head CI; generated contract-manifest regeneration and diff; audit all legacy functions that write `approval_actions`; independent RLS/security review. Do not mark certified until those checks pass. Production remains **NO-GO**.
