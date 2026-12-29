@@ -377,6 +377,22 @@ BEGIN
      OR position('staff_invite_insert_proofs' IN v_accept) = 0 THEN
     RAISE EXCEPTION 'Staff invite authorization must not depend on a caller-settable custom GUC';
   END IF;
+
+  -- Keep proof issuance confined to the canonical invite RPC. An unrelated
+  -- SECURITY DEFINER function must not become another proof issuer.
+  IF EXISTS (
+    SELECT 1
+      FROM pg_catalog.pg_proc p
+      JOIN pg_catalog.pg_namespace n ON n.oid = p.pronamespace
+     WHERE p.prosecdef
+       AND p.oid <> 'public.accept_invite(text,text)'::regprocedure
+       AND position(
+         'staff_invite_insert_proofs'
+         IN pg_catalog.pg_get_functiondef(p.oid)
+       ) > 0
+  ) THEN
+    RAISE EXCEPTION 'Only canonical accept_invite may reference the private invite proof table from SECURITY DEFINER code';
+  END IF;
 END;
 $verify$;
 
