@@ -1850,3 +1850,46 @@ Commits:
 8. **P2 — Keep PR #1178 draft, unmerged and unreleased until all exact-head and release gates close.**
 
 **Safety boundary:** only application copy and regression tests changed. No production deployment, DNS/Worker route change, project mutation, environment-variable decryption, migration application, live payment, customer-data mutation, credential rotation, paid-plan upgrade or gate weakening was performed.
+
+
+## 62. Cloudflare Preview build disposition — 29 December 2026
+
+### Exact-head Actions observation
+
+For source/register head `221d35918413b22158320e7547c6cde8b147f241`, GitHub check-run API showed the two Cloudflare Worker Builds checks as failed. Read-only inspection of the exact Cloudflare build records and logs refined that status:
+
+- Worker `fabric`: build outcome is **skipped**, not a compiler/build failure; no build log lines were produced.
+- Worker `avenize`: build outcome is **skipped**, not a compiler/build failure; no build log lines were produced.
+- Both build configurations have `previews_enabled: false`, although their branch triggers point at this PR branch and their deploy commands are `npx wrangler preview`.
+- The `fabric` Preview build configuration uses placeholder Supabase build values, so it cannot provide a functional authenticated Preview.
+- The `avenize` Preview build configuration contains a Supabase project URL matching the connected production project. The actual key value is deliberately not reproduced here. Enabling this Preview without a separate isolated backend could direct test activity to production data.
+
+### Decision
+
+Do **not** enable Cloudflare Previews on either Worker merely to turn the GitHub check green. In particular, do not enable the `avenize` Preview while its backend target is production. This is a safety block, not an unexplained CI failure.
+
+Required before any Cloudflare Preview enablement:
+1. Provision/identify a separate non-production Supabase project and its own restricted credentials.
+2. Populate only the Preview build environment with those isolated values.
+3. Audit Worker bindings, service bindings, storage, auth callbacks, payment/webhook configuration and external integrations for production sharing.
+4. Verify Preview resource isolation and cleanup behavior.
+5. Only then enable Preview and run a non-production end-to-end validation.
+
+This reinforces the current direction to validate Vercel Preview on project `fabric` using isolated Preview Supabase variables, while retaining Cloudflare production routing and not weakening the release gates.
+
+### Current exact-head verification
+
+The fresh workflow set is now attached to `221d35918413b22158320e7547c6cde8b147f241`. CI, schema drift, security invariants, Semgrep, CodeQL, Gitleaks, TruffleHog, launch security, performance, acquisition readiness and Cloudflare PR Preview jobs were queued at the latest poll. Nuclei and ZAP were conditionally skipped. No test pass/fail conclusion is inferred from queued jobs. The two Worker Build integration checks report failure in GitHub because their underlying build records were skipped; see the disposition above.
+
+### Updated ordered workstream
+
+1. **P0 — Exact-head CI/security execution:** poll the current run set and inspect logs/artifacts. Fix only evidenced failures; distinguish skipped Preview builds from code failures.
+2. **P0 — Isolated Preview environment:** obtain a non-production Supabase backend and audit all connected resources before enabling any Cloudflare Preview. Vercel Preview remains the preferred future app-hosting validation target, subject to quota reset and isolated environment availability.
+3. **P0 — Consent and telemetry certification:** run the new grant/restore/withdrawal, Meta Pixel dedupe, consent-gated banner and privacy disclosure tests; verify deployed behavior and app-route exclusions.
+4. **P0 — Cookie/storage inventory and legal review:** enumerate deployed storage and provider expiry; confirm operator particulars against CAC evidence; complete qualified review before final legal publication or paid subscriptions.
+5. **P0 — Operationalization drift:** retrieve and reconcile current generated artifacts deterministically; do not commit generated outputs blindly.
+6. **P0 — Independent security and revenue evidence:** classify historical secret findings from redacted provenance and obtain live security/payment attribution evidence without exposing secrets or initiating an unapproved transaction.
+7. **P1 — Native Android/iOS and real-device acceptance.**
+8. **P2 — Keep PR #1178 draft, unmerged and unreleased until all exact-head and release gates close.**
+
+**Safety boundary:** only read-only Cloudflare configuration/build inspection was performed. No Preview setting, build configuration, Worker, binding, environment variable, DNS route, production resource, customer record, payment, secret or subscription plan was changed.
