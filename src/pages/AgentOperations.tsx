@@ -120,6 +120,8 @@ export default function AgentOperations() {
   const [controlEvents, setControlEvents] = useState<AgentControlEvent[]>([])
   const [controlEventsUnavailable, setControlEventsUnavailable] = useState(false)
   const [agentControlBusy, setAgentControlBusy] = useState(false)
+  const [agentOperationsPaused, setAgentOperationsPaused] = useState(false)
+  const [controlStateUnavailable, setControlStateUnavailable] = useState(false)
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -138,7 +140,7 @@ export default function AgentOperations() {
     else setLoading(true)
     setError(null)
 
-    const [agentResult, automationResult, runResult, approvalResult, sarahApprovalResult, logResult, approvalCountResult, sarahApprovalCountResult, controlEventResult] = await Promise.all([
+    const [agentResult, automationResult, runResult, approvalResult, sarahApprovalResult, logResult, approvalCountResult, sarahApprovalCountResult, controlEventResult, controlStateResult] = await Promise.all([
       supabase.from('ai_agents')
         .select('id,name,role,responsibility,can_execute,requires_human_review,is_active')
         .eq('business_id', businessId)
@@ -173,9 +175,10 @@ export default function AgentOperations() {
       supabase.from('approval_requests').select('id', { count: 'exact', head: true }).eq('business_id', businessId).eq('status', 'pending'),
       supabase.from('sarah_action_approvals').select('id', { count: 'exact', head: true }).eq('business_id', businessId).eq('status', 'pending'),
       supabase.from('ai_agent_control_events').select('id,agent_id,previous_is_active,new_is_active,reason,created_at,ai_agents!inner(name,business_id)').eq('business_id', businessId).order('created_at', { ascending: false }).limit(10),
+      supabase.from('ai_agent_control_state').select('is_paused').eq('business_id', businessId).maybeSingle(),
     ])
 
-    const failures = [agentResult.error, automationResult.error, runResult.error, approvalResult.error, sarahApprovalResult.error, logResult.error, approvalCountResult.error, sarahApprovalCountResult.error, controlEventResult.error].filter(Boolean)
+    const failures = [agentResult.error, automationResult.error, runResult.error, approvalResult.error, sarahApprovalResult.error, logResult.error, approvalCountResult.error, sarahApprovalCountResult.error, controlEventResult.error, controlStateResult.error].filter(Boolean)
     if (failures.length) {
       setError('Some operational data could not be loaded. Counts below are not presented as complete.')
     }
@@ -185,6 +188,8 @@ export default function AgentOperations() {
     setRunDataUnavailable(Boolean(runResult.error))
     setLogDataUnavailable(Boolean(logResult.error))
     setControlEventsUnavailable(Boolean(controlEventResult.error))
+    setControlStateUnavailable(Boolean(controlStateResult.error))
+    setAgentOperationsPaused(Boolean(controlStateResult.data?.is_paused))
     setAgents((agentResult.data ?? []) as Agent[])
     setAutomationRuns((automationResult.data ?? []) as unknown as AutomationRun[])
     setAgentRuns((runResult.data ?? []) as AgentRun[])
@@ -268,7 +273,7 @@ export default function AgentOperations() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-semibold tracking-tight text-[var(--av-text)]">AI Operations</h1>
-            <Status tone={activeAgents.length ? 'good' : 'neutral'}>{activeAgents.length ? 'Agents active' : 'No active agents'}</Status>
+            <Status tone={controlStateUnavailable ? 'warning' : agentOperationsPaused ? 'danger' : activeAgents.length ? 'good' : 'neutral'}>{controlStateUnavailable ? 'Agent status unavailable' : agentOperationsPaused ? 'Agents paused' : activeAgents.length ? 'Agents active' : 'No active agents'}</Status>
             <Status tone={runningCount ? 'warning' : 'neutral'}>{runningCount} running</Status>
           </div>
           <p className="mt-1 text-sm text-[var(--av-text-muted)]">Monitor automated work, inspect decisions and keep people in control.</p>
@@ -318,9 +323,9 @@ export default function AgentOperations() {
             </div>
           )}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--av-border)] pt-4">
-            <p className="max-w-xl text-xs text-[var(--av-text-muted)]">Pausing changes the active state for every agent in this business and records an audit event. Runtime workers must honour this state before starting work.</p>
-            <button type="button" onClick={() => void setAllAgentsActive(false)} disabled={!canControlAgents || agentControlBusy || activeAgents.length === 0} title={!canControlAgents ? 'Only this business owner/admin can pause agents' : 'Pause every active agent in this business'} className="inline-flex h-8 items-center gap-2 rounded-lg border border-[var(--av-danger)]/40 px-3 text-xs font-semibold text-[var(--av-danger)] disabled:cursor-not-allowed disabled:opacity-40"><Pause size={13} /> {agentControlBusy ? 'Saving…' : 'Pause agents'}</button>
-            <button type="button" onClick={() => void setAllAgentsActive(true)} disabled={!canControlAgents || agentControlBusy || agents.length === 0 || activeAgents.length === agents.length} title={!canControlAgents ? 'Only this business owner/admin can resume agents' : 'Resume every paused agent in this business'} className="inline-flex h-8 items-center gap-2 rounded-lg border border-[var(--av-border)] px-3 text-xs font-semibold text-[var(--av-text)] disabled:cursor-not-allowed disabled:opacity-40">Resume agents</button>
+            <p className="max-w-xl text-xs text-[var(--av-text-muted)]">Pausing blocks new Sarah action claims for this business and records an audit event. Actions already executing may finish; existing non-AI workflow automations continue independently.</p>
+            <button type="button" onClick={() => void setAllAgentsActive(false)} disabled={!canControlAgents || agentControlBusy || controlStateUnavailable || agentOperationsPaused} title={!canControlAgents ? 'Only this business owner/admin can pause agents' : 'Pause every active agent in this business'} className="inline-flex h-8 items-center gap-2 rounded-lg border border-[var(--av-danger)]/40 px-3 text-xs font-semibold text-[var(--av-danger)] disabled:cursor-not-allowed disabled:opacity-40"><Pause size={13} /> {agentControlBusy ? 'Saving…' : 'Pause agents'}</button>
+            <button type="button" onClick={() => void setAllAgentsActive(true)} disabled={!canControlAgents || agentControlBusy || controlStateUnavailable || !agentOperationsPaused} title={!canControlAgents ? 'Only this business owner/admin can resume agents' : 'Resume every paused agent in this business'} className="inline-flex h-8 items-center gap-2 rounded-lg border border-[var(--av-border)] px-3 text-xs font-semibold text-[var(--av-text)] disabled:cursor-not-allowed disabled:opacity-40">Resume agents</button>
           </div>
         </div>
 
