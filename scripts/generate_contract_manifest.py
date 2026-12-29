@@ -288,50 +288,87 @@ def parse_edge_functions():
     return out
 
 
-def function_has_security_controls(name, migration_text):
-    """Return whether this function itself has elevated execution controls.
+def extract_sql_statement(text, start):
+    """Extract one SQL statement, respecting quoted strings and dollar bodies."""
+    i = start
+    single_quote = False
+    double_quote = False
+    line_comment = False
+    block_depth = 0
+    dollar_tag = None
 
-    Security attributes and EXECUTE revocations are scoped to the named
-    function. A policy or revoke elsewhere in the same migration must not
-    classify every unrelated helper as security-sensitive.
-    """
-    if not migration_text:
-        return False
-
-    function_head = re.compile(
-        rf"create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?{re.escape(name)}\s*\(",
-        re.IGNORECASE,
-    )
-    for match in function_head.finditer(migration_text):
-        args = extract_balanced_args(migration_text, match.end())
-        attributes_start = match.end() + len(args) + 1
-        remainder = migration_text[attributes_start:]
-        as_match = re.search(r"\bas\b", remainder, re.IGNORECASE)
-        attributes = remainder[:as_match.start()] if as_match else remainder
-        if SECURITY_FUNCTION_DEFINER.search(attributes):
-            return True
-
-    revoked_execute = re.compile(
-        rf"\brevoke\s+(?:all(?:\s+privileges)?|execute)\s+on\s+function\s+(?:public\.)?{re.escape(name)}\s*\(",
-        re.IGNORECASE,
-    )
-    return bool(revoked_execute.search(migration_text))
-
-
-def function_security_header(name, migration_text):
-    """Return only the CREATE FUNCTION header for this function name.
-
-    Migration-wide policy markers must not classify unrelated helpers in the
-    same migration as security controls.
-    """
-    for match in RE_FUNCTION_HEAD.finditer(migration_text):
-        if match.group(1).lower() != name.lower():
+    while i < len(text):
+        if line_comment:
+            if text[i] == "\n":
+                line_comment = False
+            i += 1
             continue
-        args = extract_balanced_args(migration_text, match.end())
-        after_args = match.end() + len(args) + 1
-        tail = migration_text[after_args:]
-        as_match = re.search(r"\bAS\s+(?:\$[A-Za-z_][A-Za-z0-9_]*\$|\$\$)", tail, re.IGNORECASE)
-        return tail[:as_match.start()] if as_match else tail.split(";", 1)[0]
+        if block_depth:
+            if text.startswith("/*", i):
+                block_depth += 1
+                i += 2
+            elif text.startswith("*/", i):
+                block_depth -= 1
+                i += 2
+            else:
+                i += 1
+            continue
+        if dollar_tag:
+            if text.startswith(dollar_tag, i):
+                i += len(dollar_tag)
+                dollar_tag = None
+            else:
+                i += 1
+            continue
+        if single_quote:
+            if text[i] == "'" and i + 1 < len(text) and text[i + 1] == "'":
+                i += 2
+            elif text[i] == "'":
+                single_quote = False
+                i += 1
+            else:
+                i += 1
+            continue
+        if double_quote:
+            if text[i] == '"' and i + 1 < len(text) and text[i + 1] == '"':
+                i += 2
+            elif text[i] == '"':
+                double_quote = False
+                i += 1
+            else:
+                i += 1
+            continue
+        if text.startswith("--", i):
+            line_comment = True
+            i += 2
+        elif text.startswith("/*", i):
+            block_depth = 1
+            i += 2
+        elif text[i] == "'":
+            single_quote = True
+            i += 1
+        elif text[i] == '"':
+            double_quote = True
+            i += 1
+        elif text[i] == "$":
+            tag = re.match(r"\$[A-Za-z_][A-Za-z0-9_]*\$|\$\$", text[i:])
+            if tag:
+                dollar_tag = tag.group(0)
+                i += len(dollar_tag)
+            else:
+                i += 1
+        elif text[i] == ";":
+            return text[start:i + 1]
+        else:
+            i += 1
+    return text[start:]
+
+
+def function_security_statement(name, migration_text):
+    """Return the complete CREATE FUNCTION statement for this function."""
+    for match in RE_FUNCTION_HEAD.finditer(migration_text):
+        if match.group(1).lower() == name.lower():
+            return extract_sql_statement(migration_text, match.start())
     return ""
 
 
@@ -342,8 +379,8 @@ def is_security_sensitive(name, kind, defining_migration_text):
     if kind != "function" or not defining_migration_text:
         return False
 
-    header = function_security_header(name, defining_migration_text)
-    if re.search(r"\bSECURITY\s+DEFINER\b", header, re.IGNORECASE):
+    statement = function_security_statement(name, defining_migration_text)
+    if re.search(r"\bSECURITY\s+DEFINER\b", statement, re.IGNORECASE):
         return True
 
     function_name = re.escape(name)
@@ -359,6 +396,7 @@ def is_security_sensitive(name, kind, defining_migration_text):
         re.IGNORECASE,
     )
     return bool(exact_search_path.search(defining_migration_text))
+
 
 def sql_quote(value: str) -> str:
     return "'" + value.replace("'", "''") + "'"
