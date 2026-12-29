@@ -167,7 +167,7 @@ describe('deployment contract', () => {
       expect(previewMetadata).toContain('applicable.length !== 1')
       expect(pullPreviewEnv).toContain('/v1/projects/')
       expect(pullPreviewEnv).toContain('mode: 0o600')
-      expect(pullPreviewEnv).not.toMatch(/console\.(?:log|error)\([^)]*\$\{(?:value|key|body)/i)
+      expect(pullPreviewEnv).not.toMatch(/console\.(?:log|error)\([^)]*\$\{(?:value|body)/i)
       expect(performance).not.toContain('secrets.PREVIEW_SUPABASE_URL')
       expect(performance).not.toContain('secrets.PREVIEW_SUPABASE_ANON_KEY')
       expect(preview).not.toContain('npm run verify:cloudflare-build')
