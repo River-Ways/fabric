@@ -4,7 +4,7 @@
 meeting actions and AI recommendations LAND here (no parallel task stores).
 
 **Responsibilities:** task CRUD + assignment + due dates, project delivery, approval
-engine (start_approval_protocol, route_work), attendance/geofencing (clock in/out,
+engine (decide_approval atomic decision RPC, start_approval_protocol, route_work), attendance/geofencing (clock in/out,
 field visits), time tracking, calendar events.
 
 **Entities:** tasks, projects, approvals + approval_actions, attendance_records +
@@ -12,7 +12,7 @@ attendance_policies + business_locations + attendance_events + field_visits(+eve
 time_entries, events.
 
 **States:** task pending → in_progress → completed/cancelled; approval pending →
-approved/rejected (audit via approval_actions BEFORE status update — ordering matters);
+approved/rejected (atomic status + audit write via decide_approval; client table writes are revoked);
 attendance verified/outside_geofence/unverified; field visit lifecycle with
 idempotent client_event_id.
 
@@ -20,14 +20,17 @@ idempotent client_event_id.
 stay canManage); approvals inbox with one-tap decisions; clock-in geofence-verified
 (server-authoritative); offline presence queue syncs on reconnect.
 
-**Permissions:** task visibility business-scoped RLS; approvals decided by the
-routed approver (NOT the requester — the Session-5 trigger fix); attendance writes
-server-verified.
+**Permissions:** task visibility business-scoped RLS; approvals are decided only by
+the routed, authorized approver through `decide_approval` (server derives the actor,
+checks tenant scope, authority and separation of duties); `approval_actions` is
+readable only through RLS and is not directly writable by authenticated clients;
+attendance writes are server-verified.
 
 **Database:** 004 (tasks), 039 (approvals engine), 007 (automations execute real
 task/notification writes), PR #15 presence (attendance geofencing, postgis-guarded).
 
-**APIs:** start_approval_protocol, route_work, clock_in_staff/clock_out_staff,
+**APIs:** decide_approval (atomic decision + audit + event emission),
+start_approval_protocol, route_work, clock_in_staff/clock_out_staff,
 create_field_visit/start/complete (all idempotent), create_action_task (meeting
 actions → real tasks).
 
@@ -41,9 +44,10 @@ platform bus.
 **AI interaction:** accepted recommendations create real tasks (linked_action_id);
 capture pipeline creates tasks from intents.
 
-**Failure states:** approval audit-insert failure surfaces a visible warning (the
-audit trail must never be silently missing); geofence failure → unverified (honest),
-never verified-by-default.
+**Failure states:** a decision transaction rolls back if its audit/status/event write
+cannot be committed; downstream handler failures remain separately visible and
+retryable, never misreported as a failed approval; geofence failure → unverified
+(honest), never verified-by-default.
 
 **Recovery:** automation retry + dead-letter queue (automation_runs with exponential
 backoff 30s/2m/8m, max 3, revive RPC); offline presence queue replays.
