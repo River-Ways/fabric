@@ -267,9 +267,10 @@ BEGIN
   IF v_event.processing_error IS NULL
      OR v_event.retry_count <> 0
      OR v_event.next_retry_at IS NULL
-     OR v_event.next_retry_at <= now()
+     OR v_event.next_retry_at < now() + interval '4 minutes'
+     OR v_event.next_retry_at > now() + interval '6 minutes'
      OR v_event.dead_lettered IS TRUE THEN
-    RAISE EXCEPTION 'APPROVAL RETRY FAILED: initial attempt did not schedule bounded retry';
+    RAISE EXCEPTION 'APPROVAL RETRY FAILED: initial attempt did not schedule the five-minute retry';
   END IF;
 
   FOR i IN 1..3 LOOP
@@ -283,6 +284,24 @@ BEGIN
     WHERE id = 'c0e00000-0000-0000-8000-0000000000c2';
     IF v_event.retry_count <> i OR v_event.processing_error IS NULL THEN
       RAISE EXCEPTION 'APPROVAL RETRY FAILED: retry % outcome was not persisted', i;
+    END IF;
+    IF i = 1 AND (
+      v_event.next_retry_at < now() + interval '9 minutes'
+      OR v_event.next_retry_at > now() + interval '11 minutes'
+      OR v_event.dead_lettered IS TRUE
+    ) THEN
+      RAISE EXCEPTION 'APPROVAL RETRY FAILED: first retry did not schedule ten-minute backoff';
+    ELSIF i = 2 AND (
+      v_event.next_retry_at < now() + interval '19 minutes'
+      OR v_event.next_retry_at > now() + interval '21 minutes'
+      OR v_event.dead_lettered IS TRUE
+    ) THEN
+      RAISE EXCEPTION 'APPROVAL RETRY FAILED: second retry did not schedule twenty-minute backoff';
+    ELSIF i = 3 AND (
+      v_event.next_retry_at IS NOT NULL
+      OR v_event.dead_lettered IS NOT TRUE
+    ) THEN
+      RAISE EXCEPTION 'APPROVAL RETRY FAILED: third retry did not dead-letter the event';
     END IF;
   END LOOP;
 
