@@ -72,6 +72,13 @@ This is the single ordered control register for the Avenize master workstream. I
 - PR #1177 latest head `e2318ec0034a512ca504cbaa28c959a31237c32e`: CI run `52415483915` and Schema Drift run `52415483790` are queued. The previous contract-manifest artifact diff exposed post-body SECURITY DEFINER syntax and is superseded by the new parser + regression cases; latest run is required.
 - The new #1166 onboarding test has not yet reached a completed migration-test result. Do not close or merge the staff guard until the exact migration replay and RLS attack suite pass.
 
+
+
+### Deno helper follow-up correction — 2026-12-29
+
+- Exact #1176 CI run `52415258506` caught an invalid escaped template literal in `assertStringIncludes` after the optional-message overload fix. The lint log pinpointed `supabase/functions/_shared/test-assert.ts:27:45`.
+- Replaced the escaped template literal with plain string concatenation in commit `faea3ba8329eb898e1fc53ca771d8b786560f5f2`. PR #1176 description updated. Exact-head rerun required; the helper is still **not verified**.
+
 ## Immediate next actions
 
 1. Complete current-head verification for #1166 and #1171; fix failures at their source.
