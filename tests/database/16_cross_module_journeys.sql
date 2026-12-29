@@ -590,7 +590,12 @@ begin
     v_fail := v_fail || E'\\nJOURNEY 9: internal no-JWT automation execution was blocked';
   end if;
 
-  -- Invoice-created automation must fire on INSERT.
+  -- Invoice-created automation must fire on INSERT in the authenticated business context.
+  perform set_config(
+    'request.jwt.claims',
+    json_build_object('sub', v_user, 'role', 'authenticated')::text,
+    false
+  );
   insert into public.invoices
     (id, business_id, client_name, deal_id, subtotal, total)
   values
