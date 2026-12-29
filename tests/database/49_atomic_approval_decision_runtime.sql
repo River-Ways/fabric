@@ -111,6 +111,12 @@ SELECT tests.assert_true(
      AND last_event_type = 'approval_approved'),
   'approval event runs the registered freshness handler'
 );
+SELECT tests.assert_true(
+  EXISTS (SELECT 1 FROM public.action_protocol_runs
+   WHERE business_id = 'a3000000-0000-0000-0000-000000000001'
+     AND context->>'approval_id' = 'a4000000-0000-0000-0000-000000000001'),
+  'final approval event automatically starts its action protocol'
+);
 
 -- Protocol starts only after final approval and is idempotent for the same
 -- approval. The run captures the exact action and event evidence.
@@ -174,6 +180,7 @@ BEGIN
      OR jsonb_array_length(v_protocol_steps) <> 4
      OR v_protocol_context->>'approval_event_id' IS DISTINCT FROM v_event_id::text
      OR v_protocol_context->>'approval_action_id' IS DISTINCT FROM v_action_id::text
+     OR v_protocol_steps->2->>'note' IS NULL
      OR v_protocol_steps->2->>'note' LIKE '%template%' THEN
     RAISE EXCEPTION 'TEST FAIL: protocol run is not idempotent or evidence-backed';
   END IF;
