@@ -8,7 +8,7 @@ gtag('consent', 'default', {
   ad_personalization: 'denied',
   wait_for_update: 500,
 });
-gtag('config', 'G-Y3Z19CEEP8');
+gtag('config', 'G-2P8RL1T60E');
 
 window.addEventListener('unhandledrejection', function (event) {
   var reason = event && event.reason;
