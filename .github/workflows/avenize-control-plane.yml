@@ -139,10 +139,10 @@ jobs:
           key = os.environ.get('SUPABASE_KEY') or parsed.get('VITE_SUPABASE_ANON_KEY') or parsed.get('SUPABASE_ANON_KEY') or parsed.get('NEXT_PUBLIC_SUPABASE_ANON_KEY') or parsed.get('SUPABASE_PUBLISHABLE_KEY')
           with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
               if url and not os.environ.get('SUPABASE_URL'):
-                  out.write(f'SUPABASE_URL={url}\\n')
+                  out.write(f'SUPABASE_URL={url}\n')
               if key and not os.environ.get('SUPABASE_KEY'):
                   print(f'::add-mask::{key}')
-                  out.write(f'SUPABASE_KEY={key}\\nSUPABASE_ANON_KEY={key}\\n')
+                  out.write(f'SUPABASE_KEY={key}\nSUPABASE_ANON_KEY={key}\n')
           Path('.env.production.readonly').unlink(missing_ok=True)
           print('Read-only public Supabase credentials hydrated; privileged credentials were not read or exported.')
           PY
