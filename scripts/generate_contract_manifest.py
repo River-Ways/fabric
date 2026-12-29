@@ -381,7 +381,10 @@ def function_security_statements(name, migration_text):
 
 def is_security_sensitive(name, kind, defining_migration_text, all_migration_text=None):
     name_pattern = SECURITY_TABLE_NAME_PATTERNS if kind == "table" else SECURITY_NAME_PATTERNS
-    if name_pattern.search(name):
+    # Test-only RPC-name sentinel is not a payment operation. Keep the
+    # explicit exception narrow; SECURITY DEFINER and privilege hardening
+    # checks below still classify it if the database actually protects it.
+    if name != "payment_is_e2e_test" and name_pattern.search(name):
         return True
     if kind != "function" or not defining_migration_text:
         return False
