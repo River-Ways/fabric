@@ -1,202 +1,122 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 
-// Meta Pixel contract (go/no-go item 8):
-//  - no VITE_META_PIXEL_ID -> complete no-op (no fbq, no script injection)
-//  - with an ID -> standard bootstrap (init + events through window.fbq)
-//  - Purchase fires ONCE per Paystack reference (sessionStorage dedupe) and
-//    only from the server-verified path (call-site contract)
-
 async function loadModule() {
   vi.resetModules()
   return await import('../../../src/lib/metaPixel')
 }
 
+function dataLayer(): Array<Record<string, unknown>> {
+  return (window as Window & { dataLayer?: Array<Record<string, unknown>> }).dataLayer ?? []
+}
+
 function cleanup() {
   vi.unstubAllEnvs()
-  // @ts-expect-error test cleanup
-  delete window.fbq
-  // @ts-expect-error test cleanup
-  delete window._fbq
-  window.sessionStorage.clear()
+  delete (window as Window & { dataLayer?: unknown[] }).dataLayer
   window.localStorage.clear()
-  document.head.querySelectorAll('script[src*="fbevents"]').forEach((s) => s.remove())
+  window.sessionStorage.clear()
+  document.head.querySelectorAll('script[src*="fbevents"]').forEach((script) => script.remove())
 }
 
 afterEach(cleanup)
 
-describe('metaPixel gating', () => {
+describe('Meta GTM event bridge', () => {
   it('is a complete no-op without VITE_META_PIXEL_ID', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', '')
     const mod = await loadModule()
     expect(mod.isMetaPixelEnabled()).toBe(false)
+    mod.setMarketingConsent(true)
     mod.trackPageView()
     mod.trackViewContent('pricing')
-    mod.trackInitiateCheckout(15000, 'NGN')
-    mod.trackPurchase(15000, 'NGN', 'avz_x')
-    expect(window.fbq).toBeUndefined()
+    expect(dataLayer()).toEqual([])
     expect(document.head.querySelector('script[src*="fbevents"]')).toBeNull()
   })
 
-  it('does not bootstrap before marketing consent', async () => {
+  it('does not publish marketing events before affirmative marketing consent', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.history.replaceState({}, '', '/pricing')
     const mod = await loadModule()
     mod.trackPageView()
-    expect(window.fbq).toBeUndefined()
+    mod.trackViewContent('pricing')
+    expect(dataLayer()).toEqual([])
     expect(document.head.querySelector('script[src*="fbevents"]')).toBeNull()
   })
 
-  it('bootstraps fbq and fires PageView after marketing consent', async () => {
+  it('publishes a consent grant and one public PageView to GTM', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
-    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: false, marketing: true, functional: false }))
     window.history.replaceState({}, '', '/pricing')
-    const fbq = vi.fn()
-    // @ts-expect-error test stub
-    window.fbq = fbq
-    const mod = await loadModule()
-    expect(mod.isMetaPixelEnabled()).toBe(true)
-    mod.trackPageView()
-    expect(fbq).toHaveBeenCalledWith('init', 'px_123')
-    expect(fbq).toHaveBeenCalledWith('track', 'PageView', undefined)
-    expect(document.head.querySelector('script[src*="fbevents"]')).not.toBeNull()
-  })
-
-  it('ViewContent and InitiateCheckout carry the funnel payload', async () => {
-    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
-    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
-    const fbq = vi.fn()
-    // @ts-expect-error test stub
-    window.fbq = fbq
-    const mod = await loadModule()
-    mod.trackViewContent('pricing')
-    mod.trackInitiateCheckout(15000, 'NGN')
-    expect(fbq).toHaveBeenCalledWith('track', 'ViewContent', { content_name: 'pricing' })
-    expect(fbq).toHaveBeenCalledWith('track', 'InitiateCheckout', { value: 15000, currency: 'NGN' })
-  })
-})
-
-describe('Purchase consent boundary', () => {
-  it('does not consume the dedupe key before consent', async () => {
-    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
-    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
-    const fbq = vi.fn()
-    // @ts-expect-error test stub
-    window.fbq = fbq
-    const mod = await loadModule()
-
-    mod.trackPurchase(15000, 'NGN', 'avz_ref_consent')
-    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
-    mod.trackPurchase(15000, 'NGN', 'avz_ref_consent')
-
-    expect(fbq.mock.calls.filter((c) => c[1] === 'Purchase')).toHaveLength(1)
-  })
-})
-
-describe('Purchase dedupe (fires once per verified payment)', () => {
-  it('fires once per reference even when verification re-polls', async () => {
-    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
-    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
-    const fbq = vi.fn()
-    // @ts-expect-error test stub
-    window.fbq = fbq
-    const mod = await loadModule()
-    mod.trackPurchase(15000, 'NGN', 'avz_ref_1')
-    mod.trackPurchase(15000, 'NGN', 'avz_ref_1')
-    mod.trackPurchase(15000, 'NGN', 'avz_ref_1')
-    const purchases = fbq.mock.calls.filter((c) => c[1] === 'Purchase')
-    expect(purchases).toHaveLength(1)
-    expect(purchases[0]).toEqual(['track', 'Purchase', { value: 15000, currency: 'NGN' }])
-  })
-
-  it('different references each fire (two real payments are two purchases)', async () => {
-    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
-    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
-    const fbq = vi.fn()
-    // @ts-expect-error test stub
-    window.fbq = fbq
-    const mod = await loadModule()
-    mod.trackPurchase(15000, 'NGN', 'avz_ref_1')
-    mod.trackPurchase(48000, 'NGN', 'avz_ref_2')
-    expect(fbq.mock.calls.filter((c) => c[1] === 'Purchase')).toHaveLength(2)
-  })
-})
-
-describe('Meta Pixel consent transitions', () => {
-  it('grants only after opt-in, revokes on withdrawal, and grants again on re-consent', async () => {
-    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
-    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, marketing: true }))
-    window.history.replaceState({}, '', '/pricing')
-    const fbq = vi.fn()
-    // @ts-expect-error test stub
-    window.fbq = fbq
     const mod = await loadModule()
 
     mod.setMarketingConsent(true)
-    expect(fbq).toHaveBeenCalledWith('consent', 'revoke')
-    expect(fbq).toHaveBeenCalledWith('init', 'px_123')
-    expect(fbq).toHaveBeenCalledWith('consent', 'grant')
-    expect(fbq).toHaveBeenCalledWith('track', 'PageView', undefined)
+    mod.trackPageView()
 
-    fbq.mockClear()
-    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, marketing: false }))
+    expect(dataLayer()).toEqual([
+      { event: 'avenizeMetaConsentUpdate', avenizeMarketingConsent: true, metaPixelId: 'px_123' },
+      {
+        event: 'avenizeMetaEvent',
+        avenizeMarketingConsent: true,
+        metaPixelId: 'px_123',
+        metaEventName: 'PageView',
+        metaEventParams: {},
+      },
+    ])
+    expect(document.head.querySelector('script[src*="fbevents"]')).toBeNull()
+  })
+
+  it('publishes ViewContent parameters only with marketing consent', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
+    const mod = await loadModule()
+
+    mod.trackViewContent('pricing')
+
+    expect(dataLayer()).toEqual([
+      {
+        event: 'avenizeMetaEvent',
+        avenizeMarketingConsent: true,
+        metaPixelId: 'px_123',
+        metaEventName: 'ViewContent',
+        metaEventParams: { content_name: 'pricing' },
+      },
+    ])
+  })
+
+  it('publishes withdrawal and suppresses later marketing events', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    const mod = await loadModule()
+
     mod.setMarketingConsent(false)
     mod.trackViewContent('pricing')
-    expect(fbq).toHaveBeenCalledWith('consent', 'revoke')
-    expect(fbq.mock.calls.some((call) => call[0] === 'track')).toBe(false)
 
-    fbq.mockClear()
-    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, marketing: true }))
-    mod.setMarketingConsent(true)
-    expect(fbq).toHaveBeenCalledWith('consent', 'grant')
-    expect(fbq).toHaveBeenCalledWith('track', 'PageView', undefined)
+    expect(dataLayer()).toEqual([
+      { event: 'avenizeMetaConsentUpdate', avenizeMarketingConsent: false, metaPixelId: 'px_123' },
+    ])
   })
 
-
-
-  it('never emits PageView events from authenticated workspace routes', async () => {
+  it('never publishes automatic PageView events from authenticated workspace routes', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
     window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, marketing: true }))
     window.history.replaceState({}, '', '/app/finance')
-    const fbq = vi.fn()
-    // @ts-expect-error test stub
-    window.fbq = fbq
     const mod = await loadModule()
 
     mod.setMarketingConsent(true)
     mod.trackPageView()
 
-    expect(fbq.mock.calls.some((call) => call[0] === 'track' && call[1] === 'PageView')).toBe(false)
+    expect(dataLayer().filter((event) => event.metaEventName === 'PageView')).toHaveLength(0)
   })
 
-  it('uses the Meta loader queue and discards unsent events when consent is withdrawn', async () => {
+  it('deduplicates the current page while allowing a new public route', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
     window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, marketing: true }))
     window.history.replaceState({}, '', '/pricing')
     const mod = await loadModule()
 
     mod.setMarketingConsent(true)
-    const fbq = window.fbq as NonNullable<Window['fbq']>
-    expect(fbq.queue?.some((call) => Array.isArray(call) && call[0] === 'track' && call[1] === 'PageView')).toBe(true)
-
-    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, marketing: false }))
-    mod.setMarketingConsent(false)
-    expect(fbq.queue).toEqual([['consent', 'revoke']])
-  })
-
-  it('does not double-count the current page when consent and the route both request PageView', async () => {
-    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
-    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, marketing: true }))
-    window.history.replaceState({}, '', '/pricing')
-    const fbq = vi.fn()
-    // @ts-expect-error test stub
-    window.fbq = fbq
-    const mod = await loadModule()
-
-    mod.setMarketingConsent(true)
     mod.trackPageView()
-    expect(fbq.mock.calls.filter((call) => call[0] === 'track' && call[1] === 'PageView')).toHaveLength(1)
+    expect(dataLayer().filter((event) => event.metaEventName === 'PageView')).toHaveLength(1)
 
     window.history.pushState({}, '', '/signup')
     mod.trackPageView()
-    expect(fbq.mock.calls.filter((call) => call[0] === 'track' && call[1] === 'PageView')).toHaveLength(2)
+    expect(dataLayer().filter((event) => event.metaEventName === 'PageView')).toHaveLength(2)
   })
 })
