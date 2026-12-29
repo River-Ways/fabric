@@ -53,6 +53,8 @@ if (!/p_amount_cents:\s*amount\b/.test(webhook)) failures.push('Paystack webhook
 if (!/p_amount_cents:\s*amount\b/.test(verify)) failures.push('Paystack browser verification must pass the actual gross provider amount to the atomic settlement RPC')
 if (!/p_amount_cents:\s*amount\b/.test(reconcile)) failures.push('Paystack reconciliation must pass the actual gross provider amount to the atomic settlement RPC')
 if (!/p_amount_cents:\s*amount\b/.test(reconcileCron)) failures.push('Paystack cron reconciliation must pass the actual gross provider amount to the atomic settlement RPC')
+if (/\|\|\s*!matches\)/.test(reconcileCron)) failures.push('Paystack cron must not fail pending/unknown transactions solely because a transient provider response omits amount fields')
+if (!/providerStatus === 'success' && !matches/.test(reconcileCron)) failures.push('Paystack cron may reject an amount mismatch only when provider status is explicitly successful')
 if (!/p_amount_cents:\s*amountCents\b/.test(paddleWebhook)) failures.push('Paddle webhook must pass the actual settled total to the atomic settlement RPC')
 if (!/p_expected_amount_cents:\s*requestedAmount\b/.test(webhook)) failures.push('Paystack webhook must keep the ledger requested amount separate from the gross settled amount')
 if (!/p_expected_amount_cents:\s*Number\(ledger\.amount_cents\)/.test(verify)) failures.push('Paystack browser verification must bind expected amount to the canonical ledger')
