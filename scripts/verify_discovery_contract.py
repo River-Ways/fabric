@@ -80,6 +80,10 @@ def main():
     booking_page=read(ROOT/'src'/'pages'/'PublicAppointments.tsx')
     if '.rpc(\'book_appointment_by_slug\'' not in booking_page or 'p_business_slug: business.slug' not in booking_page:
         fail('public booking writes must use the business-slug-scoped booking RPC')
+    if ".eq('business_id', biz.id)" not in booking_page or ".eq('is_active', true)" not in booking_page:
+        fail('public booking service catalogue must be filtered to the selected business and active services')
+    if ".from('staff')" in booking_page:
+        fail('public booking page must not read an unscoped staff directory; expose a business-scoped public projection only if needed')
     if "'/book/'" not in route_meta.split('const PUBLIC_PREFIXES',1)[1].split(']',1)[0]:
         fail('business-specific booking pages must retain their route-aware public metadata')
     if not locs: fail('sitemap empty')
