@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
 import {
   Activity, ArrowRight, Bot, CheckCircle2, CircleAlert, Clock3, Pause,
@@ -93,8 +94,9 @@ function Status({ children, tone = 'neutral' }: { children: React.ReactNode; ton
 
 export default function AgentOperations() {
   const { staff } = useAuth()
+  const { activeBusinessId } = useBusiness()
   const { showToast } = useToast()
-  const businessId = staff?.business_id
+  const businessId = activeBusinessId ?? staff?.business_id
   const [agents, setAgents] = useState<Agent[]>([])
   const [automationRuns, setAutomationRuns] = useState<AutomationRun[]>([])
   const [agentRuns, setAgentRuns] = useState<AgentRun[]>([])
