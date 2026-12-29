@@ -77,6 +77,13 @@ describe('cloudflare worker marketing-host routing (executed)', () => {
     expect(res.headers.get('location')).toContain('app.avenize.com')
   })
 
+  it('enforces fixed anti-framing headers on public responses', async () => {
+    const request = new Request('https://avenize.com/', { headers: { 'x-frame-options': 'ALLOWALL' } })
+    const response = await (worker as any).fetch(request, env)
+    expect(response.headers.get('x-frame-options')).toBe('DENY')
+    expect(response.headers.get('content-security-policy')).toContain("frame-ancestors 'none'")
+  })
+
   it('does not apply the marketing 404 guard on the app host', async () => {
     expect(await status('/app/anything', 'app.avenize.com')).toBe(200)
   })
