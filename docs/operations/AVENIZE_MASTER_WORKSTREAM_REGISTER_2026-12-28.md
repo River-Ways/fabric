@@ -456,3 +456,19 @@ This is the single ordered control register for the Avenize master workstream. I
 - Live target branch advanced to `666ad9bbba6c1fe3f17b78e4c80caa97fac40fed`; candidate now diverged **21 ahead / 50 behind**, merge base unchanged at `3d07ca066959274b86c887c2a3e6063c11ba54f2`. PR metadata's `base.sha` remains stale at `ba924401838224a9206ba42fa2c74db8dcc2f462`.
 - Exact-head Actions still return no `pull_request` or `push` runs. The only combined status is the Vercel `fabric` build-rate-limit failure; it is not test evidence. Staging remains unsuitable (3 migration records through `20261127134517`, no candidate proof table); no DB writes were made.
 - Status: **source/test corrections committed; execution unverified; manifests pending; 21/50 divergence unresolved; independent validation pending; not certified/released**.
+
+
+### Legacy onboarding RPC consolidated onto canonical owner transaction — PR #1198 — 2026-12-29
+
+- Repository audit found `public.bootstrap_business(text,text,uuid)` still had an independent SECURITY DEFINER implementation that directly inserted a privileged owner staff row. The active Avenize client and onboarding domain documentation use `create_business_and_owner` as the only canonical onboarding path; the RPC attack matrix still lists the legacy wrapper twice as P1.
+- Candidate migration now replaces the legacy RPC body with a compatibility wrapper that:
+  - requires non-null `auth.uid()` and exact `p_user_id IS NOT DISTINCT FROM auth.uid()` equivalence;
+  - delegates to `public.create_business_and_owner(p_business_name, NULL, p_staff_full_name, 'Owner')`;
+  - preserves the existing return shape `(business_id, user_id, staff_id)`;
+  - revokes execution from `PUBLIC` and `anon`, granting it only to `authenticated`;
+  - is checked by the migration-time verifier for canonical delegation and absence of direct `INSERT INTO public.staff`.
+- Added positive RLS-suite controls for canonical first-owner onboarding and legacy-wrapper onboarding. Both create an authenticated test founder and assert the owner staff row is linked to an active `group_owner` organization membership.
+- This is source/test evidence only. The generated `supabase/security/RPC_ATTACK_MATRIX.md` has not been regenerated; its legacy `bootstrap_business` P1 rows are now stale relative to the candidate and must be refreshed from the approved generator before certification. Do not hand-edit generated matrix output.
+- Latest candidate commit: `5891a552d499dd93a2cc93e53663d113c15cf6d5`. Migration blob `bd5fd477c9e59c9b1ef24e0e40f3b28c770e12f9`; RLS test blob `786d30c61831e19a44c932849964fc99aa7d73ca`.
+- Live PR target `integration/avenize-master-workstream-20261228` advanced to `ad19be3456034180eab0208f0ee3e52c8cc225e5`; candidate comparison now **23 ahead / 52 behind**, merge base `3d07ca066959274b86c887c2a3e6063c11ba54f2`. PR metadata still reports an older base snapshot. Exact-head Actions remain empty; only Vercel Free build-rate-limit failure is reported.
+- Status: **legacy and canonical owner paths unified in source; positive controls authored but not executed; generated RPC matrix stale; migration replay and full tests pending; 23/52 divergence unresolved; not certified/released**.
