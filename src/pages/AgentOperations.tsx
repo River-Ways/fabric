@@ -103,6 +103,7 @@ export default function AgentOperations() {
   const [approvals, setApprovals] = useState<Approval[]>([])
   const [sarahApprovals, setSarahApprovals] = useState<SarahApproval[]>([])
   const [actingOnApproval, setActingOnApproval] = useState<string | null>(null)
+  const [pendingApprovalCount, setPendingApprovalCount] = useState<number | null>(null)
   const [logs, setLogs] = useState<AgentLog[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -120,7 +121,7 @@ export default function AgentOperations() {
     else setLoading(true)
     setError(null)
 
-    const [agentResult, automationResult, runResult, approvalResult, sarahApprovalResult, logResult] = await Promise.all([
+    const [agentResult, automationResult, runResult, approvalResult, sarahApprovalResult, logResult, approvalCountResult, sarahApprovalCountResult] = await Promise.all([
       supabase.from('ai_agents')
         .select('id,name,role,responsibility,can_execute,requires_human_review,is_active')
         .eq('business_id', businessId)
@@ -152,20 +153,23 @@ export default function AgentOperations() {
         .eq('business_id', businessId)
         .order('created_at', { ascending: false })
         .limit(8),
+      supabase.from('approval_requests').select('id', { count: 'exact', head: true }).eq('business_id', businessId).eq('status', 'pending'),
+      supabase.from('sarah_action_approvals').select('id', { count: 'exact', head: true }).eq('business_id', businessId).eq('status', 'pending'),
     ])
 
-    const failures = [agentResult.error, automationResult.error, runResult.error, approvalResult.error, sarahApprovalResult.error, logResult.error].filter(Boolean)
+    const failures = [agentResult.error, automationResult.error, runResult.error, approvalResult.error, sarahApprovalResult.error, logResult.error, approvalCountResult.error, sarahApprovalCountResult.error].filter(Boolean)
     if (failures.length) {
       setError('Some operational data could not be loaded. Counts below are not presented as complete.')
     }
     setAgentDataUnavailable(Boolean(agentResult.error))
-    setApprovalDataUnavailable(Boolean(approvalResult.error || sarahApprovalResult.error))
+    setApprovalDataUnavailable(Boolean(approvalResult.error || sarahApprovalResult.error || approvalCountResult.error || sarahApprovalCountResult.error))
     setWorkflowDataUnavailable(Boolean(automationResult.error))
     setAgents((agentResult.data ?? []) as Agent[])
     setAutomationRuns((automationResult.data ?? []) as unknown as AutomationRun[])
     setAgentRuns((runResult.data ?? []) as AgentRun[])
     setApprovals((approvalResult.data ?? []) as Approval[])
     setSarahApprovals((sarahApprovalResult.data ?? []) as unknown as SarahApproval[])
+    setPendingApprovalCount((approvalCountResult.count ?? 0) + (sarahApprovalCountResult.count ?? 0))
     setLogs((logResult.data ?? []) as unknown as AgentLog[])
     setLoading(false)
     setRefreshing(false)
@@ -178,7 +182,6 @@ export default function AgentOperations() {
   const activeAgents = agents.filter(agent => agent.is_active)
   const runningCount = agentRuns.filter(run => ACTIVE_RUN_STATES.includes(run.status)).length
   const failedRuns = automationRuns.filter(run => run.status === 'failed').length
-  const pendingApprovalCount = approvals.length + sarahApprovals.length
   const completedRuns = automationRuns.filter(run => run.status === 'success').length
   const chart = useMemo(() => Array.from({ length: 7 }, (_, index) => {
     const date = new Date()
