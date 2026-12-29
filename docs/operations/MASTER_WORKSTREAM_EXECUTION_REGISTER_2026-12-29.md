@@ -2,7 +2,7 @@
 
 **Register date:** 2026-12-29  
 **Repository:** `River-Ways/fabric`  
-**Integration baseline:** `integration/avenize-master-workstream-20261228` at `285baa304874f74de90a18d2432247dea0716846`  
+**Integration baseline:** `integration/avenize-master-workstream-20261228` at `3718d611cb3fb5d41951fd2d4915e54c9aee9568` (2026-12-29 exact-head checkpoint)  
 **Production baseline:** `main` at `ee853666ec98fde08273db0f83dad35f6829b227`  
 **Purpose:** One continuity register for existing implementation, unresolved work, dependencies and closure evidence. This is not a claim that the inspected integration branch is released or production-certified.
 
@@ -19,10 +19,10 @@
 ## Portfolio status at register creation
 
 - `main` is at `ee853666ec98fde08273db0f83dad35f6829b227`.
-- Master integration PR [#1164](https://github.com/River-Ways/fabric/pull/1164) is open/draft from `integration/avenize-master-workstream-20261228`, head `285baa304874f74de90a18d2432247dea0716846`.
+- Master integration PR [#1164](https://github.com/River-Ways/fabric/pull/1164) is open/draft from `integration/avenize-master-workstream-20261228`, current head `3718d611cb3fb5d41951fd2d4915e54c9aee9568`.
 - Payment/Ads candidate [#1200](https://github.com/River-Ways/fabric/pull/1200) is open/draft. Its head is a descendant candidate that must be reconciled with #1164; do not assume it is already included in #1164.
-- The inspected #1164 exact-head check set contains both passing and failing checks, including security scanning, verification, migration and generated-contract checks. It is not merge/certification-ready.
-- Prior inspection recorded Vercel Free/Hobby deployment quota exhaustion. Recheck current provider state before planning a Preview; do not infer current quota state from an older failure.
+- At `3718d611`, exact-head CI (`52538941054`), schema drift (`52538941076`), chain verification (`52538941092`) and ASAL-5 (`52538940998`) were created but remained queued/pending at the latest poll. Repository Actions showed 199 queued runs; this is an observed queue condition, not a proven root cause. No exact-head pass is claimed.
+- Current exact-head combined status reports Vercel – fabric failure linking to the Free/Hobby build-rate-limit page. Keep the plan free; no Pro upgrade. Combined Preview remains unavailable until the provider limit clears.
 - Existing documents contain historical status snapshots. In particular, `MASTER_CLOSURE_CHECKLIST.md` and `LAUNCH_GATE.md` include dated evidence. Refresh their live claims before relying on them as current production truth.
 - The Launch Gate explicitly records unresolved live payment certification, a live auth matrix, and staff role/tenant self-escalation as a production blocker in its documented baseline. These require current re-verification; do not assume the old date is today's live state.
 
@@ -30,11 +30,11 @@
 
 | ID | Programme | Workstream | Continuity / existing evidence | Current stage | Priority | Next closure action | Closure evidence |
 |---|---|---|---|---|---|---|---|
-| A1 | Trust & release | Master integration | PR #1164; integration branch above | Active; exact-head checks include failures | P0 | Reconcile candidate descendants, classify every failing check, rerun on one exact SHA | Clean required CI; independent review; mergeability; release evidence |
+| A1 | Trust & release | Master integration | PR #1164; exact head `3718d611cb3fb5d41951fd2d4915e54c9aee9568`; exact-head CI and gate runs 52538941054/41076/41092/40998 | Active; required runs queued/pending; no current pass claimed | P0 | Poll exact-head jobs; diagnose confirmed failures; avoid spawning redundant workflow runs while queue is congested | Clean required CI; independent review; mergeability; release evidence |
 | A2 | Trust & release | Ads Gate | Prior ADS-NETWORK-001 and CSP/consent evidence; Ads work is represented in current integration candidates | Implemented in part; not certified | P0 | Re-run gate against current source and current deployment; close live consent, withdrawal, attribution and reviewer evidence | Exact-SHA gate output plus independent browser/session and production evidence |
-| A3 | Trust & release | Deployment / Vercel | Vercel integration work exists; previous Free/Hobby quota failure | Blocked / recheck external state | P0 | Check current deployment quota and Preview availability; deploy exact candidate SHA when permitted | Ready Preview URL, deployment SHA, smoke tests; no paid-plan upgrade |
-| A4 | Trust & release | Authorization, RLS, tenant isolation | Security changes in #1164 and descendants; exact-head migration test on 2026-12-29 failed Journey 8 in `tests/database/16_cross_module_journeys.sql`: a non-member browser caller wrote to another business's relationship graph. Launch Gate also documents staff role/tenant self-escalation as blocked at its older baseline. | **P0 security blocker confirmed; corrective PR #1206 opened** | Root cause isolated: missing JWT `role` made `v_is_internal_service_role` NULL; PL/pgSQL skipped the IF membership guard. PR #1206 adds a later append-only migration using `COALESCE(..., false)` and documents the existing no-role-claim regression in Journey 8. Exact-head CI is queued; not yet verified. | Exact-head PostgreSQL migration replay and all Journey 8 assertions pass; independent review of effective function/ACLs; production migration inventory and controlled non-customer validation |
-| A5 | Trust & release | Database and migration integrity | Existing migration safety and schema checks; #1164 check set reports migration/contract failures | Active; not verified | P0 | Classify migration and generated-manifest failures; compare repo chain to production ledger before any apply | Clean local DB replay, generated contract diff, production migration inventory; no blind replay |
+| A3 | Trust & release | Deployment / Vercel | Current combined status at `3718d611` links to Vercel Free/Hobby build-rate-limit page | Blocked by provider build-rate limit | P0 | Retry Preview only after quota window clears; retain Free/Hobby; no alternate production lane or paid upgrade | Ready Preview URL, exact deployment SHA, artifact integrity and smoke tests |
+| A4 | Trust & release | Authorization, RLS, tenant isolation | Root cause: missing JWT `role` made `v_is_internal_service_role` NULL and skipped the membership guard. Null-safe append-only migration `f2f6b6307b9a5b63c7a9a05ea2565e7e71f20737`; expanded Journey 8 `17a29cf250af1bf5a46f06b4de7103c6e613ea6f`; service-role RPC test fixture `9f4941e9565a5bbeaee2ab7fdf0c0483354afa46`; both suites now explicitly wired into CI `cb58b6641aa3624e8e341afed4ca5cf2d79a45b0`. | **Corrective source implemented; exact-head verification pending** | P0 | Wait for exact-head migration replay and both newly wired authorization suites; inspect logs and effective ACL/function body after run | Exact-head PostgreSQL migration replay and all Journey 8/service-role RPC assertions pass; independent review of effective function/ACLs; production migration inventory and controlled non-customer validation |
+| A5 | Trust & release | Database and migration integrity | Contract generator now preserves prior sensitive classifications and fails closed on malformed prior manifests (`1ad25c6`, `12e92e7`, `e5ae015`, `f5fa4b9`, `3718d611`) | Implemented / unverified; Python regression suite queued in exact-head CI | P0 | Confirm Python security/manifest tests; regenerate artifacts only after tests; review every classification delta; reconcile repository chain to production ledger without replay | Clean exact-head tests, no silent security downgrade, clean local DB replay, production migration inventory; no blind replay |
 | A6 | Trust & release | Secrets, dependencies, security scans | #1164 exact-head checks report CodeQL, Gitleaks, MobSF/Semgrep and launch-security failures | Blocked by failing checks | P0 | Fetch annotations/logs; fix confirmed source findings; rotate only if an actual exposed secret is confirmed and authorized | Clean scanners at exact SHA; no secrets in artifacts/logs |
 | A7 | Trust & release | Backup, restore, incident recovery | Historical product-gap audit identifies restore/RPO/RTO and incident evidence needs | Needs fresh audit | P1 | Inventory actual backup policy and run a non-destructive restore drill in isolated environment | Restore evidence, measured RPO/RTO, runbook and owner |
 | B1 | Commercial engine | Pricing catalogue and packaging | Commercial Constitution defines `pricing_tiers` as runtime authority and lists five codes (starter/team/business/pro/scale); PR #1026 is architecture/spec work, not runtime implementation | Architecture documented; runtime completeness unverified | P0 | Trace Pricing UI → authoritative DB catalog → server quote resolver → checkout; reconcile founding price locks and NGN/USD catalog | Tests proving displayed quote equals server-authoritative amount; no client-set amount; catalog/entitlement consistency |
@@ -60,11 +60,12 @@
 ## Immediate execution order
 
 ### Wave 0 — unblock the integration spine
-1. Inspect exact-head annotations and logs for PR #1164 failures.
-2. Compare #1200 against #1164; determine whether it is a descendant, sibling or conflicting integration candidate before merging anything.
-3. Classify each failed check as source defect, stale/generated artifact, external runner/provider failure or test-contract defect.
-4. Fix confirmed source defects in isolated commits and rerun targeted tests.
-5. Re-run full required checks on one exact integration SHA.
+1. Poll exact-head CI, migration-chain, schema-drift and ASAL-5 jobs; the observed Actions queue was 199 runs, so do not add redundant workflow triggers.
+2. Inspect exact-head annotations and logs as soon as jobs execute; prioritize Python manifest tests and clean migration replay including the newly wired authorization suites.
+3. Compare #1200 against #1164; determine whether it is a descendant, sibling or conflicting integration candidate before merging anything.
+4. Classify each confirmed failure as source defect, stale/generated artifact, external runner/provider failure or test-contract defect.
+5. Fix confirmed source defects in isolated commits and rerun targeted tests; regenerate manifests only after the preservation regressions pass.
+6. Re-run required checks on one exact integration SHA; no production apply or release while any P0 evidence is outstanding.
 
 ### Wave 1 — close P0 customer and commercial journeys
 1. Pricing catalogue and server-authoritative quote.
