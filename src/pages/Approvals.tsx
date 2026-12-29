@@ -82,7 +82,7 @@ export default function Approvals() {
       const decision = decisionData as { follow_up_error?: boolean } | null
       if (decision?.follow_up_error) {
         showToast(
-          'Approval was saved, but a follow-up action needs attention. Please contact an administrator.',
+          'Approval was saved. A follow-up action is delayed and queued for retry; contact an administrator if it remains unresolved.',
           'info',
         )
       }
