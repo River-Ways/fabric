@@ -90,7 +90,7 @@
       "destination": "/index.html"
     },
     {
-      "source": "/(book|leads|lead|growth|resources|knowledge|contact|privacy|terms|cookies|download)(.*)",
+      "source": "/(book|leads|lead|growth|knowledge|contact|privacy|terms|cookies|download)(.*)",
       "has": [
         {
           "type": "host",
@@ -100,7 +100,7 @@
       "destination": "/index.html"
     },
     {
-      "source": "/(book|lead|industry|resources|knowledge|sign|join|portal|quote)/(.*)",
+      "source": "/(book|lead|industry|knowledge|sign|join|portal|quote)/(.*)",
       "has": [
         {
           "type": "host",
