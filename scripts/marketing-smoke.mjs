@@ -40,6 +40,8 @@ const staticSeoPaths = [
   '/features/tasks/',
   '/features/automations/',
   '/answers/',
+  '/answers/what-is-avenize/',
+  '/answers/who-is-avenize-for/',
   '/answers/avenize-security/',
   '/answers/avenize-vs-crm/',
   '/answers/business-operating-system/',
@@ -95,6 +97,7 @@ try {
   if (blockingErrors.length) throw new Error(`Marketing/SEO smoke found runtime errors:\n${blockingErrors.join('\n')}`)
 
   console.log(`Marketing smoke passed for ${baseUrl}`)
+  if (pageResults.length !== 32) throw new Error(`Expected 32 static SEO pages; checked ${pageResults.length}`)
   console.log(`Rendered SEO contract passed for ${pageResults.length} static pages.`)
   console.log(`Self-hosted font assets loaded: ${fontResponses.filter((item) => item.status === 200).length}.`)
 } finally {
