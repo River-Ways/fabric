@@ -42,6 +42,17 @@ This is the single ordered control register for the Avenize master workstream. I
 - Migration filename ordering was checked against the current migration directory: the 121-z closure sorts after the existing 120-z `staff_invite_role_guard` migration.
 - PR #1166 updated with scope and verification boundaries. **Status: implemented, not verified.** Keep draft until migration replay, RLS attack suite, invitation acceptance tests, generated contract/manifests and exact-head CI pass. No production migration or ACL was applied.
 
+
+
+### 2026-12-29 integration verification findings and repairs
+
+- **PR #1166 staff identity guard:** identified that the initial guard would reject first-time founder onboarding because `create_business_and_owner` inserts the first owner before a staff actor exists. Also removed reliance on a caller-settable invite GUC. Added final-order forward-only migration and a canonical onboarding positive-path regression test; PR description updated. Commit: `3454e5edea9410e8dcf1994714c469f7ef931932`. CI push run `52415035689` is queued. Migration replay and RLS suite are not yet verified. PR remains draft.
+- **PR #1176 Deno helper:** exact CI showed two remaining TypeScript overload errors for optional `deepStrictEqual` message. Fixed by branching on undefined before calling the overload. Commit: `e306e234b502da421e1a521cd8f32e768f46998d`. Exact-head CI `52415258506`, Schema Drift `52415258652` and Brand Constitution `52415258583` are queued. Do not claim verified yet.
+- **PR #1177 contract classifier:** corrected regex escaping and fixed a confirmed `urllib.request` import-order defect in `verify_production_contract.py` after exact CI logs showed the import failure. Latest commit: `5429caf8eff8bcc5d43dc9ce272d4b0d224c880f`. Exact-head CI `52415282975`, Schema Drift `52415282971` and Brand Constitution `52415282983` are queued.
+- The earlier #1177 contract-manifest failure on run `52414658631` was caused by generated contract/constitution artifacts being stale after the function-classifier behavior changed. The artifact diff included many function repairability/security flags; it must be reviewed as a security policy change, not blindly committed. The later exact-head run is pending.
+- #1176's earlier unit run exposed the verifier import-order defect and ran against a base without #1177's per-function classifier fix. These are now separately fixed on #1177; #1176 must be rerun after the base integration includes the classifier/verifier repairs. Do not conflate the two PR heads.
+- No production migration, live ACL, customer data, payments, secrets, DNS, hosting traffic or deployment was changed by these fixes.
+
 ## Immediate next actions
 
 1. Complete current-head verification for #1166 and #1171; fix failures at their source.
