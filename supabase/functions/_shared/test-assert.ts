@@ -13,12 +13,16 @@ export function assert(condition: unknown, message?: string): asserts condition 
 /**
  * Equality is a test assertion, not a type-narrowing API. A normal function
  * declaration avoids TS2775 for consumers while preserving strict equality
- * semantics and Node's diagnostic output.
+ * semantics and Node's assertion diagnostics.
  */
 export function assertEquals(actual: unknown, expected: unknown, message?: string): void {
-  deepStrictEqual(actual, expected, message)
+  if (message === undefined) {
+    deepStrictEqual(actual, expected)
+  } else {
+    deepStrictEqual(actual, expected, message)
+  }
 }
 
 export function assertStringIncludes(actual: string, expected: string, message?: string): void {
-  ok(actual.includes(expected), message ?? `Expected string to include: ${expected}`)
+  ok(actual.includes(expected), message ?? \`Expected string to include: \${expected}\`)
 }
