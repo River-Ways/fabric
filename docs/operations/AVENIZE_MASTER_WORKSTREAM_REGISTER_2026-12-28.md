@@ -496,3 +496,13 @@ This is the single ordered control register for the Avenize master workstream. I
 - This is source-level inventory review only. The database test suite has not executed, so trigger/RPC runtime compatibility remains unverified.
 - PR target live ref: `ad19be3456034180eab0208f0ee3e52c8cc225e5`; candidate comparison: **24 ahead / 52 behind**, merge base `3d07ca066959274b86c887c2a3e6063c11ba54f2`.
 - Status: **static staff-mutator review complete for the inspected routines; test/migration execution pending; generated RPC matrix stale pending regeneration; no certification/release**.
+
+
+### Live integration movement and canonical onboarding contract rechecked — PR #1198 — 2026-12-29
+
+- Re-read the candidate migration at exact head `6986fbd202a5f7755219e62bfaf31d81a9bf276d` (migration blob `ef1049eff6463b3e6862ea6881dc07d78594567e`) and RLS suite blob `2ba89e492f62e43809c6a6acb35c89c555733753`.
+- Cross-checked the canonical `create_business_and_owner(text,text,text,text)` definition in `20260825200000_onboarding_chain_repair.sql` (blob `b5a99a74cfbdea4e7955bd4079d3725437d1dd7f`): its return columns are `p_business_id` and `p_staff_id`; the legacy wrapper's `RETURN QUERY` maps these into the preserved `(business_id,user_id,staff_id)` result shape. The canonical function creates organization, business, active `group_owner` membership, owner staff row and general-channel membership in one transaction.
+- Fresh ref reads show the live integration target moved again to `285baa304874f74de90a18d2432247dea0716846`. Candidate comparison is now **24 ahead / 54 behind**, still diverged from merge base `3d07ca066959274b86c887c2a3e6063c11ba54f2`. The previous 24/52 count and `ad19be...` target are superseded. Do not reconcile until the newer 54-commit target history is reviewed.
+- PR #1198 remains open and draft, with `mergeable=false`. Exact-head Actions lookups for both `pull_request` and `push` still return no runs. Combined status still reports only Vercel `fabric` build-rate-limit failure; it is not test evidence. No paid Vercel upgrade.
+- Source-level review found the wrapper's canonical return-column mapping consistent. It does not resolve runtime concerns: migration replay, PostgreSQL RLS attack suite, migration-time verifier, generated RPC matrix regeneration, and independent validation are still pending. No database or production changes were made.
+- Status: **candidate source review extended; no tests executed; 24/54 divergence unresolved; generated RPC matrix stale; not certified/released**.
