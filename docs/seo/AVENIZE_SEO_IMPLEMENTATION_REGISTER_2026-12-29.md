@@ -1723,3 +1723,43 @@ Read-only provider evidence collected after section 56:
 9. P2 — Keep PR #1178 draft, unmerged and unreleased until all exact-head and release gates close.
 
 **Safety boundary:** documentation-only changes in this section. No production deploy, DNS/Worker route mutation, Vercel project mutation/deletion, environment-variable decryption, database migration, live payment, customer-data change, credential rotation or paid-plan upgrade.
+
+
+## 59. Latest exact-head execution check — 29 December 2026
+
+Current PR #1178 head: `7be62c607f125d8fd9feb3c6f57ec5141140b50b`. PR remains open, draft, unmerged and unreleased.
+
+### Exact-head Actions evidence
+
+A fresh workflow set is now attached to this exact head. At the latest poll, the following release-critical runs had been created but had not started executing their jobs:
+
+| Gate | Run ID | Latest observed state |
+|---|---:|---|
+| CI | `52543430451` | queued |
+| Operationalization | `52543430481` | queued |
+| Free Adversarial Security Battery | `52543430625` | queued; Nuclei and ZAP steps skipped by workflow conditions |
+| ASAL-5 | `52543430378` | queued |
+| Launch Performance | `52543430427` | queued |
+| Launch Security | `52543430578` | queued |
+| Cloudflare PR Preview | `52543430516` | queued |
+| Acquisition Readiness | `52543430553` | queued |
+
+The remaining UX, CodeQL, Chain Verification, Schema Drift, Store Readiness, Brand Constitution, Agent Harness, Dependency Review, Capability Foundation and Free Security Certification runs were also queued. Mobile Native Build `52543430473` was cancelled. The predecessor-head run set was cancelled as superseded; it is not a failure or pass for this head.
+
+CI job enumeration confirms its Type Check, Edge Functions Type Check, HTTPS Transport Tests, Unit Tests, Migrations Apply Clean, Lint and other jobs are still queued. No exact-head test or security result is yet certified. Re-poll the runs and inspect actual job logs before making code changes.
+
+### Operationalization workflow review
+
+Read-only source inspection confirms the workflow deliberately runs codemods, regenerates contract/governance manifests and applies safe lint fixes in an isolated verification workspace, uploads generated outputs, then fails closed if any changes remain. This is an evidence-producing drift detector, not authorization to commit its outputs. The nine changed artifacts identified in the earlier generated artifact must be compared against deterministic generator output and reviewed individually; no generated migration or contract change is accepted by default.
+
+### Current ordered workstream
+
+1. **P0 — Exact-head CI and security execution:** wait for the current queued runs to execute; inspect logs and artifacts and repair only demonstrated failures. Keep cancelled/superseded results distinct from failed checks.
+2. **P0 — Operationalization drift:** obtain the current artifact, compare each changed file to generator source and the merge-base state, and commit only deterministic, semantically reviewed outputs.
+3. **P0 — Vercel Preview:** retry only after the documented Hobby quota reset, on project `fabric`, with exact current PR SHA and Preview target. No quota bypass or paid upgrade.
+4. **P0 — Vercel/Cloudflare parity and reversible cutover:** preserve active Cloudflare production Worker routes until isolated Preview, host routing, auth, payment return, assets, crawler behavior, security headers and rollback all pass.
+5. **P0 — Security provenance and independent certification:** classify historical secret-scan findings using redacted metadata; obtain live security inspection and real payment/revenue attribution evidence without exposing secrets or initiating a live payment.
+6. **P1 — Native acceptance:** complete Android/iOS build and real-device acceptance.
+7. **P2 — Release boundary:** keep PR #1178 draft, unmerged and unreleased until exact-head checks, independent review and all release gates close.
+
+**Safety boundary:** no production deployment, DNS/Worker route change, Vercel project mutation, environment-variable decryption, migration application, live payment, customer-data mutation, credential rotation, paid-plan upgrade or gate weakening was performed in this update.
