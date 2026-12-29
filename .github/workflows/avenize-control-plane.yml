@@ -9,6 +9,12 @@ on:
     # included allowance; frequent polling belongs in database/edge cron.
     - cron: '17 3 * * *'
   workflow_dispatch:
+    inputs:
+      run_production_e2e:
+        description: 'Explicitly authorize disposable production E2E writes and checkout initialization'
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,6 +36,7 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
       E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+      AVENIZE_ENABLE_PRODUCTION_E2E: ${{ github.event_name == 'workflow_dispatch' && inputs.run_production_e2e && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
