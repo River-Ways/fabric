@@ -345,3 +345,13 @@ This is the single ordered control register for the Avenize master workstream. I
 - Generated contract/RPC manifests still point at the older KPI function migration. Canonical regeneration must update provenance and preserve `security_sensitive=true`; do not hand-edit JSON.
 - Current source head `0102cb4f46ffeb7de6064d59a241f9a668f0a3bd`; no Actions run returned yet. Two Cloudflare Workers external checks are red; they are not treated as Vercel Preview or application CI evidence. Vercel READY remains for older `3e5e860`.
 - PR #1203 remains draft and 159 ahead / 7 behind latest integration; source reconciliation complete, controlled merge pending CI and manifest verification. Production remains **NO-GO**.
+
+
+
+### Lessons 2 — contract regression test syntax repair and integration-base drift — 2026-12-29 14:55 UTC
+
+- Review of the selectively reconciled contract-manifest test found a malformed method indentation: the new exact-privilege classification test had been nested inside the preceding test with an invalid body indentation. Corrected the method to class scope and read the committed file back; the new method and body now have valid structural indentation. This is a source correction, not a claimed Python test pass.
+- The branch's generator already contains fail-closed validation for malformed prior manifests, including `ValueError`; no duplicate change was made.
+- Compared the PR branch with the latest integration branch. PR #1203 is still based on `12e92e7d`, while integration has advanced to `8afc3f49`: 160 commits ahead / 7 behind, and GitHub reports `mergeable=false`. The final-order KPI migration and service-role claim-guard SQL test are identical blobs on both branches; generator and classification-test files overlap but differ; event architecture/catalog documentation also differs. Do not blindly merge or overwrite either branch. Resolve the seven-commit integration delta with a controlled merge/rebase and explicit file-level reconciliation.
+- At latest read, PR head was `96836c44f45dc6c40d7e3e44f420183184929505`. Actions runs returned by the head-filtered query were queued/pending on a different SHA (`5a941ce5`), so they are not exact-head evidence. The two Cloudflare Workers external checks on the earlier `60787868` head failed; they are not Vercel Preview evidence and do not certify application tests.
+- Current status: test syntax repaired/read back; runtime Python, deterministic generator, clean migration replay, approval/event journeys, both two-session races, and independent review remain unverified. PR remains draft/open; production remains **NO-GO**. Next: reconcile the seven-commit base drift without losing either side's changes, then run all gates on one stable exact head before certification.
