@@ -10,13 +10,15 @@ import re
 import sys
 import urllib.parse
 import urllib.request
+
+HTTP_OPENER = urllib.request.build_opener(urllib.request.HTTPHandler(), urllib.request.HTTPSHandler())
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 
 def _try(url: str, key: str):
     try:
-        return urllib.request.urlopen(url).status
+        return HTTP_OPENER.open(url).status
     except Exception as e:
         return getattr(e, "status", getattr(e, "code", -1))
 
@@ -56,7 +58,7 @@ def probe() -> dict:
             req = urllib.request.Request(f"{base}/functions/v1/{fn}", method="OPTIONS")
             req.add_header("Authorization", f"Bearer {key}")
             try:
-                code = urllib.request.urlopen(req, timeout=20).status
+                code = HTTP_OPENER.open(req, timeout=20).status
             except Exception as e:
                 code = getattr(e, "status", getattr(e, "code", -1))
         else:
@@ -79,10 +81,10 @@ LIVE_PLAN = ROOT / "governance" / "edge_inventory.json"
 
 def parse_deployed(url: str) -> tuple[str, str]:
     try:
-        html = urllib.request.urlopen(url, timeout=30).read().decode()
+        html = HTTP_OPENER.open(url, timeout=30).read().decode()
         assets = re.findall(r'src="([^"]+\.js)"', html)
         for n in assets[:50]:
-            data = urllib.request.urlopen(
+            data = HTTP_OPENER.open(
                 url + n if n.startswith("/") else n, timeout=30
             ).read().decode()
             u = re.search(r"https://([a-z0-9]+)\.supabase\.co", data)
