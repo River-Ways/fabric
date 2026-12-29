@@ -39,24 +39,21 @@ jobs:
         run: npm run typecheck
       - name: Lint
         run: npm run lint
-      - name: Verify Vercel token resolves to a user
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: node scripts/vercel/verify-token-identity.mjs
-
       - name: Build non-deployed performance artifact and flamegraph
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: team_3aQajPMibBD6X0nVUmDB8JHp
+          VERCEL_PROJECT_ID: prj_lhKViL5SoP123mxzLzGXY4AiucnT
+          VERCEL_TEAM_ID: team_3aQajPMibBD6X0nVUmDB8JHp
         run: |
           set -euo pipefail
           env_file="$RUNNER_TEMP/avenize-preview.env"
           trap 'rm -f "$env_file"' EXIT
-          # Pull only the existing Vercel Preview environment into an ephemeral
-          # runner file. Never print, upload, or commit these sensitive values.
-          ./node_modules/.bin/vercel env pull "$env_file" --environment=preview --yes --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
+          # Use project-scoped REST API access; avoid Vercel CLI's user-level
+          # identity lookup. Only Preview variables are fetched, never Production.
+          AVENIZE_PREVIEW_ENV_FILE="$env_file" node scripts/vercel/pull-preview-env.mjs
           export DOTENV_CONFIG_PATH="$env_file"
           export NODE_OPTIONS="--require=dotenv/config"
+          export REQUIRE_DEPLOY_ENV=1
           npm run verify:deploy-env
           npm run build
           npx vite build --config vite.flamegraph.config.mjs
