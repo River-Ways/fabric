@@ -21,6 +21,7 @@ concurrency:
 
 jobs:
   performance:
+    environment: preview
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -33,19 +34,6 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
-      - name: Verify Vercel token can read project settings
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_PROJECT_ID: prj_lhKViL5SoP123mxzLzGXY4AiucnT
-          VERCEL_TEAM_ID: team_3aQajPMibBD6X0nVUmDB8JHp
-        run: bash scripts/vercel/preflight-project-access.sh
-
-      - name: Verify isolated Vercel Preview environment metadata
-        env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_PROJECT_ID: prj_lhKViL5SoP123mxzLzGXY4AiucnT
-          VERCEL_TEAM_ID: team_3aQajPMibBD6X0nVUmDB8JHp
-        run: node scripts/vercel/verify-preview-env.mjs
       - name: Install profiling-only visualizer
         run: npm install --no-save rollup-plugin-visualizer@7.0.1
       - name: Typecheck
@@ -54,17 +42,14 @@ jobs:
         run: npm run lint
       - name: Build non-deployed performance artifact and flamegraph
         env:
-          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: team_3aQajPMibBD6X0nVUmDB8JHp
+          PREVIEW_SUPABASE_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
+          PREVIEW_SUPABASE_ANON_KEY: ${{ secrets.PREVIEW_SUPABASE_ANON_KEY }}
         run: |
           set -euo pipefail
-          env_file="$RUNNER_TEMP/avenize-preview.env"
-          trap 'rm -f "$env_file"' EXIT
-          # Pull the existing Vercel Preview environment into an ephemeral runner
-          # file. Never print, upload, or commit these sensitive values.
-          ./node_modules/.bin/vercel env pull "$env_file" --environment=preview --yes --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
-          export DOTENV_CONFIG_PATH="$env_file"
-          export NODE_OPTIONS="--require=dotenv/config"
+          : "${PREVIEW_SUPABASE_URL:?Missing GitHub preview environment secret PREVIEW_SUPABASE_URL}"
+          : "${PREVIEW_SUPABASE_ANON_KEY:?Missing GitHub preview environment secret PREVIEW_SUPABASE_ANON_KEY}"
+          export VITE_SUPABASE_URL="$PREVIEW_SUPABASE_URL"
+          export VITE_SUPABASE_ANON_KEY="$PREVIEW_SUPABASE_ANON_KEY"
           npm run verify:deploy-env
           npm run build
           npx vite build --config vite.flamegraph.config.mjs
