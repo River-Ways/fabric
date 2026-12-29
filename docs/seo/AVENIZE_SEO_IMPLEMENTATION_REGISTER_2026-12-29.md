@@ -695,3 +695,63 @@ The previous v3-only brand-gate diagnosis is superseded. No claim of visual cert
 6. **P1 — Build the measured high-impression/low-CTR and non-brand opportunity register when actual performance rows are available.**
 
 **Current state:** source sitemap and robots rules already include/allow the target URLs; Google nevertheless reports two target URLs unknown. This narrows the issue to live deployment, sitemap processing/discovery or page delivery—not a missing entry in the branch sitemap. Static marketing analytics coverage is unconfirmed; avoid duplicate tag installation. PR #1178 remains draft, unmerged and unreleased.
+
+
+## 28. Fresh current-head gate triage and targeted corrections — 29 December 2026
+
+### Exact run evidence for the prior checked head
+
+The following Actions runs were retrieved by exact commit lookup for bb103e21dac446eb26ef91a6ca83b8b7728f61e8:
+
+| Workflow | Run ID | Result | Evidence / classification |
+|---|---:|---|---|
+| Agent Harness Gate | 52499205287 | PASS | Completed successfully. |
+| Capability Foundation Gate | 52499205259 | PASS | Completed successfully. |
+| CodeQL | 52499205253 | PASS | Completed successfully. |
+| Dependency Review | 52499205370 | PASS | Completed successfully. |
+| Brand Constitution | 52499205350 | PASS | Completed successfully. |
+| Standalone Feature Completeness | 52499205381 | PASS | Completed successfully. |
+| UX Tests | 52499205199 | PASS | Completed successfully. |
+| Launch Performance | 52499205296 | FAIL | Typecheck, discovery contract, lint and production build passed; browser smoke failed because document.fonts.load returned zero Newsreader faces. This is a real font/browser QA failure until reproduced and resolved. |
+| Cloudflare PR Preview | 52499205317 | FAIL | Unit tests failed: one DNS fixture used the deliberately rejected .invalid hostname; two tests asserted the old scalar Vercel deployment setting instead of the current { main: false } branch policy. |
+| Chain Verification | 52499205290 | FAIL | Browser-storage audit identified sensitive consent/pixel storage patterns and legacy invite/onboarding state in localStorage. Fresh DB migration chain and its RLS/payment/security checks passed. |
+| Operationalization | 52499205393 | FAIL | Verification workspace regenerated supabase/contract/production_contract.json and supabase/migrations/20260822160000_contract_integrity_seed.sql; the workflow correctly rejected uncommitted generated changes. No generated migration was committed or applied. |
+| Launch Security | 52499205333 | FAIL | The 20-point audit remains fail-closed; secret-history purge, full server-side authorization, tenant isolation and field-tampering evidence are not certified by source markers alone. |
+| Free Adversarial Security Battery | 52499205298 | FAIL | Semgrep reported 79 blocking findings across 1,543 tracked targets. Dependency/repository hygiene job passed. Findings need artifact-level triage; do not suppress rules or treat the scan as a pass. |
+| ASAL-5 Security Gate | 52499205414 | FAIL | Secret scan, static gate, typecheck, lint, contract tests and dependency audit passed; production header probe was blocked by Cloudflare Managed Challenge (403), so the live check remains blocked rather than passed. |
+| Acquisition Readiness Evidence | 52499205263 | FAIL | Gate reports 11 pass, 1 fail, 3 blocked and 5 notes; live Cloudflare verification, real production payment lifecycle/revenue attribution and successful CI evidence remain release blockers. |
+| Vercel – fabric | — | FAIL | Commit status points to Vercel Free build-rate-limit. No paid upgrade or quota bypass. |
+
+### Targeted test corrections committed after that run
+
+The prior run exposed three deterministic unit-test failures unrelated to relaxing product/security policy. Corrected their fixtures/assertions:
+
+- tests/security/outbound-webhook-url.test.ts: changed the synthetic DNS fixture hostname from .invalid (which the production URL validator intentionally rejects before DNS resolution) to a syntactically valid public hostname while keeping the injected DNS answers reserved/public/private as appropriate. The SSRF guard itself was not weakened.
+- tests/frontend/lib/deployContract.test.ts: now asserts vercel.git.deploymentEnabled equals { main: false } and that main remains false, matching the actual Preview-only Vercel configuration.
+- tests/security/security-headers-source.test.ts: parses vercel.json and verifies the same main-branch production disablement while preserving the no-competing-header assertion.
+
+### Font smoke correction
+
+- The prior browser run reached the rendered 32-page loop but document.fonts.load ran after DOMContentLoaded, without first proving that /avenize-fonts.css had been parsed in the current document. The result was zero matching Newsreader faces.
+- Updated scripts/marketing-smoke.mjs to assert the font stylesheet link on every static SEO page, wait for the stylesheet's CSS rules to be available before asking the FontFaceSet to load the three pinned families, and fail if the stylesheet response is not HTTP 200.
+- This is a more deterministic browser assertion, not evidence that the fonts now load. It must pass on a fresh run before the font integration is considered verified.
+
+### Commit trail
+
+- c49eb91a39de448735b066a54bdb7d6dff48b13f — wait for and validate the parsed font stylesheet before browser font assertions.
+- da2bdeeb8f32bc2e0d042366372381d6453baa2e — align deployment contract test with Vercel's Preview-only main: false configuration.
+- d8f1bef2da36b0ebb59c791b2fec36fb32a92500 — align security-header source test with the same structured Vercel configuration.
+- ae6812c8f0c675ce6597105a958430465b5689a6 — use a valid public hostname in the injected DNS test fixture so the DNS SSRF assertions exercise the intended branch.
+
+### Updated ordered work register
+
+1. P0 — Obtain fresh Actions evidence for the current PR head and confirm the three targeted unit-test corrections plus font stylesheet wait. Do not reuse prior-head results.
+2. P0 — Triage the 79 Semgrep findings from the uploaded scan artifact, classify true positives, test fixtures, generated/vendor code and false positives individually; fix true positives and retain fail-closed behavior.
+3. P0 — Resolve browser-storage findings: classify consent and advertising state by sensitivity and storage purpose; remove legacy invite/onboarding secrets from localStorage through the existing secure handoff design. Do not weaken the audit patterns without a documented threat-model reason.
+4. P0 — Reconcile generated contract/governance drift in the platform migration workstream against authoritative schema and migration history. Do not blindly commit or apply the regenerated migration from this SEO branch.
+5. P0 — Obtain a safe, challenge-free production security observation through an approved inspection path; a Cloudflare 403 is blocked evidence, not a security pass.
+6. P1 — When the Vercel Free quota permits, obtain one current Preview and inspect font network responses, computed font-family, desktop/mobile page rendering and all 32 static routes.
+7. P1 — Complete page-claim, legal and support ownership review; then independent rendered SEO re-audit and Search Console follow-up.
+8. P2 — Keep the PR draft and unreleased until current-head tests, security, operationalization, preview and independent review requirements are satisfied.
+
+Boundary: no Semgrep suppression, security-gate weakening, migration application, production database write, customer-data change, credential rotation, DNS/domain change, production deployment or paid Vercel upgrade was performed. The four corrections above are committed source/test changes only; their fresh CI results are pending.
