@@ -138,3 +138,12 @@ This is the single ordered control register for the Avenize master workstream. I
 - Rebranding branch advanced to 253f9eb4aa18477d5993c22b5315012443f849e8 after the shim fix; fresh checks are queued/running. Earlier checks on e1571ae... are not exact-head evidence.
 - Current integration PR #1164 was updated with the root causes, fixes, evidence boundaries and no-production-change statement (comment 8168711552).
 - Next priority: obtain exact-head migration + contract-manifest results for master and rebrand; if contract-manifest still fails, inspect generated diff artifact and correct generator semantics rather than manually forcing generated JSON. Then triage the fresh staff/public-privilege security suites. Preserve all NO-GO gates.
+
+### Lessons 2 — retry-worker lock-order correction — 2026-12-29
+
+- Executed Schema Drift migration-test run `52548526459` passed the SQL event-bus guard's five checks but failed the true-overlap worker/dispatcher case. Log evidence: job `162584437725`, failure `retry worker did not wait on the dispatcher's per-event advisory lock`.
+- Root cause: `retry_failed_approval_events(integer)` acquired `FOR UPDATE SKIP LOCKED` row locks before the per-event advisory lock used by `process_business_event()`, reversing lock order.
+- Source correction committed on PR #1203: `9b159f3cb3c1671b0d31ee1ab325b4d1b28d21f6`. Retry worker now selects candidate IDs without row locks, acquires the canonical event advisory lock, revalidates and locks the row, then dispatches. This is **implemented, not yet executed**.
+- The same historical merge-candidate run failed design constitution because its `Approvals.tsx` had six hardcoded `#111111` values. Current PR branch readback has zero hex literals and uses `--av-*` tokens; require a fresh current-head gate rather than patching against stale merge-candidate evidence.
+- Contract-manifest job produced review artifact `18157650477` from earlier source head `e0369e4`; all seven generated outputs need deterministic reconciliation. Do not hand-edit generated artifacts.
+- No new Actions runs were returned for connector-created commit `9b159f3`; exact-head validation remains open. PR #1203 draft/open/unmerged; production **NO-GO**.
