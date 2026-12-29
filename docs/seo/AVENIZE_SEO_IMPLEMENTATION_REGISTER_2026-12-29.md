@@ -352,3 +352,26 @@ The previous v3-only brand-gate diagnosis is superseded. No claim of visual cert
 - Vercel Preview: configured Preview-only, but new deployment blocked by Free-tier daily build quota until reset.
 - Production deployment, aliases, custom domains and DNS: unchanged and disabled for this branch.
 - No certification or release claim.
+
+
+## 13. Help Center truth and dependency-gate corrections — 29 December 2026
+
+- Reviewed the live `HelpCenter.tsx` claims against repository implementation and the current Notifications UI.
+- Removed the unsupported “30-minute setup”, “no configuration”, “three-month ERP” comparison and reframed setup as owner-led/self-service with duration dependent on the business and selected modules.
+- Corrected offline claims: only attendance and field-visit events are currently evidenced as locally queued and synced on reconnect. Removed the unsupported claim that generic job updates and photos sync offline.
+- Removed the claim that critical alerts fall back to SMS. `Notifications.tsx` explicitly says SMS delivery is unavailable in this deployment and directs users to in-app/email notifications.
+- Softened accounting claims so Avenize is not presented as an accountant/tax adviser or as guaranteeing statutory filing/export capability. Reframed chat-workflow claims so automatic linking of every message to jobs, invoices and stock is not promised.
+- Removed the unverified founding-rate price-lock guarantee. The FAQ now points customers to the price and renewal terms shown at checkout and in billing details.
+- Removed the unsupported Video Tutorials card and replaced it with a Guides & Answers resource. Updated Help Center styling to the approved v4 forest/parchment/obsidian/slate tokens and typography roles.
+- Security audit on the prior head identified the three high production findings: DOMPurify `3.4.16` (several advisories) and React Router/React Router DOM `7.18.4`. Ported the compatible patched versions already present on the integration reference branch: DOMPurify `3.5.2` and React Router/DOM `7.18.8`; updated the package override and lockfile entries. No `--force` upgrade used.
+- Fixed Dependency Review's malformed deny-list input from semicolon-separated to comma-separated SPDX IDs (`GPL-2.0,GPL-3.0`). The previous failure was configuration syntax, not evidence of an actual GPL dependency.
+- These are implemented source changes. Fresh CI, npm audit and visual checks are pending. The full dependency tree previously reported 48 advisories; the production-only high findings are targeted by the above patches, but no clean audit is claimed until rerun.
+
+### Next checks
+
+1. Confirm Brand Constitution v4 checker passes with the corrected false-positive assertions.
+2. Confirm `npm ci`, TypeScript, build, static font generation, Launch Performance smoke and all 30 static SEO documents pass.
+3. Confirm production-only `npm audit --omit=dev --audit-level=high` is clean after dependency patches; separately classify remaining development advisories.
+4. Confirm Dependency Review parses the SPDX deny-list and reports actual dependency licenses.
+5. Keep Vercel Preview on hold until the Free daily deployment quota resets; do not upgrade.
+6. Perform authenticated rendered QA on the latest v4 Preview after the reset; current preview protection prevented anonymous inspection.
