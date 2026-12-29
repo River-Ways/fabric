@@ -129,9 +129,22 @@ begin
   v_user := 'cc000000-0000-4000-8000-000000000001';
   v_owner := 'dd000000-0000-4000-8000-000000000001';
 
-  insert into public.staff (id, business_id, user_id, name, email, role, active)
-  values (v_owner, v_biz, v_user, 'Journey Owner', 'owner@journey.test', 'owner', true)
-  on conflict (id) do nothing;
+  -- Make the synthetic identity deterministic across repeated CI runs.
+  -- A stale row for this test user in the second business would invalidate
+  -- the non-member negative control while leaving the test superficially green.
+  delete from public.staff
+  where user_id = v_user and business_id <> v_biz;
+
+  insert into public.staff (id, business_id, user_id, name, email, role, active, is_active)
+  values (v_owner, v_biz, v_user, 'Journey Owner', 'owner@journey.test', 'owner', true, true)
+  on conflict (id) do update set
+    business_id = EXCLUDED.business_id,
+    user_id = EXCLUDED.user_id,
+    name = EXCLUDED.name,
+    email = EXCLUDED.email,
+    role = EXCLUDED.role,
+    active = true,
+    is_active = true;
 
   ---------------------------------------------------------------------------
   -- JOURNEY 1: CRM -> relationship graph -> Finance
@@ -494,7 +507,17 @@ begin
   -- Browser caller with claims for a DIFFERENT business must still be refused.
   -- A member of v_biz is not a member of v_other_biz, so the write must not land.
   perform set_config(
-    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
+    'request.jwt.claims', json_build_object('sub', v_user, 'role', 'authenticated')::text, false);
+
+  IF auth.uid() IS DISTINCT FROM v_user THEN
+    v_fail := v_fail || E'\\nJOURNEY 8: non-member JWT subject did not resolve to the fixture user';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM public.get_current_staff() cs
+    WHERE cs.business_id = v_other_biz
+  ) THEN
+    v_fail := v_fail || E'\\nJOURNEY 8: fixture user unexpectedly has membership in the other business';
+  END IF;
 
   -- A rejected browser write is expected to raise SQLSTATE 42501. Catch
   -- only that authorization denial; all other database errors still fail.
