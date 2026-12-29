@@ -68,3 +68,7 @@ This is broader zero-cost source/test evidence on the owner-controlled Windows r
 - [ ] Production is independently verified after any separately approved deployment.
 
 Until the runner is online and the manual workflows have actually passed, the incident is root-caused and usage-mitigated, but execution recovery remains open. A workflow change alone cannot close this infrastructure blocker.
+
+## Manual runner smoke test — no hosted fallback
+
+`.github/workflows/runner-smoke.yml` is also manual-only and now targets the existing `[self-hosted, Windows, X64, avenize-free]` runner. Its job is guarded to the reviewed recovery branch. It performs locked dependency installation, Node syntax checks and required-file checks only; it does not invoke production actions. Do not restore a GitHub-hosted fallback for this diagnostic workflow. A skipped job on another branch is intentional.
