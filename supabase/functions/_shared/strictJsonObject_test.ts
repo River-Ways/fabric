@@ -60,6 +60,21 @@ Deno.test("bounded raw body rejects oversized and invalid UTF-8 payloads", async
   assertEquals(invalidUtf8.ok, false);
 });
 
+Deno.test("bounded raw body accepts decimal Content-Length and rejects malformed values", async () => {
+  const valid = await readBoundedRawBody(new Request("https://example.test", {
+    method: "POST",
+    headers: { "content-length": "5" },
+    body: "12345",
+  }), 5);
+  const malformed = await readBoundedRawBody(new Request("https://example.test", {
+    method: "POST",
+    headers: { "content-length": "five" },
+    body: "{}",
+  }), 5);
+  assertEquals(valid.ok, true);
+  assertEquals(malformed.ok, false);
+});
+
 Deno.test("signed webhook JSON parser requires an object", () => {
   assertEquals(parseJsonObjectText('{"event":"charge.success"}'), {
     ok: true,
