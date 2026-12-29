@@ -214,13 +214,13 @@ describe('deployment contract', () => {
       expect(script).toContain('Preview and production Supabase project refs must be different')
     })
 
-    it('refreshes contract integrity through a new migration without rewriting history', () => {
+    it('never rewrites migration history during normal contract generation', () => {
       const generator = read('scripts/generate_contract_manifest.py')
       const workflow = read('.github/workflows/schema-drift.yml')
-      expect(generator).toContain('20261228210000_contract_integrity_seed_refresh.sql')
-      expect(generator).not.toContain('20260822160000_contract_integrity_seed.sql')
-      expect(workflow).toContain('20261228210000_contract_integrity_seed_refresh.sql')
-      expect(workflow).toContain('20260822160000_contract_integrity_seed.sql')
+      expect(generator).toContain('Normal contract generation must never rewrite an existing migration')
+      expect(generator).not.toContain('20261228210000_contract_integrity_seed_refresh.sql')
+      expect(workflow).not.toContain('20261228210000_contract_integrity_seed_refresh.sql')
+      expect(workflow).toContain('supabase/constitution/schema-manifest.json')
     })
 
     it('the env preflight fails on missing and on placeholder values', () => {
