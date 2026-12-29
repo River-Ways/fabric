@@ -197,3 +197,38 @@ The rendered audit confirms SPA content and canonical metadata are present after
 The Accounting feature description and Multi-Subsidiary answer description were trimmed to the recommended snippet range. The industry component contains exactly one H1 template, seven page sections and four explicit slug variants.
 
 **This is source inspection only.** It does not substitute for TypeScript compilation, HTML validation, rendered preview, mobile QA, actual capability verification or the post-release OpenSEO crawl.
+
+
+## 8. CI and implementation triage — 29 December 2026
+
+Latest observed CI run set for the prior head `70b6cdd2d924a88b8bc766ba52598bf8f4a73fe0` (workflow run IDs below). These results are diagnostic evidence, not a pass for the current branch head. A new run is required after the follow-up commits.
+
+| Gate | Observed result | Diagnosis / disposition |
+|---|---|---|
+| Brand Constitution | FAIL — `52415885775` | Checker still demands the retired public phrase “The Avenue for Business”. Do not add that phrase to customer-facing metadata to satisfy a stale check. Reconcile the checker and brand source-of-truth against the approved Avenize identity before changing the gate. |
+| Cloudflare PR Preview | FAIL — `52415885731` | Build and static marketing artifact checks completed; deployability check failed because `VITE_SUPABASE_ANON_KEY` was absent at build time. No key is fabricated or copied into source. Resolve the approved preview environment input or use the already-authorized Vercel preview route after checking project configuration. |
+| Dependency Review | FAIL — `52415885697` | Workflow configuration rejects GPL-2.0 and GPL-3.0 licenses. Identify the exact introduced/transitive dependency and policy rationale before changing allow/deny policy. |
+| ASAL-5 / launch security / adversarial security | FAIL — `52415885751`, `52415885718`, `52415885737` | Dependency audit reports 48 vulnerabilities in the full tree (12 moderate, 33 high, 3 critical); production-only audit reports 3 high vulnerabilities. This is not an SEO-only issue. Identify affected packages and safe upgrade path; do not apply blanket `npm audit fix --force`. |
+| Operationalization | FAIL — `52415885734` | Repository rejects uncommitted automated changes. Inspect workflow mutation and commit only intentional, reviewed generated changes. |
+| Launch performance | FAIL — `52415885714` | Workflow calls missing npm script `preview`; package scripts currently expose Vite `dev` but no `preview`. Correct the workflow to use the project's actual preview command or add a verified preview script. |
+| Chain verification | FAIL — `52415885713` | Browser-storage audit identifies `src/pages/Onboarding.tsx:366` using localStorage for legacy onboarding/invite state. This is a product-auth/session invariant; keep outside SEO scope unless separately triaged and fixed with regression coverage. |
+| Schema Drift | PASS — job `162139229479` | Schema-drift job itself passed. |
+| Migration test | FAIL — `52415885713` | Fresh database migration chain passed; separate cross-module journey test failed. Preserve failure and investigate the actual journey assertion; do not weaken the test. |
+| Contract manifest | FAIL — `52415885687` | Generated contract artifacts differ from committed files. Regenerate with `python3 scripts/generate_contract_manifest.py`, inspect the diff, then commit only if deterministic and correct. |
+| Dead UI | FAIL — `52415885687` | `src/components/AttendanceQuickAction.tsx:72` handler `saveTimerSettings` fails silently. This is unrelated to SEO content; route to the UI integrity workstream rather than broadening this PR without owner approval. |
+| CI | QUEUED at last observation — `52415886484` | Recheck on the new head; no pass is claimed. |
+
+### Follow-up correction completed in this branch
+
+The generic `/book` route redirects to `/contact`, while actual booking remains `/book/:slug`. To avoid sending users to a generic redirect from pages that were promising a booking or workflow discussion, all generic booking CTAs in the seven competitor alternative pages, seven comparison pages and eight feature pages were changed to direct signup CTAs (`/signup`, “Get started with Avenize”). The 22 updated static page files were re-read and checked; no remaining `href="/book"` CTA was found in the audited alternatives, comparisons, answers or feature-page group.
+
+### Next ordered work
+
+1. Reconcile the brand constitution/checker with the approved brand source-of-truth without restoring the retired slogan or changing the production deployment policy.
+2. Fix preview command/configuration and preview environment wiring without exposing secrets or triggering a production deployment.
+3. Identify and safely resolve the dependency/license blockers; keep the security audit intact.
+4. Regenerate and inspect contract manifests; investigate the independent migration journey failure.
+5. Keep unrelated UI/storage product-integrity defects tracked separately unless they are a required dependency for this SEO release.
+6. Run a fresh build, typecheck, lint and browser-rendered desktop/mobile QA on the latest branch head.
+7. Re-run the JavaScript-rendered OpenSEO audit only after a controlled release; the current audit remains the pre-change baseline.
+
