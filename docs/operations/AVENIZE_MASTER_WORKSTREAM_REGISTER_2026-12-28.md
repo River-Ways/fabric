@@ -569,3 +569,12 @@ This is the single ordered control register for the Avenize master workstream. I
 - The suite now has no `SET LOCAL ROLE authenticated` sections. Authenticated client requests use `SET SESSION AUTHORIZATION authenticated`; privileged fixture work restores the original postgres session; the direct service-role positive control remains explicit.
 - Commit: `85485a9aeb61ea4c62be87660f8b18def1b7512b`; RLS suite blob: `0b54b767f34fec8dafb4ddbd17fbe0c0960dc9b6`. Fresh exact-head Actions lookup has not yet surfaced a run; recheck before further changes.
 - Status: **test harness model corrected for both authenticated and anonymous contexts; runtime rerun pending; no database certification**.
+
+
+### Exact-head rerun registered after authenticated/anonymous session fixes — 2026-12-29
+
+- Latest candidate head: `85485a9aeb61ea4c62be87660f8b18def1b7512b`; candidate remains 31 ahead / 54 behind integration head `285baa304874f74de90a18d2432247dea0716846`.
+- Exact-head runs: CI `52521150270`, Schema Drift `52521150150`, Brand Constitution `52521150166`. Brand Constitution completed **success**. CI and Schema Drift are queued with no job conclusions yet.
+- Prior head `4a4dbb8cfde503da6a9e2daed475f577b13d7fdf` provided partial evidence only: Design Constitution, Schema Drift Check, Lint, Anti-Slop, Session Lifecycle, UI/UX Constitution, Agent Harness, Unit Tests, Brand Constitution, dead-ui, design-constitution and shadowed-columns passed. The migration job applied every migration and passed schema queryability, but the RLS suite failed at staff self-promotion; downstream database checks and several CI jobs were cancelled. Do not transfer that failed RLS result to the latest head.
+- The first RLS failure's test-session root cause was fixed, and a stale anonymous-claim assertion was changed to use an actual `anon` session instead of the trusted postgres maintenance session. Latest rerun is the required runtime evidence.
+- Status: **partial gates passed on prior head; Brand Constitution passed on latest head; latest CI/Schema Drift queued; PostgreSQL RLS and downstream database tests still unverified**.
