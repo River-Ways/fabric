@@ -134,6 +134,38 @@ class ContractManifestClassificationTests(unittest.TestCase):
             )
         )
 
+    def test_high_impact_tenant_finance_and_legal_tables_are_security_sensitive(self) -> None:
+        names = (
+            "kb_page_permissions",
+            "riverways_account_types",
+            "account_deletion_requests",
+            "business_entitlements",
+            "business_product_entitlements",
+            "business_subscriptions",
+            "business_feature_overrides",
+            "payment_transactions",
+            "payment_webhook_events",
+            "payment_refunds",
+            "payment_requests",
+            "payment_gateways",
+            "payment_providers",
+            "subscription_invoices",
+            "subscription_payments",
+            "subscription_provider_attempts",
+            "organization_memberships",
+            "organization_data_retention_policies",
+            "organization_legal_holds",
+            "bank_accounts",
+            "bank_transactions",
+            "account_balances",
+            "loan_repayments",
+            "rent_payments",
+            "functional_roles",
+        )
+        for name in names:
+            with self.subTest(name=name):
+                self.assertTrue(GENERATOR.is_security_sensitive(name, "table", ""))
+
     def test_team_membership_and_staff_activation_guards_are_security_sensitive(self) -> None:
         for name in ("can_add_team_member", "sync_staff_active_flag"):
             with self.subTest(name=name):
