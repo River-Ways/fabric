@@ -69,8 +69,8 @@ if (!deploymentId || !created.url) {
   console.error('FAIL: Vercel did not return both a deployment ID and Preview URL.')
   process.exit(1)
 }
-if (created.target === 'production' || created.target === 'staging') {
-  console.error('FAIL: Vercel returned a non-Preview deployment target. Refusing to continue.')
+if (created.target !== null) {
+  console.error('FAIL: Vercel did not explicitly confirm a Preview target (target must be null). Refusing to continue.')
   process.exit(1)
 }
 
@@ -90,13 +90,17 @@ while (Date.now() < deadline) {
   const deployment = await response.json()
   lastState = deployment.readyState || deployment.status || 'unknown'
 
-  if (deployment.target === 'production' || deployment.target === 'staging') {
-    console.error('FAIL: Vercel deployment metadata indicates a non-Preview target. Refusing to report success.')
+  if (deployment.target !== null) {
+    console.error('FAIL: Vercel deployment metadata did not confirm Preview (target must be null).')
+    process.exit(1)
+  }
+  if (deployment.projectId !== projectId) {
+    console.error('FAIL: Vercel deployment project does not match the configured fabric project.')
     process.exit(1)
   }
   const deployedSha = deployment.gitSource?.sha || deployment.meta?.githubCommitSha || deployment.meta?.avenize_commit
-  if (deployedSha && deployedSha.toLowerCase() !== commitSha.toLowerCase()) {
-    console.error('FAIL: Vercel deployment commit does not match the GitHub Actions commit.')
+  if (!deployedSha || deployedSha.toLowerCase() !== commitSha.toLowerCase()) {
+    console.error('FAIL: Vercel deployment commit is missing or does not match the GitHub Actions commit.')
     process.exit(1)
   }
 
