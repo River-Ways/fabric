@@ -140,11 +140,11 @@ describe('no mutation reports success it did not verify', () => {
     const approve = src.slice(src.indexOf('const handleApprove'), src.indexOf('const handleReject'))
     expect(approve).toMatch(/data: decisionData, error/)
     expect(approve).toMatch(/decision\?\.follow_up_error/)
-    expect(approve).toMatch(/Approval was saved, but a follow-up action needs attention/)
+    expect(approve).toMatch(/Approval was saved\. A follow-up action is delayed and queued for retry/)
     expect(approve).not.toMatch(/rpc\('start_approval_protocol'/)
     const reject = src.slice(src.indexOf('const handleReject'), src.indexOf('const getTypeIcon'))
     expect(reject).toMatch(/decision\?\.follow_up_error/)
-    expect(reject).toMatch(/Rejection was saved, but a follow-up business workflow needs attention/)
+    expect(reject).toMatch(/Rejection was saved\. A follow-up workflow is delayed and queued for retry/)
   })
 
   it('Approvals page: exposes rejection policy failures and prevents modal double submit', () => {
