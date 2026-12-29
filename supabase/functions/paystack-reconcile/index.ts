@@ -125,7 +125,8 @@ serve(async(req)=>{
          if(settlementError) throw settlementError
          results.push({reference:tx.provider_reference,status:settlement?.status==='already_settled'?'already_settled':'success',providerStatus})
        }else if(['abandoned','failed','reversed','cancelled'].includes(providerStatus)){
-        await admin.from('payment_transactions').update({status:'failed',metadata:{...(tx.metadata||{}),reconciled:true,provider_status:providerStatus},updated_at:new Date().toISOString()}).eq('id',tx.id).eq('status','processing')
+        const {error:failedLedgerError}=await admin.from('payment_transactions').update({status:'failed',metadata:{...(tx.metadata||{}),reconciled:true,provider_status:providerStatus},updated_at:new Date().toISOString()}).eq('id',tx.id).eq('status','processing')
+        if(failedLedgerError) throw failedLedgerError
         results.push({reference:tx.provider_reference,status:'failed',providerStatus})
       }else{
         results.push({reference:tx.provider_reference,status:'unchanged',providerStatus,amountMatches:matches})
