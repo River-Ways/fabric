@@ -197,4 +197,33 @@ drop function if exists public.event_guard_handler(uuid);
 drop function if exists public.event_guard_failing_handler(uuid);
 drop table if exists public.event_guard_probe;
 
+-- Every active handler must resolve to a callable UUID function. This catches
+-- orphan registry rows before they turn ordinary business events into errors.
+DO $
+DECLARE
+  v_missing TEXT;
+  v_dispatch_definition TEXT;
+BEGIN
+  SELECT string_agg(handler_fn, ', ' ORDER BY handler_fn)
+  INTO v_missing
+  FROM (
+    SELECT DISTINCT h.handler_fn
+    FROM public.business_event_handlers h
+    WHERE h.is_active IS TRUE
+      AND to_regprocedure(format('public.%I(uuid)', h.handler_fn)) IS NULL
+  ) unresolved;
+
+  IF v_missing IS NOT NULL THEN
+    RAISE EXCEPTION 'Active business-event handlers have no function definition: %', v_missing;
+  END IF;
+
+  v_dispatch_definition := pg_get_functiondef(
+    'public.process_business_event(uuid)'::regprocedure
+  );
+  IF position('run_workflows_for_business_event' IN lower(v_dispatch_definition)) = 0 THEN
+    RAISE EXCEPTION 'Removing orphan handler registrations must not remove the canonical workflow dispatcher';
+  END IF;
+END
+$;
+
 select 'ALL EVENT-BUS GUARD CHECKS PASSED' as result;
