@@ -262,3 +262,25 @@ A final review found the two-session approval race test still used a fixed eight
 Readback at `260a48c56c9bf9636b804a49edbb567bc8caa41e` confirms the escaped `DO \$wait\$` block, exact psql marker and row-lock wait assertion. The harness remains authored, not executed. CI source readback confirms `tests/database/50_atomic_approval_decision_concurrency.sh` is invoked by the CI database job; `tests/database/15_event_bus_concurrent_dispatch.sh` is invoked by Schema Drift's migration-test job.
 
 Latest source head: `260a48c56c9bf9636b804a49edbb567bc8caa41e`. No exact-head Actions run has been returned for the recent KPI/approval harness changes. The latest available CI run remains queued with `runner_id=0`; runner allocation is still unresolved. No current-head runtime or migration pass is claimed.
+
+
+## Approval request view cross-tenant exposure closed at the database boundary — 2026-12-29
+
+A resource-authorization audit found that `public.approval_requests` was created with `security_barrier=true` but not `security_invoker=true`. The page's `.eq('business_id', staff.business_id)` filter was client-side and therefore not a security boundary; the definer view could bypass the underlying `approvals` RLS policy.
+
+Forward-only correction:
+
+- Added final-order migration `z…z_approval_requests_invoker_rls_guard.sql` (140-character z prefix; lexically last on this branch).
+- Added `public.current_user_can_view_approval(uuid)`, SECURITY DEFINER with pinned search_path. It recognizes active same-business owners/admins and current approvers through the canonical `can_approve` function, including its active authority/delegation and amount-limit checks.
+- Added a permissive SELECT policy for current authority holders without widening visibility to every business member. Existing requester, prior-approver and owner/admin policies remain.
+- Recreated `approval_requests` as both `security_barrier=true` and `security_invoker=true`, so the browser caller's underlying-table RLS is applied. Revoked PUBLIC/anon access and granted SELECT only to authenticated/service_role.
+- Migration verifies view options, least-privilege grants and helper execution privilege.
+
+Regression and CI wiring:
+
+- Expanded `tests/database/34_rls_policy_closure.sql` to prove requester visibility, current authorized approver visibility, same-business ordinary-member denial, and cross-business denial; it also asserts both view options.
+- Added the test to the GitHub CI database job (previously it was only in the local verification script).
+
+Readback confirms the migration is lexically last, the view is invoker-secured, all four visibility cases are in the regression, and CI invokes test34. The changes are **implemented, not executed**; no migration/runtime result is claimed.
+
+Current source head at implementation: `e9aa7f8837fee2697bb44bf0934431e463560d72`. GitHub has not returned an exact-head Actions run; the latest available run remains queued without a hosted runner assignment (`runner_id=0`). Vercel Preview evidence remains on older `3e5e860`; no current-head Preview or human browser verification is certified. Production remains **NO-GO**.
