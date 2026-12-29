@@ -54,7 +54,7 @@ try {
   if (!homeResponse || !homeResponse.ok()) throw new Error(`Marketing homepage returned ${homeResponse?.status() ?? 'no response'}`)
   await page.evaluate(() => document.fonts.ready)
 
-  await page.getByRole('heading', { name: /Run your business\.\s*Not five different systems\./i }).waitFor()
+  await page.getByRole('heading', { name: /Your business,\s*in clear view\./i }).waitFor()
   if (await page.locator('main section').count() !== 7) throw new Error('Marketing homepage must render its seven planned sections')
   if (await page.locator('h1').count() !== 1) throw new Error('Marketing homepage must have exactly one H1')
   if (await page.locator('details').count() !== 5) throw new Error('Marketing homepage must render five visible FAQ entries')
