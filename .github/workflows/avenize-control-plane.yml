@@ -109,6 +109,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 - <<'PY'
+          import base64
+          import json
           import os
           import re
           import urllib.request
@@ -128,16 +130,30 @@ jobs:
           for bundle in bundles:
               try:
                   candidate = urllib.request.urlopen(urllib.request.Request(bundle, headers={'User-Agent': 'Avenize-Control-Plane/1.0'}), timeout=20).read().decode('utf-8', 'replace')
-                  if 'supabase.co' in candidate or 'sb_publishable_' in candidate or 'sb_anon_' in candidate or 'placeholder.supabase.co' in candidate:
+                  if 'supabase.co' in candidate or 'sb_publishable_' in candidate or 'sb_anon_' in candidate or 'placeholder.supabase.co' in candidate or 'eyJ' in candidate:
                       js = candidate
                       break
               except Exception:
                   continue
           url_match = re.search(r'https://[0-9a-z]+\.supabase\.co', js) if js else None
           key_match = re.search(r'sb_(?:publishable|anon)_[A-Za-z0-9_-]+', js) if js else None
-          if not key_match:
-              raise SystemExit('Public production bundle did not expose a supported Supabase publishable/anon key; live control-plane checks must fail closed.')
-          public_key = key_match.group(0)
+          public_key = key_match.group(0) if key_match else None
+          if not public_key and js:
+              # Legacy Supabase anon keys are JWTs. Accept only a token whose
+              # decoded role claim is exactly "anon"; never mistake a
+              # service_role JWT or unrelated application token for the key.
+              for token in re.findall(r'eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+', js):
+                  try:
+                      payload_part = token.split('.')[1]
+                      payload_part += '=' * (-len(payload_part) % 4)
+                      payload = json.loads(base64.urlsafe_b64decode(payload_part.encode('ascii')))
+                  except (ValueError, UnicodeDecodeError, json.JSONDecodeError):
+                      continue
+                  if isinstance(payload, dict) and payload.get('role') == 'anon':
+                      public_key = token
+                      break
+          if not public_key:
+              raise SystemExit('Public production bundle did not expose a supported publishable key or a legacy JWT with role=anon; live control-plane checks must fail closed.')
           print(f'Public bundle Supabase configuration observed at {url_match.group(0) if url_match else production_supabase_url}; using authoritative production project URL and its public key.')
           with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
               out.write(f'SUPABASE_URL={production_supabase_url}\n')
