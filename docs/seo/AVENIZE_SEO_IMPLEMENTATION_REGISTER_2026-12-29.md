@@ -968,3 +968,28 @@ The launch-performance workflow built the production artifact, ran a second Vite
 8. **P2 — Keep PR #1178 draft/unreleased** until all required evidence is current-head and release gates are satisfied.
 
 Boundary: no production deployment, production database write, migration application, payment transaction, credential rotation/disclosure, DNS change, paid Vercel upgrade, or security-gate suppression occurred.
+
+
+## 31. Pricing discovery-contract coverage — 29 December 2026
+
+### Fix implemented
+
+- Found that `public/sitemap.xml` includes `https://avenize.com/pricing` and the Cloudflare static marketing manifest includes `/pricing`, but `scripts/verify_discovery_contract.py` only validated static pages under `/alternatives`, `/answers`, `/compare` and `/features`.
+- Added `/pricing` to the validator's static-page prefixes. The existing `verify_page()` contract now also applies to the pricing page: canonical match, index/follow robots directive, JSON-LD, Open Graph title, description and URL.
+- Commit: `e08c20ce87a1b9567e292c3894fbfb813d3b2200`.
+
+### Verification boundary
+
+- **Implemented:** source-level validator coverage updated.
+- **Not yet verified:** the Python discovery-contract script has not been executed on this exact commit; no pass is claimed.
+- **Not yet independently validated:** built artifact, Preview/live HTTP response, Google indexing and Search Console reporting.
+- **Not released:** PR #1178 remains draft/open; production is unchanged.
+
+### Ordered next actions
+
+1. P0 — Run `python3 scripts/verify_discovery_contract.py` and the associated `npm run avenize:discovery:check` on the exact latest head; repair any revealed failures rather than weakening the contract.
+2. P0 — Verify current-head TypeScript, lint, unit tests, production build, UX/security/performance and Preview checks; distinguish queued, skipped and cancelled from passed.
+3. P0 — Continue isolating the 92-file mixed PR into SEO-owned, shared-dependency and unrelated changes; do not merge the combined PR blindly.
+4. P0 — Verify live public routes and Search Console reporting after a successful zero-cost Preview/deployment path is available.
+
+**Control observation:** PR #1178 head at the time this register section was authored: `e08c20ce87a1b9567e292c3894fbfb813d3b2200`. This is a moving branch; all verification must bind to the exact commit under test.
