@@ -306,3 +306,13 @@ Fresh exact-head workflows on merge commit `5be591a`:
 No job has started yet; GitHub's job records show no runner assigned (`runner_id=null`). Therefore no migration, SQL runtime, Python manifest, type, lint, UX or performance result is a pass. The latest Vercel READY comment still belongs to older `3e5e860`; current-head Preview/browser evidence remains outstanding.
 
 Next: wait for or restore runner allocation, then inspect the exact-head jobs; review generated contract changes from the KPI and approval-view migrations; fix observed failures; complete runtime authorization and both concurrency tests; independently validate the browser Preview. Production remains **NO-GO**.
+
+
+## Current-head Preview and runner blockers — 2026-12-29 15:07 UTC
+
+- Vercel deployment history for this branch shows READY deployments only for older SHAs (latest listed `ed1305f1`); none targets the reconciled current code head.
+- An authorized Preview-only deployment attempt for merge commit `5be591a` was rejected with HTTP 402 `api-deployments-free-per-day`, retry after 24 hours. No paid plan upgrade or production target was requested or performed. The existing old Preview is not current-head evidence.
+- GitHub Actions on `5be591a`: CI `52548220489`, Schema Drift `52548220483`, Brand `52548220494`, Performance `52548220534` remain queued. GitHub job records show `runner_id=0` and no runner name. No hosted runner has started these jobs.
+- The PR is mergeable and 175 ahead / 0 behind integration, but remains draft/unmerged. No source test, clean migration replay, runtime, manifest, browser or performance pass is certified on this head.
+
+Next: retain the free-tier constraint; wait for Vercel quota reset and runner availability, or use an approved zero-cost runner path without weakening checks. Then inspect exact-head contract artifacts, migration replay, SQL authorization/concurrency tests, and Preview browser evidence. Production remains **NO-GO**.
