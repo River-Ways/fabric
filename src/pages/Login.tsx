@@ -12,7 +12,7 @@ import {
 import { loginWithPasskey, passkeysSupported } from '../lib/passkeys'
 import { logSecurityEvent } from '../lib/authSecurity'
 import type { MembershipState } from '../lib/AuthContext'
-import { consumePendingPostLoginDestination, persistPendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
+import { consumePendingPostLoginDestination, getInviteTokenFromPostLoginDestination, persistPendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
 
 // Avenize auth surface tokens; OAuth provider marks retain their own official colours.
 const BRAND = {
@@ -155,12 +155,17 @@ export default function Login() {
   const handleOAuthSignIn = async (provider: 'google' | 'github') => {
     setOauthLoading(provider)
     setError(null)
-    // OAuth leaves this document; preserve the validated internal destination
-    // in the same-origin tab session until AuthCallback consumes it.
-    persistPendingPostLoginDestination(searchParams.get('redirect'))
+    // Invitation bearer tokens travel only on the same-origin callback URL.
+    // Other safe destinations use short-lived tab storage as before.
+    const requestedDestination = searchParams.get('redirect')
+    const inviteToken = getInviteTokenFromPostLoginDestination(requestedDestination)
+    persistPendingPostLoginDestination(inviteToken ? null : requestedDestination)
+    const redirectTo = inviteToken
+      ? `${window.location.origin}/auth/callback?token=${encodeURIComponent(inviteToken)}`
+      : `${window.location.origin}/auth/callback`
     const { error } = await supabase.auth.signInWithOAuth({
       provider,
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
+      options: { redirectTo },
     })
     if (error) {
       setError(error.message)
