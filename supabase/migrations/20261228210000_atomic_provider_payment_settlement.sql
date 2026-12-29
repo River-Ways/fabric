@@ -49,7 +49,8 @@ BEGIN
      OR p_paid_at IS NULL
      OR p_amount_cents IS NULL OR p_amount_cents <= 0
      OR p_expected_amount_cents IS NULL OR p_expected_amount_cents <= 0
-     OR NULLIF(btrim(p_currency),'') IS NULL THEN
+     OR NULLIF(btrim(p_currency),'') IS NULL
+     OR (p_provider_metadata IS NOT NULL AND jsonb_typeof(p_provider_metadata) <> 'object') THEN
     RAISE EXCEPTION 'Invalid provider settlement arguments' USING ERRCODE='22023';
   END IF;
 
