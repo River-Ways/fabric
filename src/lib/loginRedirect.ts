@@ -14,8 +14,8 @@ export function isSafePostLoginDestination(redirect: string | null | undefined):
 
 /**
  * Resolve a post-login destination without permitting external redirects.
- * The upgrade route is public and intentionally outside /app, but its query
- * preserves the plan/billing/currency selected before authentication.
+ * Checkout and validated invitation routes are public and intentionally outside
+ * /app; only their narrowly allowlisted paths can survive authentication.
  */
 export function resolvePostLoginDestination(
   redirect: string | null | undefined,
