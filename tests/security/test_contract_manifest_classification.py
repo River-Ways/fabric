@@ -14,6 +14,12 @@ SPEC.loader.exec_module(GENERATOR)
 
 
 class ContractManifestClassificationTests(unittest.TestCase):
+    def test_canonical_contract_path_is_defined(self) -> None:
+        self.assertEqual(
+            GENERATOR.CONTRACT_PATH,
+            GENERATOR.CONTRACT_DIR / "production_contract.json",
+        )
+
     def test_previously_sensitive_objects_are_never_downgraded_by_regeneration(self) -> None:
         prior = {
             "objects": [
