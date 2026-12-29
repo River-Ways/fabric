@@ -400,6 +400,14 @@ def sql_quote(value: str) -> str:
     return "'" + value.replace("'", "''") + "'"
 
 
+def build_contract_rule_prune_statement(rule_keys):
+    """Delete stale generated contract rules without fragile LIKE escaping."""
+    keys = ", ".join(sql_quote(k) for k in sorted(rule_keys))
+    return (
+        "delete from public.integrity_rules where left(rule_key, 9) = 'contract_'"
+        + f" and rule_key <> all (array[{keys}]::text[]);"
+    )
+
 def main():
     tables, views, functions, buckets = parse_migrations()
     fe = parse_frontend()
@@ -509,11 +517,7 @@ def main():
     # The rules table mirrors the contract exactly: remove rules for objects
     # that left the contract (dropped objects, parser refinements). Only
     # contract-registered rules are deleted; bespoke + repairable rules stay.
-    keys = ", ".join(sql_quote(k) for k in sorted(all_rule_keys))
-    lines.append(
-        "delete from public.integrity_rules where rule_key like 'contract\\_%' escape '\\'"
-        + f" and rule_key <> all (array[{keys}]::text[]);"
-    )
+    lines.append(build_contract_rule_prune_statement(all_rule_keys))
     lines.append("")
     SEED_ARTIFACT.write_text("\n".join(lines), encoding="utf-8")
     print(f"integrity seed artifact: {SEED_ARTIFACT}")
