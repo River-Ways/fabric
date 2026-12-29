@@ -2,7 +2,7 @@
   "counts": {
     "tables": 544,
     "views": 6,
-    "functions": 645,
+    "functions": 646,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -7373,10 +7373,21 @@
       "defined_in": "20260914171401_security_harden_invite_token_entrypoints_v1.sql",
       "repairable": false,
       "security_sensitive": true,
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "signatures": [
         "p_token text",
         "invite_id text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "get_invite_public_info",
+      "defined_in": "20261229120000_invite_public_preview_rpc.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "invite_token text"
       ]
     },
     {
@@ -12431,6 +12442,9 @@
       "p_token text",
       "invite_id text"
     ],
+    "get_invite_public_info": [
+      "invite_token text"
+    ],
     "get_meeting_intelligence": [
       "p_meeting_id uuid"
     ],
@@ -13979,7 +13993,7 @@
       "get_current_staff",
       "get_events_in_range",
       "get_exchange_rate",
-      "get_invite_info",
+      "get_invite_public_info",
       "get_meeting_intelligence",
       "get_meeting_reports",
       "get_monitoring_summary",
