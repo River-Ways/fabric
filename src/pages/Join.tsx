@@ -91,12 +91,9 @@ export default function Join() {
     }
 
     if (!authData.session) {
-      // Email confirmation required - store invite token
-      localStorage.setItem('avenize_pending_invite', JSON.stringify({
-        token: inviteId,
-        businessName: info.business_name,
-        role: info.role,
-      }))
+      // The one-time invite token is carried in the email confirmation return
+      // URL and consumed by AuthCallback after PKCE exchange. Do not persist
+      // bearer invite tokens in browser storage.
       setStep('success')
       setSubmitting(false)
       return
