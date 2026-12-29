@@ -31,6 +31,17 @@ This is the single ordered control register for the Avenize master workstream. I
 - Immediate execution order: (1) reconcile current master branch/register and exact PR heads; (2) close/verify P0 staff identity and public-table authorization changes; (3) reconcile generated contract manifests and CI hardening; (4) continue brand v4 and Ads Gate integration; (5) only then implement confirmed workflow/event/knowledge gaps from the workfile.
 - No product runtime code, migrations, production resources, customer data, payments, secrets, DNS, hosting traffic or deployment settings were changed in this workfile commit.
 
+
+
+### Staff tenant-identity guard — onboarding and invite preservation correction (2026-12-29)
+
+- **Confirmed integration gap:** `guard_staff_identity_scope()` required an existing `get_current_staff()` actor for all INSERTs. The canonical `create_business_and_owner` function creates the first owner staff row before such an actor exists, so first-time signup would be rejected by the new guard.
+- **Confirmed trust-boundary weakness:** the prior invite exception relied on `app.avenize_staff_invite_verified`, a caller-settable custom GUC. It must not be treated as authorization proof.
+- Added regression in `tests/database/04_rls_attack_suite.sql`: an authenticated user with no staff membership must successfully complete the canonical `create_business_and_owner` flow and receive exactly one owner/owner staff identity. Test is added; execution is pending.
+- Added forward-only final migration `supabase/migrations/zzzz…_staff_identity_bootstrap_proof_closure.sql` (exact 121-z filename on PR #1166 branch), commit `3454e5edea9410e8dcf1994714c469f7ef931932`. It validates first-owner bootstrap against a group-owner organization membership created in the same transaction, and invitation insertion against a matching unexpired invite, authenticated email, exact role/member-kind, active authorized inviter and available seat. It removes custom-GUC reliance from the guard and canonical `accept_invite`.
+- Migration filename ordering was checked against the current migration directory: the 121-z closure sorts after the existing 120-z `staff_invite_role_guard` migration.
+- PR #1166 updated with scope and verification boundaries. **Status: implemented, not verified.** Keep draft until migration replay, RLS attack suite, invitation acceptance tests, generated contract/manifests and exact-head CI pass. No production migration or ACL was applied.
+
 ## Immediate next actions
 
 1. Complete current-head verification for #1166 and #1171; fix failures at their source.
