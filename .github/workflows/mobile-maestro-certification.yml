@@ -10,9 +10,6 @@ jobs:
   android:
     name: Android emulator smoke
     runs-on: ubuntu-latest
-    env:
-      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -27,13 +24,29 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: team_3aQajPMibBD6X0nVUmDB8JHp
+          VERCEL_PROJECT_ID: prj_lhKViL5SoP123mxzLzGXY4AiucnT
+          VERCEL_TEAM_ID: team_3aQajPMibBD6X0nVUmDB8JHp
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
           profile: pixel_6
           script: |
+            set -euo pipefail
             npm ci --no-audit --no-fund
+            bash scripts/vercel/preflight-project-access.sh
+            node scripts/vercel/verify-preview-env.mjs
+            env_file="$RUNNER_TEMP/avenize-preview.env"
+            trap 'rm -f "$env_file"' EXIT
+            # Use the existing isolated Vercel Preview environment. Values stay
+            # in this runner's temporary file and are never logged or uploaded.
+            ./node_modules/.bin/vercel env pull "$env_file" --environment=preview --yes --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
+            export DOTENV_CONFIG_PATH="$env_file"
+            export NODE_OPTIONS="--require=dotenv/config"
+            npm run verify:deploy-env
             npm run build
             npx cap sync android
             cd android
