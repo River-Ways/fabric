@@ -7,10 +7,12 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } })
 const consoleErrors = []
 const pageErrors = []
 const fontResponses = []
+const fontStylesheetResponses = []
 await mkdir('artifacts/perf', { recursive: true })
 page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text()) })
 page.on('pageerror', (error) => pageErrors.push(error.message))
 page.on('response', (response) => {
+  if (response.url().endsWith('/avenize-fonts.css')) fontStylesheetResponses.push({ status: response.status(), url: response.url() })
   if (response.url().includes('/fonts/')) fontResponses.push({ status: response.status(), url: response.url() })
 })
 
@@ -78,6 +80,7 @@ try {
   for (const path of staticSeoPaths) {
     const response = await page.goto(new URL(path, origin).toString(), { waitUntil: 'domcontentloaded' })
     if (!response || !response.ok()) throw new Error(`SEO page ${path} returned ${response?.status() ?? 'no response'}`)
+    if (await page.locator('link[rel="stylesheet"][href="/avenize-fonts.css"]').count() !== 1) throw new Error(`SEO page ${path} is missing the self-hosted v4 font stylesheet`)
     const title = await page.title()
     const description = await page.locator('meta[name="description"]').getAttribute('content') || ''
     const pageCanonical = await page.locator('link[rel="canonical"]').getAttribute('href')
@@ -90,6 +93,19 @@ try {
     if (pageCanonical !== `https://avenize.com${canonicalPath}`) throw new Error(`SEO page ${path} has unexpected canonical ${pageCanonical}`)
     if (visibleWords < 200) throw new Error(`SEO page ${path} appears thin after rendering (${visibleWords} visible words)`)
     pageResults.push({ path, titleLength: title.length, descriptionLength: description.length, visibleWords })
+  }
+
+  // The previous navigation uses DOMContentLoaded, which can precede completion
+  // of stylesheet loading. Wait for the font stylesheet to be parsed before
+  // asking FontFaceSet to resolve family names; otherwise load() can return an
+  // empty list even though the stylesheet request is still in flight.
+  await page.waitForFunction(() => {
+    const sheet = [...document.styleSheets].find((item) => item.href?.endsWith('/avenize-fonts.css'))
+    if (!sheet) return false
+    try { return sheet.cssRules.length > 0 } catch { return false }
+  }, null, { timeout: 10000 })
+  if (!fontStylesheetResponses.length || fontStylesheetResponses.some((item) => item.status !== 200)) {
+    throw new Error(`Self-hosted font stylesheet returned non-200 responses: ${JSON.stringify(fontStylesheetResponses)}`)
   }
 
   const fontFaceResults = await page.evaluate(async () => {
