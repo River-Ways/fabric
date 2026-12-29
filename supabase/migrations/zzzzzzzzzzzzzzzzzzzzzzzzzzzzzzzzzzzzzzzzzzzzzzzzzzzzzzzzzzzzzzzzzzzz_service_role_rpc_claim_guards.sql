@@ -412,7 +412,7 @@ WHERE business_id = p_business_id AND lower(alias) = lower(p_alias)
 LIMIT 1;
 END;
 
-$guard$ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO public, extensions, auth, storage, pg_temp;
+$guard$ LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path TO public, extensions, auth, storage, pg_temp;
 
 DO $verify_metrics$
 DECLARE
