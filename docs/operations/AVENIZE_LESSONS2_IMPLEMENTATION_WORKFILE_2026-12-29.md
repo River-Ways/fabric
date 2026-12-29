@@ -37,7 +37,7 @@ Source inspection found:
 7. Add frontend source-contract test and database RPC privilege/contract test; wire DB test into CI.
 
 ### Required validation still outstanding
-Fresh PostgreSQL migration replay; actual SQL regression execution; frontend unit tests; typecheck/lint/build; generated production contract/RPC manifest refresh; independent review of transaction, tenant, authority and separation-of-duties behavior. The database test currently asserts the RPC contract/grants; full authenticated runtime journey fixtures remain a required follow-up before certification.
+Fresh PostgreSQL migration replay; actual SQL regression execution; frontend unit tests; typecheck/lint/build; deterministic generator rerun; independent review of transaction, tenant, authority and separation-of-duties behavior. Runtime journey and two-session concurrency fixtures are now authored, but execution remains required before certification.
 
 ## Existing reliability work to preserve
 - `supabase/migrations/zzzzzzzzz_event_bus_duplicate_processing_guard.sql` serializes event processing by event ID with a transaction-scoped advisory lock and processed-state recheck.
@@ -72,10 +72,20 @@ Preserve the existing master integration, Ads Gate, rebranding, SEO and payment 
 ## Concurrent approval decision race regression — 2026-12-29
 - Added `tests/database/50_atomic_approval_decision_concurrency.sh`, wired into the database CI job. It races two authenticated sessions on the same approval while session A holds the transaction open after its decision RPC returns.
 - Expected invariant: session A commits once; session B waits, then receives the non-pending decision error; the final database state contains one approval action and one approved status.
-- This is authored but not yet executed. Previous exact-head checks on `2aae325f...` included passes for Brand Constitution, UI/UX Constitution, Schema Drift Check and Shadowed Columns, but the current candidate advanced afterward. Await current-head CI and migration results before claiming validation.
+- The harness is authored and now corrected: the psql shell escape before the row-lock marker is exactly one backslash. It is not yet executed. Previous checks on `2aae325f...` are not exact-head evidence; await the current-head migration job and the shell harness result before claiming validation.
 
 
 ## Generated contract reconciliation blocker — 2026-12-29
 - Contract generator run `52508500389` passed canonical frontend-reference coverage but failed the committed-artifact check. It detects the new `decide_approval` RPC and shifts `start_approval_protocol` to the final-order migration. Schema manifest removes `approval_actions` from frontend-referenced tables because the page no longer writes it directly.
 - RPC manifest diff includes 40 existing security-sensitive classification flips. The generated output has been downloaded for review. Do not hand-edit JSON or commit broad classification changes without reviewing the generator's classification semantics and every security downgrade/upgrade.
 - Generated artifacts remain uncommitted; deterministic contract gate is open. Migration-test rerun is queued. This is a real integration blocker, not a pass.
+
+
+## Exact-head correction and current verification — 2026-12-29
+
+- Approval runtime psql directive corrected in commit `1ebc225f`; the separate concurrency harness shell escape corrected in a branch commit immediately preceding `2d723297`. The committed harness now contains exactly one backslash in `\! touch "$ready_file"`, which is necessary for the psql row-lock-held handshake.
+- Security classifier source now uses exact operation names rather than broad generic notification/webhook/payment/subscription substrings. The 11 test-driven operations are explicitly security-sensitive.
+- `production_contract.json` and `rpc-manifest.json` were reconciled for the same 11 operations. Readback verified all 11 as security-sensitive in both manifests, and non-repairable in the production contract. This is source-derived artifact reconciliation; a fresh deterministic generator execution is still required.
+- Current PR base moved to `7084aaa5b8297f549c6fae87afef2e10d0903a7a`; current branch head at this checkpoint is `6ddd9f6f6bc8bce2098047d71aa0ab962ca9ed63`, 106 commits ahead / 0 behind. PR #1203 remains open and draft.
+- Exact-head workflow runs now exist: CI `52534696224`, Schema Drift `52534696260`, Brand Constitution `52534696256`, Performance `52534696283`, Cloudflare PR Preview `52534696393`. At the latest poll all executable jobs remained queued; Preview and cleanup were skipped because preview is disabled. Queued is not pass.
+- Next: wait for and inspect exact-head migration-test, contract-manifest, security/manifest, Type Check, Unit Tests, Lint, UX and Performance results; fix any actual failures; rerun canonical generators and require deterministic no-diff; then obtain independent review. No merge or certification. Production remains NO-GO.
