@@ -409,6 +409,9 @@ begin
 
   -- Browser caller with claims for a DIFFERENT business must still be refused.
   -- A member of v_biz is not a member of v_other_biz, so the write must not land.
+  -- IMPORTANT REGRESSION: this JWT intentionally has NO role claim. In SQL,
+  -- (claims->>'role' = 'service_role') evaluates to NULL, not FALSE. The graph
+  -- writer must coalesce that result to FALSE so the membership guard executes.
   perform set_config(
     'request.jwt.claims', json_build_object('sub', v_user)::text, false);
 
