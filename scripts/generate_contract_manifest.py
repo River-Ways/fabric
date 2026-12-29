@@ -148,10 +148,15 @@ SECURITY_FUNCTION_DEFINER = re.compile(r"\bsecurity\s+definer\b", re.IGNORECASE)
 # they must not silently convert every such table into a protected object.
 SECURITY_TABLE_NAME_PATTERNS = re.compile(
     r"(?:^|_)(?:auth|security|rate_limits?|password|webauthn|mfa|totp|"
-    r"api_keys?|secrets?|platform_admins?|riverways_admins?|rls|permission|"
-    r"tenant_guard|member_kind|business_member|business_role|audit|staff|businesses|"
-    r"ai_capability_authorities|authority_graph|"
-    r"staff_hr_sensitive|staff_visible_birthdays)(?:_|$)",
+    r"api_keys?|secrets?|platform_admins?|riverways_admins?|riverways_account_types|"
+    r"rls|permissions?|roles?|invites?|memberships?|tenant_guard|member_kind|"
+    r"business_member|business_role|businesses|audit|staff|"
+    r"account_balances|account_deletion_requests|accounts|"
+    r"business_entitlements?|business_product_entitlements|business_subscriptions|business_feature_overrides|"
+    r"payment|payments|subscription|subscriptions|"
+    r"organization_data_retention_policies|organization_legal_holds|retention_policies|legal_holds|"
+    r"bank_accounts|bank_transactions|loan_repayments|rent_payments|functional_roles|"
+    r"ai_capability_authorities|authority_graph|staff_hr_sensitive|staff_visible_birthdays)(?:_|$)",
     re.IGNORECASE,
 )
 
