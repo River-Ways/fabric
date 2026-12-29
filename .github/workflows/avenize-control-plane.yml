@@ -130,7 +130,7 @@ jobs:
                       break
               if selected:
                   with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as out:
-                      out.write(f"NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY={selected}\\n")
+                      out.write(f"NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY={selected}\n")
                   print(f"::add-mask::{selected}")
                   print("Validated and hydrated a production Supabase public key from the canonical Vercel project.")
               else:
@@ -233,8 +233,8 @@ jobs:
           print(f'::add-mask::{public_key}')
           print(f'Validated public Supabase key for {url_match.group(0) if url_match else production_supabase_url}; key type is publishable/anon only.')
           with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
-              out.write(f'SUPABASE_URL={production_supabase_url}\\n')
-              out.write(f'SUPABASE_KEY={public_key}\\n')
+              out.write(f'SUPABASE_URL={production_supabase_url}\n')
+              out.write(f'SUPABASE_KEY={public_key}\n')
           print('Authoritative production Supabase URL and validated public client key hydrated for the control plane.')
           PY
       - name: Run Avenize Control Plane
