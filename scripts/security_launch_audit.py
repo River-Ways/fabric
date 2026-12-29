@@ -182,7 +182,7 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
                 # discard the remainder of this pattern's search for the blob.
                 offset = 0
                 while match := pattern.search(content, offset):
-                    line_number = content.count('\\n', 0, match.start()) + 1
+                    line_number = content.count('\n', 0, match.start()) + 1
                     line_text = content.splitlines()[line_number - 1] if content.splitlines() else ''
                     if _is_regex_pattern_definition(line_text) or any(
                         _is_known_historical_false_positive(path, content, line_number, line_text)
