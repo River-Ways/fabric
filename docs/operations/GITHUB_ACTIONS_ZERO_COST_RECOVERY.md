@@ -7,7 +7,7 @@
 See `CI_RUNNER_OUTAGE_EVIDENCE_2026-10-08.md`. The account's included allowance reached 2,000/2,000 minutes while the spending limit was $0. Jobs then showed `runner_id=0` and zero steps. A job with zero steps never ran the repository's code, so its red conclusion is not a test result.
 
 The repository-side mitigations already landed:
-- Duplicate `free-ci-proof.yml` and `runner-smoke.yml` workflows are manual-only.
+- Duplicate `free-ci-proof.yml` and `runner-smoke.yml` workflows are manual-only; the Free CI Proof now targets the previously registered Windows runner.
 - Scheduled production/control-plane backstops were reduced to avoid unnecessary runner burn.
 - The schedule burn-budget guard remains enabled.
 - Canonical CI, security, UX, and deployment gates have not been marked passed or weakened.
@@ -16,16 +16,21 @@ The repository-side mitigations already landed:
 
 Repository changes cannot restore GitHub-hosted minutes before the allowance resets, change account billing, or register a runner. Do not increase the spending limit or purchase an upgrade for this recovery. The intended path is $0 spend.
 
-## Immediate zero-cost runner setup (Windows x64)
+## Existing self-hosted runner — revalidate, do not re-register
 
-The repository now contains a manual-only certification workflow that runs actual typecheck, lint, unit, localization, and production-build checks on the owner-controlled runner. The runner must be registered and online first; it cannot be registered by a repository commit.
+Historical repository evidence confirms that the owner already completed registration:
+- Closed PR #535 records that on 2026-10-19 the registered runner `avenize-windows-free`, runner ID **21**, advertised all four required labels: `self-hosted`, `Windows`, `X64`, and `avenize-free`.
+- The same record confirms that a certification job was allocated to runner ID 21. The label-mismatch fix was closed as superseded because the runner already had the correct labels.
 
-1. On a machine you control that can remain powered on and connected, open **Repository → Settings → Actions → Runners → New self-hosted runner**.
-2. Select **Windows x64** and follow the exact current commands GitHub shows to download and configure the runner. Registration tokens are short-lived: never paste them into ChatGPT, a ticket, source code, or logs.
-3. During runner configuration, add the custom label `avenize-free`. Keep GitHub's default `self-hosted`, `Windows`, and `X64` labels. The workflow deliberately targets all four labels.
-4. Install the Node.js version recorded in `.nvmrc` if the workflow's `actions/setup-node` step cannot obtain it. Ensure the machine has enough free disk space for npm dependencies and the build.
-5. Run the runner as a dedicated service account with minimal local privileges where practical. Keep the machine updated, do not use it for unrelated workloads, and do not allow untrusted pull-request or fork code to execute on it. The workflow is deliberately `workflow_dispatch`-only.
-6. Open **Actions → Avenize Free Self-Hosted Certification → Run workflow** on a trusted revision. The run must allocate a real runner, execute all steps, and finish successfully. A queued job or a job with `runner_id=0` is not evidence of recovery.
+That is proof of successful registration and allocation at that time. It is not proof that the machine is online today. Do not repeat registration unless the repository's current Runners page actually shows the runner is absent or offline for a sustained reason.
+
+The correct next step is a controlled revalidation:
+1. Open **Repository → Settings → Actions → Runners** and check whether `avenize-windows-free` is online. Do not create a duplicate runner.
+2. Open **Actions → Avenize Free CI Proof**, select branch `recovery/windows-self-hosted-free-ci-proof-20261229`, and run the manual workflow. It now targets the existing four-label Windows runner and runs locked dependency installation, typecheck and unit tests without consuming hosted minutes.
+3. If the run queues, inspect the runner's online state and exact labels. If it starts, retain the run ID, runner ID/name, executed steps and final result as evidence. Do not infer a code failure from a job that never allocated.
+4. After the compact proof passes, run **Avenize Free Self-Hosted Certification** on the same trusted branch for lint, localization gates and production build.
+
+The manual workflows are intentionally restricted to trusted revisions. Never paste runner registration tokens into ChatGPT, tickets, source code or logs. Do not allow untrusted pull-request or fork code to execute on the owner-controlled machine.
 
 ## What the certification actually proves
 
