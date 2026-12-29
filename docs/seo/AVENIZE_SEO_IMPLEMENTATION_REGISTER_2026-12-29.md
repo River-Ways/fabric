@@ -1631,3 +1631,21 @@ The following evidence is from workflow runs attached to prior PR head `036d6222
 - Operationalization run `52539079348` was superseded/cancelled while its generated-output check remained unresolved. Its artifact is retained for deterministic review; no generated outputs are treated as accepted merely because the workflow emitted them.
 - Fresh exact-head runs for `870f0616234069485666c7c437319f2f613832f4` and `0b43be1a5eaa915e96ebce66c273988515d243ac` were not returned by the workflow lookup at inspection. The Semgrep directive-placement correction is therefore pending rescan.
 - No release certification, production deploy, payment, migration, customer-data mutation, secret rotation, DNS change or paid-plan upgrade occurred.
+
+
+
+## 55. Current exact-head queue and deployment-path audit — 29 December 2026
+
+Current observed PR head before this register update: `dbc2494f23a6effde08aff51eaf0cfcc6559c30d`. PR #1178 remains open, draft and unmerged.
+
+### Exact-head Actions status
+Fresh workflow set exists on the above head. At inspection, every release-critical job was still queued (not failed and not passed): CI `52541135929`, Free Adversarial Security Battery `52541135890`, Operationalization `52541135932`, ASAL-5 `52541135956`, Launch Security `52541135896`, Acquisition Readiness `52541135900`, Schema Drift `52541135935`, Chain Verification `52541135884`, UX Tests `52541135867`, Store Readiness `52541135944`, CodeQL `52541135885`, Capability Foundation `52541135891`, Agent Harness `52541135949`, Brand Constitution `52541135931`, and Cloudflare PR Preview `52541135930`. Mobile Native Build `52541135942` was cancelled. Do not infer any new verification result while jobs remain queued.
+
+### Deployment topology audit
+- `vercel.json` contains a Vite build, Vercel host routing, and Git deployment control `deploymentEnabled.main=false`; it is currently configured to disable automatic main-branch deployment. The Vercel artifact verifier `scripts/verify-vercel-build.mjs` exists and checks the built bundle's Supabase and Meta Pixel configuration.
+- `package.json` still sets generic `deploy` to `deploy:cloudflare`.
+- `wrangler.jsonc` still declares Cloudflare Worker custom domains for both `avenize.com` and `app.avenize.com`; Cloudflare production workflow `.github/workflows/cloudflare-production.yml` is manual-only, main-only, and requires the operator to type `PROMOTE`.
+- Cloudflare PR Preview workflow deploys PR Workers to Cloudflare; production evidence and acquisition gates still probe Cloudflare. No Vercel deployment workflow was found in the workflow tree.
+- These facts demonstrate a real split-brain deployment contract. They do **not** establish which provider currently serves the production hostnames or the exact intended coexistence of Cloudflare DNS/proxy/Worker with Vercel hosting. Therefore no production domain, Worker route, DNS record, deployment command or release trigger was changed. The next implementation must explicitly define Vercel as the intended app-hosting authority (consistent with the owner's stated direction), distinguish any retained Cloudflare DNS/edge responsibilities, then update deploy workflows, readiness checks, probes and docs together. Until that contract is implemented and preview-validated, deployment ownership remains P0 BLOCKED.
+- Production security probe continues to receive Cloudflare Managed Challenge HTTP 403. Do not interpret this as evidence that Vercel is not serving the origin; use an approved non-bypass verification path or operator-side browser evidence.
+- Current next action: allow the fresh exact-head CI/security/operationalization queue to complete; inspect the Semgrep artifact for the HTTPS rationale placement; then address only the first evidenced failing item. Preserve the draft PR and the production safety boundary.
