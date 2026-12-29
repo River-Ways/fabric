@@ -755,3 +755,22 @@ The prior run exposed three deterministic unit-test failures unrelated to relaxi
 8. P2 — Keep the PR draft and unreleased until current-head tests, security, operationalization, preview and independent review requirements are satisfied.
 
 Boundary: no Semgrep suppression, security-gate weakening, migration application, production database write, customer-data change, credential rotation, DNS/domain change, production deployment or paid Vercel upgrade was performed. The four corrections above are committed source/test changes only; their fresh CI results are pending.
+
+
+## 29. Vercel route ownership and page-source verification — 29 December 2026
+
+- Confirmed branch contains static HTML entry points `public/pricing/index.html` and `public/compare/avenize-vs-odoo/index.html`. Both declare self-referencing canonicals, index/follow robots directives and unique titles/descriptions. The comparison page contains seven substantive sections and cautions buyers against assuming feature parity.
+- Confirmed `vercel.json` uses Vite output directory `dist`, with the public root rewritten to `/marketing/index.html`; app routes are rewritten only on `app.avenize.com`. It does not contain a host rewrite that intentionally redirects `/pricing` or `/compare/avenize-vs-odoo` away from their static public files. This is a source-level route ownership finding, not proof that the current deployed Vercel build contains these files.
+- The current pricing page contains fixed 2026 founding prices, plan limits and claims (including AI-assisted capture, SSO and multi-subsidiary). These are commercially material. Before publishing/indexing, reconcile every amount, tax, seat limit, billing term and included feature against the authoritative live pricing catalogue and payment/entitlement configuration. Do not use the HTML page alone as proof that those claims remain current.
+- The two unknown-to-Google URLs are therefore present in the branch sitemap and static output sources, but current live delivery remains unverified. The previous Vercel build-rate-limit failure and absence of a successful latest-head workflow run mean these branch fixes cannot be assumed deployed.
+- No speculative rewrite, redirect, sitemap mutation, price edit or additional analytics tag was introduced. This avoids hiding the actual deployment discrepancy or publishing unverified pricing.
+
+### Immediate execution gates
+
+1. Reconcile the pricing page's exact plan catalogue and included features against source-of-truth plan/entitlement data; update only from verified values.
+2. Obtain a successful zero-cost Preview build for the current branch head (without upgrading Vercel), then fetch the actual Preview responses for sitemap, robots, pricing and Odoo comparison.
+3. Confirm the Preview root/marketing page analytics tag architecture and GTM container destinations; implement consent-aware tracking once only.
+4. Run the focused GA4 unit test and SEO/public-page gates against the same head SHA; no closeout without passing results.
+5. Only after Preview checks pass, reconcile production deployment/indexing under the existing release safeguards.
+
+**Current state:** both pages exist in branch source and sitemap, and Vercel config has no obvious conflicting route rule. Live delivery, current pricing accuracy, analytics tag destination and CI remain unverified. PR #1178 is still draft, unmerged and unreleased.
