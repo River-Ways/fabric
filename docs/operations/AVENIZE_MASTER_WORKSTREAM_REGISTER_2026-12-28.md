@@ -130,3 +130,11 @@ This is the single ordered control register for the Avenize master workstream. I
 - **Security evidence boundaries:** ASAL-5 production probes were blocked by Cloudflare Managed Challenge (HTTP 403), preventing inspection of origin headers. Acquisition Readiness remains NO-GO with external Cloudflare and payment lifecycle blockers. TruffleHog reported 0 verified and 21 unverified findings, with Supabase DNS verification failures; do not label the scan clean. Static launch audit intentionally returns non-zero while unresolved WARN/BLOCKED controls remain.
 - **Vercel:** Preview-only build remains constrained by Hobby build-rate limit; no paid upgrade, DNS change, production promotion or Worker cutover is authorized.
 - **Release state:** implementation and source-level checks are in progress; no merge, production migration, payment operation, production release or Ads Gate certification is authorized by this register update. Ads Gate remains NO-GO.
+### Latest generator/test correction — 2026-12-29
+
+- `15bea871f197e936ebf478a48f23ffe4e7d12ac5` — table security classifier explicitly retains staff, businesses, authority graph, API keys, rate limits and privileged admin tables while avoiding generic portal/SOO/session-name overclassification.
+- `ff0b89817d59be013fad5f6360c5d7a1f73c7d53` — added regression cases for generic portal/SOO/session tables and positive controls for protected rate-limit/admin/HR-sensitive tables. This is the latest master PR head at this register update.
+- Fresh master workflow set for ff0b89817d59be013fad5f6360c5d7a1f73c7d53 is queued; migration, contract-manifest, full CI and security results are not yet available. Do not reuse outcomes from prior heads.
+- Rebranding branch advanced to 253f9eb4aa18477d5993c22b5315012443f849e8 after the shim fix; fresh checks are queued/running. Earlier checks on e1571ae... are not exact-head evidence.
+- Current integration PR #1164 was updated with the root causes, fixes, evidence boundaries and no-production-change statement (comment 8168711552).
+- Next priority: obtain exact-head migration + contract-manifest results for master and rebrand; if contract-manifest still fails, inspect generated diff artifact and correct generator semantics rather than manually forcing generated JSON. Then triage the fresh staff/public-privilege security suites. Preserve all NO-GO gates.
