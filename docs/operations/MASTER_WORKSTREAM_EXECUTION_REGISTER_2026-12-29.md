@@ -511,3 +511,18 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - A duplicate commit was inadvertently created on the non-authoritative branch `fix/link-entities-null-role-claim-20261229` (`414516f9dafc29e121bc9cb7b01321ecfa25d7e1`). Do not use or merge that branch; the correct change is on the PR branch above. Preserve the branch unless explicitly asked otherwise.
 - Exact-tree CI for `1eb3fc1` remains queued/pending for most workflows; Control Plane run `52540955996` advanced into `npm run avenize:control-plane`. No migration/authorization certification or release is claimed.
 - PR #1206 remains draft and unmerged. Production release, data/payment changes, and DNS changes remain unauthorized.
+
+
+
+### 2026-12-29 — Operationalization result and generated-manifest review
+
+- Exact-tree Operationalization run `52540955803` completed with **152 test files / 1,412 tests passing**. The run failed only at its final repository-cleanliness guard because the generators rewrote three committed manifests; this is a generated-source drift failure, not a unit-test failure.
+- Downloaded artifact `18153042456` (`avenize-operationalization-diff-52540955803`) and reviewed the complete patch. It changes only:
+  - `supabase/contract/production_contract.json`
+  - `supabase/constitution/rpc-manifest.json`
+  - `supabase/constitution/trigger-manifest.json`
+- Trigger manifest grows from 255 to 296. The generator now parses compound trigger events and replays CREATE/DROP events in migration source order; the 41 newly surfaced entries point to canonical migration files. One trigger's defining migration provenance also changes to the later recreate migration. This is a generator/manifest correction, not an applied database change.
+- Contract changes tighten classifications for financial/account/subscription/business/customer-success/entitlement objects to non-repairable and security-sensitive. RPC manifest also changes provenance to later definitions in the append-only migration chain. Pure helper classification downgrades and entitlement/state-transition upgrades remain subject to exact-source review; do not commit the generated patch until each security-sensitive classification change is reconciled with its function/table definition and tests.
+- Artifact review is source-based only; no live DB schema was queried or modified. Do not treat these generated changes as proof of production schema state.
+- Operationalization's final failure is expected while generated outputs are uncommitted. The correct next step is source-level review of every changed classification/provenance and the trigger parser's 41 additions, then regenerate/commit the reviewed outputs and rerun the gate.
+- The old Control Plane run `52540955996` remains in progress on SHA `1eb3fc1` and still needs cancellation confirmation. It reached the production control-plane script; the current E2E safety fix at `a37d248` does not retroactively change that run's checked-out code.
