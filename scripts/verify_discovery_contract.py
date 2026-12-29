@@ -136,6 +136,11 @@ def main():
     oai_group=robots.split('User-agent: OAI-SearchBot',1)[1].split('User-agent:',1)[0]
     for private_path in ('Disallow: /app','Disallow: /onboarding','Disallow: /join','Disallow: /sign','Disallow: /platform-ops','Disallow: /builder','Disallow: /riverways-admin','Disallow: /api/'):
         if private_path not in oai_group: fail(f'OAI-SearchBot group missing private boundary: {private_path}')
+    security_answer=read(PUBLIC/'answers'/'avenize-security'/'index.html')
+    if 'not a security certification or independent assessment' not in security_answer:
+        fail('public Security overview must clearly distinguish guidance from certification')
+    if 'control-test evidence and assessment status' not in security_answer:
+        fail('public Security overview must direct buyers to current evidence and assessment status')
     answer=read(PUBLIC/'answers'/'what-is-avenize'/'index.html')
     for token in ('Is Avenize only for business owners?','Can an employee use Avenize without owning the business?','FAQPage','og:image','twitter:card','employees'):
         if token not in answer: fail(f'Avenize answer page missing AEO/social audience contract: {token}')
