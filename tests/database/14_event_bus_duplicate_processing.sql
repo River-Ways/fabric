@@ -199,7 +199,7 @@ drop table if exists public.event_guard_probe;
 
 -- Every active handler must resolve to a callable UUID function. This catches
 -- orphan registry rows before they turn ordinary business events into errors.
-DO $
+DO $$
 DECLARE
   v_missing TEXT;
   v_dispatch_definition TEXT;
@@ -224,6 +224,6 @@ BEGIN
     RAISE EXCEPTION 'Removing orphan handler registrations must not remove the canonical workflow dispatcher';
   END IF;
 END
-$;
+$$;
 
 select 'ALL EVENT-BUS GUARD CHECKS PASSED' as result;
