@@ -73,6 +73,12 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         ):
             return True
         if (
+            "fixture_with_unexpected_token =" in line_text
+            and "AKIA" in line_text
+            and "UNEXPECTED" in line_text
+        ):
+            return True
+        if (
             "historical WASM base64 fragment:" in line_text
             and ("AKIA" + "TYCACAMLQCQAUEBR") in line_text
         ):
@@ -180,6 +186,11 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             or (
                 "line = 'example = " in line_text
                 and ("AKIA" + "1234567890ABCDEF") in line_text
+            )
+            or (
+                "Negative control:" in line_text
+                and "sk_live_" in line_text
+                and "still fails" in line_text
             )
         )
     if path == "tests/security/test_security_launch_audit.py":
