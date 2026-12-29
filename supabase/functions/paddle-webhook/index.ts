@@ -178,6 +178,12 @@ serve(async (req) => {
       return json({ status: 'ignored' })
     }
 
+    const customerId = String(data.customer_id || '')
+    if (!customerId) {
+      await finish('ignored', 'missing Paddle customer identity')
+      return json({ status: 'ignored' })
+    }
+
     const status = data.status === 'canceled' ? 'cancelled' : data.status === 'active' ? 'active' : 'past_due'
     const items = data.items || []
     const price = items[0]?.price
@@ -188,9 +194,29 @@ serve(async (req) => {
       return json({ status: 'ignored' })
     }
 
-    const { error } = await admin.from('business_subscriptions').update({
+    // A signed business_id is not sufficient authority to mutate a subscription.
+    // Bind both the lookup and the update to the exact provider subscription and
+    // customer stored by the verified transaction settlement.
+    const { data: currentSubscription, error: lookupError } = await admin
+      .from('business_subscriptions')
+      .select('id')
+      .eq('business_id', businessId)
+      .eq('provider', 'paddle')
+      .eq('provider_subscription_id', subscriptionId)
+      .eq('provider_customer_code', customerId)
+      .maybeSingle()
+    if (lookupError) {
+      await finish('failed', lookupError.message)
+      return json({ status: 'failed' }, 500)
+    }
+    if (!currentSubscription) {
+      await finish('ignored', 'Paddle subscription/customer does not match the canonical business subscription')
+      return json({ status: 'ignored' })
+    }
+
+    const { data: updatedSubscription, error } = await admin.from('business_subscriptions').update({
       provider: 'paddle',
-      provider_customer_code: data.customer_id || null,
+      provider_customer_code: customerId,
       plan_code: planCode,
       plan_name: PLAN_NAMES[planCode] || planCode,
       status,
@@ -199,10 +225,19 @@ serve(async (req) => {
       cancel_at_period_end: Boolean(data.scheduled_change?.action === 'cancel'),
       cancelled_at: status === 'cancelled' ? (data.canceled_at || new Date().toISOString()) : null,
       updated_at: new Date().toISOString(),
-    }).eq('business_id', businessId).eq('provider', 'paddle')
+    }).eq('business_id', businessId)
+      .eq('provider', 'paddle')
+      .eq('provider_subscription_id', subscriptionId)
+      .eq('provider_customer_code', customerId)
+      .select('id')
+      .maybeSingle()
     if (error) {
       await finish('failed', error.message)
       return json({ status: 'failed' }, 500)
+    }
+    if (!updatedSubscription) {
+      await finish('ignored', 'Paddle subscription/customer identity changed before update')
+      return json({ status: 'ignored' })
     }
   }
 
