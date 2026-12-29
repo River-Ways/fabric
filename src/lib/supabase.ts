@@ -31,9 +31,11 @@ export const supabase: SupabaseClient = createClient(
   }
 )
 
-export function getAvenizeAuthRedirect(): string {
+export function getAvenizeAuthRedirect(requestedRedirect?: string): string {
   if (Capacitor.isNativePlatform()) return 'com.avenize.app://auth/callback'
-  return getCanonicalAuthRedirect('/auth/callback')
+  const canonical = getCanonicalAuthRedirect('/auth/callback')
+  if (typeof window === 'undefined') return canonical
+  return preserveValidatedInviteToken(canonical, requestedRedirect, window.location.origin)
 }
 
 const originalSignInWithOAuth = supabase.auth.signInWithOAuth.bind(supabase.auth)
