@@ -4643,7 +4643,7 @@
     {
       "kind": "function",
       "name": "assert_business_access",
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_trusted_internal_rpc_access.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_tenant_rpc_authorization_jwt_precedence.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
