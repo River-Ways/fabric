@@ -14,7 +14,7 @@ for (const url of targets) {
     // the destination is checked too; this probe does not silently follow it.
     const res = await fetch(url, {
       redirect: 'manual',
-      // Identify the CI probe to Cloudflare Browser Integrity Check; do not impersonate a browser.
+      // Identify this CI client honestly. This does not bypass Bot Fight Mode or other Cloudflare challenges.
       headers: { 'user-agent': 'AvenizeProductionSecurityProbe/1.0 (+https://avenize.com)' },
     })
     const result = classifyProductionResponse({
