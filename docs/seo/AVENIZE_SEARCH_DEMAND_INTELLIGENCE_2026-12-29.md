@@ -191,3 +191,15 @@ Do not add a competing content architecture. Update the existing inventory and r
 | P3 | Recurring analytics/conversion measurement | NOT STARTED | Verified event definitions, test events and landing-to-signup conversion evidence |
 
 **Closure rule:** implemented methodology ≠ populated opportunity register ≠ verified performance improvement ≠ released content. Each stage requires its own evidence.
+
+## 12. GA4 organic acquisition and measurement baseline — 29 December 2026
+
+The selected GA4 property is Avenize Marketing (properties/566269136), timezone Africa/Lagos. The Marketing web stream is enabled for https://avenize.com/ and enhanced measurement is enabled (scrolls, outbound clicks, site search, video engagement, file downloads, page changes and form interactions). Three key events are configured: close_convert_lead, qualify_lead and purchase. The measurement-health read returned zero configuration issues.
+
+For 1–28 December 2026:
+- Organic Search overview returned no sessions/users/key events; organic landing-page and organic page-performance reports returned zero rows.
+- Channel-group acquisition returned 60 Direct sessions (28 engaged), 5 Paid Search sessions (0 engaged) and 1 AI Assistant session (1 engaged). No Organic Search row was returned.
+- The key-event report returned zero rows for all channels. Three key events being configured is not evidence that any of them has fired or that conversion tracking is verified.
+- No organic search traffic or conversions are established by this GA4 window. The one AI Assistant referral session is an observed referral classification, not evidence of AI answer citations or prompt frequency.
+
+**Interpretation:** Search Console and GA4 independently returned no organic search query/page or landing-page rows. Before diagnosing this as a traffic problem, verify the exact GA4/Search Console property tags and stream on the live public homepage, compare the UI reports, and test the three key events through a controlled non-customer test path. Do not generate synthetic customer events or alter production data to create apparent conversions.
