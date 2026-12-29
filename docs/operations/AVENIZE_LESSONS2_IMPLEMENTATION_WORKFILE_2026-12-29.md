@@ -99,3 +99,28 @@ Preserve the existing master integration, Ads Gate, rebranding, SEO and payment 
 - Implementation commits: `5cffdcc1` (migration), `bf0a1588` (regression test), `3e98f63f` (test matcher correction). Current head must be refreshed from PR #1203 before using these abbreviated SHAs as a checkpoint.
 - This is an identified-and-patched source defect, not yet runtime verified. Required next: exact-head CI and migration replay; add/execute a true worker-vs-direct-dispatch overlap test; re-run Journey 4; inspect all exact-head results.
 - No production migration, database mutation, release, or merge was performed.
+
+
+## Approvals page membership and history correction — 2026-12-29
+
+Fresh source readback against the canonical `AuthContext` found two user-facing defects in the active page after the atomic decision integration:
+
+- If `staff` was absent, `loadApprovals()` returned without clearing its loading state. The page could remain on an indefinite spinner for a user who had no active business membership or whose membership resolution had failed.
+- `filterStatus` was initialized permanently to `pending`, had no setter or UI control, and was used to filter every history row out. The Recent History section therefore never showed real history.
+
+Corrections committed to this branch:
+
+- `f9d9f21` — page now consumes AuthContext's `loading`, `staffChecked`, and canonical `membership` state; distinguishes auth/membership resolution from queue loading; presents explicit onboarding-required, deactivated, or membership-error feedback instead of an endless spinner; clears stale queue state when no usable membership exists.
+- `54f58fe` — removes the permanently-pending history filter so recent approved/rejected records are visible, still respecting the existing type filter; adds frontend source-contract regressions for both defects.
+
+Readback after the commits confirms both source changes and both tests are present. This is **implemented**, not yet test-passed.
+
+Exact-head checks for `54f58feadca8e292c59629d41a53ed2df323cc2f`:
+- CI: `52543469106` — all 15 jobs queued at last poll, including Type Check, Unit Tests, Lint, Edge Functions Type Check, Python Security/Manifest Tests, and Migrations Apply Clean.
+- Schema Drift: `52543468974` — all seven jobs queued, including contract-manifest and migration-test.
+- Brand Constitution: `52543469163` queued.
+- Launch Performance: `52543469129` queued.
+- Cloudflare PR preview: `preview-disabled` queued; actual preview and cleanup skipped by repository configuration.
+- Vercel READY evidence in the PR comment is for the prior `3e5e860` head, before these two UI commits. Do not carry it forward as current-head Preview evidence until a deployment for `54f58fe` is confirmed.
+
+Next: inspect exact-head CI and migration results; resolve any observed source/test failures; run the approval runtime and true two-session race; verify generated contract artifacts deterministically; then perform independent authorization and browser review. PR #1203 remains draft/open. No production migration, customer data, live approval, payment, DNS, paid Vercel upgrade, or production release. Production remains **NO-GO**.
