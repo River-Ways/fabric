@@ -31,6 +31,29 @@ const headers = {
   'Content-Type': 'application/json',
 }
 const base = 'https://api.vercel.com'
+
+// Vercel treats the first deployment of a project as Production even when
+// Preview is requested. Prove that this project already has a Production
+// baseline before creating anything; fail closed if that proof is unavailable.
+const baselineUrl = new URL(`${base}/v7/deployments`)
+baselineUrl.searchParams.set('projectId', projectId)
+baselineUrl.searchParams.set('target', 'production')
+baselineUrl.searchParams.set('limit', '1')
+baselineUrl.searchParams.set('teamId', teamId)
+const baselineResponse = await fetch(baselineUrl, {
+  headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+})
+if (!baselineResponse.ok) {
+  console.error(`FAIL: Could not verify an existing Production baseline (HTTP ${baselineResponse.status}). No deployment was created.`)
+  process.exit(1)
+}
+const baselinePayload = await baselineResponse.json()
+const baselines = Array.isArray(baselinePayload.deployments) ? baselinePayload.deployments : []
+if (!baselines.some((baseline) => baseline.projectId === projectId && baseline.target === 'production')) {
+  console.error('BLOCKED: No existing Production deployment baseline was found. Refusing to create the first deployment because Vercel may classify it as Production.')
+  process.exit(1)
+}
+
 const createUrl = new URL(`${base}/v13/deployments`)
 createUrl.searchParams.set('teamId', teamId)
 
