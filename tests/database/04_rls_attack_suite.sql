@@ -940,4 +940,34 @@ DELETE FROM public.payments WHERE id = '7a5c0002-0000-0000-0000-000000000001';
 DELETE FROM public.tasks WHERE id = '7a5c0001-0000-0000-0000-000000000001';
 DELETE FROM public.invoices WHERE id = '11110001-0000-0000-0000-0000000000ff';
 
+-- Canonical owner onboarding must remain functional under the staff identity guard.
+-- A new authenticated user has no staff row yet; the canonical bootstrap RPC
+-- creates the organization, business, organization membership and owner staff
+-- row atomically. The guard must permit only this validated bootstrap path.
+INSERT INTO auth.users (id, email)
+VALUES ('88888888-8888-8888-8888-888888888888', 'bootstrap-owner@test.invalid')
+ON CONFLICT (id) DO NOTHING;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object(
+    'sub', '88888888-8888-8888-8888-888888888888',
+    'role', 'authenticated',
+    'email', 'bootstrap-owner@test.invalid'
+  )::text,
+  false
+);
+SET LOCAL ROLE authenticated;
+SELECT * FROM public.create_business_and_owner(
+  'Staff Guard Bootstrap Test', 'testing', 'Bootstrap Owner', 'Owner'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT count(*)::text FROM public.staff
+      WHERE user_id = '88888888-8888-8888-8888-888888888888'
+        AND role = 'owner' AND member_kind = 'owner'$q$,
+  ARRAY['1'],
+  'authenticated owner can complete canonical business bootstrap through staff guard'
+);
+RESET ROLE;
+SELECT set_config('request.jwt.claims', '', false);
+
 ROLLBACK;
