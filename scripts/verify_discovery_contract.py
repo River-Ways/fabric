@@ -84,10 +84,12 @@ def main():
     booking_page=read(ROOT/'src'/'pages'/'PublicAppointments.tsx')
     if '.rpc(\'book_appointment_by_slug\'' not in booking_page or 'p_business_slug: business.slug' not in booking_page:
         fail('public booking writes must use the business-slug-scoped booking RPC')
-    if ".eq('business_id', biz.id)" not in booking_page or ".eq('is_active', true)" not in booking_page:
-        fail('public booking service catalogue must be filtered to the selected business and active services')
-    if ".select('id, slug, name')" not in booking_page or "{business?.name || 'Book an Appointment'}" not in booking_page:
-        fail('public booking page must use the canonical businesses.name field for its resolved business')
+    if 'get_public_booking_page_by_slug' not in booking_page or 'get_public_booking_slots_by_slug' not in booking_page:
+        fail('public booking reads must use the field-minimized business-slug and availability RPCs')
+    if ".from('businesses')" in booking_page or ".from('services')" in booking_page or ".from('appointments')" in booking_page:
+        fail('public booking page must not read tenant tables directly as an anonymous caller')
+    if "{business?.name || 'Book an Appointment'}" not in booking_page:
+        fail('public booking page must render the resolved businesses.name field')
     if ".from('staff')" in booking_page:
         fail('public booking page must not read an unscoped staff directory; expose a business-scoped public projection only if needed')
     if "'/book/'" not in route_meta.split('const PUBLIC_PREFIXES',1)[1].split(']',1)[0]:
