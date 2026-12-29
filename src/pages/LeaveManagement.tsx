@@ -150,31 +150,14 @@ export default function LeaveManagementPage() {
         return
       }
 
-      const { error: updateError } = await supabase.from('leave_requests').update({
-        status: 'approved',
-        approved_by: staff?.id,
-        approved_at: new Date().toISOString(),
-      }).eq('id', requestId)
-
-      if (updateError) {
-        showToast('Failed to approve request. Please try again.', 'error')
-        return
-      }
-
-      // Only decrement the balance once the approval has actually committed.
-      const { error: balError } = await supabase.rpc('update_leave_balance', {
-        p_staff_id: staff?.id,
-        p_leave_type_id: req.leave_type_id,
-        p_days: req.total_days,
-        p_type: 'approve',
+      if (!staff?.id) return
+      const { error } = await supabase.rpc('approve_leave_request', {
+        p_request_id: requestId,
+        p_approved_by: staff.id,
+        p_comments: null,
       })
-      if (balError) {
-        console.error('update_leave_balance RPC failed:', balError)
-        showToast('Approved, but the leave balance could not be updated. Please contact an admin.', 'error')
-      } else {
-        showToast('Leave request approved', 'success')
-      }
-
+      if (error) throw error
+      showToast('Leave request approved', 'success')
       loadData()
     } catch (e) {
       console.error('Failed to approve:', e)
@@ -189,17 +172,13 @@ export default function LeaveManagementPage() {
         showToast('This request can no longer be rejected.', 'error')
         return
       }
-      const { error: updateError } = await supabase.from('leave_requests').update({
-        status: 'rejected',
-        rejection_reason: reason,
-        approved_by: staff?.id,
-        approved_at: new Date().toISOString(),
-      }).eq('id', requestId)
-
-      if (updateError) {
-        showToast('Failed to reject request. Please try again.', 'error')
-        return
-      }
+      if (!staff?.id) return
+      const { error } = await supabase.rpc('reject_leave_request', {
+        p_request_id: requestId,
+        p_rejected_by: staff.id,
+        p_reason: reason,
+      })
+      if (error) throw error
       showToast('Leave request rejected', 'success')
       loadData()
     } catch (e) {
@@ -467,31 +446,16 @@ function LeaveRequestModal({
 
     setSubmitting(true)
     try {
-      const { error } = await supabase.from('leave_requests').insert({
-        staff_id: staff.id,
-        leave_type_id: form.leave_type_id,
-        start_date: form.start_date,
-        end_date: form.end_date,
-        total_days: form.half_day ? 0.5 : totalDays,
-        half_day: form.half_day,
-        half_day_period: form.half_day ? form.half_day_period : null,
-        reason: form.reason,
-        status: 'pending',
+      const { error } = await supabase.rpc('submit_leave_request', {
+        p_staff_id: staff.id,
+        p_leave_type_id: form.leave_type_id,
+        p_start_date: form.start_date,
+        p_end_date: form.end_date,
+        p_half_day: form.half_day,
+        p_half_day_period: form.half_day ? form.half_day_period : null,
+        p_reason: form.reason,
       })
       if (error) { showToast('Failed to save: ' + error.message, 'error'); return }
-
-      // Update pending balance
-      if (selectedBalance) {
-        const { error } = await supabase.from('leave_balances').upsert({
-          staff_id: staff.id,
-          leave_type_id: form.leave_type_id,
-          year: new Date().getFullYear(),
-          pending_days: (selectedBalance.pending_days || 0) + (form.half_day ? 0.5 : totalDays),
-        }, {
-          onConflict: 'staff_id,leave_type_id,year',
-        })
-        if (error) { showToast('Failed to save: ' + error.message, 'error'); return }
-      }
 
       onSuccess()
     } catch (e) {
