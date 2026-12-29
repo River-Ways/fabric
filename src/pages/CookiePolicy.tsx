@@ -17,14 +17,14 @@ export default function CookiePolicy() {
       </header>
 
       {/* Content */}
-      <main className="max-w-4xl mx-auto px-4 py-12">
+      <main id="cookie-policy-content" aria-labelledby="cookie-policy-title" className="max-w-4xl mx-auto px-4 py-12">
         <div className="bg-[var(--av-color-parchment)] rounded-2xl border border-[var(--av-color-slate)]/20 p-8 md:p-12">
           {/* Title */}
           <div className="text-center mb-12">
             <div className="inline-flex items-center justify-center w-16 h-16 bg-[var(--av-color-solar-gold)]/15 rounded-full mb-4">
               <Cookie className="w-8 h-8 text-[var(--av-color-solar-gold)]" />
             </div>
-            <h1 className="text-3xl font-[var(--av-font-display)] font-semibold text-[var(--av-color-obsidian)] mb-2">Cookie Policy</h1>
+            <h1 id="cookie-policy-title" className="text-3xl font-[var(--av-font-display)] font-semibold text-[var(--av-color-obsidian)] mb-2">Cookie Policy</h1>
             <p className="text-[var(--av-color-obsidian)]">Last updated: December 29, 2026</p>
           </div>
 
