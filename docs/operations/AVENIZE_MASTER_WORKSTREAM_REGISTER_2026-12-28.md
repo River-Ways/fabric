@@ -147,3 +147,12 @@ This is the single ordered control register for the Avenize master workstream. I
 - The same historical merge-candidate run failed design constitution because its `Approvals.tsx` had six hardcoded `#111111` values. Current PR branch readback has zero hex literals and uses `--av-*` tokens; require a fresh current-head gate rather than patching against stale merge-candidate evidence.
 - Contract-manifest job produced review artifact `18157650477` from earlier source head `e0369e4`; all seven generated outputs need deterministic reconciliation. Do not hand-edit generated artifacts.
 - No new Actions runs were returned for connector-created commit `9b159f3`; exact-head validation remains open. PR #1203 draft/open/unmerged; production **NO-GO**.
+
+
+### Lessons 2 — retry-worker test isolation correction — 2026-12-29
+
+- Further inspection found the later canonical migration `zzzzzzzzzz_event_bus_retry_worker_lock_order.sql` already acquires the per-event advisory lock before the row lock. The earlier failed test did not prove a remaining production-function lock inversion.
+- The overlap harness invoked the global retry worker with limit 1 but did not force its fixture to be first in the ordered due-event scan. The immediate worker result `1` may represent another due fixture, so the assertion was not isolated.
+- Reverted the unnecessary edit to the superseded migration (`c0839e7511c73092c934fb40c27ad7b1a9c59a30`). Updated test15 to set its own due timestamp to `-infinity`, making it the first candidate and preserving the required wait/commit/revalidation assertions (`6d6c567e8e2bcd22b9cb5964553e5bb50a8274f8`).
+- Test correction is **implemented, not executed**. Re-run Schema Drift migration-test against the exact updated head; only then confirm whether the concurrency gate passes or identify the next root cause. Previous SQL event-bus guard passed 5/5; concurrency harness did not.
+- PR #1203 remains draft/open/unmerged. Current-head checks, deterministic manifest reconciliation and independent review remain outstanding. Production **NO-GO**.
