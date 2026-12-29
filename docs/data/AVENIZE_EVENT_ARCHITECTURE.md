@@ -14,6 +14,11 @@ Operational detail: root `BUSINESS_EVENT_CATALOG.md`.
   (starts the action protocol through the event dispatcher; approval lifecycle events use bounded retries), approval_rejected
   + AI-captured events from parse-intent.
 
+Event-emission idempotency:
+- `emit_business_event` takes a transaction-scoped advisory lock on the full logical key before its lookup/insert: business, event type, entity type, entity id, and payload.
+- `process_business_event` separately locks the persisted event id before dispatch, preventing concurrent workers from applying handlers twice to the same row.
+- The emitter still recognizes the legacy key for events created before this forward-only change, while new events distinguish entity types.
+
 Approval lifecycle retry policy:
 - Failed `approval_step_approved`, `approval_approved`, and `approval_rejected` events are recorded with a retry count, next retry time, and dead-letter flag.
 - The initial failure schedules a retry after 5 minutes; subsequent failures back off to 10 and 20 minutes. Three failed retries dead-letter the event.
