@@ -311,13 +311,6 @@ def main():
     fe = parse_frontend()
     edge_functions = parse_edge_functions()
 
-    migration_texts = {}
-    for path in MIGRATIONS.glob("*.sql"):
-        try:
-            migration_texts[path.name] = path.read_text(encoding="utf-8", errors="replace")
-        except OSError:
-            pass
-
     objects = []
 
     def add(kind, name, defined_in, function_definition_header=""):
