@@ -163,7 +163,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
         path = "tests/security/test_historical_secret_scan.py"
         benign = "self.assertIsNotNone(aws_pattern.search('" + "AKIA" + "1234567890ABCDEF" + "'))"
         real = 'credential = "' + "AKIA" + "AAAAAAAAAAAAAAAA" + '"'
-        self.commit_file(benign + "\\n" + real + "\\n", path=path)
+        self.commit_file(benign + chr(10) + real + chr(10), path=path)
         findings, blocker = AUDIT.historical_secret_scan(self.repo)
         self.assertIsNone(blocker)
         self.assertTrue(any(path in finding and ":2:" in finding for finding in findings))
