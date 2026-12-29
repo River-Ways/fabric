@@ -1,13 +1,22 @@
 -- Reuse the canonical River Ways platform-admin allowlist.
 -- public.riverways_admins is the protected source of truth used by is_riverways_admin().
 BEGIN;
-DO $legacy_guard$
+DO $legacy_shape_guard$
 BEGIN
-  IF to_regclass('platform.riverways_admins') IS NOT NULL THEN
-    RAISE EXCEPTION 'legacy platform.riverways_admins exists; reconcile it with public.riverways_admins before applying the canonical MFA bridge';
+  IF to_regclass('platform.riverways_admins') IS NOT NULL AND (
+    NOT EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema='platform' AND table_name='riverways_admins' AND column_name='user_id'
+    )
+    OR NOT EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema='platform' AND table_name='riverways_admins' AND column_name='active'
+    )
+  ) THEN
+    RAISE EXCEPTION 'legacy platform.riverways_admins exists but lacks the user_id/active compatibility columns; reconcile schema before enabling the MFA bridge';
   END IF;
 END;
-$legacy_guard$;
+$legacy_shape_guard$;
 ALTER TABLE public.riverways_admins
   ADD COLUMN IF NOT EXISTS mfa_required boolean NOT NULL DEFAULT true;
 ALTER TABLE public.riverways_admins
@@ -23,13 +32,29 @@ CREATE OR REPLACE FUNCTION public.riverways_admin_access_status()
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, auth, pg_temp
 AS $function$
-DECLARE v_email text; v_mfa_required boolean;
+DECLARE
+  v_email text;
+  v_mfa_required boolean := false;
+  v_is_admin_member boolean := false;
 BEGIN
+  IF auth.uid() IS NULL THEN
+    RETURN jsonb_build_object('is_admin_member',false,'mfa_required',false,'aal',auth.jwt()->>'aal');
+  END IF;
   SELECT email INTO v_email FROM auth.users WHERE id = auth.uid();
   IF v_email IS NOT NULL THEN
-    SELECT mfa_required INTO v_mfa_required FROM public.riverways_admins WHERE lower(email)=lower(v_email);
+    SELECT mfa_required INTO v_mfa_required
+    FROM public.riverways_admins WHERE lower(email)=lower(v_email);
+    v_is_admin_member := FOUND;
   END IF;
-  RETURN jsonb_build_object('is_admin_member',v_mfa_required IS NOT NULL,
+  -- Transitional compatibility: the existing legacy roster remains protected
+  -- and read-only. Every active legacy admin is treated as MFA-required, even
+  -- if its old mfa_required flag was false.
+  IF NOT v_is_admin_member AND to_regclass('platform.riverways_admins') IS NOT NULL THEN
+    EXECUTE 'SELECT EXISTS (SELECT 1 FROM platform.riverways_admins WHERE user_id=$1 AND active IS TRUE)'
+      INTO v_is_admin_member USING auth.uid();
+    IF v_is_admin_member THEN v_mfa_required := true; END IF;
+  END IF;
+  RETURN jsonb_build_object('is_admin_member',v_is_admin_member,
     'mfa_required',COALESCE(v_mfa_required,false),'aal',auth.jwt()->>'aal');
 END;
 $function$;
@@ -40,12 +65,27 @@ CREATE OR REPLACE FUNCTION public.is_riverways_admin()
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = public, auth, pg_temp
 AS $function$
-DECLARE v_email text; v_aal text;
+DECLARE
+  v_email text;
+  v_aal text;
+  v_legacy_member boolean := false;
 BEGIN
   SELECT email INTO v_email FROM auth.users WHERE id = auth.uid();
   v_aal := auth.jwt() ->> 'aal';
   IF v_email IS NULL OR v_aal IS DISTINCT FROM 'aal2' THEN RETURN false; END IF;
-  RETURN EXISTS (SELECT 1 FROM public.riverways_admins WHERE lower(email)=lower(v_email) AND mfa_required IS TRUE);
+  IF EXISTS (
+    SELECT 1 FROM public.riverways_admins
+    WHERE lower(email)=lower(v_email) AND mfa_required IS TRUE
+  ) THEN
+    RETURN true;
+  END IF;
+  -- Keep the legacy roster as a temporary read-only source until its active
+  -- administrator has enrolled native Supabase MFA and reconciliation is approved.
+  IF to_regclass('platform.riverways_admins') IS NOT NULL THEN
+    EXECUTE 'SELECT EXISTS (SELECT 1 FROM platform.riverways_admins WHERE user_id=$1 AND active IS TRUE)'
+      INTO v_legacy_member USING auth.uid();
+  END IF;
+  RETURN COALESCE(v_legacy_member,false);
 END;
 $function$;
 REVOKE ALL ON FUNCTION public.is_riverways_admin() FROM PUBLIC, anon;
@@ -107,6 +147,14 @@ BEGIN
      OR has_table_privilege('service_role','public.riverways_admins','UPDATE')
      OR has_table_privilege('service_role','public.riverways_admins','DELETE') THEN
     RAISE EXCEPTION 'River Ways platform-admin roster is directly accessible to API roles';
+  END IF;
+  IF to_regclass('platform.riverways_admins') IS NOT NULL THEN
+    IF NOT (SELECT c.relrowsecurity FROM pg_class c WHERE c.oid=to_regclass('platform.riverways_admins'))
+       OR has_table_privilege('anon','platform.riverways_admins','SELECT')
+       OR has_table_privilege('authenticated','platform.riverways_admins','SELECT')
+       OR has_table_privilege('service_role','platform.riverways_admins','SELECT') THEN
+      RAISE EXCEPTION 'legacy River Ways admin roster must remain RLS-protected and inaccessible directly to API roles';
+    END IF;
   END IF;
   IF has_function_privilege('anon','public.control_plane_set_riverways_admin(uuid,boolean)','EXECUTE')
      OR has_function_privilege('authenticated','public.control_plane_set_riverways_admin(uuid,boolean)','EXECUTE')
