@@ -147,10 +147,9 @@ SELECT tests.assert_true(
   'approval_requests is a security-barrier invoker view');
 
 -- ---------------------------------------------------------------------------
--- GROUP 2: a member can record a decision and read it back. The SELECT policy
--- on approval_actions consults approvals, whose own SELECT policy consults
--- approval_actions -- so this group also proves the SECURITY DEFINER helper
--- breaks the cycle instead of recursing.
+-- ---------------------------------------------------------------------------
+-- GROUP 2: direct browser writes are denied. The atomic RPC is the sole
+-- decision path; its authenticated runtime journeys are exercised in test 49.
 -- ---------------------------------------------------------------------------
 SET LOCAL ROLE authenticated;
 SELECT tests.set_user('e1000000-0000-0000-0000-000000000003');
@@ -158,41 +157,41 @@ SELECT tests.set_user('e1000000-0000-0000-0000-000000000003');
 SELECT tests.assert_true(
   (SELECT count(*) FROM public.approval_requests
      WHERE id = 'e2222222-2222-2222-2222-222222222222') = 1,
-  'approval_requests exposes the requester's own row under invoker RLS');
-
-SELECT tests.assert_true(
-  (SELECT count(*) FROM public.approvals
-     WHERE id = 'e2222222-2222-2222-2222-222222222222') = 1,
   'requester can read their own approval without recursion');
 
-SELECT tests.assert_true(
-  public.can_act_on_approval(
-    'e2222222-2222-2222-2222-222222222222',
-    'e1000000-0000-0000-0000-000000000003'),
-  'can_act_on_approval allows a member acting as themselves');
-
-DO $$
-BEGIN
-  INSERT INTO public.approval_actions (approval_id, step, approver_id, action)
-    VALUES ('e2222222-2222-2222-2222-222222222222', 1,
-            'e1000000-0000-0000-0000-000000000003', 'approve');
-  RAISE NOTICE 'ok: a member records an approval decision';
-END $$;
-
-SELECT tests.assert_true(
-  (SELECT count(*) FROM public.approval_actions
-     WHERE approval_id = 'e2222222-2222-2222-2222-222222222222') = 1,
-  'the recorded decision is readable by the member who made it');
-
--- ---------------------------------------------------------------------------
--- GROUP 3: the boundary holds.
--- ---------------------------------------------------------------------------
--- Acting as staff A (…003), forge the approver_id of owner A (…001).
 SELECT tests.assert_denied(
   $q$INSERT INTO public.approval_actions (approval_id, step, approver_id, action)
      VALUES ('e2222222-2222-2222-2222-222222222222', 1,
-             'e1000000-0000-0000-0000-000000000001', 'reject')$q$,
-  'a member cannot forge an approver_id belonging to another staff member');
+             'e1000000-0000-0000-0000-000000000003', 'approve')$q$,
+  'authenticated requester cannot forge an approval action outside the atomic RPC');
+
+SELECT tests.assert_true(
+  (SELECT count(*) FROM public.approval_actions
+     WHERE approval_id = 'e2222222-2222-2222-2222-222222222222') = 0,
+  'a denied direct write leaves the approval audit trail unchanged');
+
+-- ---------------------------------------------------------------------------
+-- GROUP 3: request visibility and audit-write authority remain separate.
+-- An ordinary member cannot self-enrol as a prior approver; a real authority
+-- holder can read the request but still must use decide_approval to write.
+-- ---------------------------------------------------------------------------
+SELECT tests.set_user('e1000000-0000-0000-0000-000000000005');
+
+SELECT tests.assert_true(
+  (SELECT count(*) FROM public.approval_requests
+     WHERE id = 'e2222222-2222-2222-2222-222222222222') = 0,
+  'ordinary same-business member without approval authority cannot see the request');
+
+SELECT tests.assert_denied(
+  $q$INSERT INTO public.approval_actions (approval_id, step, approver_id, action)
+     VALUES ('e2222222-2222-2222-2222-222222222222', 1,
+             'e1000000-0000-0000-0000-000000000005', 'approve')$q$,
+  'ordinary member cannot self-enrol as an approver through direct audit writes');
+
+SELECT tests.assert_true(
+  (SELECT count(*) FROM public.approval_requests
+     WHERE id = 'e2222222-2222-2222-2222-222222222222') = 0,
+  'denied direct write does not grant approval-request visibility');
 
 SELECT tests.set_user('e1000000-0000-0000-0000-000000000004');
 
@@ -201,12 +200,19 @@ SELECT tests.assert_true(
      WHERE id = 'e2222222-2222-2222-2222-222222222222') = 1,
   'current authority holder can see the approval they may act on');
 
-SELECT tests.set_user('e1000000-0000-0000-0000-000000000005');
+SELECT tests.assert_denied(
+  $q$INSERT INTO public.approval_actions (approval_id, step, approver_id, action)
+     VALUES ('e2222222-2222-2222-2222-222222222222', 1,
+             'e1000000-0000-0000-0000-000000000004', 'approve')$q$,
+  'even an authority holder must write decisions through the atomic RPC');
 
-SELECT tests.assert_true(
-  (SELECT count(*) FROM public.approval_requests
-     WHERE id = 'e2222222-2222-2222-2222-222222222222') = 0,
-  'ordinary same-business member without approval authority cannot see the request');
+SELECT tests.set_user('e1000000-0000-0000-0000-000000000003');
+
+SELECT tests.assert_denied(
+  $q$INSERT INTO public.approval_actions (approval_id, step, approver_id, action)
+     VALUES ('e2222222-2222-2222-2222-222222222222', 1,
+             'e1000000-0000-0000-0000-000000000001', 'reject')$q$,
+  'a caller cannot forge another staff member as approver');
 
 SELECT tests.set_user('f1000000-0000-0000-0000-000000000002');
 
@@ -219,20 +225,13 @@ SELECT tests.assert_denied(
   $q$INSERT INTO public.approval_actions (approval_id, step, approver_id, action)
      VALUES ('e2222222-2222-2222-2222-222222222222', 1,
              'f1000000-0000-0000-0000-000000000002', 'approve')$q$,
-  'a non-member of business A cannot record a decision on its approval');
+  'a non-member cannot write approval actions for another business');
 
 SELECT tests.assert_true(
   (SELECT count(*) FROM public.approval_actions
      WHERE approval_id = 'e2222222-2222-2222-2222-222222222222') = 0,
-  'business A approval decisions are invisible to business B');
-
-SELECT tests.assert_true(
-  public.can_act_on_approval(
-    'e2222222-2222-2222-2222-222222222222',
-    'f1000000-0000-0000-0000-000000000002') = false,
-  'can_act_on_approval refuses a non-member');
-
--- ---------------------------------------------------------------------------
+  'unauthorized callers cannot create approval audit rows');
+ 
 -- GROUP 4: admin analytics tables. An owner sees their business, a non-member
 -- does not.
 -- ---------------------------------------------------------------------------
