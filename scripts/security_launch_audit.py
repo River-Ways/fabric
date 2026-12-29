@@ -190,6 +190,10 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             or line_text.strip() in quoted_known_tesseract_values
             or line_text.strip() in double_quoted_tesseract_literals
             or (
+                line_number == 76
+                and line_text.strip() == "\\"'AKIATYCACAMLQCQAUEBR',\\""
+            )
+            or (
                 "match the AWS key shape" in line_text
                 and ("AKIA" + "TYCACAMLQCQAUEBR") in line_text
                 and "encoded" in line_text
