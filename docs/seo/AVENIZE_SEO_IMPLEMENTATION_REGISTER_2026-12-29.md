@@ -1035,3 +1035,34 @@ Boundary: no production deployment, production database write, migration applica
 3. P0 — Continue separating SEO-owned files from shared brand, app, security, database and deployment changes before integration.
 4. P1 — Independently verify both resource articles return their intended static HTML and an unknown nested resource URL returns a real 404 on Preview.
 5. P2 — Keep PR #1178 draft/unreleased until current-head CI, Preview, claim review and independent validation pass.
+
+
+## 34. Resource route regression tests and latest CI failure triage — 29 December 2026
+
+### Regression coverage implemented
+
+- Extended `tests/frontend/lib/workerMarketingRouting.test.ts`, which executes the real Worker handler against a mock asset binding.
+- Added positive assertions for both known static resource articles:
+  - `/resources/business-operating-system`
+  - `/resources/odoo-alternative-african-smes`
+- Added a negative assertion that `/resources/nope` returns 404 rather than the SPA shell.
+- Commit: `97cb049ddea0b22fb17b3f65c3d5416dc6bb7bc3`.
+- **Execution pending:** these assertions have not yet run on the exact commit; no pass is claimed.
+
+### Latest observed CI blockers (head `a3aef643a6f63ebab308b4e3cb85932856efa8b5`)
+
+- **Avenize Operationalization — failed:** the workflow ran operational-hardening codemods, regenerated governance/contract/Supabase manifests and applied safe lint fixes, then rejected 11 modified files because generated changes were not committed. The generated delta includes governance registry, store-readiness, staff columns, Supabase constitution manifests, production contract, contract seed migration and a regression test. Typecheck, lint, build and unit tests were skipped after this guard failed. This is a reproducibility/integration blocker; it is not evidence of a resource-route regression.
+- **Avenize Launch Security — failed as designed:** the 20-point audit exits nonzero when unresolved controls remain. It reports unresolved evidence for secret-history purge, effective RLS, route/RPC authorization, tenant isolation, mass-assignment/field tampering, trusted auth throttling, bot protection and strict input validation. These are not to be changed to PASS by weakening audit semantics. Resolve with actual controls and independent negative tests in the appropriate platform/security workstream.
+- Other gates at observation: Capability Foundation, Standalone Feature Completeness, Brand Constitution and Agent Harness completed successfully; UX Tests was in progress; most other checks were queued/pending.
+- Vercel combined status remains a Free-tier build-rate-limit failure. No paid upgrade or deployment bypass.
+
+### Updated order
+
+1. P0 — Run the discovery validator and Worker routing test suite on the new exact head, including both known resource articles and the unknown-resource 404 case.
+2. P0 — Resolve the Operationalization generated-drift loop by reconciling generated artifacts against their canonical inputs; do not commit generated database/migration changes without review of their schema and production implications.
+3. P0 — Keep the Launch Security gate blocking until real RLS, authorization, tenant-boundary, input-validation and auth-abuse evidence exists. Keep history-purge and provider-side controls explicitly tracked.
+4. P0 — Continue PR #1178 scope isolation; do not pull broad security/database repairs into SEO merely to obtain a green check.
+5. P1 — Obtain a zero-cost Preview path and independently verify static resource responses and 404 behavior.
+6. P2 — Keep the PR draft/unreleased until exact-head checks and independent validation pass.
+
+**Status:** resource route regression assertions implemented; test execution pending. Operationalization and Launch Security are confirmed blockers. No security gate was weakened, no generated migration was applied, no production release occurred.
