@@ -32,16 +32,37 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+      - name: Link isolated Vercel Preview project
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: team_3aQajPMibBD6X0nVUmDB8JHp
+          VERCEL_PROJECT_ID: prj_lhKViL5SoP123mxzLzGXY4AiucnT
+        run: |
+          set -euo pipefail
+          test -n "$VERCEL_TOKEN"
+          rm -rf .vercel
+          npx --yes vercel@latest link --yes --project="$VERCEL_PROJECT_ID" --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
+      - name: Pull isolated staging environment
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: npx --yes vercel@latest pull --yes --environment=preview --token="$VERCEL_TOKEN"
       - name: Install profiling-only visualizer
         run: npm install --no-save rollup-plugin-visualizer@7.0.1
       - name: Typecheck
         run: npm run typecheck
       - name: Lint
         run: npm run lint
-      - name: Production build
-        run: npm run build
-      - name: Build flamegraph
-        run: npx vite build --config vite.flamegraph.config.mjs
+      - name: Build Preview artifact and flamegraph with isolated Supabase config
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f .vercel/.env.preview.local
+          set -a
+          source .vercel/.env.preview.local
+          set +a
+          REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env
+          npm run build
+          npx vite build --config vite.flamegraph.config.mjs
       - name: Start preview server
         run: |
           mkdir -p artifacts/perf
