@@ -81,12 +81,12 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: team_3aQajPMibBD6X0nVUmDB8JHp
           VERCEL_PROJECT_ID: prj_lhKViL5SoP123mxzLzGXY4AiucnT
-        run: npx --yes vercel@latest link --yes --project="$VERCEL_PROJECT_ID" --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
+        run: ./node_modules/.bin/vercel link --yes --project="$VERCEL_PROJECT_ID" --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
 
       - name: Pull isolated Vercel Preview environment
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: npx --yes vercel@latest pull --yes --environment=preview --token="$VERCEL_TOKEN"
+        run: ./node_modules/.bin/vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
 
       - name: Validate pulled Preview environment
         shell: bash
@@ -105,7 +105,7 @@ jobs:
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
-          npx --yes vercel@latest build --target=preview --token="$VERCEL_TOKEN"
+          ./node_modules/.bin/vercel build --target=preview --token="$VERCEL_TOKEN"
           npm run verify:cloudflare-build
 
       - name: Deploy Vercel Preview only
@@ -116,7 +116,7 @@ jobs:
           VERCEL_ORG_ID: team_3aQajPMibBD6X0nVUmDB8JHp
         run: |
           set -euo pipefail
-          output="$(npx --yes vercel@latest deploy --prebuilt --target=preview --yes --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN" 2>&1)"
+          output="$(./node_modules/.bin/vercel deploy --prebuilt --target=preview --yes --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN" 2>&1)"
           printf '%s\n' "$output"
           url="$(printf '%s\n' "$output" | grep -Eo 'https://[^[:space:]]+\.vercel\.app' | tail -n 1 || true)"
           if [[ -z "$url" ]]; then
@@ -137,4 +137,4 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: team_3aQajPMibBD6X0nVUmDB8JHp
           PREVIEW_URL: ${{ steps.deploy.outputs.url }}
-        run: npx --yes vercel@latest inspect "$PREVIEW_URL" --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
+        run: ./node_modules/.bin/vercel inspect "$PREVIEW_URL" --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
