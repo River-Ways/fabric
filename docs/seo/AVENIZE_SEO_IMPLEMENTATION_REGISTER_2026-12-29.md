@@ -1087,3 +1087,40 @@ Boundary: no production deployment, production database write, migration applica
 6. P2 — Keep PR #1178 draft/unreleased until all required exact-head checks, preview, security review and independent validation pass.
 
 **Status:** regression assertions implemented; execution pending. Cloudflare build failed with insufficient diagnostics; last observed active deployment remains the November 13 version at 100%. No release certified.
+
+
+## 35. Security-history evidence wiring and operationalization diagnostics — 29 December 2026
+
+### Launch Security: history scan now produces explicit evidence
+
+- The 20-point static audit previously hard-coded the “Purge Git secrets” control to `BLOCKED`, even though the repository already had a full-history Gitleaks workflow. The standalone Launch Security workflow did not run that scanner before invoking the audit.
+- Wired a full-history Gitleaks Docker scan into `.github/workflows/security-launch.yml` before the static audit. The audit receives `AVENIZE_GITLEAKS_HISTORY_SCAN=passed` only after the scan succeeds; without that explicit signal the control remains `BLOCKED`. A failed Gitleaks run stops the workflow.
+- Scoped the supplemental regex scan away from generated Tesseract WASM glue under `public/tesseract/`. Those minified vendor assets were producing false-positive current-tree hits; the full-history Gitleaks scan still covers the repository, including vendor assets.
+- Commits: `423c476e3f84329fdcc5ba6bdcb24b044c252b5d` (audit evidence contract), `859ac20483ad396baafbb67f65e481492e2dba12` (workflow scan wiring).
+- **Not yet verified:** the new workflow has not completed on the latest head. The remaining WARN controls—effective RLS, route/RPC authorization, tenant isolation, mass-assignment protection, trusted auth throttling, bot protection and strict input validation—remain genuine blockers. No status was changed to PASS without evidence.
+
+### Operationalization: generated output capture added
+
+- Latest observed Operationalization run still fails at its fail-closed “Reject uncommitted automated changes” step. It runs three canonical generators (production contract/seed, governance registry, Supabase manifests) and `oxlint --fix`, then correctly refuses to continue when the working tree changes.
+- The generated output is 11 tracked files (703 insertions, 60 deletions): governance registry, store-readiness source, staff column literal typing, five Supabase manifests, production contract, contract-integrity seed SQL and a regression test. Typecheck/lint/build/unit steps are skipped after the drift guard.
+- Added a seven-day Actions artifact containing those exact generated files immediately before the drift guard. This allows review of the runner-produced output before any generated contract or SQL is committed; the gate remains fail-closed.
+- Commit: `7f24679a7a51fdf28077b31cabde8e86d4438100`.
+- **Not yet verified:** artifact upload and new security-history scan have not completed on the latest head. The generated SQL has not been applied, and no database writes were made.
+
+### Latest control position
+
+- Latest observed PR head after these changes: `7f24679a7a51fdf28077b31cabde8e86d4438100`; PR #1178 remains draft/unmerged.
+- Previous current-head run `52503301051` confirms Operationalization failure on generated drift; `52503301140` confirms Launch Security's static audit exits nonzero while unresolved controls remain.
+- CodeQL completed successfully on the preceding head; other Preview, performance, schema and chain checks were queued/cancelled during the run window. Vercel remains blocked by its Free build-rate limit.
+- The 11 generated changes must be reviewed as a coherent artifact. Do not copy a manifest set from another branch: that branch contains a different migration chain and different function count.
+- No migration, production database write, payment transaction, credential rotation, DNS change, production deployment, paid Vercel upgrade or security-gate suppression occurred.
+
+### Updated order
+
+1. **P0 — Obtain and inspect the exact Operationalization artifact** from the new current-head run. Compare generated files to canonical migrations, source and schema; commit only deterministic, reviewed changes. Run the workflow again and require a clean tree.
+2. **P0 — Complete the new Gitleaks history scan** and confirm the audit now reports the history control from actual scanner evidence. Continue to keep remaining WARN controls blocking.
+3. **P0 — Inspect Launch Performance and UX/browser results** on the latest head; verify computed Newsreader and Plus Jakarta font roles on the final production build.
+4. **P0 — Resolve Preview isolation and schema/chain evidence** without production credentials or applying generated migrations.
+5. **P1 — Vercel Preview and 32-page responsive/canonical/sitemap review** when the Free quota permits.
+6. **P2 — Keep PR #1178 draft/unreleased** until current-head CI, security, Preview and independent validation pass.
+
