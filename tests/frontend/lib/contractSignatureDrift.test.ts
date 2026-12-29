@@ -120,18 +120,29 @@ describe('contract signature drift detection', () => {
       'spec.loader.exec_module(m)',
       'migration = """',
       'CREATE OR REPLACE FUNCTION public.safe_helper() RETURNS void LANGUAGE plpgsql AS $$ BEGIN NULL; END; $$;',
-      'CREATE OR REPLACE FUNCTION public.protected_helper() RETURNS void LANGUAGE plpgsql SECURITY DEFINER AS $$ BEGIN NULL; END; $$;',
+      'CREATE OR REPLACE FUNCTION public.protected_helper() RETURNS void LANGUAGE plpgsql SECURITY DEFINER AS $ BEGIN NULL; END; $;',
+      'CREATE OR REPLACE FUNCTION public.protected_after_body() RETURNS void AS $ BEGIN NULL; END; $ LANGUAGE plpgsql SECURITY DEFINER;',
       'REVOKE EXECUTE ON FUNCTION public.revoked_helper() FROM PUBLIC;',
-      'CREATE OR REPLACE FUNCTION public.revoked_helper() RETURNS void LANGUAGE sql AS $$ SELECT; $$;',
+      'CREATE OR REPLACE FUNCTION public.revoked_helper() RETURNS void LANGUAGE sql AS $ SELECT; $;',
+      'REVOKE ALL PRIVILEGES ON FUNCTION public.revoked_all_helper() FROM PUBLIC;',
+      'CREATE OR REPLACE FUNCTION public.revoked_all_helper() RETURNS void LANGUAGE sql AS $ SELECT; $;',
       '"""',
       'print(json.dumps({',
       '  "safe": m.is_security_sensitive("safe_helper", "function", migration),',
       '  "protected": m.is_security_sensitive("protected_helper", "function", migration),',
+      '  "protected_after_body": m.is_security_sensitive("protected_after_body", "function", migration),',
       '  "revoked": m.is_security_sensitive("revoked_helper", "function", migration),',
+      '  "revoked_all": m.is_security_sensitive("revoked_all_helper", "function", migration),',
       '}))',
     ].join(String.fromCharCode(10))
     const result = JSON.parse(execFileSync('python3', ['-c', script], { encoding: 'utf8' }))
-    expect(result).toEqual({ safe: false, protected: true, revoked: true })
+    expect(result).toEqual({
+      safe: false,
+      protected: true,
+      protected_after_body: true,
+      revoked: true,
+      revoked_all: true,
+    })
   })
 
   it('refreshes rule severity and repair classification on contract upsert', () => {
