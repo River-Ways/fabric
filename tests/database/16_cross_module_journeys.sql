@@ -139,7 +139,7 @@ begin
   -- SECURITY DEFINER executor, so their JWT and ACL boundary is tested below.
   insert into public.deals (id, business_id, title, owner_id, stage)
   values ('ff000000-0000-4000-8000-000000000003', v_biz,
-          'Automation security probe', v_owner, 'open');
+          'Automation security probe', v_owner, 'prospect');
 
   insert into public.automations
     (id, business_id, name, trigger_type, action_type, action_config, enabled, created_by)
