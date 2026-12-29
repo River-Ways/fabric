@@ -221,3 +221,12 @@ This is the single ordered control register for the Avenize master workstream. I
 - Fresh exact-head checks were triggered for the register head. At readback: Design Constitution PASS and dead-UI gate PASS; launch security was running; contract manifest, migration test, schema drift, pricing constitution, full CI, unit tests, Edge Functions, UX and chain/security-invariant checks remained queued. No queued item is a pass.
 - Vercel Preview lookup found no deployment for the current code candidate. A direct Preview creation attempt for `27a9089` returned HTTP 402 `api-deployments-free-per-day` (retry after 24 hours). The READY Preview for `f890e8f` remains older and cannot certify the new fixes. No paid upgrade was attempted.
 - Continue to preserve the existing Cloudflare production serving path until Vercel Preview, routes, headers, SEO, authentication, assets, rollback and independent review are certified. No production cutover or DNS change.
+
+### Historical-secret scanner follow-up — 2026-12-29 (latest source correction)
+
+- Current PR #1200 head at this update: `d030d99feb6ec5750c2fc7fe8e4e75b503218133`; base remains integration `4cb57c3b5933cc75264833ecca68be6af80de246`. PR remains open/draft.
+- `fa1349b` changed the historical-secret scanner to continue searching after narrowly scoped benign fixtures, so a synthetic fixture earlier in a blob cannot mask a later credential-shaped match.
+- Source review caught a newline-counting defect in that follow-up (`'\\\\n'` counted a literal backslash sequence rather than actual line breaks). `d030d99` corrects it to count actual newline characters. This is a source correction, not a test pass.
+- Earlier exact-head workflow attempts were cancelled as the branch advanced. The latest head currently has no associated pull_request or push workflow runs in the Actions readback; therefore no automated result is claimed for this head. Trigger/obtain a fresh exact-head run before considering the scanner remediation verified.
+- Next: run Python security/manifest tests and the infrastructure + 20-point launch-security gates against `d030d99`; verify a real credential after a benign fixture is still found; verify fixture exceptions remain limited to exact paths/lines; inspect any generated contract diff from the new head.
+- PR #1200 remains draft/unmerged. No production migration, customer data mutation, real payment, DNS change, paid Vercel upgrade, or production release. Ads Gate remains **NO-GO / NOT CERTIFIED**.
