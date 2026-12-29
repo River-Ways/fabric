@@ -391,7 +391,12 @@ def is_security_sensitive(name, kind, defining_migration_text, all_migration_tex
     if kind == "table" and name.lower() == "accounts":
         return True
     name_pattern = SECURITY_TABLE_NAME_PATTERNS if kind == "table" else SECURITY_NAME_PATTERNS
-    if name_pattern.search(name):
+    # This exact predicate is a pure E2E helper, not a payment authority.
+    # Still inspect its own definition and explicit grants below so future
+    # SECURITY DEFINER or privilege hardening cannot be masked by this exception.
+    if name_pattern.search(name) and not (
+        kind == "function" and name.lower() == "payment_is_e2e_test"
+    ):
         return True
     if kind != "function" or not defining_migration_text:
         return False
