@@ -126,6 +126,18 @@ No status may advance based only on an implementation claim. If evidence is unav
 - Preview build also emitted non-fatal warnings: deprecated `glob@13.0.7`, deprecated `vercel@62.7.0`, unknown npm `cache-dir` config and undeclared-but-transitively-resolved `playwright-core`. These need classification; they did not block this Preview.
 
 
+### P0 remediation follow-up — exact-head failures diagnosed and corrected (2026-12-29 13:10 UTC)
+
+- Previous candidate `5b538f800536055432d6dc50eb54a2ba859180fd` did pass Migrations Apply Clean, Build, Playwright E2E, Type Check, Lint, Unit Tests, Schema Drift Check, and the principal design/UX gates. It did **not** pass all database/security gates.
+- Dedicated migration replay had already passed Journey 8 on the corrected graph writer (log: `J8 caller authorization: internal(no-JWT) allowed, non-member refused`) but then failed in existing `tests/database/18_service_role_rpc_claim_guards.sql`: the test called `control_plane_set_riverways_admin`, whose backing `platform.riverways_admins` table is intentionally provisioned outside the public migration chain and is absent from the clean test database.
+- Corrective test-only change: create a transaction-scoped fixture schema/table for `platform.riverways_admins` inside the test transaction. The test rolls back, so this does not create or alter a production roster.
+- Contract-manifest failure was traced to the classifier missing explicit high-impact RPC names (approval/HR/automation and financial/subscription operations), causing security-sensitive entries to be downgraded. Added explicit names to `SECURITY_NAME_PATTERNS`; do not accept generated manifest changes until the diff is reviewed against all protected operations.
+- Historical secret scanner suite had one negative-control mismatch: the test fixture's exact quoted Tesseract token line did not match the allowlist's comma/quote form. Added a path-specific exact-line exception; all other paths remain untrusted and scanned.
+- These three corrections are on PR #1206 latest head `d18a262a7adff85d15425ce98606fd48d4fd4168`. Fresh exact-head GitHub checks were queued at 13:08 UTC; no new pass is yet claimed.
+- Vercel's status for this new SHA is failed with `upgradeToPro=build-rate-limit`. The previous SHA's Preview remains evidence of a successful build, but new Preview builds are currently blocked by the Vercel build-rate limit. Do not upgrade to a paid plan; continue GitHub-hosted verification and use the previous Preview only for static route smoke evidence.
+- Release state remains **blocked / verification pending**. No merge, production migration, production deployment, or customer-data operation.
+
+
 **Register owner:** Avenize master integration workstream.  
 **Next update trigger:** Every material PR integration, exact-head check result, production verification or blocker change.
 
