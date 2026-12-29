@@ -45,6 +45,7 @@ for (const key of required) {
     entry.key === key &&
     Array.isArray(entry.target) &&
     entry.target.includes('preview') &&
+    !entry.target.includes('production') &&
     (!entry.gitBranch || entry.gitBranch === branch)
   )
   const branchSpecific = candidates.filter((entry) => entry.gitBranch === branch && branch)
