@@ -290,14 +290,42 @@ def parse_edge_functions():
     return out
 
 
+RE_REVOKE_FUNCTION = re.compile(
+    r"\\brevoke\\s+(?:all|execute)\\s+on\\s+function\\s+(?:public\\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
+    re.IGNORECASE,
+)
+
+
+def function_has_security_controls(name: str, migration_text: str) -> bool:
+    """Classify a function from its own header or a revoke targeting that function.
+
+    Never infer that every function in a migration is security-sensitive merely
+    because a different function in the same file is SECURITY DEFINER or the
+    migration also creates an RLS policy.
+    """
+    text = strip_sql_comments(migration_text)
+    for match in RE_FUNCTION_HEAD.finditer(text):
+        if match.group(1).lower() != name.lower():
+            continue
+        args = extract_balanced_args(text, match.end())
+        header_start = match.end() + len(args) + 1
+        tail = text[header_start:]
+        as_match = re.search(r"\\bAS\\b", tail, re.IGNORECASE)
+        header = tail[:as_match.start()] if as_match else tail[: min(len(tail), 1200)]
+        if re.search(r"\\bSECURITY\\s+DEFINER\\b", header, re.IGNORECASE):
+            return True
+    return any(
+        match.group(1).lower() == name.lower()
+        for match in RE_REVOKE_FUNCTION.finditer(text)
+    )
+
+
 def is_security_sensitive(name, kind, defining_migration_text):
     name_pattern = SECURITY_TABLE_NAME_PATTERNS if kind == "table" else SECURITY_NAME_PATTERNS
     if name_pattern.search(name):
         return True
-    if kind == "function" and defining_migration_text and SECURITY_MIGRATION_HINTS.search(
-        defining_migration_text
-    ):
-        return True
+    if kind == "function" and defining_migration_text:
+        return function_has_security_controls(name, defining_migration_text)
     return False
 
 
