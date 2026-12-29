@@ -197,8 +197,7 @@ Do not add a competing content architecture. Update the existing inventory and r
 The selected GA4 property is Avenize Marketing (properties/566269136), timezone Africa/Lagos. The Marketing web stream is enabled for https://avenize.com/ and enhanced measurement is enabled (scrolls, outbound clicks, site search, video engagement, file downloads, page changes and form interactions). Three key events are configured: close_convert_lead, qualify_lead and purchase. The measurement-health read returned zero configuration issues.
 
 For 1–28 December 2026:
-- Organic Search overview returned no sessions/users/key events; organic landing-page and organic page-performance reports returned zero rows.- Channel-group acquisition returned 60 Direct sessions (28 engaged), 5 Paid Search sessions (0 engaged) and 1 AI Assistant session (1 engaged). No Organic Search row was returned.- The key-event report returned zero rows for all channels. Three key events being configured is not evidence that any of them has fired or that conversion tracking is verified.
-- No organic search traffic or conversions are established by this GA4 window. The one AI Assistant referral session is an observed referral classification, not evidence of AI answer citations or prompt frequency.
+- Organic Search overview returned no sessions/users/key events; organic landing-page and organic page-performance reports returned zero rows.- Channel-group acquisition returned 60 Direct sessions (28 engaged), 5 Paid Search sessions (0 engaged) and 1 AI Assistant session (1 engaged). No Organic Search row was returned.- The key-event report returned zero rows for all channels. Three key events being configured is not evidence that any of them has fired or that conversion tracking is verified.- No organic search traffic or conversions are established by this GA4 window. The one AI Assistant referral session is an observed referral classification, not evidence of AI answer citations or prompt frequency.
 
 **Interpretation:** Search Console and GA4 independently returned no organic search query/page or landing-page rows. Before diagnosing this as a traffic problem, verify the exact GA4/Search Console property tags and stream on the live public homepage, compare the UI reports, and test the three key events through a controlled non-customer test path. Do not generate synthetic customer events or alter production data to create apparent conversions.
 
@@ -244,3 +243,42 @@ This is an intent-first mapping to prevent multiple Avenize pages competing for 
 | Manage projects | /features/projects | Improve existing page; verify resource-planning claims before adding them |
 
 **No new SEO URLs are approved by this map alone.** New pages require a distinct search intent, observed SERP evidence, a real content gap and an Avenize-relevant next action.
+
+## 15. No-cost SERP and buyer-question observations — 29 December 2026
+
+These are public search-result observations, not keyword-volume or trend metrics. They seed content briefs and must be validated against GSC/Google Trends or an authorized keyword dataset before ranking by demand.
+
+### Best CRM / small-business CRM SERP
+
+- Recent 2027 list pages are already appearing in the results, including Findstack's 12-platform comparison and TechCurato's budget/team-size guide. The visible pattern is listicle + use-case shortlist + pricing table + methodology + dated official-source checks.
+- Implication for the proposed Avenize flagship: a generic “10 platforms compared” list is not differentiated by itself. The article must show transparent evaluation criteria, total cost of ownership, tier restrictions, implementation/migration, usability/adoption, data ownership/export, security and a fair fit assessment. Clearly label research method and update date; disclose affiliate relationships if any; do not claim hands-on tests that were not performed.
+- SERP examples: [Findstack — 12 Best CRM Software and Platforms for 2027](https://findstack.com/resources/best-crm-software); [TechCurato — Best CRM for Small Business in 2027](https://techcurato.com/best/crm-for-small-business/); [Fit Small Business — Best Sales Management Software in 2026](https://fitsmallbusiness.com/sales-management-software/).
+
+### Observed buyer questions worth turning into content/FAQs
+
+1. What business problem should the CRM solve first?
+2. Which features are actually included in the plan tier we would buy?
+3. What is the total cost after seats, setup, migration, training, add-ons and support?
+4. Is pricing per user, seat, contact or workspace, and what happens when the team doubles?
+5. Can we export contacts, custom fields, activities, files and history if we leave?
+6. Which integrations are native, middleware-based or custom, and who maintains them?
+7. Where is customer data stored, who can access it, and what security evidence is available?
+8. What are the limits and overage rules for AI and automation usage?
+9. How long will onboarding and data migration take, and what support is included?
+10. Will employees actually use the system in their daily workflows?
+
+These questions recur across [Capterra's small-business CRM selection guide](https://www.capterra.com/resources/how-to-choose-a-crm-for-your-small-business/), [Salesforce's CRM checklist](https://www.salesforce.com/crm/checklist/), [HubSpot's CRM buyer guide](https://blog.hubspot.com/sales/crm-buying-guide), and a recent [small-business CRM buying guide](https://guardenerai.com/downloads/crm-buying-guide-2026.pdf). They are observed content themes, not proof of exact query frequency.
+
+### Comparison and category questions
+
+- “What is the difference between CRM and ERP?” is a distinct educational intent; use primary category references such as [SAP's ERP vs CRM guide](https://www.sap.com/africa/resources/erp-vs-crm) and [Oracle's CRM vs ERP explainer](https://www.oracle.com/africa/erp/erp-vs-crm/). This supports a separate proposed /answers/crm-vs-erp page, not the existing Avenize-vs-CRM answer.
+- CRM buying pages commonly compare workflow fit, user adoption, pricing model, migration, integrations, reporting, permissions and data portability. These can form the evaluation rubric for the flagship article and alternatives hub.
+- “AI and automation limits” are visible in current buyer-guide questions and competitor feature positioning. Treat this as an emerging topic to monitor, not a proven rising trend until a dated Google Trends/keyword trend series confirms growth.
+
+### Purchase-intent patterns to test
+
+Use these observed modifiers as SERP/query filters: best, pricing, price, cost, plans, free, alternatives, vs, compare, for small business, for agencies, and for professional services. Search intent must be confirmed per result page; do not automatically generate a separate page for each modifier.
+
+### Regional note
+
+Avenize's global strategy remains primary. Keep Nigeria as a separately measured market, not a proxy for global demand. Local business-management platforms surfaced in broad searches, but no market-share or search-volume conclusion is drawn from these examples.
