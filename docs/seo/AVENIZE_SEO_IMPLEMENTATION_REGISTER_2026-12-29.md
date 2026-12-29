@@ -1587,3 +1587,11 @@ No production deployment, database write, payment, credential rotation, DNS chan
 - Added an executed Worker response test proving the output header remains `DENY` even when the request supplies an `ALLOWALL` header, and CSP independently sets `frame-ancestors 'none'`. Added a single-line Semgrep rationale for the constant response value.
 - The HTTPS helper already creates a default TLS context with certificate verification and hostname checking. Strengthened the Python test to assert `check_hostname` and `CERT_REQUIRED`, and documented a single-line Semgrep rationale for the explicit context.
 - Status: implementation and tests added, not yet verified on a new exact head. The suppressions are one-rule/one-line only; no blanket suppression or gate weakening. Fresh Semgrep, Python transport tests, unit tests and native build must decide closure.
+
+## 52. Android deep-link regression test environment correction — 29 December 2026
+
+- Exact-head Operationalization run 52537955398, job 162548008619, completed typecheck, lint and production build successfully; unit tests reported 152 passing files / 1,413 passing tests, with one failed suite.
+- The only failing suite was tests/security/android-deep-link-boundary.test.ts. Vitest's jsdom environment supplied a non-file: import.meta.url, so Node rejected new URL(..., import.meta.url) with ERR_INVALID_URL_SCHEME. This is a test fixture path-resolution defect, not evidence of a runtime Android failure.
+- Corrected the test to resolve repository-root files with process.cwd() and node:path.resolve, preserving every manifest, exported-activity, provider-privacy and deep-link assertion.
+- The operationalization workflow's typecheck, lint and production build all passed on head 608d88671849983d71bf039a05b35cdca754400a; unit tests failed only on this path-resolution exception. Generated-output reconciliation remains a separate gate and is not waived.
+- Status: correction committed; fresh exact-head unit tests, Android build, Semgrep and full CI are required before verification or closure. PR #1178 remains draft, unmerged and unreleased.
