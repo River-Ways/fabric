@@ -1,9 +1,10 @@
 from __future__ import annotations
 
 import pathlib
+import ssl
 import sys
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import ANY, Mock, patch
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts"))
 
@@ -29,7 +30,12 @@ class HttpsTransportTests(unittest.TestCase):
             self.assertEqual(result.read(), b'{"ok":true}')
             self.assertEqual(result.headers.get("content-type"), "application/json")
 
-        connection_factory.assert_called_once()
+        connection_factory.assert_called_once_with(
+            "api.example.test", port=443, timeout=7, context=ANY
+        )
+        tls_context = connection_factory.call_args.kwargs["context"]
+        self.assertTrue(tls_context.check_hostname)
+        self.assertEqual(tls_context.verify_mode, ssl.CERT_REQUIRED)
         connection.request.assert_called_once_with(
             "POST", "/v1/check?mode=full", body=b'{"x":1}',
             headers={"Authorization": "Bearer test"},
