@@ -1949,3 +1949,24 @@ At the time of inspection these were queued or pending; no pass/fail is inferred
 8. **P2 — Keep PR #1178 draft, unmerged and unreleased until all exact-head, independent and release gates close.**
 
 **Safety boundary:** no production deployment, DNS/Worker route change, Cloudflare Preview enablement, production Supabase write, customer-data mutation, live payment, secret disclosure/rotation, paid-plan upgrade or release action was performed.
+
+
+## 64. Final consent withdrawal journey assertion and verification sequence — 29 December 2026
+
+The real preference-panel integration test now checks the complete sequence in one browser test: a previously consented visitor opens preferences, withdraws marketing consent, saves, receives Meta's explicit `consent/revoke` signal, and then emits no further Meta PageView event through Avenize's tracking wrapper. This closes the gap between testing the vendor signal in isolation and testing the actual user journey.
+
+**Changed test:** `tests/frontend/lib/consentBehaviour.test.tsx` imports the production `trackPageView` wrapper and asserts that it remains silent after the visitor's withdrawal. This is a regression test only; no production tracking policy was relaxed.
+
+**Verification sequencing correction:** source commits followed immediately by register-only commits caused the prior PR workflow runs to be cancelled by branch concurrency. The register-only commit changed only this Markdown register (verified by comparing `e3fba59a06abd086ecc61ee40ab286a19f4c8046` to `20df1311756dd436e996b4c86b40e3de8e3041fa`), so source code was unchanged, but the cancelled runs still cannot be treated as verification. This combined source-and-register commit is being created as one Git tree/commit so the next CI run tests the current PR head and the register records the same head.
+
+**Status:** test change and register update are staged into one commit; workflow execution remains pending until GitHub reports the new run set.
+
+### Ordered workstream
+1. **P0 — Current-head CI/security:** wait for fresh checks on the combined commit; inspect Unit Tests, Type Check, Lint, Build, E2E, Semgrep, CodeQL, Gitleaks, TruffleHog, dependency review, schema/migration and security artifacts.
+2. **P0 — Consent/telemetry certification:** browser-test grant, restore, withdrawal, GTM consent, Meta vendor consent, event suppression, Purchase provenance and deduplication; then verify deployed behavior.
+3. **P0 — Isolated Preview:** obtain a non-production Supabase backend and audit dependent resources before enabling Cloudflare Preview; retry Vercel Preview only when quota and isolated variables allow.
+4. **P0 — Cookie/storage and legal review:** complete deployed storage inventory, provider expiry verification, CAC operator-name check and monitored privacy-request process.
+5. **P0 — Operationalization drift:** reconcile generated files from deterministic generators, not blind artifact commits.
+6. **P0 — Independent security and revenue evidence:** classify historical secret findings and validate payment/revenue attribution without exposing secrets or initiating unapproved live payments.
+7. **P1 — Native Android/iOS and real-device acceptance.**
+8. **P2 — PR #1178 remains draft, unmerged and unreleased pending all gates.**

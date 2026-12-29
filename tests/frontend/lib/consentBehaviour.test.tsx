@@ -26,6 +26,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import CookieConsent from '../../../src/components/CookieConsent'
+import { trackPageView } from '../../../src/lib/metaPixel'
 
 type ConsentCall = { kind: 'update' | 'default'; payload: Record<string, unknown> }
 
@@ -253,6 +254,9 @@ describe('consent — withdrawal must be reachable (D3)', () => {
     fireEvent.click(screen.getByRole('button', { name: /save preferences/i }))
 
     expect(fbq).toHaveBeenCalledWith('consent', 'revoke')
+    fbq.mockClear()
+    trackPageView()
+    expect(fbq).not.toHaveBeenCalled()
 
     // @ts-expect-error test cleanup
     delete window.fbq
