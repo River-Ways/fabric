@@ -71,7 +71,8 @@
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs",
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
     "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
-    "verify:vercel-build": "node scripts/verify-vercel-build.mjs"
+    "verify:vercel-build": "node scripts/verify-vercel-build.mjs",
+    "security:audit:production": "node scripts/check-production-audit.mjs"
   },
   "homepage": "https://avenize.com",
   "overrides": {
