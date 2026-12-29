@@ -142,7 +142,7 @@ jobs:
           except Exception as exc:
               raise SystemExit(f'Production app is not reachable at {app}: {exc}')
           html = response.read().decode('utf-8', 'replace')
-          bundles = re.findall(r'(?:src|href)=["\\']([^"\\']+\.js)["\\']', html)
+          bundles = re.findall(r"""(?:src|href)=['"]([^'"]+\.js)['"]""", html)
           bundles = [bundle if bundle.startswith('http') else app + ('/' if not bundle.startswith('/') else '') + bundle.lstrip('/') for bundle in bundles]
           if not bundles:
               raise SystemExit('No production JavaScript bundle found at APP_URL')
