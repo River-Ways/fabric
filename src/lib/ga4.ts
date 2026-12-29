@@ -13,7 +13,7 @@ declare global {
   }
 }
 
-const MEASUREMENT_ID = 'G-Y3Z19CEEP8'
+const MEASUREMENT_ID = 'G-2P8RL1T60E'
 
 function emit(event: string, params?: Record<string, unknown>): void {
   if (typeof window === 'undefined' || typeof window.gtag !== 'function') return
