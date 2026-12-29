@@ -122,8 +122,7 @@ BEGIN
        AND NULLIF(current_setting('request.jwt.claims', true), '') IS NULL
        AND current_user IN ('postgres', 'supabase_admin')
      )
-     OR current_user = 'service_role'
-     OR auth.jwt()->>'role' = 'service_role' THEN
+     OR current_user = 'service_role' THEN
     IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
     RETURN NEW;
   END IF;
@@ -380,9 +379,10 @@ BEGIN
     RAISE EXCEPTION 'Staff guard is missing canonical owner bootstrap or invite proof';
   END IF;
   IF position('app.avenize_staff_invite_verified' IN v_guard) > 0
+     OR position('auth.jwt()' IN v_guard) > 0
      OR position('set_config' IN v_accept) > 0
      OR position('staff_invite_insert_proofs' IN v_accept) = 0 THEN
-    RAISE EXCEPTION 'Staff invite authorization must not depend on a caller-settable custom GUC';
+    RAISE EXCEPTION 'Staff invite authorization must not depend on caller-settable request claims or custom GUCs';
   END IF;
 
   -- Keep proof issuance confined to the canonical invite RPC. An unrelated

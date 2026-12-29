@@ -993,6 +993,49 @@ BEGIN
   END IF;
 END;
 $unproven_invite_insert$;
+
+-- A caller-controlled JWT GUC must not impersonate the Postgres service role.
+-- auth.jwt() reads request.jwt.claims, so only the actual database role may
+-- activate the trusted service-role maintenance bypass.
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object(
+    'sub', '66666666-6666-6666-6666-666666666666',
+    'role', 'service_role',
+    'email', 'proof-invitee@biz-b.test'
+  )::text,
+  false
+);
+DO $service_role_claim_spoof$
+DECLARE
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM tests.attempt_unproven_invite_staff_insert(
+      'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+      '66666666-6666-6666-6666-666666666666',
+      'proof-invitee@biz-b.test',
+      'staff',
+      'staff'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: caller-settable service_role JWT claim bypassed the staff identity guard';
+  END IF;
+END;
+$service_role_claim_spoof$;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object(
+    'sub', '66666666-6666-6666-6666-666666666666',
+    'role', 'authenticated',
+    'email', 'proof-invitee@biz-b.test'
+  )::text,
+  false
+);
+
 SELECT tests.assert_results_eq(
   $q$SELECT used::text FROM public.invites
       WHERE token = 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd'$q$,
@@ -1071,6 +1114,8 @@ SELECT tests.assert_results_eq(
       pg_get_functiondef('public.accept_invite(text,text)'::regprocedure)) = 0
     AND position('set_config' IN
       pg_get_functiondef('public.accept_invite(text,text)'::regprocedure)) = 0
+    AND position('auth.jwt()' IN
+      pg_get_functiondef('public.guard_staff_identity_scope()'::regprocedure)) = 0
   )::text$q$,
   ARRAY['true'],
   'staff identity and invite redemption do not trust caller-settable GUCs'
