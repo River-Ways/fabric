@@ -168,11 +168,21 @@ BEGIN
   -- context can remove rows from both businesses without impersonation.
   RESET ROLE;
   PERFORM set_config('request.jwt.claims', '', false);
+  PERFORM set_config('request.jwt.claim.sub', '', false);
+  PERFORM set_config('request.jwt.claim.role', '', false);
+
+  -- This is isolated test-database teardown, not an application write path.
+  -- The fixture spans two businesses and the staff guard is intentionally
+  -- tenant-scoped, so disable only that trigger for the cleanup transaction.
+  -- If any cleanup statement fails, the enclosing transaction rolls this DDL
+  -- back as well; production guard behavior is never altered.
+  ALTER TABLE public.staff DISABLE TRIGGER staff_identity_scope_guard;
   DELETE FROM public.timesheets WHERE id = v_ts;
   DELETE FROM public.staff WHERE id IN (v_a_staff, v_b_staff, v_b_mgr);
   DELETE FROM public.businesses WHERE id IN (v_a_business, v_b_business);
   DELETE FROM auth.users WHERE id IN (v_a_user, v_b_user, v_b_mgr_user);
   DELETE FROM public.organizations WHERE id IN (v_a_org, v_b_org);
+  ALTER TABLE public.staff ENABLE TRIGGER staff_identity_scope_guard;
 
   RAISE NOTICE 'TIMESHEET DECISION GUARD SUITE PASS';
 END
