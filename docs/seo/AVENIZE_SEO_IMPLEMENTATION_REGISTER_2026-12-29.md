@@ -620,3 +620,23 @@ The previous v3-only brand-gate diagnosis is superseded. No claim of visual cert
 7. **P2 — Validate question, comparison and purchase-intent content opportunities against dated SERPs and current product capabilities; keep paid research credit-gated.**
 
 **Current state:** GA4 measurement-ID mismatch corrected in source and regression test added; not yet executed or browser-verified. Search Console and organic GA4 data remain unavailable/empty in the queried reports. PR #1178 remains draft, unmerged and unreleased.
+
+
+## 27. Google index inspection — 29 December 2026
+
+- Ran Search Console URL inspection (no credits) for the public homepage, pricing, CRM feature page, business-operating-system answer, Avenize-vs-Odoo comparison and sitemap URL.
+- **Indexed and successfully crawled:** homepage `https://avenize.com/` (last crawl 2026-12-28T23:16:36Z; mobile; Google canonical matches declared canonical); CRM feature page `/features/crm` (last crawl 2026-12-25T16:27:05Z; mobile; canonical matches); business-operating-system answer `/answers/business-operating-system` (last crawl 2026-12-24T11:57:19Z; mobile; canonical matches).
+- **Unknown to Google at inspection time:** `/pricing` and `/compare/avenize-vs-odoo`. These are not currently proven indexed; verify the live route, sitemap inclusion, internal links and request indexing only after confirming the final published URL/content.
+- `/sitemap.xml` itself returned URL unknown to Google; this inspection is not a sitemap-submission status check and does not establish whether the sitemap was submitted in the Sitemaps report.
+- This resolves one ambiguity: Google has indexed some public Avenize content, so the empty 16-month performance API response cannot be equated with “the whole site is not indexed.” Search Console still returned zero performance rows for query/page/country/date dimensions. Indexed status and search impressions are different signals.
+- No sitemap resubmission, URL inspection request-indexing action, production edit or release was performed.
+
+### Updated order
+
+1. **P0 — Confirm public sitemap discovery/submission and inclusion of intended public URLs.** Do not treat the sitemap URL's inspection verdict as a Sitemaps report result.
+2. **P0 — Resolve empty performance rows with Search Console UI comparison**, focusing on date range, property and data report visibility; indexed pages are confirmed but performance rows remain empty.
+3. **P1 — Audit the two unknown URLs** (`/pricing`, `/compare/avenize-vs-odoo`) against the live site and published sitemap before deciding whether they are unreleased, undiscovered or routed elsewhere.
+4. **P1 — Finish GA4 GTM destination/consent verification and run regression tests.**
+5. **P2 — Once performance data exists, build the evidence-backed CTR/non-brand/striking-distance register; continue question and buyer-intent research without paid credits.**
+
+**Current state:** selected key public URLs include three confirmed indexed pages and two URLs not known to Google at inspection time. Search Console performance remains empty. GA4 source ID is corrected in branch, with test and browser verification pending. PR #1178 remains draft/unmerged/unreleased.
