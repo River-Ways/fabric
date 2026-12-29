@@ -141,6 +141,16 @@ def main() -> int:
         fail("index.html must expose the approved public tagline: Your business, in clear view.", failures)
     if "The Avenue for Business" in index_html:
         fail("index.html must not restore the retired public brand line", failures)
+    for metadata in (
+        'name="title" content="Avenize — Your business, in clear view"',
+        'property="og:title" content="Avenize — Your business, in clear view"',
+        'name="twitter:title" content="Avenize — Your business, in clear view"',
+        'name="theme-color" content="#12372A"',
+    ):
+        if metadata not in index_html:
+            fail(f"index.html is missing approved public brand metadata: {metadata}", failures)
+    if "Avenize — The Business Operating System" in index_html:
+        fail("index.html must not retain the retired homepage title in social metadata", failures)
     if "business operating system" not in index_html.lower():
         fail("index.html should retain business operating system as the descriptive category", failures)
 
