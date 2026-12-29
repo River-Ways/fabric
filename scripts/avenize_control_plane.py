@@ -25,7 +25,12 @@ def run(name: str, command: list[str], *, required: bool = True, env: dict[str, 
     try:
         proc = subprocess.run(command, cwd=ROOT, env={**os.environ, **(env or {})}, text=True, capture_output=True, timeout=900)
         output = (proc.stdout + "\n" + proc.stderr).strip()
-        return {"name": name, "status": "PASS" if proc.returncode == 0 else ("FAIL" if required else "WARN"), "exit_code": proc.returncode, "duration_seconds": round(time.time() - started, 2), "output_tail": output[-3000:]}
+        status = (
+            "PASS" if proc.returncode == 0
+            else "BLOCKED" if proc.returncode == 2
+            else ("FAIL" if required else "WARN")
+        )
+        return {"name": name, "status": status, "exit_code": proc.returncode, "duration_seconds": round(time.time() - started, 2), "output_tail": output[-3000:]}
     except Exception as exc:
         return {"name": name, "status": "FAIL" if required else "WARN", "exit_code": None, "duration_seconds": round(time.time() - started, 2), "output_tail": f"{type(exc).__name__}: {exc}"}
 
