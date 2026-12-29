@@ -10,7 +10,7 @@ const debugHostPattern=/https?:\/\/[^\s'"]*(?:all-hands\.dev|localhost(?::\d+)?|
 const generatedAssetPattern=/^(?:public\/tesseract\/|.*\.(?:wasm\.js|min\.js))$/i
 // This audit contains literal synthetic token fixtures and detector regexes;
 // those are covered by the dedicated historical-secret scanner tests.
-const credentialPatternAllowed=/^(?:scripts\\/security_launch_audit\\.py|tests\\/security\\/test_historical_secret_scan\\.py)$/i
+const credentialPatternAllowed=/^(?:scripts\/security_launch_audit\.py|tests\/security\/test_historical_secret_scan\.py)$/i
 // Files where a localhost/loopback reference is part of the product contract
 // rather than leaked configuration: the auth-origin resolver deliberately keeps
 // a dev fallback, the edge functions default their RP/origins for local
