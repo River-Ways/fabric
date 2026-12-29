@@ -93,6 +93,18 @@ class ContractManifestClassificationTests(unittest.TestCase):
         """
         self.assertTrue(GENERATOR.is_security_sensitive("read_sensitive_record", "function", migration))
 
+    def test_any_security_definer_overload_keeps_name_sensitive(self) -> None:
+        migration = """
+        CREATE OR REPLACE FUNCTION public.overloaded_action(p_id uuid)
+        RETURNS void LANGUAGE sql SECURITY INVOKER AS $ SELECT 1 $;
+        CREATE OR REPLACE FUNCTION public.overloaded_action(p_id uuid, p_force boolean)
+        RETURNS void AS $body$ BEGIN RETURN; END; $body$
+        LANGUAGE plpgsql SECURITY DEFINER;
+        """
+        self.assertTrue(
+            GENERATOR.is_security_sensitive("overloaded_action", "function", migration)
+        )
+
     def test_exact_privilege_grant_in_later_migration_is_sensitive(self) -> None:
         definition = """
         CREATE FUNCTION public.later_hardened_rpc(p_id uuid)
