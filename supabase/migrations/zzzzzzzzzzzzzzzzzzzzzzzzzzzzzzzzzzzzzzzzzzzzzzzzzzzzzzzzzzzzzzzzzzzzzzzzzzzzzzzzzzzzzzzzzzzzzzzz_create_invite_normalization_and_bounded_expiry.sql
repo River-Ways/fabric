@@ -108,9 +108,11 @@ DECLARE
   v_definition text;
   v_owner text;
   v_security_definer boolean;
+  v_config text;
 BEGIN
-  SELECT pg_get_functiondef(p.oid), pg_get_userbyid(p.proowner), p.prosecdef
-    INTO v_definition, v_owner, v_security_definer
+  SELECT pg_get_functiondef(p.oid), pg_get_userbyid(p.proowner), p.prosecdef,
+         array_to_string(p.proconfig, ',')
+    INTO v_definition, v_owner, v_security_definer, v_config
   FROM pg_proc p
   WHERE p.oid = 'public.create_invite(text,text,text,uuid,integer)'::regprocedure;
   IF NOT v_security_definer OR v_owner NOT IN ('postgres','supabase_admin')
@@ -118,7 +120,7 @@ BEGIN
      OR position('lower(btrim(p_member_kind))' IN v_definition) = 0
      OR position('LEAST(GREATEST(COALESCE(p_expires_days, 7), 1), 30)' IN v_definition) = 0
      OR position('Business id must be specified when the caller belongs to multiple businesses.' IN v_definition) = 0
-     OR position('search_path=pg_catalog, public, extensions, auth, storage, pg_temp' IN array_to_string(p.proconfig, ',')) = 0 THEN
+     OR position('search_path=pg_catalog, public, extensions, auth, storage, pg_temp' IN COALESCE(v_config, '')) = 0 THEN
     RAISE EXCEPTION 'create_invite missing normalized role/kind, bounded expiry, tenant disambiguation, or safe definer configuration';
   END IF;
   IF NOT has_function_privilege('authenticated', 'public.create_invite(text,text,text,uuid,integer)', 'EXECUTE')
