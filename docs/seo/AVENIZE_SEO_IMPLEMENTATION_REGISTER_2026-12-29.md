@@ -1160,3 +1160,28 @@ Boundary: no production deployment, production database write, migration applica
 8. **P2 — Keep PR #1178 draft/unreleased** until exact-head checks, security evidence, Preview and independent validation pass.
 
 **Status:** Gitleaks command defect fixed in source; exact-head scan pending. ASAL-5 production inspection blocked by Managed Challenge. Cloudflare build failures undiagnosed. Vercel Free-tier rate limit remains. No production release, paid-plan upgrade, DNS change, migration application, customer-data change, security-gate weakening or deployment rollback.
+
+## 37. Native build credential scope correction — 29 December 2026
+
+### iOS build failure root cause established
+
+- The iOS QA workflow on head `db1506aec47386857cd1feefb8435eba7d5bea01` successfully installed dependencies and completed `npm run build`.
+- `scripts/verify-native-bundle-env.mjs` then failed because the compiled artifact contained the Supabase project URL but no publishable/anon key: `VITE_SUPABASE_ANON_KEY was not set at build time`.
+- The workflow read `secrets.VITE_SUPABASE_URL` and `secrets.VITE_SUPABASE_ANON_KEY` but did not attach the GitHub `Production` environment. This prevented environment-scoped values from being injected into the QA build.
+- Updated `.github/workflows/mobile-native-build.yml` to declare `environment: Production` on both Android and iOS jobs. Existing environment-variable references and the native bundle verifier remain unchanged.
+- Fix commit: `74658f32f26448fc330c24db2b30e45fe792b8ca`.
+- **Verification pending:** latest head currently has Cloudflare build failures and the Vercel Free-tier rate-limit status; GitHub Actions reruns for the native workflow have not yet appeared. The fix is not certified until the next native build proves the key is present and both native jobs complete.
+
+### Updated priority order
+
+1. **P0 — Verify native build environment fix**: confirm Production environment is available to both jobs, then confirm the verifier sees a publishable key without printing it; complete Android/iOS QA builds.
+2. **P0 — Diagnose Cloudflare Workers build failures** for `fabric` and `avenize` from provider build diagnostics; do not deploy, roll back or change Worker source without a confirmed root cause.
+3. **P0 — Verify Gitleaks and Launch Security** on the current head; preserve fail-closed behavior and inspect actual findings.
+4. **P0 — Complete exact-head CI, schema, UX, Brand and discovery/route checks**; no older-head results count as latest-head certification.
+5. **P0 — Resolve ASAL-5 Managed Challenge inspection block** through an approved inspection route without bypassing the challenge.
+6. **P0 — Reconcile Operationalization generated artifacts and database contract drift** in their owning workstream; no production migration or customer-data write.
+7. **P0 — Isolate SEO-owned changes from app, security, database, mobile and deployment changes** before any merge decision.
+8. **P1 — Zero-cost Preview and independent SEO route/content validation** once provider quotas permit.
+9. **P2 — Keep PR #1178 draft/unreleased** until the full exact-head evidence set is green and independently validated.
+
+**Status:** Native build root cause identified as missing GitHub Production environment scope; workflow corrected, awaiting rerun. Both Cloudflare Worker builds still fail without useful diagnostics. Vercel Free quota still blocks Preview. No production release, paid-plan upgrade, DNS change, migration application, customer-data change, security-gate weakening or deployment rollback.
