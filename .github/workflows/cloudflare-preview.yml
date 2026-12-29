@@ -26,6 +26,8 @@ jobs:
   preview:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    # Dedicated isolated staging credentials only; never borrow production Supabase config.
+    environment: preview
     steps:
       - name: Checkout PR
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -78,22 +80,24 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: ./node_modules/.bin/vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
 
-      - name: Validate pulled Preview environment
+      - name: Validate isolated Preview Supabase configuration
         shell: bash
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.PREVIEW_SUPABASE_ANON_KEY }}
         run: |
           set -euo pipefail
-          if [[ ! -f .vercel/.env.preview.local ]]; then
-            echo "::error::Vercel Preview environment file was not created."
+          if [[ -z "${VITE_SUPABASE_URL:-}" || -z "${VITE_SUPABASE_ANON_KEY:-}" ]]; then
+            echo "::error::Configure PREVIEW_SUPABASE_URL and PREVIEW_SUPABASE_ANON_KEY in the GitHub Preview environment. Vercel marks its sensitive values non-downloadable; production credentials must not be substituted."
             exit 1
           fi
-          set -a
-          source .vercel/.env.preview.local
-          set +a
           REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env
 
       - name: Build Preview artifact
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VITE_SUPABASE_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.PREVIEW_SUPABASE_ANON_KEY }}
         run: |
           ./node_modules/.bin/vercel build --target=preview --token="$VERCEL_TOKEN"
           npm run verify:cloudflare-build
