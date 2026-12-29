@@ -396,3 +396,12 @@ This is the single ordered control register for the Avenize master workstream. I
 - Exact-head checks on merge commit `5be591a`: CI `52548220489` (15 queued), Schema Drift `52548220483` (7 queued), Brand `52548220494`, Performance `52548220534` queued. GitHub reports runner_id=0 / no runner name for queued jobs; none has started.
 - Vercel Preview attempt for `5be591a` returned HTTP 402 `api-deployments-free-per-day`, retry after 24 hours. Existing READY deployment is for older SHA `ed1305f1`; no current-head Preview. No paid plan change.
 - Implemented changes remain uncertified until CI runner and Preview become available. Production remains **NO-GO**.
+
+
+### Lessons 2 — exact-head execution snapshot — 2026-12-29 16:12 UTC
+
+- PR [#1203](https://github.com/River-Ways/fabric/pull/1203), branch `lessons2/approval-event-workflow-integration-20261229-r2`, was at exact head `e0369e48814113db19d795fc4f1acbf4be2626f2) before this documentation refresh. GitHub reports open/draft, mergeable, 179 commits and 33 changed files. Four commits since controlled integration sync `5be591a38017f45544012207c4404b35114e20a7` changed only the workfile and this register; no application code changed in that interval.
+- Exact-head workflows: CI `52548526339` (15 queued); Schema Drift `52548526459` (7 queued); Brand Constitution `52548526388` queued; Launch Performance `52548526457` queued; Cloudflare PR Preview `52548526446` queued with preview-disabled, preview and cleanup skipped.
+- Job-level inspection confirms no executable job has started. There are no exact-head test passes to record. Source readback of tests 34, 49 and 50 confirms the approval visibility cases, psql fail-fast directive and database-side row-lock handshake are present; this is not execution evidence.
+- **Next critical gate:** obtain an executable zero-cost exact-head runner path without weakening CI, then run clean migration replay, SQL tests 18/34/49/50 and event retry/dispatcher test15; deterministic contract/RPC manifest generation; full frontend/type/lint/build/UX/design/performance suite; independent authorization/transaction review; and current-head Preview/browser validation when Vercel Free/Hobby quota permits.
+- PR remains draft/open/unmerged. No production migration, customer data, live approval, payment, secret, DNS, paid Vercel upgrade or production release. **Production remains NO-GO.**
