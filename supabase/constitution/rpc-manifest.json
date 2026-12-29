@@ -3434,7 +3434,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_zz_riverways_admin_mfa_control_plane_bridge.sql",
+      "defined_in": "20260821000000_riverways_admin.sql",
       "frontend_referenced": true,
       "name": "riverways_admin_overview",
       "security_sensitive": true,
