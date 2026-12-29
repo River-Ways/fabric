@@ -300,3 +300,18 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Confirmed the new migration's `zzzz...` filename follows the repository's established append-only migration naming convention; it is not an isolated malformed filename.
 - Re-polled exact-head workflow runs `52530021138` and `52530021074`: all 22 associated jobs remain queued. Brand Constitution `52530021078` remains passed. No exact-head test conclusion is available.
 - **No source code change made in this follow-up.** Do not invent a code fix while the actual blocker is unavailable CI execution. Keep PR #1206 draft/unmerged pending the exact-head checks and independent runtime ACL evidence.
+
+---
+
+## Live branch heads — final refresh 2026-12-29
+
+- Master register PR #1205 current head: `98a20c94dd33e1a0711346869f8d195dc4e0f566`; CI and Brand Constitution queued.
+- Security PR #1206 current head remains: `781bb386d8bcb6961a6a34373443e5fd3a262b05`; CI, Brand Constitution and Schema Drift queued. The PR description's older candidate SHA is superseded by the exact-head comment added to the PR conversation.
+- Payment PR #1200 advanced during this review to `fc04383448ceb934f9bfc98ef931536c47f4b8e5`. Fresh compare: 180 commits ahead of current integration, 0 behind; changed paths span workflow orchestration, production probes, generated contracts, River Ways MFA bridge, Paystack/Paddle handlers, payment migrations and runtime tests. CI and security/acquisition/performance checks are queued or pending. Review remains broad and must be decomposed before integration.
+- Approval PR #1203 advanced during this review to `4864a5543444c7942f3ed38e7374902a79f46ea5`. Fresh compare: 95 commits ahead, 0 behind; 22 changed paths include shared CI, event bus, contract manifests, approval UI/RPC/migrations and concurrency tests. CI and schema/brand/performance/preview checks are queued. Review remains pending.
+- Staff-invite PR #1198 remains `e616ecf51e37fc8b0be12eace336848daaf062d6`, 34 ahead / 54 behind and diverged on the latest compare. Do not merge it directly.
+- Manifest PR #1188 remains `e5bff19f2d201cb2571899afd9893031e50febf3`, 3 ahead / 71 behind and diverged. Regenerate manifests on the selected integration candidate instead.
+- Classifier PR #1177 remains `e2318ec0034a512ca504cbaa28c959a31237c32e`, 7 ahead / 101 behind and diverged. The current integration baseline already includes the function-scoped classifier family; do not merge the alternate implementation without a specific uncovered regression.
+- The check-run refresh found #1205's earlier workflow attempt had some jobs cancelled while others remained queued; a new run is queued on its current head. #1206 and #1200/#1203 still have queued jobs and no new pass/fail evidence in this refresh. A cancelled or queued check is not a pass.
+
+**Decision:** retain #1164 as the integration spine; keep #1205 as the single documentation/register PR; keep #1206 as the isolated P0 authorization correction; treat #1200 and #1203 as source branches for carefully porting payment and approval work after exact-head checks. Do not merge #1198, #1188 or #1177 as-is. Next implementation step is to establish clean exact-head evidence, then port one customer-critical transaction boundary at a time.
