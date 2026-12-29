@@ -53,3 +53,10 @@ Preserve the existing master integration, Ads Gate, rebranding, SEO and payment 
 - Atomic approval RPC, UI integration and contract regressions: **implemented in branch; not yet runtime-verified**.
 - Remaining six capability streams: **mapped; implementation open**.
 - Production: **NO-GO**.
+
+
+## Approval security and reliability hardening — 2026-12-29
+- Rejection uses `can_approve` plus `check_separation_of_duties(..., 'reject')`; it does not misapply the approval-only enforcement helper.
+- Both decision and protocol RPCs derive the active actor from `auth.uid()` and fail closed for ambiguous membership. The protocol RPC also requires the same-business approval to be in `approved` state and validates the supplied initiator against the authenticated staff identity.
+- The Approvals page checks resolved read errors and exposes a retry message instead of silently displaying an empty queue.
+- The CI SQL contract checks RPC privileges and source contract clauses. It does not yet prove actual runtime writes, rollback, race behavior or cross-tenant denial. Those journeys remain open and are required before certification.
