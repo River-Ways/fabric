@@ -64,13 +64,28 @@ set search_path = public, pg_temp
 as $fn$
 declare
   v_has_claims boolean;
+  v_claims jsonb;
+  v_role text;
 begin
-  -- Server-side sessions (no JWT: triggers, cron, edge functions, webhooks)
-  -- are authorized by design. A browser session — which always presents
-  -- claims, even an empty set — must be a member of the target business.
+  -- No-JWT database sessions and explicit service-role calls are trusted
+  -- internal callers. Every browser JWT is checked, including anonymous
+  -- tokens that carry a role but no subject. Looking only for "sub" would
+  -- incorrectly classify an anonymous JWT as an internal server call.
+  v_claims := coalesce(
+    nullif(current_setting('request.jwt.claims', true), ''),
+    '{}'
+  )::jsonb;
+  v_role := coalesce(
+    v_claims->>'role',
+    nullif(current_setting('request.jwt.claim.role', true), '')
+  );
   v_has_claims :=
-    (coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb->>'sub')
-    is not null;
+    v_role IN ('anon', 'authenticated')
+    OR v_claims ? 'sub'
+    OR nullif(current_setting('request.jwt.claim.sub', true), '') IS NOT NULL;
+  IF v_role = 'service_role' THEN
+    v_has_claims := false;
+  END IF;
 
   if v_has_claims then
     if not exists (
