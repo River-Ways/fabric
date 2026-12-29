@@ -1521,3 +1521,29 @@ No production deployment, database write, migration application, payment transac
 8. P2 — Keep PR #1178 draft, unmerged and unreleased until all release gates and independent review close.
 
 **Boundary:** no production database change, migration application, payment, customer-data mutation, secret disclosure/rotation, DNS/domain change, production deployment, paid-plan upgrade, or security-gate weakening was performed.
+
+
+## 47. Semgrep artifact review and next remediation boundary — 29 December 2026
+
+Downloaded and inspected artifact semgrep-results-52522482074 (run 52522482074, exact source head 114fe30f034d99a4aa05b8c8d1753604f77ad0d1). It contains 12 findings:
+
+| Count | Finding | Current assessment |
+|---:|---|---|
+| 10 | Dynamic urllib use across six Python governance/probe scripts | The source now has HTTPS validation, but Semgrep still flags the urllib call sites. Validation has not cleared the static rule. Review whether callers can move to a client/API that enforces HTTPS without urllib, or provide a narrowly tested static-analysis-compatible boundary. Do not suppress the rule or claim the scan passes. |
+| 1 | Android exported activity (android/app/src/main/AndroidManifest.xml) | Likely required for launcher/deep-link entry. Inspect manifest intent filters and URI validation; do not simply set exported=false and break app launch. |
+| 1 | Worker X-Frame-Options (cloudflare/worker.ts) | Rule reports user-controlled header configuration. Inspect exact response construction and prove the header value is a fixed constant; if so, restructure to make the invariant explicit. |
+
+The 12 findings are scan findings, not 12 confirmed exploitable vulnerabilities. The artifact contains no remaining mutable-action, workflow shell-injection, curl-to-shell or subprocess findings in this run. Those categories were not re-reported by this Semgrep scan; retain independent workflow review rather than treating that as blanket security certification.
+
+### Fresh exact-head run set
+After the two targeted fixes and register update, PR head is f6bb3f20ed7b8dbed298bfb216c9c808a19f6618. A fresh pull-request run set has now been observed and is queued (run set includes CI, UX, Edge/Schema, Semgrep security battery, Launch Security, Preview, Operationalization and native builds). No result from this queued set is yet claimed.
+
+### Immediate order
+1. P0 — Allow the fresh exact-head run set to finish; inspect the UI Constitution, Edge Functions type-check and regression results first.
+2. P0 — Remediate or precisely document the 10 urllib call sites based on a safe HTTP client boundary; no blanket suppressions.
+3. P0 — Review Android exported activity's actual deep-link contract and Worker header construction.
+4. P0 — Continue Gitleaks history triage, generated-artifact reconciliation and isolated Preview environment repair; these remain separate blockers.
+5. P1 — Complete iOS native build and zero-cost Preview browser validation when available.
+
+No production deployment, database write, payment, credential rotation, DNS change, paid plan upgrade or gate weakening was performed.
+
