@@ -484,3 +484,15 @@ This is the single ordered control register for the Avenize master workstream. I
 - Latest candidate commit: `6986fbd202a5f7755219e62bfaf31d81a9bf276d`. Migration blob `ef1049eff6463b3e6862ea6881dc07d78594567e`; test blob `2ba89e492f62e43809c6a6acb35c89c555733753`.
 - Live target remains `ad19be3456034180eab0208f0ee3e52c8cc225e5`; comparison now **24 ahead / 52 behind**, merge base `3d07ca066959274b86c887c2a3e6063c11ba54f2`. Exact-head Actions still show no runs; Vercel build-rate-limit is the only status.
 - Status: **wrapper source, verifier and positive/negative tests committed; test execution remains unverified; generated RPC matrix still requires regeneration; 24/52 divergence unresolved; not certified/released**.
+
+
+### SECURITY DEFINER staff-mutation surface reviewed — PR #1198 — 2026-12-29
+
+- Extended static inventory review across the candidate's active staff-mutating SECURITY DEFINER paths:
+  - `set_member_kind` resolves an active `auth.uid()` staff actor, restricts actor roles to owner/admin, scopes the target to the same business, and enforces owner-role restrictions.
+  - `deactivate_staff` / `reactivate_staff` resolve an active actor, restrict roles, lock and scope the target to the actor's business, and enforce owner/admin/manager hierarchy.
+  - `offboard_staff` resolves target business first, requires an active membership in that same business, resolves actor within the target business, checks owner/admin/manager authority, then locks and re-checks the target.
+  - First-owner creation is routed through `create_business_and_owner`; legacy `bootstrap_business` now delegates to that same transaction. Invite acceptance is the only SECURITY DEFINER proof issuer.
+- This is source-level inventory review only. The database test suite has not executed, so trigger/RPC runtime compatibility remains unverified.
+- PR target live ref: `ad19be3456034180eab0208f0ee3e52c8cc225e5`; candidate comparison: **24 ahead / 52 behind**, merge base `3d07ca066959274b86c887c2a3e6063c11ba54f2`.
+- Status: **static staff-mutator review complete for the inspected routines; test/migration execution pending; generated RPC matrix stale pending regeneration; no certification/release**.
