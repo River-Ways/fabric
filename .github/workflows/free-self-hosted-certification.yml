@@ -14,6 +14,8 @@ concurrency:
 
 jobs:
   certify:
+    # Only the reviewed recovery branch may execute on the owner-controlled runner.
+    if: github.ref == 'refs/heads/recovery/windows-self-hosted-free-ci-proof-20261229'
     # Windows is intentional: the documented zero-cost runner is the owner's
     # Windows x64 machine, and PowerShell is available without extra installs.
     # The custom label prevents unrelated self-hosted machines from matching.
@@ -175,7 +177,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          Write-Host "AVENIZE FREE SELF-HOSTED CERTIFICATION: PASS"
+          Write-Host "AVENIZE WINDOWS SOURCE/TEST CERTIFICATION: PASS"
           Write-Host "Commit: $env:GITHUB_SHA"
           Write-Host "Runner: $env:RUNNER_NAME"
-          Write-Host "Executed: npm ci, typecheck, lint, unit tests, Python security/schema/session/design/UI contracts, UI contract, edge-function type checks and shared tests, anti-slop, design skill stack, localization gates, production build"
+          Write-Host "Executed: npm ci, typecheck, lint, unit tests, agent harness, payment entrypoint audit, Python security/manifest tests, schema drift, session lifecycle, design/UI constitutions, UI contract, Deno edge-function checks/shared tests, nine UX suites, critical-journey E2E, anti-slop, design skill stack, localization gates, production build"\n          Write-Host "NOT INCLUDED: PostgreSQL migration replay/RLS runtime (requires Linux PostgreSQL service); production deployment, live provider transactions, and independent release certification remain separate gates."
