@@ -434,7 +434,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
         wasm_line = dq + "A flagged string (" + "AKIA" + "TYCACAMLQCQAUEBR" + ") is an AWS-key-pattern match inside a" + dq
         wasm_context = wasm_line + "\\n3,807,148-character base64 run that decodes to a WASM binary."
         self.assertTrue(AUDIT._is_known_historical_false_positive(
-            "tests/security/test_historical_secret_scan.py", wasm_context, 80, wasm_line
+            "tests/security/test_historical_secret_scan.py", wasm_context, 1, wasm_line
         ))
 
 if __name__ == "__main__":
