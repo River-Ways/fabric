@@ -135,6 +135,7 @@ SECURITY_NAME_PATTERNS = re.compile(
     r"(?:^|_)(?:auth(?:entication|orized|orization)?|security|rate_limit|password|"
     r"webauthn|mfa|totp|api_key|secret|platform_admin|riverways|"
     r"get_current_staff|get_current_accessible|is_platform_admin|is_riverways_admin|"
+    r"payment|subscription|notification|webhook|automation|time_off|manual_time_entry|"
     r"rls|permission|tenant_guard|member_kind|role_immutability|"
     r"structural_immutability|business_member|business_role|accessible_business|"
     r"assert_business_access|membership|audit|sso|invite|portal|entitlement|"
