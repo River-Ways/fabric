@@ -213,3 +213,11 @@ This is the single ordered control register for the Avenize master workstream. I
 - Vercel Preview became READY for the earlier `f890e8f` candidate at `https://fabric-git-fix-continuous-operationalization-ads-fb2d1e-apped2.vercel.app`. This is not exact-head evidence for `818620e569f63d4dafc4f1b98b77c27f17713c30`; deploy quota had previously blocked attempts. No production alias, domain, or paid plan changed.
 - Remaining concerns: fresh exact-head regression results; current-head Preview; generated production contract/RPC manifest diff and focused integrity-rule registration; sandbox provider transaction; authenticated consent/recovery browser evidence; live production schema/RLS reconciliation; independent review.
 - PR #1200 remains draft/unmerged. Ads Gate remains NO-GO / NOT CERTIFIED. No production migration, customer data mutation, real payment, DNS change or production release.
+
+
+### Verification/deployment readback after register refresh — 2026-12-29
+
+- Current PR #1200 head: `5be1ec9ab0a164d4ff930aba345bc1d9294c5305`. The current head is a documentation-only register refresh on top of code candidate `27a90895718f7835b8b8bf84089d69b842d7ed22`; no runtime code changed in this register commit.
+- Fresh exact-head checks were triggered for the register head. At readback: Design Constitution PASS and dead-UI gate PASS; launch security was running; contract manifest, migration test, schema drift, pricing constitution, full CI, unit tests, Edge Functions, UX and chain/security-invariant checks remained queued. No queued item is a pass.
+- Vercel Preview lookup found no deployment for the current code candidate. A direct Preview creation attempt for `27a9089` returned HTTP 402 `api-deployments-free-per-day` (retry after 24 hours). The READY Preview for `f890e8f` remains older and cannot certify the new fixes. No paid upgrade was attempted.
+- Continue to preserve the existing Cloudflare production serving path until Vercel Preview, routes, headers, SEO, authentication, assets, rollback and independent review are certified. No production cutover or DNS change.
