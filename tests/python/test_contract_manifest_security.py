@@ -43,6 +43,37 @@ class ContractSecurityClassificationTests(unittest.TestCase):
         name, _args, header = list(iter_function_defs(migration))[0]
         self.assertTrue(is_security_sensitive(name, "function", header))
 
+    def test_security_definer_after_function_body_is_sensitive(self):
+        migration = """
+        CREATE OR REPLACE FUNCTION public.accept_portal_invitation(p_token text)
+        RETURNS uuid
+        AS $body$
+        BEGIN
+          RETURN NULL;
+        END;
+        $body$
+        LANGUAGE plpgsql
+        SECURITY DEFINER;
+        """
+        name, _args, header = list(iter_function_defs(migration))[0]
+        self.assertIn("SECURITY DEFINER", header.upper())
+        self.assertTrue(is_security_sensitive(name, "function", header))
+
+    def test_security_phrase_inside_function_body_does_not_taint_plain_function(self):
+        migration = """
+        CREATE OR REPLACE FUNCTION public.describe_policy()
+        RETURNS text
+        AS $body$
+        BEGIN
+          RETURN 'SECURITY DEFINER';
+        END;
+        $body$
+        LANGUAGE plpgsql;
+        """
+        name, _args, header = list(iter_function_defs(migration))[0]
+        self.assertNotIn("SECURITY DEFINER", header.upper())
+        self.assertFalse(is_security_sensitive(name, "function", header))
+
     def test_sensitive_function_names_remain_fail_closed(self):
         self.assertTrue(is_security_sensitive("get_current_staff", "function", ""))
         self.assertTrue(is_security_sensitive("is_platform_admin", "function", ""))
