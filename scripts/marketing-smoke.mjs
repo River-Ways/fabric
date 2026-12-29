@@ -17,6 +17,9 @@ page.on('response', (response) => {
 })
 
 const staticSeoPaths = [
+  '/resources',
+  '/resources/business-operating-system/',
+  '/resources/odoo-alternative-african-smes/',
   '/alternatives/',
   '/alternatives/asana/',
   '/alternatives/clickup/',
@@ -133,7 +136,7 @@ try {
   if (blockingErrors.length) throw new Error(`Marketing/SEO smoke found runtime errors:\n${blockingErrors.join('\n')}`)
 
   console.log(`Marketing smoke passed for ${baseUrl}`)
-  if (pageResults.length !== 32) throw new Error(`Expected 32 static SEO pages; checked ${pageResults.length}`)
+  if (pageResults.length !== 35) throw new Error(`Expected 35 static SEO pages; checked ${pageResults.length}`)
   console.log(`Rendered SEO contract passed for ${pageResults.length} static pages.`)
   console.log(`Self-hosted v4 font families loaded: ${fontFaceResults.map((item) => item.family).join(', ')}.`)
 } finally {
