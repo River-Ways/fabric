@@ -130,3 +130,27 @@ Use the existing Avenize shell and design tokens; do not copy Operly's shell dim
 | P1 | Independent authorization and mobile/accessibility QA | Outstanding. |
 
 **Current release status:** source fixes committed; no certification, merge, production migration, production deployment, or customer-data change.
+
+
+## Additional security hardening — 2026-12-29
+
+- Triaged the prior Semgrep artifact (79 findings): it contained 4 ERROR findings and 2 workflow-level secret-exposure warnings, alongside supply-chain and lower-severity warnings. Corrected the three production workflow shell-injection sites by moving dispatch values into environment variables (`b305d7c`); replaced the Nuclei `curl | bash` installer with a pinned Go module install (`178f63f`); restricted the convergence probe child process to an explicit allowlist of database inputs instead of inheriting the full environment (`7feb43f`); removed unused Supabase secrets from the workflow-wide CI environment (`b19e13a`); constrained the native checkout return redirect to the fixed Avenize custom scheme/host/path (`596657b`); and added a seven-day Dependabot cooldown (`39ba184`).
+- These are source/configuration corrections, not a clean security certification. Latest Semgrep rerun and dependency audit are pending. Remaining findings include mutable GitHub Action references, dynamic URL fetches in governance probes, Android exported deep-link activity (required for the app's launcher/deep links and still needs platform security review), and a static X-Frame-Options rule hit requiring review.
+- Latest code head: `39ba184eeaef75eb15fb51cf059666ae45e9b8da`. The latest exact-head workflows are queued; do not infer test success from queued jobs.
+
+## Current ordered closure register
+
+| Priority | Work | Status |
+|---|---|---|
+| P0 | Suite 45 pause audit assertion | Corrected; latest fresh-database run queued. |
+| P0 | Invite email-confirmation callback | Server-side `accept_invite` now consumes token after PKCE/MFA; exact-head tests and browser journey still pending. |
+| P0 | Vercel Preview workflow | Preview env preflight + artifact verification + Preview-only deploy implemented; latest run queued; no URL certified. |
+| P0 | Marketing performance smoke | Aligned to current homepage; latest browser run queued. |
+| P0 | Deno lock integrity mismatch | Open; verify/re-pin the esm.sh `tslib@2.8.1` source rather than changing a hash blindly. |
+| P1 | Cross-module journey authorization | Open: `16_cross_module_journeys.sql:424`, `NOT_AUTHORIZED`; investigate without weakening authorization. |
+| P1 | npm dependency vulnerabilities | Open; earlier report: 3 critical, 33 high, 12 moderate. Patch versions known for React Router (7.18.5+) and DOMPurify (3.4.17+) but lockfile regeneration and compatibility tests remain required. |
+| P1 | Remaining Semgrep warnings / mutable actions | Open; latest rerun pending. |
+| P1 | Brand Constitution and production-hosting policy | Open; gate enforces retired brand identity and Cloudflare-only policy, contrary to approved Avenize brand and Vercel direction. |
+| P1 | Independent authorization, responsive and accessibility QA | Outstanding. |
+
+**Release status:** NO-GO. PR remains draft. No production database, customer data, payment, DNS, secret rotation or production deployment changed.
