@@ -4,12 +4,18 @@ on:
   push:
     branches: [main, develop, 'fix/continuous-operationalization-*', 'fix/link-entities-null-role-claim-guard-20261229']
   schedule:
-    # Live production gate is also available on push and manual dispatch.
-    # Run one scheduled sweep/day to protect the 2,000-minute private-repo
+    # Scheduled/push runs are non-mutating; production identity probes and E2E
+    # writes require explicit workflow_dispatch opt-in below.
+    # Run one static/control-plane sweep/day to protect the 2,000-minute private-repo
     # included allowance; frequent polling belongs in database/edge cron.
     - cron: '17 3 * * *'
   workflow_dispatch:
     inputs:
+      run_production_certification:
+        description: 'Explicitly authorize temporary production test identity and River Ways admin allowlist changes'
+        required: true
+        type: boolean
+        default: false
       run_production_e2e:
         description: 'Explicitly authorize disposable production E2E writes and checkout initialization'
         required: true
@@ -37,6 +43,7 @@ jobs:
       E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
       E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
       AVENIZE_ENABLE_PRODUCTION_E2E: ${{ github.event_name == 'workflow_dispatch' && inputs.run_production_e2e && 'true' || 'false' }}
+      AVENIZE_ENABLE_PRODUCTION_CERTIFICATION: ${{ github.event_name == 'workflow_dispatch' && inputs.run_production_certification && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
