@@ -902,3 +902,33 @@ No rule was suppressed and no Semgrep finding was marked resolved by assumption.
 9. **P2 — Release:** keep PR #1178 draft and unreleased until current-head CI, security, Preview, independent validation and release evidence are complete.
 
 **Safety boundary:** no production deployment, production data write, migration application, payment transaction, secret disclosure/rotation, DNS change, paid Vercel upgrade, security suppression or weakening was performed.
+
+
+## 30. Fresh PR scope, pricing-source reconciliation and current-head verification — 29 December 2026
+
+### Current GitHub state
+
+- PR #1178 remains open and draft; base `main`, head branch `seo/public-page-purpose-architecture-2026-12-29`.
+- Latest observed head: `000b69ac32fd39dc8848e4ce577433b6d7172302`; base SHA: `ee853666ec98fde08273db0f83dad35f6829b227`.
+- PR currently reports 269 commits and 91 changed files. The changed-file inventory includes SEO page/document work plus shared brand, routing, deployment, security-workflow, database-runbook and application files. This is an integration boundary, not a clean isolated SEO patch. Do not merge the whole PR merely because the SEO content is ready.
+- Current-head workflow set was observed running: CI, CodeQL, UX, Launch Performance, Brand Constitution, Chain Verification, ASAL-5, Operationalization, security certification, Cloudflare Preview and other gates were queued/pending/in progress. No final result is claimed at this observation point.
+
+### Pricing source reconciliation
+
+- Static `public/pricing/index.html` was compared against `src/pages/Pricing.tsx` FALLBACK and the `20260818200000_pricing_engine.sql` pricing_tiers seed.
+- Five plans and the NGN founding monthly/yearly amounts match across the static page, frontend fallback and migration seed: Starter 15,000/150,000; Team 48,000/480,000; Business 112,000/1,120,000; Pro 186,000/1,860,000; Scale 380,000/3,800,000.
+- USD amounts on the static page match the frontend fallback values. The 7.5% NGN VAT statement is consistent with the Pricing component's 1.075 gross calculation. The annual discount statement is arithmetically consistent with the 10-month annual price relative to 12 monthly payments.
+- Feature bullet descriptions on the static page match the five-tier pricing seed/fallback wording. No pricing or feature copy change was justified by this comparison; no pricing catalog, migration, payment, or entitlement data was changed.
+- This is source-to-source consistency only. It does not certify live catalog contents, current provider price IDs, tax/legal approval, live checkout, or deployed page behavior.
+
+### Ordered next actions
+
+1. **P0 — Await exact-head workflow results** for `000b69ac32fd39dc8848e4ce577433b6d7172302`; classify each as pass, fail, cancelled, queued or blocked. Do not carry forward prior-head results.
+2. **P0 — Isolate the SEO integration scope** from the 91-file PR inventory. Preserve the branch and PR; map shared dependencies and unrelated workstreams before creating any split or merge plan.
+3. **P0 — Obtain a zero-cost Preview and live route evidence** when current build capacity permits; verify homepage, sitemap, robots, pricing and comparison routes, redirects, canonicals, indexability and rendered content.
+4. **P0 — Validate consent-aware GA4 delivery** on the public marketing host and app host separately; inspect the GTM container destinations/triggers/consent requirements before adding or duplicating tags.
+5. **P1 — Restore measurable Search Console evidence** (Performance and Sitemaps reports) and populate high-impression/low-CTR and non-brand opportunities only from observed data.
+6. **P1 — Complete product-claim and independent page review** before release; maintain capability boundaries and legal/commercial approvals.
+7. **P2 — Release only after** successful current-head checks, isolated integration review, Preview QA, independent validation and post-release live verification.
+
+**Status:** pricing source reconciliation passed at source level; no product code changed in this pass. PR integration, CI, live deployment, GA4 delivery, Search Console opportunity data and release remain open.
