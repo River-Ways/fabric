@@ -1,14 +1,9 @@
 #!/usr/bin/env bash
-# True-overlap concurrency check for the event-bus duplicate-processing guard.
+# True-overlap concurrency checks for the event-bus guards.
 #
-# tests/database/14_event_bus_duplicate_processing.sql asserts the guard's
-# observable contract from a single session. This script drives the case that
-# contract exists for: two independent backends dispatching the SAME event at
-# the same time, with a sleeping handler forcing overlap.
-#
-# Without the advisory-lock re-check in process_business_event, both workers run
-# every handler and the probe records 2 invocations. With it, the second worker
-# blocks on the lock, then observes processed = true and returns: 1 invocation.
+# 1. Two backends dispatching the SAME event row must invoke its handler once.
+# 2. Two backends emitting the SAME logical event must receive the same event
+#    id, insert one row, and invoke downstream handlers once.
 #
 # Usage: tests/database/15_event_bus_concurrent_dispatch.sh [database]
 # Requires: a running postgres reachable through $PSQL (default: local psql).
@@ -53,40 +48,76 @@ end;
 $$;
 
 insert into public.business_event_handlers (event_type, handler_fn, run_order, is_active)
-select 'ConcurrentDispatchProbe', 'concurrent_dispatch_handler', 1, true
-where not exists (
-  select 1 from public.business_event_handlers where event_type='ConcurrentDispatchProbe'
-);
+values
+  ('ConcurrentDispatchProbe', 'concurrent_dispatch_handler', 1, true),
+  ('ConcurrentEmitProbe', 'concurrent_dispatch_handler', 1, true)
+on conflict (event_type, handler_fn) do update set is_active = true;
 
 truncate public.concurrent_dispatch_probe;
-delete from public.business_events where event_type='ConcurrentDispatchProbe';
+delete from public.business_events
+where event_type in ('ConcurrentDispatchProbe', 'ConcurrentEmitProbe');
 insert into public.business_events (id, business_id, event_type, entity_type, payload, source)
 values ('c0c00000-0000-0000-0000-0000000000c0', 'b0c00000-0000-0000-0000-0000000000b0',
         'ConcurrentDispatchProbe', 'test', '{}'::jsonb, 'system');
 SQL
 
+# ---- case 1: two workers dispatch the same event row -----------------------
 EVENT='c0c00000-0000-0000-0000-0000000000c0'
-
-# ---- two overlapping backends ---------------------------------------------
 q "select public.process_business_event('$EVENT');" >/dev/null 2>&1 &
 first_pid=$!
-sleep 0.3   # second worker arrives while the first is inside the 2s handler
+sleep 0.3
 q "select public.process_business_event('$EVENT');" >/dev/null 2>&1
 wait "$first_pid" 2>/dev/null
+DISPATCH_INVOCATIONS=$(q "select count(*) from public.concurrent_dispatch_probe;")
 
-INVOCATIONS=$(q "select count(*) from public.concurrent_dispatch_probe;")
+# ---- case 2: two emitters race on the same logical idempotency key ---------
+tmp1=$(mktemp)
+tmp2=$(mktemp)
+EMIT_SQL="select public.emit_business_event(
+  'b0c00000-0000-0000-0000-0000000000b0',
+  'ConcurrentEmitProbe',
+  'test',
+  'd0c00000-0000-0000-0000-0000000000d0',
+  '{\"race\":\"same\"}'::jsonb
+);"
+q "$EMIT_SQL" >"$tmp1" 2>/dev/null &
+emit1_pid=$!
+sleep 0.3
+q "$EMIT_SQL" >"$tmp2" 2>/dev/null &
+emit2_pid=$!
+wait "$emit1_pid" 2>/dev/null
+wait "$emit2_pid" 2>/dev/null
+EMIT_ID1=$(tr -d '[:space:]' <"$tmp1")
+EMIT_ID2=$(tr -d '[:space:]' <"$tmp2")
+EMIT_ROWS=$(q "select count(*) from public.business_events
+  where business_id='b0c00000-0000-0000-0000-0000000000b0'
+    and event_type='ConcurrentEmitProbe'
+    and entity_type='test'
+    and entity_id='d0c00000-0000-0000-0000-0000000000d0'
+    and payload='{\"race\":\"same\"}'::jsonb;")
+EMIT_INVOCATIONS=$(q "select count(*) from public.concurrent_dispatch_probe;")
 
 # ---- cleanup --------------------------------------------------------------
-q "delete from public.business_event_handlers where event_type='ConcurrentDispatchProbe';" >/dev/null
-q "delete from public.business_events where event_type='ConcurrentDispatchProbe';" >/dev/null
+q "delete from public.business_event_handlers where event_type in ('ConcurrentDispatchProbe','ConcurrentEmitProbe');" >/dev/null
+q "delete from public.business_events where event_type in ('ConcurrentDispatchProbe','ConcurrentEmitProbe');" >/dev/null
 q "drop function if exists public.concurrent_dispatch_handler(uuid);" >/dev/null
 q "drop table if exists public.concurrent_dispatch_probe;" >/dev/null
+rm -f "$tmp1" "$tmp2"
 
-if [ "$INVOCATIONS" = "1" ]; then
-  echo "PASS: concurrent dispatch invoked the handler once (invocations=$INVOCATIONS)"
-  exit 0
+FAILED=0
+if [ "$DISPATCH_INVOCATIONS" = "1" ]; then
+  echo "PASS: concurrent dispatch invoked the same-row handler once"
+else
+  echo "FAIL: same-row dispatch invoked handler $DISPATCH_INVOCATIONS times (expected 1)" >&2
+  FAILED=1
 fi
 
-echo "FAIL: concurrent dispatch invoked the handler $INVOCATIONS times (expected 1)" >&2
-echo "      process_business_event is not serializing per event." >&2
-exit 1
+if [ -n "$EMIT_ID1" ] && [ "$EMIT_ID1" = "$EMIT_ID2" ] \
+   && [ "$EMIT_ROWS" = "1" ] && [ "$EMIT_INVOCATIONS" = "1" ]; then
+  echo "PASS: concurrent emitters returned one event id, inserted one row and invoked one handler"
+else
+  echo "FAIL: concurrent emit idempotency failed (ids=$EMIT_ID1/$EMIT_ID2 rows=$EMIT_ROWS handler_calls=$EMIT_INVOCATIONS)" >&2
+  FAILED=1
+fi
+
+exit "$FAILED"
