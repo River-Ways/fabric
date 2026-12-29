@@ -64,6 +64,20 @@ BEGIN
     RAISE EXCEPTION 'non-member authenticated caller received KPI refresh rows';
   END IF;
 
+  -- Subject-only JWT (no role claim) must also be denied. SQL comparison
+  -- against a missing role returns NULL, so this catches the historical
+  -- three-valued-logic bypass in SECURITY DEFINER authorization.
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', '00000000-0000-0000-0000-000000000096')::text,
+    false
+  );
+  SELECT count(*) INTO v_rows
+  FROM public.refresh_business_metrics('00000000-0000-0000-0000-000000000098');
+  IF v_rows <> 0 THEN
+    RAISE EXCEPTION 'subject-only non-member caller received KPI refresh rows';
+  END IF;
+
   -- Explicit service_role JWT must pass the function-level guard.
   -- Any data updates from the claim function are rolled back at the end.
   PERFORM set_config(
