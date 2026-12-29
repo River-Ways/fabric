@@ -394,3 +394,16 @@ This is the single ordered control register for the Avenize master workstream. I
 - CI/operationalization on `87ae9e2` were requested by the branch update; the workflow API readback has not yet returned a stable exact-head result. Do not count any prior-head checks as current-head passes. The Vercel READY Preview is for older commit `708af8f`, not `87ae9e2`; it is useful for smoke-testing that artifact only, not evidence for the current candidate.
 - Earlier exact-head CI on `708af8f`: 11 CI jobs passed, but `Migrations Apply Clean` failed; Build and E2E were skipped. Schema Drift Check passed. Acquisition Readiness reported 11 PASS, 3 BLOCKED, 6 NOTE and remained NO-GO because live Cloudflare HTTP verification, a real production payment lifecycle, and exact-head CI success were still unproven.
 - PR #1200 remains open/draft/unmerged. No production migration, payment, customer-data change, security weakening, DNS change, paid Vercel upgrade or production release was performed. Ads Gate remains NO-GO / NOT CERTIFIED.
+
+
+## Migration failure root-cause correction and minimal DDL follow-through — 2026-12-29
+
+- Re-read the original failed migration job log (`52530083417`, job `162520982015`) rather than relying on the earlier summary. It confirms:
+  1. The staff scope guard's earlier direct zero-argument call was ambiguous because the legacy UUID overload still had a default argument.
+  2. The MFA bridge's earlier `CREATE OR REPLACE is_riverways_admin(uuid)` could not remove that default; PostgreSQL explicitly advised dropping the UUID overload first.
+  3. The final service-role claim assertion failed as a downstream consequence because the preceding MFA bridge had not applied, leaving the old control-plane function body in place.
+- Current branch source already contains the appropriate narrow corrections for the first two root causes: exact dynamic dispatch in `is_platform_admin()`, and `DROP FUNCTION IF EXISTS public.is_riverways_admin(uuid)` followed by recreation without a default. The third assertion should therefore be re-evaluated after the timestamped bridge succeeds; it is not evidence of an independent defect yet.
+- Follow-through correction: the first remediation attempt also dropped/recreated `control_plane_set_riverways_admin(uuid, boolean)`. The original log does not identify that function as the source of the parameter-default error. To minimize DDL and preserve any database dependencies/ACL continuity, commit `541bb9b5fdcb9da4f0afa7cb49571d1a39c3a2e3` restores `CREATE OR REPLACE` for that unchanged control-plane signature. The UUID `is_riverways_admin` overload remains the only function explicitly dropped/recreated.
+- Commit `87ae9e2` therefore must not be described as the definitive root-cause fix by itself; the minimal current candidate includes both the existing scoped overload corrections and the follow-through `541bb9b`.
+- Current candidate must receive a fresh exact-head migration replay. Earlier failure logs are diagnostic evidence only; queued runs from prior SHAs are not passes for the current candidate.
+- No production database changes or customer-data mutations were made. PR #1200 remains draft/unmerged; Ads Gate remains NO-GO / NOT CERTIFIED.
