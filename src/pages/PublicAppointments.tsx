@@ -101,7 +101,7 @@ export default function PublicAppointmentsPage() {
 
       const { data: biz, error: slugError } = await supabase
         .from('businesses')
-        .select('id, slug, name, business_name')
+        .select('id, slug, business_name')
         .eq('slug', slug)
         .maybeSingle()
 
