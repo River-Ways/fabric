@@ -58,18 +58,64 @@ class HistoricalSecretScanTests(unittest.TestCase):
         self.assertEqual(findings, [])
         self.assertIsNone(blocker)
 
-    def test_documented_wasm_false_positive_is_not_reported(self) -> None:
-        self.commit_file("historical WASM base64 fragment: AKIATYCACAMLQCQAUEBR\\n")
-        self.commit_file("fragment removed from current tree\\n")
-        findings, blocker = AUDIT.historical_secret_scan(self.repo)
-        self.assertIsNone(blocker)
-        self.assertEqual(findings, [])
-
     def test_concrete_aws_key_shape_is_still_reported(self) -> None:
         self.commit_file("credential = " + "AKIA" + ("A" * 16) + "\\n")
         findings, blocker = AUDIT.historical_secret_scan(self.repo)
         self.assertIsNone(blocker)
         self.assertTrue(findings)
+
+
+    def test_environment_indirection_and_hyphenated_placeholders_are_not_secrets(self) -> None:
+        examples = (
+            "SUPABASE_SERVICE_ROLE_KEY=your-service-role-key",
+            "PAYSTACK_SECRET_KEY=process.env.PAYSTACK_SECRET_KEY||''",
+            "RESEND_API_KEY=Deno.env.get('RESEND_API_KEY')",
+        )
+        for example in examples:
+            with self.subTest(example=example):
+                self.assertFalse(any(pattern.search(example) for pattern in AUDIT.SECRET_PATTERNS))
+
+    def test_reviewed_wasm_documentation_exception_is_path_and_context_scoped(self) -> None:
+        doc = (
+            "- The reported match AKIATYCACAMLQCQAUEBR sits inside a 3,807,148-character\\n"
+            "  base64 run in public/tesseract/tesseract-core-lstm.wasm.js that decodes to\\n"
+            "  a WASM binary. No credential is present.\\n"
+        )
+        self.assertTrue(
+            AUDIT._is_known_historical_false_positive(
+                "docs/operations/AVZ-29_RELEASE_EVIDENCE.md",
+                doc,
+                1,
+                doc.splitlines()[0],
+            )
+        )
+        self.assertFalse(
+            AUDIT._is_known_historical_false_positive(
+                "src/lib/auth.ts",
+                doc,
+                1,
+                doc.splitlines()[0],
+            )
+        )
+
+    def test_negative_control_fixture_exception_is_narrowly_scoped(self) -> None:
+        line = "self.assertIsNotNone(aws_pattern.search('AKIA1234567890ABCDEF'))"
+        self.assertTrue(
+            AUDIT._is_known_historical_false_positive(
+                "tests/security/test_historical_secret_scan.py",
+                line,
+                43,
+                line,
+            )
+        )
+        self.assertFalse(
+            AUDIT._is_known_historical_false_positive(
+                "src/lib/auth.ts",
+                line,
+                43,
+                line,
+            )
+        )
 
     def test_binary_blob_is_not_scanned_as_text(self) -> None:
         token = b"ghp_" + (b"A" * 36)
