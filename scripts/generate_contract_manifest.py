@@ -151,7 +151,7 @@ SECURITY_TABLE_NAME_PATTERNS = re.compile(
     r"api_keys?|secrets?|platform_admins?|riverways_admins?|riverways_account_types|"
     r"rls|permissions?|roles?|invites?|memberships?|tenant_guard|member_kind|"
     r"business_member|business_role|businesses|audit|staff|"
-    r"account_balances|account_deletion_requests|accounts|"
+    r"account_balances|account_deletion_requests|"
     r"business_entitlements?|business_product_entitlements|business_subscriptions|business_feature_overrides|"
     r"payment|payments|subscription|subscriptions|"
     r"financial|ledger|bank|invoice|invoices|expense|expenses|leave|payroll|"
@@ -385,6 +385,10 @@ def function_security_statements(name, migration_text):
 
 
 def is_security_sensitive(name, kind, defining_migration_text, all_migration_text=None):
+    # The core accounts table is sensitive, but suffix-matching "accounts"
+    # would also overclassify unrelated product tables such as portal_accounts.
+    if kind == "table" and name.lower() == "accounts":
+        return True
     name_pattern = SECURITY_TABLE_NAME_PATTERNS if kind == "table" else SECURITY_NAME_PATTERNS
     if name_pattern.search(name):
         return True
