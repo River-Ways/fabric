@@ -648,7 +648,7 @@ begin
     v_fail := v_fail || E'\nJOURNEY 9: staff-joined automation did not execute';
   end if;
 
-  -- Scheduled sweepers and run-state mutators are internal-only.
+  -- Scheduled sweepers and run-state mutators are database-owner-only.
   if exists (
     select 1
     from unnest(array[
@@ -660,7 +660,7 @@ begin
     ]) as internal_functions(signature)
     where has_function_privilege('anon', signature, 'EXECUTE')
        or has_function_privilege('authenticated', signature, 'EXECUTE')
-       or not has_function_privilege('service_role', signature, 'EXECUTE')
+       or has_function_privilege('service_role', signature, 'EXECUTE')
   ) then
     v_fail := v_fail || E'\nJOURNEY 9: internal automation executor or run mutator ACL is unsafe';
   end if;
@@ -675,7 +675,7 @@ begin
     ]) as tenant_functions(signature)
     where has_function_privilege('anon', signature, 'EXECUTE')
        or not has_function_privilege('authenticated', signature, 'EXECUTE')
-       or not has_function_privilege('service_role', signature, 'EXECUTE')
+       or has_function_privilege('service_role', signature, 'EXECUTE')
   ) then
     v_fail := v_fail || E'\nJOURNEY 9: tenant-scoped automation RPC ACL is unsafe';
   end if;
