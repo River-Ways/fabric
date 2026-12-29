@@ -39,7 +39,8 @@ def http_probe(base: str, key: str, endpoint: str, method: str = "GET", body: by
         return None, f"Rejected unsafe Supabase probe URL: {e}"
     req = urllib.request.Request(safe_url, headers=headers, method=method, data=body)
     try:
-        with urllib.request.urlopen(req, timeout=20) as resp:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected -- request URL is validated against the Supabase origin and API path allowlist. return resp.status, resp.read().decode("utf-8", errors="replace")
+        with urllib.request.urlopen(req, timeout=20) as resp:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected -- request URL is validated against the Supabase origin and API path allowlist.
+            return resp.status, resp.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as e: return e.code, e.read().decode("utf-8", errors="replace")
     except Exception as e: return None, str(e)
 
