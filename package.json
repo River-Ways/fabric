@@ -72,7 +72,8 @@
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
     "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
     "mobile:assets:install": "playwright install chromium --only-shell",
-    "mobile:assets": "node scripts/generate-mobile-assets.mjs"
+    "mobile:assets": "node scripts/generate-mobile-assets.mjs",
+    "verify:vercel-build": "node scripts/verify-vercel-build.mjs"
   },
   "homepage": "https://avenize.com",
   "overrides": {
