@@ -1,0 +1,271 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { supabase } from '../lib/supabase'
+import { useAuth } from '../lib/AuthContext'
+import {
+  Activity, ArrowRight, Bot, CheckCircle2, CircleAlert, Clock3, Pause,
+  Play, RefreshCw, ShieldCheck, Workflow, Zap,
+} from 'lucide-react'
+
+type Agent = {
+  id: string
+  name: string
+  role: string
+  responsibility: string | null
+  can_execute: boolean
+  requires_human_review: boolean
+  is_active: boolean
+}
+
+type AutomationRun = {
+  id: string
+  automation_id: string
+  status: 'success' | 'failed' | 'skipped'
+  error_message: string | null
+  executed_at: string
+  automations: { name: string; business_id: string } | null
+}
+
+type AgentRun = {
+  id: string
+  question: string
+  action_type: string
+  risk: 'low' | 'medium' | 'high' | 'critical'
+  status: string
+  approval_required: boolean
+  created_at: string
+}
+
+type Approval = {
+  id: string
+  type: string
+  entity_name: string
+  requester: string | null
+  amount: number | null
+  created_at: string
+}
+
+type AgentLog = {
+  id: string
+  output_type: string
+  summary: string
+  claim_type: string | null
+  created_at: string
+  human_reviewed: boolean
+  ai_agents: { name: string } | null
+}
+
+const ACTIVE_RUN_STATES = ['requested', 'executing', 'awaiting_approval']
+const dateLabel = (value: string) => new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(value))
+const dayLabel = (value: Date) => new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(value)
+
+function Metric({ label, value, note, icon: Icon }: { label: string; value: string | number; note: string; icon: typeof Activity }) {
+  return (
+    <section className="av-card-base min-w-0 p-5">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm text-[var(--av-text-muted)]">{label}</p>
+        <Icon size={17} className="text-[var(--av-primary)]" aria-hidden="true" />
+      </div>
+      <p className="mt-3 text-3xl font-semibold tracking-tight text-[var(--av-text)] tabular-nums">{value}</p>
+      <p className="mt-1 text-xs text-[var(--av-text-muted)]">{note}</p>
+    </section>
+  )
+}
+
+function Status({ children, tone = 'neutral' }: { children: React.ReactNode; tone?: 'good' | 'warning' | 'danger' | 'neutral' }) {
+  const tones = {
+    good: 'bg-[var(--av-success-soft)] text-[var(--av-success)]',
+    warning: 'bg-[var(--av-warning-soft)] text-[var(--av-warning)]',
+    danger: 'bg-[var(--av-danger-soft)] text-[var(--av-danger)]',
+    neutral: 'bg-[var(--av-surface-2)] text-[var(--av-text-muted)]',
+  }
+  return <span className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium ${tones[tone]}`}><span className="h-1.5 w-1.5 rounded-full bg-current" />{children}</span>
+}
+
+export default function AgentOperations() {
+  const { staff } = useAuth()
+  const businessId = staff?.business_id
+  const [agents, setAgents] = useState<Agent[]>([])
+  const [automationRuns, setAutomationRuns] = useState<AutomationRun[]>([])
+  const [agentRuns, setAgentRuns] = useState<AgentRun[]>([])
+  const [approvals, setApprovals] = useState<Approval[]>([])
+  const [logs, setLogs] = useState<AgentLog[]>([])
+  const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const load = useCallback(async (quiet = false) => {
+    if (!businessId) {
+      setLoading(false)
+      return
+    }
+    if (quiet) setRefreshing(true)
+    else setLoading(true)
+    setError(null)
+
+    const [agentResult, automationResult, runResult, approvalResult, logResult] = await Promise.all([
+      supabase.from('ai_agents')
+        .select('id,name,role,responsibility,can_execute,requires_human_review,is_active')
+        .eq('business_id', businessId)
+        .order('created_at', { ascending: false }),
+      supabase.from('automation_runs')
+        .select('id,automation_id,status,error_message,executed_at,automations!inner(name,business_id)')
+        .eq('automations.business_id', businessId)
+        .order('executed_at', { ascending: false })
+        .limit(40),
+      supabase.from('sarah_action_runs')
+        .select('id,question,action_type,risk,status,approval_required,created_at')
+        .eq('business_id', businessId)
+        .order('created_at', { ascending: false })
+        .limit(40),
+      supabase.from('approval_requests')
+        .select('id,type,entity_name,requester,amount,created_at')
+        .eq('business_id', businessId)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: true })
+        .limit(8),
+      supabase.from('ai_agent_logs')
+        .select('id,output_type,summary,claim_type,created_at,human_reviewed,ai_agents!inner(name,business_id)')
+        .eq('business_id', businessId)
+        .order('created_at', { ascending: false })
+        .limit(8),
+    ])
+
+    const failures = [agentResult.error, automationResult.error, runResult.error, approvalResult.error, logResult.error].filter(Boolean)
+    if (failures.length) {
+      setError('Some operational data could not be loaded. Counts below are not presented as complete.')
+    }
+    setAgents((agentResult.data ?? []) as Agent[])
+    setAutomationRuns((automationResult.data ?? []) as unknown as AutomationRun[])
+    setAgentRuns((runResult.data ?? []) as AgentRun[])
+    setApprovals((approvalResult.data ?? []) as Approval[])
+    setLogs((logResult.data ?? []) as unknown as AgentLog[])
+    setLoading(false)
+    setRefreshing(false)
+  }, [businessId])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  const activeAgents = agents.filter(agent => agent.is_active)
+  const runningCount = agentRuns.filter(run => ACTIVE_RUN_STATES.includes(run.status)).length
+  const failedRuns = automationRuns.filter(run => run.status === 'failed').length
+  const completedRuns = automationRuns.filter(run => run.status === 'success').length
+  const chart = useMemo(() => Array.from({ length: 7 }, (_, index) => {
+    const date = new Date()
+    date.setHours(0, 0, 0, 0)
+    date.setDate(date.getDate() - (6 - index))
+    const next = new Date(date)
+    next.setDate(next.getDate() + 1)
+    const count = automationRuns.filter(run => {
+      const executed = new Date(run.executed_at)
+      return executed >= date && executed < next && run.status === 'success'
+    }).length
+    return { label: dayLabel(date), count }
+  }), [automationRuns])
+  const chartMax = Math.max(1, ...chart.map(item => item.count))
+  const hasAgentData = agents.length > 0
+
+  if (loading) {
+    return <div className="flex min-h-64 items-center justify-center" role="status"><RefreshCw className="animate-spin text-[var(--av-primary)]" size={22} /><span className="sr-only">Loading AI operations</span></div>
+  }
+
+  return (
+    <main className="mx-auto w-full max-w-[1440px] space-y-6 pb-20">
+      <header className="flex flex-col gap-4 border-b border-[var(--av-border)] pb-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight text-[var(--av-text)]">AI Operations</h1>
+            <Status tone={activeAgents.length ? 'good' : 'neutral'}>{activeAgents.length ? 'Agents active' : 'No active agents'}</Status>
+            <Status tone={runningCount ? 'warning' : 'neutral'}>{runningCount} running</Status>
+          </div>
+          <p className="mt-1 text-sm text-[var(--av-text-muted)]">Monitor automated work, inspect decisions and keep people in control.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => void load(true)} disabled={refreshing} className="inline-flex h-9 items-center gap-2 rounded-lg border border-[var(--av-border)] px-3 text-sm font-medium text-[var(--av-text)] hover:bg-[var(--av-surface-2)] disabled:opacity-50">
+            <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} /> Refresh
+          </button>
+          <Link to="/app/workflows" className="inline-flex h-9 items-center gap-2 rounded-lg bg-[var(--av-primary)] px-3 text-sm font-semibold text-[var(--av-on-primary)] hover:bg-[var(--av-primary-hover)]">
+            <Workflow size={15} /> New workflow
+          </Link>
+        </div>
+      </header>
+
+      {error && <div role="alert" className="rounded-lg border border-[var(--av-warning)]/30 bg-[var(--av-warning-soft)] p-3 text-sm text-[var(--av-text)]">{error}</div>}
+
+      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="AI operations metrics">
+        <Metric label="Active agents" value={agents.length ? activeAgents.length : '—'} note={hasAgentData ? `${agents.length} configured in this workspace` : 'No agent records configured'} icon={Bot} />
+        <Metric label="Live agent runs" value={agentRuns.length ? runningCount : '—'} note="Requested, executing or awaiting approval" icon={Activity} />
+        <Metric label="Needs your approval" value={approvals.length} note="Pending business approval requests" icon={ShieldCheck} />
+        <Metric label="Successful workflow runs" value={automationRuns.length ? completedRuns : '—'} note={automationRuns.length ? `${failedRuns} failures in the latest ${automationRuns.length} runs` : 'No execution history available'} icon={CheckCircle2} />
+      </section>
+
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.22fr)_minmax(320px,0.78fr)]">
+        <div className="av-card-base min-w-0 p-5">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div><h2 className="font-semibold text-[var(--av-text)]">Agent roster</h2><p className="mt-0.5 text-xs text-[var(--av-text-muted)]">Configured agents and their permitted autonomy.</p></div>
+            <Bot size={18} className="text-[var(--av-primary)]" />
+          </div>
+          {!agents.length ? (
+            <div className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center">
+              <Bot size={24} className="mx-auto text-[var(--av-text-muted)]" />
+              <p className="mt-2 text-sm font-medium text-[var(--av-text)]">No AI agents configured</p>
+              <p className="mt-1 text-xs text-[var(--av-text-muted)]">Agent telemetry will appear here when agents are configured for this workspace.</p>
+            </div>
+          ) : (
+            <div className="divide-y divide-[var(--av-border)]">
+              {agents.slice(0, 8).map(agent => (
+                <div key={agent.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0"><p className="truncate text-sm font-medium text-[var(--av-text)]">{agent.name}</p><p className="mt-0.5 text-xs text-[var(--av-text-muted)]">{agent.responsibility || agent.role}</p></div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Status tone={agent.is_active ? 'good' : 'neutral'}>{agent.is_active ? 'Active' : 'Paused'}</Status>
+                    <Status tone={agent.requires_human_review ? 'warning' : 'neutral'}>{agent.requires_human_review ? 'Human review' : agent.can_execute ? 'Can execute' : 'Observe only'}</Status>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--av-border)] pt-4">
+            <p className="max-w-xl text-xs text-[var(--av-text-muted)]">Global pause is intentionally unavailable until a server-enforced, owner/admin-only control is in place. This screen does not simulate a kill switch.</p>
+            <span className="inline-flex h-8 cursor-not-allowed items-center gap-2 rounded-lg border border-[var(--av-border)] px-3 text-xs font-medium text-[var(--av-text-muted)]" aria-disabled="true" title="Requires a server-enforced agent control endpoint"><Pause size={13} /> Pause agents <span className="text-[10px]">Locked</span></span>
+          </div>
+        </div>
+
+        <div className="av-card-base min-w-0 p-5">
+          <div className="mb-4 flex items-center justify-between"><div><h2 className="font-semibold text-[var(--av-text)]">Actions by day</h2><p className="mt-0.5 text-xs text-[var(--av-text-muted)]">Successful workflow executions · last 7 days</p></div><Zap size={18} className="text-[var(--av-primary)]" /></div>
+          {automationRuns.length ? (
+            <div className="flex h-44 items-end gap-3 border-b border-[var(--av-border)] pb-2" role="img" aria-label={chart.map(item => `${item.label}: ${item.count} successful runs`).join(', ')}>
+              {chart.map(item => <div key={item.label} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2"><span className="text-[10px] tabular-nums text-[var(--av-text-muted)]">{item.count || ''}</span><div className="w-full max-w-8 rounded-t-md bg-[var(--av-primary)]/80" style={{ height: `${Math.max(item.count ? 8 : 2, item.count / chartMax * 100)}%` }} /><span className="text-[10px] text-[var(--av-text-muted)]">{item.label}</span></div>)}
+            </div>
+          ) : <div className="flex h-44 items-center justify-center rounded-lg border border-dashed border-[var(--av-border)] text-center text-sm text-[var(--av-text-muted)]">No workflow execution telemetry yet.</div>}
+          <div className="mt-4 flex items-center justify-between text-xs text-[var(--av-text-muted)]"><span>{completedRuns} successful in latest feed</span><span>{failedRuns} failed</span></div>
+        </div>
+      </section>
+
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <div className="av-card-base min-w-0 p-5">
+          <div className="mb-4 flex items-center justify-between"><div><h2 className="font-semibold text-[var(--av-text)]">Live runs</h2><p className="mt-0.5 text-xs text-[var(--av-text-muted)]">Recent agent requests and execution states.</p></div><Activity size={18} className="text-[var(--av-primary)]" /></div>
+          {!agentRuns.length ? <p className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center text-sm text-[var(--av-text-muted)]">No agent runs recorded yet.</p> : <div className="space-y-3">{agentRuns.slice(0, 6).map(run => <div key={run.id} className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-medium text-[var(--av-text)]">{run.question}</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">{run.action_type.replaceAll('_', ' ')} · {dateLabel(run.created_at)}</p></div><Status tone={run.status === 'failed' || run.status === 'rejected' ? 'danger' : run.status === 'awaiting_approval' ? 'warning' : run.status === 'verified' ? 'good' : 'neutral'}>{run.status.replaceAll('_', ' ')}</Status></div>)}</div>}
+          <Link to="/app/ask" className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-[var(--av-primary)] hover:underline">Open Avenize AI <ArrowRight size={14} /></Link>
+        </div>
+
+        <div className="av-card-base min-w-0 p-5">
+          <div className="mb-4 flex items-center justify-between"><div><h2 className="font-semibold text-[var(--av-text)]">Needs your approval</h2><p className="mt-0.5 text-xs text-[var(--av-text-muted)]">Pending requests stay in the existing approval engine.</p></div><ShieldCheck size={18} className="text-[var(--av-primary)]" /></div>
+          {!approvals.length ? <div className="flex min-h-28 flex-col items-center justify-center rounded-lg border border-dashed border-[var(--av-border)] p-4 text-center"><CheckCircle2 size={22} className="text-[var(--av-success)]" /><p className="mt-2 text-sm font-medium text-[var(--av-text)]">You're all caught up</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">New approval requests will appear here.</p></div> : <div className="space-y-3">{approvals.slice(0, 5).map(item => <div key={item.id} className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-medium text-[var(--av-text)]">{item.entity_name}</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">{item.type.replaceAll('_', ' ')} · {item.requester || 'Team member'} · {dateLabel(item.created_at)}</p></div>{item.amount !== null && <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--av-text)]">{new Intl.NumberFormat(undefined, { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(item.amount)}</span>}</div>)}</div>}
+          <Link to="/app/approvals" className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-[var(--av-primary)] hover:underline">Review approvals <ArrowRight size={14} /></Link>
+        </div>
+      </section>
+
+      <section className="av-card-base p-5">
+        <div className="mb-4 flex items-center justify-between"><div><h2 className="font-semibold text-[var(--av-text)]">Agent activity</h2><p className="mt-0.5 text-xs text-[var(--av-text-muted)]">Recent recorded observations and outputs.</p></div><Clock3 size={18} className="text-[var(--av-primary)]" /></div>
+        {!logs.length ? <p className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center text-sm text-[var(--av-text-muted)]">No agent activity has been recorded.</p> : <div className="divide-y divide-[var(--av-border)]">{logs.map(log => <div key={log.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-start sm:justify-between"><div className="min-w-0"><p className="text-sm text-[var(--av-text)]">{log.summary}</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">{log.ai_agents?.name || 'AI agent'} · {log.output_type} · {log.claim_type || 'Unclassified'}</p></div><div className="flex shrink-0 items-center gap-2"><Status tone={log.human_reviewed ? 'good' : 'neutral'}>{log.human_reviewed ? 'Reviewed' : 'Unreviewed'}</Status><span className="text-xs text-[var(--av-text-muted)]">{dateLabel(log.created_at)}</span></div></div>)}</div>}
+      </section>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface-2)] p-4">
+        <div className="flex items-start gap-3"><CircleAlert size={18} className="mt-0.5 shrink-0 text-[var(--av-text-muted)]" /><p className="text-xs text-[var(--av-text-muted)]">Time saved and connected-app totals are not shown until Avenize has measured those values from attributable telemetry and verified per-business connection records.</p></div>
+        <Link to="/app/workflows" className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-[var(--av-primary)] hover:underline">Manage workflows <ArrowRight size={14} /></Link>
+      </div>
+    </main>
+  )
+}
