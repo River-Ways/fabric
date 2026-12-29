@@ -90,14 +90,25 @@ BEGIN
     RAISE EXCEPTION 'Provider settlement is below the expected ledger amount' USING ERRCODE='23514';
   END IF;
 
-  IF p_provider_metadata ? 'business_id'
-     AND (p_provider_metadata->>'business_id')::uuid IS DISTINCT FROM v_tx.business_id THEN
-    RAISE EXCEPTION 'Provider business does not match payment ledger' USING ERRCODE='23514';
+  IF NOT (p_provider_metadata ? 'business_id')
+     OR NULLIF(btrim(p_provider_metadata->>'business_id'),'') IS NULL
+     OR (p_provider_metadata->>'business_id')::uuid IS DISTINCT FROM v_tx.business_id THEN
+    RAISE EXCEPTION 'Provider metadata business does not match payment ledger' USING ERRCODE='23514';
   END IF;
 
-  IF p_provider_metadata ? 'plan_code'
-     AND NULLIF(p_provider_metadata->>'plan_code','') IS DISTINCT FROM v_tx.plan_code THEN
-    RAISE EXCEPTION 'Provider plan does not match payment ledger' USING ERRCODE='23514';
+  IF v_tx.kind IN ('subscription_checkout','subscription') AND (
+       NOT (p_provider_metadata ? 'plan_code')
+       OR NULLIF(btrim(p_provider_metadata->>'plan_code'),'') IS DISTINCT FROM v_tx.plan_code
+     ) THEN
+    RAISE EXCEPTION 'Provider metadata plan does not match subscription ledger' USING ERRCODE='23514';
+  END IF;
+
+  IF p_provider = 'paddle' AND (
+       NULLIF(btrim(p_provider_metadata->>'paddle_transaction_id'),'') IS DISTINCT FROM p_provider_reference
+       OR NULLIF(btrim(p_provider_metadata->>'paddle_subscription_id'),'') IS NULL
+       OR NULLIF(btrim(p_provider_metadata->>'provider_customer_code'),'') IS NULL
+     ) THEN
+    RAISE EXCEPTION 'Paddle settlement requires matching transaction, subscription and customer identities' USING ERRCODE='23514';
   END IF;
 
   v_metadata := coalesce(v_tx.metadata,'{}'::jsonb) || coalesce(p_provider_metadata,'{}'::jsonb);
