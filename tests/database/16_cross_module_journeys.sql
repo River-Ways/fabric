@@ -374,6 +374,18 @@ begin
     v_fail := v_fail || E'\nJOURNEY 8: service_role lost internal role access';
   end if;
 
+  -- Explicit service-role JWT remains a trusted internal graph writer.
+  select count(*) into v_edges_before
+  from public.entity_relationships where business_id = v_other_biz;
+  perform public.link_entities(
+    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+  select count(*) into v_edges_after
+  from public.entity_relationships where business_id = v_other_biz;
+  if v_edges_after <= v_edges_before then
+    v_fail := v_fail || E'\nJOURNEY 8: service_role JWT could not write to the graph';
+  end if;
+  delete from public.entity_relationships where business_id = v_other_biz;
+
   -- Anonymous browser JWTs are not internal callers and must not inherit the no-JWT bypass.
   perform set_config(
     'request.jwt.claims', json_build_object('role', 'anon')::text, false);
@@ -397,6 +409,21 @@ begin
   from public.entity_relationships where business_id = v_other_biz;
   if coalesce(v_edges_after, 0) <> 0 then
     v_fail := v_fail || E'\nJOURNEY 8: anonymous browser JWT used the internal graph-writer bypass';
+  end if;
+
+  -- Malformed/non-object claims must fail closed, not behave like no JWT.
+  perform set_config('request.jwt.claims', 'null', false);
+  begin
+    perform public.link_entities(
+      v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+    v_fail := v_fail || E'\nJOURNEY 8: malformed JWT claims were accepted';
+  exception when SQLSTATE '42501' then
+    null;
+  end;
+  select count(*) into v_edges_after
+  from public.entity_relationships where business_id = v_other_biz;
+  if coalesce(v_edges_after, 0) <> 0 then
+    v_fail := v_fail || E'\nJOURNEY 8: malformed JWT claims wrote to another tenant';
   end if;
 
   begin
