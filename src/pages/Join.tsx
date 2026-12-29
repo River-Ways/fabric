@@ -91,12 +91,8 @@ export default function Join() {
     }
 
     if (!authData.session) {
-      // Email confirmation required - store invite token
-      localStorage.setItem('avenize_pending_invite', JSON.stringify({
-        token: inviteId,
-        businessName: info.business_name,
-        role: info.role,
-      }))
+      // The validated invitation token is carried only by the email callback URL.
+      // AuthCallback consumes it after confirmation and MFA; never persist it.
       setStep('success')
       setSubmitting(false)
       return
