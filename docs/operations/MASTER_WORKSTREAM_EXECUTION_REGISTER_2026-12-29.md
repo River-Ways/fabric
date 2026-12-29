@@ -595,3 +595,16 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - PR #1164 advanced to `eae59b500ae79d82bd0db547e85d9bdb9add95bd`. In addition to the explicit service_role trigger context from `f4d9ad85`, the cross-module test now asserts that staff deactivation actually emits and settles an `EmployeeExited` business event. This prevents a no-error-but-no-event regression from passing the migration journey.
 - The new #1164 head had no exact-head PR run visible at this poll. Prior runs `52549897025` (CI), `52549896638` (Schema Drift), and `52549896704` (Operationalization) were created for the preceding SHA `f4d9ad85...`; they cannot certify `eae59b5...`. Operationalization on the preceding SHA had passed typecheck and was in lint at the latest poll; build, unit tests, and cleanliness guard were still pending.
 - Current state: both PRs remain draft/unmerged; all new changes await exact-head CI. Production E2E/certification flags remain default false. Release remains **NO-GO**.
+
+
+### 2026-12-29 — current queue snapshot
+
+- PR #1206 exact head `e032a71d24a7b8a2876744759d0ad73ca51a1dae`; Control Plane run `52550454251` / job `162591779205` is queued. The earlier failure on `0f10dad...` remains the last completed runtime result; the new legacy-JWT/public-env parser has not yet executed to completion.
+- PR #1164 exact head `eae59b500ae79d82bd0db547e85d9bdb9add95bd`. Exact-head runs now exist:
+  - CI `52550587172` — 15 jobs queued.
+  - Schema Drift `52550586874` — 7 jobs queued.
+  - Operationalization `52550587150` — verification job queued.
+  - Other exact-head workflows (Launch Performance, UX, Dependency Review, Chain Verification, Security/Brand/Feature gates) are queued or pending.
+- Earlier #1164 runs on `f4d9ad85...` were cancelled when the branch advanced to `eae59b5...`; no conclusions from those cancelled runs are transferable.
+- The #1164 staff-exit test now sets explicit service_role claims for the trigger write and asserts the resulting `EmployeeExited` event is processed. It awaits the migration-test job on exact head.
+- Register remains the source of truth; no merge, production mutation, payment, production certification/E2E dispatch, DNS, paid upgrade or release action has occurred. Release remains **NO-GO**.
