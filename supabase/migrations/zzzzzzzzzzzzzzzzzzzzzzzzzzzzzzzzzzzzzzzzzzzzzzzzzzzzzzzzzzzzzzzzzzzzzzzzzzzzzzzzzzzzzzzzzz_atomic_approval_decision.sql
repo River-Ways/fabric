@@ -138,3 +138,74 @@ GRANT EXECUTE ON FUNCTION public.decide_approval(UUID, TEXT, TEXT) TO authentica
 
 COMMENT ON FUNCTION public.decide_approval(UUID, TEXT, TEXT) IS
   'Atomically records an approval action and updates the canonical approvals row. Resolves actor from auth.uid(), locks the approval, checks business membership and existing approval enforcement, and rolls back both writes on any failure.';
+
+
+-- Harden the post-decision protocol entry point as well: the browser may not
+-- nominate another staff member as the initiator or attach a run to another
+-- business's approval. Preserve the established RPC signature for callers.
+CREATE OR REPLACE FUNCTION public.start_approval_protocol(
+  p_business_id UUID,
+  p_approval_id UUID,
+  p_initiator_id UUID
+) RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions, auth, pg_temp
+AS $$
+DECLARE
+  v_actor_id UUID;
+  v_actor_count BIGINT;
+  v_run_id UUID;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT COUNT(*) INTO v_actor_count
+  FROM public.get_current_staff() cs
+  WHERE cs.business_id = p_business_id;
+  IF v_actor_count <> 1 THEN
+    RAISE EXCEPTION 'Exactly one active staff identity in this business is required'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT cs.id INTO v_actor_id
+  FROM public.get_current_staff() cs
+  WHERE cs.business_id = p_business_id;
+  IF p_initiator_id IS DISTINCT FROM v_actor_id THEN
+    RAISE EXCEPTION 'Protocol initiator must be the authenticated staff member'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM public.approvals a
+    WHERE a.id = p_approval_id
+      AND a.business_id = p_business_id
+      AND a.status = 'approved'
+  ) THEN
+    RAISE EXCEPTION 'Only an approved request in this business can start its protocol'
+      USING ERRCODE = '42501';
+  END IF;
+
+  INSERT INTO public.action_protocol_runs (
+    business_id, initiator_type, initiator_id, understanding, context,
+    current_step, risk_level, created_at
+  ) VALUES (
+    p_business_id, 'user', v_actor_id, 'Approval request',
+    jsonb_build_object('approval_id', p_approval_id),
+    'AUTHORIZE', 'medium', NOW()
+  ) RETURNING id INTO v_run_id;
+
+  PERFORM public.advance_action_step(v_run_id, 'IDENTIFY', 'Approval request identified');
+  PERFORM public.advance_action_step(v_run_id, 'UNDERSTAND', 'Request details loaded');
+  PERFORM public.advance_action_step(v_run_id, 'VALIDATE', 'Request validated against template');
+  PERFORM public.advance_action_step(v_run_id, 'CONTEXTUALIZE', 'Context: authority + SoD checked');
+
+  RETURN v_run_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.start_approval_protocol(UUID, UUID, UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.start_approval_protocol(UUID, UUID, UUID) TO authenticated;
+COMMENT ON FUNCTION public.start_approval_protocol(UUID, UUID, UUID) IS
+  'Starts the action protocol only for an approved request in the caller business, with initiator resolved and checked against auth.uid().';
