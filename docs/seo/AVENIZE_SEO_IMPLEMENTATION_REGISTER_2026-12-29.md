@@ -284,3 +284,23 @@ Inspected all 30 changed static SEO documents across alternatives, comparisons, 
 - Industry route metadata now uses the same unique titles and descriptions as the four industry-page data variants, avoiding the generic RouteMeta fallback overwriting page-specific metadata.
 - Root HTML and SPA route metadata now share the approved public tagline.
 - This verifies source contracts only. It does not establish rendered Googlebot output, mobile/desktop layout quality, live canonical behaviour, schema validity in the deployed response, or a post-release OpenSEO result.
+
+
+## 10. Vercel Preview route restored — 29 December 2026
+
+- Replaced the global Vercel Git deployment disable with a Preview-only policy: `vercel.json` explicitly keeps `main` production deployment disabled while permitting feature-branch Preview builds.
+- Replaced the fail-closed no-op ignore command with a branch-aware policy: main is skipped; docs/tests/workflow-only commits are skipped; code-bearing feature-branch commits are allowed to build Preview.
+- Added the missing `verify:vercel-build` script and `scripts/verify-vercel-build.mjs` artifact check. The build now verifies a real Supabase project URL, a publishable/anon key, absence of the placeholder project and the configured Meta Pixel ID.
+- Updated `scripts/verify-deploy-env.mjs` to support optional preview-vs-production project isolation assertions. Vercel Preview environment entries exist for `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `VITE_META_PIXEL_ID`; the Supabase entries are documented as isolated `avenize-staging` values. Their values were not decrypted or copied into source.
+- Updated the brand/deployment checker so it validates Vercel branch Preview permission while requiring `main` production to remain disabled. The v3 identity checks remain a separate known failure until approved Brand Constitution v4 is reconciled.
+- Scoped the legacy Cloudflare PR Preview workflow to Cloudflare/ Wrangler-owned changes only. SEO pages and Vercel-hosted app changes no longer request a Cloudflare preview deployment.
+- A Vercel Preview deployment was created for commit `a157fa7fe3a97dfe3db029c704738cf0989930c3` in project `fabric`, URL `https://fabric-ecac9p7sz-apped2.vercel.app`, state **QUEUED** at the last check. This is not a ready deployment and must not be used as release evidence. A later commit that updates this register will trigger a new Preview build.
+- Production domains, DNS, aliases and production deployment target were not changed.
+
+### Updated critical order
+
+1. Complete the Vercel Preview build for the latest branch head and resolve any environment/build/artifact failures without using production Supabase credentials.
+2. Run Playwright marketing smoke against the Vercel Preview, including all 30 static SEO documents and the four industry routes; inspect desktop and mobile layouts.
+3. Reconcile the approved Brand Constitution v4 into mainline without merging the broad 493-commit integration branch wholesale.
+4. Re-run GitHub CI and resolve remaining scope-relevant failures. Keep security, migration, onboarding and unrelated product-integrity blockers visible.
+5. Keep main production deployment disabled; no production release or DNS/domain switch is authorized by this Preview work.
