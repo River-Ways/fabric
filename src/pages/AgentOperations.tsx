@@ -111,6 +111,7 @@ export default function AgentOperations() {
   const [agentDataUnavailable, setAgentDataUnavailable] = useState(false)
   const [approvalDataUnavailable, setApprovalDataUnavailable] = useState(false)
   const [workflowDataUnavailable, setWorkflowDataUnavailable] = useState(false)
+  const [runDataUnavailable, setRunDataUnavailable] = useState(false)
 
   const load = useCallback(async (quiet = false) => {
     if (!businessId) {
@@ -164,6 +165,7 @@ export default function AgentOperations() {
     setAgentDataUnavailable(Boolean(agentResult.error))
     setApprovalDataUnavailable(Boolean(approvalResult.error || sarahApprovalResult.error || approvalCountResult.error || sarahApprovalCountResult.error))
     setWorkflowDataUnavailable(Boolean(automationResult.error))
+    setRunDataUnavailable(Boolean(runResult.error))
     setAgents((agentResult.data ?? []) as Agent[])
     setAutomationRuns((automationResult.data ?? []) as unknown as AutomationRun[])
     setAgentRuns((runResult.data ?? []) as AgentRun[])
@@ -242,8 +244,8 @@ export default function AgentOperations() {
 
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="AI operations metrics">
         <Metric label="Active agents" value={agentDataUnavailable ? '—' : activeAgents.length} note={hasAgentData ? `${agents.length} configured in this workspace` : 'No agent records configured'} icon={Bot} />
-        <Metric label="Live agent runs" value={agentRuns.length ? runningCount : '—'} note="Requested, executing or awaiting approval" icon={Activity} />
-        <Metric label="Needs your approval" value={approvalDataUnavailable ? '—' : pendingApprovalCount} note="Pending business approval requests" icon={ShieldCheck} />
+        <Metric label="Live agent runs" value={runDataUnavailable ? '—' : runningCount} note="Requested, executing or awaiting approval" icon={Activity} />
+        <Metric label="Needs your approval" value={approvalDataUnavailable || pendingApprovalCount === null ? '—' : pendingApprovalCount} note="Pending business and AI action approvals" icon={ShieldCheck} />
         <Metric label="Successful workflow runs" value={workflowDataUnavailable || !automationRuns.length ? '—' : completedRuns} note={automationRuns.length ? `${failedRuns} failures in the latest ${automationRuns.length} runs` : 'No execution history available'} icon={CheckCircle2} />
       </section>
 
