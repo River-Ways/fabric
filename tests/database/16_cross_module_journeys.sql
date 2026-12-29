@@ -172,15 +172,14 @@ begin
   ---------------------------------------------------------------------------
   PERFORM set_config(
     'request.jwt.claims', json_build_object('role', 'service_role')::text, false);
-  SELECT id INTO v_onboarding_org
-    FROM public.organizations
-   WHERE name = 'Journey Onboarding Guard Probe'
-   LIMIT 1;
-  IF v_onboarding_org IS NOT NULL THEN
+  FOR v_onboarding_org IN
+    SELECT id FROM public.organizations
+     WHERE name = 'Journey Onboarding Guard Probe'
+  LOOP
     DELETE FROM public.businesses WHERE organization_id = v_onboarding_org;
     DELETE FROM public.organization_memberships WHERE organization_id = v_onboarding_org;
     DELETE FROM public.organizations WHERE id = v_onboarding_org;
-  END IF;
+  END LOOP;
 
   INSERT INTO auth.users (id, email)
   VALUES (v_onboarding_user, 'journey-onboarding-owner@journey.test')
