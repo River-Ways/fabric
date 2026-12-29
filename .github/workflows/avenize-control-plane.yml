@@ -194,7 +194,7 @@ jobs:
                       public_key = candidate
                       break
           if not public_key:
-              candidate_count = len(re.findall(r'(?:sb_(?:publishable|anon)_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+)', js))
+              candidate_count = len(re.findall(r'(?:sb_(?:publishable|anon)_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)', js))
               print(f'Inspected {len(seen)} same-origin JavaScript assets; public-key-shaped tokens found: {candidate_count}.')
               raise SystemExit('No valid Supabase public anon/publishable key was found in Vercel production env or deployed bundle; refusing service-role fallback.')
           # Avoid echoing the public key in subsequent action logs.
