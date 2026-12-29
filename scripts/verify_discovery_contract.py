@@ -97,6 +97,10 @@ def main():
     marketing=read(PUBLIC/'marketing'/'index.html')
     for token in ('<link rel="canonical" href="https://avenize.com/"','og:title','og:description','application/ld+json','Is Avenize only for business owners?','employees','functional specialists'):
         if token not in marketing: fail(f'static homepage missing audience/discovery contract: {token}')
+    for token in ('<title>avenize — Your business, in clear view.</title>','name="theme-color" content="#12372A"','twitter:title'):
+        if token not in marketing: fail(f'static homepage missing approved brand metadata: {token}')
+    if '<title>avenize — The Business Operating System</title>' in marketing:
+        fail('static homepage title must use the approved public tagline')
     if 'href="/answers/avenize-security"' not in marketing or 'href="/security"' in marketing:
         fail('static homepage Security link must target the public Security overview, not gated app settings')
     for unsupported in ('30-minute conversational flow','Job updates and photos are captured offline','fall back to SMS','Founding-rate customers keep their rate','multi-location operations and multi-subsidiary structures'):
