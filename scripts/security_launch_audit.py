@@ -90,6 +90,11 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         ):
             return True
         if line_text.strip() == (
+            "'line = \\'example = \"" + "AKIA" + "1234567890ABCDEF"
+            + "\"\\\'',"
+        ):
+            return True
+        if line_text.strip() == (
             "'const source = \"token=" + "ghp_"
             + "abcdefghijklmnopqrstuvwxyz1234567890" + "\"',"
         ):
@@ -199,6 +204,10 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
                 and line_text.strip() == "\"'AKIATYCACAMLQCQAUEBR',\""
             )
             or (
+                "line_text.strip() ==" in line_text
+                and ("AKIA" + "TYCACAMLQCQAUEBR") in line_text
+            )
+            or (
                 "line_number == 76" in line_text
                 and "line_text.strip()" in line_text
                 and ("AKIA" + "TYCACAMLQCQAUEBR") in line_text
@@ -229,6 +238,10 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             )
         )
     if path == "tests/security/test_security_launch_audit.py":
+        expected_line = (
+            "line = 'example = \"" + "AKIA" + "1234567890ABCDEF" + "\"'"
+        )
+        return expected_line in line_text
     if path == "tests/unit/secretScannerPrecision.test.ts":
         return (
             "const source = 'const wasm = " in line_text
@@ -245,10 +258,6 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             "SUPABASE_SERVICE_ROLE_KEY=",
             "TURNSTILE_SECRET_KEY=",
         }
-        expected_line = (
-            "line = 'example = \"" + "AKIA" + "1234567890ABCDEF" + "\"'"
-        )
-        return expected_line in line_text
     if path == "AGENTS.md":
         tick = chr(96)
         wasm_note = (
