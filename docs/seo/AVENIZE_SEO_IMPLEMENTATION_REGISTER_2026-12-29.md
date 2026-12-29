@@ -866,3 +866,39 @@ No rule was suppressed and no Semgrep finding was marked resolved by assumption.
 8. P2 — Re-run Search Console inspection after the public page is safely released; do not claim indexing or ranking gains before observed evidence.
 
 **Closure:** the Semgrep artifact has been classified, not remediated. Latest current-head CI is not complete; PR #1178 remains draft and unreleased.
+
+
+## 29. Browser smoke root cause and current run — 29 December 2026
+
+### Launch Performance run 52501272875 (checked head 3c65f73888b35b409d79fb3c107353ce4fa77679)
+
+- Typecheck, public SEO/booking/crawler contract, lint and production build all passed.
+- Build produced 13 self-hosted font assets and the normalizer reported 36/36 static marketing pages normalized.
+- The browser smoke failed on `/alternatives/` because the test required a direct HTML `<link href="/avenize-fonts.css">`.
+- This requirement was incorrect: the static pages load `/discovery.css`, and that shared stylesheet imports `/avenize-fonts.css`. The shell normalizer also verifies both stylesheets are present in the built HTML; however the smoke assertion was checking the imported stylesheet as though it had to be a direct HTML link.
+- Corrected `scripts/marketing-smoke.mjs` to assert the actual public-page contract: the page loads `/discovery.css`, which imports the pinned v4 font stylesheet. The browser then verifies the font stylesheet and font asset responses and attempts to load all three font families.
+- Correction commit: `d6f20fdad0cf7d92e899b596354d346986b3a895`.
+- **Not yet verified:** the corrected browser smoke has not completed on the new head. Do not mark fonts as browser-verified until it passes.
+
+### Other fresh run observations
+
+- Cloudflare PR Preview run 52501272840: typecheck, lint, all 1,376 unit tests, deploy environment preflight and build passed. Artifact verification correctly failed because the workflow's repository-level `secrets.VITE_SUPABASE_ANON_KEY` was unavailable to that job. It skipped deployment rather than publishing a dead application bundle.
+- The repository's Vercel project has separately scoped Preview Supabase variables documented as isolated to the `avenize-staging` Supabase project. The Cloudflare preview workflow does not inherit Vercel environment variables; do not copy production credentials into preview or use the production Supabase project to make this job green. Keep the Cloudflare preview fail-closed until its own isolated preview credentials are explicitly wired.
+- Supabase project inventory confirms a healthy project named `avenize-staging` (`dirvyyngmsmphtgvkjoh`). No migration or production data changes were made.
+- Chain Verification run 52501272944: fresh migration chain, RLS attack suite, money-table write lockdown, payment E2E closeout contract, security-event isolation, trigger field resolution, checkout rate-limit trigger and canonical notification email route all passed. The separate security-invariants job was still queued at observation time.
+- ASAL-5 run 52501272804: secret scan, ASAL-5 static gate, typecheck, lint, security contract tests and dependency audit passed. Live production header verification failed closed because Cloudflare Managed Challenge returned 403 for the three inspected production URLs. This is blocked external evidence, not a source defect and not a pass.
+- Acquisition Readiness run 52501272882: 11 PASS, 1 FAIL, 3 BLOCKED, 5 NOTE. The source failure is full free self-hosted certification workflow wiring; external blockers include live Cloudflare verification, real payment lifecycle/revenue attribution and observed successful CI certification. Do not convert these into passes by changing gate labels.
+
+### Ordered register — current priority
+
+1. **P0 — Fresh current-head CI:** wait for the run set after `d6f20fd`; verify the corrected browser smoke and all test corrections on that exact commit.
+2. **P0 — Cloudflare Preview credentials:** wire a dedicated, isolated preview environment using the existing `avenize-staging` project; never use production Supabase credentials for preview. The workflow must remain fail-closed until that is in place.
+3. **P0 — Semgrep:** inspect the latest scan artifact and classify each finding; fix confirmed vulnerabilities without suppressing the rules or lowering the gate.
+4. **P0 — Browser-storage security:** obtain exact findings from the current Chain Verification artifact, then distinguish benign consent preferences from authentication/invitation tokens and remove any credential-bearing browser persistence.
+5. **P0 — Operationalization / generated contract drift:** reconcile generated manifest and migration changes with authoritative production schema and migration history in the dedicated platform workstream. Do not blindly commit or apply generated SQL from this SEO branch.
+6. **P0 — Production security observation:** resolve the Cloudflare challenge through a controlled allowlist or approved human observation. A 403 remains blocked.
+7. **P1 — Vercel Preview:** obtain one current Preview when the Free build quota permits; inspect 32 static pages, computed font families, desktop/mobile layouts, canonicals, social metadata and sitemap.
+8. **P1 — SEO validation:** independent content/technical review, then Search Console URL inspection and indexing follow-up.
+9. **P2 — Release:** keep PR #1178 draft and unreleased until current-head CI, security, Preview, independent validation and release evidence are complete.
+
+**Safety boundary:** no production deployment, production data write, migration application, payment transaction, secret disclosure/rotation, DNS change, paid Vercel upgrade, security suppression or weakening was performed.
