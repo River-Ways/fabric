@@ -69,6 +69,22 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             and "AKIA" in line_text
         ):
             return True
+        # This exact source fixture deliberately plants a synthetic GitHub-token
+        # shape in a temporary repository to test the historical scanner.
+        if 'const source = "token=ghp_' in line_text and "abcdefghijklmnopqrstuvwxyz1234567890" in line_text:
+            return True
+        lines = content.splitlines()
+        start = max(0, line_number - 2)
+        end = min(len(lines), line_number + 2)
+        context = "\\n".join(lines[start:end]).lower()
+        if (
+            "The reported match" in line_text
+            and "AKIA" in line_text
+            and "3,807,148-character" in context
+            and "base64 run" in context
+            and "wasm" in context
+        ):
+            return True
         return (
             "self.commit_path(" in line_text
             and "AKIA" in line_text
@@ -82,12 +98,21 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
     if path == "scripts/security_launch_audit.py":
         # Earlier scanner revisions carried deliberate synthetic credentials as
         # negative controls. Ignore only their named test-fixture lines.
+        lines = content.splitlines()
+        start = max(0, line_number - 2)
+        end = min(len(lines), line_number + 2)
+        context = "\\n".join(lines[start:end]).lower()
         return (
             any(marker in line_text for marker in (
                 "real_assignment =", "real_literal =", "wasm_token =",
                 "wasm_opcode_fragment", "KNOWN_BENIGN_TOKENS", "token ==",
                 "match.group(0) ==",
             ))
+            or (
+                "match the aws key shape" in line_text.lower()
+                and "akiatycacamlqcauebr" in context
+                and "encoded" in context
+            )
             or (
                 "public/tesseract/" in line_text
                 and "wasm" in line_text.lower()
@@ -97,6 +122,25 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
                 "'AKIA" + "TYCACAMLQCQAUEBR',",
                 "'AKIA" + "SIDBEADQCADKAIAI',",
             }
+        )
+    if path == "tests/security/test_security_launch_audit.py":
+        return (
+            line_text.strip() == """line = 'example = "AKIA1234567890ABCDEF"'"""
+        )
+    if path == "AGENTS.md":
+        return (
+            line_text.strip() == "Negative control: `sk_live_ABCDEFGHIJKLMNOPQRSTUVWX` still fails."
+        )
+    if path == "docs/operations/CLOSURE_LEDGER_2026-10-16.md":
+        lines = content.splitlines()
+        start = max(0, line_number - 2)
+        end = min(len(lines), line_number + 3)
+        context = "\\n".join(lines[start:end]).lower()
+        return (
+            "akiatycacamlqcqauebr" in line_text.lower()
+            and "public/tesseract/" in context
+            and "base64-encoded bytecode" in context
+            and "wasm" in context
         )
     if path == "scripts/critical-excellence/redact-evidence.test.mjs":
         return (
