@@ -790,3 +790,14 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - On #1164 exact head 9fae1cd8a5d7ef67eb4c65042540dd4c0cbc638c, the 20-point Launch Security gate completed FAILURE because the static audit still has WARNs for: full effective RLS/grant inventory; route-by-route server-side identity/action authorization; two-tenant object/nested/export/storage isolation; comprehensive field-tampering allowlists; native Supabase Auth rate limits; mandatory CAPTCHA/Turnstile; and strict schemas/unknown-field rejection/negative tests across all request routes. These are genuine evidence gaps, not waived checks.
 - The same run reports Purge Git secrets PASS (all reachable Git blobs scanned; no known secret patterns; no current-tree hits), Use public DB key PASS, and production-only npm audit PASS with 0 vulnerabilities. The full install still reports 36 vulnerabilities across the complete dependency graph; because the production-only audit is clean, triage the dev/build dependency graph separately rather than treating this as a production dependency failure.
 - ASAL-5 static checks and its secret scan passed, but the production security probe remains BLOCKED by Cloudflare Managed Challenge (403) on the three public URLs. Do not bypass the challenge or mark origin-header verification complete.
+
+
+### 2026-12-29 — Operational Readiness download/install workfile opened
+
+- Added `docs/operations/AVENIZE_OPERATIONAL_READINESS_DOWNLOAD_INSTALL_WORKFILE_2026-12-29.md` on the existing documentation branch `docs/master-workstream-register-20261229`.
+- Commit: `54f0b225f64c625666b6255fa750483f7bd20eea`; read-back confirmed the file exists with blob SHA `a5bacc6f569b2037f4e7205b7aef89c0a9b22cb1`.
+- The workfile defines the complete Download -> Inspect -> Map -> Install/Adapt -> Integrate -> Verify -> Independently Validate -> Certify -> Release method, status vocabulary, ordered operational work packages OR-01 through OR-12, evidence template and safety boundaries.
+- First priority is database authorization and tenant isolation. Existing integration evidence already contains `20261228231735_staff_identity_scope_guard.sql`, the `link_entities` null-role guard, and disposable-account E2E protections; these must be inspected and verified on the current exact integration head rather than duplicated.
+- The integration branch has 474 commits ahead of `main` at this snapshot. This is a large integration candidate; preserve all source PRs and do not merge wholesale.
+- The new workfile is documentation/plan implementation only. It does not change application code or production state. Operational implementation begins with current-head reconciliation and read-only production evidence, followed by isolated tests and forward-only source changes.
+- Production remains **NO-GO**. No production database, customer data, payment, secrets, DNS, production deployment or paid Vercel plan was changed.
