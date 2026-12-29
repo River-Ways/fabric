@@ -69,6 +69,8 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         "'# match the AWS key shape (e.g. \"" + "AKIA" + "TYCACAMLQCQAUEBR" + "\" inside an encoded',",
         "allowlists `" + "AKIA" + "TYCACAMLQCQAUEBR" + "` (a byte sequence in the vendored Tesseract",
         "expect(redacted).toContain('" + "AKIA" + "IOSFODNN7REALKEY" + "')",
+        dq + "**The match.** " + bt + "AKIA" + "TYCACAMLQCQAUEBR"
+        + bt + " inside" + chr(92) + "n" + dq,
     }
     if line_text.strip() in exact_fixture_lines:
         return True
