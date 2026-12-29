@@ -35,6 +35,8 @@ jobs:
       - run: npm ci
       - name: Static 20-point audit
         run: npm run avenize:security-audit
+      - name: Read-only production security probe
+        run: npm run security:production
       - name: Dependency vulnerability audit
         if: ${{ always() && !cancelled() }}
         run: npm audit --omit=dev --audit-level=high
