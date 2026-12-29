@@ -133,7 +133,7 @@ jobs:
               print('::warning::Public bundle did not expose a publishable/anon key; read-only production checks will remain BLOCKED.')
           with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
               out.write(f'SUPABASE_URL={production_supabase_url}\n')
-              if key_match:
+              if url_match and key_match:
                   out.write(f'SUPABASE_KEY={key_match.group(0)}\n')
           print('Authoritative production Supabase URL and any public key hydrated for the control plane.')
           PY
