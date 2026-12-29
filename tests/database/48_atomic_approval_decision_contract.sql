@@ -20,7 +20,8 @@ BEGIN
     'auth.uid()', 'FOR UPDATE', 'can_act_on_approval', 'enforce_approval',
     'can_approve', 'check_separation_of_duties', '''reject''', 'v_actor_count',
     'INSERT INTO public.approval_actions', 'UPDATE public.approvals',
-    'emit_business_event', 'approval_step_approved', 'approval_approved', 'approval_rejected'
+    'emit_business_event', 'approval_step_approved', 'approval_approved', 'approval_rejected',
+    'start_approval_protocol_internal', 'handler_start_approval_protocol'
   ] LOOP
     IF position(lower(v_required) IN lower(v_definition)) = 0 THEN
       RAISE EXCEPTION 'decide_approval is missing required contract: %', v_required;
