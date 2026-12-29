@@ -3,47 +3,47 @@ import { ArrowLeft, Shield, Lock, Eye, FileText } from 'lucide-react'
 
 export default function Privacy() {
   return (
-    <div className="min-h-screen bg-[#F8F9FA]">
+    <div className="min-h-screen bg-[var(--av-color-parchment)]">
       {/* Header */}
-      <header className="bg-white border-b border-black/5 sticky top-0 z-10">
+      <header className="bg-[var(--av-color-parchment)] border-b border-[var(--av-color-slate)]/20 sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 text-black hover:text-[var(--av-primary)] transition">
+          <Link to="/" className="flex items-center gap-2 text-[var(--av-color-obsidian)] hover:text-[var(--av-color-forest)] transition">
             <ArrowLeft size={20} />
             <span className="font-medium">Back</span>
           </Link>
-          <span className="text-lg font-semibold text-black">Privacy Policy</span>
+          <span className="text-lg font-semibold text-[var(--av-color-obsidian)]">Privacy Policy</span>
           <div className="w-20"></div>
         </div>
       </header>
 
       {/* Content */}
       <main className="max-w-4xl mx-auto px-4 py-12">
-        <div className="bg-white rounded-2xl border border-black/5 p-8 md:p-12">
+        <div className="bg-[var(--av-color-parchment)] rounded-2xl border border-[var(--av-color-slate)]/20 p-8 md:p-12">
           {/* Title */}
           <div className="text-center mb-12">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-[var(--av-primary)]/10 rounded-full mb-4">
-              <Shield className="w-8 h-8 text-[var(--av-primary)]" />
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-[var(--av-color-forest)]/10 rounded-full mb-4">
+              <Shield className="w-8 h-8 text-[var(--av-color-forest)]" />
             </div>
-            <h1 className="text-3xl font-bold text-black mb-2">Privacy Policy</h1>
-            <p className="text-black">Last updated: August 3, 2026</p>
+            <h1 className="text-3xl font-[var(--av-font-display)] font-semibold text-[var(--av-color-obsidian)] mb-2">Privacy Policy</h1>
+            <p className="text-[var(--av-color-obsidian)]">Last updated: August 3, 2026</p>
           </div>
 
           {/* Quick Summary */}
           <div className="grid md:grid-cols-3 gap-4 mb-12">
-            <div className="bg-[var(--av-success-soft)] rounded-xl p-4 text-center">
-              <Lock className="w-6 h-6 text-[var(--av-success)] mx-auto mb-2" />
-              <p className="font-semibold text-green-800">Security Measures</p>
-              <p className="text-sm text-[var(--av-success)] mt-1">Safeguards are designed to protect information</p>
+            <div className="bg-[var(--av-color-electric-emerald)]/10 rounded-xl p-4 text-center">
+              <Lock className="w-6 h-6 text-[var(--av-color-electric-emerald)] mx-auto mb-2" />
+              <p className="font-semibold text-[var(--av-color-electric-emerald)]">Security Measures</p>
+              <p className="text-sm text-[var(--av-color-electric-emerald)] mt-1">Safeguards are designed to protect information</p>
             </div>
             <div className="bg-[var(--av-primary-soft)] rounded-xl p-4 text-center">
-              <Eye className="w-6 h-6 text-[var(--av-primary)] mx-auto mb-2" />
-              <p className="font-semibold text-[var(--av-primary)]">Information Sharing</p>
-              <p className="text-sm text-[var(--av-primary)] mt-1">See how service providers may be involved</p>
+              <Eye className="w-6 h-6 text-[var(--av-color-forest)] mx-auto mb-2" />
+              <p className="font-semibold text-[var(--av-color-forest)]">Information Sharing</p>
+              <p className="text-sm text-[var(--av-color-forest)] mt-1">See how service providers may be involved</p>
             </div>
             <div className="bg-[var(--av-primary-soft)] rounded-xl p-4 text-center">
-              <FileText className="w-6 h-6 text-[var(--av-primary)] mx-auto mb-2" />
-              <p className="font-semibold text-[var(--av-primary)]">Privacy Rights</p>
-              <p className="text-sm text-[var(--av-primary)] mt-1">Rights depend on your location and applicable law</p>
+              <FileText className="w-6 h-6 text-[var(--av-color-forest)] mx-auto mb-2" />
+              <p className="font-semibold text-[var(--av-color-forest)]">Privacy Rights</p>
+              <p className="text-sm text-[var(--av-color-forest)] mt-1">Rights depend on your location and applicable law</p>
             </div>
           </div>
 
@@ -168,10 +168,10 @@ export default function Privacy() {
 
         {/* Footer Links */}
         <div className="mt-8 flex flex-wrap justify-center gap-6 text-sm">
-          <Link to="/terms" className="text-black hover:text-black">Terms of Service</Link>
-          <Link to="/cookies" className="text-black hover:text-black">Cookie Policy</Link>
-          <Link to="/contact" className="text-black hover:text-black">Contact Us</Link>
-          <Link to="/signup" className="text-black hover:text-black">Sign Up</Link>
+          <Link to="/terms" className="text-[var(--av-color-obsidian)] hover:text-[var(--av-color-obsidian)]">Terms of Service</Link>
+          <Link to="/cookies" className="text-[var(--av-color-obsidian)] hover:text-[var(--av-color-obsidian)]">Cookie Policy</Link>
+          <Link to="/contact" className="text-[var(--av-color-obsidian)] hover:text-[var(--av-color-obsidian)]">Contact Us</Link>
+          <Link to="/signup" className="text-[var(--av-color-obsidian)] hover:text-[var(--av-color-obsidian)]">Sign Up</Link>
         </div>
       </main>
     </div>
