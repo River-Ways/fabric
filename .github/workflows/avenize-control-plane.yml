@@ -171,6 +171,8 @@ jobs:
                       break
           if not public_key:
               raise SystemExit('No valid Supabase public anon/publishable key was found in Vercel production env or deployed bundle; refusing service-role fallback.')
+          # Avoid echoing the public key in subsequent action logs.
+          print(f'::add-mask::{public_key}')
           print(f'Validated public Supabase key for {url_match.group(0) if url_match else production_supabase_url}; key type is publishable/anon only.')
           with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
               out.write(f'SUPABASE_URL={production_supabase_url}\\n')
