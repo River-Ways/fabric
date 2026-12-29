@@ -18,7 +18,7 @@ describe('public booking security boundary', () => {
     }
 
     for (const table of ['appointments', 'businesses', 'clients', 'services', 'staff']) {
-      expect(migration).toMatch(new RegExp(`REVOKE ALL ON TABLE public\\.${table} FROM anon`, 'i'))
+      expect(migration).toMatch(new RegExp(`REVOKE ALL ON TABLE public\\.${table} FROM anon, PUBLIC`, 'i'))
     }
   })
 
@@ -40,5 +40,8 @@ describe('public booking security boundary', () => {
     expect(migration).toMatch(/GRANT EXECUTE ON FUNCTION public\.book_appointment_by_slug/i)
     expect(migration).toMatch(/staff member not available/i)
     expect(migration).toMatch(/booking time must be in the future/i)
+    expect(migration).toMatch(/FOR UPDATE/i)
+    expect(migration).toMatch(/SET search_path TO pg_catalog, public, pg_temp/i)
+    expect(migration).toMatch(/business_id IN \\(SELECT business_id FROM public\\.get_current_staff\\(\\)\\)/i)
   })
 })

@@ -11,7 +11,7 @@ RETURNS TABLE (
 LANGUAGE sql
 STABLE
 SECURITY DEFINER
-SET search_path TO public, pg_temp
+SET search_path TO pg_catalog, public, pg_temp
 AS $function$
   SELECT
     b.slug,
@@ -51,7 +51,7 @@ RETURNS TABLE (slot_index integer, available boolean)
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path TO public, pg_temp
+SET search_path TO pg_catalog, public, pg_temp
 AS $function$
 DECLARE
   v_business_id uuid;
@@ -64,7 +64,8 @@ BEGIN
      OR p_service_id IS NULL
      OR p_slot_starts IS NULL
      OR cardinality(p_slot_starts) = 0
-     OR cardinality(p_slot_starts) > 17 THEN
+     OR cardinality(p_slot_starts) > 17
+     OR array_position(p_slot_starts, NULL) IS NOT NULL THEN
     RAISE EXCEPTION 'invalid availability request' USING ERRCODE = '22023';
   END IF;
 
@@ -145,7 +146,7 @@ CREATE OR REPLACE FUNCTION public.book_appointment_by_slug(
 RETURNS TABLE (booking_reference text, appointment_id uuid)
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path TO public, pg_temp
+SET search_path TO pg_catalog, public, pg_temp
 AS $function$
 DECLARE
   v_business_id uuid;
@@ -275,7 +276,7 @@ DROP POLICY IF EXISTS "appointments_public_select_by_ref" ON public.appointments
 DROP POLICY IF EXISTS "services_business_select" ON public.services;
 CREATE POLICY "services_business_select" ON public.services
   FOR SELECT TO authenticated
-  USING (business_id = (SELECT business_id FROM public.get_current_staff()));
+  USING (business_id IN (SELECT business_id FROM public.get_current_staff()));
 
 -- Explicitly revoke inherited and direct anonymous table privileges.
 REVOKE ALL ON TABLE public.appointments FROM anon, PUBLIC;
