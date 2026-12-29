@@ -11,7 +11,7 @@ RLS-protected River Ways roster for the governance probe, then removed before ex
 Persistent or dedicated E2E identities are refused by this certification script.
 """
 from __future__ import annotations
-import atexit, json, os, signal, subprocess, time
+import atexit, base64, hashlib, hmac, json, os, signal, struct, subprocess, time
 from pathlib import Path
 import urllib.request
 HTTP_OPENER = urllib.request.build_opener(urllib.request.HTTPHandler(), urllib.request.HTTPSHandler())
@@ -92,7 +92,7 @@ def cleanup_e2e_identity(base: str) -> None:
             return
         code, body = http_probe(base, SERVICE_KEY, "/rest/v1/rpc/control_plane_set_riverways_admin", "POST",
             json.dumps({"p_user_id": TEMP_USER_ID, "p_active": False}).encode(), SERVICE_KEY)
-        if code in (200, 204, 404):
+        if code in (200, 204):
             TEMP_ADMIN = False
         else:
             CLEANUP_FAILED = True
@@ -115,6 +115,17 @@ signal.signal(signal.SIGTERM, cleanup_on_signal)
 signal.signal(signal.SIGINT, cleanup_on_signal)
 atexit.register(lambda: cleanup_e2e_identity(CLEANUP_BASE) if CLEANUP_BASE else None)
 
+def totp_code(secret: str) -> str:
+    normalized = secret.replace(" ", "").replace("-", "").upper()
+    normalized += "=" * ((8 - len(normalized) % 8) % 8)
+    key = base64.b32decode(normalized, casefold=True)
+    counter = int(time.time() // 30)
+    digest = hmac.new(key, struct.pack(">Q", counter), hashlib.sha1).digest()
+    offset = digest[-1] & 0x0F
+    value = int.from_bytes(digest[offset:offset + 4], "big") & 0x7FFFFFFF
+    return f"{value % 1000000:06d}"
+
+
 def authenticate_admin(base: str, key: str) -> tuple[str, str]:
     email, password, source = ensure_e2e_identity(base)
     if not email or not password: return "", source
@@ -123,7 +134,27 @@ def authenticate_admin(base: str, key: str) -> tuple[str, str]:
     if code != 200: return "", f"authentication failed (HTTP {code})"
     try: token = json.loads(body).get("access_token", "")
     except json.JSONDecodeError: token = ""
-    return token, "authenticated (" + source + ")" if token else "authentication returned no access token"
+    if not token: return "", "authentication returned no access token"
+    enroll_code, enroll_body = http_probe(base, key, "/auth/v1/factors", "POST",
+        json.dumps({"factor_type":"totp","friendly_name":"River Ways certification"}).encode(), token)
+    if enroll_code not in (200,201): return "", f"native MFA enrollment failed (HTTP {enroll_code})"
+    try:
+        enrolled=json.loads(enroll_body); factor_id=enrolled.get("id",""); secret=enrolled.get("totp",{}).get("secret","")
+    except (json.JSONDecodeError,AttributeError,TypeError): factor_id,secret="",""
+    if not factor_id or not secret: return "", "native MFA enrollment returned no factor id or TOTP secret"
+    challenge_code,challenge_body=http_probe(base,key,f"/auth/v1/factors/{factor_id}/challenge","POST",b"{}",token)
+    if challenge_code not in (200,201): return "", f"native MFA challenge failed (HTTP {challenge_code})"
+    try: challenge_id=json.loads(challenge_body).get("id","")
+    except (json.JSONDecodeError,AttributeError): challenge_id=""
+    if not challenge_id: return "", "native MFA challenge returned no challenge id"
+    verify_code,verify_body=http_probe(base,key,f"/auth/v1/factors/{factor_id}/verify","POST",
+        json.dumps({"challenge_id":challenge_id,"code":totp_code(secret)}).encode(),token)
+    if verify_code!=200: return "", f"native MFA verification failed (HTTP {verify_code})"
+    try:
+        verified=json.loads(verify_body)
+        aal2_token=verified.get("access_token") or (verified.get("session") or {}).get("access_token","")
+    except (json.JSONDecodeError,AttributeError,TypeError): aal2_token=""
+    return aal2_token, "authenticated ("+source+" + native TOTP aal2)" if aal2_token else "MFA verification returned no upgraded access token"
 
 def self_calibrate() -> tuple[str, str]:
     if ENV_URL and ENV_KEY: return ENV_URL, ENV_KEY
