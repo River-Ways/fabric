@@ -330,3 +330,16 @@ This is the single ordered control register for the Avenize master workstream. I
 - Next critical action: ensure CI is triggered for the new head, inspect generated manifest diffs, commit reviewed generated outputs, then rerun the complete CI + schema drift workflows. Do not merge until all required jobs pass and independent security review is recorded.
 
 - Follow-up branch/base reconciliation check after corrective commits: integration ref advanced to `923b2b65be29b787bae20ababea8903b0091b49e`; PR #1198 candidate `3f7caafa86440d8242d7c0d266581fabb74ae452` compares ahead 12 / behind 34, status diverged, merge base `3d07ca066959274b86c887c2a3e6063c11ba54f2`. Preserve both histories and plan a reviewed two-parent reconciliation only after the candidate's manifest artifacts and exact-head validation are complete. Do not merge the current draft.
+
+
+### Corrected migration diagnosis and final classifier edge case — PR #1198 — 2026-12-29
+
+- Reviewed the actual migration-test log from run `52491342163`. It showed two independent replay failures:
+  1. `refresh_business_metrics(uuid)` verification rejected the function because PostgreSQL's reconstructed `pg_get_functiondef` text did not reliably contain the default `VOLATILE` keyword. The verifier's substantive checks remain: request JWT role, original session role, tenant membership via `get_current_staff()`, secure `pg_temp` search path, and rejection of the invalid caller-owner check. The brittle VOLATILE-text assertion was removed; no authorization predicate was removed.
+  2. The proof migration granted to `supabase_admin` unconditionally although the plain PostgreSQL CI fixture does not define that Supabase role. The grant is now conditional on role existence; the postgres grant remains explicit.
+- Re-read the contract-classification regression tests. The prior broad pattern correction covered the named payment/subscription/notification/webhook/automation/time-off operations, but the existing `get_account_balance` test required an explicit `account_balance|balance` token. Added it in commit `06d7097eb82415fd933837afe2b65f063e06c23e`.
+- Latest candidate head: `06d7097eb82415fd933837afe2b65f063e06c23e`. GitHub Actions lookup for both `pull_request` and `push` events returned no runs for this head; therefore no rerun pass is claimed.
+- Generated contract outputs are still stale relative to the classifier changes. The prior failed Schema Drift run `52491342163` did upload artifact `18133104259` (generated from old head `e02934ce632598fa09493d1922a7650bcd817a45`); it is diagnostic evidence only, not safe to commit as current output. Regenerate from the exact latest tree and review all classification deltas before committing.
+- Integration branch now points to `7306e164d5995256d034fbc25ba629991aa98fa1`. Comparison: candidate ahead 13 / behind 37, diverged; merge base remains `3d07ca066959274b86c887c2a3e6063c11ba54f2`. Preserve both histories; defer another reconciliation until candidate tests and generated outputs are clean.
+- PR #1198 remains draft and unmerged. No production database, ACL, customer data, deployment, DNS or hosting change occurred.
+- Status: **corrective code committed; CI rerun unavailable/not triggered; manifest regeneration pending; integration reconciliation pending; independent security validation pending; not certified; not released**.
