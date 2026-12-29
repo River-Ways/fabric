@@ -18,6 +18,7 @@ entity='a6000000-0000-0000-0000-000000000006'
 tmp="$(mktemp -d)"
 a_log="$tmp/session-a.log"
 b_log="$tmp/session-b.log"
+ready_file="$tmp/session-a-ready"
 a_pid=''
 
 cleanup() {
@@ -67,6 +68,7 @@ BEGIN;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims', '{"sub":"$actor","role":"authenticated"}', TRUE);
 SELECT public.decide_approval('$approval', 'approve', 'session A');
+\\! touch "$ready_file"
 SELECT pg_sleep(2);
 COMMIT;
 SQL
@@ -76,7 +78,7 @@ a_pid=$!
 # lock) before launching B. Fail closed if A exits or does not reach the marker.
 ready=0
 for _ in $(seq 1 100); do
-  if grep -q '"status": "approved"' "$a_log" 2>/dev/null; then
+  if [[ -f "$ready_file" ]]; then
     ready=1
     break
   fi
@@ -89,7 +91,7 @@ for _ in $(seq 1 100); do
 done
 if [[ "$ready" -ne 1 ]]; then
   cat "$a_log"
-  echo "FAIL: session A did not reach the decision marker" >&2
+  echo "FAIL: session A did not reach the row-lock-held marker" >&2
   exit 1
 fi
 
