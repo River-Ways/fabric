@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Cookie, X, Settings } from 'lucide-react'
+import { setMetaPixelConsent } from '../lib/metaPixel'
 
 type CookiePreferences = {
   essential: boolean
@@ -89,6 +90,7 @@ export default function CookieConsent() {
       setPreferences(restored)
       applyConsentToGtag(restored)
       pushGtmConsentState(restored)
+      setMetaPixelConsent(restored.marketing)
       ensureGtmLoaded(restored)
     } catch {
       // Malformed stored value: fall back to ASKING. Consent Mode stays at its
@@ -157,6 +159,7 @@ export default function CookieConsent() {
     // preference is always reflected in Consent Mode.
     applyConsentToGtag(prefs)
     pushGtmConsentState(prefs)
+    setMetaPixelConsent(prefs.marketing)
     ensureGtmLoaded(prefs)
   }
 
