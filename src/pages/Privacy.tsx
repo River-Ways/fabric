@@ -101,16 +101,19 @@ export default function Privacy() {
             <section>
               <h2>5. Cookies and Tracking</h2>
               <p>
-                We use cookies and similar tracking technologies to:
+                Essential storage supports the operation and security of the Service.
+                Optional analytics and marketing technologies are controlled through the
+                cookie preference panel and are not enabled merely because you visit the
+                site. Analytics technologies are loaded only after analytics consent.
+                The Meta Pixel is used only when a pixel is configured for the deployment
+                and marketing consent is recorded. The specific technologies available can
+                vary by deployment.
               </p>
-              <ul>
-                <li>Remember your preferences and settings</li>
-                <li>Understand how you use our platform</li>
-                <li>Deliver personalized content and advertisements</li>
-                <li>Improve our services</li>
-              </ul>
               <p>
-                You can control cookies through your browser settings. Disabling cookies may affect functionality.
+                You can change or withdraw optional consent at any time using the
+                <Link to="/cookies" className="underline"> Cookie Policy and preference controls</Link>.
+                You can also clear site data through your browser settings; doing so may
+                reset your preferences or sign you out.
               </p>
             </section>
 
