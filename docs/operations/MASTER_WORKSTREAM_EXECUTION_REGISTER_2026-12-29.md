@@ -106,6 +106,16 @@ No status may advance based only on an implementation claim. If evidence is unav
 - `docs/BUSINESS_OWNER_PRODUCT_GAP_AUDIT.md` — broad risk inventory, not current live status.
 - `docs/intelligence/OPERATIONAL_TRUTH_RECOVERY_AUDIT.md` — scenario-based evidence recovery, dated baseline.
 
+### P0 security remediation — follow-up at 2026-12-29 12:38 UTC
+
+- Corrective candidate: [#1206](https://github.com/River-Ways/fabric/pull/1206), latest head `5b538f800536055432d6dc50eb54a2ba859180fd` (four commits; still draft).
+- Independent source review confirmed the new migration is ordered after the existing `zzzzzzzzzz_link_entities_internal_callers.sql` migration and preserves the internal no-JWT path while requiring membership for every other non-empty claims object.
+- Expanded Journey 8 beyond the original regression: it now directly tests graph writes for (1) empty-claims internal caller, (2) explicit service_role JWT, (3) authenticated member of the target business using a subject-only JWT, (4) anonymous JWT denial, and (5) authenticated non-member denial.
+- Exact-head workflow runs: Schema Drift Check and CI are queued; Avenize Brand Constitution passed. No migration replay result is available yet. The prior queued workflow attempt was cancelled when the new test commit superseded its SHA; it is not counted as a pass or failure.
+- Vercel Free/Hobby Preview for this exact SHA is building in project `fabric`: deployment `dpl_FBwfzcPAA9gtteBmgEgzcSU2mnYF`, preview `https://fabric-git-fix-link-entities-null-role-claim-guar-b578df-apped2.vercel.app`. Build logs show clone and dependency installation started; no ready state or smoke test yet.
+- Status remains **implemented; verification pending**. No production migration, customer-data mutation, payment action or production deployment has occurred. Do not merge until migration replay, the full Journey 8 matrix, exact-head CI, effective function/ACL review and Preview smoke tests are complete.
+
+
 **Register owner:** Avenize master integration workstream.  
 **Next update trigger:** Every material PR integration, exact-head check result, production verification or blocker change.
 
