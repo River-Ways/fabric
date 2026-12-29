@@ -78,7 +78,13 @@ export default function Approvals() {
 
       // A multi-step decision remains pending until its final step. Start the
       // durable follow-up protocol only after the database confirms approval.
-      const decision = decisionData as { status?: string } | null
+      const decision = decisionData as { status?: string; follow_up_error?: boolean } | null
+      if (decision?.follow_up_error) {
+        showToast(
+          'Approval was saved, but a follow-up business workflow needs attention. Please contact an administrator.',
+          'info',
+        )
+      }
       if (decision?.status === 'approved') {
         const { error: protocolError } = await supabase.rpc('start_approval_protocol', {
           p_business_id: request.business_id,
@@ -112,12 +118,19 @@ export default function Approvals() {
     setProcessing(true)
     try {
       // Rejection and its audit action are committed or rolled back together.
-      const { error } = await supabase.rpc('decide_approval', {
+      const { data: decisionData, error } = await supabase.rpc('decide_approval', {
         p_approval_id: request.id,
         p_action: 'reject',
         p_comment: actionComment,
       })
       if (error) throw error
+      const decision = decisionData as { follow_up_error?: boolean } | null
+      if (decision?.follow_up_error) {
+        showToast(
+          'Rejection was saved, but a follow-up business workflow needs attention. Please contact an administrator.',
+          'info',
+        )
+      }
 
       await loadApprovals()
       setSelectedRequest(null)
