@@ -153,8 +153,19 @@ for (const [file, n] of Object.entries(counts).sort()) {
   console.log(`  ${String(n).padStart(3)}  ${file}${flag}`)
 }
 
-const grew = Object.entries(counts).some(([f, n]) => n > (baseline.by_file?.[f] || 0))
+const growthFiles = new Set(
+  Object.entries(counts)
+    .filter(([file, count]) => count > (baseline.by_file?.[file] || 0))
+    .map(([file]) => file),
+)
+const grew = growthFiles.size > 0
 if (grew) {
+  console.error('\nNew icon-only button findings (file:line, opening tag, child content):')
+  for (const violation of violations) {
+    if (growthFiles.has(violation.file)) {
+      console.error(`  ${violation.file}:${violation.line} ${violation.openTag} | children: ${violation.inner}`)
+    }
+  }
   console.error('\nFAIL: accessible-name debt GREW. Add aria-label/aria-labelledby to new icon-only buttons.')
   process.exit(1)
 }
