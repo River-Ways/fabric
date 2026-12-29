@@ -49,17 +49,22 @@ def main() -> int:
     checks.append(run("unit-tests", ["npm", "run", "test:unit"]))
     checks.append(run("build", ["npm", "run", "build"]))
 
-    if configured("SUPABASE_URL", "SUPABASE_KEY"):
-        checks.append(run("production-certification", [sys.executable, "scripts/governance/production_certification.py"]))
+    mutation_opt_in = os.environ.get("ENABLE_PRODUCTION_MUTATION_TESTS", "").lower() in {"1", "true", "yes"}
+    if not mutation_opt_in:
+        checks.append({"name": "production-certification", "status": "BLOCKED", "required": True, "output_tail": "Not run: production identity/admin provisioning is disabled by default. Explicit workflow_dispatch opt-in is required."})
+        checks.append({"name": "production-e2e", "status": "BLOCKED", "required": True, "output_tail": "Not run: production E2E can create users, businesses, operational records and checkout sessions. Explicit workflow_dispatch opt-in is required."})
     else:
-        checks.append({"name": "production-certification", "status": "BLOCKED", "required": True, "output_tail": "Live certification is not configured. SUPABASE_URL and SUPABASE_KEY are required; production state must not be inferred."})
+        if configured("SUPABASE_URL", "SUPABASE_KEY"):
+            checks.append(run("production-certification", [sys.executable, "scripts/governance/production_certification.py"]))
+        else:
+            checks.append({"name": "production-certification", "status": "BLOCKED", "required": True, "output_tail": "Explicit mutation opt-in was selected, but SUPABASE_URL and SUPABASE_KEY are unavailable."})
 
-    app_url = os.environ.get("APP_URL", DEFAULT_APP_URL)
-    e2e_ready = configured("SUPABASE_URL", "SUPABASE_KEY", "SUPABASE_SERVICE_ROLE_KEY") or configured("APP_URL", "E2E_EMAIL", "E2E_PASSWORD")
-    if e2e_ready:
-        checks.append(run("production-e2e", ["bash", "scripts/e2e-production.sh"], env={"APP_URL": app_url}))
-    else:
-        checks.append({"name": "production-e2e", "status": "BLOCKED", "required": True, "output_tail": "Live E2E is not configured. Provide disposable-account credentials or dedicated E2E credentials; do not treat missing credentials as a passing journey."})
+        app_url = os.environ.get("APP_URL", DEFAULT_APP_URL)
+        e2e_ready = configured("SUPABASE_URL", "SUPABASE_KEY", "SUPABASE_SERVICE_ROLE_KEY") or configured("APP_URL", "E2E_EMAIL", "E2E_PASSWORD")
+        if e2e_ready:
+            checks.append(run("production-e2e", ["bash", "scripts/e2e-production.sh"], env={"APP_URL": app_url}))
+        else:
+            checks.append({"name": "production-e2e", "status": "BLOCKED", "required": True, "output_tail": "Explicit mutation opt-in was selected, but disposable-account credentials or dedicated E2E credentials are unavailable."})
 
     blocking = [c for c in checks if c["status"] in {"FAIL", "BLOCKED"}]
     failed = [c for c in checks if c["status"] == "FAIL"]
