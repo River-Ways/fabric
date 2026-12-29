@@ -1,10 +1,17 @@
 #!/usr/bin/env node
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 const paystackLegacy = readFileSync('supabase/functions/paystack-initialize/index.ts', 'utf8')
 const subscriptionLegacy = readFileSync('supabase/functions/subscription-checkout/index.ts', 'utf8')
 const canonical = readFileSync('supabase/functions/subscription-management/index.ts', 'utf8')
 const webhook = readFileSync('supabase/functions/paystack-webhook/index.ts', 'utf8')
 const verify = readFileSync('supabase/functions/paystack-verify/index.ts', 'utf8')
+const reconcile = readFileSync('supabase/functions/paystack-reconcile/index.ts', 'utf8')
+const reconcileCron = readFileSync('supabase/functions/paystack-reconcile-cron/index.ts', 'utf8')
+const paddleWebhook = readFileSync('supabase/functions/paddle-webhook/index.ts', 'utf8')
+const settlementMigration = readFileSync('supabase/migrations/20261228210000_atomic_provider_payment_settlement.sql', 'utf8')
+const closureName = readdirSync('supabase/migrations').find(name => name.endsWith('_atomic_provider_payment_final_closure.sql'))
+const settlementClosure = closureName ? readFileSync(`supabase/migrations/${closureName}`, 'utf8') : ''
+const strictJson = readFileSync('supabase/functions/_shared/strictJsonObject.ts', 'utf8')
 const paddleVerify = readFileSync('supabase/functions/paddle-verify/index.ts', 'utf8')
 const email = readFileSync('supabase/functions/email-service/index.ts', 'utf8')
 const checkoutRateLimit = readFileSync('supabase/migrations/20260914195000_harden_payment_checkout_rate_limit.sql', 'utf8')
@@ -42,12 +49,28 @@ if (/body\.(amount|amountKobo|amount_kobo|price|priceCents)/.test(canonical)) fa
 if (!/payment_transactions/.test(canonical) || !/status:\s*'pending'/.test(canonical)) failures.push('subscription-management must create a pending server-side payment ledger before provider initialization')
 // The claim assertion must tolerate formatting: requiring minified spacing
 // made a correctly written, prettier-formatted claim fail the gate.
-const claimsPending = (text) =>
-  /\.eq\(\s*['"]status['"]\s*,\s*['"]pending['"]\s*\)/.test(text) &&
-  /\.select\(\s*['"]id['"]\s*\)/.test(text)
-if (!claimsPending(webhook)) failures.push('paystack-webhook must atomically claim a pending ledger row before settlement side effects')
-if (!claimsPending(verify)) failures.push('paystack-verify must atomically claim a pending ledger row before settlement side effects')
+const settlementEntrypoints = [
+  ['paystack-webhook', webhook],
+  ['paystack-verify', verify],
+  ['paystack-reconcile', reconcile],
+  ['paystack-reconcile-cron', reconcileCron],
+  ['paddle-webhook', paddleWebhook],
+]
+for (const [name, source] of settlementEntrypoints) {
+  if (!source.includes('settle_provider_payment')) failures.push(`${name} must use the atomic provider settlement RPC`)
+  if (!source.includes('p_amount_cents') || !source.includes('p_expected_amount_cents')) failures.push(`${name} must pass provider gross and canonical expected amounts separately`)
+  if (/\.from\(['"]payments['"]\)\.insert/.test(source) || /\.from\(['"]subscription_payments['"]\)\.insert/.test(source)) failures.push(`${name} must not write accounting or subscription receipts outside the atomic RPC`)
+  if (/\.from\(['"]payment_transactions['"]\)\.update\(\s*\{\s*status\s*:\s*['"]success['"]/.test(source)) failures.push(`${name} must not claim successful ledger status outside the atomic RPC`)
+}
 if (!/provider_reference/.test(webhook) || !/provider_reference/.test(verify)) failures.push('payment settlement must remain tied to the provider reference')
+if (!/payment_webhook_events/.test(verify) || !/payment_webhook_events/.test(reconcile) || !/payment_webhook_events/.test(reconcileCron)) failures.push('browser verification and reconciliation must record idempotent provider event identities')
+if (!/\.eq\(['"]provider_subscription_id['"],\s*subscriptionId\)/.test(paddleWebhook) || !/\.eq\(['"]provider_customer_code['"],\s*customerId\)/.test(paddleWebhook)) failures.push('Paddle lifecycle events must match the stored provider subscription and customer identities')
+if (!/amount_cents:\s*catalogCents/.test(paddleCheckout) || !/persistError\s*\|\|\s*!persistedLedger/.test(paddleCheckout)) failures.push('Paddle checkout must persist its expected amount and provider transaction reference before releasing checkout')
+if (!settlementMigration.includes('payments_provider_check') || !settlementMigration.includes("'paddle'") || !settlementMigration.includes("'successful'")) failures.push('Atomic settlement migration must admit Paddle and use the canonical payments.status value')
+if (!settlementMigration.includes('p_expected_amount_cents::numeric / 100') || settlementMigration.includes("'completed'")) failures.push('Atomic settlement migration must account against expected amounts and avoid unsupported completed status')
+if (!settlementMigration.includes('jsonb_typeof(p_provider_metadata)')) failures.push('Atomic settlement RPC must reject non-object provider metadata')
+if (!settlementClosure.includes('has_function_privilege') || !settlementClosure.includes('search_path=pg_catalog, public')) failures.push('Atomic settlement final closure must pin search_path and enforce service-role-only execution')
+if (!strictJson.includes('readBoundedRawBody') || !strictJson.includes('if (!/^\\d+$/.test(contentLength))')) failures.push('Signed webhook raw-body reader must enforce bounded bodies and validate decimal Content-Length')
 if (!/AbortController/.test(canonical) || !/signal:\s*controller\.signal/.test(canonical)) failures.push('subscription-management Paystack initialization must have a hard request timeout')
 // Payment-return contract: every hosted checkout must land on the same authenticated Avenize subscription surface.
 // Provider success never grants access by redirect alone; the page extracts the reference and verifies it server-side.
