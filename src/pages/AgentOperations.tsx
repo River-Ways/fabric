@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { useBusiness } from '../lib/BusinessContext'
 import { useToast } from '../components/Toast'
+import { formatDate, formatCurrency } from '../lib/format'
 import {
   Activity, ArrowRight, Bot, CheckCircle2, CircleAlert, Clock3, Pause,
   RefreshCw, ShieldCheck, Workflow, Zap,
@@ -76,8 +77,8 @@ type AgentLog = {
 }
 
 const ACTIVE_RUN_STATES = ['requested', 'executing', 'awaiting_approval']
-const dateLabel = (value: string) => new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(value))
-const dayLabel = (value: Date) => new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(value)
+const dateLabel = (value: string) => formatDate(value, { year: undefined, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+const dayLabel = (value: Date) => formatDate(value, { year: undefined, month: undefined, day: undefined, weekday: 'short' })
 
 function Metric({ label, value, note, icon: Icon }: { label: string; value: string | number; note: string; icon: typeof Activity }) {
   return (
@@ -373,7 +374,7 @@ export default function AgentOperations() {
                 <button type="button" disabled={actingOnApproval !== null} onClick={() => void decideSarahApproval(item.run_id, 'reject')} className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--av-border)] px-3 text-xs font-medium text-[var(--av-text)] disabled:opacity-50"><CircleAlert size={13} /> Reject</button>
               </div>
             </div>)}
-            {approvals.map(item => <div key={item.id} className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-medium text-[var(--av-text)]">{item.entity_name}</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">{item.type.replaceAll('_', ' ')} · {item.requester || 'Team member'} · {dateLabel(item.created_at)}</p></div>{item.amount !== null && <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--av-text)]">{new Intl.NumberFormat(undefined, { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(item.amount)}</span>}</div>)}
+            {approvals.map(item => <div key={item.id} className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-medium text-[var(--av-text)]">{item.entity_name}</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">{item.type.replaceAll('_', ' ')} · {item.requester || 'Team member'} · {dateLabel(item.created_at)}</p></div>{item.amount !== null && <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--av-text)]">{formatCurrency(item.amount, 'NGN', { maximumFractionDigits: 0 })}</span>}</div>)}
           </div>}
           <Link to="/app/approvals" className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-[var(--av-primary)] hover:underline">Review approvals <ArrowRight size={14} /></Link>
         </div>
