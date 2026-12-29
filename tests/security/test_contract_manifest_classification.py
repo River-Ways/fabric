@@ -93,6 +93,35 @@ class ContractManifestClassificationTests(unittest.TestCase):
         """
         self.assertTrue(GENERATOR.is_security_sensitive("read_sensitive_record", "function", migration))
 
+    def test_exact_privilege_grant_in_later_migration_is_sensitive(self) -> None:
+        definition = """
+        CREATE FUNCTION public.later_hardened_rpc(p_id uuid)
+        RETURNS void LANGUAGE sql AS $ SELECT 1 $;
+        """
+        later_grant = """
+        GRANT EXECUTE ON FUNCTION public.later_hardened_rpc(uuid) TO authenticated;
+        REVOKE ALL ON FUNCTION public.later_hardened_rpc(uuid) FROM PUBLIC;
+        """
+        self.assertTrue(
+            GENERATOR.is_security_sensitive(
+                "later_hardened_rpc", "function", definition, later_grant
+            )
+        )
+
+    def test_unrelated_later_grant_does_not_contaminate_function(self) -> None:
+        definition = """
+        CREATE FUNCTION public.ordinary_rpc()
+        RETURNS void LANGUAGE sql AS $ SELECT 1 $;
+        """
+        later_grant = """
+        REVOKE ALL ON FUNCTION public.protected_rpc(uuid) FROM PUBLIC;
+        """
+        self.assertFalse(
+            GENERATOR.is_security_sensitive(
+                "ordinary_rpc", "function", definition, later_grant
+            )
+        )
+
     def test_staff_identity_scope_guard_is_security_sensitive(self) -> None:
         # This SECURITY INVOKER trigger function protects staff identity and tenant boundaries.
         self.assertTrue(GENERATOR.is_security_sensitive("guard_staff_identity_scope", "function", ""))
