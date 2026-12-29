@@ -3371,7 +3371,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzz_event_bus_duplicate_processing_guard.sql",
+      "defined_in": "zzzzzzzzzz_event_bus_retry_worker_lock_order.sql",
       "frontend_referenced": false,
       "name": "retry_failed_approval_events",
       "security_sensitive": true,

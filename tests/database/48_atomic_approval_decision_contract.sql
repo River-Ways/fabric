@@ -124,13 +124,20 @@ BEGIN
   v_retry_definition := pg_get_functiondef(v_retry_worker);
   FOREACH v_required IN ARRAY ARRAY[
     'approval_step_approved', 'approval_approved', 'approval_rejected',
-    'next_retry_at', 'dead_lettered', 'FOR UPDATE', 'SKIP LOCKED',
+    'next_retry_at', 'dead_lettered', 'pg_advisory_xact_lock', 'FOR UPDATE',
     'process_business_event'
   ] LOOP
     IF position(lower(v_required) IN lower(v_retry_definition)) = 0 THEN
       RAISE EXCEPTION 'approval-event retry worker is missing required contract: %', v_required;
     END IF;
   END LOOP;
+
+  IF position('pg_advisory_xact_lock' IN lower(v_retry_definition)) = 0
+     OR position('for update' IN lower(v_retry_definition)) = 0
+     OR position('pg_advisory_xact_lock' IN lower(v_retry_definition))
+        >= position('for update' IN lower(v_retry_definition)) THEN
+    RAISE EXCEPTION 'approval-event retry worker must acquire the event advisory lock before the row lock';
+  END IF;
 
   -- pg_cron is optional in isolated CI databases. Use dynamic SQL so a
   -- missing cron schema is not parsed as a hard relation dependency.

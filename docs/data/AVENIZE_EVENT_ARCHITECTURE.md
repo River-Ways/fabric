@@ -23,6 +23,7 @@ Approval lifecycle retry policy:
 - Failed `approval_step_approved`, `approval_approved`, and `approval_rejected` events are recorded with a retry count, next retry time, and dead-letter flag.
 - The initial failure schedules a retry after 5 minutes; subsequent failures back off to 10 and 20 minutes. Three failed retries dead-letter the event.
 - `retry_failed_approval_events` is service-role-only and scheduled every 5 minutes through pg_cron when available.
+- The retry worker acquires the per-event advisory lock before taking the event-row lock, then revalidates due/error/dead-letter state. This matches the dispatcher lock order and avoids a worker/dispatcher deadlock.
 - Automatic retries are deliberately limited to these approval event types because their freshness, protocol-start, and workflow-dispatch effects are idempotent. Other event types remain manually retryable until their handler effects are certified.
 - The orphan `handler_global_business_event` registrations are removed because no migration defines that function; the canonical workflow dispatcher remains active.
 - **Rules:** triggers are AFTER, idempotent (guards against re-emission), and

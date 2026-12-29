@@ -5405,7 +5405,7 @@
     {
       "kind": "function",
       "name": "retry_failed_approval_events",
-      "defined_in": "zzzzzzzzz_event_bus_duplicate_processing_guard.sql",
+      "defined_in": "zzzzzzzzzz_event_bus_retry_worker_lock_order.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
