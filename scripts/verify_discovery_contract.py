@@ -21,8 +21,18 @@ def verify_page(url):
     for token in ('application/ld+json','og:title','og:description','og:url'):
         if token not in c: fail(f'{path} missing {token}')
 def main():
-    sitemap=read(PUBLIC/'sitemap.xml'); robots=read(PUBLIC/'robots.txt'); llms=read(PUBLIC/'llms.txt'); full=read(PUBLIC/'llms-full.txt'); worker=read(ROOT/'cloudflare/worker.ts'); wrangler=read(ROOT/'wrangler.jsonc'); route_meta=read(ROOT/'src/components/RouteMeta.tsx'); vercel=json.loads(read(ROOT/'vercel.json'))
+    sitemap=read(PUBLIC/'sitemap.xml'); robots=read(PUBLIC/'robots.txt'); llms=read(PUBLIC/'llms.txt'); full=read(PUBLIC/'llms-full.txt'); worker=read(ROOT/'cloudflare/worker.ts'); wrangler=read(ROOT/'wrangler.jsonc'); route_meta=read(ROOT/'src/components/RouteMeta.tsx'); vercel=json.loads(read(ROOT/'vercel.json')); app_shell=read(ROOT/'index.html')
     if ORIGIN not in sitemap or ORIGIN not in robots: fail('canonical origin mismatch')
+    if 'name="robots" content="noindex, nofollow"' not in app_shell:
+        fail('app SPA shell must be noindex before client-side RouteMeta runs')
+    if 'name="googlebot" content="noindex, nofollow"' not in app_shell:
+        fail('app SPA shell must set Googlebot noindex before client-side RouteMeta runs')
+    if 'rel="canonical" href="https://app.avenize.com/"' not in app_shell:
+        fail('app SPA shell canonical must use the app.avenize.com host')
+    if 'application/ld+json' in app_shell:
+        fail('app SPA shell must not carry marketing structured data')
+    if "hostname.endsWith('.vercel.app')" not in route_meta:
+        fail('RouteMeta must keep Vercel Preview SPA hosts noindex')
     # Vercel Preview and eventual production routing must preserve the
     # separate marketing host, app host and static SEO documents.
     if vercel.get('git', {}).get('deploymentEnabled', {}).get('main') is not False:
