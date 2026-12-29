@@ -1,7 +1,7 @@
 name: Avenize Runner Smoke
 
 on:
-  # Runner diagnostics are on-demand; canonical CI already validates code.
+  # Manual diagnostics run only on the existing owner-controlled free runner.
   workflow_dispatch:
 
 permissions:
@@ -9,16 +9,16 @@ permissions:
 
 concurrency:
   group: avenize-runner-smoke-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   runner:
-    # Hosted fallback: the Avenize-owned runner is unavailable; this smoke test
-    # must remain executable so release evidence cannot deadlock on one machine.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # Never consume GitHub-hosted minutes for this zero-cost recovery smoke test.
+    if: github.ref == 'refs/heads/recovery/windows-self-hosted-free-ci-proof-20261229'
+    runs-on: [self-hosted, Windows, X64, avenize-free]
+    timeout-minutes: 15
     steps:
-      - name: Checkout
+      - name: Checkout trusted recovery revision
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
@@ -29,26 +29,41 @@ jobs:
           $ErrorActionPreference = "Stop"
           Write-Host "GitHub runner: $env:RUNNER_NAME"
           Write-Host "OS: $env:RUNNER_OS"
+          Write-Host "Architecture: $env:RUNNER_ARCH"
+          if ($env:RUNNER_OS -ne "Windows") { throw "Expected Windows self-hosted runner." }
           node --version
           npm --version
           npm ci --ignore-scripts --no-audit --no-fund
-          node --check scripts/ads-readiness-gate.mjs
-          node --check scripts/payment-production-proof.mjs
-          node --check scripts/run-production-auth-funnel.mjs
-          node --check scripts/verify-cloudflare-production.mjs
-          node --check scripts/store-readiness.mjs
-          if (-not (Test-Path "package.json")) { throw "Required certification file is missing: package.json" }
-          if (-not (Test-Path "scripts/ads-readiness-gate.mjs")) { throw "Required certification file is missing: scripts/ads-readiness-gate.mjs" }
-          if (-not (Test-Path "scripts/payment-production-proof.mjs")) { throw "Required certification file is missing: scripts/payment-production-proof.mjs" }
-          if (-not (Test-Path "scripts/run-production-auth-funnel.mjs")) { throw "Required certification file is missing: scripts/run-production-auth-funnel.mjs" }
-          if (-not (Test-Path "scripts/verify-cloudflare-production.mjs")) { throw "Required certification file is missing: scripts/verify-cloudflare-production.mjs" }
-          if (-not (Test-Path "scripts/store-readiness.mjs")) { throw "Required certification file is missing: scripts/store-readiness.mjs" }
-          if (-not (Test-Path ".github/workflows/production-evidence.yml")) { throw "Required certification file is missing: .github/workflows/production-evidence.yml" }
-          if (-not (Test-Path ".github/workflows/mobile-signed-release.yml")) { throw "Required certification file is missing: .github/workflows/mobile-signed-release.yml" }
-          if (-not (Test-Path ".github/workflows/free-security-certification.yml")) { throw "Required certification file is missing: .github/workflows/free-security-certification.yml" }
-          if (-not (Test-Path ".github/workflows/production-browser-certification.yml")) { throw "Required certification file is missing: .github/workflows/production-browser-certification.yml" }
-          if (-not (Test-Path ".github/workflows/mobile-maestro-certification.yml")) { throw "Required certification file is missing: .github/workflows/mobile-maestro-certification.yml" }
-          if (-not (Test-Path ".github/workflows/performance-certification.yml")) { throw "Required certification file is missing: .github/workflows/performance-certification.yml" }
-          if (-not (Test-Path ".maestro/smoke.yaml")) { throw "Required certification file is missing: .maestro/smoke.yaml" }
-          if (-not (Test-Path "tests/performance/production-smoke.js")) { throw "Required certification file is missing: tests/performance/production-smoke.js" }
-          Write-Host "AVENIZE RUNNER SMOKE: PASS"
+          if ($LASTEXITCODE -ne 0) { throw "Locked dependency installation failed." }
+
+          $scripts = @(
+            "scripts/ads-readiness-gate.mjs",
+            "scripts/payment-production-proof.mjs",
+            "scripts/run-production-auth-funnel.mjs",
+            "scripts/verify-cloudflare-production.mjs",
+            "scripts/store-readiness.mjs"
+          )
+          foreach ($path in $scripts) {
+            if (-not (Test-Path $path)) { throw "Required certification file is missing: $path" }
+            node --check $path
+            if ($LASTEXITCODE -ne 0) { throw "Node syntax check failed: $path" }
+          }
+
+          $required = @(
+            "package.json",
+            ".github/workflows/production-evidence.yml",
+            ".github/workflows/mobile-signed-release.yml",
+            ".github/workflows/free-security-certification.yml",
+            ".github/workflows/production-browser-certification.yml",
+            ".github/workflows/mobile-maestro-certification.yml",
+            ".github/workflows/performance-certification.yml",
+            ".maestro/smoke.yaml",
+            "tests/performance/production-smoke.js"
+          )
+          foreach ($path in $required) {
+            if (-not (Test-Path $path)) { throw "Required certification file is missing: $path" }
+          }
+          Write-Host "AVENIZE WINDOWS RUNNER SMOKE: PASS"
+          Write-Host "Commit: $env:GITHUB_SHA"
+          Write-Host "Runner: $env:RUNNER_NAME"
+          Write-Host "No production actions were invoked."
