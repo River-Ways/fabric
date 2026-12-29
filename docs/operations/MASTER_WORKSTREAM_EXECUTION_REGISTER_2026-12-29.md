@@ -138,8 +138,8 @@ The following results were read from GitHub Actions job records/logs for this ex
 
 ### P0 security remediation — PR #1206
 
-- Corrective candidate: [#1206](https://github.com/River-Ways/fabric/pull/1206), head `1f688bcf8e6bb0e8fea084d5060e2761ad6ab80e`.
+- Corrective candidate: [#1206](https://github.com/River-Ways/fabric/pull/1206), head `44590d13852fb2ad3b787fd277dd1b7aa03d7fd1`.
 - Root cause: SQL three-valued logic. The absent JWT role claim produced NULL; `NOT NULL` remained NULL, and the PL/pgSQL IF skipped the membership guard.
 - Fix: later append-only migration explicitly coalesces the role comparison to FALSE. The no-role-claim JWT case is retained as the regression test.
-- Current validation: GitHub Actions runs for Schema Drift Check, Brand Constitution and CI are queued. Cloudflare Workers build checks for `fabric` and `avenize` have already reported failure on this branch; provider build logs must be inspected separately.
+- Current validation: GitHub Actions runs for Schema Drift Check, Brand Constitution and CI are queued on exact head `44590d13852fb2ad3b787fd277dd1b7aa03d7fd1`. Cloudflare Workers build checks for `fabric` and `avenize` have already reported failure on this branch; provider build logs must be inspected separately.
 - Status remains **implemented in draft PR; verification pending**. Do not mark closed until Journey 8 and exact-head checks pass.
