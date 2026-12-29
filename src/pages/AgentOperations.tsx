@@ -223,7 +223,7 @@ export default function AgentOperations() {
 
   return (
     <main className="mx-auto w-full max-w-[1440px] space-y-6 pb-20">
-      <header className="flex flex-col gap-4 border-b border-[var(--av-border)] pb-5 sm:flex-row sm:items-center sm:justify-between">
+      <header className="flex min-h-[98px] flex-col justify-center gap-4 border-b border-[var(--av-border)] py-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-semibold tracking-tight text-[var(--av-text)]">AI Operations</h1>
@@ -251,7 +251,7 @@ export default function AgentOperations() {
         <Metric label="Successful workflow runs" value={workflowDataUnavailable || !automationRuns.length ? '—' : completedRuns} note={automationRuns.length ? `${failedRuns} failures in the latest ${automationRuns.length} runs` : 'No execution history available'} icon={CheckCircle2} />
       </section>
 
-      <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.22fr)_minmax(320px,0.78fr)]">
+      <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.3667fr)_minmax(0,1fr)]">
         <div className="av-card-base min-w-0 p-5">
           <div className="mb-4 flex items-center justify-between gap-3">
             <div><h2 className="font-semibold text-[var(--av-text)]">Agent roster</h2><p className="mt-0.5 text-xs text-[var(--av-text-muted)]">Configured agents and their permitted autonomy.</p></div>
@@ -293,7 +293,7 @@ export default function AgentOperations() {
         </div>
       </section>
 
-      <section className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <section className="grid grid-cols-1 gap-4">
         <div className="av-card-base min-w-0 p-5">
           <div className="mb-4 flex items-center justify-between"><div><h2 className="font-semibold text-[var(--av-text)]">Live runs</h2><p className="mt-0.5 text-xs text-[var(--av-text-muted)]">Recent agent requests and execution states.</p></div><Activity size={18} className="text-[var(--av-primary)]" /></div>
           {runDataUnavailable ? <p role="status" className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center text-sm text-[var(--av-text-muted)]">Agent run history could not be verified.</p> : !agentRuns.length ? <p className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center text-sm text-[var(--av-text-muted)]">No agent runs recorded yet.</p> : <div className="space-y-3">{agentRuns.slice(0, 6).map(run => <div key={run.id} className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-medium text-[var(--av-text)]">{run.question}</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">{run.action_type.replaceAll('_', ' ')} · {dateLabel(run.created_at)}</p></div><Status tone={run.status === 'failed' || run.status === 'rejected' ? 'danger' : run.status === 'awaiting_approval' ? 'warning' : run.status === 'verified' ? 'good' : 'neutral'}>{run.status.replaceAll('_', ' ')}</Status></div>)}</div>}
