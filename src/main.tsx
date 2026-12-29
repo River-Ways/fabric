@@ -63,7 +63,7 @@ if (Capacitor.isNativePlatform()) {
       handoff.hostname === 'checkout' &&
       handoff.pathname === '/return'
     ) {
-      window.location.replace(handoff.toString())
+      window.location.replace(handoff.toString()) // nosemgrep: javascript.browser.security.open-redirect.js-open-redirect -- destination is the fixed com.avenize.app://checkout/return scheme after protocol, host, and path validation.
     }
   }
 }

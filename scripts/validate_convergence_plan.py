@@ -131,8 +131,8 @@ def _live_converged() -> tuple[bool, str]:
     )
     env = {key: os.environ[key] for key in allowed_env if os.environ.get(key)}
     try:
-        proc = subprocess.run(  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args -- fixed argv, shell disabled, explicit Supabase-only child environment.
-            [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],
+        proc = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args -- fixed interpreter and repository-owned script path; shell is disabled and environment is allowlisted.
             capture_output=True,
             text=True,
             timeout=300,
