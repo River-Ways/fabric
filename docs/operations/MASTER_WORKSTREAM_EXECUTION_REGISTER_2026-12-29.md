@@ -583,3 +583,15 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - PR #1206 remains OPEN, DRAFT and UNMERGED. No production certification/E2E opt-in, customer-data mutation, payment, production database mutation, DNS, billing or release action was performed.
 
 - Follow-up action: re-ran the cancelled Control Plane job `162591105353` for run `52550454251` using GitHub's job retry. The run has returned to **QUEUED** for the same exact head `e032a71d24a7b8a2876744759d0ad73ca51a1dae`; no execution result is available yet.
+
+
+### 2026-12-29 — latest-head follow-up and test strengthening
+
+- PR #1206 advanced to `e032a71d24a7b8a2876744759d0ad73ca51a1dae` (`fix(ci): correct public key parser regex escaping`). Reviewed the exact workflow source:
+  - Public key candidates are accepted only when they have a supported publishable/anon prefix or decode as a JWT whose role is exactly `anon`.
+  - It checks explicitly named public environment variables first, then deployed JS bundles; it never falls back to `SUPABASE_SERVICE_ROLE_KEY`.
+  - The deployed bundle URL regex and JWT separator regex now have correct escaping. The decoder catches malformed candidates and remains fail-closed.
+  - Control Plane run `52550454251` for this exact SHA is queued after retry; no step result yet.
+- PR #1164 advanced to `eae59b500ae79d82bd0db547e85d9bdb9add95bd`. In addition to the explicit service_role trigger context from `f4d9ad85`, the cross-module test now asserts that staff deactivation actually emits and settles an `EmployeeExited` business event. This prevents a no-error-but-no-event regression from passing the migration journey.
+- The new #1164 head had no exact-head PR run visible at this poll. Prior runs `52549897025` (CI), `52549896638` (Schema Drift), and `52549896704` (Operationalization) were created for the preceding SHA `f4d9ad85...`; they cannot certify `eae59b5...`. Operationalization on the preceding SHA had passed typecheck and was in lint at the latest poll; build, unit tests, and cleanliness guard were still pending.
+- Current state: both PRs remain draft/unmerged; all new changes await exact-head CI. Production E2E/certification flags remain default false. Release remains **NO-GO**.
