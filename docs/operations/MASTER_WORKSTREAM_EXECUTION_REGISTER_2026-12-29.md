@@ -746,3 +746,9 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 
 - #1164 remains at exact head 5e28aaa149851573a431af2b7f3542d04783e8d2. On this SHA, CI Type Check passed and UI/UX Constitution passed; Schema Drift dead-ui passed; Chain Verification Security invariants passed. Fresh migration-chain verification, migration-test, Edge Functions Type Check, lint, unit tests and remaining checks are still queued/in progress. These partial passes do not certify the webhook change.
 - Operationalization is still running its full typecheck/lint/build/unit-test sequence. Contract manifest regeneration and the clean-tree guard remain open; do not accept stale governance artifacts.
+
+
+### 2026-12-29 — fresh database security chain passes on webhook-hardening head
+
+- On #1164 exact head 5e28aaa149851573a431af2b7f3542d04783e8d2, Chain Verification job 162647105446 completed SUCCESS. It applied every migration and passed the RLS attack suite, public booking anonymous-surface lockdown, money-table write lockdown, payment E2E closeout contract, security-event isolation, trigger field resolution / shadowed-column regression, checkout rate-limit trigger existence, and canonical notification-email route.
+- The separate Security Invariants job also passed. This verifies the fresh migration chain and those database security contracts on the webhook-hardening head; the broader CI Migrations Apply Clean and Schema Drift migration-test jobs remain queued, and Edge Functions Type Check remains queued. Do not close the migration gate from Chain Verification alone.
