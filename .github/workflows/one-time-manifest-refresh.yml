@@ -1,0 +1,81 @@
+name: One-time Avenize manifest refresh
+
+on:
+  push:
+    branches:
+      - ops/manifest-refresh-20261229
+    paths:
+      - .ops/manifest-refresh.trigger
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Download reviewed generator output from the exact integration run
+        uses: actions/download-artifact@v4
+        with:
+          name: avenize-operationalization-diff-52557456923
+          run-id: 52557456923
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: /tmp/avenize-manifest-artifact
+
+      - name: Apply generated manifest patch
+        run: |
+          test -s /tmp/avenize-manifest-artifact/avenize-operationalization-generated.patch
+          git apply --check /tmp/avenize-manifest-artifact/avenize-operationalization-generated.patch
+          git apply /tmp/avenize-manifest-artifact/avenize-operationalization-generated.patch
+
+      - name: Re-run canonical generators and validate classifications
+        run: |
+          python3 scripts/generate_contract_manifest.py
+          python3 scripts/governance/emit_enforcement_registry.py
+          python3 scripts/generate_supabase_manifests.py
+          python3 - <<'PY'
+          import json
+          import re
+          import subprocess
+          from pathlib import Path
+
+          expected = {
+              "supabase/constitution/rpc-manifest.json",
+              "supabase/constitution/trigger-manifest.json",
+              "supabase/contract/production_contract.json",
+          }
+          changed = set(subprocess.check_output(
+              ["git", "diff", "--name-only"], text=True
+          ).splitlines())
+          if changed != expected:
+              raise SystemExit(f"Unexpected generated file set: {sorted(changed)}")
+
+          diff = subprocess.check_output(["git", "diff", "--unified=0"], text=True)
+          forbidden = [
+              r'^-\s*"security_sensitive": true,\n\+\s*"security_sensitive": false,',
+              r'^-\s*"auto_repairable": false,\n\+\s*"auto_repairable": true,',
+          ]
+          if any(re.search(pattern, diff, re.MULTILINE) for pattern in forbidden):
+              raise SystemExit("Generated manifests contain a security downgrade")
+
+          for name in expected:
+              json.loads(Path(name).read_text())
+          print("Generated JSON valid; no security-sensitive or repairability downgrade.")
+          PY
+
+      - name: Commit reviewed generated artifacts to this isolated branch
+        run: |
+          git diff --check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add supabase/constitution/rpc-manifest.json supabase/constitution/trigger-manifest.json supabase/contract/production_contract.json
+          git commit -m "chore: regenerate Avenize production contract manifests"
+          git push origin HEAD:refs/heads/ops/manifest-refresh-20261229
