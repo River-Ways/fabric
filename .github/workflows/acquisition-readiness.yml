@@ -12,6 +12,9 @@ on:
       - 'package.json'
       - 'wrangler.jsonc'
       - '.github/workflows/acquisition-readiness.yml'
+      - '.github/workflows/ci.yml'
+      - '.github/workflows/schema-drift.yml'
+      - '.github/workflows/operationalization.yml'
   push:
     branches: [main, 'integration/**', 'fix/**']
     paths:
@@ -24,6 +27,9 @@ on:
       - 'package.json'
       - 'wrangler.jsonc'
       - '.github/workflows/acquisition-readiness.yml'
+      - '.github/workflows/ci.yml'
+      - '.github/workflows/schema-drift.yml'
+      - '.github/workflows/operationalization.yml'
   workflow_dispatch:
 
 permissions:
