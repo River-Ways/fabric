@@ -28,18 +28,23 @@ if (!response.ok) {
 const payload = await response.json()
 const envs = Array.isArray(payload.envs) ? payload.envs : []
 const required = ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY']
+const branch = process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME || ''
 const ambiguous = required.filter((key) => {
-  const entries = envs.filter((entry) =>
+  const candidates = envs.filter((entry) =>
     entry.key === key &&
     Array.isArray(entry.target) &&
     entry.target.includes('preview') &&
-    !entry.target.includes('production')
+    !entry.target.includes('production') &&
+    (!entry.gitBranch || entry.gitBranch === branch)
   )
-  return entries.length !== 1
+  const branchSpecific = candidates.filter((entry) => entry.gitBranch === branch && branch)
+  const generic = candidates.filter((entry) => !entry.gitBranch)
+  const applicable = branchSpecific.length ? branchSpecific : generic
+  return applicable.length !== 1 || !applicable[0]?.id
 })
 
 if (ambiguous.length) {
-  console.error(`FAIL: Vercel Preview must contain exactly one isolated entry per required variable; missing or ambiguous: ${ambiguous.join(', ')}.`)
+  console.error(`FAIL: Vercel Preview must contain exactly one applicable isolated entry per required variable; missing or ambiguous: ${ambiguous.join(', ')}.`)
   process.exit(1)
 }
 
