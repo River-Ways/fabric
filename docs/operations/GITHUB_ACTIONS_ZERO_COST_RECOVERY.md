@@ -7,7 +7,7 @@
 See `CI_RUNNER_OUTAGE_EVIDENCE_2026-10-08.md`. The account's included allowance reached 2,000/2,000 minutes while the spending limit was $0. Jobs then showed `runner_id=0` and zero steps. A job with zero steps never ran the repository's code, so its red conclusion is not a test result.
 
 The repository-side mitigations already landed:
-- Duplicate `free-ci-proof.yml` and `runner-smoke.yml` workflows are manual-only; the Free CI Proof now targets the previously registered Windows runner.
+- Duplicate `free-ci-proof.yml` and `runner-smoke.yml` workflows are manual-only; the Free CI Proof targets the previously registered Windows runner.
 - Scheduled production/control-plane backstops were reduced to avoid unnecessary runner burn.
 - The schedule burn-budget guard remains enabled.
 - Canonical CI, security, UX, and deployment gates have not been marked passed or weakened.
@@ -26,31 +26,33 @@ That is proof of successful registration and allocation at that time. It is not 
 
 The correct next step is a controlled revalidation:
 1. Open **Repository → Settings → Actions → Runners** and check whether `avenize-windows-free` is online. Do not create a duplicate runner.
-2. Open **Actions → Avenize Free CI Proof**, select branch `recovery/windows-self-hosted-free-ci-proof-20261229`, and run the manual workflow. It now targets the existing four-label Windows runner and runs locked dependency installation, typecheck and unit tests without consuming hosted minutes.
+2. Open **Actions → Avenize Free CI Proof**, select branch `recovery/windows-self-hosted-free-ci-proof-20261229`, and run the manual workflow. It targets the existing four-label Windows runner and runs locked dependency installation, typecheck and unit tests without consuming hosted minutes.
 3. If the run queues, inspect the runner's online state and exact labels. If it starts, retain the run ID, runner ID/name, executed steps and final result as evidence. Do not infer a code failure from a job that never allocated.
-4. After the compact proof passes, run **Avenize Free Self-Hosted Certification** on the same trusted branch for lint, localization gates and production build.
+4. After the compact proof passes, run **Avenize Free Self-Hosted Certification** on the same trusted branch. It now adds Python security/manifest tests, schema-drift, session-lifecycle, design and UI constitution checks, UI contract, anti-slop and design-skill-stack gates to lint, typecheck, unit tests, localization and production build.
 
 The manual workflows are intentionally restricted to trusted revisions. Never paste runner registration tokens into ChatGPT, tickets, source code or logs. Do not allow untrusted pull-request or fork code to execute on the owner-controlled machine.
 
 ## What the certification actually proves
 
-The workflow runs:
+The expanded workflow runs:
 - locked dependency installation (`npm ci`);
-- TypeScript typecheck;
-- lint;
-- unit tests;
+- TypeScript typecheck, lint and unit tests;
+- Python security/manifest regression tests;
+- schema drift, session lifecycle, design constitution and UI constitution checks;
+- UI contract, anti-slop and design skill-stack gates;
 - localization catalog and formatting gates;
 - production build, including the build-time security checks.
 
-This is meaningful zero-cost local CI evidence, but it does not by itself certify PostgreSQL production recovery, production RLS, live Cloudflare routing, deployment promotion, or the real payment lifecycle. Those require their own prerequisites and evidence. Do not merge or promote solely because this runner workflow passes.
+This is broader zero-cost source/test evidence on the owner-controlled Windows runner. It does **not** certify PostgreSQL migration replay or runtime RLS, because the canonical migration job depends on a Linux PostgreSQL service container. It also does not certify live Cloudflare routing, deployment promotion, or the real payment lifecycle. Those require separate execution and evidence. Do not merge or promote solely because this runner workflow passes.
 
 ## Verification and closure criteria
 
 - [ ] The runner appears online in repository settings with the `avenize-free` label.
-- [ ] The manual certification workflow completes with a positive runner allocation and executed steps.
-- [ ] Canonical CI's remaining database/RLS, UX, security, and integration gates have separately passed or have explicit, justified blockers.
+- [ ] The manual Free CI Proof completes with positive runner allocation and executed steps.
+- [ ] The expanded manual certification completes with all listed gates passing.
+- [ ] Canonical Linux database/RLS, Edge Function, UX and integration gates have separately passed or have explicit, justified blockers.
 - [ ] No gate is treated as passed because it was skipped, queued, or had zero steps.
 - [ ] Actions usage and the schedule burn-budget guard are rechecked after recovery.
 - [ ] Production is independently verified after any separately approved deployment.
 
-Until the runner is registered, online, and the workflow has actually passed, the incident is root-caused and usage-mitigated, but execution recovery remains open. A workflow change alone cannot close this infrastructure blocker.
+Until the runner is online and the manual workflows have actually passed, the incident is root-caused and usage-mitigated, but execution recovery remains open. A workflow change alone cannot close this infrastructure blocker.
