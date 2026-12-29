@@ -223,7 +223,7 @@ BEGIN
   IF position('run_workflows_for_business_event' IN lower(v_dispatch_definition)) = 0 THEN
     RAISE EXCEPTION 'Removing orphan handler registrations must not remove the canonical workflow dispatcher';
   END IF;
-END
+END;
 $$;
 
 -- ---------------------------------------------------------------------------
@@ -332,7 +332,7 @@ DROP SEQUENCE IF EXISTS public.event_guard_approval_retry_seq;
 
 -- 6. The emitter must serialize the logical idempotency key before its
 -- SELECT/INSERT and remain a pinned, service-role-only SECURITY DEFINER.
-DO $
+DO $$
 DECLARE
   v_emit regprocedure := to_regprocedure(
     'public.emit_business_event(uuid,text,text,uuid,jsonb,jsonb,text,uuid,text,numeric)'
@@ -362,7 +362,7 @@ BEGIN
      OR position('v_legacy_hash' IN lower(v_definition)) = 0 THEN
     RAISE EXCEPTION 'EVENT EMITTER FAILED: logical idempotency lock or legacy-key compatibility is missing';
   END IF;
-END
-$;
+END;
+$$;
 
 select 'ALL EVENT-BUS GUARD CHECKS PASSED' as result;
