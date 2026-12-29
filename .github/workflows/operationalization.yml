@@ -42,6 +42,21 @@ jobs:
           python3 scripts/generate_supabase_manifests.py
       - name: Apply safe source lint fixes in verification workspace
         run: npx oxlint --fix src supabase mobile scripts tests
+      - name: Preserve generated operationalization outputs for review
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: avenize-operationalization-generated-${{ github.sha }}
+          path: |
+            governance/enforcement-registry.json
+            scripts/store-readiness.mjs
+            src/lib/staffColumns.ts
+            supabase/constitution/*.json
+            supabase/contract/production_contract.json
+            supabase/migrations/20260822160000_contract_integrity_seed.sql
+            tests/frontend/lib/productionCrashRegression.test.ts
+          if-no-files-found: error
+          retention-days: 7
       - name: Reject uncommitted automated changes
         run: |
           if [[ -n "$(git status --porcelain)" ]]; then
