@@ -284,17 +284,27 @@ BEGIN
       USING ERRCODE = '23514';
   END IF;
 
-  IF v_invite.role IN ('admin', 'manager') THEN
-    SELECT s.role INTO v_inviter_role
-      FROM public.staff s
-     WHERE s.id = v_invite.created_by
-       AND s.business_id = v_invite.business_id
-       AND COALESCE(s.is_active, s.active, true);
-    IF v_inviter_role IS DISTINCT FROM 'owner'
-       AND v_inviter_role IS DISTINCT FROM 'admin' THEN
-      RAISE EXCEPTION 'Only an active owner or admin may issue an admin or manager invitation.'
-        USING ERRCODE = '42501';
-    END IF;
+  -- Lock the inviter through commit so a concurrent demotion/deactivation
+  -- cannot race the authorization check and the staff-row insert. The trigger
+  -- rechecks this same row; this lock makes that decision stable for the
+  -- lifetime of the redemption transaction.
+  SELECT s.role INTO v_inviter_role
+    FROM public.staff s
+   WHERE s.id = v_invite.created_by
+     AND s.business_id = v_invite.business_id
+     AND COALESCE(s.is_active, s.active, true)
+   FOR SHARE;
+
+  IF v_inviter_role IS NULL
+     OR v_inviter_role NOT IN ('owner', 'admin', 'manager') THEN
+    RAISE EXCEPTION 'Only an active owner, admin, or manager may issue an invitation.'
+      USING ERRCODE = '42501';
+  END IF;
+
+  IF v_invite.role IN ('admin', 'manager')
+     AND v_inviter_role NOT IN ('owner', 'admin') THEN
+    RAISE EXCEPTION 'Only an active owner or admin may issue an admin or manager invitation.'
+      USING ERRCODE = '42501';
   END IF;
 
   PERFORM pg_advisory_xact_lock(hashtextextended(v_invite.business_id::text, 0));
@@ -424,7 +434,8 @@ BEGIN
      OR position('auth.jwt()' IN v_guard) > 0
      OR position('session_user IN' IN v_guard) = 0
      OR position('set_config' IN v_accept) > 0
-     OR position('staff_invite_insert_proofs' IN v_accept) = 0 THEN
+     OR position('staff_invite_insert_proofs' IN v_accept) = 0
+     OR position('FOR SHARE' IN v_accept) = 0 THEN
     RAISE EXCEPTION 'Staff invite authorization must not depend on caller-settable request claims or custom GUCs';
   END IF;
 
