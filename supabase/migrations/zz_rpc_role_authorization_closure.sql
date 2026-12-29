@@ -2192,12 +2192,12 @@ DECLARE
 BEGIN
     -- Role authorization (zz closure): owner/admin/manager
   IF NOT public.has_business_role(COALESCE(p_business_id, (SELECT business_id FROM public.get_current_staff() LIMIT 1)), ARRAY['owner','admin','manager']) THEN
-    RAISE EXCEPTION 'Unauthorized: owner, admin or manager role required';
+    RAISE EXCEPTION 'Unauthorized: owner, admin or manager role required' USING ERRCODE = '42501';
   END IF;
 
     -- Role authorization (zz closure): owner/admin/manager
   IF NOT public.has_business_role(COALESCE(p_business_id, (SELECT business_id FROM public.get_current_staff() LIMIT 1)), ARRAY['owner','admin','manager']) THEN
-    RAISE EXCEPTION 'Unauthorized: owner, admin or manager role required';
+    RAISE EXCEPTION 'Unauthorized: owner, admin or manager role required' USING ERRCODE = '42501';
   END IF;
 
   SELECT * INTO v_inviter
