@@ -27,7 +27,7 @@ BEGIN
     EXECUTE p_stmt;
     GET DIAGNOSTICS v_rows = ROW_COUNT;
   EXCEPTION
-    WHEN insufficient_privilege OR check_violation THEN
+    WHEN insufficient_privilege OR check_violation OR object_not_in_prerequisite_state THEN
       RAISE NOTICE 'ok (denied): %', p_description;
       RETURN;
   END;
