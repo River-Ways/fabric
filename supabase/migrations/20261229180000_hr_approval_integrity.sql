@@ -748,6 +748,11 @@ BEGIN
 END;
 $function$;
 
+-- The former generic balance mutator has no trusted client caller and accepts
+-- caller-supplied staff IDs/days. All mutations now flow through the guarded
+-- submit/approve/reject RPCs above.
+REVOKE ALL ON FUNCTION public.update_leave_balance(uuid,uuid,numeric,text) FROM PUBLIC, anon, authenticated;
+
 REVOKE ALL ON FUNCTION public.submit_leave_request(uuid,uuid,date,date,boolean,text,text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.submit_leave_request(uuid,uuid,date,date,boolean,text,text) TO authenticated;
 REVOKE ALL ON FUNCTION public.approve_leave_request(uuid,uuid,text) FROM PUBLIC, anon;

@@ -98,7 +98,9 @@ BEGIN
      OR has_function_privilege('anon','public.submit_expense_claim(uuid,uuid,numeric,text,text,date,text[])','EXECUTE')
      OR has_function_privilege('anon','public.reject_leave_request(uuid,uuid,text)','EXECUTE')
      OR has_function_privilege('anon','public.reject_expense_claim(uuid,uuid,text)','EXECUTE')
-     OR has_function_privilege('anon','public.mark_expense_claim_reimbursed(uuid,uuid)','EXECUTE') THEN
+     OR has_function_privilege('anon','public.mark_expense_claim_reimbursed(uuid,uuid)','EXECUTE')
+     OR has_function_privilege('authenticated','public.update_leave_balance(uuid,uuid,numeric,text)','EXECUTE')
+     OR has_function_privilege('anon','public.update_leave_balance(uuid,uuid,numeric,text)','EXECUTE') THEN
     RAISE EXCEPTION 'HR lifecycle RPC grants are not authenticated-only';
   END IF;
 END;
