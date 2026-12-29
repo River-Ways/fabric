@@ -51,8 +51,13 @@ describe('strict edge request validation', () => {
     expect(paystack).toContain('parseStrictJsonObject(req)')
     expect(paystack).toContain("rejectUnknownFields(body,['reference','planCode','billingCycle','currency','testReference'])")
     expect(paystack).toContain("Provide either reference or testReference, not both")
-    expect(paystackVerify).toContain("if (pendingClaim.error) return json({ error: 'Could not claim payment settlement' }, 500, origin)")
-    expect(paystackVerify).toContain("if (processingClaim.error) return json({ error: 'Could not claim payment settlement' }, 500, origin)")
+    // Browser verification now uses the same atomic, idempotent settlement RPC
+    // as the webhook path; the old claim/processing RPC contract no longer exists.
+    expect(paystackVerify).toContain("admin.rpc('settle_provider_payment'")
+    expect(paystackVerify).toContain('p_event_id: eventId')
+    expect(paystackVerify).toContain('if (settlementError)')
+    expect(paystackVerify).not.toContain('pendingClaim')
+    expect(paystackVerify).not.toContain('processingClaim')
     expect(capture).toContain('parseStrictJsonObject(req)')
     expect(capture).toContain('rejectUnknownFields(body, ["capture_id"])')
     expect(capture).toContain('capture_id is invalid')
