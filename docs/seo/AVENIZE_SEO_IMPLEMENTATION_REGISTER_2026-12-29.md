@@ -2095,3 +2095,30 @@ A review of the asynchronous Pixel bootstrap found a withdrawal race. If a visit
 8. **P2 — Keep PR #1178 draft, unmerged and unreleased until every required gate passes.
 
 **Status:** fixes prepared for commit; verification pending. No production deployment, DNS/Worker route change, customer-data write, live payment, secret disclosure/rotation, paid-plan upgrade or release action.
+
+
+## 70. Resolve remaining Cookie Policy heading selector and re-evaluate exact-head gates — 29 December 2026
+
+### Exact-head evidence at `b830e2c8c1657e33c90ac8e9f38c136e046d4d4f`
+
+- CI unit tests: **1,431 passed / 1,432 total**. The sole failure is `cookiePolicyAccuracy.test.tsx`, whose exact accessible-name matcher expects `Cookie and Storage Duration`; the rendered heading includes its visible section number. Update the matcher to tolerate the numbered heading, consistent with the prior legal-heading fixes. No page copy or disclosure is changed.
+- Cloudflare Preview fails at the same unit-test selector. Its Preview environment remains disabled/isolated; this test correction does not authorize Preview enablement.
+- Launch Security: the Gitleaks complete-history scan remains a failure; historical matches require provenance classification. No secret values are to be copied into this register or logs.
+- Free Adversarial Security Battery: Semgrep ran 412 rules across 1,550 files and reported **zero findings**; a separate deterministic policy step still exits non-zero and needs its own diagnosis. Do not label the security gate passed from the Semgrep result alone.
+- Schema Drift: schema, migration and contract-manifest jobs pass; governance registry verification fails because generated registries differ from the committed state. Inspect generator inputs and semantic diffs before reconciling.
+- Acquisition readiness fails its fail-closed gate; inspect the emitted machine-readable result and identify missing evidence rather than relaxing the gate.
+- ASAL-5 production probe remains blocked: Cloudflare Managed Challenge returned 403 for the public homepage, Security page and app route. A blocked probe is not a pass.
+- Launch Performance, UX Tests and Operationalization were still in progress at observation time. Standalone Feature Completeness, Agent Harness, Store Readiness, Dependency Review, Brand Constitution, Capability Foundation, Chain Verification and CodeQL had completed successfully on this head.
+
+### Immediate ordered workstream
+1. **P0 — Fix the final Cookie Policy heading test selector** and rerun exact-head CI/Preview unit tests.
+2. **P0 — Diagnose the deterministic security policy failure** independently of the clean Semgrep result.
+3. **P0 — Reconcile governance registries** only after tracing deterministic generator inputs and reviewing semantic diffs.
+4. **P0 — Inspect acquisition readiness output** and close only evidenced missing requirements.
+5. **P0 — Classify historical Gitleaks/TruffleHog matches** using redacted fingerprints/provenance; do not disclose or blindly rotate secrets.
+6. **P0 — Preserve production probe and Preview blockers** until managed-challenge access and isolated backend/resource prerequisites are safely resolved.
+7. **P0 — Complete consent/telemetry verification** (GA4, Meta asynchronous withdrawal, late-consent verified-payment telemetry) on exact passing CI and deployed behavior.
+8. **P1 — Native device acceptance.**
+9. **P2 — Keep PR #1178 draft, unmerged and unreleased until all release gates pass.**
+
+**Safety boundary:** no production deployment, DNS/Worker route change, Preview enablement, production database write, customer-data mutation, live payment, secret disclosure/rotation, paid-plan upgrade or release action.

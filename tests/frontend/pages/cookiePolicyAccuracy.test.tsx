@@ -14,7 +14,7 @@ describe('Cookie Policy disclosure accuracy', () => {
     expect(screen.getByRole('heading', { name: /Consent Categories and Technologies/ })).toBeTruthy()
     expect(screen.getByText(/Analytics and marketing are off by default/)).toBeTruthy()
     expect(screen.getByText(/The functional preference is recorded by the panel/)).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Cookie and Storage Duration' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: /Cookie and Storage Duration/ })).toBeTruthy()
     expect(screen.getByText(/We do not state one retention period for all cookies or browser storage/)).toBeTruthy()
     expect(screen.queryByText(/A\/B testing/i)).toBeNull()
     expect(screen.queryByText(/30 days to 2 years/i)).toBeNull()
