@@ -191,6 +191,10 @@ COMMENT ON FUNCTION public.decide_approval(UUID, TEXT, TEXT) IS
 -- Harden the post-decision protocol entry point as well: the browser may not
 -- nominate another staff member as the initiator or attach a run to another
 -- business's approval. Preserve the established RPC signature for callers.
+CREATE INDEX IF NOT EXISTS idx_action_protocol_runs_approval_id
+  ON public.action_protocol_runs (business_id, (context->>'approval_id'))
+  WHERE context ? 'approval_id';
+
 CREATE OR REPLACE FUNCTION public.start_approval_protocol(
   p_business_id UUID,
   p_approval_id UUID,
@@ -203,7 +207,12 @@ AS $$
 DECLARE
   v_actor_id UUID;
   v_actor_count BIGINT;
+  v_approval public.approvals%ROWTYPE;
+  v_action_id UUID;
+  v_event_id UUID;
   v_run_id UUID;
+  v_existing_initiator UUID;
+  v_context JSONB;
 BEGIN
   IF auth.uid() IS NULL THEN
     RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
@@ -225,29 +234,126 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  IF NOT EXISTS (
-    SELECT 1 FROM public.approvals a
-    WHERE a.id = p_approval_id
-      AND a.business_id = p_business_id
-      AND a.status = 'approved'
-  ) THEN
-    RAISE EXCEPTION 'Only an approved request in this business can start its protocol'
+  -- Serialize duplicate starts for this approval before looking for an
+  -- existing run. The browser can safely retry after a lost response.
+  PERFORM pg_advisory_xact_lock(hashtext('approval_protocol'), hashtext(p_approval_id::text));
+
+  SELECT * INTO v_approval
+  FROM public.approvals a
+  WHERE a.id = p_approval_id
+    AND a.business_id = p_business_id
+    AND a.status = 'approved'
+  FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Only a finally approved request in this business can start its protocol'
       USING ERRCODE = '42501';
   END IF;
+
+  -- The final approver must have a committed approval action and its matching
+  -- durable event. This prevents protocol runs from being detached from the
+  -- decision evidence that authorized them.
+  SELECT aa.id INTO v_action_id
+  FROM public.approval_actions aa
+  WHERE aa.approval_id = p_approval_id
+    AND aa.approver_id = v_actor_id
+    AND aa.action = 'approve'
+  ORDER BY aa.created_at DESC
+  LIMIT 1;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'No final approval action exists for this initiator'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT be.id INTO v_event_id
+  FROM public.business_events be
+  WHERE be.business_id = p_business_id
+    AND be.event_type = 'approval_approved'
+    AND be.entity_type = 'approval'
+    AND be.entity_id = p_approval_id
+    AND be.actor_id = v_actor_id
+  LIMIT 1;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'The durable final-approval event is missing'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT apr.id, apr.initiator_id
+  INTO v_run_id, v_existing_initiator
+  FROM public.action_protocol_runs apr
+  WHERE apr.business_id = p_business_id
+    AND apr.context->>'approval_id' = p_approval_id::text
+  ORDER BY apr.created_at
+  LIMIT 1;
+  IF FOUND THEN
+    IF v_existing_initiator IS DISTINCT FROM v_actor_id THEN
+      RAISE EXCEPTION 'An existing protocol run has a different initiator'
+        USING ERRCODE = '42501';
+    END IF;
+    RETURN v_run_id;
+  END IF;
+
+  v_context := jsonb_build_object(
+    'approval_id', v_approval.id,
+    'approval_action_id', v_action_id,
+    'approval_event_id', v_event_id,
+    'business_id', p_business_id,
+    'approver_id', v_actor_id,
+    'requester_id', v_approval.requester_id,
+    'entity_type', v_approval.entity_type,
+    'entity_id', v_approval.entity_id,
+    'amount', v_approval.amount,
+    'status', v_approval.status,
+    'current_step', v_approval.current_step,
+    'total_steps', v_approval.total_steps
+  );
 
   INSERT INTO public.action_protocol_runs (
     business_id, initiator_type, initiator_id, understanding, context,
     current_step, risk_level, created_at
   ) VALUES (
-    p_business_id, 'user', v_actor_id, 'Approval request',
-    jsonb_build_object('approval_id', p_approval_id),
-    'AUTHORIZE', 'medium', NOW()
+    p_business_id,
+    'user',
+    v_actor_id,
+    format('Approved %s request', COALESCE(v_approval.entity_type, 'business item')),
+    v_context,
+    'AUTHORIZE',
+    'medium',
+    NOW()
   ) RETURNING id INTO v_run_id;
 
-  PERFORM public.advance_action_step(v_run_id, 'IDENTIFY', 'Approval request identified');
-  PERFORM public.advance_action_step(v_run_id, 'UNDERSTAND', 'Request details loaded');
-  PERFORM public.advance_action_step(v_run_id, 'VALIDATE', 'Request validated against template');
-  PERFORM public.advance_action_step(v_run_id, 'CONTEXTUALIZE', 'Context: authority + SoD checked');
+  PERFORM public.advance_action_step(
+    v_run_id, 'IDENTIFY',
+    format('Approval %s identified', v_approval.id),
+    jsonb_build_object('approval_id', v_approval.id, 'approval_action_id', v_action_id)
+  );
+  PERFORM public.advance_action_step(
+    v_run_id, 'UNDERSTAND',
+    format('Approval for %s loaded', COALESCE(v_approval.entity_type, 'business item')),
+    jsonb_build_object(
+      'entity_type', v_approval.entity_type,
+      'entity_id', v_approval.entity_id,
+      'amount', v_approval.amount,
+      'requester_id', v_approval.requester_id
+    )
+  );
+  PERFORM public.advance_action_step(
+    v_run_id, 'VALIDATE',
+    format('Approved status and business scope verified for %s', v_approval.id),
+    jsonb_build_object(
+      'status', v_approval.status,
+      'business_id', p_business_id,
+      'approval_event_id', v_event_id
+    )
+  );
+  PERFORM public.advance_action_step(
+    v_run_id, 'CONTEXTUALIZE',
+    format('Final approver and event evidence attached for %s', v_approval.id),
+    jsonb_build_object(
+      'approver_id', v_actor_id,
+      'approval_action_id', v_action_id,
+      'approval_event_id', v_event_id
+    )
+  );
 
   RETURN v_run_id;
 END;
@@ -256,7 +362,7 @@ $$;
 REVOKE ALL ON FUNCTION public.start_approval_protocol(UUID, UUID, UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.start_approval_protocol(UUID, UUID, UUID) TO authenticated;
 COMMENT ON FUNCTION public.start_approval_protocol(UUID, UUID, UUID) IS
-  'Starts the action protocol only for an approved request in the caller business, with initiator resolved and checked against auth.uid().';
+  'Idempotently starts the action protocol only for a finally approved request in the caller business, anchored to its committed approval action and durable approval event, with evidence recorded in protocol context and steps.';
 
 -- Keep approval outcomes on the canonical event bus so tenant workflows can
 -- subscribe without introducing a second event architecture.
