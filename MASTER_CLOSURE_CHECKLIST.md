@@ -2,7 +2,7 @@
 
 ## Active workstream update — 2026-12-29
 
-### AI Operations dashboard — IN PROGRESS (source implementation only)
+### AI Operations dashboard — IN PROGRESS (source implementation; runtime guard wired; certification outstanding)
 
 - Feature branch: `feat/avenize-ai-operations-dashboard`.
 - New authenticated route: `/app/ai-operations`, gated by the existing intelligence module.
@@ -10,7 +10,8 @@
 - AI approval decisions use the existing `approve_sarah_action` and `reject_sarah_action` server RPCs; the dashboard does not bypass the established requester/approver, risk-role or expiry controls.
 - Telemetry query failures are kept distinct from zero; no fabricated time-saved or connected-app metrics are displayed.
 - **Open P0:** exact-head typecheck/build, tenant-scope and role/risk/expiry tests, keyboard/mobile QA, independent review and Preview verification.
-- **Open P0 control gap:** global pause/resume is visibly locked until an owner/admin-only server-enforced command, audit event and adversarial tests are implemented. Client-only role checks are not accepted as a kill switch.
+- **Pause/resume source implementation:** `set_ai_agents_active` is owner/admin-only and tenant-scoped; `ai_agent_control_state` persists the business pause state; `ai_agent_control_events` records business-level and per-agent transitions; `claim_sarah_action` rejects new execution claims while paused. In-flight Sarah actions may finish; non-AI workflow automations are intentionally unaffected. The dashboard reads the authoritative pause state and audit history.
+- **Open P0 verification:** execute `tests/database/45_ai_agent_control_plane.sql` through `scripts/verify-local-ci.sh --with-db`, then run exact-head typecheck, lint, unit tests, production build, UX/accessibility QA, independent review and Preview validation.
 - **Not verified / not certified / not released.** No production database, customer data, payment, secret, DNS or production deployment changes made.
 - Implementation map and acceptance gates: `docs/AI_OPERATIONS_DASHBOARD_IMPLEMENTATION.md`.
 
