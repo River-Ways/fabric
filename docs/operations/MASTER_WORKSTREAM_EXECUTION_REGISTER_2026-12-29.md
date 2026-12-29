@@ -348,3 +348,5 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - The prior exact-head run 52532420126 still describes only SHA 781bb386d8bcb6961a6a34373443e5fd3a262b05. It is stale for the new head. The new head currently has no workflow-run record returned yet; do not transfer prior pass/fail results to it. Await fresh exact-head checks.
 - PR #1205 register branch advanced to d52e9aeb853d9004ae808ce26500fcc33865111f. Its new CI and Brand Constitution runs (52535461460 and 52535461552) are queued.
 - Next: obtain fresh #1206 checks, inspect generated contract artifact classifications and trigger inventory before any artifact commit, then address the contract-manifest stale-artifact gate without weakening it.
+
+- Register PR #1205 subsequently advanced to exact head c92407f21223fbe153780b7f90c3ba1a5c36aefa when this authorization update was recorded. No workflow-run records were returned for that newest head yet; the previously queued runs belonged to the immediately preceding SHA and are not transferable.
