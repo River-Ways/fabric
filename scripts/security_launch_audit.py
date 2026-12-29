@@ -188,18 +188,21 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         )
         return expected_line in line_text
     if path == "AGENTS.md":
-        if line_text.lstrip().startswith(
-            "\`" + "AKIA" + "TYCACAMLQCQAUEBR" + "\` (a byte sequence in the vendored Tesseract WASM payload)"
-        ):
+        tick = chr(96)
+        wasm_note = (
+            tick + "AKIA" + "TYCACAMLQCQAUEBR" + tick
+            + " (a byte sequence in the vendored Tesseract WASM payload)"
+        )
+        if line_text.lstrip().startswith(wasm_note):
             lines = content.splitlines()
             start = max(0, line_number - 2)
             end = min(len(lines), line_number + 3)
-            context = "\\n".join(lines[start:end])
+            context = "\n".join(lines[start:end])
             if "KNOWN_BENIGN_TOKENS" in context:
                 return True
         return (
-            line_text.lstrip().startswith("Negative control: \`sk_live_")
-            and line_text.rstrip().endswith("\` still fails.")
+            line_text.lstrip().startswith("Negative control: " + tick + "sk_live_")
+            and line_text.rstrip().endswith(tick + " still fails.")
         )
     if path == "scripts/critical-excellence/redact-evidence.test.mjs":
         return (
