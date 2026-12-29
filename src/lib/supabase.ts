@@ -32,7 +32,11 @@ export const supabase: SupabaseClient = createClient(
 )
 
 export function getAvenizeAuthRedirect(requestedRedirect?: string): string {
-  if (Capacitor.isNativePlatform()) return 'com.avenize.app://auth/callback'
+  if (Capacitor.isNativePlatform()) {
+    const nativeCallback = 'com.avenize.app://auth/callback'
+    if (typeof window === 'undefined') return nativeCallback
+    return preserveValidatedInviteToken(nativeCallback, requestedRedirect, window.location.origin)
+  }
   const canonical = getCanonicalAuthRedirect('/auth/callback')
   if (typeof window === 'undefined') return canonical
   return preserveValidatedInviteToken(canonical, requestedRedirect, window.location.origin)
