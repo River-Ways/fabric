@@ -372,3 +372,5 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - New #1206 head has Brand Constitution, Schema Drift Check and CI runs queued (52536960486, 52536960610, 52536960512). These checks are for c65093ba7238ac4e1935dc9b37fb8bbc19f9e561; no new result is claimed yet.
 - PR #1205 latest register head: 5bc2ecb40e060a9dd813de48a9b4084ab824ea01; CI and Brand Constitution are queued (52537013785, 52537013665).
 - PR #1206 remains draft/unmerged. No production migration, customer data mutation, ACL change or release performed.
+
+- Follow-on exact head for #1206: a6c6f5eec07323ac16c27c2a1636f874c210db8f. The inactive-member assertion's diagnostic string was normalized to a single escaped newline; this is formatting-only. No workflow-run record had appeared for this exact SHA at the time of this register update. Prior queued/failing runs remain tied to older SHAs.
