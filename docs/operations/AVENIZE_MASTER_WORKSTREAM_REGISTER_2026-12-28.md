@@ -30,6 +30,16 @@ This is the single ordered control register for the Avenize master workstream. I
 - [PR #1175](https://github.com/River-Ways/fabric/pull/1175) contains the consolidated download–install integration workfile and its ordered-register update. It remains documentation-only and draft.
 - No production migration, live ACL, customer data, payment state, secret, DNS, hosting traffic or deployment change was made by these repairs.
 
+
+
+### Follow-up correction to PR #1177 — 2026-12-29
+
+- Source review of the PR patch caught over-escaped regex literals in the initial function-level classifier before it was accepted as verified.
+- Corrected the regexes in commit `4cfe8bedbfa666f25e77d48e2b27e9ab17e7da8d`; verified the GitHub commit diff now contains actual Python regex tokens for word boundaries and whitespace.
+- Confirmed the existing test suite already contains `classifies security controls per function instead of per migration file`, covering a safe helper, a SECURITY DEFINER helper and a function-specific revoked helper.
+- Updated PR #1177's description with the correction and explicitly kept it draft. The earlier contract-manifest CI failure predates this corrected head and must not be misreported as a failure of the corrected source.
+- Exact-head test execution and canonical contract regeneration are still outstanding. No generated artifact is hand-edited and no production state is changed.
+
 ## Immediate next actions
 
 1. Complete current-head verification for #1166 and #1171; fix failures at their source.
