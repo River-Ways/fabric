@@ -2,6 +2,17 @@
 -- Run inside a transaction so a service-role claim cannot leave test mutations.
 BEGIN;
 
+-- The control-plane roster is provisioned outside the public migration chain.
+-- Supply a transaction-local fixture so this test verifies the RPC's service
+-- authorization path without requiring or mutating a live River Ways roster.
+CREATE SCHEMA IF NOT EXISTS platform;
+CREATE TABLE IF NOT EXISTS platform.riverways_admins (
+  user_id uuid PRIMARY KEY,
+  active boolean NOT NULL DEFAULT true,
+  mfa_required boolean NOT NULL DEFAULT false,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
 DO $test$
 DECLARE
   v_random_user uuid := '00000000-0000-0000-0000-000000000099';
