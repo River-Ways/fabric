@@ -305,6 +305,49 @@ BEGIN
     RAISE EXCEPTION 'automation trigger context helper ACL is incorrect';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_trigger
+    WHERE tgrelid = 'public.deals'::regclass
+      AND tgname = 'on_deal_updated_automation'
+      AND NOT tgisinternal
+      AND tgfoid = 'public.check_deal_automations()'::regprocedure
+  ) THEN
+    RAISE EXCEPTION 'deal automation trigger is not attached to its guarded handler';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_trigger
+    WHERE tgrelid = 'public.invoices'::regclass
+      AND tgname = 'on_invoice_updated_automation'
+      AND NOT tgisinternal
+      AND tgfoid = 'public.check_invoice_automations()'::regprocedure
+      AND (tgtype & 4) = 4
+      AND (tgtype & 16) = 16
+  ) THEN
+    RAISE EXCEPTION 'invoice automation trigger must cover INSERT and UPDATE';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_trigger
+    WHERE tgrelid = 'public.tasks'::regclass
+      AND tgname = 'on_task_updated_automation'
+      AND NOT tgisinternal
+      AND tgfoid = 'public.check_task_automations()'::regprocedure
+  ) THEN
+    RAISE EXCEPTION 'task automation trigger is not attached to its guarded handler';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_trigger
+    WHERE tgrelid = 'public.staff'::regclass
+      AND tgname = 'on_staff_created_automation'
+      AND NOT tgisinternal
+      AND tgfoid = 'public.check_staff_automations()'::regprocedure
+  ) THEN
+    RAISE EXCEPTION 'staff automation trigger is not attached to its guarded handler';
+  END IF;
+
   FOREACH v_name IN ARRAY ARRAY[
     'check_deal_automations',
     'check_invoice_automations',
