@@ -128,6 +128,24 @@ class ContractSecurityClassificationTests(unittest.TestCase):
         self.assertIn("contract_table__businesses", statement)
         self.assertNotIn(" escape ", statement.lower())
 
+    def test_authority_and_financial_control_objects_remain_nonrepairable(self):
+        for name, kind in (
+            ("ai_capability_authorities", "table"),
+            ("authority_graph", "table"),
+            ("assert_business_access", "function"),
+            ("has_business_role", "function"),
+            ("avenize_post_journal_entry", "function"),
+            ("avenize_allocate_payment", "function"),
+            ("account_deletion_retention_check", "function"),
+            ("create_organization_legal_hold", "function"),
+        ):
+            with self.subTest(name=name):
+                self.assertTrue(is_security_sensitive(name, kind, ""))
+
+    def test_non_security_authority_helper_stays_repairable(self):
+        self.assertFalse(is_security_sensitive("action_authority_rung_rank", "function", ""))
+        self.assertFalse(is_security_sensitive("export_authority_for_user", "function", ""))
+
 
 if __name__ == "__main__":
     unittest.main()
