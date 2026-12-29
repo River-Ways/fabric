@@ -309,3 +309,12 @@ This is the single ordered control register for the Avenize master workstream. I
 - Code/workflow head `0a363d25e352b85c38ae33b5e4541af5c33a546f`: CI `52543856296` (15 queued), Schema Drift `52543856219` (7 queued), Brand `52543856335` queued, Performance `52543856369` queued. No pass claimed. Cloudflare Preview remains disabled/skipped.
 - Earlier UI fixes remain in code: `f9d9f21` membership-state handling; `54f58fe` recent-history visibility and regressions. Vercel READY evidence still points to pre-fix head `3e5e860`; current-head deployment is unverified.
 - PR #1203 remains draft/open. Next: poll the non-cancelling exact-head suite; fix only observed failures; execute approval runtime, true two-session decision race and worker-vs-dispatch race; require deterministic generated manifests and independent review. Production remains **NO-GO**.
+
+
+### Lessons 2 — worker/dispatcher overlap regression added — 2026-12-29 14:44 UTC
+
+- Added a third real concurrency case to the existing event-bus shell harness: session A holds the event advisory lock and persists a recovery while session B invokes the service-role retry worker. The expected worker behavior is to wait before taking the row lock, revalidate after A commits, skip the recovered event and return 0.
+- Commits: `08751b4d` adds the overlap test; `3d073585` fixes and verifies the psql escape and shell command expansion. The existing Schema Drift migration-test job already runs this harness, so no test was left unwired.
+- Readback at `3d073585021ec6d038b318f2cf7a4e3d1f909213` confirms the race test and shell escapes. Test is authored, not yet executed.
+- Exact-head checks: CI `52544303941` (15 queued), Schema Drift `52544303956` (7 queued, including migration-test), Brand `52544303962` queued, Performance `52544303926` queued. No pass claimed. The four active workflows now preserve exact-head runs without cancellation.
+- Production remains **NO-GO**; PR #1203 remains draft/open. Next: execute the overlap test and approval runtime/concurrency journeys, finish migration replay and deterministic contract generation, inspect all checks, then independent review.
