@@ -2,6 +2,10 @@
 # Production gate: fail closed, provision a disposable confirmed account only
 # when admin credentials are available, and clean it up on exit.
 set -u
+if [[ "${ENABLE_PRODUCTION_MUTATION_TESTS:-0}" != "1" ]]; then
+  echo "BLOCKED: production E2E is mutation-capable; set ENABLE_PRODUCTION_MUTATION_TESTS=1 only after explicit operator approval."
+  exit 2
+fi
 APP_URL="${APP_URL:-https://app.avenize.com/app}"
 BASE="${SUPABASE_URL:-}"; KEY="${SUPABASE_KEY:-}"; SERVICE_KEY="${SUPABASE_SERVICE_ROLE_KEY:-}"
 EMAIL="${E2E_EMAIL:-}"; PASSWORD="${E2E_PASSWORD:-}"; DISPOSABLE_USER=""; BUSINESS_ID=""; PASS=0; FAIL=0
