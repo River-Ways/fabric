@@ -289,6 +289,51 @@ class ContractManifestClassificationTests(unittest.TestCase):
             )
         )
 
+    def test_generated_function_security_classification_matches_latest_migration_definitions(self) -> None:
+        _, _, functions, _ = GENERATOR.parse_migrations()
+        migration_texts = {
+            path.name: path.read_text(encoding="utf-8", errors="replace")
+            for path in GENERATOR.MIGRATIONS.glob("*.sql")
+        }
+        all_migrations = "\\n".join(migration_texts.values())
+        expected_sensitive = (
+            "get_plan_features",
+            "resolve_plan_tier",
+            "sync_contact_name",
+            "sync_notification_message",
+            "sync_payment_aliases",
+            "transition_operational_intelligence_case",
+        )
+        expected_invoker_helpers = (
+            "create_default_channel",
+            "demand_notify",
+            "generate_po_number",
+            "generate_property_slug",
+            "increment",
+            "increment_email_clicks",
+            "increment_email_opens",
+            "set_operational_intelligence_cases_updated_at",
+            "sync_business_location_point",
+            "sync_field_visit_point",
+            "touch_account_deletion_requests",
+            "touch_email_events_updated_at",
+            "trigger_task_automation",
+            "update_daily_activity",
+            "update_feature_flag_timestamp",
+            "update_user_streak",
+        )
+        for name, expected in (
+            *((name, True) for name in expected_sensitive),
+            *((name, False) for name in expected_invoker_helpers),
+        ):
+            with self.subTest(name=name):
+                self.assertIn(name, functions)
+                source = migration_texts[functions[name]["defined_in"]]
+                self.assertEqual(
+                    GENERATOR.is_security_sensitive(name, "function", source, all_migrations),
+                    expected,
+                )
+
     def test_pure_helpers_remain_non_sensitive(self) -> None:
         for name in ("calculate_level", "col_text", "get_mime_category", "update_updated_at", "action_authority_rung_rank"):
             with self.subTest(name=name):
