@@ -48,8 +48,7 @@ if (Capacitor.isNativePlatform()) {
     try {
       const parsed = new URL(url)
       if (parsed.protocol !== 'com.avenize.app:' || parsed.host !== 'auth' || parsed.pathname !== '/callback') return
-      // nosemgrep: javascript.browser.security.open-redirect.js-open-redirect — validated native auth URL is rewritten to a fixed same-origin route.
-      window.location.assign(`/auth/callback${parsed.search}${parsed.hash}`)
+            window.location.assign(`/auth/callback${parsed.search}${parsed.hash}`) // nosemgrep: javascript.browser.security.open-redirect.js-open-redirect -- fixed same-origin route after custom-scheme host/path validation.
     } catch { /* Ignore unrelated or malformed native URLs. */ }
   })
 } else if (isNativeHandoffReturn(window.location.search)) {

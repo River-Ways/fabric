@@ -131,12 +131,12 @@ def _live_converged() -> tuple[bool, str]:
     )
     env = {key: os.environ[key] for key in allowed_env if os.environ.get(key)}
     try:
-        proc = subprocess.run(
+        proc = subprocess.run(  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args -- fixed argv, shell disabled, explicit Supabase-only child environment.
             [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],
             capture_output=True,
             text=True,
             timeout=300,
-            env=env,  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args — argv is fixed, shell is disabled, and env contains only the explicit Supabase probe allowlist.
+            env=env,
         )
     except Exception as e:  # noqa: BLE001
         return False, f"live probe could not run: {e}"
