@@ -667,3 +667,27 @@ This is the single ordered control register for the Avenize master workstream. I
 - Current live integration target head is 7084aaa5b8297f549c6fae87afef2e10d0903a7a. Candidate comparison is 37 ahead / 60 behind; merge base remains 3d07ca066959274b86c887c2a3e6063c11ba54f2. Target advanced during this work; this is the new reconciliation baseline.
 - Actions API has no run for latest head e212bc7984d364420d0d638baec037a19ea7f854. Prior run 52522223634 tested candidate head 994688b via synthetic merge checkout b727772; it passed migrations/RLS but failed the cross-module journey on role-only anon JWT, and its Python scanner failure predates e616ecf. Neither result certifies the latest branch.
 - Ordered blockers: (1) latest-head full PostgreSQL migration/RLS/cross-module journey and Python security suite; (2) latest-head Schema Drift and full seven-artifact regeneration/review; (3) reconcile 37/60 divergence with target now at 7084aaa5; (4) independent security review; (5) deliberate two-parent integration merge only after gates pass. PR remains draft/unmerged. No production database/customer/payment mutation, secret/DNS/hosting change, release or paid Vercel upgrade.
+
+
+### Automation trigger security defect and invoice-created workflow fixed in candidate — 2026-12-29
+
+- Generated RPC-manifest review identified a call-chain gap: check_deal_automations, check_invoice_automations and check_staff_automations call execute_automation_action, a SECURITY DEFINER function revoked from PUBLIC/anon/authenticated and granted to service_role. Their prior SECURITY INVOKER execution context could not call the private executor for ordinary authenticated writes. check_task_automations shared the same call pattern.
+- Added final ordered migration supabase/migrations/[180-z-prefix]_automation_trigger_execution_security.sql; commit 09e7d1240fb830f195004b630eee0b85d846a97f; blob 7dd444e445e06e87baf82e2c4b54640c4b11dcb1.
+  - Adds automation_trigger_context_allowed(uuid), SECURITY DEFINER with pinned search_path. Empty-claims internal sessions and service_role JWTs are trusted; other JWT contexts require membership in the target business; malformed/non-object claims raise 42501.
+  - Converts deal, invoice, task and staff trigger handlers to SECURITY DEFINER with pinned search_path; each checks the context helper before reading/dispatching automations.
+  - Revokes direct API execution from PUBLIC, anon and authenticated on helper/handlers; grants service_role. The private execute_automation_action remains service_role-only; no direct authenticated execution grant was added.
+  - Migration verifier checks executor ACL, helper/handler SECURITY DEFINER and search_path, guard and executor call presence, trigger attachment, and invoice trigger INSERT+UPDATE event bits.
+- The same migration fixes invoice-created automation: prior code compared NEW.id with OLD.id inside an UPDATE-only trigger, so invoice_created never fired. Trigger now covers INSERT OR UPDATE; INSERT dispatches invoice_created, UPDATE dispatches invoice_paid only on the paid transition.
+- Expanded tests/database/16_cross_module_journeys.sql with Journey 9:
+  - Authenticated member automation execution positive control.
+  - Non-member and role-only anon denial controls.
+  - service_role JWT and empty-claims internal positive controls.
+  - Invoice-created on INSERT and staff-joined automation execution.
+  - Malformed/non-object claims rejection.
+  - Test fixtures are isolated from prior journeys and use valid deal stage values.
+  - Test commit 645b9afa13e9dd190b6932494bc7ea2dfb30a660; blob b488cb46d440696b2f11c09daae87895ba2bb408.
+- These are implementation and authored regression tests only; no PostgreSQL execution or CI pass yet. The migration's catalog verifier is not a substitute for executing the migration and test suite.
+- Current PR #1198 head 09e7d1240fb830f195004b630eee0b85d846a97f; title now reflects staff, graph and automation authorization boundaries; open/draft/unmerged. Live target branch head 0f8cbb86b6ec428cf4f7890885d4507163daddc4. Candidate is 50 ahead /66 behind from merge base 3d07ca066959274b86c887c2a3e6063c11ba54f2. This supersedes 37/60.
+- The older generated RPC manifest's false demotions for check_deal_automations, check_invoice_automations and check_staff_automations are addressed structurally by making them guarded SECURITY DEFINER trigger handlers; the final generated artifact must be regenerated on the latest head to confirm these are now classified sensitive. The old artifact remains stale.
+- No Actions run references current head. Run 52522223634 only tested older head 994688b via synthetic merge checkout. Latest PostgreSQL migration/RLS/journey tests, Python security tests and seven-artifact Schema Drift run remain outstanding.
+- Ordered blockers: (1) exact latest-head CI + PostgreSQL 15 migration/RLS/Journey 9; (2) regenerate and review all seven generated contract artifacts on latest head; (3) reconcile 50/66 divergence with target at 0f8cbb8; (4) independent security review; (5) deliberate two-parent integration reconciliation only after gates pass. No production migration, customer/payment mutation, DNS/hosting change, release or paid Vercel upgrade.
