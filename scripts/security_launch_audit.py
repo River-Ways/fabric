@@ -63,18 +63,39 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
     They do not suppress matches in application source or arbitrary documentation.
     """
     if path == "tests/security/test_historical_secret_scan.py":
-        return "assertIsNotNone" in line_text and "aws_pattern.search" in line_text and "AKIA" in line_text
+        if (
+            "assertIsNotNone" in line_text
+            and "aws_pattern.search" in line_text
+            and "AKIA" in line_text
+        ):
+            return True
+        return (
+            "self.commit_path(" in line_text
+            and "AKIA" in line_text
+            and any(f'"{fixture_path}"' in line_text for fixture_path in (
+                "src/security.ts",
+                "public/tesseract/tesseract-core-lstm.wasm.js",
+                "scripts/security_launch_audit.py",
+                "tests/security/test_historical_secret_scan.py",
+            ))
+        )
     if path == "scripts/security_launch_audit.py":
         # Earlier scanner revisions carried deliberate synthetic credentials as
         # negative controls. Ignore only their named test-fixture lines.
         return (
             any(marker in line_text for marker in (
                 "real_assignment =", "real_literal =", "wasm_token =",
-                "KNOWN_BENIGN_TOKENS", "token ==",
+                "wasm_opcode_fragment", "KNOWN_BENIGN_TOKENS", "token ==",
+                "match.group(0) ==",
             ))
+            or (
+                "public/tesseract/" in line_text
+                and "wasm" in line_text.lower()
+                and "AKIA" in line_text
+            )
             or line_text.strip() in {
-                "'AKIA" + "TYCACAMLQCQAUEBR',"
-                "'AKIA" + "SIDBEADQCADKAIAI',"
+                "'AKIA" + "TYCACAMLQCQAUEBR',",
+                "'AKIA" + "SIDBEADQCADKAIAI',",
             }
         )
     if path == "scripts/critical-excellence/redact-evidence.test.mjs":
@@ -85,6 +106,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
     if path in {
         "docs/operations/AVZ-29_RELEASE_EVIDENCE.md",
         "docs/operations/AVZ-29_REVIEWER_PACKAGE.md",
+        "tests/security/test_historical_secret_scan.py",
     }:
         lines = content.splitlines()
         start = max(0, line_number - 2)
@@ -92,6 +114,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         context = "\\n".join(lines[start:end]).lower()
         starts_with_reviewed_claim = (
             line_text.lstrip().startswith("- The reported match")
+            or line_text.lstrip().startswith("The reported match")
             or line_text.lstrip().startswith("A flagged string")
         )
         return starts_with_reviewed_claim and "base64 run" in context and "wasm" in context
