@@ -21,38 +21,33 @@ ALTER FUNCTION public.automation_health_with_dlq(uuid)
   SET search_path = public, pg_temp;
 
 REVOKE ALL ON FUNCTION public.execute_due_automations()
-  FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.execute_due_automations() TO service_role;
+  FROM PUBLIC, anon, authenticated, service_role;
 
 REVOKE ALL ON FUNCTION public.run_due_automations()
-  FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.run_due_automations() TO service_role;
+  FROM PUBLIC, anon, authenticated, service_role;
 
 REVOKE ALL ON FUNCTION public.reprocess_failed_automations()
-  FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.reprocess_failed_automations() TO service_role;
+  FROM PUBLIC, anon, authenticated, service_role;
 
 REVOKE ALL ON FUNCTION public.mark_automation_run_failed(uuid, text)
-  FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.mark_automation_run_failed(uuid, text) TO service_role;
+  FROM PUBLIC, anon, authenticated, service_role;
 
 REVOKE ALL ON FUNCTION public.mark_automation_run_success(uuid)
-  FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.mark_automation_run_success(uuid) TO service_role;
+  FROM PUBLIC, anon, authenticated, service_role;
 
 -- These RPCs are intentionally tenant-scoped and remain available to members.
 -- Remove the default PUBLIC grant and explicitly preserve authenticated access.
 REVOKE ALL ON FUNCTION public.revive_dead_lettered_automation(uuid)
-  FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.revive_dead_lettered_automation(uuid) TO authenticated, service_role;
+  FROM PUBLIC, anon, service_role;
+GRANT EXECUTE ON FUNCTION public.revive_dead_lettered_automation(uuid) TO authenticated;
 
 REVOKE ALL ON FUNCTION public.automation_health(uuid)
-  FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.automation_health(uuid) TO authenticated, service_role;
+  FROM PUBLIC, anon, service_role;
+GRANT EXECUTE ON FUNCTION public.automation_health(uuid) TO authenticated;
 
 REVOKE ALL ON FUNCTION public.automation_health_with_dlq(uuid)
-  FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.automation_health_with_dlq(uuid) TO authenticated, service_role;
+  FROM PUBLIC, anon, service_role;
+GRANT EXECUTE ON FUNCTION public.automation_health_with_dlq(uuid) TO authenticated;
 
 DO $automation_executor_acl$
 DECLARE
@@ -75,7 +70,8 @@ BEGIN
 
     IF has_function_privilege('anon', v_signature, 'EXECUTE')
        OR has_function_privilege('authenticated', v_signature, 'EXECUTE')
-       OR NOT has_function_privilege('service_role', v_signature, 'EXECUTE') THEN
+       OR has_function_privilege('service_role', v_signature, 'EXECUTE')
+       OR NOT has_function_privilege(current_user, v_signature, 'EXECUTE') THEN
       RAISE EXCEPTION 'Internal automation function % has an unsafe execute ACL', v_name;
     END IF;
 
@@ -103,7 +99,7 @@ BEGIN
 
     IF has_function_privilege('anon', v_signature, 'EXECUTE')
        OR NOT has_function_privilege('authenticated', v_signature, 'EXECUTE')
-       OR NOT has_function_privilege('service_role', v_signature, 'EXECUTE') THEN
+       OR has_function_privilege('service_role', v_signature, 'EXECUTE') THEN
       RAISE EXCEPTION 'Tenant-scoped automation RPC % has an unsafe execute ACL', v_name;
     END IF;
 
