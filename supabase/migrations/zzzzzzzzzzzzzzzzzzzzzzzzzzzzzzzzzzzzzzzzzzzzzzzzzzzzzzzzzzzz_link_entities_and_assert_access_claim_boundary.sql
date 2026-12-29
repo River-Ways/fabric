@@ -137,9 +137,10 @@ BEGIN
     '{}'
   )::jsonb;
 
-  v_is_internal_service_role :=
-    current_user = 'service_role'
-    OR v_claims->>'role' = 'service_role';
+  -- SECURITY DEFINER changes current_user to the function owner. Never
+  -- use current_user here to identify the caller: the owner may be service_role,
+  -- which would silently trust every anonymous caller.
+  v_is_internal_service_role := v_claims->>'role' = 'service_role';
 
   -- Any non-empty non-service JWT is a browser/user context, including anon
   -- tokens which have a role but no sub. Do not confuse those with no-JWT
