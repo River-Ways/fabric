@@ -104,7 +104,10 @@ EMIT_INVOCATIONS=$(q "select count(*) from public.concurrent_dispatch_probe;")
 # event row. The retry worker must wait for that advisory lock BEFORE taking
 # its row lock. If it locks the row first, this overlap deadlocks when the
 # dispatcher tries to persist its outcome.
-RETRY_EVENT='c0c00000-0000-0000-0000-0000000000c2'
+# UUID zero is the minimum possible UUID. Combined with -infinity below and
+# ORDER BY next_retry_at, id in the worker, this fixture is guaranteed to be
+# the first due candidate even when unrelated approval retries exist.
+RETRY_EVENT='00000000-0000-0000-0000-000000000000'
 RETRY_READY=$(mktemp)
 RETRY_A_LOG=$(mktemp)
 RETRY_B_LOG=$(mktemp)
@@ -126,19 +129,21 @@ retry_cleanup() {
 trap retry_cleanup EXIT
 
 f <<SQL >/dev/null
+DO \$fixture\$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.business_events WHERE id = '$RETRY_EVENT') THEN
+    RAISE EXCEPTION 'reserved retry-order fixture UUID already exists: %', '$RETRY_EVENT';
+  END IF;
+END
+\$fixture\$;
+
 insert into public.business_events
   (id, business_id, event_type, entity_type, payload, source,
    processed, processing_error, retry_count, next_retry_at, dead_lettered)
 values
   ('$RETRY_EVENT', 'b0c00000-0000-0000-0000-0000000000b0',
    'approval_step_approved', 'approval', '{}'::jsonb, 'system',
-   true, 'test retry waiting for dispatcher lock', 0, '-infinity'::timestamptz, false)
-on conflict (id) do update set
-  processed = true,
-  processing_error = 'test retry waiting for dispatcher lock',
-  retry_count = 0,
-  next_retry_at = '-infinity'::timestamptz,
-  dead_lettered = false;
+   true, 'test retry waiting for dispatcher lock', 0, '-infinity'::timestamptz, false);
 SQL
 
 # Session A models the canonical dispatcher: it takes the event advisory
