@@ -27,7 +27,7 @@ def main():
     # separate marketing host, app host and static SEO documents.
     if vercel.get('git', {}).get('deploymentEnabled', {}).get('main') is not False:
         fail('Vercel main production deployment must remain disabled for this Preview-only branch')
-    rewrites=vercel.get('rewrites', []); redirects=vercel.get('redirects', []); headers=vercel.get('headers', [])
+    rewrites=vercel.get('rewrites', []); redirects=vercel.get('redirects', [])
     def has_host_rule(rules, source, host, destination):
         return any(r.get('source')==source and r.get('destination')==destination and any(h.get('type')=='host' and h.get('value')==host for h in r.get('has', [])) for r in rules)
     if not has_host_rule(rewrites, '/', 'avenize.com', '/marketing/index.html'):
@@ -40,8 +40,10 @@ def main():
         fail('Vercel app.avenize.com root must redirect to /app')
     if not any(r.get('source')=='/security' and r.get('destination')=='/answers/avenize-security' and any(h.get('type')=='host' and h.get('value')=='avenize.com' for h in r.get('has', [])) for r in redirects):
         fail('Vercel /security must redirect to the public Security overview')
-    if not any(r.get('source')=='/app(.*)' and any(h.get('key')=='X-Robots-Tag' and 'noindex' in h.get('value','') for h in r.get('headers', [])) for r in headers):
-        fail('Vercel app routes must be marked noindex')
+    if 'headers' in vercel:
+        fail('Vercel must not declare security headers; the Cloudflare Worker owns them')
+    if 'noindex, nofollow' not in route_meta:
+        fail('RouteMeta must mark authenticated app and non-public routes noindex')
     for static_prefix in PREFIXES:
         if any(r.get('source','').startswith(static_prefix) and r.get('destination')=='/index.html' for r in rewrites):
             fail(f'Vercel must preserve static SEO files under {static_prefix}')
