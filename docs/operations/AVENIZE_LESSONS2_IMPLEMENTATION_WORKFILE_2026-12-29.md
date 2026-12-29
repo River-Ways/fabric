@@ -284,3 +284,25 @@ Regression and CI wiring:
 Readback confirms the migration is lexically last, the view is invoker-secured, all four visibility cases are in the regression, and CI invokes test34. The changes are **implemented, not executed**; no migration/runtime result is claimed.
 
 Current source head at implementation: `e9aa7f8837fee2697bb44bf0934431e463560d72`. GitHub has not returned an exact-head Actions run; the latest available run remains queued without a hosted runner assignment (`runner_id=0`). Vercel Preview evidence remains on older `3e5e860`; no current-head Preview or human browser verification is certified. Production remains **NO-GO**.
+
+
+## Controlled integration sync completed — 2026-12-29
+
+After reviewing the complete seven-commit integration delta (four files) and porting each change into the Lessons 2 tree, the branch was synchronized with the latest master integration:
+
+- Merge commit: `5be591a38017f45544012207c4404b35114e20a7`.
+- First parent: previous Lessons 2 branch tip `18646969625f9099b18126d0c9ffd27d6e76c01e`.
+- Second parent: integration head `8afc3f49a6e59b70988ef42d00ab5301ef2ab452`.
+- The merge commit deliberately preserves the reviewed Lessons 2 tree: all four integration changes had already been ported and verified (KPI guard migration blob identical; generator validation, classification tests and subject-only JWT regression present). No source changes were discarded.
+- GitHub now reports PR #1203 mergeable; comparison against current integration is 175 commits ahead / 0 behind. PR remains draft and unmerged.
+
+Fresh exact-head workflows on merge commit `5be591a`:
+- CI `52548220489` — 15 jobs queued.
+- Schema Drift `52548220483` — 7 jobs queued, including contract-manifest and migration-test.
+- Brand Constitution `52548220494` queued.
+- Launch Performance `52548220534` queued.
+- Cloudflare Preview `52548220550` — preview-disabled queued; preview and cleanup skipped by configuration.
+
+No job has started yet; GitHub's job records show no runner assigned (`runner_id=null`). Therefore no migration, SQL runtime, Python manifest, type, lint, UX or performance result is a pass. The latest Vercel READY comment still belongs to older `3e5e860`; current-head Preview/browser evidence remains outstanding.
+
+Next: wait for or restore runner allocation, then inspect the exact-head jobs; review generated contract changes from the KPI and approval-view migrations; fix observed failures; complete runtime authorization and both concurrency tests; independently validate the browser Preview. Production remains **NO-GO**.
