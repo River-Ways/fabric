@@ -16,8 +16,9 @@ permissions:
   security-events: write
 
 concurrency:
-  group: asal5-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Preserve security evidence for each exact commit and event; a newer run must not cancel an earlier certification attempt.
+  group: asal5-${{ github.event_name }}-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: false
 
 jobs:
   asal5:
