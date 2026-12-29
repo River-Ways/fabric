@@ -777,3 +777,9 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 
 - Review caught an escaping error in the first bounded-body Content-Length regex: it matched a literal backslash-d rather than decimal digits. Commit 96422ef66b0f750ea82c22828044b6dbba1fe84f corrected the expression to the HTTP digit grammar; commit 9fae1cd8a5d7ef67eb4c65042540dd4c0cbc638c added regression coverage for valid and malformed Content-Length values. This demonstrates why the change remains under exact-head verification.
 - #1164 current head is 9fae1cd8a5d7ef67eb4c65042540dd4c0cbc638c. Fresh CI, Schema Drift, Chain Verification, Operationalization, ASAL-5 and Launch Security runs have started for this exact head. Anti-Slop Release Gate and Cloudflare PR Preview passed; UX Gate, Localization, Operationalization, CodeQL, ASAL-5 and Launch Security are running; remaining CI/migration jobs are queued. Previous 5e28 results remain parent evidence only and must not be transferred as certification.
+
+
+### 2026-12-29 — ASAL-5 static security suite passes; production probe remains blocked
+
+- On #1164 exact head 9fae1cd8a5d7ef67eb4c65042540dd4c0cbc638c, ASAL-5 static gate, secret scan, typecheck, lint, security contract tests and dependency audit all passed. The job failed only at Production security probe: Cloudflare Managed Challenge returned HTTP 403 for avenize.com, avenize.com/security and app.avenize.com/app, preventing origin-header inspection. The probe correctly classified all three as BLOCKED and did not count them as passes.
+- This narrows the ASAL-5 failure to external production-path verification, not a static code, dependency, secret-scan or contract-test failure. Do not bypass Cloudflare challenge or waive the blocked production check.
