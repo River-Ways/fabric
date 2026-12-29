@@ -5,6 +5,7 @@ BEGIN;
 DO $test$
 DECLARE
   v_random_user uuid := '00000000-0000-0000-0000-000000000099';
+  v_rows integer;
 BEGIN
   -- Anonymous JWT must be denied by the function body, not merely by grants.
   PERFORM set_config('request.jwt.claims', json_build_object('role', 'anon')::text, false);
@@ -30,6 +31,27 @@ BEGIN
   EXCEPTION WHEN SQLSTATE '42501' THEN
     NULL;
   END;
+
+  -- KPI refresh must also reject anonymous and non-member browser contexts.
+  SELECT count(*) INTO v_rows
+  FROM public.refresh_business_metrics('00000000-0000-0000-0000-000000000098');
+  IF v_rows <> 0 THEN
+    RAISE EXCEPTION 'anonymous caller received KPI refresh rows';
+  END IF;
+
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object(
+      'role', 'authenticated',
+      'sub', '00000000-0000-0000-0000-000000000097'
+    )::text,
+    false
+  );
+  SELECT count(*) INTO v_rows
+  FROM public.refresh_business_metrics('00000000-0000-0000-0000-000000000098');
+  IF v_rows <> 0 THEN
+    RAISE EXCEPTION 'non-member authenticated caller received KPI refresh rows';
+  END IF;
 
   -- Explicit service_role JWT must pass the function-level guard.
   -- Any data updates from the claim function are rolled back at the end.
