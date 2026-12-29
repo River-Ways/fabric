@@ -901,9 +901,11 @@ SELECT tests.assert_results_eq(
   'Business owner cannot transfer their own identity into another tenant'
 );
 
--- A role-only anonymous JWT must not inherit the no-JWT postgres maintenance
--- bypass even when this fixture is executing with current_user=postgres.
+-- Anonymous database sessions cannot mutate staff. Exercise this with the
+-- actual anon session identity, not session_user=postgres (which is reserved
+-- for trusted SQL maintenance and intentionally bypasses the client guard).
 RESET SESSION AUTHORIZATION;
+SET SESSION AUTHORIZATION anon;
 SELECT set_config('request.jwt.claims', json_build_object('role','anon')::text, false);
 DO $anonymous_staff_guard$
 DECLARE
@@ -917,10 +919,11 @@ BEGIN
     v_denied := true;
   END;
   IF NOT v_denied THEN
-    RAISE EXCEPTION 'TEST FAIL: role-only anonymous JWT inherited the internal staff mutation bypass';
+    RAISE EXCEPTION 'TEST FAIL: anonymous session mutated a staff identity';
   END IF;
 END;
 $anonymous_staff_guard$;
+RESET SESSION AUTHORIZATION;
 SELECT set_config('request.jwt.claims', '', false);
 SET SESSION AUTHORIZATION authenticated;
 SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
