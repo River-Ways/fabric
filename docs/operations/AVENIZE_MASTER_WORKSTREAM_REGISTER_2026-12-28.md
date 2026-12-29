@@ -86,6 +86,16 @@ This is the single ordered control register for the Avenize master workstream. I
 - Extended PR #1166's `tests/database/04_rls_attack_suite.sql` with both sides of the invite guard: (a) an authenticated user setting the legacy custom GUC still cannot directly insert a staff identity without a valid invitation; (b) a matching authenticated user can redeem an unexpired owner-issued staff invite into a business with an available seat.
 - Test commit: `3c12e4d90cb6723c03d7d23b835fd99682088fac`. PR #1166 description updated. Exact-head CI/migration replay is required; no pass is claimed.
 
+
+
+### Consolidation decision — one P0 integration candidate (2026-12-29)
+
+- Reconciled the Deno helper and production-contract classifier work into PR #1166's staff/security integration branch rather than maintaining parallel merge candidates.
+- PR #1166's existing typed assertion aliases (`assert: typeof ok`, `assertEquals: typeof deepStrictEqual`) passed its Edge Functions Type Check; the separate wrapper experiment in #1176 introduced overload/syntax churn and is not the chosen implementation.
+- Ported the function-level classifier into #1166 while preserving its newer security-name patterns. It now detects SECURITY DEFINER before and after quoted function bodies and targeted EXECUTE/ALL/ALL PRIVILEGES revocations. Extended regression tests cover both clause positions and targeted revokes.
+- Consolidated #1166 latest head: `875b5c3617d92903c63e7f29651656c0a4435562`. Exact-head CI must rerun; generated artifacts still require canonical regeneration/review.
+- PRs #1176 and #1177 were updated to state they are diagnostic/provenance branches superseded by the consolidated #1166 candidate. Preserve their branches; do not merge them independently or duplicate changes.
+
 ## Immediate next actions
 
 1. Complete current-head verification for #1166 and #1171; fix failures at their source.
