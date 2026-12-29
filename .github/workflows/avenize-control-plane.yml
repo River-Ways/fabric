@@ -127,6 +127,7 @@ jobs:
                   'VITE_SUPABASE_URL', 'SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_URL',
                   'VITE_SUPABASE_ANON_KEY', 'SUPABASE_ANON_KEY',
                   'NEXT_PUBLIC_SUPABASE_ANON_KEY', 'SUPABASE_PUBLISHABLE_KEY',
+              'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
               }:
                   continue
               value = value.strip()
@@ -136,7 +137,7 @@ jobs:
                   parsed[name] = value
 
           url = os.environ.get('SUPABASE_URL') or parsed.get('VITE_SUPABASE_URL') or parsed.get('SUPABASE_URL') or parsed.get('NEXT_PUBLIC_SUPABASE_URL')
-          key = os.environ.get('SUPABASE_KEY') or parsed.get('VITE_SUPABASE_ANON_KEY') or parsed.get('SUPABASE_ANON_KEY') or parsed.get('NEXT_PUBLIC_SUPABASE_ANON_KEY') or parsed.get('SUPABASE_PUBLISHABLE_KEY')
+          key = os.environ.get('SUPABASE_KEY') or parsed.get('VITE_SUPABASE_ANON_KEY') or parsed.get('SUPABASE_ANON_KEY') or parsed.get('NEXT_PUBLIC_SUPABASE_ANON_KEY') or parsed.get('SUPABASE_PUBLISHABLE_KEY') or parsed.get('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY')
           with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
               if url and not os.environ.get('SUPABASE_URL'):
                   out.write(f'SUPABASE_URL={url}\n')
