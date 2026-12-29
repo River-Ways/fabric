@@ -87,7 +87,7 @@ def iter_function_defs(text: str):
         args = extract_balanced_args(text, m.end())
         closing_paren = m.end() + len(args)
         after_args = closing_paren + 1
-        as_match = re.search(r"\\bas\\b", text[after_args:], re.IGNORECASE)
+        as_match = re.search(r"\bas\b", text[after_args:], re.IGNORECASE)
         header_end = after_args + as_match.start() if as_match else after_args
         yield m.group(1), args, text[m.start():header_end]
 
