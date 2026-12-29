@@ -129,6 +129,11 @@ def main():
         fail('static homepage title must use the approved public tagline')
     if 'href="/answers/avenize-security"' not in marketing or 'href="/security"' in marketing:
         fail('static homepage Security link must target the public Security overview, not gated app settings')
+    if 'href="/avenize-fonts.css"' not in marketing:
+        fail('static marketing homepage must load the self-hosted v4 font stylesheet')
+    shell_normalizer=read(ROOT/'scripts'/'normalize-marketing-shells.mjs')
+    if 'href="/avenize-fonts.css"' not in shell_normalizer:
+        fail('static SEO pages must load the self-hosted v4 font stylesheet')
     for unsupported in ('30-minute conversational flow','Job updates and photos are captured offline','fall back to SMS','Founding-rate customers keep their rate','multi-location operations and multi-subsidiary structures'):
         if unsupported in marketing: fail(f'static homepage contains an unverified product/pricing claim: {unsupported}')
     def clean_faq_text(value):
