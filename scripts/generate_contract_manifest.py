@@ -141,9 +141,7 @@ SECURITY_NAME_PATTERNS = re.compile(
     r"session|otp|domain|admin|active_role|user_in_business|can_access_module|api_keys|rate_limits|capability_authorities|authority_graph)(?:_|$)",
     re.IGNORECASE,
 )
-SECURITY_MIGRATION_HINTS = re.compile(
-    r"revoke|create\s+policy|drop\s+policy|security\s+definer", re.IGNORECASE
-)
+SECURITY_FUNCTION_DEFINER = re.compile(r"\bsecurity\s+definer\b", re.IGNORECASE)
 
 # Table names need a narrower classifier than RPC names. Broad terms such as
 # "session", "portal", "sso", or "admin" describe many ordinary product tables;
@@ -290,16 +288,77 @@ def parse_edge_functions():
     return out
 
 
+def function_has_security_controls(name, migration_text):
+    """Return whether this function itself has elevated execution controls.
+
+    Security attributes and EXECUTE revocations are scoped to the named
+    function. A policy or revoke elsewhere in the same migration must not
+    classify every unrelated helper as security-sensitive.
+    """
+    if not migration_text:
+        return False
+
+    function_head = re.compile(
+        rf"create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?{re.escape(name)}\s*\(",
+        re.IGNORECASE,
+    )
+    for match in function_head.finditer(migration_text):
+        args = extract_balanced_args(migration_text, match.end())
+        attributes_start = match.end() + len(args) + 1
+        remainder = migration_text[attributes_start:]
+        as_match = re.search(r"\bas\b", remainder, re.IGNORECASE)
+        attributes = remainder[:as_match.start()] if as_match else remainder
+        if SECURITY_FUNCTION_DEFINER.search(attributes):
+            return True
+
+    revoked_execute = re.compile(
+        rf"\brevoke\s+(?:all(?:\s+privileges)?|execute)\s+on\s+function\s+(?:public\.)?{re.escape(name)}\s*\(",
+        re.IGNORECASE,
+    )
+    return bool(revoked_execute.search(migration_text))
+
+
+def function_security_header(name, migration_text):
+    """Return only the CREATE FUNCTION header for this function name.
+
+    Migration-wide policy markers must not classify unrelated helpers in the
+    same migration as security controls.
+    """
+    for match in RE_FUNCTION_HEAD.finditer(migration_text):
+        if match.group(1).lower() != name.lower():
+            continue
+        args = extract_balanced_args(migration_text, match.end())
+        after_args = match.end() + len(args) + 1
+        tail = migration_text[after_args:]
+        as_match = re.search(r"\bAS\s+(?:\$[A-Za-z_][A-Za-z0-9_]*\$|\$\$)", tail, re.IGNORECASE)
+        return tail[:as_match.start()] if as_match else tail.split(";", 1)[0]
+    return ""
+
+
 def is_security_sensitive(name, kind, defining_migration_text):
     name_pattern = SECURITY_TABLE_NAME_PATTERNS if kind == "table" else SECURITY_NAME_PATTERNS
     if name_pattern.search(name):
         return True
-    if kind == "function" and defining_migration_text and SECURITY_MIGRATION_HINTS.search(
-        defining_migration_text
-    ):
-        return True
-    return False
+    if kind != "function" or not defining_migration_text:
+        return False
 
+    header = function_security_header(name, defining_migration_text)
+    if re.search(r"\bSECURITY\s+DEFINER\b", header, re.IGNORECASE):
+        return True
+
+    function_name = re.escape(name)
+    exact_privilege = re.compile(
+        rf"\b(?:REVOKE|GRANT)\s+(?:EXECUTE|ALL(?:\s+PRIVILEGES)?)\s+ON\s+FUNCTION\s+(?:public\.)?{function_name}\s*\(",
+        re.IGNORECASE,
+    )
+    if exact_privilege.search(defining_migration_text):
+        return True
+
+    exact_search_path = re.compile(
+        rf"\bALTER\s+FUNCTION\s+(?:public\.)?{function_name}\s*\([^;]*?\)\s+SET\s+search_path\b",
+        re.IGNORECASE,
+    )
+    return bool(exact_search_path.search(defining_migration_text))
 
 def sql_quote(value: str) -> str:
     return "'" + value.replace("'", "''") + "'"
