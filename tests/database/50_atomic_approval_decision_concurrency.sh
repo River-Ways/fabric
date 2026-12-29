@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# Two authenticated sessions race to decide one pending approval.
+# Exactly one transaction may commit an action/status transition.
+set -euo pipefail
+
+: "${PGHOST:?PGHOST is required}"
+: "${PGUSER:?PGUSER is required}"
+: "${PGPASSWORD:?PGPASSWORD is required}"
+: "${PGDATABASE:?PGDATABASE is required}"
+
+actor='a6000000-0000-0000-0000-000000000001'
+requester='a6000000-0000-0000-0000-000000000002'
+org='a6000000-0000-0000-0000-000000000003'
+business='a6000000-0000-0000-0000-000000000004'
+approval='a6000000-0000-0000-0000-000000000005'
+entity='a6000000-0000-0000-0000-000000000006'
+
+tmp="$(mktemp -d)"
+a_log="$tmp/session-a.log"
+b_log="$tmp/session-b.log"
+a_pid=''
+
+cleanup() {
+  if [[ -n "$a_pid" ]]; then
+    kill "$a_pid" 2>/dev/null || true
+    wait "$a_pid" 2>/dev/null || true
+  fi
+  psql -X -v ON_ERROR_STOP=1 -q <<SQL >/dev/null 2>&1 || true
+DELETE FROM public.approvals WHERE id = '$approval';
+DELETE FROM public.authority_graph WHERE business_id = '$business';
+DELETE FROM public.staff WHERE business_id = '$business';
+DELETE FROM public.businesses WHERE id = '$business';
+DELETE FROM public.organizations WHERE id = '$org';
+DELETE FROM auth.users WHERE id IN ('$actor', '$requester');
+SQL
+  rm -rf "$tmp"
+}
+trap cleanup EXIT
+
+psql -X -v ON_ERROR_STOP=1 -q <<SQL
+INSERT INTO auth.users (id, email) VALUES
+  ('$actor', 'approval-race-actor@runtime.test'),
+  ('$requester', 'approval-race-requester@runtime.test')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO public.organizations (id, name)
+VALUES ('$org', 'Approval Race Test Org') ON CONFLICT (id) DO NOTHING;
+INSERT INTO public.businesses (id, name, organization_id)
+VALUES ('$business', 'Approval Race Test Business', '$org') ON CONFLICT (id) DO NOTHING;
+INSERT INTO public.staff
+  (id, business_id, user_id, name, email, role, member_kind, is_active, active)
+VALUES
+  ('$actor', '$business', '$actor', 'Race Approver', 'approval-race-actor@runtime.test', 'staff', 'staff', TRUE, TRUE),
+  ('$requester', '$business', '$requester', 'Race Requester', 'approval-race-requester@runtime.test', 'staff', 'staff', TRUE, TRUE)
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO public.authority_graph
+  (business_id, staff_id, entity_type, authority_type, approval_limit, is_active)
+VALUES ('$business', '$actor', 'expense', 'approve', 10000, TRUE);
+INSERT INTO public.approvals
+  (id, business_id, entity_type, entity_id, requester_id, current_step, total_steps, status, amount, description)
+VALUES ('$approval', '$business', 'expense', '$entity', '$requester', 1, 1, 'pending', 125, 'Concurrent decision test');
+SQL
+
+# Session A commits its decision but deliberately holds the transaction open
+# long enough for session B to block on the same approval row.
+psql -X -v ON_ERROR_STOP=1 -qAt >"$a_log" 2>&1 <<SQL &
+BEGIN;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims', '{"sub":"$actor","role":"authenticated"}', TRUE);
+SELECT public.decide_approval('$approval', 'approve', 'session A');
+SELECT pg_sleep(2);
+COMMIT;
+SQL
+a_pid=$!
+
+# Wait until A has returned from decide_approval (and therefore holds the row
+# lock) before launching B. Fail closed if A exits or does not reach the marker.
+ready=0
+for _ in $(seq 1 100); do
+  if grep -q '"status": "approved"' "$a_log" 2>/dev/null; then
+    ready=1
+    break
+  fi
+  if ! kill -0 "$a_pid" 2>/dev/null; then
+    cat "$a_log"
+    echo "FAIL: session A exited before acquiring the approval decision lock" >&2
+    exit 1
+  fi
+  sleep 0.1
+done
+if [[ "$ready" -ne 1 ]]; then
+  cat "$a_log"
+  echo "FAIL: session A did not reach the decision marker" >&2
+  exit 1
+fi
+
+# Session B must wait for A, then observe a non-pending row and fail without
+# appending a second action.
+if psql -X -v ON_ERROR_STOP=1 -qAt >"$b_log" 2>&1 <<SQL
+BEGIN;
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims', '{"sub":"$actor","role":"authenticated"}', TRUE);
+SELECT public.decide_approval('$approval', 'approve', 'session B');
+COMMIT;
+SQL
+then
+  echo "FAIL: both concurrent approval decisions succeeded" >&2
+  cat "$b_log"
+  exit 1
+fi
+if ! grep -q 'Approval is no longer pending' "$b_log"; then
+  echo "FAIL: session B failed for an unexpected reason" >&2
+  cat "$b_log"
+  exit 1
+fi
+
+wait "$a_pid"
+a_pid=''
+
+# Verify the committed outcome is exactly one status transition and one audit.
+psql -X -v ON_ERROR_STOP=1 -qAt -c "
+SELECT status = 'approved'
+   AND (SELECT count(*) FROM public.approval_actions WHERE approval_id = '$approval') = 1
+FROM public.approvals WHERE id = '$approval';
+" | grep -qx 't'
+
+echo "PASS: concurrent decisions serialize; one action and one status transition committed"
