@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 648
+    "functions": 651
   },
   "functions": [
     {
@@ -1334,7 +1334,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "defined_in": "zzzzzzzzz_event_bus_duplicate_processing_guard.sql",
       "frontend_referenced": false,
       "name": "emit_business_event",
       "security_sensitive": true,
@@ -2191,6 +2191,13 @@
       "defined_in": "071_capture_propagation_and_missing_rpc.sql",
       "frontend_referenced": false,
       "name": "handler_propagate_capture",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_atomic_approval_decision.sql",
+      "frontend_referenced": false,
+      "name": "handler_start_approval_protocol",
       "security_sensitive": true,
       "signature": ""
     },
@@ -3364,6 +3371,13 @@
       "signature": ""
     },
     {
+      "defined_in": "zzzzzzzzz_event_bus_duplicate_processing_guard.sql",
+      "frontend_referenced": false,
+      "name": "retry_failed_approval_events",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "20260924234000_automatic_process_triggers.sql",
       "frontend_referenced": false,
       "name": "retry_failed_workflows",
@@ -3995,8 +4009,15 @@
     },
     {
       "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_atomic_approval_decision.sql",
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "name": "start_approval_protocol",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_atomic_approval_decision.sql",
+      "frontend_referenced": false,
+      "name": "start_approval_protocol_internal",
       "security_sensitive": true,
       "signature": ""
     },
