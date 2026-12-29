@@ -380,3 +380,11 @@ This is the single ordered control register for the Avenize master workstream. I
 - Expanded test34 for requester, authorized approver, ordinary same-business member and cross-tenant visibility; added test34 to the GitHub CI database job. Readback confirms the migration is lexically last and CI wiring is present.
 - Source head `e9aa7f8837fee2697bb44bf0934431e463560d72`; exact-head Actions not returned. The latest available CI run has runner_id=0; no hosted runner assigned. Test is authored, not executed.
 - No current-head Preview or human validation. PR #1203 remains draft/open. Production remains **NO-GO**.
+
+
+### Lessons 2 — controlled master integration sync — 2026-12-29 15:06 UTC
+
+- Reviewed and selectively reconciled all four files in the seven-commit master integration delta. Created merge commit `5be591a38017f45544012207c4404b35114e20a7` with prior Lessons 2 tip `18646969625f9099b18126d0c9ffd27d6e76c01e` as first parent and integration head `8afc3f49a6e59b70988ef42d00ab5301ef2ab452` as second parent. Existing reviewed tree retained; no source changes discarded.
+- PR #1203 now reports mergeable, 175 ahead / 0 behind current integration; remains draft/unmerged.
+- Exact-head runs: CI `52548220489` (15 queued), Schema Drift `52548220483` (7 queued), Brand `52548220494` queued, Performance `52548220534` queued. Cloudflare preview-disabled. All jobs are still queued with no runner assigned; no pass claimed.
+- Generated contract artifacts need regeneration/review for the KPI guard and approval invoker-view migrations. Runtime, SQL concurrency, Python, lint/type, UX and Preview validation remain pending. Production remains **NO-GO**.
