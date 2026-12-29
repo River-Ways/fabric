@@ -231,35 +231,50 @@ export default function AgentOperations() {
       ? 'Resume all AI agents in this business? They may continue their configured work.'
       : 'Pause AI operations for this business? New Sarah actions will be prevented from executing. Actions already executing may finish; non-AI workflow automations continue.')
     if (!confirmed) return
+
     setAgentControlBusy(true)
-    const { data, error: controlError } = await supabase.rpc('set_ai_agents_active', {
-      p_business_id: businessId,
-      p_is_active: isActive,
-      p_reason: isActive ? 'Resumed by an authorised business owner/admin from AI Operations.' : 'Paused by an authorised business owner/admin from AI Operations.',
-    })
-    if (controlError) {
-      showToast(controlError.message || 'Agent control could not be changed.', 'error')
-    } else {
+    try {
+      const { data, error: controlError } = await supabase.rpc('set_ai_agents_active', {
+        p_business_id: businessId,
+        p_is_active: isActive,
+        p_reason: isActive ? 'Resumed by an authorised business owner/admin from AI Operations.' : 'Paused by an authorised business owner/admin from AI Operations.',
+      })
+      if (controlError) {
+        showToast(controlError.message || 'Agent control could not be changed.', 'error')
+        return
+      }
+
       const changed = Number((data as { changed_count?: number } | null)?.changed_count ?? 0)
       showToast(`AI operations ${isActive ? 'resumed' : 'paused'}; ${changed} agent record${changed === 1 ? '' : 's'} updated.`, 'success')
       await load(true)
+    } catch (controlFailure) {
+      showToast(controlFailure instanceof Error ? controlFailure.message : 'Agent control could not be changed. Check your connection and retry.', 'error')
+    } finally {
+      setAgentControlBusy(false)
     }
-    setAgentControlBusy(false)
   }
 
   const decideSarahApproval = async (runId: string, decision: 'approve' | 'reject') => {
     if (actingOnApproval) return
     if (!window.confirm(decision === 'approve' ? 'Approve this AI action? The approved action may proceed to execution.' : 'Reject this AI action?')) return
+
     setActingOnApproval(runId)
-    const { error: actionError } = decision === 'approve'
-      ? await supabase.rpc('approve_sarah_action', { p_run_id: runId })
-      : await supabase.rpc('reject_sarah_action', { p_run_id: runId, p_reason: 'Rejected by an authorised reviewer from AI Operations.' })
-    if (actionError) showToast(actionError.message || 'The approval decision could not be recorded.', 'error')
-    else {
+    try {
+      const { error: actionError } = decision === 'approve'
+        ? await supabase.rpc('approve_sarah_action', { p_run_id: runId })
+        : await supabase.rpc('reject_sarah_action', { p_run_id: runId, p_reason: 'Rejected by an authorised reviewer from AI Operations.' })
+      if (actionError) {
+        showToast(actionError.message || 'The approval decision could not be recorded.', 'error')
+        return
+      }
+
       showToast(decision === 'approve' ? 'AI action approved.' : 'AI action rejected.', 'success')
       await load(true)
+    } catch (actionFailure) {
+      showToast(actionFailure instanceof Error ? actionFailure.message : 'The approval decision could not be recorded. Check your connection and retry.', 'error')
+    } finally {
+      setActingOnApproval(null)
     }
-    setActingOnApproval(null)
   }
 
   if (loading) {
