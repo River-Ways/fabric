@@ -19,9 +19,11 @@
 -- set_config() calls below work in both because the shim's auth.uid() reads
 -- the same GUC Supabase reads in production.
 --
--- RLS only applies to non-superuser, non-owner sessions, so after seeding
--- (as the table owner) the suite switches to the `authenticated` role with
--- SET LOCAL ROLE — the same role Supabase API requests run as.
+-- RLS only applies to non-superuser, non-owner sessions. The suite uses
+-- SET SESSION AUTHORIZATION authenticated for client activity, not merely
+-- SET ROLE: the staff identity guard deliberately trusts session_user only
+-- for database-owner maintenance, so SET ROLE alone would leave session_user
+-- as postgres and accidentally bypass the guard.
 --
 -- Assertions use plain-SQL helpers that RAISE EXCEPTION on failure, so
 -- running with `psql -v ON_ERROR_STOP=1` fails the step on any violation.
@@ -352,7 +354,7 @@ END $rls_invariant$;
 -- ------------------------------------------------------------------
 -- From here on, act as the `authenticated` role (RLS enforced).
 -- ------------------------------------------------------------------
-SET LOCAL ROLE authenticated;
+SET SESSION AUTHORIZATION authenticated;
 
 -- TEST GROUP 1: cross-tenant READ on core business tables.
 -- Acting as Owner A, every row scoped to Business B must be invisible.
@@ -719,7 +721,7 @@ $owner_admin_invite$;
 
 -- Inactive owners/admins must not create new invitations. Acceptance-time
 -- revalidation is a second line of defense, not a substitute for this check.
-RESET ROLE;
+RESET SESSION AUTHORIZATION;
 SELECT set_config('request.jwt.claims',
   json_build_object('sub','11111111-1111-1111-1111-111111111111','role','authenticated')::text,
   true);
@@ -731,7 +733,7 @@ UPDATE public.staff
    SET is_active = false, active = false
  WHERE id = 'aa000000-0000-0000-0000-000000000001';
 SET session_replication_role = origin;
-SET LOCAL ROLE authenticated;
+SET SESSION AUTHORIZATION authenticated;
 SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
 DO $inactive_owner_invite$
 DECLARE
@@ -750,14 +752,14 @@ BEGIN
   END IF;
 END;
 $inactive_owner_invite$;
-RESET ROLE;
+RESET SESSION AUTHORIZATION;
 SET session_replication_role = replica;
 UPDATE public.staff
    SET is_active = true, active = true
  WHERE id = 'aa000000-0000-0000-0000-000000000001';
 SET session_replication_role = origin;
 
-RESET ROLE;
+RESET SESSION AUTHORIZATION;
 INSERT INTO public.invites (
   business_id, email, role, member_kind, token, created_by, expires_at, used
 ) VALUES (
@@ -770,7 +772,7 @@ INSERT INTO public.invites (
   now() + interval '1 day',
   false
 );
-SET LOCAL ROLE authenticated;
+SET SESSION AUTHORIZATION authenticated;
 SELECT tests.set_user('55555555-5555-5555-5555-555555555555');
 DO $legacy_manager_admin_invite$
 DECLARE
@@ -792,11 +794,11 @@ $legacy_manager_admin_invite$;
 
 -- A legacy manager invitation must also be rejected at redemption. This
 -- covers pending invitations created before the final-order role guard.
-RESET ROLE;
+RESET SESSION AUTHORIZATION;
 UPDATE public.invites
    SET role = 'manager'
  WHERE token = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
-SET LOCAL ROLE authenticated;
+SET SESSION AUTHORIZATION authenticated;
 SELECT tests.set_user('55555555-5555-5555-5555-555555555555');
 DO $legacy_manager_manager_invite$
 DECLARE
@@ -819,7 +821,7 @@ $legacy_manager_manager_invite$;
 -- A pending privileged invite must stop working if its owner/admin inviter
 -- loses that authority before the invitee redeems it. Promote the fixture
 -- inviter, create the pending invite, then demote them before redemption.
-RESET ROLE;
+RESET SESSION AUTHORIZATION;
 -- Clear the prior authenticated impersonation before privileged fixture setup.
 -- The scope trigger intentionally requires a JWT-free trusted DB context.
 SELECT set_config('request.jwt.claims',
@@ -844,7 +846,7 @@ UPDATE public.staff
    SET role = 'staff'
  WHERE id = 'aa000000-0000-0000-0000-000000000003';
 SELECT set_config('request.jwt.claims', '', true);
-SET LOCAL ROLE authenticated;
+SET SESSION AUTHORIZATION authenticated;
 SELECT tests.set_user('77777777-7777-7777-7777-777777777777');
 DO $demoted_inviter_manager_invite$
 DECLARE
@@ -901,7 +903,7 @@ SELECT tests.assert_results_eq(
 
 -- A role-only anonymous JWT must not inherit the no-JWT postgres maintenance
 -- bypass even when this fixture is executing with current_user=postgres.
-RESET ROLE;
+RESET SESSION AUTHORIZATION;
 SELECT set_config('request.jwt.claims', json_build_object('role','anon')::text, false);
 DO $anonymous_staff_guard$
 DECLARE
@@ -920,7 +922,7 @@ BEGIN
 END;
 $anonymous_staff_guard$;
 SELECT set_config('request.jwt.claims', '', false);
-SET LOCAL ROLE authenticated;
+SET SESSION AUTHORIZATION authenticated;
 SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
 
 UPDATE public.staff SET role = 'manager', member_kind = 'staff'
@@ -935,7 +937,7 @@ UPDATE public.staff SET role = 'staff', member_kind = 'staff'
 
 -- Trusted River Ways service-role operations retain the controlled ability to
 -- transfer a membership; customer JWTs cannot assume this role.
-RESET ROLE;
+RESET SESSION AUTHORIZATION;
 SELECT set_config('request.jwt.claims',
   json_build_object('sub','99999999-9999-9999-9999-999999999999','role','service_role')::text,
   false);
@@ -958,7 +960,7 @@ UPDATE public.staff
    SET business_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
  WHERE id = 'aa000000-0000-0000-0000-000000000003';
 RESET ROLE;
-SET LOCAL ROLE authenticated;
+SET SESSION AUTHORIZATION authenticated;
 
 -- The River Ways allowlist is the sole platform-admin authority.
 SELECT tests.set_user('99999999-9999-9999-9999-999999999999');
@@ -1032,7 +1034,7 @@ SELECT 'TEST GROUP 6 PASS: staff identity and River Ways platform-admin boundari
 -- not be able to insert a matching staff identity merely because a pending
 -- invitation exists. Only accept_invite may create and consume the transaction
 -- proof for the locked invite.
-RESET ROLE;
+RESET SESSION AUTHORIZATION;
 SELECT set_config('request.jwt.claims', '', false);
 INSERT INTO auth.users (id, email)
 VALUES ('66666666-6666-6666-6666-666666666666', 'proof-invitee@biz-b.test')
@@ -1075,7 +1077,7 @@ SELECT set_config(
   )::text,
   false
 );
-RESET ROLE;
+RESET SESSION AUTHORIZATION;
 SET SESSION AUTHORIZATION authenticated;
 DO $unproven_invite_insert$
 DECLARE
@@ -1164,7 +1166,7 @@ SELECT set_config(
   )::text,
   false
 );
-SET LOCAL ROLE authenticated;
+SET SESSION AUTHORIZATION authenticated;
 
 SELECT tests.assert_results_eq(
   $q$SELECT used::text FROM public.invites
