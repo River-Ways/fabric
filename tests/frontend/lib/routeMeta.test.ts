@@ -10,7 +10,7 @@ import { describe, it, expect } from 'vitest';
 // Mirror of the logic in src/components/RouteMeta.tsx (pure function copy —
 // kept in lockstep so the boundary is test-covered without a DOM).
 const PUBLIC_ROUTES = new Set([
-  '/', '/pricing', '/signup', '/book', '/leads', '/lead',
+  '/', '/pricing', '/signup', '/leads', '/lead',
   '/privacy', '/terms', '/cookies', '/contact', '/knowledge',
 ]);
 const PUBLIC_PREFIXES = ['/book/'];
@@ -24,8 +24,8 @@ describe('RouteMeta public/private boundary', () => {
     }
   });
 
-  it('public booking + lead capture are indexable (incl. dynamic slugs)', () => {
-    expect(isPublic('/book')).toBe(true);
+  it('only business-specific booking pages + lead capture are indexable (incl. dynamic slugs)', () => {
+    expect(isPublic('/book')).toBe(false);
     expect(isPublic('/book/acme-roofing')).toBe(true);
     expect(isPublic('/leads')).toBe(true);
     expect(isPublic('/lead')).toBe(true);
