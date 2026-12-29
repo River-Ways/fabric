@@ -180,4 +180,5 @@ jobs:
           Write-Host "AVENIZE WINDOWS SOURCE/TEST CERTIFICATION: PASS"
           Write-Host "Commit: $env:GITHUB_SHA"
           Write-Host "Runner: $env:RUNNER_NAME"
-          Write-Host "Executed: npm ci, typecheck, lint, unit tests, agent harness, payment entrypoint audit, Python security/manifest tests, schema drift, session lifecycle, design/UI constitutions, UI contract, Deno edge-function checks/shared tests, nine UX suites, critical-journey E2E, anti-slop, design skill stack, localization gates, production build"\n          Write-Host "NOT INCLUDED: PostgreSQL migration replay/RLS runtime (requires Linux PostgreSQL service); production deployment, live provider transactions, and independent release certification remain separate gates."
+          Write-Host "Executed: npm ci, typecheck, lint, unit tests, agent harness, payment entrypoint audit, Python security/manifest tests, schema drift, session lifecycle, design/UI constitutions, UI contract, Deno edge-function checks/shared tests, nine UX suites, critical-journey E2E, anti-slop, design skill stack, localization gates, production build"
+          Write-Host "NOT INCLUDED: PostgreSQL migration replay/RLS runtime (requires Linux PostgreSQL service); production deployment, live provider transactions, and independent release certification remain separate gates."
