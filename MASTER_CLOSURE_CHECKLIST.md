@@ -384,3 +384,11 @@ The numbered external gates were re-checked in order during the current closeout
 - Browser-storage audit now distinguishes non-sensitive consent preferences from authentication/session secrets (`4c0ec9e`).
 - Open blockers remain: Deno locked esm.sh/tslib integrity mismatch; unrelated cross-module journey `NOT_AUTHORIZED`; npm audit earlier reported 3 critical/33 high/12 moderate; Semgrep reported 79 blocking findings; stale Brand Constitution policy contradicts approved brand and Vercel direction.
 - Latest source fixes are not yet certified. Keep PR #1191 draft; do not merge or release until exact-head CI, suite 45, security review and Preview validation pass.
+
+
+## Security hardening continuation — 2026-12-29
+
+- Prior Semgrep artifact reported 4 ERROR findings and 2 workflow-wide secret exposure warnings. Fixes committed: shell injection removed from production workflow inputs (`b305d7c`); Nuclei no longer installs via curl-to-shell (`178f63f`); convergence probe subprocess receives only allowlisted database inputs (`7feb43f`); unused Supabase secrets removed from CI workflow-wide env (`b19e13a`); native payment handoff redirect restricted to fixed Avenize scheme/host/path (`596657b`); Dependabot 7-day cooldown added (`39ba184`).
+- Latest exact-head CI was queued on code head `39ba184`; subsequent docs update `87d53a7` did not change application code. Rerun results are not yet available.
+- Remaining release blockers: suite 45 corrected assertion still needs passing rerun; Vercel Preview and marketing smoke still need successful execution; Deno lock integrity mismatch unresolved; cross-module journey `NOT_AUTHORIZED` remains; npm audit and remaining Semgrep findings require remediation; Brand Constitution remains inconsistent with approved Avenize brand/Vercel direction.
+- PR #1191 remains draft; NO-GO. No production changes.
