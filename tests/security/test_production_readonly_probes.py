@@ -58,6 +58,35 @@ class ProductionReadOnlyProbeTests(unittest.TestCase):
                 )
                 request.assert_not_called()
 
+    def test_anonymous_openapi_absence_is_not_misreported_as_missing_rpc(self):
+        with patch.object(CONTRACT, "openapi_has_rpc", return_value=False):
+            self.assertEqual(
+                CONTRACT.rpc_status(
+                    "https://example.supabase.co",
+                    "service_role_only_rpc",
+                    "public-key",
+                    ["p_id uuid"],
+                    read_only=True,
+                ),
+                (None, None),
+            )
+
+    def test_service_role_openapi_can_confirm_rpc_absence_without_posting(self):
+        with patch.object(CONTRACT, "openapi_has_rpc", return_value=False):
+            with patch.object(CONTRACT, "request") as request:
+                self.assertEqual(
+                    CONTRACT.rpc_status(
+                        "https://example.supabase.co",
+                        "missing_rpc",
+                        "service-role-key",
+                        ["p_id uuid"],
+                        read_only=True,
+                        read_only_authoritative=True,
+                    ),
+                    (False, None),
+                )
+                request.assert_not_called()
+
     def test_column_probe_unknown_is_blocked_when_confirmation_is_required(self):
         with tempfile.TemporaryDirectory() as directory:
             report = str(Path(directory) / "columns.json")
