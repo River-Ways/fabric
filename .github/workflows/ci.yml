@@ -258,6 +258,13 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/04_rls_attack_suite.sql
+
+      # Relationship graph writes cross CRM and reporting boundaries. Exercise
+      # both internal and browser caller classes, including JWTs with no role.
+      - name: Cross-module journeys + relationship graph authorization
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/16_cross_module_journeys.sql
       - name: Money-table write lockdown (998 blanket-grant regression)
         env:
           PGPASSWORD: postgres
@@ -267,6 +274,13 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/18_auth_rate_limit_rpc_lockdown.sql
+
+      # Service-only SECURITY DEFINER RPCs must authorize the JWT role in the
+      # function body as well as through effective EXECUTE grants.
+      - name: Service-role RPC claim guards
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/18_service_role_rpc_claim_guards.sql
 
       - name: Legacy public RPC surface lockdown
         env:
