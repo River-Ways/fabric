@@ -42,4 +42,12 @@ describe('canonical invitation auth callback', () => {
   it('does not change the canonical callback when no candidate is supplied', () => {
     expect(preserveValidatedInviteToken(canonical, undefined, origin)).toBe(canonical)
   })
+
+  it('preserves a validated token on the native deep-link callback', () => {
+    expect(preserveValidatedInviteToken(
+      'com.avenize.app://auth/callback',
+      `${origin}/auth/callback?token=invite_123-abc`,
+      origin,
+    )).toBe('com.avenize.app://auth/callback?token=invite_123-abc')
+  })
 })
