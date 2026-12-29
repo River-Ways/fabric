@@ -375,6 +375,38 @@ begin
     v_fail := v_fail || E'\nJOURNEY 8: service_role lost internal role access';
   end if;
 
+  -- Exercise the graph writer itself under an explicit service_role JWT.
+  select count(*) into v_edges_before
+  from public.entity_relationships
+  where business_id = v_other_biz and source_type = 'authz_probe';
+  perform public.link_entities(
+    v_other_biz, 'authz_probe', v_contact, 'service_role_probe', 'deal', v_deal);
+  select count(*) into v_edges_after
+  from public.entity_relationships
+  where business_id = v_other_biz and source_type = 'authz_probe';
+  if v_edges_after <= v_edges_before then
+    v_fail := v_fail || E'\nJOURNEY 8: explicit service_role could not write to the graph';
+  end if;
+  delete from public.entity_relationships
+  where business_id = v_other_biz and source_type = 'authz_probe';
+
+  -- A real member with a subject-only JWT must retain legitimate write access.
+  perform set_config(
+    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
+  select count(*) into v_edges_before
+  from public.entity_relationships
+  where business_id = v_biz and source_type = 'authz_probe';
+  perform public.link_entities(
+    v_biz, 'authz_probe', v_contact, 'member_probe', 'deal', v_deal);
+  select count(*) into v_edges_after
+  from public.entity_relationships
+  where business_id = v_biz and source_type = 'authz_probe';
+  if v_edges_after <= v_edges_before then
+    v_fail := v_fail || E'\nJOURNEY 8: authenticated target-business member lost graph write access';
+  end if;
+  delete from public.entity_relationships
+  where business_id = v_biz and source_type = 'authz_probe';
+  
   -- Anonymous browser JWTs are not internal callers and must not inherit the no-JWT bypass.
   perform set_config(
     'request.jwt.claims', json_build_object('role', 'anon')::text, false);
