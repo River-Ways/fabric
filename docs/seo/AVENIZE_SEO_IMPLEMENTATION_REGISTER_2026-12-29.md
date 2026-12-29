@@ -375,3 +375,30 @@ The previous v3-only brand-gate diagnosis is superseded. No claim of visual cert
 4. Confirm Dependency Review parses the SPDX deny-list and reports actual dependency licenses.
 5. Keep Vercel Preview on hold until the Free daily deployment quota resets; do not upgrade.
 6. Perform authenticated rendered QA on the latest v4 Preview after the reset; current preview protection prevented anonymous inspection.
+
+
+## 14. Public homepage routing, page QA and current verification boundary — 29 December 2026
+
+- Ported the v4 static marketing homepage to `public/marketing/index.html`, which is now the Vercel route for `avenize.com/`. The app host `app.avenize.com` remains routed to the SPA shell. The Vercel config keeps `main` production disabled and retains the controlled Preview ignore command.
+- Added a canonical `/security` redirect to `/answers/avenize-security`; updated the homepage Security links to the public buyer-evaluation guide rather than gated app settings.
+- Reconciled the visible homepage FAQ with its FAQPage JSON-LD. The structured data now matches the five visible questions and answers in order. Removed the unsupported NGN/USD pricing assertion and replaced it with the current public pricing-page statement.
+- Tightened the Security overview FAQ: it now explicitly says the page is not a security certification or independent assessment and tells buyers to request current architecture, control-test evidence and assessment status.
+- Expanded `scripts/verify_discovery_contract.py` to verify Vercel host routing, main-production disablement, app noindex headers, static SEO path preservation (including /features), public Security redirect, homepage tagline/theme, FAQ question/answer parity, truthful Help Center capability boundaries and the Security certification disclosure. Cloudflare production route checks remain because production has not been switched.
+- Reworked `scripts/marketing-smoke.mjs` and `.github/workflows/launch-performance.yml` to test the actual static marketing page at `/marketing/` instead of the SPA root (which requires Supabase runtime environment values). The smoke now checks the seven homepage sections, one H1, canonical, Pricing and Signup links, public Security link, interactive relationship explainer, self-hosted font response and all 30 static SEO documents for HTTP status, title, description length, one H1, canonical and rendered word count. Lighthouse now targets the static marketing homepage.
+- Added `scripts/check-production-audit.mjs`, a structured npm audit report parser that fails on malformed/registry-error reports or any high/critical production finding, rather than relying on an unexplained non-zero npm CLI exit code. ASAL-5 and Launch Security workflows now use this shared gate.
+- Aligned Privacy, Terms, Cookie Policy, Contact and Industry page surfaces with v4 semantic palette and typography tokens; legal text was not rewritten.
+- The last Brand Constitution run passed on commit `3c2293e1ae315f3fd19c3ff20972ef408dd61e74`. Its later checker/source changes have not received a fresh completed run.
+- The Launch Performance run on that earlier commit failed because the old smoke test opened the SPA root without Supabase environment variables. The test now targets the static marketing artifact and all 30 static SEO pages; no fresh run has completed yet.
+- The ASAL-5 run on that earlier commit showed zero production vulnerabilities in the npm audit report but the npm CLI step still exited 2. Patched React Router/DOMPurify versions and added the structured audit parser; no fresh run has completed yet.
+- A later run set on commit `852e66013751a1f1e20a5bdab4ae351dc295f473` was cancelled when subsequent commits landed. The current head `2e9545ca0d50861fb4c19a6d81c428a91f7422a6` has no fresh completed Actions run attached at this time. Do not treat cancelled runs as verification.
+- Vercel's free daily deployment limit remains exceeded (>100 deployments/day). No upgrade or bypass was attempted. The last READY Preview is older than the v4 runtime/static-font integration; the current v4 branch cannot be visually certified until a fresh Preview can be built after quota reset.
+- No production deployment, promotion, DNS change, custom-domain reassignment or customer-data change occurred.
+
+### Next critical sequence
+
+1. Obtain a fresh CI run for the current head and resolve actual code/test failures (not cancelled-run noise).
+2. Confirm the new production audit parser reports zero high/critical production vulnerabilities and Dependency Review accepts the corrected SPDX deny-list.
+3. Confirm the static marketing + 30-page rendered smoke passes, including self-hosted font loads.
+4. After the Vercel Free quota resets, create one Preview for the latest head only; avoid duplicate builds.
+5. Perform authenticated desktop/mobile QA on the Preview and validate host routing for marketing vs app.
+6. Only after Preview certification, merge/release through the existing approval process and run a fresh JS-rendered OpenSEO audit. Production remains untouched until explicitly authorized.
