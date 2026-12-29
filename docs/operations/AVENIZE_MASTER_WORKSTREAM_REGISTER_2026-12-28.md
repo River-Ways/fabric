@@ -370,3 +370,15 @@ This is the single ordered control register for the Avenize master workstream. I
 - Exact-head source readback on `d28de09e21d75dde08ad1a0850b1129ee844ef31` confirms all three source guards and the audit assertion are present. This is source-level verification only; no local execution or CI pass is claimed.
 - Fresh exact-head CI, operationalization, Brand Constitution, UX, feature completeness, agent harness and control-plane runs have been created; at readback they were queued/pending. Await their conclusions before considering this remediation verified.
 - PR #1200 remains open, draft and unmerged. No production payment, database migration, customer data, secrets, DNS, paid Vercel upgrade or production release was performed. Ads Gate remains NO-GO / NOT CERTIFIED.
+
+
+## Ads Gate continuation — provider failure-persistence hardening (2026-12-29)
+
+- Candidate: PR #1200, branch `fix/continuous-operationalization-ads-gate-20261229-r6`; current source head before this register update: `c452cd567145022214511b7f2dae97a5debe2bd4`.
+- Paddle webhook: changed the event-outcome persistence helper to check the database update result and throw on failure. This causes the Edge Function request to fail rather than acknowledge a delivery whose processing outcome was not durably recorded. Applies to all existing awaited `finish(...)` paths.
+- Paystack browser verification: checks failed-ledger update errors and returns HTTP 500 instead of returning a normal provider status after a failed persistence operation.
+- Paystack manual reconciliation: checks failed-ledger update errors and records the item as an error rather than reporting it as failed when the database update did not persist.
+- Regression assertions added to `scripts/security/audit-payment-entrypoints.mjs` for all three paths.
+- Commits: Paddle webhook `3698f73`; Paystack verify and manual reconciliation fixes `3698f73` (same grouped update); audit assertions `c452cd5`. Exact-head source readback on `c452cd567145022214511b7f2dae97a5debe2bd4` confirms all six source/audit guards. No local execution or CI pass is claimed.
+- Previous fresh workflow suite belongs to the earlier candidate and must not be reused. Await the new exact-head workflow runs after this commit.
+- PR #1200 remains open/draft/unmerged. No production payment, production migration, customer data, secret, DNS, paid Vercel upgrade or production release was performed. Ads Gate remains NO-GO / NOT CERTIFIED.
