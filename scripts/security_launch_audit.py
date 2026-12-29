@@ -17,8 +17,8 @@ SECRET_PATTERNS = [
     re.compile(r'(?<![A-Za-z0-9])gh[pousr]_[A-Za-z0-9_]{30,}(?![A-Za-z0-9_])'),
     re.compile(r'(?<![A-Za-z0-9])sk_live_[A-Za-z0-9]{20,}(?![A-Za-z0-9])'),
     re.compile(r'(?<![A-Za-z0-9])AKIA[0-9A-Z]{16}(?![A-Za-z0-9])'),
-    re.compile(r'SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*["\']?(?!\$|<|your[-_]|replace[-_]|changeme|example(?:[-_]|$)|process\.env|Deno\.env|env\.get)[A-Za-z0-9._-]{20,}', re.I),
-    re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*[:=]\s*["\']?(?!\$|<|your[-_]|replace[-_]|changeme|example(?:[-_]|$)|process\.env|Deno\.env|env\.get)[A-Za-z0-9._-]{20,}', re.I),
+    re.compile(r'SUPABASE_SERVICE_ROLE_KEY[ \t]*[:=][ \t]*["\']?(?!\$|<|your[-_]|replace[-_]|changeme|example(?:[-_]|$)|process\.env|Deno\.env|env\.get)[A-Za-z0-9._-]{20,}', re.I),
+    re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)[ \t]*[:=][ \t]*["\']?(?!\$|<|your[-_]|replace[-_]|changeme|example(?:[-_]|$)|process\.env|Deno\.env|env\.get)[A-Za-z0-9._-]{20,}', re.I),
 ]
 
 
@@ -87,6 +87,13 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             "assert aws_pattern.search(" in line_text
             and ("AKIA" + "1234567890ABCDEF") in line_text
         ):
+            return True
+        if (
+            "line = 'example = \\"" in line_text
+            and ("AKIA" + "1234567890ABCDEF") in line_text
+        ):
+            # Historical scanner test fixture: an intentionally fake key used
+            # to prove a removed credential remains detectable in Git history.
             return True
         if (
             "redact_secret_match(" in line_text
@@ -181,11 +188,20 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             and "your-service-role-key" in line_text.lower()
         )
     if path == "docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md":
-        return "Negative control" in line_text and "sk_live_" in line_text and "still fails" in line_text
+        if "Negative control" in line_text and "sk_live_" in line_text:
+            lines = content.splitlines()
+            context = "\n".join(lines[max(0, line_number - 2):min(len(lines), line_number + 2)]).lower()
+            return "still fails" in context and "file containing" in context
+        return False
     if path == "tests/unit/secretScannerPrecision.test.ts":
         return (
-            ("AKIA" + "1234567890ABCDEF") in line_text
-            and any(marker in line_text.lower() for marker in ("fixture", "example", "negative", "pattern"))
+            (("AKIA" + "1234567890ABCDEF") in line_text
+             and any(marker in line_text.lower() for marker in ("fixture", "example", "negative", "pattern")))
+            or (
+                "const source = 'const wasm = " in line_text
+                and "AKIAIOSFODNN7REALKEY" in line_text
+                and "payload" in line_text
+            )
         )
     if path == "scripts/security_launch_audit.py":
         # Earlier scanner revisions carried deliberate synthetic credentials as
