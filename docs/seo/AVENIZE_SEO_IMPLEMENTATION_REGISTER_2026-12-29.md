@@ -498,3 +498,10 @@ The previous v3-only brand-gate diagnosis is superseded. No claim of visual cert
 - Schema review confirmed the canonical `businesses` display column is `name`, not `business_name` (the latter belongs to the public booking `clients` table for the booker's supplied name).
 - Corrected the slug lookup projection and booking-page heading to use `businesses.name` at commit `8da5082f40890d383435a8828b9b29a9c7015882`. This prevents the explicit projection from failing against the actual business schema.
 - Added a discovery-contract assertion for the canonical field. Fresh CI on the resulting head remains pending.
+
+
+## 20. Audience answer FAQ contract correction — 29 December 2026
+
+- The newly wired discovery-contract check ran on head `7b22e6fd24b658bbfbd800a3763c5934a3d87143` and correctly failed because the audience answer page did not contain the exact owner-audience question required by the contract. The page already said Avenize was not limited to owners, but its visible FAQ and FAQPage structured data did not include that question.
+- Added the visible question and answer to `public/answers/who-is-avenize-for/index.html` and added the matching FAQPage entity in the same order as the visible FAQ. Commit: `80144c40d72442427118490501fe34cb12f6adef`.
+- This is a content/schema parity fix, not a relaxation of the contract. The discovery-contract and Launch Performance jobs must pass on the new head before this item is verified.
