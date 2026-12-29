@@ -3,34 +3,34 @@ import { ArrowLeft, Cookie, Settings } from 'lucide-react'
 
 export default function CookiePolicy() {
   return (
-    <div className="min-h-screen bg-[var(--av-surface-2)]">
+    <div className="min-h-screen bg-[var(--av-color-parchment)]">
       {/* Header */}
-      <header className="bg-white border-b border-black/5 sticky top-0 z-10">
+      <header className="bg-[var(--av-color-parchment)] border-b border-[var(--av-color-slate)]/20 sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 text-[var(--av-text)] hover:text-[var(--av-primary)] transition">
+          <Link to="/" className="flex items-center gap-2 text-[var(--av-color-obsidian)] hover:text-[var(--av-color-forest)] transition">
             <ArrowLeft size={20} />
             <span className="font-medium">Back</span>
           </Link>
-          <span className="text-lg font-semibold text-black">Cookie Policy</span>
+          <span className="text-lg font-semibold text-[var(--av-color-obsidian)]">Cookie Policy</span>
           <div className="w-20"></div>
         </div>
       </header>
 
       {/* Content */}
       <main className="max-w-4xl mx-auto px-4 py-12">
-        <div className="bg-white rounded-2xl border border-black/5 p-8 md:p-12">
+        <div className="bg-[var(--av-color-parchment)] rounded-2xl border border-[var(--av-color-slate)]/20 p-8 md:p-12">
           {/* Title */}
           <div className="text-center mb-12">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-amber-100 rounded-full mb-4">
-              <Cookie className="w-8 h-8 text-[var(--av-warning)]" />
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-[var(--av-color-solar-gold)]/15 rounded-full mb-4">
+              <Cookie className="w-8 h-8 text-[var(--av-color-solar-gold)]" />
             </div>
-            <h1 className="text-3xl font-bold text-black mb-2">Cookie Policy</h1>
-            <p className="text-black">Last updated: September 24, 2026</p>
+            <h1 className="text-3xl font-[var(--av-font-display)] font-semibold text-[var(--av-color-obsidian)] mb-2">Cookie Policy</h1>
+            <p className="text-[var(--av-color-obsidian)]">Last updated: September 24, 2026</p>
           </div>
 
           {/* Quick Summary */}
           <div className="bg-[var(--av-primary-soft)] rounded-xl p-4 mb-8">
-            <p className="text-blue-800 text-sm">
+            <p className="text-[var(--av-color-slate)] text-sm">
               <strong>TL;DR:</strong> We use essential storage for the service and, when you consent, analytics and marketing technologies. You can manage your preferences below.
             </p>
           </div>
@@ -124,7 +124,7 @@ export default function CookiePolicy() {
                 <li>Block third-party cookies</li>
                 <li>Clear all cookies when you close the browser</li>
               </ul>
-              <p className="text-sm text-black">
+              <p className="text-sm text-[var(--av-color-obsidian)]">
                 Note: Blocking essential cookies may affect website functionality.
               </p>
 
@@ -141,7 +141,7 @@ export default function CookiePolicy() {
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent('avenize:open-cookie-preferences'))}
-                className="mt-3 rounded-lg bg-[var(--av-primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--av-primary-hover)]"
+                className="mt-3 rounded-lg bg-[var(--av-color-forest)] px-4 py-2 text-sm font-medium text-[var(--av-color-parchment)] hover:bg-[var(--av-primary-hover)]"
               >
                 Manage cookie preferences
               </button>
@@ -167,14 +167,14 @@ export default function CookiePolicy() {
         <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
           <Link
             to="/privacy"
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-white border border-black/10 text-black rounded-xl font-medium hover:bg-black/10 transition"
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[var(--av-color-parchment)] border border-[var(--av-color-slate)]/20 text-[var(--av-color-obsidian)] rounded-xl font-medium hover:bg-black/10 transition"
           >
             <Settings size={18} />
             Privacy Policy
           </Link>
           <Link
             to="/contact"
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[var(--av-text)] text-white rounded-xl font-medium hover:bg-black/90 transition"
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[var(--av-color-obsidian)] text-[var(--av-color-parchment)] rounded-xl font-medium hover:bg-black/90 transition"
           >
             Contact Us
           </Link>
@@ -182,9 +182,9 @@ export default function CookiePolicy() {
 
         {/* Footer Links */}
         <div className="mt-8 flex flex-wrap justify-center gap-6 text-sm">
-          <Link to="/terms" className="text-black hover:text-black">Terms of Service</Link>
-          <Link to="/privacy" className="text-black hover:text-black">Privacy Policy</Link>
-          <Link to="/contact" className="text-black hover:text-black">Contact Us</Link>
+          <Link to="/terms" className="text-[var(--av-color-obsidian)] hover:text-[var(--av-color-obsidian)]">Terms of Service</Link>
+          <Link to="/privacy" className="text-[var(--av-color-obsidian)] hover:text-[var(--av-color-obsidian)]">Privacy Policy</Link>
+          <Link to="/contact" className="text-[var(--av-color-obsidian)] hover:text-[var(--av-color-obsidian)]">Contact Us</Link>
         </div>
       </main>
     </div>
