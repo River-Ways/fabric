@@ -40,8 +40,8 @@ BEGIN
     ('e8000000-0000-7000-8000-000000000011','e8000000-0000-7000-8000-000000000002','e8000000-0000-7000-8000-000000000007','HR Owner','HR Owner','hr-owner@probe.test','owner','staff',true,true)
   ON CONFLICT(id) DO NOTHING;
 
-  INSERT INTO public.leave_types(id,business_id,name,days_per_year,is_active)
-  VALUES ('e8000000-0000-7000-8000-000000000012','e8000000-0000-7000-8000-000000000002','Integrity Leave',20,true)
+  INSERT INTO public.leave_types(id,business_id,code,name,days_per_year,is_active)
+  VALUES ('e8000000-0000-7000-8000-000000000012','e8000000-0000-7000-8000-000000000002','HRINT','Integrity Leave',20,true)
   ON CONFLICT(id) DO NOTHING;
 
   INSERT INTO public.expense_claims(id,business_id,staff_id,amount,description,expense_date,status)
