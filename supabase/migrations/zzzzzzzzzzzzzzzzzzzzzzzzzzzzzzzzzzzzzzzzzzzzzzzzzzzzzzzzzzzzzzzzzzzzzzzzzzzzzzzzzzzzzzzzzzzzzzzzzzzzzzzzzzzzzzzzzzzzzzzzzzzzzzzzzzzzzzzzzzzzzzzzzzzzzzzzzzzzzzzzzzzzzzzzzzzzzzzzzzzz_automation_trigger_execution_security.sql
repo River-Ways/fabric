@@ -129,7 +129,7 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  IF NEW.id IS DISTINCT FROM OLD.id THEN
+  IF TG_OP = 'INSERT' THEN
     FOR v_automations IN
       SELECT id FROM public.automations
       WHERE business_id = NEW.business_id
@@ -147,7 +147,9 @@ BEGIN
     END LOOP;
   END IF;
 
-  IF NEW.status = 'paid' AND OLD.status IS DISTINCT FROM 'paid' THEN
+  IF TG_OP = 'UPDATE'
+     AND NEW.status = 'paid'
+     AND OLD.status IS DISTINCT FROM 'paid' THEN
     FOR v_automations IN
       SELECT id FROM public.automations
       WHERE business_id = NEW.business_id
@@ -168,6 +170,12 @@ BEGIN
   RETURN NEW;
 END;
 $fn$;
+
+DROP TRIGGER IF EXISTS on_invoice_updated_automation ON public.invoices;
+CREATE TRIGGER on_invoice_updated_automation
+  AFTER INSERT OR UPDATE ON public.invoices
+  FOR EACH ROW
+  EXECUTE FUNCTION public.check_invoice_automations();
 
 CREATE OR REPLACE FUNCTION public.check_task_automations()
 RETURNS trigger
