@@ -2224,6 +2224,14 @@ BEGIN
     RAISE EXCEPTION 'Invalid role. Allowed: admin, manager, team_lead, staff.' USING ERRCODE = '23514';
   END IF;
 
+  -- Managers may invite operational staff only. The role check must live in
+  -- this final-order migration because it replaces earlier create_invite
+  -- definitions, including the tenant-scoped staff identity migration.
+  IF p_role IN ('admin', 'manager') AND v_inviter.role NOT IN ('owner', 'admin') THEN
+    RAISE EXCEPTION 'Only an owner or admin may issue an admin or manager invitation.'
+      USING ERRCODE = '42501';
+  END IF;
+
   -- 'owner' is never invitable; other kinds are.
   IF p_member_kind NOT IN ('staff', 'consultant', 'vendor', 'expert', 'partner') THEN
     RAISE EXCEPTION 'Invalid member kind. Allowed: staff, consultant, vendor, expert, partner.' USING ERRCODE = '23514';
