@@ -152,7 +152,7 @@ class ContractManifestClassificationTests(unittest.TestCase):
             )
         )
 
-        def test_exact_privilege_grant_in_later_migration_is_sensitive(self) -> None:
+    def test_exact_privilege_grant_in_later_migration_is_sensitive(self) -> None:
         definition = """
         CREATE FUNCTION public.later_hardened_rpc(p_id uuid)
         RETURNS void LANGUAGE sql AS $ SELECT 1 $;
