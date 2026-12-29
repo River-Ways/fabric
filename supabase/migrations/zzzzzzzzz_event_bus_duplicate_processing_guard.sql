@@ -20,9 +20,28 @@
 -- the event. Advisory locks are per-database, which matches the scope of the
 -- work: an event belongs to exactly one business in exactly one database.
 --
--- Deliberately NOT changed: the handler loop, the error capture, the workflow
--- bridge, and the processed flag semantics are all preserved verbatim. This
--- adds a claim and a re-check around the existing body.
+-- The handler loop continues after individual failures and records a
+-- complete per-attempt error. Only approval lifecycle events receive a bounded,
+-- idempotent automatic retry schedule; other event types remain manual until
+-- their handler side effects are independently certified.
+
+ALTER TABLE public.business_events
+  ADD COLUMN IF NOT EXISTS retry_count INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS next_retry_at TIMESTAMPTZ,
+  ADD COLUMN IF NOT EXISTS dead_lettered BOOLEAN NOT NULL DEFAULT FALSE;
+
+COMMENT ON COLUMN public.business_events.retry_count IS
+  'Number of automatic approval-event retries already attempted; initial delivery is not counted.';
+COMMENT ON COLUMN public.business_events.next_retry_at IS
+  'Next bounded automatic retry time for approval events with a recorded processing error.';
+COMMENT ON COLUMN public.business_events.dead_lettered IS
+  'True after the bounded approval-event retry budget is exhausted; requires operator review.';
+
+CREATE INDEX IF NOT EXISTS idx_business_events_approval_retry_due
+  ON public.business_events (next_retry_at, id)
+  WHERE event_type IN ('approval_step_approved', 'approval_approved', 'approval_rejected')
+    AND processing_error IS NOT NULL
+    AND dead_lettered IS FALSE;
 
 create or replace function public.process_business_event(p_event_id uuid)
 returns void language plpgsql security definer
@@ -34,6 +53,12 @@ declare
   v_err text;
   v_all_errors text := NULL;
   v_handler_errors text := NULL;
+  v_final_error text;
+  v_is_retry boolean := false;
+  v_auto_retryable boolean := false;
+  v_retry_count integer := 0;
+  v_next_retry_at timestamptz;
+  v_dead_lettered boolean := false;
 begin
   -- Serialize dispatches for the same event. Re-check after acquiring the
   -- lock so a concurrent worker cannot repeat completed side effects.
@@ -41,6 +66,12 @@ begin
 
   select * into ev from public.business_events where id = p_event_id;
   if not found then return; end if;
+
+  v_is_retry := coalesce(ev.processing_error, '') <> '';
+  v_auto_retryable := ev.event_type IN (
+    'approval_step_approved', 'approval_approved', 'approval_rejected'
+  );
+  v_retry_count := coalesce(ev.retry_count, 0);
 
   -- A clean processed event is settled. A recorded failure is retryable.
   if ev.processed is true and coalesce(ev.processing_error, '') = '' then
@@ -78,10 +109,36 @@ begin
   select NULLIF(processing_error, '') into v_handler_errors
   from public.business_events where id = p_event_id;
 
+  v_final_error := NULLIF(concat_ws(E'\n', v_handler_errors, v_all_errors), '');
+
+  -- Only the approval lifecycle has an audited, idempotent automatic retry
+  -- path. Other event types remain manually retryable through the service RPC.
+  IF v_final_error IS NOT NULL AND v_auto_retryable THEN
+    IF v_is_retry THEN
+      v_retry_count := v_retry_count + 1;
+    END IF;
+    v_dead_lettered := v_retry_count >= 3;
+    v_next_retry_at := CASE
+      WHEN v_dead_lettered THEN NULL
+      ELSE now() + make_interval(mins => CASE v_retry_count
+        WHEN 0 THEN 5
+        WHEN 1 THEN 10
+        WHEN 2 THEN 20
+        ELSE 40
+      END)
+    END;
+  ELSE
+    v_next_retry_at := NULL;
+    v_dead_lettered := false;
+  END IF;
+
   update public.business_events
   set processed = true,
       processed_at = now(),
-      processing_error = NULLIF(concat_ws(E'\n', v_handler_errors, v_all_errors), '')
+      processing_error = v_final_error,
+      retry_count = v_retry_count,
+      next_retry_at = v_next_retry_at,
+      dead_lettered = v_dead_lettered
   where id = p_event_id;
 end;
 $$;
@@ -89,8 +146,65 @@ $$;
 revoke all on function public.process_business_event(uuid) from public, anon, authenticated;
 
 comment on function public.process_business_event(uuid) is
-  'Dispatch a business event under a per-event advisory lock. Replays only recorded failures, preserves best-effort handler errors, and persists the complete result of each attempt so a failed retry cannot appear successful.';
+  'Dispatch a business event under a per-event advisory lock. Persists each attempt outcome, schedules bounded retries only for idempotent approval lifecycle events, and dead-letters after three retries.';
 
+
+CREATE OR REPLACE FUNCTION public.retry_failed_approval_events(p_limit INTEGER DEFAULT 50)
+RETURNS INTEGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions, pg_temp
+AS $
+DECLARE
+  v_event RECORD;
+  v_limit INTEGER := LEAST(GREATEST(COALESCE(p_limit, 50), 1), 100);
+  v_attempted INTEGER := 0;
+BEGIN
+  FOR v_event IN
+    SELECT id
+    FROM public.business_events
+    WHERE event_type IN ('approval_step_approved', 'approval_approved', 'approval_rejected')
+      AND processed IS TRUE
+      AND COALESCE(processing_error, '') <> ''
+      AND next_retry_at IS NOT NULL
+      AND next_retry_at <= now()
+      AND dead_lettered IS FALSE
+    ORDER BY next_retry_at, id
+    LIMIT v_limit
+    FOR UPDATE SKIP LOCKED
+  LOOP
+    PERFORM public.process_business_event(v_event.id);
+    v_attempted := v_attempted + 1;
+  END LOOP;
+  RETURN v_attempted;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.retry_failed_approval_events(INTEGER)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.retry_failed_approval_events(INTEGER)
+  TO service_role;
+COMMENT ON FUNCTION public.retry_failed_approval_events(INTEGER) IS
+  'Service-role worker for bounded, idempotent retries of approval lifecycle events only; other event types are excluded until their handler side effects are certified.';
+
+DO $
+BEGIN
+  IF to_regclass('cron.job') IS NULL THEN
+    RAISE NOTICE 'pg_cron is unavailable; approval retry worker remains service_role callable';
+  ELSIF NOT EXISTS (
+    SELECT 1 FROM cron.job WHERE jobname = 'avenize-failed-approval-events'
+  ) THEN
+    PERFORM cron.schedule(
+      'avenize-failed-approval-events',
+      '*/5 * * * *',
+      'SELECT public.retry_failed_approval_events(50);'
+    );
+  END IF;
+EXCEPTION
+  WHEN undefined_table OR undefined_function OR invalid_schema_name OR undefined_column THEN
+    RAISE NOTICE 'pg_cron could not be scheduled; approval retry worker remains service_role callable';
+END
+$;
 
 -- A later lifecycle migration registers handler_global_business_event for
 -- seventeen event types, but no migration defines that function. Remove only
