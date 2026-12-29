@@ -1287,3 +1287,39 @@ The Operationalization artifact `18138575010` (7-day retention) shows that the o
 7. **P2 — Keep PR #1178 draft/unreleased until exact-head CI, security, Preview and independent validation pass.**
 
 No production deployment, database write, migration application, payment transaction, credential rotation/disclosure, DNS change, paid Vercel upgrade or security-gate suppression occurred.
+
+
+## 40. Exact-head verification and security root-cause update — 29 December 2026
+
+**Observed PR head:** `fcf63c78c3bdbf43ac65fed6f1c630255bab666c` (PR #1178, still open/draft; 305 commits, 97 changed files). The following evidence is tied to this exact head and its associated Actions runs.
+
+### Verified successes (limited to the named checks)
+
+- Brand Constitution, Dependency Review, CodeQL, Agent Harness, Standalone Feature Completeness and Capability Foundation reported success.
+- The fresh database migration-chain job passed: all migrations applied in its isolated PostgreSQL test database; the RLS attack suite, money-table write lockdown regression, payment closeout contract, own-account security-event isolation, trigger field resolution, checkout rate-limit trigger and canonical notification route all passed.
+- The Cloudflare PR Preview job passed typecheck, lint, unit tests, deploy-environment preflight and production build. It then failed the artifact verifier because the built bundle had no publishable Supabase key. Cloudflare deployment and preview URL publication were skipped. The workflow currently reads repository secrets only; do not substitute Production credentials. An isolated Preview-scoped publishable URL/key must be supplied and verified before deployment.
+- ASAL-5 passed its secret scan, static gate, typecheck, lint, security contract tests and production dependency audit. Its production HTTP probe remained externally blocked: Cloudflare Managed Challenge returned 403 for the public homepage, Security page and app route. The gate correctly returned BLOCKED rather than PASS.
+- The main CI run, UX suite, performance suite and native Android/iOS workflow were cancelled during subsequent branch updates; their cancelled jobs are not passes. The Vercel status remains failed due to the Free-tier deployment rate limit.
+
+### Failures traced to concrete causes
+
+1. **Browser-storage security invariant — failed.** The exact-head security audit found six lines. Three are over-broad detections of the non-secret `cookie_consent` preference (CookieConsent read/write and Meta Pixel consent read). Three are genuine policy violations to review: `avenize_pending_invite` in Join and `avenize_oauth_pending` reads/removal in Onboarding. Do not simply suppress the audit: preserve detection of real credentials/tokens, classify the consent preference narrowly, and move onboarding/invite state to the shortest safe storage lifetime after verifying the email-confirmation and OAuth callback flows.
+2. **MobSF source scan — failed.** Its report includes two ERROR-severity Android task-hijacking findings against `android/app/src/main/AndroidManifest.xml` because MainActivity is exported and uses `singleTask`. It also reports a cleartext-HTTP match in a test source file. Review target SDK, Capacitor deep-link requirements, task affinity and the scanner's source-vs-binary scope before changing the manifest; do not blindly replace `singleTask` or suppress the scan.
+3. **TruffleHog history scan — failed closed.** It completed 115,856 chunks / 150,329,247 bytes with zero verified and 23 unverified matches (exit 183). These are not confirmed active secrets, but they remain unclassified. Preserve the fail-closed result until each match is reviewed; do not print candidate values or rewrite history as a shortcut.
+4. **Acquisition readiness — failed.** The gate reports 11 PASS, 1 FAIL and 3 BLOCKED. The sole source failure is that the full free self-hosted certification workflow does not target the expected `avenize-free` runner. The live Cloudflare probe and real production payment/revenue-attribution lifecycle remain BLOCKED; a successful CI execution is also required. The gate is not to be weakened.
+5. **Vercel Preview — externally rate-limited.** The commit status says deployment rate limited; retain the Free/Hobby plan and wait for quota rather than upgrading or bypassing it.
+
+### Updated ordered workstream register
+
+1. **P0 — Correct the browser-storage invariant without weakening it.** Trace every producer/consumer of invite and OAuth state; migrate sensitive/transient values to an appropriate tab-scoped or callback-carried mechanism; add focused regression tests. Exempt only the exact non-secret consent-preference key from the broad cookie-name heuristic, while keeping token/password/PII detection active.
+2. **P0 — Resolve the Android MobSF task-hijacking findings.** Verify target SDK and Capacitor deep-link lifecycle; choose a compatible task-affinity mitigation; distinguish test-source cleartext matches from runtime network behavior; rerun the same scan and inspect the report.
+3. **P0 — Triage the 23 unverified TruffleHog history matches.** Classify each without exposing values; rotate only if an active credential is confirmed and through the approved credential-owner process. No history rewrite or scan suppression.
+4. **P0 — Restore an isolated Cloudflare Preview artifact.** Supply only dedicated Preview-scoped Supabase publishable configuration, verify the artifact contains the expected project/key without logging the key, then allow the existing preview deploy step. Never use Production credentials for PR Preview.
+5. **P0 — Repair the free self-hosted certification workflow wiring.** Confirm the intended `avenize-free` runner contract and workflow ownership; preserve hosted release-critical fallback and the fail-closed gate.
+6. **P0 — Re-run exact-head CI, UX, performance and native Android/iOS checks** after the above changes; current cancelled jobs provide no certification. Preserve the successful migration/RLS evidence as a named, isolated test result, not a production migration claim.
+7. **P0 — Resolve ASAL-5 production inspection through an approved Cloudflare inspection path**; do not bypass Managed Challenge or relabel 403 as success.
+8. **P0 — Isolate SEO-owned files from the broader app, mobile, security, database and deployment changes** in this 97-file PR before any merge decision.
+9. **P1 — Obtain a zero-cost valid Preview and independently re-audit all public SEO routes**, rendered metadata, canonicals, sitemap, mobile/desktop experience and unknown-route 404s.
+10. **P2 — Keep PR #1178 draft and unreleased** until exact-head checks, security findings, isolated Preview and independent validation are complete.
+
+**Release boundary:** No production deployment, DNS/domain change, production database write/migration, customer-data change, payment transaction, secret disclosure/rotation, paid Vercel upgrade, gate weakening or branch deletion was performed in this verification pass.
