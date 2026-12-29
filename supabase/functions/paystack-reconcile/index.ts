@@ -73,15 +73,33 @@ serve(async(req)=>{
     if(!payerEmail || !staffEmail || payerEmail!==staffEmail) return json({error:'External payment payer email must match the authenticated Avenize account'},403,corsHeaders)
     const reference=externalReference
     const paidAt=String(p.paid_at||new Date().toISOString())
-    const {data:inserted,error:insertError}=await admin.from('payment_transactions').insert({business_id:staff.business_id,user_id:user.id,provider:'paystack',provider_reference:reference,kind:'subscription_checkout',plan_code:requestedPlan,billing_cycle:requestedBilling,amount_cents:expectedAmount,currency:requestedCurrency,status:'success',paid_at:paidAt,verified_at:new Date().toISOString(),metadata:{kind:'subscription_checkout',external_reconciliation:true,source:'paystack_external_payment_link',paystack_status:'success',payer_email:payerEmail,requested_amount:requestedAmount,amount,fees:p.fees??null,gateway_response:p.gateway_response??null}}).select('id').single()
+    const {data:inserted,error:insertError}=await admin.from('payment_transactions').insert({
+      business_id:staff.business_id,user_id:user.id,provider:'paystack',provider_reference:reference,
+      kind:'subscription_checkout',plan_code:requestedPlan,billing_cycle:requestedBilling,
+      amount_cents:expectedAmount,currency:requestedCurrency,status:'processing',
+      metadata:{kind:'subscription_checkout',external_reconciliation:true,source:'paystack_external_payment_link',payer_email:payerEmail,requested_amount:requestedAmount,provider_amount:amount,fees:p.fees??null,gateway_response:p.gateway_response??null}
+    }).select('id').single()
     if(insertError) return json({error:'Could not create Avenize payment ledger entry'},500,corsHeaders)
-    const planNames:Record<string,string>={starter:'Starter',team:'Team',business:'Business',pro:'Pro',scale:'Scale'}
-    const next=new Date(paidAt); requestedBilling==='yearly'?next.setFullYear(next.getFullYear()+1):next.setMonth(next.getMonth()+1)
-    const {data:sub,error:subError}=await admin.from('business_subscriptions').upsert({business_id:staff.business_id,provider:'paystack',plan_code:requestedPlan,plan_name:planNames[requestedPlan],status:'active',billing_cycle:requestedBilling,amount_cents:expectedAmount,currency:requestedCurrency,start_date:paidAt,next_billing_date:next.toISOString(),cancel_at_period_end:false,last_payment_reference:reference,updated_at:new Date().toISOString()},{onConflict:'business_id'}).select('id').single()
-    if(subError||!sub) return json({error:'Ledger created but subscription activation failed; do not retry blindly',ledgerId:inserted.id},500,corsHeaders)
-    const {data:existingPayment}=await admin.from('subscription_payments').select('id').eq('provider_payment_id',reference).maybeSingle()
-    if(!existingPayment) await admin.from('subscription_payments').insert({business_id:staff.business_id,subscription_id:sub.id,provider:'paystack',provider_payment_id:reference,amount_cents:expectedAmount,currency:requestedCurrency,status:'successful',description:planNames[requestedPlan]+' plan ('+requestedBilling+')',paid_at:paidAt})
-    return json({reference,status:'success',externalReconciliation:true,planCode:requestedPlan,billingCycle:requestedBilling,currency:requestedCurrency,amountCents:expectedAmount},200,corsHeaders)
+    const eventId=`reconcile:external:${reference}`
+    const {error:eventError}=await admin.from('payment_webhook_events').insert({
+      provider:'paystack',event_id:eventId,event_type:'external_reconciliation',payload:providerBody.data
+    })
+    if(eventError && eventError.code!=='23505') return json({error:'Could not record reconciliation event',ledgerId:inserted.id},500,corsHeaders)
+    const {data:settlement,error:settlementError}=await admin.rpc('settle_provider_payment',{
+      p_provider:'paystack',p_provider_reference:reference,p_event_id:eventId,p_paid_at:paidAt,
+      p_amount_cents:amount,p_expected_amount_cents:expectedAmount,p_currency:currency,
+      p_provider_metadata:{
+        business_id:staff.business_id,plan_code:requestedPlan,source:'paystack_external_payment_link',
+        external_reconciliation:true,payer_email:payerEmail,requested_amount:requestedAmount,
+        provider_amount:amount,provider_currency:currency,fees:p.fees??null,
+        gateway_response:p.gateway_response??null,channel:p.channel??null
+      }
+    })
+    if(settlementError){
+      await admin.from('payment_webhook_events').update({processing_result:'failed',error:settlementError.message,processed_at:new Date().toISOString()}).eq('provider','paystack').eq('event_id',eventId)
+      return json({error:'Atomic settlement failed',ledgerId:inserted.id},500,corsHeaders)
+    }
+    return json({reference,status:settlement?.status??'processed',externalReconciliation:true,planCode:requestedPlan,billingCycle:requestedBilling,currency:requestedCurrency,amountCents:expectedAmount},200,corsHeaders)
   }
 
   const {data:rows,error}=await admin.from('payment_transactions').select('id,provider_reference,status,amount_cents,currency,kind,plan_code,billing_cycle,business_id,metadata').eq('provider','paystack').eq('business_id',staff.business_id).eq('status','processing').order('created_at',{ascending:false}).limit(50)
@@ -98,20 +116,30 @@ serve(async(req)=>{
       const matches=requestedAmount===Number(tx.amount_cents)&&amount>=requestedAmount&&currency===tx.currency
       if(providerStatus==='success' && matches){
         const paidAt=body?.data?.paid_at||new Date().toISOString()
-        const {error:e}=await admin.from('payment_transactions').update({status:'success',verified_at:new Date().toISOString(),paid_at:paidAt,metadata:{...(tx.metadata||{}),reconciled:true,provider_status:providerStatus,paystack_status:providerStatus,gateway_response:body?.data?.gateway_response??null,channel:body?.data?.channel??null,fees:body?.data?.fees??null}}).eq('id',tx.id).eq('status','processing')
-        if(!e && (tx.kind==='subscription'||tx.kind==='subscription_checkout')){
-          const names:Record<string,string>={starter:'Starter',team:'Team',business:'Business',pro:'Pro',scale:'Scale'}
-          const cycle=tx.billing_cycle==='yearly'?'yearly':'monthly'
-          const next=new Date(paidAt); cycle==='yearly'?next.setFullYear(next.getFullYear()+1):next.setMonth(next.getMonth()+1)
-          const {data:sub}=await admin.from('business_subscriptions').upsert({business_id:tx.business_id,provider:'paystack',plan_code:tx.plan_code||'starter',plan_name:names[tx.plan_code||'starter']??tx.plan_code,status:'active',billing_cycle:cycle,amount_cents:tx.amount_cents,currency:tx.currency,start_date:paidAt,next_billing_date:next.toISOString(),cancel_at_period_end:false,last_payment_reference:tx.provider_reference,updated_at:new Date().toISOString()},{onConflict:'business_id'}).select('id').single()
-          if(sub){
-            const {data:existing}=await admin.from('subscription_payments').select('id').eq('provider_payment_id',tx.provider_reference).maybeSingle()
-            if(!existing) await admin.from('subscription_payments').insert({business_id:tx.business_id,subscription_id:sub.id,provider:'paystack',provider_payment_id:tx.provider_reference,amount_cents:tx.amount_cents,currency:tx.currency,status:'successful',description:(names[tx.plan_code||'starter']??tx.plan_code)+' plan ('+cycle+')',paid_at:paidAt})
-          }
-          const {data:accounting}=await admin.from('payments').select('id').eq('business_id',tx.business_id).eq('reference',tx.provider_reference).maybeSingle()
-          if(!accounting) await admin.from('payments').insert({business_id:tx.business_id,date:paidAt.slice(0,10),amount:Number(tx.amount_cents)/100,type:'receive',method:'paystack',description:'Paystack payment',reference:tx.provider_reference,status:'completed',allocation_status:'unallocated',provider:'paystack',currency:tx.currency,provider_reference:tx.provider_reference,payment_type:tx.kind,payment_method:'paystack',idempotency_key:'paystack:'+tx.provider_reference})
+        const eventId=`reconcile:${tx.provider_reference}:${providerStatus}`
+        const {error:eventError}=await admin.from('payment_webhook_events').insert({
+          provider:'paystack',event_id:eventId,event_type:'reconciliation',payload:body.data
+        })
+        if(eventError && eventError.code!=='23505'){
+          results.push({reference:tx.provider_reference,status:'error',error:'Could not record reconciliation event'})
+          continue
         }
-        results.push({reference:tx.provider_reference,status:'success',providerStatus})
+        const {data:settlement,error:settlementError}=await admin.rpc('settle_provider_payment',{
+          p_provider:'paystack',p_provider_reference:tx.provider_reference,p_event_id:eventId,
+          p_paid_at:paidAt,p_amount_cents:amount,p_expected_amount_cents:requestedAmount,p_currency:currency,
+          p_provider_metadata:{
+            business_id:tx.business_id,plan_code:tx.plan_code,source:'paystack_reconcile',
+            reconciled:true,provider_status:providerStatus,paystack_status:providerStatus,
+            gateway_response:body?.data?.gateway_response??null,channel:body?.data?.channel??null,
+            fees:body?.data?.fees??null,provider_amount:amount,provider_currency:currency
+          }
+        })
+        if(settlementError){
+          await admin.from('payment_webhook_events').update({processing_result:'failed',error:settlementError.message,processed_at:new Date().toISOString()}).eq('provider','paystack').eq('event_id',eventId)
+          results.push({reference:tx.provider_reference,status:'error',error:settlementError.message})
+          continue
+        }
+        results.push({reference:tx.provider_reference,status:settlement?.status??'processed',providerStatus})
       }else if(['abandoned','failed','reversed','cancelled'].includes(providerStatus)){
         await admin.from('payment_transactions').update({status:'failed',metadata:{...(tx.metadata||{}),reconciled:true,provider_status:providerStatus},updated_at:new Date().toISOString()}).eq('id',tx.id).eq('status','processing')
         results.push({reference:tx.provider_reference,status:'failed',providerStatus})
