@@ -410,7 +410,7 @@ begin
   -- Browser caller with claims for a DIFFERENT business must still be refused.
   -- A member of v_biz is not a member of v_other_biz, so the write must not land.
   perform set_config(
-    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
+    'request.jwt.claims', json_build_object('role', 'authenticated', 'sub', v_user)::text, false);
 
   -- A rejected browser write is expected to raise SQLSTATE 42501. Catch
   -- only that authorization denial; all other database errors still fail.
@@ -451,7 +451,7 @@ begin
 
   v_original_search_path := current_setting('search_path');
   perform set_config(
-    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
+    'request.jwt.claims', json_build_object('role', 'authenticated', 'sub', v_user)::text, false);
   perform set_config('search_path', 'pg_temp, public, auth', false);
 
   if public.user_in_business(v_other_biz) then
