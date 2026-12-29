@@ -9,7 +9,7 @@ const APP_PATHS = new Set([
   '/app', '/login', '/signup', '/forgot-password', '/update-password',
   '/onboarding', '/auth/callback',
 ])
-const STATIC_MARKETING_PREFIXES = ['/answers/', '/alternatives/', '/compare/']
+const STATIC_MARKETING_PREFIXES = ['/answers/', '/alternatives/', '/compare/', '/resources/']
 // Public SPA routes the application itself owns on the marketing host (booking,
 // lead capture, legal, industry landing pages, knowledge). An unknown path that
 // is neither a static marketing page nor one of these must be a real 404 rather
