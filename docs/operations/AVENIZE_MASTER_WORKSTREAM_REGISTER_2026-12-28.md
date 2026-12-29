@@ -79,6 +79,13 @@ This is the single ordered control register for the Avenize master workstream. I
 - Exact #1176 CI run `52415258506` caught an invalid escaped template literal in `assertStringIncludes` after the optional-message overload fix. The lint log pinpointed `supabase/functions/_shared/test-assert.ts:27:45`.
 - Replaced the escaped template literal with plain string concatenation in commit `faea3ba8329eb898e1fc53ca771d8b786560f5f2`. PR #1176 description updated. Exact-head rerun required; the helper is still **not verified**.
 
+
+
+### Staff invite acceptance regression coverage — 2026-12-29
+
+- Extended PR #1166's `tests/database/04_rls_attack_suite.sql` with both sides of the invite guard: (a) an authenticated user setting the legacy custom GUC still cannot directly insert a staff identity without a valid invitation; (b) a matching authenticated user can redeem an unexpired owner-issued staff invite into a business with an available seat.
+- Test commit: `3c12e4d90cb6723c03d7d23b835fd99682088fac`. PR #1166 description updated. Exact-head CI/migration replay is required; no pass is claimed.
+
 ## Immediate next actions
 
 1. Complete current-head verification for #1166 and #1171; fix failures at their source.
