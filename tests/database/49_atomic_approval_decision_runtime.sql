@@ -1,0 +1,162 @@
+-- Runtime journey tests for the atomic approval decision RPC.
+-- Uses isolated fixtures and rolls the entire test back.
+\\set ON_ERROR_STOP on
+BEGIN;
+
+CREATE SCHEMA IF NOT EXISTS tests;
+CREATE OR REPLACE FUNCTION tests.set_user(p_user_uuid uuid)
+RETURNS void LANGUAGE sql AS $$
+  SELECT set_config('request.jwt.claims',
+    json_build_object('sub', p_user_uuid::text, 'role', 'authenticated')::text, false);
+$$;
+CREATE OR REPLACE FUNCTION tests.assert_true(p_cond boolean, p_description text)
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+  IF p_cond IS DISTINCT FROM TRUE THEN
+    RAISE EXCEPTION 'TEST FAIL: % (got %)', p_description, p_cond;
+  END IF;
+  RAISE NOTICE 'PASS: %', p_description;
+END $$;
+GRANT USAGE ON SCHEMA tests TO authenticated;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
+
+-- Two isolated businesses and one active staff identity in each.
+INSERT INTO auth.users (id, email) VALUES
+  ('a1000000-0000-0000-0000-000000000001', 'approval-a@runtime.test'),
+  ('b1000000-0000-0000-0000-000000000001', 'approval-b@runtime.test')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.organizations (id, name) VALUES
+  ('a2000000-0000-0000-0000-000000000001', 'Approval Runtime Org A'),
+  ('b2000000-0000-0000-0000-000000000001', 'Approval Runtime Org B')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.businesses (id, name, organization_id) VALUES
+  ('a3000000-0000-0000-0000-000000000001', 'Approval Runtime Business A', 'a2000000-0000-0000-0000-000000000001'),
+  ('b3000000-0000-0000-0000-000000000001', 'Approval Runtime Business B', 'b2000000-0000-0000-0000-000000000001')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO public.staff
+  (id, business_id, user_id, name, email, role, member_kind, is_active, active)
+VALUES
+  ('a1000000-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000001',
+   'a1000000-0000-0000-0000-000000000001', 'Approval Actor A', 'approval-a@runtime.test', 'staff', 'staff', TRUE, TRUE),
+  ('b1000000-0000-0000-0000-000000000001', 'b3000000-0000-0000-0000-000000000001',
+   'b1000000-0000-0000-0000-000000000001', 'Approval Actor B', 'approval-b@runtime.test', 'staff', 'staff', TRUE, TRUE)
+ON CONFLICT (id) DO NOTHING;
+
+-- Direct approval authority for the positive approve/reject paths only.
+INSERT INTO public.authority_graph
+  (business_id, staff_id, entity_type, authority_type, approval_limit, is_active)
+VALUES
+  ('a3000000-0000-0000-0000-000000000001',
+   'a1000000-0000-0000-0000-000000000001', 'expense', 'approve', 10000, TRUE)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.approvals
+  (id, business_id, entity_type, entity_id, requester_id, current_step, total_steps, status, amount, description)
+VALUES
+  ('a4000000-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000001',
+   'expense', 'a5000000-0000-0000-0000-000000000001',
+   'a1000000-0000-0000-0000-000000000001', 1, 1, 'pending', 125, 'Runtime approve'),
+  ('a4000000-0000-0000-0000-000000000002', 'a3000000-0000-0000-0000-000000000001',
+   'expense', 'a5000000-0000-0000-0000-000000000002',
+   'a1000000-0000-0000-0000-000000000001', 1, 1, 'pending', 125, 'Runtime reject'),
+  ('a4000000-0000-0000-0000-000000000003', 'b3000000-0000-0000-0000-000000000001',
+   'expense', 'b5000000-0000-0000-0000-000000000001',
+   'b1000000-0000-0000-0000-000000000001', 1, 1, 'pending', 125, 'Cross-tenant'),
+  ('a4000000-0000-0000-0000-000000000004', 'a3000000-0000-0000-0000-000000000001',
+   'payroll', 'a5000000-0000-0000-0000-000000000004',
+   'a1000000-0000-0000-0000-000000000001', 1, 1, 'pending', 125, 'No authority rollback');
+
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('a1000000-0000-0000-0000-000000000001');
+
+-- Positive final approval: action row and canonical status both persist.
+SELECT public.decide_approval(
+  'a4000000-0000-0000-0000-000000000001', 'approve', 'runtime approval'
+);
+SELECT tests.assert_true(
+  (SELECT status = 'approved' FROM public.approvals WHERE id = 'a4000000-0000-0000-0000-000000000001'),
+  'approve transitions the canonical approval to approved'
+);
+SELECT tests.assert_true(
+  (SELECT count(*) = 1 FROM public.approval_actions
+   WHERE approval_id = 'a4000000-0000-0000-0000-000000000001'
+     AND action = 'approve' AND approver_id = 'a1000000-0000-0000-0000-000000000001'),
+  'approve appends exactly one actor-bound audit action'
+);
+
+-- The protocol entry point rejects a browser-supplied different initiator.
+DO $$
+BEGIN
+  BEGIN
+    PERFORM public.start_approval_protocol(
+      'a3000000-0000-0000-0000-000000000001',
+      'a4000000-0000-0000-0000-000000000001',
+      'b1000000-0000-0000-0000-000000000001'
+    );
+    RAISE EXCEPTION 'TEST FAIL: protocol accepted a forged initiator';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: protocol rejects a forged initiator';
+  END;
+END $$;
+
+-- Positive reject: status and reject action are committed together.
+SELECT public.decide_approval(
+  'a4000000-0000-0000-0000-000000000002', 'reject', 'runtime rejection'
+);
+SELECT tests.assert_true(
+  (SELECT status = 'rejected' FROM public.approvals WHERE id = 'a4000000-0000-0000-0000-000000000002'),
+  'reject transitions the canonical approval to rejected'
+);
+SELECT tests.assert_true(
+  (SELECT count(*) = 1 FROM public.approval_actions
+   WHERE approval_id = 'a4000000-0000-0000-0000-000000000002'
+     AND action = 'reject' AND approver_id = 'a1000000-0000-0000-0000-000000000001'),
+  'reject appends exactly one actor-bound audit action'
+);
+
+-- Cross-tenant attempt must fail and leave the foreign approval untouched.
+DO $$
+BEGIN
+  BEGIN
+    PERFORM public.decide_approval(
+      'a4000000-0000-0000-0000-000000000003', 'approve', 'cross-tenant attempt'
+    );
+    RAISE EXCEPTION 'TEST FAIL: cross-tenant decision was accepted';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RAISE NOTICE 'PASS: cross-tenant decision is denied';
+  END;
+END $$;
+SELECT tests.assert_true(
+  (SELECT status = 'pending' FROM public.approvals WHERE id = 'a4000000-0000-0000-0000-000000000003')
+  AND (SELECT count(*) = 0 FROM public.approval_actions
+       WHERE approval_id = 'a4000000-0000-0000-0000-000000000003'),
+  'cross-tenant denial creates no status or audit side effect'
+);
+
+-- No authority: the final-status trigger rejects after the RPC has inserted
+-- its action row. The surrounding transaction/subtransaction must roll back
+-- both writes, proving there is no orphan audit action.
+DO $$
+BEGIN
+  BEGIN
+    PERFORM public.decide_approval(
+      'a4000000-0000-0000-0000-000000000004', 'approve', 'must roll back'
+    );
+    RAISE EXCEPTION 'TEST FAIL: approval without authority was accepted';
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM LIKE 'TEST FAIL:%' THEN RAISE; END IF;
+    RAISE NOTICE 'PASS: approval without authority is rejected';
+  END;
+END $$;
+SELECT tests.assert_true(
+  (SELECT status = 'pending' FROM public.approvals WHERE id = 'a4000000-0000-0000-0000-000000000004')
+  AND (SELECT count(*) = 0 FROM public.approval_actions
+       WHERE approval_id = 'a4000000-0000-0000-0000-000000000004'),
+  'failed approval rolls back both status and audit action'
+);
+
+RESET ROLE;
+ROLLBACK;
