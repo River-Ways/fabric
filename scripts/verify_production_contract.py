@@ -135,6 +135,11 @@ def rpc_exists(base, name, key, signatures):
 
 
 def table_exists(base, name, key):
+    # The REST Data API probes only exposed schemas. Protected internal schemas
+    # such as platform are intentionally not exposed; report them as unknown
+    # rather than inventing a missing-object finding or probing an invalid URL.
+    if "." in name and name.split(".", 1)[0].lower() != "public":
+        return None
     code, _ = request(f"{base}/rest/v1/{name}?limit=0", key, "HEAD")
     if code == 0:
         return None
@@ -230,7 +235,11 @@ def main():
         entry = {"kind": kind, "name": name, "defined_in": obj["defined_in"], "security_sensitive": obj["security_sensitive"], "classification": None}
         drift = None
         if kind in ("table", "view"):
-            exists = table_exists(base, name, key)
+            if "." in name and name.split(".", 1)[0].lower() != "public":
+                exists = None
+                entry["reason"] = "non-public schema is intentionally not exposed through PostgREST"
+            else:
+                exists = table_exists(base, name, key)
         elif kind == "function":
             exists, drift = rpc_status(base, name, key, obj.get("signatures"))
         elif kind == "bucket":

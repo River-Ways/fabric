@@ -289,3 +289,12 @@ This is the single ordered control register for the Avenize master workstream. I
 - These changes are implemented but not yet verified at the final candidate SHA. Latest candidate before this register update: 2f6a019597d3e33ca75c1288f3ec65103545103b. Exact-head CI and Control Plane checks are queued/in progress; no result is carried forward from earlier SHAs.
 - Next order: (1) finish exact-head workflow/CI and verify default run does not hydrate secrets or execute mutation scripts; (2) diagnose and remediate the historical security-launch audit failure; (3) review generated contract/RPC/trigger manifest deltas before committing; (4) reconcile the Vercel Preview quota blocker; (5) continue independent consent, provider and production-session evidence.
 - PR #1200 remains open/draft/unmerged. No production migration, customer-data mutation, real payment, DNS change, paid Vercel upgrade or production release is authorized. Ads Gate remains NO-GO / NOT CERTIFIED.
+
+
+### Governance-manifest parser correction — 2026-12-29
+
+- Review of the exact-head operationalization artifact from run `52510460988` found that the new `CREATE TABLE platform.riverways_admins` and its index were incorrectly recorded as objects named `platform`. The underlying migration applied, but the generated governance manifests would have misidentified the schema name as the table. Do not commit that artifact as-is.
+- Correct the contract and Supabase-manifest parsers to preserve non-public schema qualification (for example, `platform.riverways_admins`), classify the bare table name as security-sensitive, and avoid probing non-public schemas through the public PostgREST Data API. Add regression tests for the schema-qualified table, index and verifier behavior.
+- Re-run the operationalization generator and review the regenerated five-file diff before committing manifests. The prior trigger and RPC classification review remains provisional until the corrected exact-head artifact is deterministic.
+- The latest Control Plane hardening now requires explicit manual opt-in before production mutation tests, refuses persistent E2E identities, verifies disposable cleanup, and reports missing production certification as BLOCKED rather than a false PASS. These changes are implemented; exact-head checks are still pending.
+- PR #1200 remains draft/unmerged; no production migration, production data mutation, payment, DNS change or release. Ads Gate remains **NO-GO / NOT CERTIFIED**.
