@@ -33,6 +33,8 @@ describe('public booking security boundary', () => {
     expect(migration).toMatch(/RETURNS TABLE \(slot_index integer, available boolean\)/i)
     expect(migration).toMatch(/cardinality\(p_slot_starts\) > 17/i)
     expect(migration).toMatch(/candidate\.slot_start > now\(\)/i)
+    expect(migration).toContain('array_position(p_slot_starts, NULL) IS NOT NULL')
+    expect(migration).toContain("v_max_slot > now() + interval '365 days'")
   })
 
   it('keeps public booking RPC execution explicit and server-authoritative', () => {
@@ -41,7 +43,7 @@ describe('public booking security boundary', () => {
     expect(migration).toMatch(/staff member not available/i)
     expect(migration).toMatch(/booking time must be in the future/i)
     expect(migration).toMatch(/FOR UPDATE/i)
-    expect(migration).toMatch(/SET search_path TO pg_catalog, public, pg_temp/i)
-    expect(migration).toMatch(/business_id IN \\(SELECT business_id FROM public\\.get_current_staff\\(\\)\\)/i)
+    expect(migration).toContain('SET search_path TO pg_catalog, public, pg_temp')
+    expect(migration).toContain('USING (business_id IN (SELECT business_id FROM public.get_current_staff()))')
   })
 })
