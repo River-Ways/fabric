@@ -28,12 +28,14 @@ class HistoricalSecretScanTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.temp.cleanup()
 
-    def commit_file(self, content: str | bytes) -> None:
+    def commit_file(self, content: str | bytes, path: str = "fixture.txt") -> None:
+        target = self.repo / path
+        target.parent.mkdir(parents=True, exist_ok=True)
         if isinstance(content, bytes):
-            (self.repo / "fixture.txt").write_bytes(content)
+            target.write_bytes(content)
         else:
-            (self.repo / "fixture.txt").write_text(content, encoding="utf-8")
-        subprocess.run(["git", "add", "fixture.txt"], cwd=self.repo, check=True)
+            target.write_text(content, encoding="utf-8")
+        subprocess.run(["git", "add", path], cwd=self.repo, check=True)
         subprocess.run(["git", "commit", "-qm", "fixture"], cwd=self.repo, check=True)
 
     def test_clean_history_passes(self) -> None:
@@ -155,6 +157,16 @@ class HistoricalSecretScanTests(unittest.TestCase):
                 doc.splitlines()[0],
             )
         )
+
+
+    def test_benign_fixture_does_not_hide_later_real_match_in_same_blob(self) -> None:
+        path = "tests/security/test_historical_secret_scan.py"
+        benign = "self.assertIsNotNone(aws_pattern.search('" + "AKIA" + "1234567890ABCDEF" + "'))"
+        real = 'credential = "' + "AKIA" + "AAAAAAAAAAAAAAAA" + '"'
+        self.commit_file(benign + "\\n" + real + "\\n", path=path)
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertIsNone(blocker)
+        self.assertTrue(any(path in finding and ":2:" in finding for finding in findings))
 
     def test_binary_blob_is_not_scanned_as_text(self) -> None:
         token = b"ghp_" + (b"A" * 36)
