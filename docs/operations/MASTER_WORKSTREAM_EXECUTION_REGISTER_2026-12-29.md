@@ -659,3 +659,21 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Independently listed all 482 entries in `supabase/migrations` from the integration branch. The 94-leading-z staff identity migration is the final lexically sorted migration in the directory; it is not superseded by an unseen later migration.
 - Latest exact-head run IDs: CI `52551517087` (15/15 queued), Chain Verification `52551517112` (2/2 queued), Schema Drift `52551517028` (7/7 queued), ASAL-5 `52551517159` (1/1 queued). No test runner has started at the latest poll. Earlier runs on `e601d23` and `d1fabc9` were cancelled on branch advancement before database replay/unit tests completed; no pass evidence transfers.
 - Vercel status remains Free/Hobby build-rate-limit failure. No paid upgrade or production deployment. Release remains **NO-GO**.
+
+
+### 2026-12-29 — Vercel environment source correction and current gate results
+
+- Read-only Vercel account inspection identified the canonical project as `fabric` (`prj_lhKViL5SoP123mxzLzGXY4AiucnT`) under team slug `apped2`. The duplicate `fabric-live` project has no environment variables, no Avenize custom domains, and its latest deployment is `ERROR`; it is not the production project. The canonical `fabric` project owns `avenize.com` and `app.avenize.com`, and has production public-key variables including `VITE_SUPABASE_ANON_KEY`, `SUPABASE_ANON_KEY`, `SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Values were not decrypted or exposed.
+- #1206 run `52550998011` failed again at public-key hydration. The log confirms Vercel project linking had not retrieved production environment values and the deployed bundle scan found no valid public key. It failed closed; Control Plane execution was skipped, and both production mutation flags were false.
+- Fixed the likely source of the Vercel-link failure and key-name mismatch:
+  - Commit `ffba4b5078cbe902267ef6ffa2fa7154168aadb5` now links directly to canonical `fabric` project ID under team slug `apped2`, rather than relying on potentially stale `VERCEL_PROJECT_ID` / `VERCEL_ORG_ID` secrets; the key allowlist includes all confirmed public-key variable names.
+  - Commit `cbf2066cffd4aff9c3a171e5ff4c22a357aa3559` masks the public key in action logs.
+  - Exact #1206 head: `cbf2066cffd4aff9c3a171e5ff4c22a357aa3559`; Control Plane run `52552180010` / job `162597112570` is queued. It has not yet validated the canonical project link or key hydration.
+- #1164 exact-head CI on `1d321bbacdf624c0bbefae99398d0d6da934b01d`:
+  - Type Check passed.
+  - Cloudflare PR Preview, Brand Constitution, Store Readiness, and Agent Harness passed.
+  - CodeQL, Chain Verification, Launch Performance, ASAL-5, UX, Launch Security and Standalone Feature Completeness were still running at the last poll; most other CI jobs remained queued.
+  - Operationalization typecheck, lint, build and all 1,419 unit tests passed (153 test files). The only failure was the repository-cleanliness guard because the three generated governance manifests remain uncommitted. The regenerated patch now upgrades 35 object classifications to security-sensitive and adds 41 trigger records; source review supports the changes, but generated files are still pending deterministic integration.
+  - Acquisition Readiness reported 11 PASS, 3 BLOCKED, 6 NOTE. Its blocking reasons are the expected external Cloudflare live-HTTP restriction, the not-yet-verified real production payment lifecycle, and exact-head CI not yet observed. Do not weaken this fail-closed gate.
+- The updated #1164 Python security/manifest tests (11 RPC classifier fixes plus exact historical-fixture exception) are queued within CI; no passing result has been observed yet.
+- All changes remain on draft PRs. No environment values were decrypted, no production mutation/payment was executed, and no production deployment or DNS/billing change was made. Release remains **NO-GO**.
