@@ -3,7 +3,11 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
-from generate_contract_manifest import iter_function_defs, is_security_sensitive
+from generate_contract_manifest import (
+    build_contract_rule_prune_statement,
+    iter_function_defs,
+    is_security_sensitive,
+)
 
 
 class ContractSecurityClassificationTests(unittest.TestCase):
@@ -114,6 +118,15 @@ class ContractSecurityClassificationTests(unittest.TestCase):
         self.assertFalse(is_security_sensitive("action_authority_rung_rank", "function", ""))
         self.assertFalse(is_security_sensitive("export_authority_for_user", "function", ""))
         self.assertTrue(is_security_sensitive("check_auth_rate_limit", "function", ""))
+
+    def test_contract_rule_prune_sql_uses_unambiguous_prefix_match(self):
+        statement = build_contract_rule_prune_statement([
+            "contract_table__businesses",
+            "contract_function__accept_portal_invitation",
+        ])
+        self.assertIn("left(rule_key, 9) = 'contract_'", statement)
+        self.assertIn("contract_table__businesses", statement)
+        self.assertNotIn(" escape ", statement.lower())
 
 
 if __name__ == "__main__":
