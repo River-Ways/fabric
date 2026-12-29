@@ -1,6 +1,6 @@
 -- Runtime journey tests for the atomic approval decision RPC.
 -- Uses isolated fixtures and rolls the entire test back.
-\\set ON_ERROR_STOP on
+\set ON_ERROR_STOP on
 BEGIN;
 
 CREATE SCHEMA IF NOT EXISTS tests;
