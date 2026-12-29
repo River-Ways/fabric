@@ -162,7 +162,7 @@ jobs:
           for name, value in (("SUPABASE_URL", expected_url), ("SUPABASE_KEY", key)):
               print(f"::add-mask::{value}")
               with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as out:
-                  out.write(f"{name}={value}\\n")
+                  out.write(f"{name}={value}" + chr(10))
           print("Verified public Supabase URL and anon/publishable key hydrated; privileged keys were not exported.")
           PY
           python3 - <<'PY'
