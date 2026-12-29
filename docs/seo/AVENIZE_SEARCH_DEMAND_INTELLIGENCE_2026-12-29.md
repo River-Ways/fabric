@@ -197,9 +197,19 @@ Do not add a competing content architecture. Update the existing inventory and r
 The selected GA4 property is Avenize Marketing (properties/566269136), timezone Africa/Lagos. The Marketing web stream is enabled for https://avenize.com/ and enhanced measurement is enabled (scrolls, outbound clicks, site search, video engagement, file downloads, page changes and form interactions). Three key events are configured: close_convert_lead, qualify_lead and purchase. The measurement-health read returned zero configuration issues.
 
 For 1–28 December 2026:
-- Organic Search overview returned no sessions/users/key events; organic landing-page and organic page-performance reports returned zero rows.
-- Channel-group acquisition returned 60 Direct sessions (28 engaged), 5 Paid Search sessions (0 engaged) and 1 AI Assistant session (1 engaged). No Organic Search row was returned.
+- Organic Search overview returned no sessions/users/key events; organic landing-page and organic page-performance reports returned zero rows.- Channel-group acquisition returned 60 Direct sessions (28 engaged), 5 Paid Search sessions (0 engaged) and 1 AI Assistant session (1 engaged). No Organic Search row was returned.
 - The key-event report returned zero rows for all channels. Three key events being configured is not evidence that any of them has fired or that conversion tracking is verified.
 - No organic search traffic or conversions are established by this GA4 window. The one AI Assistant referral session is an observed referral classification, not evidence of AI answer citations or prompt frequency.
 
 **Interpretation:** Search Console and GA4 independently returned no organic search query/page or landing-page rows. Before diagnosing this as a traffic problem, verify the exact GA4/Search Console property tags and stream on the live public homepage, compare the UI reports, and test the three key events through a controlled non-customer test path. Do not generate synthetic customer events or alter production data to create apparent conversions.
+
+## 13. Marketing measurement source inspection — 29 December 2026
+
+Source inspection on the SEO branch found a likely instrumentation mismatch that must be resolved before trusting the organic acquisition baseline:
+
+- The GA4 Admin API reports the selected Avenize Marketing web stream measurement ID as G-2P8RL1T60E.
+- The app shell index.html loads public/boot.js. That bootstrap and src/lib/ga4.ts hard-code a different GA4 measurement ID, G-Y3Z19CEEP8.
+- The React CookieConsent component loads GTM container GTM-P5V9QWQX only after analytics consent is granted. The GTM container's internal tag configuration has not been inspected, so its relationship to the selected Avenize Marketing property is unknown.
+- The public marketing homepage at public/marketing/index.html contains no Google tag, GTM container, boot.js or CookieConsent script. It is a separate static HTML entrypoint served at the public root. Therefore the marketing landing page currently has no visible source-level analytics/consent bootstrap in this branch. Do not assume app-host analytics automatically covers the static marketing page.
+
+**P0 instrumentation reconciliation:** verify the GTM container's destination property; choose one canonical GA4 measurement path; align the app bootstrap and ga4 event module to the selected property; implement a consent-respecting analytics bootstrap for the static marketing entrypoint and all indexable static SEO pages; then add regression checks for property ID, consent gating and page coverage. Do not inject a second tag or send analytics before consent. Keep Cookie Policy wording aligned with the actual implementation. This is a verified source mismatch/coverage gap, not yet a confirmed live-production defect; the current branch is not deployed and the live GTM container configuration is unknown.
