@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
 
-const manifest = readFileSync(new URL('../../android/app/src/main/AndroidManifest.xml', import.meta.url), 'utf8')
-const activity = readFileSync(new URL('../../android/app/src/main/java/com/avenize/app/MainActivity.java', import.meta.url), 'utf8')
-const entrypoint = readFileSync(new URL('../../src/main.tsx', import.meta.url), 'utf8')
+const manifest = readFileSync(resolve(process.cwd(), 'android/app/src/main/AndroidManifest.xml'), 'utf8')
+const activity = readFileSync(resolve(process.cwd(), 'android/app/src/main/java/com/avenize/app/MainActivity.java'), 'utf8')
+const entrypoint = readFileSync(resolve(process.cwd(), 'src/main.tsx'), 'utf8')
 
 describe('Android exported entrypoint boundary', () => {
   it('exports only the launcher activity and keeps the file provider private', () => {
