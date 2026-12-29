@@ -49,11 +49,11 @@ jobs:
           set -euo pipefail
           test -n "$VERCEL_TOKEN"
           rm -rf .vercel
-          npx --yes vercel@latest link --yes --project="$VERCEL_PROJECT_ID" --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
+          ./node_modules/.bin/vercel link --yes --project="$VERCEL_PROJECT_ID" --scope="$VERCEL_ORG_ID" --token="$VERCEL_TOKEN"
       - name: Pull isolated staging environment
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: npx --yes vercel@latest pull --yes --environment=preview --token="$VERCEL_TOKEN"
+        run: ./node_modules/.bin/vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
       - name: Install profiling-only visualizer
         run: npm install --no-save rollup-plugin-visualizer@7.0.1
       - name: Typecheck
