@@ -321,13 +321,10 @@ class HistoricalSecretScanTests(unittest.TestCase):
 
 
     def test_remaining_historical_negative_controls_are_scoped(self) -> None:
-        script_line = "                \"'" + "AKIA" + "TYCACAMLQCQAUEBR" + "',\","
+        script_line = "                \"'" + "AKIA" + "TYCACAMLQCQAUEBR" + "',\",
         self.assertTrue(
             AUDIT._is_known_historical_false_positive(
-                "scripts/security_launch_audit.py",
-                script_line,
-                76,
-                script_line,
+                "scripts/security_launch_audit.py", script_line, 76, script_line
             )
         )
         agents_line = "Negative control: `" + "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX" + "` still fails."
@@ -335,81 +332,44 @@ class HistoricalSecretScanTests(unittest.TestCase):
             '"Negative control: `' + "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX"
             + '` still fails.",'
         )
-        self.assertTrue(
-            AUDIT._is_known_historical_false_positive(
-                "tests/security/test_historical_secret_scan.py",
-                historical_agents_fixture,
-                412,
-                historical_agents_fixture,
-            )
-        )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "tests/security/test_historical_secret_scan.py", historical_agents_fixture, 412, historical_agents_fixture
+        ))
         historical_ghp_fixture = (
-            ''const source = "token=' + "ghp_"
-            + "abcdefghijklmnopqrstuvwxyz1234567890" + '"','
+            "'const source = \\"token=" + "ghp_"
+            + "abcdefghijklmnopqrstuvwxyz1234567890" + "\\\"',"
         )
-        self.assertTrue(
-            AUDIT._is_known_historical_false_positive(
-                "tests/security/test_historical_secret_scan.py",
-                historical_ghp_fixture,
-                275,
-                historical_ghp_fixture,
-            )
-        )
-        wasm_source_context = (
-            '                "const source = \'const wasm = " in line_text\\n'
-            '                and "AKIA' + "IOSFODNN7REALKEY" + '" in line_text\\n'
-            '                and "payload" in line_text'
-        )
-        wasm_source_line = '                and "AKIA' + "IOSFODNN7REALKEY" + '" in line_text'
-        self.assertTrue(
-            AUDIT._is_known_historical_false_positive(
-                "scripts/security_launch_audit.py",
-                wasm_source_context,
-                202,
-                wasm_source_line,
-            )
-        )
-        self.assertTrue(
-            AUDIT._is_known_historical_false_positive(
-                "AGENTS.md",
-                agents_line,
-                6640,
-                agents_line,
-            )
-        )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "tests/security/test_historical_secret_scan.py", historical_ghp_fixture, 275, historical_ghp_fixture
+        ))
+        wasm_source_context = "\n".join([
+            '                "const source = \'const wasm = " in line_text',
+            '                and "AKIA' + "IOSFODNN7REALKEY" + '" in line_text',
+            '                and "payload" in line_text',
+        ])
+        wasm_source_line = wasm_source_context.splitlines()[1]
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "scripts/security_launch_audit.py", wasm_source_context, 2, wasm_source_line
+        ))
         security_test_line = '    line = \'example = "' + "AKIA" + "1234567890ABCDEF" + '"\''
-        self.assertTrue(
-            AUDIT._is_known_historical_false_positive(
-                "tests/security/test_security_launch_audit.py",
-                security_test_line,
-                22,
-                security_test_line,
-            )
-        )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "tests/security/test_security_launch_audit.py", security_test_line, 22, security_test_line
+        ))
         for path, line in (
             ("src/lib/auth.ts", script_line),
             ("src/lib/auth.ts", agents_line),
+            ("src/lib/auth.ts", historical_agents_fixture),
+            ("src/lib/auth.ts", historical_ghp_fixture),
+            ("src/lib/auth.ts", wasm_source_line),
             ("src/lib/auth.ts", security_test_line),
         ):
             with self.subTest(path=path, line=line):
-                self.assertFalse(
-                    AUDIT._is_known_historical_false_positive(path, line, 1, line)
-                )
-
-        wasm_line = '"- The reported match ' + "AKIA" + "TYCACAMLQCQAUEBR" + ' sits inside a"'
-        wasm_context = (
-            wasm_line
-            + "\\n3,807,148-character base64 run that decodes to a WASM binary."
-        )
-        self.assertTrue(
-            AUDIT._is_known_historical_false_positive(
-                "tests/security/test_historical_secret_scan.py",
-                wasm_context,
-                80,
-                wasm_line,
-            )
-        )
-
+                self.assertFalse(AUDIT._is_known_historical_false_positive(path, line, 1, line))
+        wasm_line = '"A flagged string (' + "AKIA" + "TYCACAMLQCQAUEBR" + ') is an AWS-key-pattern match inside a"'
+        wasm_context = wasm_line + "\\n3,807,148-character base64 run that decodes to a WASM binary."
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "tests/security/test_historical_secret_scan.py", wasm_context, 80, wasm_line
+        ))
 
 if __name__ == "__main__":
     unittest.main()
