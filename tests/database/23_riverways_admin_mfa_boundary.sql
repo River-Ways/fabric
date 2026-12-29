@@ -33,8 +33,9 @@ BEGIN
 
   -- Existing production admin remains in the protected legacy roster during
   -- enrollment; new/canonical administrators use public.riverways_admins.
+  -- Legacy flags cannot opt an active River Ways admin out of MFA.
   INSERT INTO platform.riverways_admins (user_id, active, mfa_required)
-  VALUES (v_admin, true, true);
+  VALUES (v_admin, true, false);
   INSERT INTO public.riverways_admins (email, added_by, mfa_required)
   VALUES (v_other_email, 'mfa-regression-test', true);
 
