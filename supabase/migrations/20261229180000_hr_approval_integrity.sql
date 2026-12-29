@@ -51,12 +51,17 @@ CREATE POLICY leave_requests_approver_read
       AND s.role IN ('owner', 'admin', 'manager')
   ));
 
-REVOKE INSERT, UPDATE, DELETE ON TABLE public.leave_requests FROM anon, authenticated;
+UPDATE public.leave_requests lr
+SET total_days = CASE WHEN COALESCE(lr.half_day, false) THEN 0.5 ELSE (lr.end_date - lr.start_date + 1)::numeric(5,1) END
+WHERE lr.total_days IS NULL;
+ALTER TABLE public.leave_requests ALTER COLUMN total_days SET NOT NULL;
+
+REVOKE ALL ON TABLE public.leave_requests FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE public.leave_requests TO authenticated;
 
 -- Leave balances are a ledger projection. The client may read its own balance,
 -- but only the transaction-bound leave RPCs may mutate it.
-REVOKE INSERT, UPDATE, DELETE ON TABLE public.leave_balances FROM anon, authenticated;
+REVOKE ALL ON TABLE public.leave_balances FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON TABLE public.leave_balances TO authenticated;
 
 -- Expense claims retain own-row read/create and manager read access. All status
@@ -88,7 +93,7 @@ CREATE POLICY expense_claims_admin_read
       AND s.role IN ('owner', 'admin', 'manager')
   ));
 
-REVOKE UPDATE, DELETE ON TABLE public.expense_claims FROM anon, authenticated;
+REVOKE ALL ON TABLE public.expense_claims FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT ON TABLE public.expense_claims TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.submit_leave_request(
@@ -159,14 +164,14 @@ BEGIN
   )
   RETURNING * INTO v_request;
 
-  INSERT INTO public.leave_balances (
+  INSERT INTO public.leave_balances AS current_balance (
     staff_id, leave_type_id, year, total_days, used_days, pending_days
   ) VALUES (
     v_staff.id, p_leave_type_id, v_year, COALESCE(v_leave_type.days_per_year, 0), 0, v_days
   )
   ON CONFLICT (staff_id, leave_type_id, year)
   DO UPDATE SET pending_days =
-    COALESCE(public.leave_balances.pending_days, 0) + EXCLUDED.pending_days;
+    COALESCE(current_balance.pending_days, 0) + EXCLUDED.pending_days;
 
   RETURN v_request;
 END;
@@ -264,7 +269,7 @@ BEGIN
   WHERE id = p_request_id
     AND COALESCE(business_id, v_target_business_id) = v_target_business_id;
 
-  INSERT INTO public.leave_balances (
+  INSERT INTO public.leave_balances AS current_balance (
     staff_id, leave_type_id, year, total_days, used_days, pending_days
   ) VALUES (
     v_request.staff_id, v_request.leave_type_id,
@@ -273,9 +278,9 @@ BEGIN
   )
   ON CONFLICT (staff_id, leave_type_id, year)
   DO UPDATE SET
-    used_days = COALESCE(public.leave_balances.used_days, 0) + EXCLUDED.used_days,
+    used_days = COALESCE(current_balance.used_days, 0) + EXCLUDED.used_days,
     pending_days = GREATEST(
-      COALESCE(public.leave_balances.pending_days, 0) - v_request.total_days, 0
+      COALESCE(current_balance.pending_days, 0) - v_request.total_days, 0
     );
 
   RETURN (SELECT lr FROM public.leave_requests lr WHERE lr.id = p_request_id);
@@ -379,7 +384,7 @@ BEGIN
   WHERE id = p_request_id
     AND COALESCE(business_id, v_target_business_id) = v_target_business_id;
 
-  INSERT INTO public.leave_balances (
+  INSERT INTO public.leave_balances AS current_balance (
     staff_id, leave_type_id, year, total_days, used_days, pending_days
   ) VALUES (
     v_request.staff_id, v_request.leave_type_id,
@@ -388,7 +393,7 @@ BEGIN
   )
   ON CONFLICT (staff_id, leave_type_id, year)
   DO UPDATE SET pending_days = GREATEST(
-    COALESCE(public.leave_balances.pending_days, 0) - v_request.total_days, 0
+    COALESCE(current_balance.pending_days, 0) - v_request.total_days, 0
   );
 
   RETURN (SELECT lr FROM public.leave_requests lr WHERE lr.id = p_request_id);
