@@ -12,6 +12,7 @@
 - **Open P0:** exact-head typecheck/build, tenant-scope and role/risk/expiry tests, keyboard/mobile QA, independent review and Preview verification.
 - **Pause/resume source implementation:** `set_ai_agents_active` is owner/admin-only and tenant-scoped; `ai_agent_control_state` persists the business pause state; `ai_agent_control_events` records business-level and per-agent transitions; `claim_sarah_action` rejects new execution claims while paused. In-flight Sarah actions may finish; non-AI workflow automations are intentionally unaffected. The dashboard reads the authoritative pause state and audit history.
 - **Open P0 verification:** execute `tests/database/45_ai_agent_control_plane.sql` through `scripts/verify-local-ci.sh --with-db`, then run exact-head typecheck, lint, unit tests, production build, UX/accessibility QA, independent review and Preview validation.
+- **CI evidence:** GitHub CI and schema-drift workflows were created for the code commit but remained queued; several parallel checks were cancelled before producing test steps. No passing CI evidence is claimed. Cloudflare PR preview jobs were skipped and no preview was deployed.
 - **Not verified / not certified / not released.** No production database, customer data, payment, secret, DNS or production deployment changes made.
 - Implementation map and acceptance gates: `docs/AI_OPERATIONS_DASHBOARD_IMPLEMENTATION.md`.
 
