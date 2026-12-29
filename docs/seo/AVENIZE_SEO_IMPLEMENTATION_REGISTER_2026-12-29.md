@@ -1649,3 +1649,25 @@ Fresh workflow set exists on the above head. At inspection, every release-critic
 - These facts demonstrate a real split-brain deployment contract. They do **not** establish which provider currently serves the production hostnames or the exact intended coexistence of Cloudflare DNS/proxy/Worker with Vercel hosting. Therefore no production domain, Worker route, DNS record, deployment command or release trigger was changed. The next implementation must explicitly define Vercel as the intended app-hosting authority (consistent with the owner's stated direction), distinguish any retained Cloudflare DNS/edge responsibilities, then update deploy workflows, readiness checks, probes and docs together. Until that contract is implemented and preview-validated, deployment ownership remains P0 BLOCKED.
 - Production security probe continues to receive Cloudflare Managed Challenge HTTP 403. Do not interpret this as evidence that Vercel is not serving the origin; use an approved non-bypass verification path or operator-side browser evidence.
 - Current next action: allow the fresh exact-head CI/security/operationalization queue to complete; inspect the Semgrep artifact for the HTTPS rationale placement; then address only the first evidenced failing item. Preserve the draft PR and the production safety boundary.
+
+
+## 56. Vercel deployment guard shape correction — 29 December 2026
+
+- Exact source audit found that `vercel.json` correctly uses Vercel's branch map `git.deploymentEnabled.main=false`, while `scripts/verify-cloudflare-production.mjs` incorrectly searched for the scalar form `"deploymentEnabled": false`. The verifier therefore could reject the actual configured policy even though main-branch deployment was disabled.
+- Corrected the verifier to parse the JSON and assert `vercelConfig.git.deploymentEnabled.main === false`. Malformed or missing configuration fails closed. The assertion now says specifically that Vercel main-branch Git deployments remain disabled while the wider Vercel/Cloudflare production ownership contract is unresolved.
+- Added `tests/security/vercel-production-deployment-guard.test.ts` to assert the actual Vercel branch policy and that the verifier checks the correct field.
+- Commits: implementation `5b843f3686ad2b94d91a700299887da9e08b6924`; regression test `d812dc9575fde4d5fa09052be8f08ea8f83184ce`.
+- Status: source change and regression test committed; exact-head CI, unit test and security-gate execution are pending. This is not a deployment or release change.
+- Deployment authority remains unresolved: the generic deploy script, Wrangler custom domains, and Cloudflare production verification still designate Cloudflare, while Vercel is configured for Preview and main deployment is disabled. No production routing, DNS, Worker route, release trigger or deploy command was changed.
+
+**Updated ordered workstream**
+1. P0 — Obtain exact-head CI, Semgrep, Operationalization, Launch Security, Launch Performance, ASAL-5 and Preview results after the Vercel guard correction; repair only evidenced failures.
+2. P0 — Define and validate the intended Vercel app-hosting / Cloudflare DNS-edge-security topology; only then reconcile deploy commands, workflows, verification probes and operator docs as one controlled change.
+3. P0 — Review Operationalization-generated contract/governance drift deterministically; do not blindly commit generated outputs or migrations.
+4. P0 — Classify historical secret-scan matches from redacted provenance; no blind rotations or secret disclosure.
+5. P0 — Keep live production security inspection, real payment/revenue attribution and independent release certification blocked until direct evidence exists.
+6. P1 — Complete isolated Preview build and browser QA when Vercel Free deployment quota permits; never substitute Production credentials.
+7. P1 — Complete Android/iOS build and real-device acceptance.
+8. P2 — Keep PR #1178 draft, unmerged and unreleased until exact-head checks, independent review and all release gates close.
+
+**Safety boundary:** no production deploy, database migration application, live payment, customer-data mutation, credential rotation, DNS/domain change, paid Vercel upgrade or gate weakening was performed.
