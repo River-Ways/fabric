@@ -157,3 +157,15 @@ This is the single ordered control register for the Avenize master workstream. I
 - Current compare against integration `666ad9bbba6c1fe3f17b78e4c80caa97fac40fed`: 9 ahead / 0 behind.
 - No Actions workflow runs were returned for the register-only head at the latest readback. Combined status shows Vercel Free/Hobby daily deployment quota failure only; no build/test pass is claimed. Re-run exact-head CI after workflow allocation is available.
 - PR #1203 remains open/draft. Keep merge and release blocked pending exact-head checks, generated contract/RPC manifest refresh, runtime approval journeys and independent review.
+
+
+### Approval integrity hardening — 2026-12-29
+- Active branch head at this update: `8d09aafb89f424be3b2715fc1df32ea663ba5f64`; PR #1203 compare against integration `666ad9bbba6c1fe3f17b78e4c80caa97fac40fed` is 17 ahead / 0 behind. PR remains open and draft.
+- Rejection no longer calls the approval-only `enforce_approval` path. It checks established approval authority using `can_approve`, then evaluates separation-of-duties using the actual `reject` action.
+- Actor resolution now fails closed if the authenticated user has zero or multiple active staff identities in the target business; the staff ID is derived server-side.
+- The post-approval `start_approval_protocol` entry point is hardened: the initiator must equal the authenticated active staff identity, and the approval must already be approved in the same business. Anonymous/public execution is revoked; authenticated execution is retained.
+- Approvals page read paths now inspect resolved Supabase errors and display a visible retry state rather than silently rendering an empty queue.
+- Database contract regression asserts action-specific rejection controls and authenticated protocol initiator/grant contract. This remains static contract coverage, not a runtime authenticated approval journey.
+- Exact-head Actions runs for `8d09aafb...` were queued: CI, schema drift, brand constitution, launch performance and Cloudflare PR Preview. No results had completed at readback. Vercel Free/Hobby status remains failed due the build-rate quota. No paid upgrade.
+- Remaining before certification: migration replay, execution of SQL contract tests, runtime positive/negative approval journeys (including concurrency and cross-tenant rejection), frontend tests, typecheck/lint/build, generated RPC/contract manifest reconciliation, and independent review. No pass or certification is claimed.
+- Production remains **NO-GO**; no production database mutation, customer data, live approval, payment, secret, DNS or release action was performed.
