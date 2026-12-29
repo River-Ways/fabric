@@ -82,9 +82,10 @@ const cfProduction = await read('.github/workflows/cloudflare-production.yml')
 const cfPreview = await read('.github/workflows/cloudflare-preview.yml')
 requireText('Production deploy supplies VITE_SUPABASE_URL', cfProduction, /VITE_SUPABASE_URL:/)
 requireText('Production deploy supplies VITE_SUPABASE_ANON_KEY', cfProduction, /VITE_SUPABASE_ANON_KEY:/)
-requireText('Preview deploy supplies VITE_SUPABASE_URL', cfPreview, /VITE_SUPABASE_URL:/)
-requireText('Preview deploy supplies VITE_SUPABASE_ANON_KEY', cfPreview, /VITE_SUPABASE_ANON_KEY:/)
-requireText('Preview deploy verifies its artifact', cfPreview, /verify:cloudflare-build/)
+requireText('Vercel Preview pulls the isolated Preview environment', cfPreview, /vercel@latest pull --yes --environment=preview/)
+requireText('Vercel Preview validates the pulled Supabase configuration', cfPreview, /REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env/)
+requireText('Vercel Preview verifies the production artifact contract', cfPreview, /npm run verify:cloudflare-build/)
+requireText('Vercel Preview deploys only to the Preview target', cfPreview, /vercel@latest deploy --prebuilt --target=preview/)
 requireText('Production deploy verifies its artifact', cfProduction, /deploy:cloudflare/)
 
 // Crawl surface. These files are built into dist/ and served as static assets,
