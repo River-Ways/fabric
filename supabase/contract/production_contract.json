@@ -1,8 +1,8 @@
 {
   "counts": {
-    "tables": 544,
+    "tables": 545,
     "views": 6,
-    "functions": 647,
+    "functions": 648,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -11,24 +11,24 @@
       "kind": "table",
       "name": "account_balances",
       "defined_in": "010_accounting.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
       "kind": "table",
       "name": "account_deletion_requests",
       "defined_in": "20260917090000_account_deletion_requests.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
       "kind": "table",
       "name": "accounts",
       "defined_in": "010_accounting.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
@@ -443,16 +443,16 @@
       "kind": "table",
       "name": "avenize_bank_accounts",
       "defined_in": "20260909234500_thick_core_finance_governance.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
       "kind": "table",
       "name": "avenize_bank_reconciliations",
       "defined_in": "20260909234500_thick_core_finance_governance.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
@@ -515,8 +515,8 @@
       "kind": "table",
       "name": "avenize_event_subscriptions",
       "defined_in": "20260909234000_thick_core_workflows.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
@@ -531,8 +531,8 @@
       "kind": "table",
       "name": "avenize_financial_controls",
       "defined_in": "20260910000500_thick_core_financial_controls.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
@@ -571,8 +571,8 @@
       "kind": "table",
       "name": "avenize_inventory_ledger",
       "defined_in": "20260909230000_avenize_thick_erp_commerce_workflow_core.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
@@ -587,24 +587,24 @@
       "kind": "table",
       "name": "avenize_payment_allocations",
       "defined_in": "20260909230000_avenize_thick_erp_commerce_workflow_core.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
       "kind": "table",
       "name": "avenize_payroll_lines",
       "defined_in": "20260909235500_thick_core_hr_payroll_compliance.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
       "kind": "table",
       "name": "avenize_payroll_runs",
       "defined_in": "20260909235500_thick_core_hr_payroll_compliance.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
@@ -675,16 +675,16 @@
       "kind": "table",
       "name": "bank_accounts",
       "defined_in": "034_sales_tax_banking.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
       "kind": "table",
       "name": "bank_transactions",
       "defined_in": "034_sales_tax_banking.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
@@ -819,8 +819,8 @@
       "kind": "table",
       "name": "business_entitlements",
       "defined_in": "998_create_all_missing_tables.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
@@ -843,8 +843,8 @@
       "kind": "table",
       "name": "business_feature_overrides",
       "defined_in": "029_beta_testing_infrastructure.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
@@ -915,8 +915,8 @@
       "kind": "table",
       "name": "business_product_entitlements",
       "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
@@ -931,16 +931,16 @@
       "kind": "table",
       "name": "business_subscriptions",
       "defined_in": "042_push_subscriptions.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
       "kind": "table",
       "name": "businesses",
       "defined_in": "041_business_insert_policy.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
@@ -1275,8 +1275,8 @@
       "kind": "table",
       "name": "customer_cost_ledger",
       "defined_in": "20260824170000_cost_governor.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
@@ -1291,8 +1291,8 @@
       "kind": "table",
       "name": "customer_success_accounts",
       "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
@@ -1531,8 +1531,8 @@
       "kind": "table",
       "name": "e_invoices",
       "defined_in": "046_missing_table_backfill.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
@@ -1755,16 +1755,16 @@
       "kind": "table",
       "name": "expense_categories",
       "defined_in": "039_operations_backbone.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
       "kind": "table",
       "name": "expense_claims",
       "defined_in": "039_operations_backbone.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
@@ -1843,16 +1843,16 @@
       "kind": "table",
       "name": "functional_role_tools",
       "defined_in": "027_functional_roles.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
       "kind": "table",
       "name": "functional_roles",
       "defined_in": "027_functional_roles.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
@@ -2051,24 +2051,24 @@
       "kind": "table",
       "name": "invites",
       "defined_in": "001_initial_schema.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
       "kind": "table",
       "name": "invoice_items",
       "defined_in": "001_initial_schema.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
       "kind": "table",
       "name": "invoices",
       "defined_in": "001_initial_schema.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
@@ -2243,32 +2243,32 @@
       "kind": "table",
       "name": "leave_balances",
       "defined_in": "039_operations_backbone.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
       "kind": "table",
       "name": "leave_request_history",
       "defined_in": "039_operations_backbone.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
       "kind": "table",
       "name": "leave_requests",
       "defined_in": "039_operations_backbone.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
       "kind": "table",
       "name": "leave_types",
       "defined_in": "039_operations_backbone.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
@@ -2315,8 +2315,8 @@
       "kind": "table",
       "name": "loan_repayments",
       "defined_in": "031_business_infrastructure.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
@@ -2635,24 +2635,24 @@
       "kind": "table",
       "name": "organization_data_retention_policies",
       "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
       "kind": "table",
       "name": "organization_legal_holds",
       "defined_in": "20260929082800_organization_retention_legal_hold_controls.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
       "kind": "table",
       "name": "organization_memberships",
       "defined_in": "20260817150000_multi_entity_foundation_v1.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
@@ -2691,88 +2691,88 @@
       "kind": "table",
       "name": "payment_gateways",
       "defined_in": "040_payments_email_whatsapp.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
       "kind": "table",
       "name": "payment_links",
       "defined_in": "040_payments_email_whatsapp.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
       "kind": "table",
       "name": "payment_providers",
       "defined_in": "057_multi_currency_and_payment_rails.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
       "kind": "table",
       "name": "payment_refunds",
       "defined_in": "040_payments_email_whatsapp.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
       "kind": "table",
       "name": "payment_requests",
       "defined_in": "20260822125000_manual_payment_flow.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
       "kind": "table",
       "name": "payment_transactions",
       "defined_in": "20260822150000_payment_provider_ledger.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
       "kind": "table",
       "name": "payment_webhook_events",
       "defined_in": "20260822150000_payment_provider_ledger.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
       "kind": "table",
       "name": "payments",
       "defined_in": "040_payments_email_whatsapp.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
       "kind": "table",
       "name": "payroll_items",
       "defined_in": "031_business_infrastructure.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
       "kind": "table",
       "name": "payroll_records",
       "defined_in": "046_missing_table_backfill.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
       "kind": "table",
       "name": "payroll_runs",
       "defined_in": "031_business_infrastructure.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
@@ -2838,6 +2838,14 @@
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
+    },
+    {
+      "kind": "table",
+      "name": "platform.riverways_admins",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_zz_platform_riverways_admin_roster.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false
     },
     {
       "kind": "table",
@@ -2931,8 +2939,8 @@
       "kind": "table",
       "name": "platform_payment_instructions",
       "defined_in": "20260822125000_manual_payment_flow.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
@@ -3187,8 +3195,8 @@
       "kind": "table",
       "name": "push_subscriptions",
       "defined_in": "042_push_subscriptions.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
@@ -3267,16 +3275,16 @@
       "kind": "table",
       "name": "recurring_expenses",
       "defined_in": "031_business_infrastructure.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
       "kind": "table",
       "name": "rent_payments",
       "defined_in": "039_operations_backbone.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
@@ -3403,8 +3411,8 @@
       "kind": "table",
       "name": "retention_policies",
       "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
@@ -3723,88 +3731,88 @@
       "kind": "table",
       "name": "staff",
       "defined_in": "041_business_insert_policy.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
       "kind": "table",
       "name": "staff_assignments",
       "defined_in": "039_operations_backbone.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
       "kind": "table",
       "name": "staff_benefits",
       "defined_in": "032_fix_plan_pricing.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
       "kind": "table",
       "name": "staff_branch_assignments",
       "defined_in": "031_business_infrastructure.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
       "kind": "table",
       "name": "staff_commissions",
       "defined_in": "034_sales_tax_banking.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
       "kind": "table",
       "name": "staff_contracts",
       "defined_in": "032_fix_plan_pricing.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
       "kind": "table",
       "name": "staff_documents",
       "defined_in": "032_fix_plan_pricing.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
       "kind": "table",
       "name": "staff_functional_roles",
       "defined_in": "027_functional_roles.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
       "kind": "table",
       "name": "staff_offboarding_cases",
       "defined_in": "20260924230200_staff_offboarding_data_continuity.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
       "kind": "table",
       "name": "staff_offboarding_items",
       "defined_in": "20260924230200_staff_offboarding_data_continuity.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
       "kind": "table",
       "name": "staff_secondary_roles",
       "defined_in": "20260818250000_multi_role_switching.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
@@ -3859,24 +3867,24 @@
       "kind": "table",
       "name": "subscription_invoices",
       "defined_in": "042_push_subscriptions.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
       "kind": "table",
       "name": "subscription_payments",
       "defined_in": "042_push_subscriptions.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true
     },
     {
       "kind": "table",
       "name": "subscription_provider_attempts",
       "defined_in": "20260821170000_payment_entitlement_sync.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
@@ -4211,8 +4219,8 @@
       "kind": "table",
       "name": "vendor_invoices",
       "defined_in": "045_purchase_vendor_workflow.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false
     },
     {
@@ -4643,7 +4651,7 @@
     {
       "kind": "function",
       "name": "assert_business_access",
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_trusted_internal_rpc_access.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_and_assert_access_claim_boundary.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -5392,7 +5400,7 @@
     {
       "kind": "function",
       "name": "claim_account_deletion_requests",
-      "defined_in": "20260929093000_account_deletion_processing_queue.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_service_role_rpc_claim_guards.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -5689,7 +5697,7 @@
     {
       "kind": "function",
       "name": "control_plane_set_riverways_admin",
-      "defined_in": "20260913000000_control_plane_certification_admin_bridge.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_zz_platform_riverways_admin_roster.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -5855,8 +5863,8 @@
       "kind": "function",
       "name": "create_default_channel",
       "defined_in": "zzz_auth_protocol_repair.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -6312,8 +6320,8 @@
       "kind": "function",
       "name": "demand_notify",
       "defined_in": "zzzaaa_demand_capture.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -6950,7 +6958,7 @@
     {
       "kind": "function",
       "name": "finalize_account_deletion",
-      "defined_in": "20260929093000_account_deletion_processing_queue.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_service_role_rpc_claim_guards.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7061,8 +7069,8 @@
       "kind": "function",
       "name": "generate_po_number",
       "defined_in": "045_purchase_vendor_workflow.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -7083,8 +7091,8 @@
       "kind": "function",
       "name": "generate_property_slug",
       "defined_in": "039_operations_backbone.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "title text, business_id uuid"
@@ -7495,8 +7503,8 @@
       "kind": "function",
       "name": "get_plan_features",
       "defined_in": "20260924010000_canonical_entitlement_plan_codes.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false,
       "signatures": [
         "p_plan text"
@@ -7870,7 +7878,7 @@
     {
       "kind": "function",
       "name": "has_business_role",
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzz_anon_jwt_membership_guards.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_and_assert_access_claim_boundary.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -7937,8 +7945,8 @@
       "kind": "function",
       "name": "increment",
       "defined_in": "040_payments_email_whatsapp.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_x int4"
@@ -7970,8 +7978,8 @@
       "kind": "function",
       "name": "increment_email_clicks",
       "defined_in": "040_payments_email_whatsapp.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_email_id uuid"
@@ -7981,8 +7989,8 @@
       "kind": "function",
       "name": "increment_email_opens",
       "defined_in": "040_payments_email_whatsapp.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_email_id uuid"
@@ -8123,7 +8131,7 @@
     {
       "kind": "function",
       "name": "is_business_member",
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzz_anon_jwt_membership_guards.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_and_assert_access_claim_boundary.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8277,7 +8285,7 @@
     {
       "kind": "function",
       "name": "link_entities",
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzz_link_entities_internal_callers_reassert.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_and_assert_access_claim_boundary.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9470,7 +9478,7 @@
     {
       "kind": "function",
       "name": "refresh_business_metrics",
-      "defined_in": "zzzzzzzzzzz_scheduler_context_intelligence_jobs.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_service_role_rpc_claim_guards.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -9637,8 +9645,8 @@
       "kind": "function",
       "name": "resolve_plan_tier",
       "defined_in": "20260924010000_canonical_entitlement_plan_codes.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid"
@@ -10595,8 +10603,8 @@
       "kind": "function",
       "name": "set_operational_intelligence_cases_updated_at",
       "defined_in": "20260914221000_operational_intelligence_desks.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -10633,6 +10641,17 @@
       "frontend_referenced": false,
       "signatures": [
         ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "settle_provider_payment",
+      "defined_in": "20261228210000_atomic_provider_payment_settlement.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_provider text, p_provider_reference text, p_event_id text, p_paid_at timestamptz, p_amount_cents int4, p_expected_amount_cents int4, p_currency text, p_provider_metadata jsonb"
       ]
     },
     {
@@ -10815,8 +10834,8 @@
       "kind": "function",
       "name": "sync_business_location_point",
       "defined_in": "20260817110000_presence_field_schema.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -10826,8 +10845,8 @@
       "kind": "function",
       "name": "sync_contact_name",
       "defined_in": "20260822010000_contacts_name_sync.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -10859,8 +10878,8 @@
       "kind": "function",
       "name": "sync_field_visit_point",
       "defined_in": "20260817110000_presence_field_schema.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -10892,8 +10911,8 @@
       "kind": "function",
       "name": "sync_notification_message",
       "defined_in": "20260822030000_notifications_message_body_sync.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -10914,8 +10933,8 @@
       "kind": "function",
       "name": "sync_payment_aliases",
       "defined_in": "20260822050000_payments_missing_columns.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -10947,8 +10966,8 @@
       "kind": "function",
       "name": "touch_account_deletion_requests",
       "defined_in": "20260917090000_account_deletion_requests.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -10969,8 +10988,8 @@
       "kind": "function",
       "name": "touch_email_events_updated_at",
       "defined_in": "20261010100000_email_events_processing_claim.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -11047,8 +11066,8 @@
       "kind": "function",
       "name": "transition_operational_intelligence_case",
       "defined_in": "20260915100500_operational_intelligence_case_lifecycle_owner_audit_fix.sql",
-      "repairable": true,
-      "security_sensitive": false,
+      "repairable": false,
+      "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
         "p_case_id uuid, p_status text, p_owner_user_id uuid, p_root_cause text, p_next_action text, p_outcome text, p_recovery_amount numeric, p_recovery_currency text, p_note text"
@@ -11091,8 +11110,8 @@
       "kind": "function",
       "name": "trigger_task_automation",
       "defined_in": "20240101000001_automation_webhook_tables.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -11168,8 +11187,8 @@
       "kind": "function",
       "name": "update_daily_activity",
       "defined_in": "037_analytics_events_system.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_user_id uuid, p_date date"
@@ -11201,8 +11220,8 @@
       "kind": "function",
       "name": "update_feature_flag_timestamp",
       "defined_in": "029_beta_testing_infrastructure.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         ""
@@ -11345,8 +11364,8 @@
       "kind": "function",
       "name": "update_user_streak",
       "defined_in": "037_analytics_events_system.sql",
-      "repairable": false,
-      "security_sensitive": true,
+      "repairable": true,
+      "security_sensitive": false,
       "frontend_referenced": false,
       "signatures": [
         "p_user_id uuid"
@@ -11399,7 +11418,7 @@
     {
       "kind": "function",
       "name": "user_in_business",
-      "defined_in": "039_operations_backbone.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_harden_legacy_rls_helper_search_path.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -11410,7 +11429,7 @@
     {
       "kind": "function",
       "name": "user_is_admin",
-      "defined_in": "039_operations_backbone.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_harden_legacy_rls_helper_search_path.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -12571,6 +12590,9 @@
     "guard_handoff_status_transition": [
       ""
     ],
+    "guard_staff_identity_scope": [
+      ""
+    ],
     "handle_new_business_defaults": [
       ""
     ],
@@ -13346,6 +13368,9 @@
     "set_updated_at": [
       ""
     ],
+    "settle_provider_payment": [
+      "p_provider text, p_provider_reference text, p_event_id text, p_paid_at timestamptz, p_amount_cents int4, p_expected_amount_cents int4, p_currency text, p_provider_metadata jsonb"
+    ],
     "similar_decisions": [
       "p_business_id uuid, p_query text, p_tags text[]"
     ],
@@ -13597,9 +13622,6 @@
     ],
     "workflow_funnel": [
       "p_business_id uuid"
-    ],
-    "guard_staff_identity_scope": [
-      ""
     ]
   },
   "edge_functions": [

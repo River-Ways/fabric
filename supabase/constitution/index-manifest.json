@@ -1,6 +1,6 @@
 {
   "counts": {
-    "indexes": 683
+    "indexes": 684
   },
   "indexes": [
     {
@@ -2292,6 +2292,11 @@
       "defined_in": "026_job_types.sql",
       "index": "idx_pipeline_stages_sort",
       "table": "pipeline_stages"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_zz_platform_riverways_admin_roster.sql",
+      "index": "riverways_admins_user_id_uidx",
+      "table": "platform.riverways_admins"
     },
     {
       "defined_in": "20260821150000_riverways_activity_ops.sql",

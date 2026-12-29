@@ -1,6 +1,6 @@
 {
   "counts": {
-    "tables": 544,
+    "tables": 545,
     "views": 6
   },
   "tables": [
@@ -2127,6 +2127,12 @@
       "frontend_referenced": true,
       "kind": "table",
       "name": "plan_pricing"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_zz_platform_riverways_admin_roster.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "platform.riverways_admins"
     },
     {
       "defined_in": "20260821150000_riverways_activity_ops.sql",
