@@ -208,6 +208,13 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
+  -- Materialize the default unpaused row before taking the shared lock.
+  -- Without this insert, a first-ever claim can observe no row and race a
+  -- concurrent first pause, bypassing the pause gate.
+  INSERT INTO public.ai_agent_control_state (business_id)
+  VALUES (v_run.business_id)
+  ON CONFLICT (business_id) DO NOTHING;
+
   SELECT state.is_paused
     INTO v_is_paused
     FROM public.ai_agent_control_state state
