@@ -31,8 +31,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: avenize-acquisition-readiness-${{ github.ref }}
-  cancel-in-progress: true
+  # Each commit gets its own evidence run. A later push must not cancel the
+  # exact-head CI poll for an earlier commit before it can report its result.
+  group: avenize-acquisition-readiness-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: false
 
 jobs:
   source-gate:
