@@ -444,3 +444,15 @@ This is the single ordered control register for the Avenize master workstream. I
 - For safe merge planning, compared the candidate against the live branch ref, not the stale PR metadata snapshot: **diverged, 18 ahead / 49 behind**, merge base `3d07ca066959274b86c887c2a3e6063c11ba54f2`.
 - Updated PR #1198 body to state both the live branch head and stale PR base snapshot, and to use the current 18/49 divergence. Previous 16/44 and 18/47 counts referred to earlier refs and are superseded.
 - PR remains open, draft, unmerged and non-mergeable. Do not reconcile or merge until the current target branch history and Ads Gate/integration-only changes have been reviewed together.
+
+
+### Authenticated-session regression setup corrected and maintenance path clarified — PR #1198 — 2026-12-29
+
+- Re-review found the first unproven-invite regression still used `SET LOCAL ROLE authenticated` while the connection's `session_user` remained the privileged test user. Since the trigger's trusted maintenance exception correctly keys off the real session identity, that test could accidentally bypass the guard.
+- Corrected the RLS attack suite so the original unproven-invite attempt, service-role JWT-claim spoof attempt, and empty-claims spoof attempt all execute after `SET SESSION AUTHORIZATION authenticated`. The suite uses `RESET SESSION AUTHORIZATION` before checking the private proof table, restoring the original database test session. Explicit authenticated privilege assertions remain.
+- Clarified the migration's maintenance comment: trusted SQL maintenance and direct `service_role` statements are allowed; SECURITY DEFINER RPCs do not inherit the direct service-role bypass and must pass verified staff actor checks or canonical invite proof.
+- Test file blob: `902a37bd3df51dd49b58db36798dd119b4998072`. Latest migration blob: `1a6325fa2af95a010c8f261fc8c1288ffe958639`.
+- Latest candidate commit: `59910df99bedd4662cdab3dffdedec9e63a7a82a`.
+- Live target branch advanced to `666ad9bbba6c1fe3f17b78e4c80caa97fac40fed`; candidate now diverged **21 ahead / 50 behind**, merge base unchanged at `3d07ca066959274b86c887c2a3e6063c11ba54f2`. PR metadata's `base.sha` remains stale at `ba924401838224a9206ba42fa2c74db8dcc2f462`.
+- Exact-head Actions still return no `pull_request` or `push` runs. The only combined status is the Vercel `fabric` build-rate-limit failure; it is not test evidence. Staging remains unsuitable (3 migration records through `20261127134517`, no candidate proof table); no DB writes were made.
+- Status: **source/test corrections committed; execution unverified; manifests pending; 21/50 divergence unresolved; independent validation pending; not certified/released**.
