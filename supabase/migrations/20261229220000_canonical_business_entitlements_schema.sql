@@ -32,5 +32,16 @@ BEGIN
 END
 $canonical_entitlement_feature$;
 
-COMMENT ON COLUMN public.business_entitlements.feature IS
-  'Legacy compatibility field from the superseded per-feature entitlement schema. Canonical plan feature access is stored in the features JSONB map; this scalar field is intentionally nullable.';
+DO $canonical_entitlement_feature_comment$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+     WHERE table_schema = 'public'
+       AND table_name = 'business_entitlements'
+       AND column_name = 'feature'
+  ) THEN
+    COMMENT ON COLUMN public.business_entitlements.feature IS
+      'Legacy compatibility field from the superseded per-feature entitlement schema. Canonical plan feature access is stored in the features JSONB map; this scalar field is intentionally nullable.';
+  END IF;
+END
+$canonical_entitlement_feature_comment$;
