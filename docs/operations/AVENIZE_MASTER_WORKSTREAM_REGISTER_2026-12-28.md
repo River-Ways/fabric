@@ -357,3 +357,5 @@ This is the single ordered control register for the Avenize master workstream. I
 - **Fix implemented:** non-2xx, malformed, or unsuccessful Paystack verification responses now return HTTP 502; a signed `charge.success` event not yet confirmed as successful returns HTTP 503. Neither path mutates the payment ledger or marks the webhook event complete. Permanent amount/currency mismatches remain rejected separately.
 - **Regression guard:** payment entrypoint audit asserts the transient verification retry response remains present.
 - **Verification boundary:** source changes committed; exact-head Actions runs are not present for the latest SHA, and Vercel remains blocked by the Free-plan build-rate limit. This is implementation plus source-level guard only, not CI/runtime certification. No production payment, database mutation, deployment or release was performed.
+
+- **Regression-guard follow-through:** corrected the audit expression to match the actual HTTP 503 response shape; final audit assertion commit `8b582648241d24099d50e84cfb83edf91f0b2b72`. This assertion still requires the exact-head CI run to execute before it can be counted as passed.
