@@ -133,6 +133,12 @@ begin
   values (v_owner, v_biz, v_user, 'Journey Owner', 'owner@journey.test', 'owner', true)
   on conflict (id) do nothing;
 
+  -- Business operations below run as the seeded owner, not as an anonymous
+  -- database session. The dedicated JOURNEY 8 section clears claims to test
+  -- the internal no-JWT caller explicitly.
+  perform set_config(
+    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
+
   ---------------------------------------------------------------------------
   -- JOURNEY 1: CRM -> relationship graph -> Finance
   --
