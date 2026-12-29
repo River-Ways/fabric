@@ -43,6 +43,16 @@ class ContractManifestClassificationTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertTrue(GENERATOR.is_security_sensitive(name, "table", ""))
 
+    def test_generic_portal_sso_and_session_tables_are_not_overclassified(self) -> None:
+        for name in ("portal_accounts", "portal_comments", "sso_connections", "sso_sessions", "session_registrations"):
+            with self.subTest(name=name):
+                self.assertFalse(GENERATOR.is_security_sensitive(name, "table", ""))
+
+    def test_sensitive_control_tables_remain_protected(self) -> None:
+        for name in ("rate_limits", "platform_admins", "riverways_admins", "staff_hr_sensitive"):
+            with self.subTest(name=name):
+                self.assertTrue(GENERATOR.is_security_sensitive(name, "table", ""))
+
     def test_pure_helpers_remain_non_sensitive(self) -> None:
         for name in ("calculate_level", "col_text", "get_mime_category", "update_updated_at", "action_authority_rung_rank"):
             with self.subTest(name=name):
