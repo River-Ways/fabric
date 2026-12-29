@@ -140,7 +140,12 @@ serve(async (req) => {
     }
 
     const paidAt = event.occurred_at || new Date().toISOString()
-    const subscriptionId = data.subscription_id || null
+    const subscriptionId = String(data.subscription_id || '')
+    const customerId = String(data.customer_id || '')
+    if (!subscriptionId || !customerId) {
+      await finish('failed', 'Paddle transaction is missing its subscription or customer identity')
+      return json({ status: 'failed' }, 400)
+    }
     const { data: settlement, error: settlementError } = await admin.rpc('settle_provider_payment', {
       p_provider: 'paddle',
       p_provider_reference: transactionId,
@@ -153,10 +158,10 @@ serve(async (req) => {
         business_id: ledger.business_id,
         plan_code: ledger.plan_code,
         next_billing_date: data.billing_period?.ends_at || null,
-        provider_customer_code: data.customer_id || null,
+        provider_customer_code: customerId,
         paddle_transaction_id: transactionId,
         paddle_subscription_id: subscriptionId,
-        paddle_customer_id: data.customer_id || null,
+        paddle_customer_id: customerId,
         paddle_price_id: expectedPrice || null,
         provider_amount: amountCents,
         provider_currency: currency,
