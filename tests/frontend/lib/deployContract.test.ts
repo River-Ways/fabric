@@ -45,7 +45,7 @@ describe('deployment contract', () => {
     })
   })
 
-  describe('Vercel is disabled and cannot contradict the Worker', () => {
+  describe('Vercel Preview is explicit and cannot auto-promote', () => {
     const vercel = JSON.parse(read('vercel.json'))
 
     it('git deployments stay disabled and the ignore hook skips', () => {
@@ -114,25 +114,27 @@ describe('deployment contract', () => {
       expect(native).toContain("from './lib/bundle-env.mjs'")
     })
 
-    it('both Cloudflare deploy workflows run the artifact verifier', () => {
+    it('production and Vercel Preview verify the built artifact before publishing', () => {
       expect(read('.github/workflows/cloudflare-production.yml')).toContain('deploy:cloudflare')
-      expect(read('.github/workflows/cloudflare-preview.yml')).toContain('verify:cloudflare-build')
+      const preview = read('.github/workflows/cloudflare-preview.yml')
+      expect(preview).toContain('vercel@latest build --target=preview')
+      expect(preview).toContain('npm run verify:cloudflare-build')
     })
   })
 
   describe('build-time environment contract', () => {
-    it('a deploy supplies the Supabase configuration to the build', () => {
-      for (const wf of [
-        '.github/workflows/cloudflare-production.yml',
-        '.github/workflows/cloudflare-preview.yml',
-      ]) {
-        const yml = read(wf)
-        expect(yml, wf).toContain('VITE_SUPABASE_URL:')
-        expect(yml, wf).toContain('VITE_SUPABASE_ANON_KEY:')
-        // Preflight fails before the build is paid for.
-        expect(yml, wf).toContain('verify:deploy-env')
-        expect(yml, wf).toContain("REQUIRE_DEPLOY_ENV: '1'")
-      }
+    it('production injects explicit Supabase config and Preview pulls isolated Vercel env', () => {
+      const production = read('.github/workflows/cloudflare-production.yml')
+      expect(production).toContain('VITE_SUPABASE_URL:')
+      expect(production).toContain('VITE_SUPABASE_ANON_KEY:')
+      expect(production).toContain('verify:deploy-env')
+      expect(production).toContain("REQUIRE_DEPLOY_ENV: '1'")
+
+      const preview = read('.github/workflows/cloudflare-preview.yml')
+      expect(preview).toContain('vercel@latest pull --yes --environment=preview')
+      expect(preview).toContain('source .vercel/.env.preview.local')
+      expect(preview).toContain('REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env')
+      expect(preview).toContain('npm run verify:cloudflare-build')
     })
 
     it('the env preflight fails on missing and on placeholder values', () => {
@@ -175,8 +177,9 @@ describe('deployment contract', () => {
         if (/^\s*node-version:/m.test(read(`${dir}/${file}`))) offenders.push(file)
       }
       expect(offenders).toEqual([])
-      // The Cloudflare deploy path must actually consult it.
+      // Both production and controlled Vercel Preview paths consult the same pin.
       expect(read('.github/workflows/cloudflare-production.yml')).toContain("node-version-file: '.nvmrc'")
+      expect(read('.github/workflows/cloudflare-preview.yml')).toContain("node-version-file: '.nvmrc'")
     })
   })
 })
