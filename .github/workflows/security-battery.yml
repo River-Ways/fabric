@@ -53,9 +53,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Install Nuclei
+        env:
+          NUCLEI_VERSION: v3.3.10
         run: |
-          curl -fsSL https://raw.githubusercontent.com/projectdiscovery/nuclei/main/install.sh | bash
-          nuclei -version
+          set -euo pipefail
+          go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@"$NUCLEI_VERSION"
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          "$(go env GOPATH)/bin/nuclei" -version
       - name: Run Nuclei against authorized Avenize target
         env:
           TARGET: ${{ inputs.live_target }}
