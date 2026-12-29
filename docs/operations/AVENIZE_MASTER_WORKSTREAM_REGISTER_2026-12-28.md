@@ -63,6 +63,15 @@ This is the single ordered control register for the Avenize master workstream. I
 - Latest classifier/test commit: `e2318ec0034a512ca504cbaa28c959a31237c32e` on PR #1177. Exact-head CI is pending. The previous generated-artifact diff is stale relative to this latest implementation and must not be accepted as the final artifact change.
 - Keep generated contract/constitution artifacts untouched until latest exact-head CI and canonical regeneration are reviewed together. Security classification changes are treated as a protected policy change, not a cosmetic manifest refresh.
 
+
+
+### Exact CI outcomes — 2026-12-29 00:17 UTC
+
+- PR #1166 push CI run `52415035689`: Agent Harness PASS; Edge Functions Type Check PASS; Unit Tests FAIL with exactly one test failure (`contractSignatureDrift.test.ts` expects per-function security classification; PR #1166's base still contains the old migration-wide classifier). 1,415/1,416 unit tests passed. This failure is addressed on PR #1177 but must be rerun after that classifier is integrated into the shared base. Migration Apply Clean and other checks remain queued.
+- PR #1176 exact-head run `52415258506`: CI jobs still running/queued at last poll. Schema Drift run `52415258652` contract-manifest job failed on stale generated artifacts from the current branch baseline; this is not a pass. #1176 remains unverified.
+- PR #1177 latest head `e2318ec0034a512ca504cbaa28c959a31237c32e`: CI run `52415483915` and Schema Drift run `52415483790` are queued. The previous contract-manifest artifact diff exposed post-body SECURITY DEFINER syntax and is superseded by the new parser + regression cases; latest run is required.
+- The new #1166 onboarding test has not yet reached a completed migration-test result. Do not close or merge the staff guard until the exact migration replay and RLS attack suite pass.
+
 ## Immediate next actions
 
 1. Complete current-head verification for #1166 and #1171; fix failures at their source.
