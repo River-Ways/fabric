@@ -1538,6 +1538,9 @@ The 12 findings are scan findings, not 12 confirmed exploitable vulnerabilities.
 ### Fresh exact-head run set
 After the two targeted fixes and register update, PR head is f6bb3f20ed7b8dbed298bfb216c9c808a19f6618. A fresh pull-request run set has now been observed and is queued (run set includes CI, UX, Edge/Schema, Semgrep security battery, Launch Security, Preview, Operationalization and native builds). No result from this queued set is yet claimed.
 
+
+- Follow-up hardening: the native return parser also rejects URL fragments, unexpected query keys, duplicate/unknown providers, and routes only to the fixed billing path; the handoff predicate now rejects unknown providers. Regression cases cover these inputs. Still awaiting exact-head CI and device-level verification.
+
 ### Immediate order
 1. P0 — Allow the fresh exact-head run set to finish; inspect the UI Constitution, Edge Functions type-check and regression results first.
 2. P0 — Remediate or precisely document the 10 urllib call sites based on a safe HTTP client boundary; no blanket suppressions.
