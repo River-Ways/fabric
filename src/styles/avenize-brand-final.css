@@ -1,4 +1,4 @@
-/* Avenize Brand v3 — The Avenue for Business
+/* Avenize Brand — Your business, in clear view.
  * Final runtime layer. Imported after legacy compatibility CSS so the
  * constitutional identity wins without a risky broad component rewrite.
  */
@@ -9,7 +9,7 @@
 
   --av-primary: #12372A;
   --av-primary-hover: #0D2B20;
-  --av-primary-active: #0D2B20;
+  --av-primary-active: #0A241B;
   --av-primary-soft: rgba(18, 55, 42, 0.08);
   --av-primary-subtle: rgba(18, 55, 42, 0.04);
 
@@ -18,7 +18,7 @@
   --av-surface-3: #DDD5C2;
   --av-surface-muted: #FAF8F2;
   --av-surface-elevated: #F5F1E6;
-  --av-home-bg: #EDE7D8;
+  --av-home-bg: #F5F1E6;
 
   --av-text: #101614;
   --av-text-secondary: #35413B;
@@ -48,7 +48,7 @@
   --av-glass-blur: 0px;
 
   --av-shadow-float: 0 8px 28px rgba(16, 22, 20, 0.06), 0 2px 8px rgba(18, 55, 42, 0.04);
-  --av-shadow-sm: 0 1px 2px rgba(17, 17, 17, 0.05), 0 1px 3px rgba(17, 17, 17, 0.03);
+  --av-shadow-sm: 0 1px 2px rgba(16, 22, 20, 0.05), 0 1px 3px rgba(16, 22, 20, 0.03);
   --av-shadow-md: 0 4px 12px rgba(16, 22, 20, 0.06);
   --av-shadow-lg: 0 10px 28px rgba(18, 55, 42, 0.08);
 
@@ -147,7 +147,7 @@ body {
 }
 
 ::selection {
-  background: rgba(17, 17, 17, 0.12);
+  background: rgba(18, 55, 42, 0.12);
   color: #12372A;
 }
 
