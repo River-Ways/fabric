@@ -151,3 +151,77 @@ GRANT EXECUTE ON FUNCTION public.set_ai_agents_active(uuid, boolean, text)
 
 COMMENT ON FUNCTION public.set_ai_agents_active(uuid, boolean, text) IS
   'Atomically pauses or resumes every AI agent in one business. Authenticated owner/admin only; every changed agent receives an immutable control event.';
+
+-- Enforce the pause at the Sarah execution claim boundary. Approvals may still
+-- be reviewed while paused, but no new Sarah action can transition to executing.
+-- A claim already committed before a pause is in-flight and may finish.
+CREATE OR REPLACE FUNCTION public.claim_sarah_action(p_run_id UUID, p_action_payload JSONB)
+RETURNS TABLE(run_id UUID, status TEXT)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth, pg_temp
+AS $claim_sarah_action$
+DECLARE
+  v_run public.sarah_action_runs%ROWTYPE;
+  v_staff_id UUID;
+  v_is_paused BOOLEAN := FALSE;
+BEGIN
+  SELECT * INTO v_run
+    FROM public.sarah_action_runs
+   WHERE id = p_run_id
+   FOR UPDATE;
+  IF v_run.id IS NULL THEN
+    RAISE EXCEPTION 'Sarah action run not found';
+  END IF;
+
+  SELECT id INTO v_staff_id
+    FROM public.staff
+   WHERE business_id = v_run.business_id
+     AND user_id = auth.uid()
+     AND is_active = TRUE
+   LIMIT 1;
+  IF v_staff_id IS NULL OR v_staff_id <> v_run.requester_id THEN
+    RAISE EXCEPTION 'Only the requesting user may execute this Sarah action'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT COALESCE(state.is_paused, FALSE)
+    INTO v_is_paused
+    FROM (SELECT 1) seed
+    LEFT JOIN public.ai_agent_control_state state
+      ON state.business_id = v_run.business_id
+    FOR SHARE OF state;
+
+  IF v_is_paused THEN
+    RAISE EXCEPTION 'AI agent operations are paused by a business owner/admin. Resume agents before starting new Sarah actions.'
+      USING ERRCODE = '55000';
+  END IF;
+
+  IF v_run.expires_at IS NOT NULL AND v_run.expires_at <= NOW() THEN
+    UPDATE public.sarah_action_runs
+       SET status = 'expired', updated_at = NOW()
+     WHERE id = v_run.id;
+    RAISE EXCEPTION 'Sarah action expired';
+  END IF;
+  IF v_run.approval_required AND v_run.status <> 'approved' THEN
+    RAISE EXCEPTION 'Sarah action has not been approved';
+  END IF;
+  IF NOT v_run.approval_required AND v_run.status NOT IN ('requested','approved') THEN
+    RAISE EXCEPTION 'Sarah action is not executable';
+  END IF;
+  IF v_run.action_payload IS DISTINCT FROM COALESCE(p_action_payload,'{}'::JSONB) THEN
+    RAISE EXCEPTION 'Sarah action payload does not match the approved request';
+  END IF;
+
+  UPDATE public.sarah_action_runs
+     SET status = 'executing', updated_at = NOW()
+   WHERE id = v_run.id;
+  RETURN QUERY SELECT v_run.id, 'executing'::TEXT;
+END;
+$claim_sarah_action$;
+
+REVOKE ALL ON FUNCTION public.claim_sarah_action(UUID, JSONB) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.claim_sarah_action(UUID, JSONB) TO authenticated;
+
+COMMENT ON FUNCTION public.claim_sarah_action(UUID, JSONB) IS
+  'Claims a Sarah action only when the requesting member is authorized, the payload/approval/expiry checks pass, and the business AI operations pause state is clear.';
