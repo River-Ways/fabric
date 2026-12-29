@@ -98,6 +98,11 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             "'line = \\'example = \"" + "AKIA" + "1234567890ABCDEF" + "\"\\'',"
         ):
             return True
+        if line_text.strip() == (
+            "# match the AWS key shape (e.g. \"" + "AKIA" + "TYCACAMLQCQAUEBR"
+            + "\" inside an encoded"
+        ):
+            return True
         if (
             "assert aws_pattern.search(" in line_text
             and ("AKIA" + "1234567890ABCDEF") in line_text
@@ -238,15 +243,24 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         return expected_line in line_text
     if path == "tests/unit/secretScannerPrecision.test.ts":
         return (
-            "const source = 'const wasm = " in line_text
-            and ("AKIA" + "IOSFODNN7REALKEY") in line_text
+            (
+                "const source = 'const wasm = " in line_text
+                and ("AKIA" + "IOSFODNN7REALKEY") in line_text
+            )
+            or line_text.strip() == (
+                "expect(redacted).toContain('" + "AKIA" + "IOSFODNN7REALKEY" + "')"
+            )
         )
     if path == "docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md":
         expected_line = (
             "a file containing `" + "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX"
             + "` still fails."
         )
-        return line_text.strip() == expected_line
+        tesseract_note = (
+            "allowlists " + "AKIA" + "TYCACAMLQCQAUEBR"
+            + " (a byte sequence in the vendored Tesseract"
+        )
+        return line_text.strip() == expected_line or line_text.strip() == tesseract_note
     if path == "supabase/functions/.env.example":
         return line_text.strip() in {
             "SUPABASE_SERVICE_ROLE_KEY=",
