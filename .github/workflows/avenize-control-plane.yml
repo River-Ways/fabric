@@ -97,6 +97,52 @@ jobs:
                   out.write(f'{key}={value}\n')
           print('Production control-plane credentials hydrated from Vercel where configured.')
           PY
+      - name: Hydrate public read-only credentials from Vercel
+        if: ${{ secrets.VERCEL_TOKEN != '' }}
+        shell: bash
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          set -euo pipefail
+          npm i -g vercel
+          rm -rf .vercel
+          vercel link --yes --project=fabric --scope=apped2 --token="${VERCEL_TOKEN}"
+          vercel env pull .env.production.readonly --environment=production --yes --token="${VERCEL_TOKEN}"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          path = Path('.env.production.readonly')
+          parsed = {}
+          for raw in path.read_text(encoding='utf-8').splitlines():
+              line = raw.strip()
+              if not line or line.startswith('#') or '=' not in line:
+                  continue
+              name, value = line.split('=', 1)
+              name = name.strip()
+              if name not in {
+                  'VITE_SUPABASE_URL', 'SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_URL',
+                  'VITE_SUPABASE_ANON_KEY', 'SUPABASE_ANON_KEY',
+                  'NEXT_PUBLIC_SUPABASE_ANON_KEY', 'SUPABASE_PUBLISHABLE_KEY',
+              }:
+                  continue
+              value = value.strip()
+              if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\\"":
+                  value = value[1:-1]
+              if value:
+                  parsed[name] = value
+
+          url = os.environ.get('SUPABASE_URL') or parsed.get('VITE_SUPABASE_URL') or parsed.get('SUPABASE_URL') or parsed.get('NEXT_PUBLIC_SUPABASE_URL')
+          key = os.environ.get('SUPABASE_KEY') or parsed.get('VITE_SUPABASE_ANON_KEY') or parsed.get('SUPABASE_ANON_KEY') or parsed.get('NEXT_PUBLIC_SUPABASE_ANON_KEY') or parsed.get('SUPABASE_PUBLISHABLE_KEY')
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
+              if url and not os.environ.get('SUPABASE_URL'):
+                  out.write(f'SUPABASE_URL={url}\\n')
+              if key and not os.environ.get('SUPABASE_KEY'):
+                  print(f'::add-mask::{key}')
+                  out.write(f'SUPABASE_KEY={key}\\nSUPABASE_ANON_KEY={key}\\n')
+          Path('.env.production.readonly').unlink(missing_ok=True)
+          print('Read-only public Supabase credentials hydrated; privileged credentials were not read or exported.')
+          PY
       - name: Validate read-only production credentials
         shell: bash
         run: |
