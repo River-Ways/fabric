@@ -217,6 +217,22 @@ class ContractManifestClassificationTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertFalse(GENERATOR.is_security_sensitive(name, "function", ""))
 
+    def test_dynamic_search_path_hardening_allowlist_is_security_sensitive(self) -> None:
+        definition = "CREATE FUNCTION public.trigger_deal_automation() RETURNS trigger LANGUAGE plpgsql;"
+        hardening = """
+        DO $
+        BEGIN
+          FOR r IN SELECT p.proname FROM pg_proc p
+          WHERE p.proname IN ('trigger_deal_automation', 'update_updated_at')
+          LOOP
+            EXECUTE format('ALTER FUNCTION %I.%I() SET search_path = public, pg_temp', 'public', r.proname);
+          END LOOP;
+        END $;
+        """
+        self.assertTrue(GENERATOR.is_security_sensitive("trigger_deal_automation", "function", definition, hardening))
+        self.assertTrue(GENERATOR.is_security_sensitive("update_updated_at", "function", "CREATE FUNCTION public.update_updated_at() RETURNS trigger;", hardening))
+        self.assertFalse(GENERATOR.is_security_sensitive("ordinary_helper", "function", "CREATE FUNCTION public.ordinary_helper() RETURNS integer;", hardening))
+
     def test_pure_helpers_remain_non_sensitive(self) -> None:
         for name in ("calculate_level", "col_text", "get_mime_category", "update_updated_at", "action_authority_rung_rank"):
             with self.subTest(name=name):
