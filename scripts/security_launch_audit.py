@@ -78,7 +78,10 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             }
         )
     if path == "scripts/critical-excellence/redact-evidence.test.mjs":
-        return "const source" in line_text and "token=" in line_text and "ghp_" in line_text
+        return (
+            ("const source" in line_text and "token=" in line_text and "ghp_" in line_text)
+            or ("assert.doesNotMatch(result, /ghp_" in line_text)
+        )
     if path in {
         "docs/operations/AVZ-29_RELEASE_EVIDENCE.md",
         "docs/operations/AVZ-29_REVIEWER_PACKAGE.md",
@@ -169,15 +172,24 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
                 continue
             content = data.decode('utf-8', errors='ignore')
             for pattern in SECRET_PATTERNS:
-                match = pattern.search(content)
-                if match:
+                offset = 0
+                found = False
+                while offset < len(content):
+                    match = pattern.search(content, offset)
+                    if not match:
+                        break
                     line_number = content.count('\n', 0, match.start()) + 1
                     line_text = content.splitlines()[line_number - 1] if content.splitlines() else ''
-                    if _is_regex_pattern_definition(line_text):
-                        continue
-                    if any(_is_known_historical_false_positive(path, content, line_number, line_text) for path in paths):
+                    if _is_regex_pattern_definition(line_text) or any(
+                        _is_known_historical_false_positive(path, content, line_number, line_text)
+                        for path in paths
+                    ):
+                        offset = match.end()
                         continue
                     findings.append(f'{sha} {", ".join(sorted(paths)[:3])}:{line_number}: {pattern.pattern}')
+                    found = True
+                    break
+                if found:
                     break
     except Exception as exc:
         blocked.append(f'Git object scan incomplete: {type(exc).__name__}.')
