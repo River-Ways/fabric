@@ -433,3 +433,11 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - GitHub created the exact-head suite for cb58b6641aa3624e8e341afed4ca5cf2d79a45b0. CI run 52538528778 contains Migrations Apply Clean job 162549983452; Chain Verification run 52538528734 and Schema Drift run 52538528795 also exist. All jobs were still queued at last poll. No result is claimed.
 - This closes a test-discovery/execution gap in source configuration; it does not prove the SQL tests pass. Their first real execution on the current candidate is still pending.
 - Next step: wait for the exact-head migration job, inspect both new SQL test steps and all downstream failures, then fix any real fixture or authorization defects without weakening assertions.
+
+### Contract-generator review correction — 2026-12-29 14:15 UTC
+
+- A source self-review caught that the first monotonic-classification patch referenced CONTRACT_PATH before defining it. Corrected in 12e92e7dc59eee3c5d2feac4753314ff7391b309 by defining the canonical production_contract.json path and using it for output.
+- Hardened the prior-manifest reader in e5ae01556857ce97e1564b00ac7b869daf3adda2: if an existing manifest is malformed (missing/non-array objects, malformed entries, or protected entries without kind/name), generation now fails closed rather than silently losing previous security classifications.
+- Added regressions in f5fa4b9410dff3509d178a1c49982c7d72065d3a for malformed prior manifests and in 3718d611cb3fb5d41951fd2d4915e54c9aee9568 for the canonical output path.
+- These are source-level corrections and regression additions; Python tests have not yet executed. The earlier exact-head suite belongs to f5fa4b9 and is stale for the latest source head 3718d611. Fresh exact-head CI is required.
+- Current branch remains draft. Generated manifests are still not committed; exact generator output must be reviewed after the new tests pass.
