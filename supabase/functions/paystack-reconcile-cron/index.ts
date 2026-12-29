@@ -76,40 +76,25 @@ serve(async (req) => {
 
       if (providerStatus === 'success' && matches) {
         const paidAt = body?.data?.paid_at || new Date().toISOString()
-        const { data: claim, error: claimError } = await admin
-          .from('payment_transactions')
-          .update({ status: 'success', verified_at: new Date().toISOString(), paid_at: paidAt, metadata, updated_at: new Date().toISOString() })
-          .eq('id', tx.id)
-          .eq('status', 'processing')
-          .select('id')
-        if (claimError) throw claimError
-        if (!claim?.length) { results.push({ reference: tx.provider_reference, status: 'already_settled' }); continue }
-
-        if (tx.kind === 'subscription' || tx.kind === 'subscription_checkout') {
-          const names: Record<string,string> = { starter:'Starter', team:'Team', business:'Business', pro:'Pro', scale:'Scale' }
-          const plan = tx.plan_code || 'starter'
-          const cycle = tx.billing_cycle === 'yearly' ? 'yearly' : 'monthly'
-          const next = new Date(paidAt)
-          cycle === 'yearly' ? next.setFullYear(next.getFullYear() + 1) : next.setMonth(next.getMonth() + 1)
-          const { data: sub, error: subError } = await admin.from('business_subscriptions').upsert({
-            business_id: tx.business_id, provider:'paystack', plan_code:plan, plan_name:names[plan] ?? plan,
-            status:'active', billing_cycle:cycle, amount_cents:tx.amount_cents, currency:tx.currency,
-            start_date:paidAt, next_billing_date:next.toISOString(), cancel_at_period_end:false,
-            last_payment_reference:tx.provider_reference, updated_at:new Date().toISOString(),
-          }, { onConflict:'business_id' }).select('id').single()
-          if (subError) throw subError
-          const { data: existing } = await admin.from('subscription_payments').select('id').eq('provider_payment_id',tx.provider_reference).maybeSingle()
-          if (!existing) {
-            const { error: paymentError } = await admin.from('subscription_payments').insert({
-              business_id:tx.business_id, subscription_id:sub.id, provider:'paystack',
-              provider_payment_id:tx.provider_reference, amount_cents:tx.amount_cents, currency:tx.currency,
-              status:'successful', description:`${names[plan] ?? plan} plan (${cycle})`, paid_at:paidAt,
-            })
-            if (paymentError && paymentError.code !== '23505') throw paymentError
-          }
-        }
-
-        results.push({ reference:tx.provider_reference, status:'success', providerStatus })
+        const eventId = 'reconcile-cron:' + tx.provider_reference
+        const { error: eventError } = await admin.from('payment_webhook_events').upsert({
+          provider: 'paystack', event_id: eventId, event_type: 'reconciliation.cron.completed',
+          payload: { reference: tx.provider_reference, status: providerStatus, amount, requestedAmount, currency, paidAt }
+        }, { onConflict: 'provider,event_id', ignoreDuplicates: true })
+        if (eventError) throw eventError
+        const { data: settlement, error: settlementError } = await admin.rpc('settle_provider_payment', {
+          p_provider: 'paystack', p_provider_reference: tx.provider_reference, p_event_id: eventId,
+          p_paid_at: paidAt, p_amount_cents: amount, p_expected_amount_cents: Number(tx.amount_cents),
+          p_currency: currency,
+          p_provider_metadata: {
+            business_id: tx.business_id, plan_code: tx.plan_code, provider_amount: amount,
+            provider_requested_amount: requestedAmount, fees: body?.data?.fees ?? null,
+            gateway_response: body?.data?.gateway_response ?? null, channel: body?.data?.channel ?? null,
+            reconciled: true, source: 'paystack_reconcile_cron',
+          },
+        })
+        if (settlementError) throw settlementError
+        results.push({ reference: tx.provider_reference, status: settlement?.status === 'already_settled' ? 'already_settled' : 'success', providerStatus })
       } else if (['abandoned','failed','reversed','cancelled'].includes(providerStatus) || !matches) {
         const { error: closeError } = await admin.from('payment_transactions')
           .update({ status:'failed', metadata, updated_at:new Date().toISOString() })
