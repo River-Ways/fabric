@@ -98,9 +98,9 @@ def main():
         fail('static homepage Security link must target the public Security overview, not gated app settings')
     for unsupported in ('30-minute conversational flow','Job updates and photos are captured offline','fall back to SMS','Founding-rate customers keep their rate','multi-location operations and multi-subsidiary structures'):
         if unsupported in marketing: fail(f'static homepage contains an unverified product/pricing claim: {unsupported}')
-    visible_questions=[re.sub(r'<[^>]+>','',q).strip() for q in re.findall(r'<summary[^>]*>([\\s\\S]*?)</summary>',marketing)]
+    visible_questions=[re.sub(r'<[^>]+>','',q).strip() for q in re.findall(r'<summary[^>]*>([\s\S]*?)</summary>',marketing)]
     faq_schema=None
-    for raw_schema in re.findall(r'<script type="application/ld\\+json">([\\s\\S]*?)</script>',marketing):
+    for raw_schema in re.findall(r'<script type="application/ld\+json">([\s\S]*?)</script>',marketing):
         try: schema=json.loads(raw_schema)
         except json.JSONDecodeError: continue
         if schema.get('@type')=='FAQPage': faq_schema=schema; break
