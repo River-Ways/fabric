@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { useToast } from '../components/Toast'
 import {
   Activity, ArrowRight, Bot, CheckCircle2, CircleAlert, Clock3, Pause,
   Play, RefreshCw, ShieldCheck, Workflow, Zap,
@@ -45,6 +46,14 @@ type Approval = {
   created_at: string
 }
 
+type SarahApproval = {
+  id: string
+  run_id: string
+  status: string
+  expires_at: string
+  sarah_action_runs: { question: string; action_type: string; risk: 'low' | 'medium' | 'high' | 'critical'; requester_id: string } | null
+}
+
 type AgentLog = {
   id: string
   output_type: string
@@ -84,11 +93,14 @@ function Status({ children, tone = 'neutral' }: { children: React.ReactNode; ton
 
 export default function AgentOperations() {
   const { staff } = useAuth()
+  const { showToast } = useToast()
   const businessId = staff?.business_id
   const [agents, setAgents] = useState<Agent[]>([])
   const [automationRuns, setAutomationRuns] = useState<AutomationRun[]>([])
   const [agentRuns, setAgentRuns] = useState<AgentRun[]>([])
   const [approvals, setApprovals] = useState<Approval[]>([])
+  const [sarahApprovals, setSarahApprovals] = useState<SarahApproval[]>([])
+  const [actingOnApproval, setActingOnApproval] = useState<string | null>(null)
   const [logs, setLogs] = useState<AgentLog[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -106,7 +118,7 @@ export default function AgentOperations() {
     else setLoading(true)
     setError(null)
 
-    const [agentResult, automationResult, runResult, approvalResult, logResult] = await Promise.all([
+    const [agentResult, automationResult, runResult, approvalResult, sarahApprovalResult, logResult] = await Promise.all([
       supabase.from('ai_agents')
         .select('id,name,role,responsibility,can_execute,requires_human_review,is_active')
         .eq('business_id', businessId)
@@ -127,6 +139,12 @@ export default function AgentOperations() {
         .eq('status', 'pending')
         .order('created_at', { ascending: true })
         .limit(8),
+      supabase.from('sarah_action_approvals')
+        .select('id,run_id,status,expires_at,sarah_action_runs!inner(question,action_type,risk,requester_id)')
+        .eq('business_id', businessId)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: true })
+        .limit(8),
       supabase.from('ai_agent_logs')
         .select('id,output_type,summary,claim_type,created_at,human_reviewed,ai_agents!inner(name,business_id)')
         .eq('business_id', businessId)
@@ -134,17 +152,18 @@ export default function AgentOperations() {
         .limit(8),
     ])
 
-    const failures = [agentResult.error, automationResult.error, runResult.error, approvalResult.error, logResult.error].filter(Boolean)
+    const failures = [agentResult.error, automationResult.error, runResult.error, approvalResult.error, sarahApprovalResult.error, logResult.error].filter(Boolean)
     if (failures.length) {
       setError('Some operational data could not be loaded. Counts below are not presented as complete.')
     }
     setAgentDataUnavailable(Boolean(agentResult.error))
-    setApprovalDataUnavailable(Boolean(approvalResult.error))
+    setApprovalDataUnavailable(Boolean(approvalResult.error || sarahApprovalResult.error))
     setWorkflowDataUnavailable(Boolean(automationResult.error))
     setAgents((agentResult.data ?? []) as Agent[])
     setAutomationRuns((automationResult.data ?? []) as unknown as AutomationRun[])
     setAgentRuns((runResult.data ?? []) as AgentRun[])
     setApprovals((approvalResult.data ?? []) as Approval[])
+    setSarahApprovals((sarahApprovalResult.data ?? []) as unknown as SarahApproval[])
     setLogs((logResult.data ?? []) as unknown as AgentLog[])
     setLoading(false)
     setRefreshing(false)
@@ -157,6 +176,7 @@ export default function AgentOperations() {
   const activeAgents = agents.filter(agent => agent.is_active)
   const runningCount = agentRuns.filter(run => ACTIVE_RUN_STATES.includes(run.status)).length
   const failedRuns = automationRuns.filter(run => run.status === 'failed').length
+  const pendingApprovalCount = approvals.length + sarahApprovals.length
   const completedRuns = automationRuns.filter(run => run.status === 'success').length
   const chart = useMemo(() => Array.from({ length: 7 }, (_, index) => {
     const date = new Date()
@@ -172,6 +192,21 @@ export default function AgentOperations() {
   }), [automationRuns])
   const chartMax = Math.max(1, ...chart.map(item => item.count))
   const hasAgentData = agents.length > 0
+
+  const decideSarahApproval = async (runId: string, decision: 'approve' | 'reject') => {
+    if (actingOnApproval) return
+    if (!window.confirm(decision === 'approve' ? 'Approve this AI action? The approved action may proceed to execution.' : 'Reject this AI action?')) return
+    setActingOnApproval(runId)
+    const { error: actionError } = decision === 'approve'
+      ? await supabase.rpc('approve_sarah_action', { p_run_id: runId })
+      : await supabase.rpc('reject_sarah_action', { p_run_id: runId, p_reason: 'Rejected by an authorised reviewer from AI Operations.' })
+    if (actionError) showToast(actionError.message || 'The approval decision could not be recorded.', 'error')
+    else {
+      showToast(decision === 'approve' ? 'AI action approved.' : 'AI action rejected.', 'success')
+      await load(true)
+    }
+    setActingOnApproval(null)
+  }
 
   if (loading) {
     return <div className="flex min-h-64 items-center justify-center" role="status"><RefreshCw className="animate-spin text-[var(--av-primary)]" size={22} /><span className="sr-only">Loading AI operations</span></div>
@@ -203,7 +238,7 @@ export default function AgentOperations() {
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="AI operations metrics">
         <Metric label="Active agents" value={agentDataUnavailable ? '—' : activeAgents.length} note={hasAgentData ? `${agents.length} configured in this workspace` : 'No agent records configured'} icon={Bot} />
         <Metric label="Live agent runs" value={agentRuns.length ? runningCount : '—'} note="Requested, executing or awaiting approval" icon={Activity} />
-        <Metric label="Needs your approval" value={approvalDataUnavailable ? '—' : approvals.length} note="Pending business approval requests" icon={ShieldCheck} />
+        <Metric label="Needs your approval" value={approvalDataUnavailable ? '—' : pendingApprovalCount} note="Pending business approval requests" icon={ShieldCheck} />
         <Metric label="Successful workflow runs" value={workflowDataUnavailable || !automationRuns.length ? '—' : completedRuns} note={automationRuns.length ? `${failedRuns} failures in the latest ${automationRuns.length} runs` : 'No execution history available'} icon={CheckCircle2} />
       </section>
 
@@ -258,7 +293,18 @@ export default function AgentOperations() {
 
         <div className="av-card-base min-w-0 p-5">
           <div className="mb-4 flex items-center justify-between"><div><h2 className="font-semibold text-[var(--av-text)]">Needs your approval</h2><p className="mt-0.5 text-xs text-[var(--av-text-muted)]">Pending requests stay in the existing approval engine.</p></div><ShieldCheck size={18} className="text-[var(--av-primary)]" /></div>
-          {approvalDataUnavailable ? <p role="status" className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center text-sm text-[var(--av-text-muted)]">Approval status could not be verified. Open the approvals workspace to retry.</p> : !approvals.length ? <div className="flex min-h-28 flex-col items-center justify-center rounded-lg border border-dashed border-[var(--av-border)] p-4 text-center"><CheckCircle2 size={22} className="text-[var(--av-success)]" /><p className="mt-2 text-sm font-medium text-[var(--av-text)]">You're all caught up</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">New approval requests will appear here.</p></div> : <div className="space-y-3">{approvals.slice(0, 5).map(item => <div key={item.id} className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-medium text-[var(--av-text)]">{item.entity_name}</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">{item.type.replaceAll('_', ' ')} · {item.requester || 'Team member'} · {dateLabel(item.created_at)}</p></div>{item.amount !== null && <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--av-text)]">{new Intl.NumberFormat(undefined, { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(item.amount)}</span>}</div>)}</div>}
+          {approvalDataUnavailable ? <p role="status" className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center text-sm text-[var(--av-text-muted)]">Approval status could not be verified. Open the approvals workspace to retry.</p> : pendingApprovalCount === 0 ? <div className="flex min-h-28 flex-col items-center justify-center rounded-lg border border-dashed border-[var(--av-border)] p-4 text-center"><CheckCircle2 size={22} className="text-[var(--av-success)]" /><p className="mt-2 text-sm font-medium text-[var(--av-text)]">You're all caught up</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">New approval requests will appear here.</p></div> : <div className="space-y-4">
+            {sarahApprovals.map(item => <div key={item.id} className="rounded-lg border border-[var(--av-border)] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2"><Status tone={item.sarah_action_runs?.risk === 'high' || item.sarah_action_runs?.risk === 'critical' ? 'danger' : item.sarah_action_runs?.risk === 'medium' ? 'warning' : 'neutral'}>{item.sarah_action_runs?.risk || 'AI action'} risk</Status><span className="text-xs text-[var(--av-text-muted)]">Expires {dateLabel(item.expires_at)}</span></div>
+              <p className="mt-2 text-sm font-medium text-[var(--av-text)]">{item.sarah_action_runs?.question || 'AI action request'}</p>
+              <p className="mt-1 text-xs text-[var(--av-text-muted)]">{item.sarah_action_runs?.action_type.replaceAll('_', ' ') || 'Action'} · requester {item.sarah_action_runs?.requester_id.slice(0, 8) || 'unknown'}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" disabled={actingOnApproval !== null} onClick={() => void decideSarahApproval(item.run_id, 'approve')} className="inline-flex h-8 items-center gap-1 rounded-lg bg-[var(--av-primary)] px-3 text-xs font-semibold text-[var(--av-on-primary)] disabled:opacity-50"><CheckCircle2 size={13} /> {actingOnApproval === item.run_id ? 'Saving…' : 'Approve action'}</button>
+                <button type="button" disabled={actingOnApproval !== null} onClick={() => void decideSarahApproval(item.run_id, 'reject')} className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--av-border)] px-3 text-xs font-medium text-[var(--av-text)] disabled:opacity-50"><CircleAlert size={13} /> Reject</button>
+              </div>
+            </div>)}
+            {approvals.map(item => <div key={item.id} className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-medium text-[var(--av-text)]">{item.entity_name}</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">{item.type.replaceAll('_', ' ')} · {item.requester || 'Team member'} · {dateLabel(item.created_at)}</p></div>{item.amount !== null && <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--av-text)]">{new Intl.NumberFormat(undefined, { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(item.amount)}</span>}</div>)}
+          </div>}
           <Link to="/app/approvals" className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-[var(--av-primary)] hover:underline">Review approvals <ArrowRight size={14} /></Link>
         </div>
       </section>
