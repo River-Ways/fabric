@@ -227,7 +227,6 @@ export default function AgentOperations() {
 
   const setAllAgentsActive = async (isActive: boolean) => {
     if (!businessId || !canControlAgents || agentControlBusy) return
-    const action = isActive ? 'resume' : 'pause'
     const confirmed = window.confirm(isActive
       ? 'Resume all AI agents in this business? They may continue their configured work.'
       : 'Pause AI operations for this business? New Sarah actions will be prevented from executing. Actions already executing may finish; non-AI workflow automations continue.')
