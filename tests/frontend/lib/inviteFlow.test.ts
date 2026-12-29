@@ -37,6 +37,13 @@ describe('invitation confirmation flow', () => {
     expect(refresh).toBeGreaterThan(acceptCall)
   })
 
+  it('supports existing accounts with MFA before invite acceptance', () => {
+    expect(join).toContain('getUserMfa(session)')
+    expect(join).toContain('mfaRequired(mfa) && !isMfaVerified(session.user.id)')
+    expect(join).toContain('supabase.rpc(\'accept_invite\'')
+    expect(join).toContain('redirect=${encodeURIComponent(`/join/${inviteId}`)}')
+  })
+
   it('uses auth metadata instead of stale persistent OAuth profile state', () => {
     expect(onboarding).not.toContain('avenize_oauth_pending')
     expect(onboarding).toContain('session?.user.user_metadata?.full_name')
