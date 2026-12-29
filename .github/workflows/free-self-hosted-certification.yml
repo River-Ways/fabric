@@ -69,9 +69,20 @@ jobs:
         run: python -m unittest discover -s tests/security -p "test_*.py" -v
 
       - name: Agent harness contract and payment entrypoint audit
+        env:
+          HARNESS_EVIDENCE_FILE: .artifacts/agent-harness-evidence.json
         run: |
           npm run avenize:harness
           node scripts/security/audit-payment-entrypoints.mjs
+
+      - name: Upload agent harness evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: avenize-free-agent-harness-${{ github.run_id }}
+          path: .artifacts/agent-harness-evidence.json
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Schema drift contract
         run: python scripts/check_schema_drift.py
