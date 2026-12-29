@@ -262,6 +262,8 @@ DO $verify$
 DECLARE
   v_signature regprocedure;
   v_name text;
+  v_is_definer boolean;
+  v_config text[];
 BEGIN
   IF NOT has_function_privilege(
     'service_role',
@@ -282,11 +284,9 @@ BEGIN
     IF v_signature IS NULL THEN
       RAISE EXCEPTION 'Required automation trigger handler % is missing', v_name;
     END IF;
-    IF NOT (
-      SELECT prosecdef
-      FROM pg_proc
-      WHERE oid = v_signature
-    ) THEN
+    SELECT prosecdef, proconfig INTO v_is_definer, v_config
+    FROM pg_proc WHERE oid = v_signature;
+    IF NOT v_is_definer THEN
       RAISE EXCEPTION 'Automation trigger handler % must be SECURITY DEFINER', v_name;
     END IF;
     IF has_function_privilege('anon', v_signature, 'EXECUTE')
@@ -296,7 +296,7 @@ BEGIN
     IF NOT has_function_privilege('service_role', v_signature, 'EXECUTE') THEN
       RAISE EXCEPTION 'service_role must retain automation trigger handler % access', v_name;
     END IF;
-    IF position('SET search_path = public, pg_temp' in pg_get_functiondef(v_signature)) = 0 THEN
+    IF NOT coalesce(v_config @> ARRAY['search_path=public, pg_temp'], false) THEN
       RAISE EXCEPTION 'Automation trigger handler % must pin search_path', v_name;
     END IF;
   END LOOP;
