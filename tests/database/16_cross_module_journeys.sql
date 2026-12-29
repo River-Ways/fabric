@@ -378,6 +378,10 @@ begin
   perform set_config(
     'request.jwt.claims', json_build_object('role', 'anon')::text, false);
 
+  if auth.role() <> 'anon' then
+    v_fail := v_fail || E'\nJOURNEY 8: CI/Supabase auth.role did not resolve the anonymous JWT role';
+  end if;
+
   if public.is_business_member(v_other_biz) then
     v_fail := v_fail || E'\nJOURNEY 8: anonymous JWT was treated as a business member';
   end if;
