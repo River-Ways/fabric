@@ -35,6 +35,7 @@ def main():
     locs=re.findall(r'<loc>([^<]+)</loc>',sitemap)
     if any(u.rstrip('/').endswith('/signup') for u in locs): fail('redirecting signup URL must not be listed in the marketing sitemap')
     if any(u.rstrip('/').endswith('/knowledge') for u in locs): fail('unverified Help Center content must remain out of the indexable sitemap')
+    if any(u.rstrip('/').endswith('/book') for u in locs): fail('generic booking route without a business slug must not be listed in the sitemap')
     if not locs: fail('sitemap empty')
     if len(locs)!=len(set(locs)): fail('sitemap duplicate URLs')
     for u in locs:
