@@ -481,3 +481,13 @@ The previous v3-only brand-gate diagnosis is superseded. No claim of visual cert
 4. Close the seven Launch Security evidence gaps and resolve the production Cloudflare challenge inspection path without weakening the gate.
 5. Configure isolated Preview/staging Supabase build inputs for native QA; do not embed Production database credentials in QA artifacts.
 6. After CI passes and Vercel Free quota resets, create one latest-head Preview; complete desktop/mobile QA, rendered SEO smoke and only then seek release approval.
+
+
+## 17. Generic booking route consistency — 29 December 2026
+
+- The public booking boundary is now consistent across the React router, crawler metadata, marketing-host Worker, route tests and the service-admin share link.
+- `/book` and `/book/` redirect to `/contact`; only `/book/:slug` remains the business-specific public booking entry point.
+- Updated `cloudflare/worker.ts` (redirect and path normalization), `tests/frontend/lib/routeMeta.test.ts` (generic route is not indexable), `tests/frontend/lib/workerMarketingRouting.test.ts` (redirect + slug route), and `src/pages/Services.tsx` (no generated dead-end generic booking link).
+- Relevant source commits: Worker `08e6ae70c6a023f9c89b25534c514894871fce0f`, corrected Worker normalization `dfd2b20ae40bb7ec2a226b86c6377656300d005d`; RouteMeta test `67d9bfcb299cfc67d192aaea349a1b96c085eeb8`; Worker route test `c180f1eedb954398a7ac6a7b991d019400b5bc46`; service share-link fallback `e275f883b531f63959b624014e814d6409eba429`.
+- This complements the tenant-isolated booking catalogue correction recorded in section 16. No public staff directory is exposed; no customer/appointment data or production configuration was changed.
+- Status: source and regression assertions implemented. Latest CI is running against the branch, but its run SHA must match the final PR head before any verification is accepted. Preview, rendered SEO audit and release certification remain open.
