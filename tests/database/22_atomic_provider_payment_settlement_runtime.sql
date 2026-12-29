@@ -121,7 +121,7 @@ BEGIN
   v_result := public.settle_provider_payment(
     'paddle', 'ATOMIC-PADDLE-001', 'atomic-test:paddle:001',
     now(), 10500, 10000, 'USD',
-    jsonb_build_object('business_id','f2000000-0000-0000-0000-000000000002','plan_code','starter','paddle_subscription_id','sub_atomic_paddle_001','source','ci_runtime_test')
+    jsonb_build_object('business_id','f2000000-0000-0000-0000-000000000002','plan_code','starter','paddle_subscription_id','sub_atomic_paddle_001','provider_customer_code','ctm_atomic_paddle_001','source','ci_runtime_test')
   );
   IF v_result->>'status' <> 'processed' THEN
     RAISE EXCEPTION 'Paddle settlement did not process: %', v_result;
@@ -209,7 +209,8 @@ BEGIN
     WHERE business_id = 'f2000000-0000-0000-0000-000000000002'
       AND provider = 'paddle' AND plan_code = 'starter' AND status = 'active' AND amount_cents = 10000
       AND provider_subscription_id = 'sub_atomic_paddle_001'
-  ) THEN RAISE EXCEPTION 'Paddle subscription/provider/identity/settled amount was not recorded'; END IF;
+      AND provider_customer_code = 'ctm_atomic_paddle_001'
+  ) THEN RAISE EXCEPTION 'Paddle subscription/provider/customer/subscription identity/settled amount was not recorded'; END IF;
   IF NOT EXISTS (
     SELECT 1 FROM public.payment_transactions
     WHERE provider_reference = 'ATOMIC-PADDLE-001' AND amount_cents = 10000
