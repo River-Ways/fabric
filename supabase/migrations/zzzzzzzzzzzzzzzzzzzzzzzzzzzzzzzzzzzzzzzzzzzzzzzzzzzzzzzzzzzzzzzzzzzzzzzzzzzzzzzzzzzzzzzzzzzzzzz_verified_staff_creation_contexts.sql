@@ -18,6 +18,10 @@ DECLARE
   v_staff_id UUID;
   v_previous_staff_invite_context text;
 BEGIN
+  IF p_business_name IS NULL OR btrim(p_business_name) = '' THEN
+    RAISE EXCEPTION 'Business name is required' USING ERRCODE = '23502';
+  END IF;
+
   -- Callable only with a real session. The businesses/staff inserts key off
   -- auth.uid(); without this guard an anonymous call failed deep inside the
   -- inserts with a raw constraint error.
@@ -34,6 +38,9 @@ BEGIN
   -- staff.email is NOT NULL; backfill from the auth account.
   SELECT u.email INTO v_user_email FROM auth.users u WHERE u.id = v_user_id;
   v_user_email := COALESCE(v_user_email, auth.jwt() ->> 'email', '');
+  IF btrim(v_user_email) = '' THEN
+    RAISE EXCEPTION 'An email address is required to create a business' USING ERRCODE = '23502';
+  END IF;
 
   -- Every business belongs to an organization (organization_id NOT NULL). A
   -- founder-led business gets its own organization and the founder becomes
@@ -96,19 +103,48 @@ DECLARE
   v_creator_staff staff%ROWTYPE;
   v_is_authorized boolean := false;
   v_previous_staff_invite_context text;
+  v_active_staff_count integer;
 BEGIN
   IF p_name IS NULL OR btrim(p_name) = '' THEN
     RAISE EXCEPTION 'Subsidiary name is required' USING ERRCODE = '23502';
   END IF;
 
-  IF p_entity_type NOT IN ('subsidiary','branch','business_unit') THEN
+  IF p_entity_type IS NULL OR p_entity_type NOT IN ('subsidiary','branch','business_unit') THEN
     RAISE EXCEPTION 'Invalid entity_type. Must be subsidiary, branch, or business_unit.' USING ERRCODE = '23514';
   END IF;
 
-  -- Resolve the creator's staff row (their "home" business).
-  SELECT * INTO v_creator_staff FROM public.staff s WHERE s.user_id = auth.uid() LIMIT 1;
+  -- A user may hold staff rows in several businesses. Require an explicit
+  -- parent in that case; never choose a tenant by arbitrary row order.
+  SELECT count(*) INTO v_active_staff_count FROM public.get_current_staff();
+  IF v_active_staff_count = 0 THEN
+    RAISE EXCEPTION 'Only active business members can create subsidiaries.' USING ERRCODE = '42501';
+  END IF;
+  IF p_parent_business_id IS NULL AND v_active_staff_count > 1 THEN
+    RAISE EXCEPTION 'Parent business must be specified when the caller belongs to multiple businesses.'
+      USING ERRCODE = '22023';
+  END IF;
+
+  SELECT * INTO v_creator_staff
+  FROM public.staff s
+  WHERE s.user_id = auth.uid()
+    AND COALESCE(s.is_active, true)
+    AND COALESCE(s.active, true)
+    AND (p_parent_business_id IS NULL OR s.business_id = p_parent_business_id)
+  ORDER BY s.business_id
+  LIMIT 1;
+  IF NOT FOUND AND p_parent_business_id IS NOT NULL THEN
+    -- An active group owner may administer a parent without a staff row in
+    -- every subsidiary; use an active identity row, then authorize the parent.
+    SELECT * INTO v_creator_staff
+    FROM public.staff s
+    WHERE s.user_id = auth.uid()
+      AND COALESCE(s.is_active, true)
+      AND COALESCE(s.active, true)
+    ORDER BY s.business_id
+    LIMIT 1;
+  END IF;
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'Only business members can create subsidiaries.' USING ERRCODE = '42501';
+    RAISE EXCEPTION 'Only active business members can create subsidiaries.' USING ERRCODE = '42501';
   END IF;
 
   -- If a parent is specified, it must exist + the creator must be authorized
@@ -140,6 +176,8 @@ BEGIN
     SELECT 1 FROM public.staff s
     WHERE s.business_id = v_parent.id
       AND s.user_id = auth.uid()
+      AND COALESCE(s.is_active, true)
+      AND COALESCE(s.active, true)
       AND s.role = 'owner'
   ) INTO v_is_authorized;
 
