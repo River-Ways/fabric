@@ -160,7 +160,7 @@ Deno.serve(async (req) => {
       return json({ error: 'Payment was verified but could not be atomically settled' }, 500, origin)
     }
   } else if (['failed', 'abandoned', 'reversed'].includes(providerStatus)) {
-    await admin
+    const { error: failedLedgerError } = await admin
       .from('payment_transactions')
       .update({
         status: 'failed',
@@ -175,6 +175,7 @@ Deno.serve(async (req) => {
       })
       .eq('id', ledger.id)
       .neq('status', 'success')
+    if (failedLedgerError) return json({ error: 'Could not update failed payment ledger' }, 500, origin)
   }
 
   return json(
