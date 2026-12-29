@@ -499,3 +499,15 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Reviewed Journey 8 sequencing: fixture staff lifecycle mutations now run with empty claims; the inactive-member graph write is separately asserted under the subject-only JWT; claims are cleared before reactivation. This aligns trigger/system context with the tested browser authorization context.
 - This is an independent source-level review, not database execution. Exact-tree CI runs `52540955966` (Migrations Apply Clean job `162558339587`), `52540955803`, `52540955996`, `52540956039`, and `52540955830` remain queued/pending at the latest poll. No migration replay, test pass, ACL certification or release is claimed.
 - Remaining P0s: current-tree CI execution, exact-tree contract-manifest regeneration/review, independent effective ACL inspection in a disposable database, and Preview validation when the Vercel Free-plan quota permits.
+
+
+
+### 2026-12-29 — production E2E safety guard discovered and corrected in source
+
+- Review of the live Control Plane workflow exposed a destructive test-harness flaw in `scripts/e2e-production.sh`: when a dedicated `E2E_EMAIL` account was configured, the script resolved that account's existing `BUSINESS_ID`, then its EXIT cleanup could delete that business. The same path wrote contacts, deals, tasks and calendar events and initialized a checkout against the reusable account. This is not acceptable for a production verification harness.
+- Corrected on the authoritative PR branch in commit `a37d2483216dd511513d6d2f27c91cdc27433725`: cleanup now deletes a business only when the script itself created a disposable user; CRM/task/calendar writes and checkout initialization run only for that disposable-user path. A configured reusable E2E account is limited to read-only membership/RPC/edge reachability checks.
+- PR #1206 head is now `a37d2483216dd511513d6d2f27c91cdc27433725`, 17 commits / 6 files. The source change is implemented but has no CI run yet; shell syntax and behavior must be validated by CI and test review before calling it verified.
+- The earlier Control Plane run `52540955996` was already executing the old `1eb3fc1` tree and its production journey may still use the unsafe script. The user was explicitly asked to cancel that run in GitHub Actions. No cancellation capability is exposed through the connected GitHub controls. Do not claim it was cancelled; monitor status and treat any observed run as potentially production-mutating until confirmed stopped/completed.
+- A duplicate commit was inadvertently created on the non-authoritative branch `fix/link-entities-null-role-claim-20261229` (`414516f9dafc29e121bc9cb7b01321ecfa25d7e1`). Do not use or merge that branch; the correct change is on the PR branch above. Preserve the branch unless explicitly asked otherwise.
+- Exact-tree CI for `1eb3fc1` remains queued/pending for most workflows; Control Plane run `52540955996` advanced into `npm run avenize:control-plane`. No migration/authorization certification or release is claimed.
+- PR #1206 remains draft and unmerged. Production release, data/payment changes, and DNS changes remain unauthorized.
