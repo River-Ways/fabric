@@ -20,7 +20,7 @@ describe('Ads Readiness runner target parsing', () => {
   })
 
   it('supports YAML block sequences and inline comments', () => {
-    expect(hasRunnerLabel('jobs:\\n  certify:\\n    runs-on:\\n      - self-hosted\\n      - Windows\\n      - avenize-free\\n    steps: []', 'avenize-free')).toBe(true)
+    expect(hasRunnerLabel('jobs:\n  certify:\n    runs-on:\n      - self-hosted\n      - Windows\n      - avenize-free\n    steps: []', 'avenize-free')).toBe(true)
     expect(hasRunnerLabel('runs-on: ubuntu-24.04 # GitHub-hosted fallback', 'ubuntu-24.04')).toBe(true)
     expect(hasRunnerLabel('runs-on: [self-hosted, avenize-free] # owner runner', 'avenize-free')).toBe(true)
   })
