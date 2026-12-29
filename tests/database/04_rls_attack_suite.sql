@@ -1036,6 +1036,19 @@ SELECT tests.assert_results_eq(
   ARRAY['true'],
   'authenticated clients have no access to private invite proof rows'
 );
+SELECT tests.assert_results_eq(
+  $q$SELECT string_agg(a.attname, ',' ORDER BY key_column.ordinality)
+      FROM pg_constraint constraint_row
+      CROSS JOIN LATERAL unnest(constraint_row.conkey)
+        WITH ORDINALITY AS key_column(attnum, ordinality)
+      JOIN pg_attribute a
+        ON a.attrelid = constraint_row.conrelid
+       AND a.attnum = key_column.attnum
+      WHERE constraint_row.conrelid = 'public.staff_invite_insert_proofs'::regclass
+        AND constraint_row.contype = 'p'$q$,
+  ARRAY['transaction_id'],
+  'only one invite proof can exist per transaction'
+);
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '', false);
 
