@@ -93,6 +93,9 @@ export default function AgentOperations() {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [agentDataUnavailable, setAgentDataUnavailable] = useState(false)
+  const [approvalDataUnavailable, setApprovalDataUnavailable] = useState(false)
+  const [workflowDataUnavailable, setWorkflowDataUnavailable] = useState(false)
 
   const load = useCallback(async (quiet = false) => {
     if (!businessId) {
@@ -135,6 +138,9 @@ export default function AgentOperations() {
     if (failures.length) {
       setError('Some operational data could not be loaded. Counts below are not presented as complete.')
     }
+    setAgentDataUnavailable(Boolean(agentResult.error))
+    setApprovalDataUnavailable(Boolean(approvalResult.error))
+    setWorkflowDataUnavailable(Boolean(automationResult.error))
     setAgents((agentResult.data ?? []) as Agent[])
     setAutomationRuns((automationResult.data ?? []) as unknown as AutomationRun[])
     setAgentRuns((runResult.data ?? []) as AgentRun[])
@@ -195,10 +201,10 @@ export default function AgentOperations() {
       {error && <div role="alert" className="rounded-lg border border-[var(--av-warning)]/30 bg-[var(--av-warning-soft)] p-3 text-sm text-[var(--av-text)]">{error}</div>}
 
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="AI operations metrics">
-        <Metric label="Active agents" value={agents.length ? activeAgents.length : '—'} note={hasAgentData ? `${agents.length} configured in this workspace` : 'No agent records configured'} icon={Bot} />
+        <Metric label="Active agents" value={agentDataUnavailable ? '—' : activeAgents.length} note={hasAgentData ? `${agents.length} configured in this workspace` : 'No agent records configured'} icon={Bot} />
         <Metric label="Live agent runs" value={agentRuns.length ? runningCount : '—'} note="Requested, executing or awaiting approval" icon={Activity} />
-        <Metric label="Needs your approval" value={approvals.length} note="Pending business approval requests" icon={ShieldCheck} />
-        <Metric label="Successful workflow runs" value={automationRuns.length ? completedRuns : '—'} note={automationRuns.length ? `${failedRuns} failures in the latest ${automationRuns.length} runs` : 'No execution history available'} icon={CheckCircle2} />
+        <Metric label="Needs your approval" value={approvalDataUnavailable ? '—' : approvals.length} note="Pending business approval requests" icon={ShieldCheck} />
+        <Metric label="Successful workflow runs" value={workflowDataUnavailable || !automationRuns.length ? '—' : completedRuns} note={automationRuns.length ? `${failedRuns} failures in the latest ${automationRuns.length} runs` : 'No execution history available'} icon={CheckCircle2} />
       </section>
 
       <section className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.22fr)_minmax(320px,0.78fr)]">
@@ -207,7 +213,7 @@ export default function AgentOperations() {
             <div><h2 className="font-semibold text-[var(--av-text)]">Agent roster</h2><p className="mt-0.5 text-xs text-[var(--av-text-muted)]">Configured agents and their permitted autonomy.</p></div>
             <Bot size={18} className="text-[var(--av-primary)]" />
           </div>
-          {!agents.length ? (
+          {agentDataUnavailable ? <p role="status" className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center text-sm text-[var(--av-text-muted)]">Agent records could not be verified. Refresh to retry.</p> : !agents.length ? (
             <div className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center">
               <Bot size={24} className="mx-auto text-[var(--av-text-muted)]" />
               <p className="mt-2 text-sm font-medium text-[var(--av-text)]">No AI agents configured</p>
@@ -234,7 +240,7 @@ export default function AgentOperations() {
 
         <div className="av-card-base min-w-0 p-5">
           <div className="mb-4 flex items-center justify-between"><div><h2 className="font-semibold text-[var(--av-text)]">Actions by day</h2><p className="mt-0.5 text-xs text-[var(--av-text-muted)]">Successful workflow executions · last 7 days</p></div><Zap size={18} className="text-[var(--av-primary)]" /></div>
-          {automationRuns.length ? (
+          {workflowDataUnavailable ? <div className="flex h-44 items-center justify-center rounded-lg border border-dashed border-[var(--av-border)] text-center text-sm text-[var(--av-text-muted)]">Workflow telemetry could not be verified.</div> : automationRuns.length ? (
             <div className="flex h-44 items-end gap-3 border-b border-[var(--av-border)] pb-2" role="img" aria-label={chart.map(item => `${item.label}: ${item.count} successful runs`).join(', ')}>
               {chart.map(item => <div key={item.label} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2"><span className="text-[10px] tabular-nums text-[var(--av-text-muted)]">{item.count || ''}</span><div className="w-full max-w-8 rounded-t-md bg-[var(--av-primary)]/80" style={{ height: `${Math.max(item.count ? 8 : 2, item.count / chartMax * 100)}%` }} /><span className="text-[10px] text-[var(--av-text-muted)]">{item.label}</span></div>)}
             </div>
@@ -252,7 +258,7 @@ export default function AgentOperations() {
 
         <div className="av-card-base min-w-0 p-5">
           <div className="mb-4 flex items-center justify-between"><div><h2 className="font-semibold text-[var(--av-text)]">Needs your approval</h2><p className="mt-0.5 text-xs text-[var(--av-text-muted)]">Pending requests stay in the existing approval engine.</p></div><ShieldCheck size={18} className="text-[var(--av-primary)]" /></div>
-          {!approvals.length ? <div className="flex min-h-28 flex-col items-center justify-center rounded-lg border border-dashed border-[var(--av-border)] p-4 text-center"><CheckCircle2 size={22} className="text-[var(--av-success)]" /><p className="mt-2 text-sm font-medium text-[var(--av-text)]">You're all caught up</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">New approval requests will appear here.</p></div> : <div className="space-y-3">{approvals.slice(0, 5).map(item => <div key={item.id} className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-medium text-[var(--av-text)]">{item.entity_name}</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">{item.type.replaceAll('_', ' ')} · {item.requester || 'Team member'} · {dateLabel(item.created_at)}</p></div>{item.amount !== null && <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--av-text)]">{new Intl.NumberFormat(undefined, { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(item.amount)}</span>}</div>)}</div>}
+          {approvalDataUnavailable ? <p role="status" className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center text-sm text-[var(--av-text-muted)]">Approval status could not be verified. Open the approvals workspace to retry.</p> : !approvals.length ? <div className="flex min-h-28 flex-col items-center justify-center rounded-lg border border-dashed border-[var(--av-border)] p-4 text-center"><CheckCircle2 size={22} className="text-[var(--av-success)]" /><p className="mt-2 text-sm font-medium text-[var(--av-text)]">You're all caught up</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">New approval requests will appear here.</p></div> : <div className="space-y-3">{approvals.slice(0, 5).map(item => <div key={item.id} className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-medium text-[var(--av-text)]">{item.entity_name}</p><p className="mt-1 text-xs text-[var(--av-text-muted)]">{item.type.replaceAll('_', ' ')} · {item.requester || 'Team member'} · {dateLabel(item.created_at)}</p></div>{item.amount !== null && <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--av-text)]">{new Intl.NumberFormat(undefined, { style: 'currency', currency: 'NGN', maximumFractionDigits: 0 }).format(item.amount)}</span>}</div>)}</div>}
           <Link to="/app/approvals" className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-[var(--av-primary)] hover:underline">Review approvals <ArrowRight size={14} /></Link>
         </div>
       </section>
