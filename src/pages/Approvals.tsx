@@ -17,6 +17,7 @@ export default function Approvals() {
   const [pending, setPending] = useState<ApprovalRequest[]>([])
   const [history, setHistory] = useState<ApprovalRequest[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [selectedRequest, setSelectedRequest] = useState<ApprovalRequest | null>(null)
   const [actionComment, setActionComment] = useState('')
   const [processing, setProcessing] = useState(false)
@@ -31,29 +32,33 @@ export default function Approvals() {
     if (!staff?.business_id || !staff?.role) return
     
     setLoading(true)
+    setLoadError(null)
     
     try {
       // Get pending approvals based on role
-      const { data: pendingData } = await supabase
+      const { data: pendingData, error: pendingError } = await supabase
         .from('approval_requests')
         .select('*')
         .eq('business_id', staff.business_id)
         .eq('status', 'pending')
         .order('created_at', { ascending: true })
+      if (pendingError) throw pendingError
       
       // Get history
-      const { data: historyData } = await supabase
+      const { data: historyData, error: historyError } = await supabase
         .from('approval_requests')
         .select('*')
         .eq('business_id', staff.business_id)
         .in('status', ['approved', 'rejected'])
         .order('updated_at', { ascending: false })
         .limit(20)
+      if (historyError) throw historyError
 
       setPending(pendingData || [])
       setHistory(historyData || [])
     } catch (error) {
       console.error('Failed to load approvals:', error)
+      setLoadError('Approvals could not be loaded. Check your connection and try again.')
     }
     
     setLoading(false)
@@ -160,6 +165,18 @@ export default function Approvals() {
 
   return (
     <div className="pb-20">
+      {loadError && (
+        <div role="alert" className="mb-4 rounded-xl border border-[var(--av-danger)] bg-[var(--av-danger-soft)] p-4 text-sm text-[var(--av-text)]">
+          <p>{loadError}</p>
+          <button
+            type="button"
+            onClick={loadApprovals}
+            className="mt-2 font-semibold underline"
+          >
+            Try again
+          </button>
+        </div>
+      )}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
         <div>
           <h1 className="text-xl font-bold text-[var(--av-text)]">Approvals</h1>
