@@ -177,15 +177,22 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
                 continue
             content = data.decode('utf-8', errors='ignore')
             for pattern in SECRET_PATTERNS:
-                match = pattern.search(content)
-                if match:
-                    line_number = content.count('\n', 0, match.start()) + 1
+                # A reviewed synthetic fixture may match before a real credential
+                # later in the same blob. Advance past only the benign match; never
+                # discard the remainder of this pattern's search for the blob.
+                offset = 0
+                while match := pattern.search(content, offset):
+                    line_number = content.count('\\n', 0, match.start()) + 1
                     line_text = content.splitlines()[line_number - 1] if content.splitlines() else ''
-                    if _is_regex_pattern_definition(line_text):
-                        continue
-                    if any(_is_known_historical_false_positive(path, content, line_number, line_text) for path in paths):
+                    if _is_regex_pattern_definition(line_text) or any(
+                        _is_known_historical_false_positive(path, content, line_number, line_text)
+                        for path in paths
+                    ):
+                        offset = match.end()
                         continue
                     findings.append(f'{sha} {", ".join(sorted(paths)[:3])}:{line_number}: {pattern.pattern}')
+                    break
+                if findings and findings[-1].startswith(f'{sha} '):
                     break
     except Exception as exc:
         blocked.append(f'Git object scan incomplete: {type(exc).__name__}.')
