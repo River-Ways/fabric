@@ -162,7 +162,7 @@
     },
     {
       "defined_in": "039_operations_backbone.sql",
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "kind": "table",
       "name": "approval_actions"
     },

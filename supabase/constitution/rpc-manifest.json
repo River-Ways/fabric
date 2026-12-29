@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 647
+    "functions": 648
   },
   "functions": [
     {
@@ -56,14 +56,14 @@
       "defined_in": "067_ai_guardrails_drift_config_impact.sql",
       "frontend_referenced": false,
       "name": "action_authority_rung_rank",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
       "frontend_referenced": false,
       "name": "action_protocol_steps",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -151,7 +151,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_trusted_internal_rpc_access.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_and_assert_access_claim_boundary.sql",
       "frontend_referenced": false,
       "name": "assert_business_access",
       "security_sensitive": true,
@@ -364,7 +364,7 @@
       "defined_in": "095_risk_register.sql",
       "frontend_referenced": false,
       "name": "br_set_risk_score",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -581,7 +581,7 @@
       "defined_in": "20260818160000_ebitda_automation_idempotency.sql",
       "frontend_referenced": false,
       "name": "check_deal_automations",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -602,7 +602,7 @@
       "defined_in": "007_automations.sql",
       "frontend_referenced": false,
       "name": "check_invoice_automations",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -616,18 +616,18 @@
       "defined_in": "007_automations.sql",
       "frontend_referenced": false,
       "name": "check_staff_automations",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
       "defined_in": "007_automations.sql",
       "frontend_referenced": false,
       "name": "check_task_automations",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
-      "defined_in": "20260929093000_account_deletion_processing_queue.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_service_role_rpc_claim_guards.sql",
       "frontend_referenced": false,
       "name": "claim_account_deletion_requests",
       "security_sensitive": true,
@@ -693,7 +693,7 @@
       "defined_in": "059_event_emitter_triggers.sql",
       "frontend_referenced": false,
       "name": "col_text",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -816,7 +816,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260913000000_control_plane_certification_admin_bridge.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_service_role_rpc_claim_guards.sql",
       "frontend_referenced": false,
       "name": "control_plane_set_riverways_admin",
       "security_sensitive": true,
@@ -924,14 +924,14 @@
       "defined_in": "zzz_auth_protocol_repair.sql",
       "frontend_referenced": false,
       "name": "create_default_channel",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
       "defined_in": "006_knowledge_base.sql",
       "frontend_referenced": false,
       "name": "create_default_kb_space",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -1159,6 +1159,13 @@
       "signature": ""
     },
     {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_atomic_approval_decision.sql",
+      "frontend_referenced": true,
+      "name": "decide_approval",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "20260825201000_step_up_human_decisions.sql",
       "frontend_referenced": true,
       "name": "decide_human_decision",
@@ -1211,7 +1218,7 @@
       "defined_in": "zzzaaa_demand_capture.sql",
       "frontend_referenced": false,
       "name": "demand_notify",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -1433,7 +1440,7 @@
     },
     {
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "name": "enforce_approval",
       "security_sensitive": true,
       "signature": ""
@@ -1456,7 +1463,7 @@
       "defined_in": "20260819090000_discovery_intelligence.sql",
       "frontend_referenced": false,
       "name": "enforce_content_quality_gate",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -1512,7 +1519,7 @@
       "defined_in": "20260818170000_business_approval_config.sql",
       "frontend_referenced": false,
       "name": "ensure_business_approval_config",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -1614,7 +1621,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20260929093000_account_deletion_processing_queue.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_service_role_rpc_claim_guards.sql",
       "frontend_referenced": false,
       "name": "finalize_account_deletion",
       "security_sensitive": true,
@@ -1687,7 +1694,7 @@
       "defined_in": "045_purchase_vendor_workflow.sql",
       "frontend_referenced": false,
       "name": "generate_po_number",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -1701,7 +1708,7 @@
       "defined_in": "039_operations_backbone.sql",
       "frontend_referenced": false,
       "name": "generate_property_slug",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -1960,7 +1967,7 @@
       "defined_in": "20260924010000_canonical_entitlement_plan_codes.sql",
       "frontend_referenced": false,
       "name": "get_plan_features",
-      "security_sensitive": false,
+      "security_sensitive": true,
       "signature": ""
     },
     {
@@ -2153,11 +2160,11 @@
       "signature": ""
     },
     {
-      "name": "guard_staff_identity_scope",
-      "signature": "",
       "defined_in": "20261228231735_staff_identity_scope_guard.sql",
       "frontend_referenced": false,
-      "security_sensitive": true
+      "name": "guard_staff_identity_scope",
+      "security_sensitive": true,
+      "signature": ""
     },
     {
       "defined_in": "20260909232000_seed_default_nigeria_vat_configuration.sql",
@@ -2195,7 +2202,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzz_anon_jwt_membership_guards.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_and_assert_access_claim_boundary.sql",
       "frontend_referenced": false,
       "name": "has_business_role",
       "security_sensitive": true,
@@ -2240,7 +2247,7 @@
       "defined_in": "040_payments_email_whatsapp.sql",
       "frontend_referenced": false,
       "name": "increment",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -2261,14 +2268,14 @@
       "defined_in": "040_payments_email_whatsapp.sql",
       "frontend_referenced": false,
       "name": "increment_email_clicks",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
       "defined_in": "040_payments_email_whatsapp.sql",
       "frontend_referenced": false,
       "name": "increment_email_opens",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -2356,7 +2363,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzz_anon_jwt_membership_guards.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_and_assert_access_claim_boundary.sql",
       "frontend_referenced": false,
       "name": "is_business_member",
       "security_sensitive": true,
@@ -2454,7 +2461,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzz_link_entities_internal_callers_reassert.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_link_entities_and_assert_access_claim_boundary.sql",
       "frontend_referenced": false,
       "name": "link_entities",
       "security_sensitive": true,
@@ -2737,7 +2744,7 @@
       "defined_in": "026_job_types.sql",
       "frontend_referenced": false,
       "name": "on_business_created",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -3210,7 +3217,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzzz_scheduler_context_intelligence_jobs.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_service_role_rpc_claim_guards.sql",
       "frontend_referenced": true,
       "name": "refresh_business_metrics",
       "security_sensitive": true,
@@ -3318,7 +3325,7 @@
       "defined_in": "20260924010000_canonical_entitlement_plan_codes.sql",
       "frontend_referenced": false,
       "name": "resolve_plan_tier",
-      "security_sensitive": false,
+      "security_sensitive": true,
       "signature": ""
     },
     {
@@ -3682,7 +3689,7 @@
       "defined_in": "20260821150000_riverways_activity_ops.sql",
       "frontend_referenced": false,
       "name": "sanitize_platform_payload",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -3899,7 +3906,7 @@
       "defined_in": "008_support_tickets.sql",
       "frontend_referenced": false,
       "name": "set_first_response",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -3927,7 +3934,7 @@
       "defined_in": "20260914221000_operational_intelligence_desks.sql",
       "frontend_referenced": false,
       "name": "set_operational_intelligence_cases_updated_at",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -3948,7 +3955,7 @@
       "defined_in": "20260101000004_gap_fill_modules.sql",
       "frontend_referenced": false,
       "name": "set_updated_at",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -3987,7 +3994,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_tenant_guards_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_atomic_approval_decision.sql",
       "frontend_referenced": true,
       "name": "start_approval_protocol",
       "security_sensitive": true,
@@ -4067,7 +4074,7 @@
       "defined_in": "20260817110000_presence_field_schema.sql",
       "frontend_referenced": false,
       "name": "sync_business_location_point",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -4095,7 +4102,7 @@
       "defined_in": "20260817110000_presence_field_schema.sql",
       "frontend_referenced": false,
       "name": "sync_field_visit_point",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -4151,7 +4158,7 @@
       "defined_in": "20260917090000_account_deletion_requests.sql",
       "frontend_referenced": false,
       "name": "touch_account_deletion_requests",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -4165,21 +4172,21 @@
       "defined_in": "20261010100000_email_events_processing_claim.sql",
       "frontend_referenced": false,
       "name": "touch_email_events_updated_at",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
       "defined_in": "048_quotes_table.sql",
       "frontend_referenced": false,
       "name": "touch_quotes_updated_at",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
       "defined_in": "zz_live_console_drift_reconciliation.sql",
       "frontend_referenced": false,
       "name": "touch_workspace_selections_updated_at",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -4214,7 +4221,7 @@
       "defined_in": "20260915100500_operational_intelligence_case_lifecycle_owner_audit_fix.sql",
       "frontend_referenced": true,
       "name": "transition_operational_intelligence_case",
-      "security_sensitive": false,
+      "security_sensitive": true,
       "signature": ""
     },
     {
@@ -4228,7 +4235,7 @@
       "defined_in": "20240101000001_automation_webhook_tables.sql",
       "frontend_referenced": false,
       "name": "trigger_deal_automation",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -4242,7 +4249,7 @@
       "defined_in": "20240101000001_automation_webhook_tables.sql",
       "frontend_referenced": false,
       "name": "trigger_task_automation",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -4291,7 +4298,7 @@
       "defined_in": "037_analytics_events_system.sql",
       "frontend_referenced": false,
       "name": "update_daily_activity",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -4312,7 +4319,7 @@
       "defined_in": "029_beta_testing_infrastructure.sql",
       "frontend_referenced": false,
       "name": "update_feature_flag_timestamp",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -4375,21 +4382,21 @@
       "defined_in": "20260818310000_subsidiary_crm_architecture.sql",
       "frontend_referenced": false,
       "name": "update_subsidiary_profile_timestamp",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
       "defined_in": "046_missing_table_backfill.sql",
       "frontend_referenced": false,
       "name": "update_updated_at",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
       "defined_in": "040_payments_email_whatsapp.sql",
       "frontend_referenced": false,
       "name": "update_updated_at_column",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -4403,7 +4410,7 @@
       "defined_in": "037_analytics_events_system.sql",
       "frontend_referenced": false,
       "name": "update_user_streak",
-      "security_sensitive": true,
+      "security_sensitive": false,
       "signature": ""
     },
     {
@@ -4435,14 +4442,14 @@
       "signature": ""
     },
     {
-      "defined_in": "039_operations_backbone.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_harden_legacy_rls_helper_search_path.sql",
       "frontend_referenced": false,
       "name": "user_in_business",
       "security_sensitive": true,
       "signature": ""
     },
     {
-      "defined_in": "039_operations_backbone.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_harden_legacy_rls_helper_search_path.sql",
       "frontend_referenced": false,
       "name": "user_is_admin",
       "security_sensitive": true,
