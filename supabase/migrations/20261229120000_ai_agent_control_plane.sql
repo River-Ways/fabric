@@ -116,6 +116,7 @@ BEGIN
     FROM public.ai_agent_control_state
    WHERE business_id = p_business_id
    FOR UPDATE;
+  v_previous_paused := COALESCE(v_previous_paused, FALSE);
 
   INSERT INTO public.ai_agent_control_state (business_id, is_paused, updated_by_staff_id, updated_at)
   VALUES (p_business_id, NOT p_is_active, v_actor_staff_id, now())
