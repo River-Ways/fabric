@@ -79,6 +79,47 @@ describe('metaPixel gating', () => {
     expect(window.sessionStorage.getItem('avz_px_purchase_avz_ref_withdrawn')).toBeNull()
   })
 
+  it('sends Meta an explicit revoke signal when marketing consent is withdrawn', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: false, marketing: true, functional: false }))
+    const fbq = vi.fn()
+    // @ts-expect-error test stub
+    window.fbq = fbq
+    const mod = await loadModule()
+
+    mod.trackPageView()
+    fbq.mockClear()
+    mod.setMetaPixelConsent(false)
+
+    expect(fbq).toHaveBeenCalledTimes(1)
+    expect(fbq).toHaveBeenCalledWith('consent', 'revoke')
+  })
+
+  it('sends Meta an explicit grant signal only after marketing consent is stored', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: false, marketing: true, functional: false }))
+    const fbq = vi.fn()
+    // @ts-expect-error test stub
+    window.fbq = fbq
+    const mod = await loadModule()
+
+    mod.setMetaPixelConsent(true)
+
+    expect(fbq).toHaveBeenCalledWith('init', 'px_123')
+    expect(fbq).toHaveBeenCalledWith('consent', 'grant')
+  })
+
+  it('does not load Meta Pixel merely to communicate a denied preference', async () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: false, marketing: false, functional: false }))
+    const mod = await loadModule()
+
+    mod.setMetaPixelConsent(false)
+
+    expect(window.fbq).toBeUndefined()
+    expect(document.head.querySelector('script[src*="fbevents"]')).toBeNull()
+  })
+
   it('ViewContent and InitiateCheckout carry the funnel payload', async () => {
     vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
     window.localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: true, functional: false }))
