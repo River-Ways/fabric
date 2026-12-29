@@ -188,25 +188,6 @@ GRANT EXECUTE ON FUNCTION public.retry_failed_approval_events(INTEGER)
 COMMENT ON FUNCTION public.retry_failed_approval_events(INTEGER) IS
   'Service-role worker for bounded, idempotent retries of approval lifecycle events only; other event types are excluded until their handler side effects are certified.';
 
-DO $$
-BEGIN
-  IF to_regclass('cron.job') IS NULL THEN
-    RAISE NOTICE 'pg_cron is unavailable; approval retry worker remains service_role callable';
-  ELSIF NOT EXISTS (
-    SELECT 1 FROM cron.job WHERE jobname = 'avenize-failed-approval-events'
-  ) THEN
-    PERFORM cron.schedule(
-      'avenize-failed-approval-events',
-      '*/5 * * * *',
-      'SELECT public.retry_failed_approval_events(50);'
-    );
-  END IF;
-EXCEPTION
-  WHEN undefined_table OR undefined_function OR invalid_schema_name OR undefined_column OR insufficient_privilege THEN
-    RAISE NOTICE 'pg_cron could not be scheduled; approval retry worker remains service_role callable';
-END
-$$;
-
 -- A later lifecycle migration registers handler_global_business_event for
 -- seventeen event types, but no migration defines that function. Remove only
 -- those orphan rows: run_workflows_for_business_event remains the canonical
