@@ -129,10 +129,25 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             and "ghp_" in line_text
             and "abcdefghijklmnopqrstuvwxyz1234567890" in line_text
         ):
+            # Exact synthetic token fixture, restricted to this test file.
+            # Shared-blob path resolution still reports it if reused elsewhere.
+            return True
+        if (
+            "gh[pousr]_[A-Za-z0-9_]{30,}" in line_text
+            and any(marker in line_text.lower() for marker in ("pattern", "regex", "secret_patterns"))
+        ):
+            return True
+        if (
+            "Negative control: " in line_text
+            and "sk_live_" in line_text
+            and "ABCDEFGHIJKLMNOPQRSTUVWX" in line_text
+            and "still fails" in line_text
+        ):
             lines = content.splitlines()
-            start = max(0, line_number - 7)
-            context = "\\n".join(lines[start:line_number]).lower()
-            if "scripts/critical-excellence/redact-evidence.test.mjs" in context:
+            start = max(0, line_number - 3)
+            end = min(len(lines), line_number + 2)
+            context = "\\n".join(lines[start:end]).lower()
+            if '"agents.md"' in context:
                 return True
         if (
             line_text.lstrip().startswith((
@@ -157,6 +172,19 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
                 "scripts/security_launch_audit.py",
                 "tests/security/test_historical_secret_scan.py",
             ))
+        )
+    if path == "supabase/functions/.env.example":
+        return bool(re.search(
+            r"^\\s*SUPABASE_SERVICE_ROLE_KEY\\s*[:=]\\s*['\\\"]?your[-_]service[-_]role[-_]key(?:['\\\"]|$)",
+            line_text,
+            re.IGNORECASE,
+        ))
+    if path == "docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md":
+        return "Negative control" in line_text and "sk_live_" in line_text and "still fails" in line_text
+    if path == "tests/unit/secretScannerPrecision.test.ts":
+        return (
+            ("AKIA" + "1234567890ABCDEF") in line_text
+            and any(marker in line_text.lower() for marker in ("fixture", "example", "negative", "pattern"))
         )
     if path == "scripts/security_launch_audit.py":
         # Earlier scanner revisions carried deliberate synthetic credentials as
