@@ -41,6 +41,9 @@ declare
   v_user       uuid;
   v_onboarding_user uuid := gen_random_uuid();
   v_onboarding_email text := 'journey-onboarding-' || gen_random_uuid()::text || '@journey.test';
+  v_onboarding_business_name text := 'Journey Onboarding Guard Probe ' || gen_random_uuid()::text;
+  v_subsidiary_name text := 'Journey Onboarding Guard Subsidiary ' || gen_random_uuid()::text;
+  v_invite_email text := 'journey-invite-' || gen_random_uuid()::text || '@journey.test';
   v_onboarding_business uuid;
   v_onboarding_staff uuid;
   v_subsidiary_business uuid;
@@ -198,7 +201,7 @@ begin
   SELECT p_business_id, p_staff_id
     INTO v_onboarding_business, v_onboarding_staff
   FROM public.create_business_and_owner(
-    'Journey Onboarding Guard Probe', 'services', 'Journey Onboarding Owner', 'Owner'
+    v_onboarding_business_name, 'services', 'Journey Onboarding Owner', 'Owner'
   );
   IF NOT EXISTS (
     SELECT 1 FROM public.staff
@@ -213,7 +216,7 @@ begin
   -- Invite inputs are normalized and every invite has a bounded expiry.
   SELECT p_token INTO v_invite_token
   FROM public.create_invite(
-    'journey-invite@journey.test', 'STAFF', 'STAFF', v_onboarding_business, 0
+    v_invite_email, 'STAFF', 'STAFF', v_onboarding_business, 0
   );
   SELECT expires_at, role, member_kind
     INTO v_invite_expires_at, v_invite_role, v_invite_kind
@@ -230,7 +233,7 @@ begin
   DELETE FROM public.invites WHERE token = v_invite_token;
 
   v_subsidiary_business := public.create_subsidiary(
-    'Journey Onboarding Guard Subsidiary',
+    v_subsidiary_name,
     'subsidiary',
     v_onboarding_business,
     'services',
