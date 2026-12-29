@@ -16,7 +16,8 @@ import urllib.parse
 ROOT = Path(__file__).resolve().parent.parent.parent
 
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent if Path(__file__).resolve().parent.name == "governance" else Path(__file__).resolve().parent))
+import pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent if pathlib.Path(__file__).resolve().parent.name == "governance" else pathlib.Path(__file__).resolve().parent))
 from https_transport import Request, urlopen, HTTPStatusError
 
 ENV_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")

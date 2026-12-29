@@ -29,7 +29,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent if Path(__file__).resolve().parent.name == "governance" else Path(__file__).resolve().parent))
+import pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent if pathlib.Path(__file__).resolve().parent.name == "governance" else pathlib.Path(__file__).resolve().parent))
 from https_transport import Request, urlopen, HTTPStatusError
 
 SRC = ROOT / "src"
