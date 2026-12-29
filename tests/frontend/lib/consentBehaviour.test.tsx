@@ -234,6 +234,25 @@ describe('consent — withdrawal must be reachable (D3)', () => {
     })
   })
 
+  it('withdrawal sends Meta an explicit revoke signal from the real preference panel', () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    const fbq = vi.fn()
+    // @ts-expect-error test stub
+    window.fbq = fbq
+    renderStored({ analytics: true, marketing: true, functional: true })
+
+    expect(fbq).toHaveBeenCalledWith('consent', 'grant')
+    openPreferences()
+    fireEvent.click(screen.getByRole('switch', { name: /marketing cookies/i }))
+    fireEvent.click(screen.getByRole('button', { name: /save preferences/i }))
+
+    expect(fbq).toHaveBeenCalledWith('consent', 'revoke')
+
+    // @ts-expect-error test cleanup
+    delete window.fbq
+    vi.unstubAllEnvs()
+  })
+
   it('D3b: malformed stored consent makes the UI reachable again', () => {
     localStorage.setItem('cookie_consent', '{not valid json')
     const calls = installGtagSpy()
