@@ -19,6 +19,17 @@ This is the single ordered control register for the Avenize master workstream. I
 | P6 | Ads Gate end-to-end certification | Historical partial evidence: no-consent and analytics-only 0/0; granted positive control 2 requests/1 beacon; withdrawal 0 new; negative control caught. Gate 4 duplicate suppression 6/6; Gate 6 CSP 5/5 plus ASAL-5 and Cloudflare config 31/31; Gate 7 groundwork 7/7. Meta CAPI still has no caller. These are not current integrated certification. | **Partially verified historically; overall Ads Gate NOT certified.** | Complete integrated Preview/human session, recheck exact-candidate consent behavior, obtain real provider-verified transaction evidence, and secure outside review after publication. |
 | P7 | Production schema/RLS and platform security | Production schema drift and tenant/RLS/grant risks remain documented. Current work is limited to isolated CI/test migrations and source changes. No production migration or permission change has been applied. | **Open production blocker.** | Continue read-only evidence gathering and forward-only migration/test design. Do not replay historical migrations wholesale, change production ACLs, or certify security from static markers alone. |
 
+
+
+### Test-infrastructure and contract-classification repairs — 2026-12-29
+
+- [PR #1176](https://github.com/River-Ways/fabric/pull/1176), commit `7e004ef71ca6fed93e4c3287b65ea7021f5a7add`: replaces Deno assertion-function const aliases with explicit function declarations after the #1172 merge-ref run reported 45 TS2775 errors in `supabase/functions/_shared/test-assert.ts`. Register diagnosis is included on that PR branch. Exact-head CI remains pending.
+- [PR #1177](https://github.com/River-Ways/fabric/pull/1177), commit `451c54668ee109feab16a68e7164028c2d53620b`: fixes a confirmed over-broad security classification in `scripts/generate_contract_manifest.py`. The previous classifier applied migration-wide SECURITY DEFINER/RLS/revoke hints to every function defined in that migration. The repair inspects each function's own header and function-targeted revoke. Existing regression tests expect `action_authority_rung_rank` to remain non-sensitive while protected/revoked helpers remain sensitive.
+- PR #1177 intentionally does not hand-edit generated artifacts. The canonical production contract and database seed must be regenerated and the complete diff reviewed before the PR can be considered complete. Unit, deterministic-generation and schema-drift verification remain pending.
+- The #1172 workflow run that exposed these failures was a merge-ref run. Do not treat its failures as current-head results for unrelated PRs; rerun affected checks against the latest exact branch heads after the base updates.
+- [PR #1175](https://github.com/River-Ways/fabric/pull/1175) contains the consolidated download–install integration workfile and its ordered-register update. It remains documentation-only and draft.
+- No production migration, live ACL, customer data, payment state, secret, DNS, hosting traffic or deployment change was made by these repairs.
+
 ## Immediate next actions
 
 1. Complete current-head verification for #1166 and #1171; fix failures at their source.
