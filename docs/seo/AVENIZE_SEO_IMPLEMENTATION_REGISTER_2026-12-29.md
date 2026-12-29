@@ -545,3 +545,44 @@ The previous v3-only brand-gate diagnosis is superseded. No claim of visual cert
 - SAP and Oracle provide authoritative category explanations for CRM vs ERP; this validates a distinct educational page intent but not a product-parity claim.
 - Source URLs and the exact proposed content implications are recorded in section 15 of AVENIZE_SEARCH_DEMAND_INTELLIGENCE_2026-12-29.md. These are qualitative SERP observations only; no volume, ranking or trend-growth metrics were inferred and no paid research credits were used.
 - Status: initial question/comparison/buyer-intent themes observed; quantitative demand and trend validation remain open.
+
+
+## 25. Canonical sitemap correction and live discovery diagnosis — 29 December 2026
+
+### Implemented source correction
+
+- Removed `https://avenize.com/security` from `public/sitemap.xml`. Vercel intentionally redirects that alias to the canonical public Security overview at `/answers/avenize-security`; a redirecting URL should not be advertised as a sitemap landing page.
+- Added a strict discovery-contract assertion that the redirecting `/security` alias is absent and the canonical `/answers/avenize-security` destination is present.
+- Commits: sitemap correction `528b9ebcd73a73e9e90db7c01035c4e8390e6305`; regression assertion `4ebd1d9d91486ef783ee348b9b0fae06267dedcd`.
+- Status: source changes committed to the existing SEO branch. The discovery contract has not yet been executed on this head; do not mark verified.
+
+### Fresh Search Console diagnosis
+
+- Reconfirmed the selected property is `sc-domain:avenize.com`, connected with `siteOwner` permission and no reconnect requirement.
+- Unfiltered, final-data reads covering 29 August 2025–26 December 2026 returned zero rows independently for query, page, date and country dimensions. This confirms the API's zero-row result across the full available 16-month window; it does not establish zero demand or explain the absence of performance rows.
+- URL Inspection is functioning and returned individual indexing records. Homepage and `/features/crm` are submitted and indexed, with Google and declared canonicals matching. `/contact` is indexed but Google selected `https://avenize.com/` as its canonical rather than the inspected contact URL. Pricing, several comparison/answer/industry examples and the `/security` alias were reported as unknown to Google. The `/security` result is expected to be interpreted through its redirect destination; inspect `/answers/avenize-security` directly before drawing an indexing conclusion.
+- The Contact route currently has a route-specific canonical in `src/components/RouteMeta.tsx` and is listed in the sitemap. Because this branch is not deployed, the live Google-selected homepage canonical is not proof that the latest source is wrong. Recheck the rendered live response after a verified Preview/release before changing canonical logic.
+
+### Measurement-source findings retained as P0
+
+- GA4 Admin still confirms the selected Avenize Marketing property (ID `properties/566269136`) and web stream measurement ID `G-2P8RL1T60E`; the Search Console property is selected and owner-authorized.
+- Source inspection at this branch head shows `public/boot.js` and `src/lib/ga4.ts` still use `G-Y3Z19CEEP8`. The app CookieConsent component loads GTM container `GTM-P5V9QWQX` only after analytics consent, but the container's internal destinations have not been inspected. Static marketing/SEO HTML also has no source-visible consent/analytics bootstrap. Do not change the GA4 ID or add another tag until the GTM destination is verified; the correct implementation is a single consent-respecting measurement path with coverage tests.
+- OpenSEO project connections are healthy; no paid research credits were used.
+
+### Current head and verification
+
+- PR #1178 remains open, draft and unmerged. Current head: `4ebd1d9d91486ef783ee348b9b0fae06267dedcd`.
+- Branch comparison: 244 commits ahead of `main`, 0 behind. Combined status currently reports Vercel failure with the Free deployment build-rate-limit URL. No GitHub Actions workflow runs are associated with this new head yet; the discovery assertion, build, browser smoke and security checks are therefore not verified for these two commits.
+- Vercel Free quota constraint remains in force. No paid upgrade, production deployment, DNS/domain change, or production analytics configuration change was made.
+
+### Updated next-action order
+
+1. Trigger/obtain a fresh CI run for head `4ebd1d9` and fix executable discovery/build/test failures without weakening checks.
+2. Inspect the GTM container destination for `GTM-P5V9QWQX`; then reconcile the app GA4 measurement ID and design the static marketing consent/analytics bootstrap as one implementation.
+3. Verify `/contact` and `/answers/avenize-security` rendered canonicals/status on the actual public host after a fresh eligible Preview; do not infer current live behavior from branch source.
+4. Verify the sitemap and all 32 static SEO documents through rendered desktop/mobile QA; update stale `lastmod` values only to the actual content-change date when the release is prepared.
+5. Re-run URL Inspection for the canonical Security destination and the unknown URLs; submit/refresh discovery only after canonical, status and rendered content are verified.
+6. Reconcile Search Console zero performance rows against the Search Console UI and the GA4 live stream/debug path; then populate query/CTR opportunities from real rows.
+7. Complete product-claim, legal and support ownership review; then independent rendered re-audit and release gates.
+
+**Closure distinction:** the redirecting sitemap URL is corrected in source; the test is not yet run, Google has not recrawled the new sitemap, and no SEO performance improvement or release is claimed.
