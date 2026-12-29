@@ -163,6 +163,7 @@ describe('deployment contract', () => {
       expect(pullPreviewEnv).toContain("const required = ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY']")
       const previewMetadata = read('scripts/vercel/verify-preview-env.mjs')
       expect(previewMetadata).toContain("!entry.target.includes('production')")
+      expect(previewMetadata).toContain('entries.length !== 1')
       expect(pullPreviewEnv).toContain('/v1/projects/')
       expect(pullPreviewEnv).toContain('mode: 0o600')
       expect(pullPreviewEnv).not.toMatch(/console\.(?:log|error)\([^)]*\$\{(?:value|key|body)/i)
