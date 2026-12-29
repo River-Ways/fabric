@@ -94,7 +94,7 @@ SELECT tests.assert_true(
    FROM public.ai_agents WHERE business_id = 'a4320000-0000-0000-0000-000000000001'),
   'pause state is persisted for every agent in the owner business');
 SELECT tests.assert_true(
-  (SELECT count(*) = 2 AND bool_and(NOT previous_is_active AND NOT new_is_active)
+  (SELECT count(*) = 2 AND bool_and(previous_is_active AND NOT new_is_active)
    FROM public.ai_agent_control_events WHERE event_scope = 'agent' AND business_id = 'a4320000-0000-0000-0000-000000000001'
      AND previous_is_active AND NOT new_is_active),
   'each pause creates an attributable control audit event');
