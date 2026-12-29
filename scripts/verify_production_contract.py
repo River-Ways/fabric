@@ -62,7 +62,7 @@ def signature_body(signature):
     return body
 
 
-def rpc_status(base, name, key, signatures, read_only=False):
+def rpc_status(base, name, key, signatures, read_only=False, read_only_authoritative=False):
     """Return (exists, drift) for an RPC.
 
     exists: True | False | None (None = not confirmable without a service key).
@@ -84,7 +84,7 @@ def rpc_status(base, name, key, signatures, read_only=False):
         confirmed = openapi_has_rpc(base, name, key)
         if confirmed is True:
             return True, None
-        if confirmed is False:
+        if confirmed is False and read_only_authoritative:
             return False, None
         return None, None
 
@@ -253,7 +253,7 @@ def main():
             else:
                 exists = table_exists(base, name, key)
         elif kind == "function":
-            exists, drift = rpc_status(base, name, key, obj.get("signatures"), read_only=args.read_only)
+            exists, drift = rpc_status(base, name, key, obj.get("signatures"), read_only=args.read_only, read_only_authoritative=bool(service_key))
         elif kind == "bucket":
             if not service_key:
                 exists = None
