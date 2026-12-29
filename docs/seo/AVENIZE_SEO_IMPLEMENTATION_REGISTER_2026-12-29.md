@@ -436,3 +436,11 @@ The previous v3-only brand-gate diagnosis is superseded. No claim of visual cert
 3. Verify all security and governance failures; do not dismiss secret-scan, migration or security findings without evidence.
 4. Complete the current desktop/mobile UX and Lighthouse checks, then one Vercel Preview after the Free quota reset.
 5. Finish rendered QA and the post-deployment JS-rendered OpenSEO audit only after approved release.
+
+
+## 17. Self-hosted marketing typography delivery — 29 December 2026
+
+- The latest Launch Performance job exposed a real regression: all 32 static SEO pages rendered and passed their metadata/content checks, but the smoke test detected no successful request for the self-hosted v4 font assets.
+- Root cause confirmed in source: `copy-public-brand-fonts.mjs` generated `/avenize-fonts.css` and copied font files to `/fonts/`, while the static homepage and shared static-page shell loaded only `/discovery.css`. The font CSS therefore existed in the build output but was not referenced by those HTML documents.
+- Corrected the public homepage to load `/avenize-fonts.css`; updated `normalize-marketing-shells.mjs` to inject and verify that stylesheet on all normalized static SEO pages; updated the browser smoke to wait for the homepage font set before navigating through the 32-page inventory; added discovery-contract assertions.
+- Status: source correction committed in this branch; rerun of Launch Performance and rendered browser verification pending. No production deploy or Vercel Preview created.
