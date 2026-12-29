@@ -407,3 +407,14 @@ This is the single ordered control register for the Avenize master workstream. I
 - Commit `87ae9e2` therefore must not be described as the definitive root-cause fix by itself; the minimal current candidate includes both the existing scoped overload corrections and the follow-through `541bb9b`.
 - Current candidate must receive a fresh exact-head migration replay. Earlier failure logs are diagnostic evidence only; queued runs from prior SHAs are not passes for the current candidate.
 - No production database changes or customer-data mutations were made. PR #1200 remains draft/unmerged; Ads Gate remains NO-GO / NOT CERTIFIED.
+
+
+## Exact workflow queue and deployment status readback — 2026-12-29
+
+- PR #1200 current branch head is `a9171f075c7bd8ad92ccd67744235691fc6c16c4` (register-only update); latest code-bearing candidate remains `87ae9e2e8d032cbd4e5fe84020b488ea6fae2a89`.
+- GitHub Actions runs created for the code-bearing candidate: CI `52542045966` (15 jobs queued), Schema Drift Check `52542046138` (7 jobs queued), Operationalization `52542046018` (1 job queued). These jobs show runner_id=0, no runner assignment and no steps yet; this is a queue/runner-start blocker, not a test result. Do not call these checks passed or failed.
+- Agent Harness, Standalone Feature Completeness, Brand Constitution and UX runs in the same suite were cancelled; they are not passes.
+- Cloudflare Workers and Pages check suite for `87ae9e2` completed failure. This is the configured `npx wrangler preview` integration check; previous read-only build inventory showed stopped/skipped with no build logs and no production deployment. Do not conflate it with production Worker deployment.
+- Vercel status on current PR head `a9171f0` is failure: “Deployment rate limited — retry in 24 hours.” This is the Free-plan daily deployment quota. No paid upgrade was attempted; no Preview exists for the current candidate. Keep the earlier READY Preview labelled as an older SHA only.
+- Source review of the MFA bridge confirms the recreated control-plane RPC checks the request JWT role for `service_role`, accepts only disposable certification identities, prevents replacing existing River Ways administrators, and grants EXECUTE only to service_role. The zero-argument MFA-aware admin authority remains separate; the UUID compatibility overload rejects IDs other than `auth.uid()` and delegates to that authority.
+- Current verification boundary: migration fix is committed and source-read back; migration replay is still unverified because Actions jobs have not started. No production migration, customer-data change, payment, DNS change, security weakening, paid plan upgrade or release was performed. PR remains draft/unmerged; Ads Gate NO-GO / NOT CERTIFIED.
