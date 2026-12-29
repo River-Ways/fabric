@@ -16,10 +16,14 @@ describe('production security probe response classification', () => {
     const result = classifyProductionResponse({
       url: 'https://app.avenize.com/app',
       status: 403,
-      headers: headers({ 'cf-mitigated': 'challenge' }),
+      headers: headers({ 'cf-mitigated': 'challenge', 'cf-ray': 'test-ray-BRU', server: 'cloudflare' }),
     })
     expect(result.state).toBe('blocked')
     expect(result.reason).toMatch(/challenge/i)
+    expect(result.reason).toMatch(/does not identify which Cloudflare security product/i)
+    expect(result.cfMitigated).toBe('challenge')
+    expect(result.cfRay).toBe('test-ray-BRU')
+    expect(result.server).toBe('cloudflare')
   })
 
   it('does not pass an un-followed redirect', () => {
