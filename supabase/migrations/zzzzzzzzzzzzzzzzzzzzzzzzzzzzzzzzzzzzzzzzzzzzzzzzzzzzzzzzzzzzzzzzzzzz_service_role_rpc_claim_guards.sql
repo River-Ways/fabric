@@ -408,7 +408,12 @@ BEGIN
      OR position('session_user IN' IN v_definition) = 0
      OR position('get_current_staff()' IN v_definition) = 0
      OR position('pg_temp' IN v_definition) = 0
-     OR position('VOLATILE' IN v_definition) = 0
+     OR NOT EXISTS (
+       SELECT 1
+         FROM pg_proc p
+        WHERE p.oid = 'public.refresh_business_metrics(uuid)'::regprocedure
+          AND p.provolatile = 'v'
+     )
      OR position('current_user <> ''postgres''' IN v_definition) > 0 THEN
     RAISE EXCEPTION 'refresh_business_metrics lacks role-aware tenant guard or secure search_path';
   END IF;
