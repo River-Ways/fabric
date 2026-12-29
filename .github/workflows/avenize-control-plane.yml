@@ -4,11 +4,23 @@ on:
   push:
     branches: [main, develop, 'fix/continuous-operationalization-*']
   schedule:
-    # Live production gate is also available on push and manual dispatch.
-    # Run one scheduled sweep/day to protect the 2,000-minute private-repo
+    # Scheduled/push runs are non-mutating; production identity probes and E2E
+    # writes require explicit workflow_dispatch opt-in below.
+    # Run one static/control-plane sweep/day to protect the 2,000-minute private-repo
     # included allowance; frequent polling belongs in database/edge cron.
     - cron: '17 3 * * *'
   workflow_dispatch:
+    inputs:
+      run_production_certification:
+        description: 'Explicitly authorize temporary production test identity and River Ways admin allowlist changes'
+        required: true
+        type: boolean
+        default: false
+      run_production_e2e:
+        description: 'Explicitly authorize disposable production E2E writes and checkout initialization'
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,6 +42,8 @@ jobs:
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
       E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
+      AVENIZE_ENABLE_PRODUCTION_E2E: ${{ github.event_name == 'workflow_dispatch' && inputs.run_production_e2e && 'true' || 'false' }}
+      AVENIZE_ENABLE_PRODUCTION_CERTIFICATION: ${{ github.event_name == 'workflow_dispatch' && inputs.run_production_certification && 'true' || 'false' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
@@ -43,62 +57,130 @@ jobs:
         with:
           deno-version: v2.x
       - run: npm ci
-      - name: Hydrate production verification credentials from Vercel
+      - name: Hydrate public production key from Vercel API
         shell: bash
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
         run: |
           set -uo pipefail
-          if [[ -z "${VERCEL_TOKEN:-}" || -z "${VERCEL_ORG_ID:-}" || -z "${VERCEL_PROJECT_ID:-}" ]]; then
-            echo "Vercel deployment credentials are unavailable; relying on dedicated GitHub production credentials."
-            exit 0
-          fi
-          npm i -g vercel
-          rm -rf .vercel
-          if ! vercel link --yes --project="${VERCEL_PROJECT_ID}" --scope="${VERCEL_ORG_ID}" --token="${VERCEL_TOKEN}"; then
-            echo "::warning::Vercel credentials are configured but could not authenticate. Continuing with GitHub/Supabase production credentials."
-            exit 0
-          fi
-          if ! vercel env pull .env.production.local --environment=production --yes --token="${VERCEL_TOKEN}"; then
-            echo "::warning::Vercel environment pull failed. Continuing with GitHub/Supabase production credentials."
+          if [[ -z "${VERCEL_TOKEN:-}" ]]; then
+            echo "Vercel token is unavailable; the deployed public bundle remains the fallback source."
             exit 0
           fi
           python3 - <<'PY'
+          import base64
+          import json
           import os
-          from pathlib import Path
-          path = Path('.env.production.local')
-          wanted = {'SUPABASE_SERVICE_ROLE_KEY', 'E2E_EMAIL', 'E2E_PASSWORD', 'SUPABASE_URL', 'SUPABASE_KEY', 'SUPABASE_ANON_KEY'}
-          values = {}
-          for raw in path.read_text(encoding='utf-8').splitlines():
-              line = raw.strip()
-              if not line or line.startswith('#') or '=' not in line:
-                  continue
-              key, value = line.split('=', 1)
-              key = key.strip()
-              if key not in wanted:
-                  continue
-              value = value.strip()
-              if len(value) >= 2 and value[0] == value[-1] and value[0] in "'\"":
-                  value = value[1:-1]
-              if value:
-                  values[key] = value
-          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
-              for key, value in values.items():
-                  print(f'::add-mask::{value}')
-                  out.write(f'{key}={value}\n')
-          print('Production control-plane credentials hydrated from Vercel where configured.')
+          import urllib.parse
+          import urllib.request
+
+          project_id = os.environ.get("VERCEL_PROJECT_ID", "").strip()
+          team_slug = os.environ.get("VERCEL_ORG_ID", "").strip()
+          token = os.environ["VERCEL_TOKEN"]
+          if not project_id or not team_slug:
+              print("::warning::Vercel project identifiers are unavailable; deployed-bundle fallback will be used.")
+              raise SystemExit(0)
+          headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+
+          def is_public_key(value):
+              if value.startswith(("sb_publishable_", "sb_anon_")):
+                  return True
+              parts = value.split(".")
+              if len(parts) != 3:
+                  return False
+              try:
+                  payload = parts[1] + "=" * (-len(parts[1]) % 4)
+                  claims = json.loads(base64.urlsafe_b64decode(payload.encode()).decode())
+                  return claims.get("role") == "anon"
+              except Exception:
+                  return False
+
+          query = urllib.parse.urlencode({"target": "production", "slug": team_slug})
+          list_url = f"https://api.vercel.com/v10/projects/{project_id}/env?{query}"
+          try:
+              request = urllib.request.Request(list_url, headers=headers)
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  envs = json.loads(response.read().decode("utf-8")).get("envs", [])
+              names = (
+                  "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+                  "SUPABASE_PUBLISHABLE_KEY",
+                  "NEXT_PUBLIC_SUPABASE_ANON_KEY",
+                  "SUPABASE_ANON_KEY",
+                  "VITE_SUPABASE_PUBLISHABLE_KEY",
+                  "VITE_SUPABASE_ANON_KEY",
+              )
+              selected = None
+              for name in names:
+                  matches = [
+                      item for item in envs
+                      if item.get("key") == name and "production" in item.get("target", [])
+                  ]
+                  if not matches:
+                      continue
+                  for item in matches:
+                      env_query = urllib.parse.urlencode({"slug": team_slug})
+                      value_url = (
+                          f"https://api.vercel.com/v1/projects/{project_id}/env/"
+                          f"{item['id']}?{env_query}"
+                      )
+                      value_request = urllib.request.Request(value_url, headers=headers)
+                      with urllib.request.urlopen(value_request, timeout=20) as response:
+                          value = json.loads(response.read().decode("utf-8")).get("value", "")
+                      if value and is_public_key(value):
+                          selected = value
+                          break
+                  if selected:
+                      break
+              if selected:
+                  with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as out:
+                      out.write(f"NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY={selected}\n")
+                  print(f"::add-mask::{selected}")
+                  print("Validated and hydrated a production Supabase public key from the canonical Vercel project.")
+              else:
+                  print("::warning::No production public Supabase key found through the Vercel API; deployed-bundle fallback will be used.")
+          except Exception as exc:
+              print(f"::warning::Vercel API public-key retrieval failed ({type(exc).__name__}); deployed-bundle fallback will be used.")
           PY
       - name: Hydrate public production verification environment
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
+          import base64
+          import json
           import os
           import re
+          import urllib.parse
           import urllib.request
           production_supabase_url = 'https://kgsgqvatyleetyquffya.supabase.co'
+
+          def is_public_supabase_key(value):
+              if not value:
+                  return False
+              if value.startswith(('sb_publishable_', 'sb_anon_')):
+                  return True
+              # Legacy Supabase anon keys are JWTs; require the anon role claim.
+              parts = value.split('.')
+              if len(parts) != 3:
+                  return False
+              try:
+                  payload = parts[1] + '=' * (-len(parts[1]) % 4)
+                  claims = json.loads(base64.urlsafe_b64decode(payload.encode()).decode())
+                  return claims.get('role') == 'anon'
+              except Exception:
+                  return False
+
+          public_key = next((os.environ.get(name, '').strip() for name in (
+              'VITE_SUPABASE_PUBLISHABLE_KEY',
+              'VITE_SUPABASE_ANON_KEY',
+              'SUPABASE_PUBLISHABLE_KEY',
+              'SUPABASE_ANON_KEY',
+              'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
+              'NEXT_PUBLIC_SUPABASE_ANON_KEY',
+              'SUPABASE_KEY',
+          ) if is_public_supabase_key(os.environ.get(name, '').strip())), '')
           app = os.environ['APP_URL'].rstrip('/')
           request = urllib.request.Request(app + '/', headers={'User-Agent': 'Avenize-Control-Plane/1.0'})
           try:
@@ -106,28 +188,59 @@ jobs:
           except Exception as exc:
               raise SystemExit(f'Production app is not reachable at {app}: {exc}')
           html = response.read().decode('utf-8', 'replace')
-          bundles = re.findall(r'(?:src|href)=["\']([^"\']+\.js)["\']', html)
-          bundles = [bundle if bundle.startswith('http') else app + ('/' if not bundle.startswith('/') else '') + bundle.lstrip('/') for bundle in bundles]
+          asset_pattern = re.compile(r"""(?:src|href)=['"]([^'"]+\.(?:m?js)(?:\?[^'"]*)?)['"]""")
+          bundles = [urllib.parse.urljoin(app + '/', bundle) for bundle in asset_pattern.findall(html)]
           if not bundles:
               raise SystemExit('No production JavaScript bundle found at APP_URL')
-          js = ''
-          for bundle in bundles:
+          # Vite splits application configuration into imported chunks. Walk
+          # same-origin static/dynamic JS imports rather than inspecting only
+          # the HTML entrypoint, and cap traversal to avoid unbounded crawling.
+          origin = urllib.parse.urlparse(app).netloc
+          queue = list(bundles)
+          seen = set()
+          chunks = [html]
+          while queue and len(seen) < 120:
+              bundle = queue.pop(0)
+              parsed = urllib.parse.urlparse(bundle)
+              if parsed.netloc != origin or not parsed.path.lower().endswith(('.js', '.mjs')) or bundle in seen:
+                  continue
+              seen.add(bundle)
               try:
-                  candidate = urllib.request.urlopen(urllib.request.Request(bundle, headers={'User-Agent': 'Avenize-Control-Plane/1.0'}), timeout=20).read().decode('utf-8', 'replace')
-                  if 'supabase.co' in candidate or 'sb_publishable_' in candidate or 'sb_anon_' in candidate or 'placeholder.supabase.co' in candidate:
-                      js = candidate
-                      break
+                  candidate = urllib.request.urlopen(
+                      urllib.request.Request(bundle, headers={'User-Agent': 'Avenize-Control-Plane/1.0'}),
+                      timeout=20
+                  ).read().decode('utf-8', 'replace')
               except Exception:
                   continue
+              chunks.append(candidate)
+              imports = re.findall(
+                  r"""(?:from|import)\s*(?:\(\s*)?['"]([^'"]+\.(?:m?js)(?:\?[^'"]*)?)['"]""",
+                  candidate
+              )
+              imports += re.findall(
+                  r"""new\s+URL\(\s*['"]([^'"]+\.(?:m?js))['"]\s*,\s*import\.meta\.url""",
+                  candidate
+              )
+              queue.extend(urllib.parse.urljoin(bundle, ref) for ref in imports)
+          js = '\n'.join(chunks)
           url_match = re.search(r'https://[0-9a-z]+\.supabase\.co', js) if js else None
-          key_match = re.search(r'sb_(?:publishable|anon)_[A-Za-z0-9_-]+', js) if js else None
-          if url_match and key_match:
-              print(f'Public bundle Supabase configuration observed at {url_match.group(0)}; using authoritative production project URL.')
-          else:
-              print('Public bundle did not expose a Supabase marker; using authoritative production project URL.')
+          if not public_key:
+              for match in re.finditer(r'(?:sb_(?:publishable|anon)_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)', js):
+                  candidate = match.group(0)
+                  if is_public_supabase_key(candidate):
+                      public_key = candidate
+                      break
+          if not public_key:
+              candidate_count = len(re.findall(r'(?:sb_(?:publishable|anon)_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)', js))
+              print(f'Inspected {len(seen)} same-origin JavaScript assets; public-key-shaped tokens found: {candidate_count}.')
+              raise SystemExit('No valid Supabase public anon/publishable key was found in Vercel production env or deployed bundle; refusing service-role fallback.')
+          # Avoid echoing the public key in subsequent action logs.
+          print(f'::add-mask::{public_key}')
+          print(f'Validated public Supabase key for {url_match.group(0) if url_match else production_supabase_url}; key type is publishable/anon only.')
           with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
               out.write(f'SUPABASE_URL={production_supabase_url}\n')
-          print('Authoritative production Supabase URL hydrated for the control plane.')
+              out.write(f'SUPABASE_KEY={public_key}\n')
+          print('Authoritative production Supabase URL and validated public client key hydrated for the control plane.')
           PY
       - name: Run Avenize Control Plane
         run: npm run avenize:control-plane
