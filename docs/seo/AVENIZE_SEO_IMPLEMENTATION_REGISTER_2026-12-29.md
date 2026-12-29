@@ -2073,3 +2073,25 @@ A review of the asynchronous Pixel bootstrap found a withdrawal race. If a visit
 8. **P2 — PR #1178 remains draft, unmerged and unreleased until all release gates close.
 
 **Safety boundary:** no production deployment, DNS/Worker route change, Preview enablement, production database write, customer-data mutation, live payment, secret disclosure/rotation, paid-plan upgrade or release action was performed.
+
+
+## 69. Correct exact-head CI failures — 29 December 2026
+
+### Findings from head 2152fe43abf9ee14543c533a58038e876f58a3e0
+
+- CI unit tests: 1,429 passed / 1,432 total; three failures were stale/ambiguous DOM selectors in consent and legal-disclosure tests. The live Cookie Consent renders both mobile and desktop copy, so the test now asserts both occurrences. Legal heading selectors now tolerate visible section numbering.
+- Edge Functions type check: Deno lock integrity failed while resolving a remote Supabase JS import in `supabase/functions/_shared/security.ts`. The shared module now uses the already lockfile-backed `npm:@supabase/supabase-js@^2.111.0` specifier, matching the existing shared Sarah-memory module. No lock hash was guessed or weakened.
+- Remaining failed gates on that head: acquisition readiness; ASAL-5 production probe (Cloudflare Managed Challenge returns 403); Launch Security/Gitleaks history scan; operationalization unit test and governance registry check; deterministic security audit; schema drift; Free Security Certification history scans; Cloudflare Preview. These require independent evidence review and are not represented as fixed by this commit.
+- Semgrep/secret scan artifacts must be inspected and classified; no secret values are to be exposed or blindly rotated.
+
+### Ordered workstream
+1. **P0 — Re-run exact-head unit tests and Edge Function type checks** for the selector and lock-backed import corrections.
+2. **P0 — Inspect remaining unit-test/security artifacts**; remediate only findings attributable to source changes or correct generator output.
+3. **P0 — Operationalization/schema drift:** identify deterministic generator inputs and reconcile output without blindly committing generated files.
+4. **P0 — Production probe and Preview isolation:** retain blocked status until Cloudflare challenge access and isolated non-production Supabase resources are safely resolved.
+5. **P0 — Historical secret scans:** classify metadata/fingerprints only; no values in logs or register.
+6. **P0 — Consent and telemetry:** certify the Meta asynchronous withdrawal race, GA4 consent and late verified-payment telemetry with passing exact-head tests and deployed behavior evidence.
+7. **P1 — Native device acceptance.**
+8. **P2 — Keep PR #1178 draft, unmerged and unreleased until every required gate passes.
+
+**Status:** fixes prepared for commit; verification pending. No production deployment, DNS/Worker route change, customer-data write, live payment, secret disclosure/rotation, paid-plan upgrade or release action.

@@ -57,7 +57,7 @@ function renderConsentAndShowBanner() {
 describe('consent — accurate visitor-facing copy', () => {
   it('explains that analytics and marketing are optional before a visitor chooses', () => {
     renderConsentAndShowBanner()
-    expect(screen.getByText(/Essential storage supports the service/)).toBeTruthy()
+    expect(screen.getAllByText(/Essential storage supports the service/)).toHaveLength(2)
     expect(screen.getByText(/Optional analytics and marketing technologies are used only if you enable them/)).toBeTruthy()
     expect(screen.queryByText(/serve personalized content/i)).toBeNull()
   })

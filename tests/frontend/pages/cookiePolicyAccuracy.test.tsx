@@ -11,7 +11,7 @@ describe('Cookie Policy disclosure accuracy', () => {
       </MemoryRouter>,
     )
 
-    expect(screen.getByRole('heading', { name: 'Consent Categories and Technologies' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: /Consent Categories and Technologies/ })).toBeTruthy()
     expect(screen.getByText(/Analytics and marketing are off by default/)).toBeTruthy()
     expect(screen.getByText(/The functional preference is recorded by the panel/)).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Cookie and Storage Duration' })).toBeTruthy()

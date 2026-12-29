@@ -11,7 +11,7 @@ describe('Privacy Policy tracking disclosure', () => {
       </MemoryRouter>,
     )
 
-    expect(screen.getByRole('heading', { name: 'Cookies and Tracking' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: /Cookies and Tracking/ })).toBeTruthy()
     expect(screen.getByText(/Optional analytics and marketing technologies are controlled through the cookie preference panel/)).toBeTruthy()
     expect(screen.getByText(/Analytics technologies are loaded only after analytics consent/)).toBeTruthy()
     expect(screen.getByText(/Meta Pixel is used only when a pixel is configured for the deployment and marketing consent is recorded/)).toBeTruthy()
