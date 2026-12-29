@@ -197,8 +197,7 @@ Do not add a competing content architecture. Update the existing inventory and r
 The selected GA4 property is Avenize Marketing (properties/566269136), timezone Africa/Lagos. The Marketing web stream is enabled for https://avenize.com/ and enhanced measurement is enabled (scrolls, outbound clicks, site search, video engagement, file downloads, page changes and form interactions). Three key events are configured: close_convert_lead, qualify_lead and purchase. The measurement-health read returned zero configuration issues.
 
 For 1–28 December 2026:
-- Organic Search overview returned no sessions/users/key events; organic landing-page and organic page-performance reports returned zero rows.- Channel-group acquisition returned 60 Direct sessions (28 engaged), 5 Paid Search sessions (0 engaged) and 1 AI Assistant session (1 engaged). No Organic Search row was returned.
-- The key-event report returned zero rows for all channels. Three key events being configured is not evidence that any of them has fired or that conversion tracking is verified.
+- Organic Search overview returned no sessions/users/key events; organic landing-page and organic page-performance reports returned zero rows.- Channel-group acquisition returned 60 Direct sessions (28 engaged), 5 Paid Search sessions (0 engaged) and 1 AI Assistant session (1 engaged). No Organic Search row was returned.- The key-event report returned zero rows for all channels. Three key events being configured is not evidence that any of them has fired or that conversion tracking is verified.
 - No organic search traffic or conversions are established by this GA4 window. The one AI Assistant referral session is an observed referral classification, not evidence of AI answer citations or prompt frequency.
 
 **Interpretation:** Search Console and GA4 independently returned no organic search query/page or landing-page rows. Before diagnosing this as a traffic problem, verify the exact GA4/Search Console property tags and stream on the live public homepage, compare the UI reports, and test the three key events through a controlled non-customer test path. Do not generate synthetic customer events or alter production data to create apparent conversions.
@@ -213,3 +212,35 @@ Source inspection on the SEO branch found a likely instrumentation mismatch that
 - The public marketing homepage at public/marketing/index.html contains no Google tag, GTM container, boot.js or CookieConsent script. It is a separate static HTML entrypoint served at the public root. Therefore the marketing landing page currently has no visible source-level analytics/consent bootstrap in this branch. Do not assume app-host analytics automatically covers the static marketing page.
 
 **P0 instrumentation reconciliation:** verify the GTM container's destination property; choose one canonical GA4 measurement path; align the app bootstrap and ga4 event module to the selected property; implement a consent-respecting analytics bootstrap for the static marketing entrypoint and all indexable static SEO pages; then add regression checks for property ID, consent gating and page coverage. Do not inject a second tag or send analytics before consent. Keep Cookie Policy wording aligned with the actual implementation. This is a verified source mismatch/coverage gap, not yet a confirmed live-production defect; the current branch is not deployed and the live GTM container configuration is unknown.
+
+## 14. Original keyword cluster → page map (proposed pending SERP validation)
+
+This is an intent-first mapping to prevent multiple Avenize pages competing for the same query. These are proposed targets, not evidence of search volume or current rankings. Validate the actual SERP and capability claims before publication or page creation.
+
+| Original keyword cluster | Primary intent | Primary target | Supporting destinations | Decision / guardrail |
+|---|---|---|---|---|
+| Best CRM software | Commercial investigation / shortlist | Proposed flagship article: /blog/best-crm-software-2027 | /features/crm; /compare; /alternatives | Keep the article independent and fair; compare real products with dated sources; no unsupported Avenize winner claim |
+| CRM software for small businesses | Commercial investigation / product fit | /features/crm | /answers/who-is-avenize-for; /pricing | Improve the existing CRM page; do not create a second generic small-business CRM page without distinct SERP intent |
+| All-in-one business management software | Category discovery / education | /answers/business-operating-system | /marketing/; /features/crm; /features/finance; /features/projects | Define category clearly; separate educational explanation from current product capability |
+| CRM automation software | Feature evaluation / commercial | /features/automations | /features/crm; /answers/business-operating-system | Keep automation as the feature destination; verify actual triggers/actions and entitlements before claiming CRM-specific automation |
+| CRM with AI | Emerging feature / commercial investigation | No dedicated page approved yet | /features/crm; /features/automations | Educational-only until AI CRM capability is verified; do not imply predictive AI, AI lead scoring or AI automation without proof |
+| CRM vs ERP | Informational / comparison | Proposed answer page: /answers/crm-vs-erp | /answers/business-operating-system; /features/crm; /features/finance | Distinct from /answers/avenize-vs-crm; explain category differences without claiming Avenize replaces a full ERP |
+| Business operating system | Category discovery / educational | /answers/business-operating-system | /marketing/; feature pages | One primary answer page; homepage supports brand/category conversion rather than duplicating the guide |
+| CRM alternatives | Commercial investigation / switching | /alternatives | Individual /alternatives/* pages; /compare | Hub owns generic alternatives intent; competitor pages own their named alternatives intent |
+
+### Original ten educational topics → existing capability surfaces
+
+| Topic | Primary existing surface | Additional page decision |
+|---|---|---|
+| Business valuation | No verified dedicated surface | Educational resource only if demand/SERP supports it; no valuation-tool claim |
+| Manage cash flow | /features/finance | Add a cash-flow guide only if distinct informational intent is evidenced |
+| Improve profitability | /features/finance | Educational guide may be justified; verify financial metrics and calculation logic |
+| Attract and retain customers | /features/crm | CRM page plus question-led retention content; no predictive retention claim without proof |
+| Manage employees | /features/people | Improve existing page; distinguish HR administration from performance-management claims |
+| Automate operations | /features/automations | Improve existing page; validate trigger/action/plan coverage |
+| Prepare for investors | No verified investor-readiness product surface | Educational guide only; no fundraising service or certification claim |
+| Manage inventory | /features/inventory | Improve existing page; verify stock/procurement scope and limitations |
+| Understand business performance | /features/finance | Link to existing reporting only after metric definitions and data sources are checked |
+| Manage projects | /features/projects | Improve existing page; verify resource-planning claims before adding them |
+
+**No new SEO URLs are approved by this map alone.** New pages require a distinct search intent, observed SERP evidence, a real content gap and an Avenize-relevant next action.
