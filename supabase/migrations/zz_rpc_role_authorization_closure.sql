@@ -2200,14 +2200,18 @@ BEGIN
     RAISE EXCEPTION 'Unauthorized: owner, admin or manager role required';
   END IF;
 
-  SELECT * INTO v_inviter FROM public.staff s WHERE s.user_id = auth.uid() LIMIT 1;
+  SELECT * INTO v_inviter
+    FROM public.staff s
+   WHERE s.user_id = auth.uid()
+     AND COALESCE(s.is_active, s.active, true)
+   LIMIT 1;
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'Only business members can send invites.' USING ERRCODE = '42501';
+    RAISE EXCEPTION 'Only active business members can send invites.' USING ERRCODE = '42501';
   END IF;
 
   v_business_id := COALESCE(p_business_id, v_inviter.business_id);
 
-  IF v_inviter.business_id != v_business_id
+  IF v_inviter.business_id IS DISTINCT FROM v_business_id
      OR v_inviter.role NOT IN ('owner', 'admin', 'manager') THEN
     RAISE EXCEPTION 'Not authorized to invite to this business.' USING ERRCODE = '42501';
   END IF;
@@ -2216,7 +2220,7 @@ BEGIN
     RAISE EXCEPTION 'Invitee email is required' USING ERRCODE = '23502';
   END IF;
 
-  IF p_role NOT IN ('admin', 'manager', 'team_lead', 'staff') THEN
+  IF p_role IS NULL OR p_role NOT IN ('admin', 'manager', 'team_lead', 'staff') THEN
     RAISE EXCEPTION 'Invalid role. Allowed: admin, manager, team_lead, staff.' USING ERRCODE = '23514';
   END IF;
 
