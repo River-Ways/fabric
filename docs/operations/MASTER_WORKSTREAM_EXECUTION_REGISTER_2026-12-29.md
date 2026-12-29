@@ -406,3 +406,14 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 6. **P1 — customer activation and core lifecycle journeys:** only after the authorization and integration spine is stable, validate fresh signup-to-first-value and lead-to-cash/support-to-resolution.
 
 **Control decision:** integration remains draft; Ads Gate and release remain **NO-GO**. Status transitions require exact-SHA evidence.
+
+## P0 authorization fix ported to integration — 2026-12-29 14:08 UTC
+
+- The null-role authorization defect in the final relationship-graph writer is now ported onto PR #1164's master integration branch without merging the divergent #1206 branch.
+- New append-only migration: f2f6b6307b9a5b63c7a9a05ea2565e7e71f20737. Its 92-z filename sorts after the previous final 80-z migration. The final link_entities function now uses COALESCE(role_claim_is_service_role, false), so a missing JWT role cannot skip the membership guard through SQL three-valued logic. Internal empty-claims callers and explicit service_role callers remain supported; other non-empty JWTs require active staff membership. The migration verifies effective anon/PUBLIC denial and authenticated/service_role grants.
+- Journey 8 test matrix expanded in 17a29cf250af1bf5a46f06b4de7103c6e613ea6f: internal no-JWT positive control retained; explicit service_role graph write, subject-only member write, inactive-staff denial, anonymous denial and subject-only non-member denial asserted. The synthetic audit actor is seeded in auth.users rather than weakening audit constraints.
+- Test-only platform roster fixture added in 9f4941e9565a5bbeaee2ab7fdf0c0483354afa46 to make the service-role RPC test self-contained inside its rollback transaction.
+- Current source head before this register update: 9f4941e9565a5bbeaee2ab7fdf0c0483354afa46. Its exact-head workflow suite was created, but jobs remained queued at last poll. This register update advances the documentation branch only; it does not certify the source candidate.
+- PR #1206 remains open/draft and diverged from #1164. The specific null-role fix is now ported; reconcile any remaining #1206 changes selectively. PR #1200 payment settlement remains a separate draft candidate on an older integration base. No wholesale merge.
+- Next exact-head proof required: full migration replay; Journey 8 matrix; service-role RPC fixture/test; Python security/manifest tests; contract regeneration; TypeScript/lint/unit; ASAL-5; CodeQL/Gitleaks/MobSF; acquisition gate. Do not commit generated manifests until the monotonic security-classification preservation fix is exercised and the remaining diff reviewed.
+- No production database, customer data, live payment, ACL, DNS, secret, deployment or billing change. Ads Gate and release remain **NO-GO**.
