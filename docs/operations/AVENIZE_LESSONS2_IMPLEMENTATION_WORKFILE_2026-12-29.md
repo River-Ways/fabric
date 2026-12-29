@@ -182,3 +182,26 @@ Extended the event-bus SQL regression in `tests/database/14_event_bus_duplicate_
 Commit: `1bf0e8c6`. Readback confirms all four assertions are present. The existing test already proves four handler attempts (initial + three retries), retry-count persistence and operator recovery from the dead-letter state. The new assertions are authored, not yet executed.
 
 Latest code head: `1bf0e8c6daf6cfe454332c3899fdc673925c3539`. GitHub has not returned an exact-head Actions run yet. The immediately preceding code head `3d073585` had CI `52544303941`, Schema Drift `52544303956`, Brand `52544303962` and Performance `52544303926` all queued at the latest poll; no pass is carried forward to the newer test commit.
+
+
+## Worker/dispatcher overlap harness made deterministic — 2026-12-29
+
+A final source review of the new shell race found two harness-level risks before execution:
+
+- A fixed sleep could allow a slow CI runner to miss the overlap window. Replaced it with a database-side handshake: session A retains the advisory lock until it observes session B actively waiting on that exact PostgreSQL advisory lock.
+- The SQL dollar-quote tag inside an unquoted shell heredoc needed escaping to survive shell expansion. Corrected the tag while preserving the single psql `\! touch` marker and Bash `${PSQL_ARR[@]}` expansion.
+
+Commits:
+- `9ab535e6` — replace timing-only sleep with the actual advisory-wait handshake.
+- `2e6d6c35` — escape SQL dollar quotes through the shell heredoc.
+
+Readback at `2e6d6c35972bac5aab41ff18dbbb2338d91b6ca4` confirms the database-side handshake, escaped dollar tag and psql marker. The test now proves actual overlap instead of assuming a fixed delay. It remains **not yet executed**.
+
+Latest exact-head runs on `2e6d6c35`:
+- Schema Drift `52544857189` — 7 jobs queued, including migration-test.
+- CI `52544857407` — 15 jobs queued.
+- Brand Constitution `52544857346` queued.
+- Launch Performance `52544857299` queued.
+- Cloudflare Preview `52544857339` pending; actual preview/cleanup remain disabled.
+
+No test pass is established. The latest source candidate is `2e6d6c35`; PR #1203 remains draft/open, and production remains **NO-GO**.
