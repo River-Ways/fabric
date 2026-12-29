@@ -27,6 +27,12 @@ class ContractManifestClassificationTests(unittest.TestCase):
             {("function", "legacy_guard"), ("table", "legacy_private")},
         )
 
+    def test_malformed_prior_contract_fails_closed(self) -> None:
+        for malformed in ({}, {"objects": [None]}, {"objects": [{"security_sensitive": True}]}):
+            with self.subTest(malformed=malformed):
+                with self.assertRaises(ValueError):
+                    GENERATOR.previously_sensitive_objects(malformed)
+
     def test_financial_and_subscription_operations_are_security_sensitive(self) -> None:
         for name in (
             "cancel_payment_request",
