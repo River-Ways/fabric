@@ -31,7 +31,7 @@ const STATIC_MARKETING_PAGES = new Set([
   '/features/crm', '/features/finance', '/features/inventory',
   '/features/accounting', '/features/people', '/features/projects',
   '/features/tasks', '/features/automations',
-  '/answers', '/alternatives', '/compare',
+  '/answers', '/alternatives', '/compare', '/resources',
   '/alternatives/zoho', '/alternatives/hubspot', '/alternatives/odoo',
   '/alternatives/monday', '/alternatives/clickup', '/alternatives/asana',
   '/alternatives/salesforce',
