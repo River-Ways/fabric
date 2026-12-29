@@ -180,6 +180,13 @@ begin
     SELECT id FROM public.organizations
      WHERE name = 'Journey Onboarding Guard Probe'
   LOOP
+    DELETE FROM public.channel_members
+     WHERE staff_id IN (
+       SELECT id FROM public.staff
+        WHERE business_id IN (
+          SELECT id FROM public.businesses WHERE organization_id = v_onboarding_org
+        )
+     );
     DELETE FROM public.businesses WHERE organization_id = v_onboarding_org;
     DELETE FROM public.organization_memberships WHERE organization_id = v_onboarding_org;
     DELETE FROM public.organizations WHERE id = v_onboarding_org;
@@ -253,6 +260,11 @@ begin
     FROM public.businesses WHERE id = v_onboarding_business;
   PERFORM set_config(
     'request.jwt.claims', json_build_object('role', 'service_role')::text, false);
+  DELETE FROM public.channel_members
+   WHERE staff_id IN (
+     SELECT id FROM public.staff
+      WHERE business_id IN (v_onboarding_business, v_subsidiary_business)
+   );
   DELETE FROM public.businesses
    WHERE id IN (v_onboarding_business, v_subsidiary_business);
   DELETE FROM public.organization_memberships
