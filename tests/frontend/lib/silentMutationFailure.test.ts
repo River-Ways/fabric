@@ -159,6 +159,13 @@ describe('no mutation reports success it did not verify', () => {
     expect(modal).toMatch(/onClick=\{\(\) => handleApprove\(selectedRequest\)\}[\s\S]{0,160}disabled=\{processing\}/)
   })
 
+  it('businessEvents: exposes the canonical approval decision event types', () => {
+    const src = read('src/lib/platform/businessEvents.ts')
+    expect(src).toMatch(/APPROVAL_STEP_APPROVED: 'approval_step_approved'/)
+    expect(src).toMatch(/APPROVAL_APPROVED: 'approval_approved'/)
+    expect(src).toMatch(/APPROVAL_REJECTED: 'approval_rejected'/)
+  })
+
   it('approvalWorkflow: the post-approval entity flip propagates its error', () => {
     const src = read('src/lib/approvalWorkflow.ts')
     // Each of the 7 entity updates must be checked; a silent failure leaves the
