@@ -361,3 +361,14 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Root cause isolated in the two test failures: `action_authority_rung_rank` was explicitly added to the security-sensitive name allowlist even though the existing regression tests require this pure ranking helper to remain non-sensitive. Removed only that explicit name token in follow-up commit `fc593774a9ca15bfb18bb77955e8fd998f6bbfe1`; no broader classifier rule or test was weakened.
 - Contract-manifest remains unverified pending a rerun and review of the generated artifact diff. No bulk regeneration or security downgrade was accepted.
 - PR #1206 remains draft and unmerged. No production database, customer data, payments, DNS, secrets, or deployment were changed.
+
+
+## Follow-up exact-head security test correction — 2026-12-29 (14:xx UTC)
+
+- PR #1206 exact head: c65093ba7238ac4e1935dc9b37fb8bbc19f9e561.
+- The previous exact-head Schema Drift Check (run 52535770633, SHA fc2e640dcff5763f306275c623dd627eaef2827d) showed: schema-drift, design-constitution, shadowed-columns, dead-ui and pricing-constitution passed; migration-test and contract-manifest failed.
+- Root cause for migration-test: tests/database/16_cross_module_journeys.sql now toggles a staff fixture's active flag, invoking the audit trigger, but the synthetic actor UUID was not seeded in auth.users. PostgreSQL rejected the audit row on audit_logs_user_id_fkey. The test now inserts the actor into auth.users before creating the staff fixture and catches only SQLSTATE 42501 for the expected inactive-member denial. Audit constraints/triggers remain intact.
+- The contract-manifest failure is not merely stale generated outputs. The generator's current exact-function classification changes many existing function security/repair flags; examples include `transition_operational_intelligence_case` becoming security-sensitive (because its own definition is SECURITY DEFINER) and `update_daily_activity` becoming repairable/non-sensitive (because its definition is not SECURITY DEFINER and no exact privilege/search_path hardening was found). These are potentially valid corrections but require a reviewed object-level diff. The same output correctly detects the new guard_staff_identity_scope trigger and updates defined_in for user_in_business/user_is_admin to the latest hardening migration. Do not commit the generated production contract until the full classification delta is reviewed against function definitions and grants.
+- New #1206 head has Brand Constitution, Schema Drift Check and CI runs queued (52536960486, 52536960610, 52536960512). These checks are for c65093ba7238ac4e1935dc9b37fb8bbc19f9e561; no new result is claimed yet.
+- PR #1205 latest register head: 5bc2ecb40e060a9dd813de48a9b4084ab824ea01; CI and Brand Constitution are queued (52537013785, 52537013665).
+- PR #1206 remains draft/unmerged. No production migration, customer data mutation, ACL change or release performed.
