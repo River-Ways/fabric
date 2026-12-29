@@ -276,7 +276,10 @@ export async function approveRequest(
 
     return data
   } else {
-    // Final approval
+    // Transition the authoritative entity first. Leave and expense RPCs
+    // enforce actor, business scope, and pending-state invariants server-side.
+    await executePostApprovalActions(request, approverId, comment)
+
     const { data, error } = await supabase
       .from('approval_requests')
       .update({ status: 'approved', updated_at: new Date().toISOString() })
@@ -286,7 +289,6 @@ export async function approveRequest(
 
     if (error) throw error
 
-    // Record decision
     const { error: decisionError } = await supabase.from('approval_decisions').insert({
       requisition_id: requestId,
       approver_id: approverId,
@@ -294,12 +296,7 @@ export async function approveRequest(
       decision: 'approved',
       comment,
     })
-    // The request is already marked approved above; without the decision row the
-    // audit trail shows an approval nobody decided.
     if (decisionError) throw decisionError
-
-    // Update the original entity (e.g., approve expense, complete leave approval)
-    await executePostApprovalActions(request)
 
     return data
   }
@@ -319,6 +316,9 @@ export async function rejectRequest(
 
   if (!request) throw new Error('Request not found')
 
+  // Apply the protected entity transition before closing the workflow request.
+  await executePostRejectionActions(request, approverId, comment)
+
   const { data, error } = await supabase
     .from('approval_requests')
     .update({ status: 'rejected', updated_at: new Date().toISOString() })
@@ -328,7 +328,6 @@ export async function rejectRequest(
 
   if (error) throw error
 
-  // Record decision
   const { error: decisionError } = await supabase.from('approval_decisions').insert({
     requisition_id: requestId,
     approver_id: approverId,
@@ -338,30 +337,33 @@ export async function rejectRequest(
   })
   if (decisionError) throw decisionError
 
-  // Execute post-rejection actions
-  await executePostRejectionActions(request)
-
   return data
 }
 
 // Execute actions after approval
-async function executePostApprovalActions(request: ApprovalRequest) {
+async function executePostApprovalActions(
+  request: ApprovalRequest,
+  approverId: string,
+  comment?: string
+) {
   switch (request.type) {
     case 'expense':
       {
-        const { error } = await supabase
-          .from('expense_claims')
-          .update({ status: 'approved' })
-          .eq('id', request.entity_id)
+        const { error } = await supabase.rpc('approve_expense_claim', {
+          p_claim_id: request.entity_id,
+          p_approved_by: approverId,
+          p_comments: comment ?? null,
+        })
         if (error) throw error
       }
       break
     case 'leave':
       {
-        const { error } = await supabase
-          .from('leave_requests')
-          .update({ status: 'approved' })
-          .eq('id', request.entity_id)
+        const { error } = await supabase.rpc('approve_leave_request', {
+          p_request_id: request.entity_id,
+          p_approved_by: approverId,
+          p_comments: comment ?? null,
+        })
         if (error) throw error
       }
       break
@@ -387,23 +389,29 @@ async function executePostApprovalActions(request: ApprovalRequest) {
 }
 
 // Execute actions after rejection
-async function executePostRejectionActions(request: ApprovalRequest) {
+async function executePostRejectionActions(
+  request: ApprovalRequest,
+  approverId: string,
+  comment: string
+) {
   switch (request.type) {
     case 'expense':
       {
-        const { error } = await supabase
-          .from('expense_claims')
-          .update({ status: 'rejected' })
-          .eq('id', request.entity_id)
+        const { error } = await supabase.rpc('reject_expense_claim', {
+          p_claim_id: request.entity_id,
+          p_rejected_by: approverId,
+          p_reason: comment,
+        })
         if (error) throw error
       }
       break
     case 'leave':
       {
-        const { error } = await supabase
-          .from('leave_requests')
-          .update({ status: 'rejected' })
-          .eq('id', request.entity_id)
+        const { error } = await supabase.rpc('reject_leave_request', {
+          p_request_id: request.entity_id,
+          p_rejected_by: approverId,
+          p_reason: comment,
+        })
         if (error) throw error
       }
       break
