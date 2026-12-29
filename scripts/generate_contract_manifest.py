@@ -411,21 +411,37 @@ def is_security_sensitive(name, kind, defining_migration_text, all_migration_tex
     if kind == "function" and name.lower() in SECURITY_FUNCTION_NAMES:
         return True
     if kind == "function" and all_migration_text:
-        # Some SECURITY INVOKER trigger/helper functions are hardened through a
-        # dynamic DO block (ALTER FUNCTION ... SET search_path). The SQL parser
-        # cannot resolve that statement per function, so preserve the explicit
-        # p.proname allowlist as a security-sensitive contract boundary.
-        for match in re.finditer(
-            r"\bp\.proname\s+IN\s*\((.*?)\)",
-            all_migration_text,
+        # Some SECURITY INVOKER trigger/helper functions are hardened by a
+        # dynamic DO block. Scope the proname allowlist to blocks that actually
+        # execute ALTER FUNCTION ... SET search_path; unrelated catalog queries
+        # and commented examples must not create security classifications.
+        migration_sql = strip_sql_comments(all_migration_text)
+        do_blocks = re.finditer(
+            r"\bDO\s+(\$[a-z_0-9]*\$).*?\1\s*;",
+            migration_sql,
             re.IGNORECASE | re.DOTALL,
-        ):
-            hardened_names = {
-                value.lower()
-                for value in re.findall(r"'([a-z_][a-z0-9_]*)'", match.group(1), re.IGNORECASE)
-            }
-            if name.lower() in hardened_names:
-                return True
+        )
+        for block_match in do_blocks:
+            block = block_match.group(0)
+            if not re.search(r"\bEXECUTE\s+format\s*\(", block, re.IGNORECASE):
+                continue
+            if not re.search(
+                r"\bALTER\s+FUNCTION\b.*?\bSET\s+search_path\b",
+                block,
+                re.IGNORECASE | re.DOTALL,
+            ):
+                continue
+            for match in re.finditer(
+                r"\bp\.proname\s+IN\s*\((.*?)\)",
+                block,
+                re.IGNORECASE | re.DOTALL,
+            ):
+                hardened_names = {
+                    value.lower()
+                    for value in re.findall(r"'([a-z_][a-z0-9_]*)'", match.group(1), re.IGNORECASE)
+                }
+                if name.lower() in hardened_names:
+                    return True
     if kind != "function" or not defining_migration_text:
         return False
 
