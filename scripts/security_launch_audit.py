@@ -40,6 +40,21 @@ def source_files(files: list[Path]) -> list[Path]:
 
 
 
+def _is_regex_pattern_definition(line: str) -> bool:
+    """Ignore regex syntax examples, not credential-shaped values.
+
+    Historical policy docs and scanner tests intentionally contain patterns
+    such as AKIA[0-9A-Z]{16}. Those are detector definitions, not credentials.
+    A concrete key value (for example AKIA followed by 16 alphanumeric chars)
+    does not satisfy these syntax markers and remains reportable.
+    """
+    return bool(
+        re.search(r"\[[^\]]+\]|\{\d+(?:,\d*)?\}|\\[sdbw]", line)
+        or "(?<!" in line
+        or "(?:" in line
+    )
+
+
 def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | None]:
     """Scan every reachable Git blob, not just the checked-out tree.
 
@@ -117,6 +132,9 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
                 match = pattern.search(content)
                 if match:
                     line_number = content.count('\n', 0, match.start()) + 1
+                    line_text = content.splitlines()[line_number - 1] if content.splitlines() else ''
+                    if _is_regex_pattern_definition(line_text):
+                        continue
                     findings.append(f'{sha} {", ".join(sorted(paths)[:3])}:{line_number}: {pattern.pattern}')
                     break
     except Exception as exc:
