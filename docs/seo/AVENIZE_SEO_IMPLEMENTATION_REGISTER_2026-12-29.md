@@ -197,7 +197,6 @@ The rendered audit confirms SPA content and canonical metadata are present after
 The Accounting feature description and Multi-Subsidiary answer description were trimmed to the recommended snippet range. The industry component contains exactly one H1 template, seven page sections and four explicit slug variants.
 
 **This is source inspection only.** It does not substitute for TypeScript compilation, HTML validation, rendered preview, mobile QA, actual capability verification or the post-release OpenSEO crawl.
-
 ## 8. CI and implementation triage — 29 December 2026
 
 Latest observed CI run set for the prior head `70b6cdd2d924a88b8bc766ba52598bf8f4a73fe0` (workflow run IDs below). These results are diagnostic evidence, not a pass for the current branch head. A new run is required after the follow-up commits.
@@ -397,8 +396,7 @@ The previous v3-only brand-gate diagnosis is superseded. No claim of visual cert
 
 1. Obtain a fresh CI run for the current head and resolve actual code/test failures (not cancelled-run noise).
 2. Confirm the new production audit parser reports zero high/critical production vulnerabilities and Dependency Review accepts the corrected SPDX deny-list.3. Confirm the static marketing + 30-page rendered smoke passes, including self-hosted font loads.
-4. After the Vercel Free quota resets, create one Preview for the latest head only; avoid duplicate builds.
-5. Perform authenticated desktop/mobile QA on the Preview and validate host routing for marketing vs app.
+4. After the Vercel Free quota resets, create one Preview for the latest head only; avoid duplicate builds.5. Perform authenticated desktop/mobile QA on the Preview and validate host routing for marketing vs app.
 6. Only after Preview certification, merge/release through the existing approval process and run a fresh JS-rendered OpenSEO audit. Production remains untouched until explicitly authorized.
 
 
@@ -523,3 +521,11 @@ The previous v3-only brand-gate diagnosis is superseded. No claim of visual cert
 7. **P3 — Conversion measurement:** validate GA4 landing-to-signup/lead events and use them to distinguish traffic from acquisition.
 
 **Current state:** methodology implemented in source control; actual GSC quick-win list blocked by zero returned rows; AI prompt/trend/SERP research not yet run; PR #1178 remains draft, unmerged and unreleased.
+
+## 22. Organic acquisition measurement baseline — 29 December 2026
+
+- GA4 selected property: Avenize Marketing (properties/566269136), timezone Africa/Lagos. The Marketing web stream is enabled on https://avenize.com/ with enhanced measurement enabled. Three key events are configured: close_convert_lead, qualify_lead and purchase; measurement-health reports zero configuration issues.
+- For 1–28 December 2026, organic overview returned no rows; organic landing pages and organic page performance returned zero rows. Channel-group acquisition returned 60 Direct sessions (28 engaged), 5 Paid Search sessions (0 engaged) and 1 AI Assistant session (1 engaged), with no Organic Search row. The key-event report returned zero rows across all channels.
+- This means configured key events have not been observed in the queried report window; it does not prove event instrumentation is broken. Event firing and attribution remain unverified. The one AI Assistant referral session is not evidence of prompt frequency or AI citation visibility.
+- Combined with zero Search Console rows across 28 days, 3 months and 16 months, this creates a measurement/data-availability blocker before any evidence-based organic quick-win list can be populated.
+- Next: verify the live marketing stream/property and GSC property against their respective UIs; inspect real-time/tag diagnostics; test lead/purchase events only in a controlled test path; then repeat organic reports. Do not manufacture customer data or mark key events verified solely because they are configured.
