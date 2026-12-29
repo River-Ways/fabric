@@ -39,21 +39,35 @@ export function getNativeHandoffReference(search: string): string | null {
   return isValidCheckoutReference(reference) ? reference : null
 }
 
-/** The deep link is assembled from a constant destination and a validated reference. */
-export function nativeCheckoutReturnUrl(reference: string): string {
+/** Provider is allowlisted; omitted provider preserves the historical Paystack default. */
+export type CheckoutProvider = 'paystack' | 'paddle'
+
+export function getNativeHandoffProvider(search: string): CheckoutProvider | null {
+  const values = new URLSearchParams(search).getAll('provider')
+  if (values.length === 0) return 'paystack'
+  if (values.length !== 1 || (values[0] !== 'paystack' && values[0] !== 'paddle')) return null
+  return values[0]
+}
+
+/** The deep link is assembled from a constant destination and validated values. */
+export function nativeCheckoutReturnUrl(reference: string, provider: CheckoutProvider = 'paystack'): string {
   if (!isValidCheckoutReference(reference)) {
     throw new TypeError('Invalid checkout reference')
   }
+  if (provider !== 'paystack' && provider !== 'paddle') {
+    throw new TypeError('Invalid checkout provider')
+  }
   const destination = new URL(`${NATIVE_CHECKOUT_SCHEME}://${NATIVE_CHECKOUT_HOST}${NATIVE_CHECKOUT_PATH}`)
   destination.searchParams.set('reference', reference)
+  if (provider === 'paddle') destination.searchParams.set('provider', provider)
   return destination.toString()
 }
 
-/** Extract a valid reference from our exact custom-scheme callback only. */
-export function parseCheckoutReturn(url: string): string | null {
+function parseCheckoutReturnDetails(url: string): { reference: string; provider: CheckoutProvider } | null {
   try {
     const parsed = new URL(url)
     const references = parsed.searchParams.getAll('reference')
+    const providers = parsed.searchParams.getAll('provider')
     const isCustomScheme =
       parsed.protocol === `${NATIVE_CHECKOUT_SCHEME}:` &&
       parsed.host === NATIVE_CHECKOUT_HOST &&
@@ -61,12 +75,27 @@ export function parseCheckoutReturn(url: string): string | null {
       !parsed.username &&
       !parsed.password &&
       !parsed.port &&
-      references.length === 1
-    if (!isCustomScheme || !isValidCheckoutReference(references[0])) return null
-    return references[0]
+      references.length === 1 &&
+      providers.length <= 1
+    const provider = providers.length === 0 ? 'paystack' : providers[0]
+    if (!isCustomScheme || !isValidCheckoutReference(references[0]) ||
+        (provider !== 'paystack' && provider !== 'paddle')) return null
+    return { reference: references[0], provider }
   } catch {
     return null
   }
+}
+
+/** Extract a valid reference from our exact custom-scheme callback only. */
+export function parseCheckoutReturn(url: string): string | null {
+  return parseCheckoutReturnDetails(url)?.reference ?? null
+}
+
+/** Return only the fixed authenticated billing route for a validated deep link. */
+export function nativeCheckoutReturnPath(url: string): string | null {
+  const details = parseCheckoutReturnDetails(url)
+  if (!details) return null
+  return `/app/subscription?provider=${details.provider}&reference=${encodeURIComponent(details.reference)}`
 }
 
 /** True when a page load is a valid native payment return. */
