@@ -107,14 +107,22 @@ def scan_migration_patterns() -> dict:
     for path in sorted(MIGRATIONS.glob("*.sql")):
         text = strip_comments(path.read_text(encoding="utf-8"))
         rel = path.name
-        # Apply DROP TRIGGER before CREATE TRIGGER within each migration so
-        # the manifest reflects the final trigger set, not historical names.
-        for name, table in RE_DROP_TRIGGER.findall(text):
-            triggers.pop((table, name), None)
+        # Replay trigger DDL in source order. Separate DROP and CREATE
+        # passes mis-handle migrations that create and later drop the same
+        # trigger (or drop and recreate it) within one transaction.
+        trigger_events = []
+        for match in RE_DROP_TRIGGER.finditer(text):
+            trigger_events.append((match.start(), "drop", match.group(1), match.group(2)))
+        for match in RE_TRIGGER.finditer(text):
+            trigger_events.append((match.start(), "create", match.group(1), match.group(2)))
+        for _, action, name, table in sorted(trigger_events):
+            key = (table, name)
+            if action == "drop":
+                triggers.pop(key, None)
+            else:
+                triggers[key] = {"table": table, "trigger": name, "defined_in": rel}
         for name, table in RE_POLICY.findall(text):
             policies[(table, name)] = {"table": table, "policy": name, "defined_in": rel}
-        for name, table in RE_TRIGGER.findall(text):
-            triggers[(table, name)] = {"table": table, "trigger": name, "defined_in": rel}
         for name, table in RE_INDEX.findall(text):
             indexes[(table, name)] = {"table": table, "index": name, "defined_in": rel}
 
