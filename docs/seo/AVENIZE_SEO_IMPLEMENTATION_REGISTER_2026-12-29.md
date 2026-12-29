@@ -1671,3 +1671,32 @@ Fresh workflow set exists on the above head. At inspection, every release-critic
 8. P2 — Keep PR #1178 draft, unmerged and unreleased until exact-head checks, independent review and all release gates close.
 
 **Safety boundary:** no production deploy, database migration application, live payment, customer-data mutation, credential rotation, DNS/domain change, paid Vercel upgrade or gate weakening was performed.
+
+
+## 57. Live deployment ownership and provider quota audit — 29 December 2026
+
+Read-only provider evidence collected after section 56:
+
+- Cloudflare API architecture for Worker `avenize` confirms deployed version `e3a2c267-de0b-47aa-b393-89bf5c53d5e7` is serving 100% traffic, with active Worker routes `avenize.com/*` and `app.avenize.com/*`, and an `ASSETS` binding. This is the currently configured production request handler.
+- Cloudflare DNS has proxied apex A record `avenize.com -> 216.198.79.1` and proxied `app.avenize.com` CNAME to Vercel DNS. The DNS records alone do not mean Vercel receives requests: the active Cloudflare Worker routes match both hostnames and take precedence in the Cloudflare request path.
+- Vercel Hobby team `apped2` has two Git-linked projects for the same repository: `fabric` (`prj_lhKViL5SoP123mxzLzGXY4AiucnT`) and `fabric-live` (`prj_EPFKMCc1Vm0i4M0YYFbOAgpHkxyp`). This is an additional source of deployment ambiguity; do not delete or rename either project without owner approval and a migration plan.
+- Vercel project `fabric` has verified custom domains `avenize.com` and `app.avenize.com`. Its latest recorded production deployment is READY but is from older main commit `2fd226ffe05d0c6a578eda8a07c74a8982887d16`; recent deployment history contains Preview deployments for other branches. No Vercel deployment exists for PR #1178 head `e9b8d860eb52a22d4ccafae32130f9e35feef2dd` at inspection time.
+- Vercel project `fabric-live` has no Avenize custom domains and no project environment variables. Its latest production deployment record is cancelled; its latest project deployment state is ERROR. Treat it as a duplicate/legacy project requiring inventory, not as the production target.
+- Project `fabric` has separate Preview-only Supabase environment variable entries and Production-only Supabase entries, plus the public Meta Pixel build variable targeted to Preview and Production. Values were not decrypted or copied. The environment metadata supports an isolated Preview build, but does not prove the values are valid or that a deployment succeeds.
+- A direct attempt to create an exact-SHA Vercel Preview deployment for PR #1178 was rejected by Vercel with HTTP 402: Hobby API deployment quota exceeded (more than 100 deployments; retry-after 24 hours). No deployment was created. No paid plan or quota increase was requested. The Vercel UI/connector's CLI fallback cannot be used here because there is no verified local repository checkout and it requires local source files.
+- The exact-head GitHub Actions jobs remain queued at inspection: CI `52542781345`; adversarial security battery `52542781558`; Operationalization `52542781263`; ASAL-5 `52542781394`; Cloudflare Preview `52542781361`; Launch Performance `52542781459`; Acquisition Readiness `52542781387`; Free Security Certification `52542781252`. Nuclei and ZAP jobs are skipped by workflow conditions; no pass/fail inference is made from queued jobs.
+
+**Operational conclusion:** the live routing evidence now establishes Cloudflare Worker as the current production request handler, with Vercel custom domains attached in parallel. Vercel is not yet validated as the active production origin. Preserve the Worker and DNS as-is until a Vercel Preview deployment, host-level route comparison, Supabase isolation, payment callback behavior, SEO/crawler behavior, security headers and rollback plan are all verified. Any eventual cutover must be a deliberate, reversible change to Worker routes/DNS/provider settings, not a repo-only config edit.
+
+**Updated ordered workstream**
+1. P0 — Exact-head GitHub Actions evidence: jobs remain queued; inspect and repair only when runners produce actual logs/results.
+2. P0 — Establish one intended Vercel project for Avenize hosting; reconcile `fabric` vs `fabric-live` through explicit owner-approved inventory, preserving both projects for now.
+3. P0 — Obtain a Vercel Preview deployment after the Hobby daily deployment quota resets; no paid upgrade or bypass.
+4. P0 — Build the Vercel/Cloudflare cutover runbook with a reversible traffic switch, preserving current Worker production service until complete Preview and smoke evidence exists.
+5. P0 — Review Operationalization-generated contract/governance drift deterministically.
+6. P0 — Classify historical secret-scan matches using redacted provenance; no blind rotations.
+7. P0 — Complete live security inspection, real payment/revenue attribution and independent release certification.
+8. P1 — Complete Android/iOS build and real-device acceptance.
+9. P2 — Keep PR #1178 draft, unmerged and unreleased until exact-head checks, independent review and all release gates close.
+
+**Safety boundary:** no production deployment, DNS or Worker route change, project deletion/rename, environment-variable decryption, migration application, live payment, customer-data mutation, credential rotation, paid Vercel upgrade or gate weakening was performed.
