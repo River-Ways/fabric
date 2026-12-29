@@ -327,3 +327,13 @@ This is the single ordered control register for the Avenize master workstream. I
 - Production certification now enrolls and verifies a temporary native TOTP factor and uses the resulting AAL2 access token for governance probes. Deleting the disposable auth identity removes its factor.
 - A missing/404 admin-deactivation RPC is a cleanup failure, not success; the temporary identity is retained and certification is BLOCKED until deactivation is confirmed.
 - No production mutation has been run. Certification still requires explicit `ENABLE_PRODUCTION_MUTATION_TESTS=1`.
+
+
+### Exact-head CI cancellation hardening — 2026-12-29
+
+- Candidate head: `d89d48e3834e687db89bcd4c7bdadf8daafba4f8`, PR #1200, branch `fix/continuous-operationalization-ads-gate-20261229-r6`; open/draft/unmerged.
+- Found a remaining cancellation defect in `.github/workflows/avenize-chain-verification.yml`: concurrency was grouped only by `github.ref` with `cancel-in-progress: true`. A later run on the same ref could cancel the security-invariants and fresh-migration evidence run.
+- Corrected it to group by event plus exact PR head SHA (falling back to `github.sha`) and set `cancel-in-progress: false`. Commit: `d89d48e3834e687db89bcd4c7bdadf8daafba4f8`. Readback confirms the exact policy.
+- The two other security cancellation defects were already corrected: ASAL-5 commit `c4c12a8fc6296a87695513a6111902e9bb4e4566`; 20-point launch security commit `d59493927fbe19f2c591f33e09494d203acea0c0`. CI, schema-drift, acquisition-readiness and operationalization workflows also already use exact event/SHA groups and `cancel-in-progress: false`.
+- Fresh push and PR workflow suites were created for `d89d48e`. At first readback, CI, chain verification, ASAL-5, launch security, schema drift, acquisition readiness, brand constitution, performance and operationalization were queued/pending. No result is yet a pass/fail; earlier SHA results are not carried forward.
+- Next order: (1) allow exact-head jobs to run and inspect each failed step; (2) fix source defects only and rerun on a new exact SHA; (3) independently validate production blockers (schema drift, export OPTIONS 405, Cloudflare challenge, Vercel quota); (4) complete provider transaction and consent evidence; (5) obtain independent review. PR remains draft; Ads Gate **NO-GO / NOT CERTIFIED**. No production migration, customer data change, payment, DNS change, security weakening, paid Vercel upgrade or production release.
