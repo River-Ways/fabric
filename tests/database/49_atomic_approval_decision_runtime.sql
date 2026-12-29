@@ -23,6 +23,7 @@ GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
 -- Two isolated businesses and one active staff identity in each.
 INSERT INTO auth.users (id, email) VALUES
   ('a1000000-0000-0000-0000-000000000001', 'approval-a@runtime.test'),
+  ('a1000000-0000-0000-0000-000000000002', 'approval-requester@runtime.test'),
   ('b1000000-0000-0000-0000-000000000001', 'approval-b@runtime.test')
 ON CONFLICT (id) DO NOTHING;
 
@@ -41,6 +42,8 @@ INSERT INTO public.staff
 VALUES
   ('a1000000-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000001',
    'a1000000-0000-0000-0000-000000000001', 'Approval Actor A', 'approval-a@runtime.test', 'staff', 'staff', TRUE, TRUE),
+  ('a1000000-0000-0000-0000-000000000002', 'a3000000-0000-0000-0000-000000000001',
+   'a1000000-0000-0000-0000-000000000002', 'Approval Requester A', 'approval-requester@runtime.test', 'staff', 'staff', TRUE, TRUE),
   ('b1000000-0000-0000-0000-000000000001', 'b3000000-0000-0000-0000-000000000001',
    'b1000000-0000-0000-0000-000000000001', 'Approval Actor B', 'approval-b@runtime.test', 'staff', 'staff', TRUE, TRUE)
 ON CONFLICT (id) DO NOTHING;
@@ -58,19 +61,19 @@ INSERT INTO public.approvals
 VALUES
   ('a4000000-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000001',
    'expense', 'a5000000-0000-0000-0000-000000000001',
-   'a1000000-0000-0000-0000-000000000001', 1, 1, 'pending', 125, 'Runtime approve'),
+   'a1000000-0000-0000-0000-000000000002', 1, 1, 'pending', 125, 'Runtime approve'),
   ('a4000000-0000-0000-0000-000000000002', 'a3000000-0000-0000-0000-000000000001',
    'expense', 'a5000000-0000-0000-0000-000000000002',
-   'a1000000-0000-0000-0000-000000000001', 1, 1, 'pending', 125, 'Runtime reject'),
+   'a1000000-0000-0000-0000-000000000002', 1, 1, 'pending', 125, 'Runtime reject'),
   ('a4000000-0000-0000-0000-000000000003', 'b3000000-0000-0000-0000-000000000001',
    'expense', 'b5000000-0000-0000-0000-000000000001',
    'b1000000-0000-0000-0000-000000000001', 1, 1, 'pending', 125, 'Cross-tenant'),
   ('a4000000-0000-0000-0000-000000000004', 'a3000000-0000-0000-0000-000000000001',
    'payroll', 'a5000000-0000-0000-0000-000000000004',
-   'a1000000-0000-0000-0000-000000000001', 1, 1, 'pending', 125, 'No authority rollback'),
+   'a1000000-0000-0000-0000-000000000002', 1, 1, 'pending', 125, 'No authority rollback'),
   ('a4000000-0000-0000-0000-000000000005', 'a3000000-0000-0000-0000-000000000001',
    'expense', 'a5000000-0000-0000-0000-000000000005',
-   'a1000000-0000-0000-0000-000000000001', 1, 2, 'pending', 125, 'Multi-step approval');
+   'a1000000-0000-0000-0000-000000000002', 1, 2, 'pending', 125, 'Multi-step approval');
 
 SET LOCAL ROLE authenticated;
 SELECT tests.set_user('a1000000-0000-0000-0000-000000000001');
