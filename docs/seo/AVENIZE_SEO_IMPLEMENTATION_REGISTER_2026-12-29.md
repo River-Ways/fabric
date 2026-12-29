@@ -419,3 +419,20 @@ The previous v3-only brand-gate diagnosis is superseded. No claim of visual cert
 3. After Vercel Free quota resets, create one Preview and verify marketing/app host separation, the generic `/book` redirect and a real slug-shaped booking route without submitting customer data.
 4. Complete authenticated desktop/mobile visual QA and the 30-page rendered SEO smoke.
 5. Only then consider merge/release approval and a post-deployment JavaScript-rendered OpenSEO re-audit.
+
+
+## 16. Tenant-scoped public booking catalogue — 29 December 2026
+
+- A deeper review found a tenant-isolation defect in the existing public booking page: its anonymous services query relied on the global RLS rule that exposes active services, but did not constrain the results to the business selected by slug. The same page also made an unused, unscoped read of the staff directory.
+- Corrected `src/pages/PublicAppointments.tsx` on the SEO branch at commit `e79c4f1cf145d7b85f6f7b997e153c6cc3c4c682`: the page now requires an explicit business slug, returns a not-found state for a missing/invalid slug, removes the arbitrary-first-business fallback, and queries only active services belonging to the resolved business. Removed the unused public staff-directory query rather than widening anonymous staff access.
+- The booking write remains through `book_appointment_by_slug`, which independently validates the business slug and active service before writing.
+- Added discovery-contract assertions for the tenant-scoped active-service query and to prevent the unscoped staff query from returning.
+- Status: implemented in source; fresh CI, unit/type checks and browser verification are pending. No production database, customer data, booking records or deployment were changed.
+
+### Updated next critical sequence
+
+1. Re-run/inspect CI on the latest head; specifically resolve operationalization, security probe, launch-security and generated registry failures from actual job output.
+2. Verify the public booking tenant-boundary contract and add/execute focused tests for slug-not-found, service scoping and booking RPC validation without creating customer or appointment data.
+3. Verify all security and governance failures; do not dismiss secret-scan, migration or security findings without evidence.
+4. Complete the current desktop/mobile UX and Lighthouse checks, then one Vercel Preview after the Free quota reset.
+5. Finish rendered QA and the post-deployment JS-rendered OpenSEO audit only after approved release.
