@@ -10,9 +10,9 @@
  *
  * Scope: build-time variables that Vite inlines. These are publishable values —
  * the anon/publishable key is designed to ship in the client, and RLS is the
- * boundary — so nothing here is a secret. Server-only secrets (service-role key,
- * Paystack/Resend secrets) belong to Supabase Edge functions and are
- * deliberately not inspected here.
+ * boundary — so nothing here is a secret. This preflight rejects a service-role
+ * key if it is mistakenly supplied as the client anon key; other server-only
+ * secrets (Paystack/Resend) belong to Supabase Edge functions and are not read.
  *
  * Usage:
  *   node scripts/verify-deploy-env.mjs            # warn-only (local dev)
