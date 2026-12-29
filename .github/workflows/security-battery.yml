@@ -37,8 +37,6 @@ jobs:
         run: |
           mkdir -p security-artifacts
           semgrep scan --config p/security-audit --config p/owasp-top-ten --error --json --output security-artifacts/semgrep.json
-      - name: Run deterministic Avenize security audit
-        run: python3 scripts/security_launch_audit.py
       - name: Upload Semgrep evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -47,6 +45,17 @@ jobs:
           path: security-artifacts/semgrep.json
           if-no-files-found: warn
           retention-days: 7
+
+  avenize-controls:
+    name: Avenize security controls audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Run fail-closed Avenize security controls audit
+        run: python3 scripts/security_launch_audit.py
+
   nuclei:
     name: Nuclei authorized live scan
     if: github.event_name == 'workflow_dispatch' && inputs.active_scan
