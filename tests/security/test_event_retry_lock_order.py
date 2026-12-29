@@ -17,8 +17,8 @@ class RetryWorkerLockOrderTests(unittest.TestCase):
     def test_retry_worker_takes_advisory_lock_before_row_lock(self):
         sql = MIGRATION.read_text(encoding="utf-8")
         match = re.search(
-            r"CREATE\\s+OR\\s+REPLACE\\s+FUNCTION\\s+public\\.retry_failed_approval_events"
-            r".*?AS\\s+\\$\\$(.*?)\\$\\$;",
+            r"CREATE\s+OR\s+REPLACE\s+FUNCTION\s+public\.retry_failed_approval_events"
+            r".*?AS\s+\$\$(.*?)\$\$;",
             sql,
             flags=re.IGNORECASE | re.DOTALL,
         )
