@@ -124,7 +124,7 @@ jobs:
               except Exception:
                   continue
           url_match = re.search(r'https://[0-9a-z]+\.supabase\.co', js) if js else None
-          key_match = re.search(r'(?:sb_(?:publishable|anon)_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,})', js) if js else None
+          key_match = re.search(r'(?:sb_(?:publishable|anon)_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})', js) if js else None
           if url_match and url_match.group(0) != production_supabase_url:
               raise SystemExit(f'Production bundle Supabase URL mismatch: expected {production_supabase_url}, observed {url_match.group(0)}')
           if url_match and key_match:
