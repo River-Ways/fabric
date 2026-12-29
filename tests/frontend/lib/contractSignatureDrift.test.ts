@@ -121,7 +121,7 @@ describe('contract signature drift detection', () => {
       'migration = """',
       'CREATE OR REPLACE FUNCTION public.safe_helper() RETURNS void LANGUAGE plpgsql AS $$ BEGIN NULL; END; $$;',
       'CREATE OR REPLACE FUNCTION public.protected_helper() RETURNS void LANGUAGE plpgsql SECURITY DEFINER AS $ BEGIN NULL; END; $;',
-      'CREATE OR REPLACE FUNCTION public.protected_after_body() RETURNS void AS $ BEGIN NULL; END; $ LANGUAGE plpgsql SECURITY DEFINER;',
+      'CREATE OR REPLACE FUNCTION public.protected_after_body() RETURNS void AS $body$ BEGIN NULL; END; $body$ LANGUAGE plpgsql SECURITY DEFINER;',
       'REVOKE EXECUTE ON FUNCTION public.revoked_helper() FROM PUBLIC;',
       'CREATE OR REPLACE FUNCTION public.revoked_helper() RETURNS void LANGUAGE sql AS $ SELECT; $;',
       'REVOKE ALL PRIVILEGES ON FUNCTION public.revoked_all_helper() FROM PUBLIC;',
