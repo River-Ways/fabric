@@ -143,17 +143,33 @@ DECLARE
   v_inviter public.staff%ROWTYPE;
   v_seat_ok boolean;
   v_token text;
+  v_role text;
+  v_kind text;
+  v_days integer;
+  v_active_staff_count integer;
 BEGIN
+  SELECT count(*) INTO v_active_staff_count FROM public.get_current_staff();
+  IF p_business_id IS NULL AND v_active_staff_count > 1 THEN
+    RAISE EXCEPTION 'Business id must be specified when the caller belongs to multiple businesses.'
+      USING ERRCODE='22023';
+  END IF;
+
   SELECT * INTO v_inviter
     FROM public.staff s
    WHERE s.user_id = auth.uid()
-     AND COALESCE(s.is_active, s.active, true)
+     AND COALESCE(s.is_active, true)
+     AND COALESCE(s.active, true)
+     AND (p_business_id IS NULL OR s.business_id = p_business_id)
+   ORDER BY s.business_id
    LIMIT 1;
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'Only business members can send invites.' USING ERRCODE='42501';
+    RAISE EXCEPTION 'Only active business members can send invites.' USING ERRCODE='42501';
   END IF;
 
   v_business_id := COALESCE(p_business_id, v_inviter.business_id);
+  v_role := lower(btrim(p_role));
+  v_kind := lower(btrim(p_member_kind));
+  v_days := LEAST(GREATEST(COALESCE(p_expires_days, 7), 1), 30);
   IF v_inviter.business_id IS DISTINCT FROM v_business_id
      OR v_inviter.role NOT IN ('owner','admin','manager') THEN
     RAISE EXCEPTION 'Not authorized to invite to this business.' USING ERRCODE='42501';
@@ -161,13 +177,13 @@ BEGIN
   IF p_email IS NULL OR btrim(p_email) = '' THEN
     RAISE EXCEPTION 'Invitee email is required' USING ERRCODE='23502';
   END IF;
-  IF p_role IS NULL OR p_role NOT IN ('admin','manager','team_lead','staff') THEN
+  IF v_role IS NULL OR v_role NOT IN ('admin','manager','team_lead','staff') THEN
     RAISE EXCEPTION 'Invalid or non-invitable staff role.' USING ERRCODE='23514';
   END IF;
-  IF p_role IN ('admin', 'manager') AND v_inviter.role NOT IN ('owner','admin') THEN
+  IF v_role IN ('admin', 'manager') AND v_inviter.role NOT IN ('owner','admin') THEN
     RAISE EXCEPTION 'Only an owner or admin may issue an admin or manager invitation.' USING ERRCODE='42501';
   END IF;
-  IF p_member_kind IS NULL OR p_member_kind NOT IN ('staff','consultant','vendor','expert','partner') THEN
+  IF v_kind IS NULL OR v_kind NOT IN ('staff','consultant','vendor','expert','partner') THEN
     RAISE EXCEPTION 'Invalid or non-invitable member kind.' USING ERRCODE='23514';
   END IF;
 
@@ -190,8 +206,8 @@ BEGIN
   v_token := encode(gen_random_bytes(32), 'hex');
   INSERT INTO public.invites (business_id,email,role,member_kind,token,created_by,expires_at)
   VALUES (
-    v_business_id, lower(btrim(p_email)), p_role, p_member_kind, v_token, v_inviter.id,
-    CASE WHEN p_expires_days > 0 THEN now() + (p_expires_days || ' days')::interval ELSE NULL END
+    v_business_id, lower(btrim(p_email)), v_role, v_kind, v_token, v_inviter.id,
+    now() + (v_days || ' days')::interval
   );
 
   RETURN QUERY SELECT v_token, '/join/' || v_token,
@@ -228,7 +244,8 @@ BEGIN
       FROM public.staff s
      WHERE s.id = v_invite.created_by
        AND s.business_id = v_invite.business_id
-       AND COALESCE(s.is_active, s.active, true);
+       AND COALESCE(s.is_active, true)
+       AND COALESCE(s.active, true);
     IF v_inviter_role IS DISTINCT FROM 'owner' AND v_inviter_role IS DISTINCT FROM 'admin' THEN
       RAISE EXCEPTION 'Only an active owner or admin may issue an admin or manager invitation.' USING ERRCODE='42501';
     END IF;
