@@ -227,3 +227,24 @@ Review checks:
 Current source head: `0102cb4f46ffeb7de6064d59a241f9a668f0a3bd`. The seven-commit integration delta is now source-reconciled, but PR #1203 remains 159 commits ahead / 7 behind until a controlled merge. GitHub has not yet returned an Actions run for `0102cb4f`; the two Cloudflare Workers external checks report failure and are not being counted as source CI or Vercel Preview evidence. The previous Vercel READY comment still belongs to pre-fix head `3e5e860`.
 
 Next: exact-head clean migration replay, subject-only KPI guard runtime test, approval/event worker overlap tests, malformed-manifest Python tests, canonical manifest regeneration and diff review, then decide whether to merge the reconciled integration delta. No production migration, customer-data change, payment, DNS, paid Vercel upgrade or release. Production remains **NO-GO**.
+
+
+## KPI subject-only member positive control and runner allocation — 2026-12-29
+
+Strengthened `tests/database/18_service_role_rpc_claim_guards.sql` in commit `5a1e0798`:
+
+- Adds transaction-scoped organization, business, auth user and active staff fixtures.
+- Proves a subject-only JWT for a non-member receives no KPI rows.
+- Proves the same subject-only member receives no KPI rows for a different business.
+- Proves that member can refresh metrics for their own business.
+- All fixture mutations remain inside the test transaction and roll back.
+
+Readback at `5a1e0798e04bfa2f8d5e5e0be2bf043da29bd417` confirms the fixture and all three authorization assertions. This is authored, not yet executed.
+
+Runner/evidence status:
+- No Actions run has been returned for the new code head `5a1e0798`.
+- The latest available CI run `52544955356` is on earlier head `beaf0283`; its queued jobs report `runner_id=0` and no runner name. This proves no hosted runner was assigned to those jobs, but does not by itself prove the exact billing/quota cause.
+- The current source head therefore has no clean migration replay, SQL runtime result, Python manifest test, or browser/UX pass. Older queued jobs are not carried forward as passes.
+- Cloudflare Workers checks are separate provider checks; no Cloudflare production action is authorized. Vercel Preview evidence remains stale at `3e5e860`.
+
+Next: restore an executable exact-head Actions path without weakening checks; then run clean migrations, the KPI subject-only positive/negative tests, approval runtime, decision concurrency and retry-worker/dispatcher overlap. Canonical contract regeneration and independent review remain required. Production remains **NO-GO**.
