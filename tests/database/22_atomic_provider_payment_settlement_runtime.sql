@@ -30,6 +30,20 @@ BEGIN
   IF coalesce(v_feature_required, false) THEN
     RAISE EXCEPTION 'Legacy business_entitlements.feature must be nullable; plan access is stored in features JSONB';
   END IF;
+  IF NOT EXISTS (
+    SELECT 1
+      FROM pg_index i
+      JOIN pg_attribute a
+        ON a.attrelid = i.indrelid
+       AND a.attname = 'business_id'
+       AND a.attnum = ANY(i.indkey)
+     WHERE i.indrelid = 'public.business_entitlements'::regclass
+       AND i.indisunique
+       AND i.indnkeyatts = 1
+       AND i.indkey[0] = a.attnum
+  ) THEN
+    RAISE EXCEPTION 'Canonical business_entitlements must enforce one entitlement row per business';
+  END IF;
 END;
 $entitlement_schema_contract$;
 
