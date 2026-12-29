@@ -12,7 +12,7 @@ import { initErrorCapture } from './lib/errorCapture'
 import { initSentry } from './lib/sentry'
 import GlobalOrganismRuntime from './components/GlobalOrganismRuntime'
 import PremiumMotion from './components/PremiumMotion'
-import { isNativeHandoffReturn, nativeCheckoutReturnUrl } from './lib/nativeCheckoutReturn'
+import { getNativeHandoffReference, nativeCheckoutReturnUrl } from './lib/nativeCheckoutReturn'
 
 // Mark the authenticated browser surface so the app-only visual system never
 // changes the public Avenize marketing site.
