@@ -19,18 +19,14 @@ import json
 import pathlib
 import re
 import sys
-import urllib.error
-import urllib.request
 import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CONTRACT = ROOT / "supabase" / "contract" / "production_contract.json"
 
-def _safe_https_url(value: str) -> str:
-    parsed = urllib.parse.urlsplit(value)
-    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
-        raise ValueError("Only absolute HTTPS URLs without embedded credentials are permitted")
-    return value
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent if Path(__file__).resolve().parent.name == "governance" else Path(__file__).resolve().parent))
+from https_transport import Request, urlopen, HTTPStatusError
+CONTRACT = ROOT / "supabase" / "contract" / "production_contract.json"
 
 
 # A function whose parameter list is known but whose name never appears here is
@@ -57,8 +53,8 @@ def load_signatures(name: str):
 
 
 def probe(base: str, key: str, name: str, payload: dict) -> tuple[int, str]:
-    req = urllib.request.Request(
-        _safe_https_url(f"{base}/rest/v1/rpc/{name}"),
+    req = Request(
+        (f"{base}/rest/v1/rpc/{name}"),
         data=json.dumps(payload).encode("utf-8"),
         method="POST",
         headers={
@@ -68,9 +64,9 @@ def probe(base: str, key: str, name: str, payload: dict) -> tuple[int, str]:
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=20) as res:
+        with urlopen(req, timeout=20) as res:
             return res.status, res.read().decode("utf-8", errors="replace")
-    except urllib.error.HTTPError as exc:
+    except HTTPStatusError as exc:
         return exc.code, exc.read().decode("utf-8", errors="replace")
     except Exception:
         return 0, ""

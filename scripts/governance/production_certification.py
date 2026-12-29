@@ -15,18 +15,16 @@ from pathlib import Path
 import urllib.parse
 ROOT = Path(__file__).resolve().parent.parent.parent
 
-def _safe_https_url(value: str) -> str:
-    parsed = urllib.parse.urlsplit(value)
-    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
-        raise ValueError("Only absolute HTTPS URLs without embedded credentials are permitted")
-    return value
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent if Path(__file__).resolve().parent.name == "governance" else Path(__file__).resolve().parent))
+from https_transport import Request, urlopen, HTTPStatusError
 
 ENV_URL = os.environ.get("SUPABASE_URL", "").rstrip("/")
 ENV_KEY = os.environ.get("SUPABASE_KEY", "") or os.environ.get("SUPABASE_ANON_KEY", "")
 SERVICE_KEY = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
 E2E_EMAIL = os.environ.get("E2E_EMAIL", "")
 E2E_PASSWORD = os.environ.get("E2E_PASSWORD", "")
-APP_URL = _safe_https_url(os.environ.get("APP_URL", "https://app.avenize.com").rstrip("/"))
+APP_URL = (os.environ.get("APP_URL", "https://app.avenize.com").rstrip("/"))
 REQUIRE_LIVE = os.environ.get("REQUIRE_LIVE", "1").lower() in {"1", "true", "yes"}
 REPORT_PATH = ROOT / "governance" / "reports" / "production-certification.json"
 TEMP_USER_ID = ""
@@ -34,13 +32,12 @@ TEMP_EMAIL = ""
 TEMP_ADMIN = False
 
 def http_probe(base: str, key: str, endpoint: str, method: str = "GET", body: bytes | None = None, bearer: str | None = None):
-    import urllib.error, urllib.request
     headers = {"apikey": key, "Authorization": f"Bearer {bearer or key}"}
     if body is not None: headers["Content-Type"] = "application/json"
-    req = urllib.request.Request(_safe_https_url(base + endpoint), headers=headers, method=method, data=body)
+    req = Request((base + endpoint), headers=headers, method=method, data=body)
     try:
-        with urllib.request.urlopen(req, timeout=20) as resp: return resp.status, resp.read().decode("utf-8", errors="replace")
-    except urllib.error.HTTPError as e: return e.code, e.read().decode("utf-8", errors="replace")
+        with urlopen(req, timeout=20) as resp: return resp.status, resp.read().decode("utf-8", errors="replace")
+    except HTTPStatusError as e: return e.code, e.read().decode("utf-8", errors="replace")
     except Exception as e: return None, str(e)
 
 def ensure_e2e_identity(base: str) -> tuple[str, str, str]:

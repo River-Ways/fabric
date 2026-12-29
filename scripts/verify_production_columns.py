@@ -23,18 +23,14 @@ import json
 import os
 import re
 import sys
-import urllib.error
-import urllib.request
 import urllib.parse
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-def _safe_https_url(value: str) -> str:
-    parsed = urllib.parse.urlsplit(value)
-    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
-        raise ValueError("Only absolute HTTPS URLs without embedded credentials are permitted")
-    return value
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent if Path(__file__).resolve().parent.name == "governance" else Path(__file__).resolve().parent))
+from https_transport import Request, urlopen, HTTPStatusError
 
 SRC = ROOT / "src"
 
@@ -96,11 +92,11 @@ def extract_frontend_columns() -> dict[str, set[str]]:
 
 
 def request(url: str, key: str, timeout: int = 20):
-    req = urllib.request.Request(_safe_https_url(url), headers={"apikey": key, "Authorization": f"Bearer {key}"})
+    req = Request((url), headers={"apikey": key, "Authorization": f"Bearer {key}"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with urlopen(req, timeout=timeout) as r:
             return r.status, r.read().decode("utf-8", "replace")
-    except urllib.error.HTTPError as e:
+    except HTTPStatusError as e:
         return e.code, e.read().decode("utf-8", "replace")
     except Exception:
         return 0, ""
