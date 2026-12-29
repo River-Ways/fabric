@@ -169,11 +169,11 @@ def main():
     for token in ('Is Avenize only for business owners?','Can different people have different responsibilities?','FAQPage','og:image','twitter:card','employees'):
         if token not in answer: fail(f'Avenize answer page missing AEO/social audience contract: {token}')
     def clean_faq(value):
-        return re.sub(r'\\s+',' ',unescape(re.sub(r'<[^>]+>',' ',value))).strip()
+        return re.sub(r'\s+',' ',unescape(re.sub(r'<[^>]+>',' ',value))).strip()
     def visible_faq_pairs(page_html):
-        return [(clean_faq(q),clean_faq(a)) for q,a in re.findall(r'<h[2-4][^>]*>([\\s\\S]*?\\?)</h[2-4]>\\s*<p[^>]*>([\\s\\S]*?)</p>',page_html)]
+        return [(clean_faq(q),clean_faq(a)) for q,a in re.findall(r'<h[2-4][^>]*>([\s\S]*?\?)</h[2-4]>\s*<p[^>]*>([\s\S]*?)</p>',page_html)]
     def schema_faq_pairs(page_html):
-        for raw in re.findall(r'<script[^>]*>([\\s\\S]*?)</script>',page_html):
+        for raw in re.findall(r'<script[^>]*>([\s\S]*?)</script>',page_html):
             try: data=json.loads(raw)
             except json.JSONDecodeError: continue
             graph=data.get('@graph',[]) if isinstance(data,dict) else []
