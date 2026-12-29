@@ -300,3 +300,12 @@ This is the single ordered control register for the Avenize master workstream. I
 - Vercel READY comment is tied to preceding head `3e5e860`, not the later UI-fix head; current-head Preview remains unverified until a matching deployment is observed. No paid Vercel upgrade.
 - Approval atomicity, event-driven protocol, retry worker, contract reconciliation and concurrency harness remain implemented but not yet certified. Required next: exact-head migration replay and runtime journeys, actual two-session approval race, deterministic manifest/no-diff, all frontend/CI checks, then independent security and browser review.
 - Preserve PR #1203 as a draft and reconcile it with master integration through controlled integration. No production migration, live approval, customer-data mutation, payment, DNS, or production release. Production remains **NO-GO**.
+
+
+### Lessons 2 — exact-head evidence preservation — 2026-12-29 14:42 UTC
+
+- Fresh inspection showed PR #1203's CI, schema-drift, brand and launch-performance workflows still used branch/ref or PR-number concurrency with `cancel-in-progress: true`. This caused the preceding code-head run `52543469106` to cancel Type Check, Build, E2E, UI Contract and UX Gate while the branch advanced.
+- Corrected all four active PR check workflows: `e6da606b` CI, `2bce206b` Schema Drift, `2c01af92` Brand Constitution, `0a363d25` Launch Performance. Each now uses event + exact PR head SHA (or push SHA) and `cancel-in-progress: false`. Source readback confirms the changes; assertions and test coverage were not weakened.
+- Code/workflow head `0a363d25e352b85c38ae33b5e4541af5c33a546f`: CI `52543856296` (15 queued), Schema Drift `52543856219` (7 queued), Brand `52543856335` queued, Performance `52543856369` queued. No pass claimed. Cloudflare Preview remains disabled/skipped.
+- Earlier UI fixes remain in code: `f9d9f21` membership-state handling; `54f58fe` recent-history visibility and regressions. Vercel READY evidence still points to pre-fix head `3e5e860`; current-head deployment is unverified.
+- PR #1203 remains draft/open. Next: poll the non-cancelling exact-head suite; fix only observed failures; execute approval runtime, true two-session decision race and worker-vs-dispatch race; require deterministic generated manifests and independent review. Production remains **NO-GO**.
