@@ -123,12 +123,12 @@ b_pid=$!
 # A commits is not evidence of concurrency and must not pass this test.
 blocked=0
 for _ in $(seq 1 100); do
-  waiting="$(psql -X -qAt -c \"SELECT EXISTS (
+  waiting="$(psql -X -qAt -c "SELECT EXISTS (
     SELECT 1 FROM pg_stat_activity
     WHERE application_name = 'avenize-approval-race-session-b'
       AND state = 'active'
       AND wait_event_type = 'Lock'
-  );\")"
+  );")"
   if [[ "$waiting" == "t" ]]; then
     blocked=1
     break
