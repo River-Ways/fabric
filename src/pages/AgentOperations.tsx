@@ -57,7 +57,8 @@ type SarahApproval = {
 
 type AgentControlEvent = {
   id: string
-  agent_id: string
+  agent_id: string | null
+  event_scope: 'agent' | 'business'
   previous_is_active: boolean
   new_is_active: boolean
   reason: string | null
@@ -174,7 +175,7 @@ export default function AgentOperations() {
         .limit(8),
       supabase.from('approval_requests').select('id', { count: 'exact', head: true }).eq('business_id', businessId).eq('status', 'pending'),
       supabase.from('sarah_action_approvals').select('id', { count: 'exact', head: true }).eq('business_id', businessId).eq('status', 'pending'),
-      supabase.from('ai_agent_control_events').select('id,agent_id,previous_is_active,new_is_active,reason,created_at,ai_agents!inner(name,business_id)').eq('business_id', businessId).order('created_at', { ascending: false }).limit(10),
+      supabase.from('ai_agent_control_events').select('id,agent_id,event_scope,previous_is_active,new_is_active,reason,created_at,ai_agents(name)').eq('business_id', businessId).order('created_at', { ascending: false }).limit(10),
       supabase.from('ai_agent_control_state').select('is_paused').eq('business_id', businessId).maybeSingle(),
     ])
 
@@ -242,7 +243,7 @@ export default function AgentOperations() {
       showToast(controlError.message || 'Agent control could not be changed.', 'error')
     } else {
       const changed = Number((data as { changed_count?: number } | null)?.changed_count ?? 0)
-      showToast(changed ? `${changed} agent${changed === 1 ? '' : 's'} ${action}d.` : `No agents needed to be ${action}d.`, 'success')
+      showToast(`AI operations ${isActive ? 'resumed' : 'paused'}; ${changed} agent record${changed === 1 ? '' : 's'} updated.`, 'success')
       await load(true)
     }
     setAgentControlBusy(false)
@@ -372,7 +373,7 @@ export default function AgentOperations() {
 
       <section className="av-card-base p-5">
         <div className="mb-4 flex items-center justify-between"><div><h2 className="font-semibold text-[var(--av-text)]">Agent control history</h2><p className="mt-0.5 text-xs text-[var(--av-text-muted)]">Owner/admin pause and resume events for this business.</p></div><ShieldCheck size={18} className="text-[var(--av-primary)]" /></div>
-        {controlEventsUnavailable ? <p role="status" className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center text-sm text-[var(--av-text-muted)]">Agent control history could not be verified.</p> : !controlEvents.length ? <p className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center text-sm text-[var(--av-text-muted)]">No pause or resume events recorded.</p> : <div className="divide-y divide-[var(--av-border)]">{controlEvents.map(event => <div key={event.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="text-sm font-medium text-[var(--av-text)]">{event.new_is_active ? 'Agent resumed' : 'Agent paused'} · {event.ai_agents?.name || 'AI agent'}</p>{event.reason && <p className="mt-1 text-xs text-[var(--av-text-muted)]">{event.reason}</p>}</div><span className="shrink-0 text-xs text-[var(--av-text-muted)]">{dateLabel(event.created_at)}</span></div>)}</div>}
+        {controlEventsUnavailable ? <p role="status" className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center text-sm text-[var(--av-text-muted)]">Agent control history could not be verified.</p> : !controlEvents.length ? <p className="rounded-lg border border-dashed border-[var(--av-border)] p-6 text-center text-sm text-[var(--av-text-muted)]">No pause or resume events recorded.</p> : <div className="divide-y divide-[var(--av-border)]">{controlEvents.map(event => <div key={event.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between"><div className="min-w-0"><p className="text-sm font-medium text-[var(--av-text)]">{event.event_scope === 'business' ? (event.new_is_active ? 'Business AI operations resumed' : 'Business AI operations paused') : (event.new_is_active ? 'Agent resumed' : 'Agent paused')} · {event.ai_agents?.name || (event.event_scope === 'business' ? 'All agents' : 'AI agent')}</p>{event.reason && <p className="mt-1 text-xs text-[var(--av-text-muted)]">{event.reason}</p>}</div><span className="shrink-0 text-xs text-[var(--av-text-muted)]">{dateLabel(event.created_at)}</span></div>)}</div>}
       </section>
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--av-border)] bg-[var(--av-surface-2)] p-4">
