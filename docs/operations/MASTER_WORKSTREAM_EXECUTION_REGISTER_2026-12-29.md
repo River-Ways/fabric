@@ -470,3 +470,12 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Contract-manifest generated-artifact ZIP from run `52537225670` was downloaded and inspected. It contains production contract plus RPC/schema/policy/trigger/index/edge-function manifests. Diff includes new canonical DB objects and final migration-source changes, not just a one-line classification update. Do not hand-edit or bulk-accept this output; reconcile generated artifacts with source and security classification review before commit.
 - Prior candidate `a6c6f5e`: migration-test failed only at the fixture's staff deactivation trigger path; contract-manifest failed on stale generated artifacts; Python Security and Manifest Tests passed. New candidate `92e95e8` has no CI evidence yet.
 - PR #1206 remains draft/unmerged. Vercel Preview status is blocked by Free-plan build-rate limit; no deployment. No production changes.
+
+
+### 2026-12-29 — prior-candidate CI completion
+
+- Final recheck of CI run `52537225657` on prior candidate `a6c6f5eec07323ac16c27c2a1636f874c210db8f`: Unit Tests **passed**; Migrations Apply Clean **passed**; Lint, Anti-Slop Release Gate, Design Constitution, Type Check, Python Security and Manifest Tests, Edge Functions Type Check, Agent Harness, Localization Catalog Gate, Schema Drift Check, Session Lifecycle Contract, UI Contract and UI/UX Constitution **passed**. UX Gate remained in progress at the final poll.
+- Schema Drift Check run `52537225670`: `schema-drift`, `design-constitution`, `pricing-constitution`, `shadowed-columns`, and `dead-ui` passed; `contract-manifest` and `migration-test` failed as described above; governance skipped.
+- Current PR head remains `92e95e870f24d497838ba5cb5083dc0c72e88540` and has no current-head CI run. The Journey 8 fixture correction is implemented but unverified until a workflow runs on this SHA.
+- PR #1206 body updated to state current candidate and explicitly prevent reuse of prior-head evidence as certification. Draft/open/unmerged preserved.
+- Master register updated; no production action.
