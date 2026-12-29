@@ -343,3 +343,13 @@ This is the single ordered control register for the Avenize master workstream. I
 - Integration branch now points to `7306e164d5995256d034fbc25ba629991aa98fa1`. Comparison: candidate ahead 13 / behind 37, diverged; merge base remains `3d07ca066959274b86c887c2a3e6063c11ba54f2`. Preserve both histories; defer another reconciliation until candidate tests and generated outputs are clean.
 - PR #1198 remains draft and unmerged. No production database, ACL, customer data, deployment, DNS or hosting change occurred.
 - Status: **corrective code committed; CI rerun unavailable/not triggered; manifest regeneration pending; integration reconciliation pending; independent security validation pending; not certified; not released**.
+
+
+### Classifier precision hardening — PR #1198 — 2026-12-29
+
+- Follow-up review found the new broad payment token would also classify the test-only helper `payment_is_e2e_test` by name. Narrowed that single known sentinel exception while retaining the stronger database-definition checks: if the function is actually SECURITY DEFINER or has explicit privilege hardening, it remains security-sensitive.
+- Added `payment_is_e2e_test` to the pure-helper negative regression set.
+- Commits: `c4312b4f8e51d78a3d022cd3b48071a77b460a21` (classifier exception), `4ebb7b5bb8ee5e30a7e9b53411622324f62b7218` (regression test).
+- A local regex-equivalence check confirmed all 12 named security-sensitive RPC examples are still matched; the test sentinel is excluded by the narrow code exception. This is a focused static check, not a substitute for the Python test suite or CI.
+- Current candidate head: `4ebb7b5bb8ee5e30a7e9b53411622324f62b7218`. Actions still has no run associated with the previous corrected head; check again after this commit. Contract outputs remain pending regeneration from the exact tree.
+- Status remains **implemented; full tests/CI pending; manifests pending; integration reconciliation pending; independent security review pending; not certified; not released**.
