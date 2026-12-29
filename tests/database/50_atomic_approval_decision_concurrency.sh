@@ -76,13 +76,35 @@ SQL
 
 # Session A commits its decision but deliberately holds the transaction open
 # long enough for session B to block on the same approval row.
-psql -X -v ON_ERROR_STOP=1 -qAt >"$a_log" 2>&1 <<SQL &
+PGAPPNAME=avenize-approval-race-session-a psql -X -v ON_ERROR_STOP=1 -qAt >"$a_log" 2>&1 <<SQL &
 BEGIN;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims', '{"sub":"$actor","role":"authenticated"}', TRUE);
 SELECT public.decide_approval('$approval', 'approve', 'session A');
 \! touch "$ready_file"
-SELECT pg_sleep(8);
+DO \$wait\$
+DECLARE
+  v_blocked BOOLEAN := FALSE;
+  i INTEGER;
+BEGIN
+  -- Hold the approval row until session B is demonstrably blocked on the
+  -- transaction that owns the row lock; avoid a fixed-sleep race.
+  FOR i IN 1..300 LOOP
+    SELECT EXISTS (
+      SELECT 1 FROM pg_stat_activity
+      WHERE application_name = 'avenize-approval-race-session-b'
+        AND state = 'active'
+        AND wait_event_type = 'Lock'
+        AND wait_event = 'transactionid'
+    ) INTO v_blocked;
+    EXIT WHEN v_blocked;
+    PERFORM pg_sleep(0.1);
+  END LOOP;
+  IF NOT v_blocked THEN
+    RAISE EXCEPTION 'session B never blocked on the approval row transaction';
+  END IF;
+END
+\$wait\$;
 COMMIT;
 SQL
 a_pid=$!
@@ -122,12 +144,13 @@ b_pid=$!
 # Prove B is actually blocked on A's row lock. A later serial failure after
 # A commits is not evidence of concurrency and must not pass this test.
 blocked=0
-for _ in $(seq 1 100); do
+for _ in $(seq 1 300); do
   waiting="$(psql -X -qAt -c "SELECT EXISTS (
     SELECT 1 FROM pg_stat_activity
     WHERE application_name = 'avenize-approval-race-session-b'
       AND state = 'active'
       AND wait_event_type = 'Lock'
+      AND wait_event = 'transactionid'
   );")"
   if [[ "$waiting" == "t" ]]; then
     blocked=1
