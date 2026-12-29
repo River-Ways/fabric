@@ -269,3 +269,12 @@ This is the single ordered control register for the Avenize master workstream. I
 - Historical secret scanning found known synthetic fixtures/placeholders in old Git objects; the current source-tree scan was clean and the dependency audit reported zero high-severity production dependency findings. Current test literals are split into fragments and historical fixture recognition is limited to exact path/content cases. Shared-blob path resolution and unreviewed paths remain fail-closed.
 - The generated operationalization artifact from run `52507834418` is retained for review only. It changes `rpc-manifest.json`, `trigger-manifest.json` and `production_contract.json`; do not commit the broad classification diff until each true-to-false RPC classification and trigger-source-order delta is reconciled against actual migration definitions and grants.
 - Ads Gate remains **NO-GO / NOT CERTIFIED**. Vercel exact-head Preview is still blocked by the Hobby daily deployment quota; no paid upgrade, production migration, production payment, customer-data mutation, DNS change or production release has occurred.
+
+
+### Follow-up exact-head scanner correction — 2026-12-29
+
+- Candidate head after platform-admin roster remediation: `70e4ae3d9eba51b75ef80730807ce4984cc9f6a4`.
+- The fresh infrastructure audit found one remaining complete synthetic AWS-shaped value in the historical-secret scanner's negative-control test (`fixture_with_unexpected_token`). It was test data, but it must not remain as a complete credential-shaped literal in tracked source. The fixture is now assembled from fragments; regression semantics remain unchanged.
+- The historical scanner's exception for the retired `supabase/functions/.env.example` line is now literal/path-specific rather than relying on an over-escaped regex. Additional tests assert the legacy docs, unit-test, GH-pattern and placeholder exceptions are rejected outside their reviewed paths.
+- The platform-admin roster migration and strengthened SQL test are present but remain pending exact-head migration/security verification. Do not call either certified until the fresh migration and security suites pass.
+- PR #1200 remains draft/unmerged. Production state remains untouched; Ads Gate remains **NO-GO / NOT CERTIFIED**.

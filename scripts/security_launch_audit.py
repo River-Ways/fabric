@@ -135,6 +135,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         if (
             "gh[pousr]_[A-Za-z0-9_]{30,}" in line_text
             and any(marker in line_text.lower() for marker in ("pattern", "regex", "secret_patterns"))
+            and not re.search(r"ghp_[A-Za-z0-9]{30,}", line_text)
         ):
             return True
         if (
@@ -174,11 +175,11 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             ))
         )
     if path == "supabase/functions/.env.example":
-        return bool(re.search(
-            r"^\\s*SUPABASE_SERVICE_ROLE_KEY\\s*[:=]\\s*['\\\"]?your[-_]service[-_]role[-_]key(?:['\\\"]|$)",
-            line_text,
-            re.IGNORECASE,
-        ))
+        # The historical example contains only this explicit placeholder value.
+        return (
+            "SUPABASE_SERVICE_ROLE_KEY" in line_text
+            and "your-service-role-key" in line_text.lower()
+        )
     if path == "docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md":
         return "Negative control" in line_text and "sk_live_" in line_text and "still fails" in line_text
     if path == "tests/unit/secretScannerPrecision.test.ts":

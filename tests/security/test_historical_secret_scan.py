@@ -385,7 +385,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
         self.assertTrue(any("src/lib/auth.ts" in finding for finding in findings))
 
     def test_unexpected_token_negative_control_is_allowed_only_in_its_fixture_file(self) -> None:
-        line = "fixture_with_unexpected_token = fixture + \"UNEXPECTED = 'AKIAAAAAAAAAAAAAAAAA'\\\\n\""
+        line = "fixture_with_unexpected_token = fixture + \"UNEXPECTED = '" + "AKIA" + "AAAAAAAAAAAAAAAA" + "'\\\\n\""
         self.assertTrue(
             AUDIT._is_known_historical_false_positive(
                 "tests/security/test_historical_secret_scan.py", line, 176, line
@@ -459,6 +459,41 @@ class HistoricalSecretScanTests(unittest.TestCase):
                 wasm_test_doc.splitlines()[0],
             )
         )
+
+
+    def test_exact_historical_fixture_exceptions_remain_path_scoped(self) -> None:
+        placeholder = "SUPABASE_SERVICE_ROLE_KEY=your-service-role-key"
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "supabase/functions/.env.example", placeholder, 2, placeholder
+        ))
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "supabase/functions/index.ts", placeholder, 2, placeholder
+        ))
+
+        docs_fixture = "Negative control: `" + "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX" + "` still fails."
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md",
+            docs_fixture, 405, docs_fixture
+        ))
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "src/lib/auth.ts", docs_fixture, 405, docs_fixture
+        ))
+
+        unit_fixture = 'fixture = "' + "AKIA" + "1234567890ABCDEF" + '"'
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "tests/unit/secretScannerPrecision.test.ts", unit_fixture, 53, unit_fixture
+        ))
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "src/lib/auth.ts", unit_fixture, 53, unit_fixture
+        ))
+
+        gh_pattern = 'pattern = r"gh[pousr]_[A-Za-z0-9_]{30,}"'
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "tests/security/test_historical_secret_scan.py", gh_pattern, 275, gh_pattern
+        ))
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "src/lib/auth.ts", gh_pattern, 275, gh_pattern
+        ))
 
 if __name__ == "__main__":
     unittest.main()
