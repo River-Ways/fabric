@@ -640,3 +640,37 @@ The previous v3-only brand-gate diagnosis is superseded. No claim of visual cert
 5. **P2 — Once performance data exists, build the evidence-backed CTR/non-brand/striking-distance register; continue question and buyer-intent research without paid credits.**
 
 **Current state:** selected key public URLs include three confirmed indexed pages and two URLs not known to Google at inspection time. Search Console performance remains empty. GA4 source ID is corrected in branch, with test and browser verification pending. PR #1178 remains draft/unmerged/unreleased.
+
+
+## 27. Fresh CI reconciliation and self-hosted font verification — 29 December 2026
+
+### Latest branch evidence
+
+- PR #1178 is open, draft, unmerged and now reports mergeable. Current head: `566e68731cbeddadea85d032a92d47bf7ce28f08`; 252 commits ahead of `main`, 0 behind; 87 changed files.
+- The prior observed head `1c32820e2feab5383da1047c2ddfa20ce45e4f1c` received a fresh Actions run set (run IDs recorded by GitHub: 52498995100–52498995495). At the time checked, those runs/jobs were queued or pending, not completed. A subsequent recheck returned no job records for those run IDs.
+- On the current head `566e687`, `fetch_commit_workflow_runs(event=pull_request)` returned no workflow runs. Do not treat the earlier user-reported passing/failing checks as results for this SHA. Current combined status still reports the Vercel check failed with the Free build-rate-limit URL. No current-head green CI or final Preview evidence is available.
+- The PR's earlier mergeability issue is no longer present in the latest PR response. This is not approval to merge; the PR remains draft.
+
+### Font loading review and test improvement
+
+- Source review confirms the static marketing homepage explicitly loads `/avenize-fonts.css`; the shared discovery stylesheet imports it; and `normalize-marketing-shells.mjs` adds the stylesheet link to every static public marketing/SEO document after Vite copies the public files.
+- `copy-public-brand-fonts.mjs` copies the three pinned Fontsource variable families (Newsreader, Plus Jakarta Sans and JetBrains Mono) into `dist/fonts`, rewrites the CSS URLs to root-relative `/fonts/<file>` assets and emits `dist/avenize-fonts.css`. The build script invokes the copier after `vite build` and before shell normalization.
+- The prior browser smoke only required one successful `/fonts/` response. That could pass while one or more required font families failed. Replaced this weak assertion in `scripts/marketing-smoke.mjs` with explicit `document.fonts.load` checks for all three expected variable font families, verifies that each returns loaded FontFace entries, and fails on non-200 font asset responses.
+- Commit: `566e68731cbeddadea85d032a92d47bf7ce28f08`.
+- Status: test strengthened in source; not executed. Actual network loading, computed typography, desktop/mobile rendering and font-file integrity remain unverified until a current eligible Preview/browser run succeeds.
+
+### Migration/schema assessment
+
+- The current PR changed-file inventory contains no migration files. Schema Drift Check and Operationalization remain broader platform gates, not SEO source fixes. Do not create or replay migrations merely to make this SEO PR green.
+- Generated contract/governance artifact drift remains separately recorded in prior register sections. Reconcile generated outputs against their authoritative schemas and migration history in the platform workstream; do not blindly commit generated diffs or apply production migrations from this SEO branch.
+- No production database write, migration apply, customer-data change, credential rotation, production deployment, DNS change or paid Vercel upgrade occurred.
+
+### Next action order
+
+1. Obtain a current-head Actions run for `566e687`; inspect completed job logs and fix only confirmed regressions. Current-head CI has not yet been observed.
+2. When Vercel Free quota permits, create one fresh Preview and execute the 32-page rendered smoke. Confirm each font family is actually loaded and inspect computed body/display typography at desktop and mobile widths.
+3. Keep schema/migration and security certification blockers separate from SEO unless a failing check demonstrates a direct dependency. Do not weaken a gate or perform production mutation to clear it.
+4. After current Preview evidence, verify canonical routes, sitemap, structured data, robots, redirects, consent and analytics behavior; then re-run URL Inspection and the independent rendered SEO audit.
+5. Only after all required evidence passes should the PR be taken out of draft, reviewed, merged and released under the existing production safeguards.
+
+**Closure:** font smoke assertion improved in source; no font-load pass, CI pass, Preview certification, SEO uplift or release is claimed.
