@@ -22,6 +22,7 @@ class ContractManifestClassificationTests(unittest.TestCase):
             "enforce_payment_transaction_transition",
             "get_account_balance",
             "update_subscription_from_webhook",
+            "settle_provider_payment",
         ):
             with self.subTest(name=name):
                 self.assertTrue(GENERATOR.is_security_sensitive(name, "function", ""))
