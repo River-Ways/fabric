@@ -42,7 +42,21 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - name: Apply only semver-compatible npm audit fixes
-        run: npm audit fix --package-lock-only --ignore-scripts
+        run: npm audit fix --package-lock-only --ignore-scripts || true
+      - name: Require zero critical and high dependency advisories
+        shell: bash
+        run: |
+          npm audit --json > "$RUNNER_TEMP/npm-audit-after-fix.json" || true
+          node - "$RUNNER_TEMP/npm-audit-after-fix.json" <<'NODE'
+          const fs = require('node:fs')
+          const report = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'))
+          const summary = report.metadata?.vulnerabilities ?? {}
+          console.log(JSON.stringify(summary, null, 2))
+          if ((summary.critical ?? 0) > 0 || (summary.high ?? 0) > 0) {
+            console.error('Critical/high dependency advisories remain after non-breaking fixes.')
+            process.exit(1)
+          }
+          NODE
       - name: Regenerate contract manifests
         run: |
           python3 scripts/generate_contract_manifest.py
