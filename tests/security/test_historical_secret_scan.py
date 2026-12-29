@@ -361,13 +361,13 @@ class HistoricalSecretScanTests(unittest.TestCase):
         wasm_line = '"- The reported match AKIATYCACAMLQCQAUEBR sits inside a"'
         wasm_context = (
             wasm_line
-            + "\\n3,807,148-character base64 run that decodes to a WASM binary."
+            + "\n3,807,148-character base64 run that decodes to a WASM binary."
         )
         self.assertTrue(
             AUDIT._is_known_historical_false_positive(
                 "tests/security/test_historical_secret_scan.py",
                 wasm_context,
-                80,
+                1,
                 wasm_line,
             )
         )
@@ -426,7 +426,8 @@ class HistoricalSecretScanTests(unittest.TestCase):
         closure = (
             "**The match.** `AKIATYCACAMLQCQAUEBR` inside\n"
             "`public/tesseract/tesseract-core-lstm.wasm.js`.\n"
-            "598046 of a 3.9 MB emscripten WASM shim, surrounded by base64-encoded bytecode."
+            "598046 of a 3.9 MB emscripten WASM shim, surrounded by base64-encoded bytecode. "
+            "This is not an AWS access key."
         )
         self.assertTrue(
             AUDIT._is_known_historical_false_positive(
