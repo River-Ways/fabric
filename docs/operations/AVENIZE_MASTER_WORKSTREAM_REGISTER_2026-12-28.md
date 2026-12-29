@@ -335,3 +335,13 @@ This is the single ordered control register for the Avenize master workstream. I
 - Commits: `9ab535e6` deterministic database-side wait handshake; `2e6d6c35` heredoc dollar-quote correction.
 - Exact-head runs on `2e6d6c35972bac5aab41ff18dbbb2338d91b6ca4`: Schema Drift `52544857189` (7 queued, including migration-test), CI `52544857407` (15 queued), Brand `52544857346` queued, Performance `52544857299` queued. No pass claimed.
 - Latest candidate remains unverified pending those jobs; production remains **NO-GO**.
+
+
+### Lessons 2 — KPI refresh JWT boundary reconciled — 2026-12-29 14:52 UTC
+
+- Latest integration delta was seven commits / four files: contract generator, generator classification tests, final-order KPI refresh guard migration, and service-role RPC claim-guard test. All four source changes have been selectively reconciled; no blind merge.
+- Commits: `cb0e5204` generator fails closed on malformed prior contract; `aff539d3` malformed-manifest regressions; `c927691f` subject-only KPI JWT denial test; `0102cb4f` final-order `refresh_business_metrics` guard using NULL-safe role comparison, active same-business membership for browser callers, bounded trusted empty-claims session roles, and pinned search_path.
+- The KPI migration is lexically last on the branch. Its metric-calculation loop is byte-identical to the existing canonical function; only the authorization gate and function search_path are changed. Readback confirms all changes.
+- Generated contract/RPC manifests still point at the older KPI function migration. Canonical regeneration must update provenance and preserve `security_sensitive=true`; do not hand-edit JSON.
+- Current source head `0102cb4f46ffeb7de6064d59a241f9a668f0a3bd`; no Actions run returned yet. Two Cloudflare Workers external checks are red; they are not treated as Vercel Preview or application CI evidence. Vercel READY remains for older `3e5e860`.
+- PR #1203 remains draft and 159 ahead / 7 behind latest integration; source reconciliation complete, controlled merge pending CI and manifest verification. Production remains **NO-GO**.
