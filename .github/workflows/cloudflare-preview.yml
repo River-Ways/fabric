@@ -23,6 +23,8 @@ concurrency:
 jobs:
   preview:
     if: github.event.action != 'closed'
+    # Isolated GitHub Environment: never fall back to repository-level production Supabase credentials.
+    environment: preview
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -53,16 +55,19 @@ jobs:
         run: npm run verify:deploy-env
         env:
           REQUIRE_DEPLOY_ENV: '1'
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          REQUIRE_PREVIEW_ISOLATION: '1'
+          PREVIEW_SUPABASE_PROJECT_REF: dirvyyngmsmphtgvkjoh
+          PRODUCTION_SUPABASE_PROJECT_REF: kgsgqvatyleetyquffya
+          VITE_SUPABASE_URL: ${{ secrets.PREVIEW_VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.PREVIEW_VITE_SUPABASE_ANON_KEY }}
 
       - name: Build
         run: npm run build
         env:
-          # Same build-time contract as production. A preview built without these
-          # is a dead artifact, so fail here rather than publishing one.
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          # Build only against the isolated staging project; these secrets must
+          # be configured on the GitHub Environment named `preview`.
+          VITE_SUPABASE_URL: ${{ secrets.PREVIEW_VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.PREVIEW_VITE_SUPABASE_ANON_KEY }}
           VITE_SITE_URL: https://avenize.com
           VITE_GIT_SHA: ${{ github.event.pull_request.head.sha }}
 
