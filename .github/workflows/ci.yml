@@ -444,3 +444,40 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+  ads-readiness-evidence:
+    name: Ads Readiness Evidence (external blockers recorded)
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 1173 }}
+    runs-on: ubuntu-22.04
+    needs: [agent-harness, typecheck, lint, unit-tests, localization-gate, database-tests, schema-drift, session-lifecycle, design-constitution, anti-slop, ui-constitution, ui-contract, edge-functions, ux-tests, build, e2e-tests]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version-file: '.nvmrc'
+      - name: Generate readiness evidence after exact-head CI
+        env:
+          ADS_CI_EVIDENCE: PASS
+          ADS_SKIP_LIVE: '1'
+        shell: bash
+        run: |
+          set +e
+          node scripts/ads-readiness-gate.mjs > "$RUNNER_TEMP/ads-readiness-ci.json" 2>&1
+          result=$?
+          cat "$RUNNER_TEMP/ads-readiness-ci.json"
+          if [ "$result" -eq 1 ]; then
+            echo "A source-level Ads readiness hard failure remains."
+            exit 1
+          fi
+          if [ "$result" -eq 2 ]; then
+            echo "External release blockers remain; captured as evidence without approving release."
+            exit 0
+          fi
+          exit "$result"
+      - name: Upload exact-head Ads readiness evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ads-readiness-ci
+          path: ${{ runner.temp }}/ads-readiness-ci.json
+          retention-days: 7
+
