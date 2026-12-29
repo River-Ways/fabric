@@ -171,6 +171,16 @@ class HistoricalSecretScanTests(unittest.TestCase):
         self.assertIsNone(blocker)
         self.assertTrue(any(path in finding and ":2:" in finding for finding in findings))
 
+    def test_known_fixture_blob_reused_in_unreviewed_path_is_reported(self) -> None:
+        # rev-list --objects emits only one path for a shared blob. The scanner
+        # must resolve every historical path before honoring a fixture exception.
+        line = 'real_assignment = "AKIA' + ("A" * 16) + '"'
+        self.commit_file(line + "\\n", path="scripts/security_launch_audit.py")
+        self.commit_file(line + "\\n", path="src/lib/auth.ts")
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertIsNone(blocker)
+        self.assertTrue(any("src/lib/auth.ts" in finding for finding in findings))
+
     def test_binary_blob_is_not_scanned_as_text(self) -> None:
         token = b"ghp_" + (b"A" * 36)
         self.commit_file(b"binary\x00payload:" + token)

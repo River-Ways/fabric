@@ -180,15 +180,36 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
                         break
                     line_number = content.count('\n', 0, match.start()) + 1
                     line_text = content.splitlines()[line_number - 1] if content.splitlines() else ''
-                    if _is_regex_pattern_definition(line_text) or (
-                        bool(paths) and all(
-                            _is_known_historical_false_positive(path, content, line_number, line_text)
-                            for path in paths
-                        )
-                    ):
+                    if _is_regex_pattern_definition(line_text):
                         offset = match.end()
                         continue
-                    findings.append(f'{sha} {", ".join(sorted(paths)[:3])}:{line_number}: {pattern.pattern}')
+                    reported_paths = paths
+                    reviewed_fixture = bool(paths) and all(
+                        _is_known_historical_false_positive(path, content, line_number, line_text)
+                        for path in paths
+                    )
+                    if reviewed_fixture:
+                        # rev-list --objects reports a shared blob only once, with
+                        # one path. Resolve all historical paths before honoring an
+                        # exception so a benign fixture cannot mask reuse in source.
+                        try:
+                            path_history = subprocess.run(
+                                ['git', 'log', '--all', f'--find-object={sha}', '--name-only', '--format='],
+                                cwd=root, check=True, capture_output=True, text=True, timeout=120,
+                            )
+                            all_paths = {item for item in path_history.stdout.splitlines() if item.strip()} | set(paths)
+                            reported_paths = all_paths
+                            if all_paths and all(
+                                _is_known_historical_false_positive(path, content, line_number, line_text)
+                                for path in all_paths
+                            ):
+                                offset = match.end()
+                                continue
+                            if not all_paths:
+                                blocked.append(f'Unable to resolve historical paths for candidate blob {sha}.')
+                        except Exception as exc:
+                            blocked.append(f'Unable to resolve historical paths for candidate blob {sha}: {type(exc).__name__}.')
+                    findings.append(f'{sha} {", ".join(sorted(reported_paths)[:3])}:{line_number}: {pattern.pattern}')
                     found = True
                     break
                 if found:
