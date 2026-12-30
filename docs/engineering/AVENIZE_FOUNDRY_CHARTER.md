@@ -377,3 +377,11 @@ This is source-contract coverage; it does not replace live PostgreSQL role/negat
 - Commits: `18721774d5d7d9333b93d181daaf411dff7a279a` (AAL2/subject and malformed-response regressions), `eb1f6facc2560b210eae9b8d9b58202925713613` (cleanup regression retention).
 - Verification boundary: GitHub commit diffs and the resulting test file were inspected. No test execution or exact-head Actions run is yet visible for these commits. The only reported commit status remains Vercel Free/Hobby build-rate-limit failure; it is not a Python test result. No paid-plan upgrade was made.
 - **P0 remains open:** run the Python security suite and full exact-head CI; then validate service-role positive/negative controls and real isolated Supabase AAL1→AAL2 behavior. Do not apply the migration to production or certify the release based on source tests alone.
+
+
+## 21. TOTP secret input validation — 2026-12-30
+
+- Hardened `totp_code` to reject non-text, empty, whitespace-only, and empty-decoded secrets before HMAC generation. This prevents an empty configured secret from silently generating deterministic one-time codes.
+- Added regression cases for empty, whitespace-only, non-string, and empty-secret verification paths.
+- Commits: `5f77dc52b02eedf3ce6af97d00de92e51d1d551d` (fail-closed TOTP secret validation), `1aa816fdb253d8238c3d7801d13853e5d7bd34a2` (regressions).
+- Source diffs and resulting files inspected. Tests have not yet been executed; current-head Actions evidence remains pending. Keep P0 open until exact-head CI and isolated live MFA certification pass.
