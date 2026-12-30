@@ -233,3 +233,15 @@ Corrected both fixtures: use the RFC Appendix B secret exactly and mock the TOTP
 - New exact-head CI run: 16717; Schema Drift Check run: 13465; both queued at the time of this update.
 - Earlier run 16693's Python Security job failed only on the two new test assertions described above. The other completed jobs reported success; migration apply and the remaining queued jobs had not yet completed.
 - Current candidate remains draft and unmerged. No pass is claimed for the corrected exact head.
+
+
+## 15. Migration naming correction — 2026-12-30
+
+Reviewing the forward migration exposed a packaging defect before certification: the initial filename used a non-numeric `zzzz...` version prefix. Supabase migration versions must use the timestamped migration convention. Corrected before any database application:
+- Canonical migration is now `supabase/migrations/20261230131500_require_mfa_for_control_plane_admin_activation.sql`.
+- Removed the invalid non-timestamp filename from the feature branch.
+- New file commit: `02d7bf4e241d3d6443a798299b5c1a863d1fd60f`; removal commit: `921e585dd2a1a3620c71b12178c45b40b0a4c027`.
+- The migration remains branch-only and has not been applied to any database.
+- Exact-head CI for the renamed migration is awaiting workflow creation/runner dispatch; no migration pass is claimed.
+
+This is a corrective packaging change, not a schema deployment. P0 remains open until both clean migration application and the negative-control security tests pass on the exact PR head.
