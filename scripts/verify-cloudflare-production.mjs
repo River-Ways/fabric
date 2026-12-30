@@ -124,7 +124,7 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
       label: 'Marketing home returns 200',
       url: 'https://avenize.com/',
       status: 200,
-      headers: {},
+      headers: { 'content-signal': /search=yes,\\s*ai-input=yes,\\s*ai-train=no/i },
     },
     {
       label: 'App root redirects to /app',
@@ -156,6 +156,14 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
       headers: { 'content-type': /javascript/ },
     },
     {
+      label: 'Markdown for Agents negotiates a public answer page',
+      url: 'https://avenize.com/answers/what-is-avenize',
+      status: 200,
+      requestHeaders: { accept: 'text/markdown' },
+      headers: { 'content-type': /text\\/markdown/i, vary: /accept/i, 'content-signal': /search=yes,\\s*ai-input=yes,\\s*ai-train=no/i },
+      external: true,
+    },
+    {
       label: 'Public sitemap is reachable',
       url: 'https://avenize.com/sitemap.xml',
       status: 200,
@@ -176,7 +184,7 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
 
   for (const check of liveChecks) {
     try {
-      const response = await fetch(check.url, { redirect: 'manual' })
+      const response = await fetch(check.url, { redirect: 'manual', headers: check.requestHeaders })
       if (response.status !== check.status) {
         const mitigation = response.headers.get('cf-mitigated')
         const ray = response.headers.get('cf-ray')
