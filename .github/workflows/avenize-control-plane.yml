@@ -36,7 +36,6 @@ jobs:
   control-plane:
     name: Unified contract and engineering gate
     runs-on: ubuntu-latest
-    environment: production
     env:
       REQUIRE_LIVE: '1'
       APP_URL: https://app.avenize.com/app
@@ -62,8 +61,7 @@ jobs:
       - name: Hydrate canonical production verification environment
         shell: bash
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -74,38 +72,67 @@ jobs:
           import urllib.parse
           import urllib.request
 
-          canonical_url = 'https://kgsgqvatyleetyquffya.supabase.co'
-          configured_url = os.environ.get('VITE_SUPABASE_URL', '').strip().rstrip('/')
-          public_key = os.environ.get('VITE_SUPABASE_ANON_KEY', '').strip()
+          project_id = "prj_lhKViL5SoP123mxzLzGXY4AiucnT"
+          team_slug = "apped2"
+          canonical_url = "https://kgsgqvatyleetyquffya.supabase.co"
+          token = os.environ.get("VERCEL_TOKEN", "").strip()
+          if not token:
+              raise SystemExit("Vercel API token is unavailable; refusing to guess production Supabase credentials.")
+
+          headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+
+          def vercel_json(url):
+              request = urllib.request.Request(url, headers=headers)
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  return json.loads(response.read().decode("utf-8"))
 
           def is_public_supabase_key(value):
-              if value.startswith(('sb_publishable_', 'sb_anon_')):
+              if value.startswith(("sb_publishable_", "sb_anon_")):
                   return True
-              parts = value.split('.')
+              parts = value.split(".")
               if len(parts) != 3:
                   return False
               try:
-                  payload = parts[1] + '=' * (-len(parts[1]) % 4)
+                  payload = parts[1] + "=" * (-len(parts[1]) % 4)
                   claims = json.loads(base64.urlsafe_b64decode(payload.encode()).decode())
-                  return claims.get('role') == 'anon'
+                  return claims.get("role") == "anon"
               except Exception:
                   return False
 
-          if configured_url != canonical_url:
-              raise SystemExit('GitHub production VITE_SUPABASE_URL is missing or does not match the canonical production Supabase project.')
-          if not is_public_supabase_key(public_key):
-              raise SystemExit('GitHub production VITE_SUPABASE_ANON_KEY is missing or is not a public anon/publishable key; refusing service-role fallback.')
+          query = urllib.parse.urlencode({"target": "production", "slug": team_slug})
+          envs = vercel_json(f"https://api.vercel.com/v10/projects/{project_id}/env?{query}").get("envs", [])
 
-          print(f'::add-mask::{public_key}')
-          app = os.environ['APP_URL'].rstrip('/')
+          def read_production_env(names):
+              for name in names:
+                  matches = [
+                      item for item in envs
+                      if item.get("key") == name and "production" in item.get("target", [])
+                  ]
+                  for item in matches:
+                      env_query = urllib.parse.urlencode({"slug": team_slug})
+                      value_url = f"https://api.vercel.com/v1/projects/{project_id}/env/{item['id']}?{env_query}"
+                      value = vercel_json(value_url).get("value", "")
+                      if value:
+                          return value.strip()
+              return ""
+
+          configured_url = read_production_env(("VITE_SUPABASE_URL",))
+          public_key = read_production_env(("VITE_SUPABASE_ANON_KEY", "VITE_SUPABASE_PUBLISHABLE_KEY"))
+          if configured_url.rstrip("/") != canonical_url:
+              raise SystemExit("Vercel production VITE_SUPABASE_URL is missing or does not match the canonical production Supabase project.")
+          if not is_public_supabase_key(public_key):
+              raise SystemExit("Vercel production Supabase client key is missing or is not a public anon/publishable key; refusing service-role fallback.")
+
+          print(f"::add-mask::{public_key}")
+          app = os.environ["APP_URL"].rstrip("/")
           target_matches = False
-          mismatch_reason = 'Production application bundle could not be inspected.'
+          mismatch_reason = "Production application bundle could not be inspected."
           try:
-              request = urllib.request.Request(app + '/', headers={'User-Agent': 'Avenize-Control-Plane/1.0'})
+              request = urllib.request.Request(app + "/", headers={"User-Agent": "Avenize-Control-Plane/1.0"})
               with urllib.request.urlopen(request, timeout=20) as response:
-                  html = response.read().decode('utf-8', 'replace')
+                  html = response.read().decode("utf-8", "replace")
               asset_pattern = re.compile(r"""(?:src|href)=['"]([^'"]+\.(?:m?js)(?:\?[^'"]*)?)['"]""")
-              bundles = [urllib.parse.urljoin(app + '/', bundle) for bundle in asset_pattern.findall(html)]
+              bundles = [urllib.parse.urljoin(app + "/", bundle) for bundle in asset_pattern.findall(html)]
               if bundles:
                   origin = urllib.parse.urlparse(app).netloc
                   queue = list(bundles)
@@ -114,14 +141,14 @@ jobs:
                   while queue and len(seen) < 120:
                       bundle = queue.pop(0)
                       parsed = urllib.parse.urlparse(bundle)
-                      if parsed.netloc != origin or not parsed.path.lower().endswith(('.js', '.mjs')) or bundle in seen:
+                      if parsed.netloc != origin or not parsed.path.lower().endswith((".js", ".mjs")) or bundle in seen:
                           continue
                       seen.add(bundle)
                       try:
                           candidate = urllib.request.urlopen(
-                              urllib.request.Request(bundle, headers={'User-Agent': 'Avenize-Control-Plane/1.0'}),
+                              urllib.request.Request(bundle, headers={"User-Agent": "Avenize-Control-Plane/1.0"}),
                               timeout=20
-                          ).read().decode('utf-8', 'replace')
+                          ).read().decode("utf-8", "replace")
                       except Exception:
                           continue
                       chunks.append(candidate)
@@ -134,35 +161,35 @@ jobs:
                           candidate
                       )
                       queue.extend(urllib.parse.urljoin(bundle, ref) for ref in imports)
-                  js = '\n'.join(chunks)
-                  deployed_urls = set(re.findall(r'https://[0-9a-z]+\.supabase\.co', js))
+                  js = "\\n".join(chunks)
+                  deployed_urls = set(re.findall(r"https://[0-9a-z]+\.supabase\.co", js))
                   key_present = public_key in js
-                  target_matches = deployed_urls == {configured_url} and key_present
+                  target_matches = deployed_urls == {canonical_url} and key_present
                   if target_matches:
-                      mismatch_reason = ''
+                      mismatch_reason = ""
                   else:
                       mismatch_reason = (
-                          'Deployed application backend does not match the canonical production environment '
-                          f'(observed Supabase project refs: {sorted(deployed_urls) if deployed_urls else "none"}; '
-                          f'expected project ref: {configured_url.split("//", 1)[-1].split(".", 1)[0]}; '
-                          f'public key match: {key_present}).'
+                          "Deployed application backend does not match the canonical production environment "
+                          f"(observed Supabase project refs: {sorted(deployed_urls) if deployed_urls else 'none'}; "
+                          f"expected project ref: {canonical_url.split('//', 1)[-1].split('.', 1)[0]}; "
+                          f"public key match: {key_present})."
                       )
               else:
-                  mismatch_reason = 'Production application returned no JavaScript bundle references.'
+                  mismatch_reason = "Production application returned no JavaScript bundle references."
           except Exception as exc:
-              mismatch_reason = f'Production application bundle inspection failed ({type(exc).__name__}).'
+              mismatch_reason = f"Production application bundle inspection failed ({type(exc).__name__})."
 
           if target_matches:
-              print('Production application bundle matches the canonical Supabase project and configured public key.')
+              print("Production application bundle matches the canonical Supabase project and public key from Vercel Production.")
           else:
-              print(f'::warning::{mismatch_reason}')
-              print('Static and backend contract checks will still run; the production app/backend target remains BLOCKED.')
+              print(f"::warning::{mismatch_reason}")
+              print("Static and backend contract checks will still run; the production app/backend target remains BLOCKED.")
 
-          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as out:
-              out.write(f'SUPABASE_URL={configured_url}\\n')
-              out.write(f'SUPABASE_KEY={public_key}\\n')
-              out.write(f'AVENIZE_PRODUCTION_BUNDLE_TARGET_MATCH={str(target_matches).lower()}\\n')
-          print('Canonical production Supabase URL and validated public client key hydrated without using Vercel Preview credentials.')
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as out:
+              out.write(f"SUPABASE_URL={canonical_url}\\n")
+              out.write(f"SUPABASE_KEY={public_key}\\n")
+              out.write(f"AVENIZE_PRODUCTION_BUNDLE_TARGET_MATCH={str(target_matches).lower()}\\n")
+          print("Canonical production Supabase URL and validated public client key hydrated from Vercel Production.")
           PY
       - name: Run Avenize Control Plane
         env:
