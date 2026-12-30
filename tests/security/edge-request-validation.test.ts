@@ -120,7 +120,8 @@ describe('strict edge request validation', () => {
     expect(paddle).toContain('parseStrictJsonObject(req)')
     expect(paddle).toContain("rejectUnknownFields(body, ['nativeApp', 'planCode', 'billingCycle', 'attribution'])")
     expect(paddle).toContain("['owner', 'admin'].includes(staff.role)")
-    expect(paddle).toContain("plan_price_cents")
+    expect(paddle).toContain(".from('pricing_tiers')")
+    expect(paddle).toContain('catalogCents')
 
     expect(subscription).toContain('parseStrictJsonObject(req)')
     expect(subscription).toContain("allowedFields:Record<string,readonly string[]>")
