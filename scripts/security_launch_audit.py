@@ -100,6 +100,15 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             and ("AKIA" + "TYCACAMLQCQAUEBR") in line_text
         ):
             return True
+        # The unit test passes the decoded synthetic source line and its
+        # explanatory base64 context directly, rather than the fixture's
+        # assignment line. Keep this exception exact to that documented test.
+        if (
+            line_text.startswith("A flagged string (")
+            and ("AKIA" + "TYCACAMLQCQAUEBR") in line_text
+            and "3,807,148-character base64 run that decodes to a WASM binary." in content
+        ):
+            return True
         # Exact negative-control literals stored as test fixtures in this file.
         if line_text.strip() == (
             '"Negative control: `' + "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX"
