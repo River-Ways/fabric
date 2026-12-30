@@ -93,6 +93,20 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'control-plane bridge did not require MFA for a newly activated operator';
   END IF;
+
+  -- Simulate a legacy roster row whose MFA flag was false. Reactivation must
+  -- upgrade it rather than merely setting active=true.
+  PERFORM public.control_plane_set_riverways_admin(v_random_user, false);
+  UPDATE platform.riverways_admins
+     SET mfa_required = false
+   WHERE user_id = v_random_user;
+  PERFORM public.control_plane_set_riverways_admin(v_random_user, true);
+  IF NOT EXISTS (
+    SELECT 1 FROM platform.riverways_admins
+     WHERE user_id = v_random_user AND active IS TRUE AND mfa_required IS TRUE
+  ) THEN
+    RAISE EXCEPTION 'control-plane bridge did not restore MFA for a reactivated operator';
+  END IF;
   PERFORM public.control_plane_set_riverways_admin(v_random_user, false);
 
   IF NOT has_function_privilege(
