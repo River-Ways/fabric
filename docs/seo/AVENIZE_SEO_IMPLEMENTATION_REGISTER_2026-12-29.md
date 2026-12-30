@@ -2424,3 +2424,42 @@ A correction to the interpretation recorded in section 73:
 8. **P2 — PR #1178 remains draft, unmerged and unreleased until every required gate passes.**
 
 **Safety boundary:** no production deployment, DNS/Worker route change, Preview deployment, production database write, customer-data mutation, live payment, secret disclosure/rotation, paid-plan upgrade or release action.
+
+
+## 84. Repair stale CI assertions exposed by exact-head operationalization — 30 December 2026
+
+### Exact-head failure evidence
+
+- Operationalization run `52744505744`, job `163245736241`, reached typecheck, lint and production build successfully, then its unit-test step failed.
+- The failure log identified two stale contract tests, not product-code regressions:
+  1. `tests/frontend/lib/ciBurnBudget.test.ts` still asserted that the repository was private, that GitHub blocks usage after a 2,000-minute allowance, and that the script must contain the obsolete phrase `usage is blocked`. The current repository is public; the current script correctly defines an internal workload/concurrency budget and explicitly says `runner_id=0` does not prove quota exhaustion.
+  2. `tests/frontend/lib/deployContract.test.ts` still expected `vercel.json` to have a required deployment build command, although the active deployment contract intentionally disables Vercel production and places the required environment preflight in the Cloudflare production workflow.
+- Corrected the tests to assert the current evidence: public-repository runner-allocation caution, a non-billing operational budget, and the active Cloudflare production deploy preflight. No product authorization, deploy path, or security gate was weakened.
+- Commits: `6363172dd3162f7e59e7b7adf73de8c2d89eb042` (CI budget assertions) and `16e10394af54ee2d2507de8be07a1466aa84e613` (deployment contract assertion).
+
+### Independent gate evidence at prior head `c99c94a82a71e6d19cc4bcf276e7b113e43b8feb`
+
+- Schema contract-manifest passed.
+- Migration test completed successfully: all migrations applied, schema queryable, cross-tenant RLS attack suite passed, money-table write lockdown passed, payment closeout contract passed, security-event isolation and tenant guards passed, cross-module journeys passed, and RPC authorization audit passed.
+- Dead-UI gate passed all four checks: no inert controls, accessible button names, no discarded writes, and no silent action-handler failures.
+- Launch Performance, Standalone Feature Completeness, Brand Constitution, Store Readiness and Dependency Review passed.
+- Acquisition readiness correctly returned `NO-GO: EXTERNAL EVIDENCE REQUIRED`: 12 PASS, 0 FAIL, 3 BLOCKED, 5 notes. The three blockers are external live Cloudflare verification (Managed Challenge/account settings), real production payment lifecycle/revenue attribution, and observed successful Actions execution for release certification. This is a legitimate fail-closed decision, not a source defect.
+- Operationalization typecheck, lint and production build passed, but its unit-test step failed on the two stale assertions above. No generated-artifact failure was reported in that run because the unit-test step failed first.
+
+### Deployment-path reconciliation
+
+- The current repository deployment contract and acquisition gate identify Cloudflare Worker/Wrangler as the authoritative production path; `vercel.json` disables the main production deployment. The live production Worker and routes remain unchanged.
+- The user has expressed a preference for Vercel deployment, but switching the production request path would require a separately evidenced architecture/DNS/Worker cutover plan. Do not silently change production routes or treat a Vercel Preview as production evidence. Preserve the current production boundary while the architecture is reconciled.
+
+### Ordered workstream — refreshed
+
+1. **P0 — Re-run CI and Operationalization at the new head** after the two stale-test corrections; require all unit tests and generated-output checks to complete.
+2. **P0 — Finish exact-head security certification**: CodeQL, Gitleaks, TruffleHog, MobSFscan and ASAL-5; classify historical findings with provenance, never blanket-suppress.
+3. **P0 — Finish schema/design/governance gates** and preserve clean migration/RLS evidence at the same head.
+4. **P0 — Configure isolated Preview** with the existing staging project's dedicated URL and publishable client key in the GitHub `preview` environment; never substitute production credentials.
+5. **P0 — Close external acquisition evidence**: Cloudflare challenge/access path, independently witnessed payment lifecycle and revenue attribution, and successful exact-head CI.
+6. **P0 — Reconcile Vercel preference with the live Cloudflare production architecture** through a reviewed cutover plan before any DNS/Worker/domain action.
+7. **P1 — Native device acceptance** after Android/iOS exact-head builds.
+8. **P2 — PR #1178 remains draft, unmerged and unreleased until every required release gate passes.**
+
+**Safety:** no production deployment, DNS/Worker route change, customer-data mutation, payment, secret disclosure/rotation, paid-plan upgrade or release was performed.
