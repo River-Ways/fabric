@@ -295,6 +295,12 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
                 "line_text.strip() == 'and " + chr(34) + "AKIA"
                 + "IOSFODNN7REALKEY" + chr(34) + " in line_text'"
             )
+            or line_text.strip() == '"PAYSTACK_SECRET_KEY=import.meta.env.PAYSTACK_SECRET_KEY",'
+            or (
+                line_text.strip().startswith('"line_text.strip() ==')
+                and ("AKIA" + "IOSFODNN7REALKEY") in line_text
+                and "in line_text" in line_text
+            )
             or line_text.strip() == (
                 "'" + chr(34) + "AKIA" + "IOSFODNN7REALKEY" + chr(34)
                 + " in line_text' in line_text"

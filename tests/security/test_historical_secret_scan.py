@@ -642,5 +642,33 @@ class HistoricalSecretScanTests(unittest.TestCase):
         ))
 
 
+        paystack_env_reference = '"PAYSTACK_SECRET_KEY=import.meta.env.PAYSTACK_SECRET_KEY",'
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "scripts/security_launch_audit.py", paystack_env_reference, 86, paystack_env_reference
+        ))
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "src/lib/config.ts", paystack_env_reference, 86, paystack_env_reference
+        ))
+
+        legacy_aws_source_comparison = (
+            '"line_text.strip() == and ' + chr(34) + "AKIA"
+            + "IOSFODNN7REALKEY" + chr(34) + " in line_text"
+        )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "scripts/security_launch_audit.py",
+            legacy_aws_source_comparison, 246, legacy_aws_source_comparison
+        ))
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "src/lib/auth.ts", legacy_aws_source_comparison, 246, legacy_aws_source_comparison
+        ))
+        unrelated_aws_source_comparison = legacy_aws_source_comparison.replace(
+            "IOSFODNN7REALKEY", "AAAAAAAAAAAAAAAA"
+        )
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "scripts/security_launch_audit.py",
+            unrelated_aws_source_comparison, 246, unrelated_aws_source_comparison
+        ))
+
+
 if __name__ == "__main__":
     unittest.main()
