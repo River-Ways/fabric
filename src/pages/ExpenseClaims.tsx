@@ -76,16 +76,15 @@ export default function ExpenseClaimsPage() {
       }))
       setClaims(claimsWithCats)
 
-      // Load pending approvals (for admins)
-      if (isAdmin) {
-        const { data: pending } = await supabase
-          .from('expense_claims')
-          .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
-          .eq('status', 'pending')
-          .order('created_at', { ascending: false })
+      // RLS is authoritative: managers see pending claims in their business;
+      // ordinary staff can see only their own claims.
+      const { data: pending } = await supabase
+        .from('expense_claims')
+        .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false })
 
-        setPendingApprovals(pending || [])
-      }
+      setPendingApprovals(pending || [])
 
       setCategories(cats || [])
     } catch (e) {

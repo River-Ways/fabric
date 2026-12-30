@@ -320,4 +320,72 @@ END;
 $leave_read_authorized$;
 RESET ROLE;
 
+
+-- Expense claim visibility is also enforced by RLS, not the UI's admin flag.
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub','e8000000-0000-7000-8000-000000000006','role','authenticated')::text,
+  true
+);
+SET LOCAL ROLE authenticated;
+DO $expense_read_foreign$
+DECLARE
+  v_visible integer;
+BEGIN
+  SELECT count(*) INTO v_visible
+  FROM public.expense_claims
+  WHERE staff_id = 'e8000000-0000-7000-8000-000000000008'
+    AND description = 'employee submission probe';
+
+  IF v_visible <> 0 THEN
+    RAISE EXCEPTION 'HR expense read isolation: cross-business manager can read another tenant (%)', v_visible;
+  END IF;
+END;
+$expense_read_foreign$;
+RESET ROLE;
+
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub','e8000000-0000-7000-8000-000000000005','role','authenticated')::text,
+  true
+);
+SET LOCAL ROLE authenticated;
+DO $expense_read_manager$
+DECLARE
+  v_visible integer;
+BEGIN
+  SELECT count(*) INTO v_visible
+  FROM public.expense_claims
+  WHERE staff_id = 'e8000000-0000-7000-8000-000000000008'
+    AND description = 'employee submission probe';
+
+  IF v_visible <> 1 THEN
+    RAISE EXCEPTION 'HR expense read isolation: same-business manager cannot read the pending claim (%)', v_visible;
+  END IF;
+END;
+$expense_read_manager$;
+RESET ROLE;
+
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub','e8000000-0000-7000-8000-000000000004','role','authenticated')::text,
+  true
+);
+SET LOCAL ROLE authenticated;
+DO $expense_read_owner$
+DECLARE
+  v_visible integer;
+BEGIN
+  SELECT count(*) INTO v_visible
+  FROM public.expense_claims
+  WHERE staff_id = 'e8000000-0000-7000-8000-000000000008'
+    AND description = 'employee submission probe';
+
+  IF v_visible <> 1 THEN
+    RAISE EXCEPTION 'HR expense read isolation: employee cannot read own claim (%)', v_visible;
+  END IF;
+END;
+$expense_read_owner$;
+RESET ROLE;
+
 ROLLBACK;
