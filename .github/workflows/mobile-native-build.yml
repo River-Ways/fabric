@@ -63,6 +63,11 @@ jobs:
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+      - name: Link isolated Vercel Preview project
+        run: |
+          set -euo pipefail
+          rm -rf .vercel
+          npx vercel link --yes --project=fabric --scope=apped2 --token="$VERCEL_TOKEN"
       - name: Validate staging Supabase credentials before building
         run: |
           set -euo pipefail
@@ -113,6 +118,11 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+      - name: Link isolated Vercel Preview project
+        run: |
+          set -euo pipefail
+          rm -rf .vercel
+          npx vercel link --yes --project=fabric --scope=apped2 --token="$VERCEL_TOKEN"
       - name: Validate staging Supabase credentials before building
         run: |
           set -euo pipefail
