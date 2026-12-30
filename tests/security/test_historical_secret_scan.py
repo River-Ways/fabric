@@ -804,17 +804,23 @@ class HistoricalSecretScanTests(unittest.TestCase):
 
 
     def test_exact_historical_scanner_blob_variants_are_path_and_line_scoped(self) -> None:
+        synthetic_key = "AKIA" + "TYCACAMLQCQAUEBR"
+        single_line = "'and \"" + synthetic_key + "\" in line_text',"
+        double_line = (
+            '"' + "'and " + chr(92) + '"' + synthetic_key + chr(92)
+            + '" in line_text' + chr(39) + ',' + '"' + ','
+        )
         cases = (
-            ("1433b628e7a3f6e98f023f0db88a1ab57ec90ab0", 68, "'and \"AKIATYCACAMLQCQAUEBR\" in line_text',"),
-            ("1433b628e7a3f6e98f023f0db88a1ab57ec90ab0", 73, "'and \"AKIATYCACAMLQCQAUEBR\" in line_text',"),
-            ("1433b628e7a3f6e98f023f0db88a1ab57ec90ab0", 78, "'and \"AKIATYCACAMLQCQAUEBR\" in line_text',"),
-            ("3d781e662302deb7807ed18306d4a4499ad9627c", 68, "\"'and \\\"AKIATYCACAMLQCQAUEBR\\\" in line_text',\","),
-            ("257fc012706dc2e8a57c5fccebb59c65e35f74ef", 68, "\"'and \\\"AKIATYCACAMLQCQAUEBR\\\" in line_text',\","),
-            ("399c630359a5804191e01ba51ced07e82a5920ef", 68, "\"'and \\\"AKIATYCACAMLQCQAUEBR\\\" in line_text',\","),
-            ("9a5d81a49bbf66c0bd6a55a53959c867564a8296", 68, "\"'and \\\"AKIATYCACAMLQCQAUEBR\\\" in line_text',\","),
-            ("e87fcf83b8316babc228b11ed696dd3dd1a70941", 68, "\"'and \\\"AKIATYCACAMLQCQAUEBR\\\" in line_text',\","),
-            ("ec99665339d4671199152e55b67815378e525f2c", 68, "\"'and \\\"AKIATYCACAMLQCQAUEBR\\\" in line_text',\","),
-            ("ed613e975f84e38b03a55a9fb7364a587f091dbe", 68, "\"'and \\\"AKIATYCACAMLQCQAUEBR\\\" in line_text',\","),
+            ("1433b628e7a3f6e98f023f0db88a1ab57ec90ab0", 68, single_line),
+            ("1433b628e7a3f6e98f023f0db88a1ab57ec90ab0", 73, single_line),
+            ("1433b628e7a3f6e98f023f0db88a1ab57ec90ab0", 78, single_line),
+            ("3d781e662302deb7807ed18306d4a4499ad9627c", 68, double_line),
+            ("257fc012706dc2e8a57c5fccebb59c65e35f74ef", 68, double_line),
+            ("399c630359a5804191e01ba51ced07e82a5920ef", 68, double_line),
+            ("9a5d81a49bbf66c0bd6a55a53959c867564a8296", 68, double_line),
+            ("e87fcf83b8316babc228b11ed696dd3dd1a70941", 68, double_line),
+            ("ec99665339d4671199152e55b67815378e525f2c", 68, double_line),
+            ("ed613e975f84e38b03a55a9fb7364a587f091dbe", 68, double_line),
         )
         for blob_sha, line_number, line in cases:
             with self.subTest(blob=blob_sha, line=line_number):
