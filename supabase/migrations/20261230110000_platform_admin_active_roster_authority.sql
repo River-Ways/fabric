@@ -1,0 +1,50 @@
+-- Platform authorization must resolve from the active River Ways user-id roster.
+-- The control-plane roster lives outside the public migration chain and is
+-- managed only by the service-role bridge. Never fall back to the legacy
+-- public.platform_admins email allowlist.
+--
+-- Dynamic SQL keeps fresh local migration replay valid when the externally
+-- managed platform schema is not present. Missing roster => deny, not fallback.
+
+BEGIN;
+
+CREATE OR REPLACE FUNCTION public.is_platform_admin()
+RETURNS boolean
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, auth, pg_temp
+AS $function$
+DECLARE
+  v_user_id uuid;
+  v_active boolean;
+BEGIN
+  IF auth.role() IS DISTINCT FROM 'authenticated' THEN
+    RETURN false;
+  END IF;
+
+  v_user_id := auth.uid();
+  IF v_user_id IS NULL THEN
+    RETURN false;
+  END IF;
+
+  IF to_regclass('platform.riverways_admins') IS NULL THEN
+    RETURN false;
+  END IF;
+
+  EXECUTE
+    'SELECT active FROM platform.riverways_admins WHERE user_id = $1'
+    INTO v_active
+    USING v_user_id;
+
+  RETURN COALESCE(v_active, false);
+END;
+$function$;
+
+COMMENT ON FUNCTION public.is_platform_admin() IS
+  'Authorizes only authenticated users present as active user_id entries in the externally managed platform.riverways_admins roster. Missing roster, missing membership, inactive membership, anonymous and subject-only JWTs fail closed. Legacy public.platform_admins email allowlist is not authoritative.';
+
+REVOKE ALL ON FUNCTION public.is_platform_admin() FROM PUBLIC, anon, service_role;
+GRANT EXECUTE ON FUNCTION public.is_platform_admin() TO authenticated;
+
+COMMIT;
