@@ -67,6 +67,11 @@ $function$;
 REVOKE ALL ON FUNCTION public.get_public_regional_pricing(text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_public_regional_pricing(text, text) TO anon, authenticated, service_role;
 
+-- Currency conversion is intentionally public and contains no tenant data.
+-- Preserve the reviewed pre-auth contract after removing inherited PUBLIC grants.
+REVOKE ALL ON FUNCTION public.convert_currency(numeric, text, text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.convert_currency(numeric, text, text) TO anon, authenticated, service_role;
+
 ALTER FUNCTION public.accept_portal_invitation(text) SET search_path = '';
 ALTER FUNCTION public.convert_currency(numeric, text, text) SET search_path = '';
 ALTER FUNCTION public.decline_signature(text) SET search_path = '';
@@ -171,3 +176,49 @@ REVOKE ALL ON FUNCTION public.verify_api_key(text, inet)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.verify_api_key(text, inet)
   TO service_role;
+
+
+-- Remove inherited PUBLIC execution from every other SECURITY DEFINER RPC.
+-- Preserve authenticated and service-role callers explicitly; only the reviewed
+-- public/pre-auth allowlist below remains callable by anon.
+DO $public_definer_acl$
+DECLARE
+  v_function record;
+  v_public_allowlist text[] := ARRAY[
+    'accept_portal_invitation(p_token text)',
+    'book_appointment_by_slug(p_business_slug text, p_service_id uuid, p_name text, p_email text, p_start_time timestamp with time zone, p_phone text, p_notes text, p_staff_id uuid)',
+    'convert_currency(p_amount numeric, p_from_currency text, p_to_currency text)',
+    'decline_signature(p_token text)',
+    'get_enabled_sso_providers(p_business_slug text)',
+    'get_exchange_rate(p_from_currency text, p_to_currency text)',
+    'get_pricing_tiers()',
+    'get_public_booking_availability(p_business_slug text, p_service_id uuid, p_day_start timestamp with time zone, p_day_end timestamp with time zone, p_staff_id uuid)',
+    'get_public_booking_page(p_business_slug text)',
+    'get_public_country_options()',
+    'get_public_regional_pricing(p_country_code text, p_billing_cycle text)',
+    'get_quote_by_token(p_token text)',
+    'get_signature_request_by_token(p_token text)',
+    'mark_signature_viewed(p_token text)',
+    'record_signature(p_token text, p_signature_image_url text, p_ip_address inet, p_user_agent text)',
+    'respond_to_quote(p_token text, p_accept boolean)',
+    'verify_portal_session(p_token text)'
+  ];
+BEGIN
+  FOR v_function IN
+    SELECT p.oid,
+           p.proname,
+           pg_get_function_identity_arguments(p.oid) AS identity_args
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.prosecdef
+  LOOP
+    IF (v_function.proname || '(' || v_function.identity_args || ')') = ANY(v_public_allowlist) THEN
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO anon, authenticated, service_role', v_function.oid::regprocedure);
+    ELSE
+      EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon', v_function.oid::regprocedure);
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated, service_role', v_function.oid::regprocedure);
+    END IF;
+  END LOOP;
+END;
+$public_definer_acl$;
