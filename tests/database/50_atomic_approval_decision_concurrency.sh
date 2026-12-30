@@ -50,6 +50,36 @@ SQL
 }
 trap cleanup EXIT
 
+# These fixed fixture IDs are intentionally stable for readable logs, but
+# must never overwrite or clean up a pre-existing record. Fail closed before
+# any INSERT if a prior/parallel run or real row already owns one.
+psql -X -v ON_ERROR_STOP=1 -q <<'SQL'
+DO $guard$
+BEGIN
+  IF EXISTS (SELECT 1 FROM auth.users WHERE id IN (
+       'a6000000-0000-0000-0000-000000000001',
+       'a6000000-0000-0000-0000-000000000002'))
+     OR EXISTS (SELECT 1 FROM public.organizations
+                WHERE id = 'a6000000-0000-0000-0000-000000000003')
+     OR EXISTS (SELECT 1 FROM public.businesses
+                WHERE id = 'a6000000-0000-0000-0000-000000000004')
+     OR EXISTS (SELECT 1 FROM public.staff WHERE id IN (
+       'a6000000-0000-0000-0000-000000000001',
+       'a6000000-0000-0000-0000-000000000002'))
+     OR EXISTS (SELECT 1 FROM public.approvals
+                WHERE id = 'a6000000-0000-0000-0000-000000000005')
+     OR EXISTS (SELECT 1 FROM public.approval_actions
+                WHERE approval_id = 'a6000000-0000-0000-0000-000000000005')
+     OR EXISTS (SELECT 1 FROM public.business_events
+                WHERE entity_id = 'a6000000-0000-0000-0000-000000000005')
+     OR EXISTS (SELECT 1 FROM public.action_protocol_runs
+                WHERE context->>'approval_id' = 'a6000000-0000-0000-0000-000000000005') THEN
+    RAISE EXCEPTION 'reserved approval concurrency fixture IDs already exist; refusing to mutate or clean up existing data';
+  END IF;
+END
+$guard$;
+SQL
+
 psql -X -v ON_ERROR_STOP=1 -q <<SQL
 INSERT INTO auth.users (id, email) VALUES
   ('$actor', 'approval-race-actor@runtime.test'),
