@@ -493,5 +493,53 @@ class HistoricalSecretScanTests(unittest.TestCase):
             "tests/security/test_historical_secret_scan.py", wasm_context, 1, wasm_line
         ))
 
+
+    def test_historical_scanner_negative_controls_are_path_scoped(self) -> None:
+        synthetic_aws_comparison = (
+            "                line_text.strip() == 'and \\"" + "AKIA"
+            + "IOSFODNN7REALKEY" + "\\\" in line_text'"
+        )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "scripts/security_launch_audit.py",
+            synthetic_aws_comparison, 205, synthetic_aws_comparison
+        ))
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "src/lib/auth.ts",
+            synthetic_aws_comparison, 205, synthetic_aws_comparison
+        ))
+
+        register_fixture = (
+            "- a source-code comparison checking the synthetic `"
+            + "AKIA" + "IOSFODNN7REALKEY" + "` payload fixture;"
+        )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "docs/operations/MASTER_WORKSTREAM_EXECUTION_REGISTER_2026-12-29.md",
+            register_fixture, 1210, register_fixture
+        ))
+        unrelated_register_key = register_fixture.replace(
+            "IOSFODNN7REALKEY", "AAAAAAAAAAAAAAAA"
+        )
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "docs/operations/MASTER_WORKSTREAM_EXECUTION_REGISTER_2026-12-29.md",
+            unrelated_register_key, 1210, unrelated_register_key
+        ))
+
+        paystack_negative_control = (
+            "        test_fixture = '                \\"Negative control: `"
+            + "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX"
+            + "` still fails.\\",'"
+        )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "tests/security/test_historical_secret_scan.py",
+            paystack_negative_control, 409, paystack_negative_control
+        ))
+        unrelated_paystack_key = paystack_negative_control.replace(
+            "ABCDEFGHIJKLMNOPQRSTUVWX", "ZZZZZZZZZZZZZZZZZZZZZZZZ"
+        )
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "tests/security/test_historical_secret_scan.py",
+            unrelated_paystack_key, 409, unrelated_paystack_key
+        ))
+
 if __name__ == "__main__":
     unittest.main()

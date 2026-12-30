@@ -115,6 +115,12 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         ):
             return True
         if line_text.strip() == (
+            "test_fixture = '                \\"Negative control: `" + "sk_live_"
+            + "ABCDEFGHIJKLMNOPQRSTUVWX" + "` still fails.\\",'"
+        ):
+            return True
+
+        if line_text.strip() == (
             "'const source = \"token=" + "ghp_"
             + "abcdefghijklmnopqrstuvwxyz1234567890" + "\"',"
         ):
@@ -259,6 +265,9 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
                     content.splitlines()[max(0, line_number - 2):line_number + 1]
                 )
             )
+            or line_text.strip() == (
+                "line_text.strip() == 'and \\"" + "AKIA" + "IOSFODNN7REALKEY" + "\\\" in line_text'"
+            )
             or (
                 "line = 'example = " in line_text
                 and ("AKIA" + "1234567890ABCDEF") in line_text
@@ -284,6 +293,12 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
                 "expect(redacted).toContain('" + "AKIA" + "IOSFODNN7REALKEY" + "')"
             )
         )
+    if path == "docs/operations/MASTER_WORKSTREAM_EXECUTION_REGISTER_2026-12-29.md":
+        expected_synthetic_fixture = (
+            "- a source-code comparison checking the synthetic `"
+            + "AKIA" + "IOSFODNN7REALKEY" + "` payload fixture;"
+        )
+        return line_text.strip() == expected_synthetic_fixture
     if path == "docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md":
         expected_line = (
             "a file containing `" + "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX"
