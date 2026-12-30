@@ -21,8 +21,8 @@ import { describe, it, expect } from 'vitest'
 
 // Mirrors is_platform_admin(): active platform.riverways_admins user-id roster,
 // NOT a business staff role or legacy email allowlist.
-function platformAdminGate(isInActiveRoster: boolean): boolean {
-  return isInActiveRoster
+function platformAdminGate(isInActiveRoster: boolean, aal: 'aal1' | 'aal2' | null): boolean {
+  return isInActiveRoster && aal === 'aal2'
 }
 
 // Mirrors the platform_ops() aggregator privacy contract: the default payload
@@ -129,15 +129,19 @@ function nextFailureCount(prev: number, status: string): number {
 }
 
 describe('Platform Ops — platform-admin gate (NOT a business role)', () => {
-  it('authorizes an active River Ways platform-roster member', () => {
-    expect(platformAdminGate(true)).toBe(true)
+  it('authorizes an active River Ways platform-roster member with AAL2', () => {
+    expect(platformAdminGate(true, 'aal2')).toBe(true)
   })
-  it('denies an email NOT in the allowlist', () => {
-    expect(platformAdminGate(false)).toBe(false)
+  it('denies an active roster member without MFA assurance', () => {
+    expect(platformAdminGate(true, 'aal1')).toBe(false)
+    expect(platformAdminGate(true, null)).toBe(false)
+  })
+  it('denies a user absent from the active platform roster, even with AAL2', () => {
+    expect(platformAdminGate(false, 'aal2')).toBe(false)
   })
   it('a business owner role does NOT confer platform access', () => {
-    // The RPC checks the email allowlist, never staff.role.
-    expect(platformAdminGate(false)).toBe(false)
+    // The RPC checks the active platform user-id roster and native MFA AAL2, never staff.role.
+    expect(platformAdminGate(false, 'aal2')).toBe(false)
   })
 })
 
