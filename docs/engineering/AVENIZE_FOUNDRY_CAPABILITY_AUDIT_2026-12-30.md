@@ -68,7 +68,7 @@ Confirmed source-level behavior:
 Before this change, Vercel's `buildCommand` activated `REQUIRE_DEPLOY_ENV=1` but not `REQUIRE_PREVIEW_ISOLATION=1`. Therefore the Vercel preflight did not itself require the preview and production project refs to be present and different, even though the verifier already supported that mode.
 
 Implemented on this Foundry branch:
-1. Vercel's Preview build command now sets both `REQUIRE_DEPLOY_ENV=1` and `REQUIRE_PREVIEW_ISOLATION=1` before running `verify:deploy-env`.
+1. Vercel's build command now scopes `REQUIRE_PREVIEW_ISOLATION=1` to `VERCEL_ENV=preview` only. Both Preview and Production builds still require `REQUIRE_DEPLOY_ENV=1`; Production is not incorrectly required to carry Preview-only project-ref variables.
 2. Added Preview-only, non-secret `PREVIEW_SUPABASE_PROJECT_REF` and `PRODUCTION_SUPABASE_PROJECT_REF` variables to the `fabric` Vercel project. The values are project identifiers only; the production ref is supplied to Preview builds solely for inequality checking.
 3. Updated the deployment contract test to require the isolation flag.
 4. Added positive and negative runtime-test cases: the isolated Preview URL passes; a production URL or a Preview ref equal to production fails.
