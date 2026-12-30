@@ -123,6 +123,11 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             and '"AKIA"' in line_text
         ):
             return True
+        if (
+            line_text.lstrip().startswith('"Negative control: `sk_live_')
+            and line_text.rstrip().endswith('` still fails.",')
+        ):
+            return True
         if "const source =" in line_text and "token=ghp_" in line_text:
             lines = content.splitlines()
             start = max(0, line_number - 7)
@@ -164,6 +169,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         quoted_known_tesseract_values = {'"' + value + '"' for value in known_tesseract_values}
         double_quoted_tesseract_literals = {
             '"' + ("AKIA" + "TYCACAMLQCQAUEBR") + '",',
+            '"\\'AKIA' + "TYCACAMLQCQAUEBR" + '\\',",',
         }
         return (
             any(marker in line_text for marker in (
@@ -184,6 +190,11 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
                 "match the AWS key shape" in line_text
                 and ("AKIA" + "TYCACAMLQCQAUEBR") in line_text
                 and "encoded" in line_text
+            )
+            or (
+                '"AKIAIOSFODNN7REALKEY" in line_text' in line_text
+                and 'const source = \'const wasm = ' in line_text
+                and 'payload' in line_text
             )
             or (
                 "line = 'example = " in line_text
