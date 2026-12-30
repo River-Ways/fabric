@@ -123,13 +123,17 @@ describe('strict edge request validation', () => {
 
     expect(paddle).toContain('parseStrictJsonObject(req)')
     expect(paddle).toContain("rejectUnknownFields(body, ['nativeApp', 'planCode', 'billingCycle', 'attribution'])")
-    expect(paddle).toContain("['owner', 'admin'].includes(staff.role)")
+    expect(paddle).toContain("['owner', 'admin'].includes(row.role)")
+    expect(paddle).toContain("memberBusinessIds.length !== 1")
+    expect(paddle).not.toContain(".limit(1)")
     expect(paddle).toContain(".from('pricing_tiers')")
     expect(paddle).toContain('catalogCents')
 
     expect(subscription).toContain('parseStrictJsonObject(req)')
     expect(subscription).toContain("allowedFields:Record<string,readonly string[]>")
-    expect(subscription).toContain("['owner','admin'].includes(staff.role)")
+    expect(subscription).toContain("['owner','admin'].includes(row.role)")
+    expect(subscription).toContain("memberBusinessIds.length!==1")
+    expect(subscription).not.toContain(".limit(1)")
     expect(subscription).toContain("plan_price_cents")
   })
 

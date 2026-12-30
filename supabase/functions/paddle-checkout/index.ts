@@ -32,15 +32,22 @@ serve(async (req) => {
   const { data: { user }, error: authError } = await admin.auth.getUser(callerJwt)
   if (authError || !user) return json({ error: 'Unauthorized' }, 401)
 
-  const { data: staffRows } = await admin
+  const { data: staffRows, error: staffError } = await admin
     .from('staff')
-    .select('id,role,business_id,email')
+    .select('id,role,business_id,email,active,is_active')
     .eq('user_id', user.id)
     .eq('active', true)
-    .limit(1)
-  const staff = staffRows?.[0]
-  if (!staff?.business_id) return json({ error: 'No business membership' }, 403)
-  if (!['owner', 'admin'].includes(staff.role)) return json({ error: 'Only a business owner or admin can change the plan' }, 403)
+  if (staffError) return json({ error: 'Unable to resolve business membership' }, 500)
+  const activeStaffRows = (staffRows || []).filter((row: { is_active?: boolean | null }) => row.is_active !== false)
+  const memberBusinessIds = [...new Set(activeStaffRows.map((row: { business_id: string }) => row.business_id).filter(Boolean))]
+  if (!memberBusinessIds.length) return json({ error: 'No active business membership' }, 403)
+  if (memberBusinessIds.length !== 1) {
+    return json({ error: 'Multiple active business memberships found. Select a business before managing billing.' }, 409)
+  }
+  const staff = activeStaffRows.find((row: { business_id: string; role: string }) =>
+    row.business_id === memberBusinessIds[0] && ['owner', 'admin'].includes(row.role)
+  )
+  if (!staff?.business_id) return json({ error: 'Only a business owner or admin can change the plan' }, 403)
 
   const parsedBody = await parseStrictJsonObject(req)
   if (!parsedBody.ok) return json({ error: parsedBody.error }, parsedBody.status)
