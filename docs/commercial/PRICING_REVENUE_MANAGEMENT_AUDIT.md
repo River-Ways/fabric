@@ -300,3 +300,15 @@ Corrected in commit `e62011756be1a796066664409292f6f813c78519`:
 - Added a source-contract regression test that checks catalogue-before-proposal lock ordering.
 
 The updated migration, test, and audit file were fetched back from the PR branch. Source-level checks now include the lock-order implementation and regression test. No concurrent database test has run; the fix remains a candidate until tested under actual concurrent sessions in an isolated database.
+
+
+## 13. CI baseline findings and workflow repair (2026-12-30)
+
+The PR workflow was inspected from GitHub Actions logs rather than treating missing statuses as a pass.
+
+- On the first full PR run for commit `5e5f6eb30440ce7d9705e2c8b1a3983e36409327`, the Avenize Brand Constitution job failed because `scripts/check_brand_constitution.py` still requires the retired `The Avenue for Business` line in `index.html`. The user's approved public tagline is `Your business, in clear view.`; the old gate is therefore a stale repository policy and must be corrected in a separately scoped brand/deployment-constitution change. This pricing PR deliberately does not smuggle in a brand or deployment rework.
+- Dependency Review failed before evaluating dependencies because `.github/workflows/dependency-review.yml` supplied invalid license identifiers/delimiters (`GPL-2.0;GPL-3.0`). Candidate workflow fix in commit `97806d26a09434dbb58c47eda95f88143b78c44e` replaces them with explicit SPDX identifiers in the action's comma-separated format: `GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only, GPL-3.0-or-later`. The fix is not yet certified by a rerun.
+- On that run, Agent Harness, Capability Foundation, Lint, and Session Lifecycle Contract completed successfully. Unit Tests, UX tests, and CodeQL were still running when inspected. Several other jobs were cancelled as newer commits superseded the run. No overall CI pass is claimed.
+- The Supabase branch inventory shows only the default `main` branch, whose preview project is active but branch status reports `MIGRATIONS_FAILED`. The migration history endpoint reports the last applied migration as `20261225210000`; the candidate `20261230130000` is absent. This pre-existing database branch state is another reason not to use it as a validation target or apply the candidate there.
+
+The pricing candidate remains unmerged. Exact-head CI and isolated SQL/RLS/concurrency validation remain mandatory.
