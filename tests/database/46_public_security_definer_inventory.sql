@@ -32,7 +32,6 @@ BEGIN
     VALUES
       ('accept_portal_invitation', 'p_token text'),
       ('book_appointment_by_slug', 'p_business_slug text, p_service_id uuid, p_name text, p_email text, p_start_time timestamp with time zone, p_phone text, p_notes text, p_staff_id uuid'),
-      ('convert_currency', 'p_amount numeric, p_from_currency text, p_to_currency text'),
       ('decline_signature', 'p_token text'),
       ('get_enabled_sso_providers', 'p_business_slug text'),
       ('get_exchange_rate', 'p_from_currency text, p_to_currency text'),
