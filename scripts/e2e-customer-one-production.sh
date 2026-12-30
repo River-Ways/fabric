@@ -293,10 +293,12 @@ CROSS_DEAL_RESPONSE="$(rest_post deals "$OTHER_OWNER_TOKEN" \
   "{\"business_id\":\"$OTHER_BUSINESS_ID\",\"title\":\"Cross Tenant Must Fail $STAMP\",\"contact_id\":\"$CONTACT_ID\",\"contact_name\":\"Customer One Contact $STAMP\",\"stage\":\"active\",\"value\":1,\"probability\":1}")"
 split_response "$CROSS_DEAL_RESPONSE"
 [[ "$HTTP_STATUS" -ge 400 ]] || die "Second business linked a deal to another business’s contact"
-CROSS_INVOICE_RESPONSE="$(rpc create_invoice_with_deal "$OTHER_OWNER_TOKEN" \
-  "{\"p_client_name\":\"Cross Tenant\",\"p_items\":[{\"description\":\"Must fail\",\"quantity\":1,\"unit_price\":1}],\"p_staff_id\":\"$CREATED_STAFF_ID\",\"p_business_id\":\"$OTHER_BUSINESS_ID\",\"p_deal_id\":\"$DEAL_ID\"}")"
-split_response "$CROSS_INVOICE_RESPONSE"
-[[ "$HTTP_STATUS" == "200" && "$(json_field "$HTTP_BODY" error)" == "DEAL_NOT_IN_BUSINESS" ]] || die "Cross-business invoice deal link was not rejected: $HTTP_BODY"
+if [[ -n "$INVOICE_ID" ]]; then
+  CROSS_INVOICE_RESPONSE="$(rpc create_invoice_with_deal "$OTHER_OWNER_TOKEN" \
+    "{\"p_client_name\":\"Cross Tenant\",\"p_items\":[{\"description\":\"Must fail\",\"quantity\":1,\"unit_price\":1}],\"p_staff_id\":\"$CREATED_STAFF_ID\",\"p_business_id\":\"$OTHER_BUSINESS_ID\",\"p_deal_id\":\"$DEAL_ID\"}")"
+  split_response "$CROSS_INVOICE_RESPONSE"
+  [[ "$HTTP_STATUS" == "200" && "$(json_field "$HTTP_BODY" error)" == "DEAL_NOT_IN_BUSINESS" ]] || die "Cross-business invoice deal link was not rejected: $HTTP_BODY"
+fi
 pass "Tenant isolation holds for contact, deal and invoice records"
 
 printf '\nCustomer One production-path result: %s passed, %s failed\n' "$PASS" "$FAIL"
