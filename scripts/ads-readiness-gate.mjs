@@ -88,9 +88,13 @@ if (
   String(vercelSettings?.buildCommand ?? '').includes('REQUIRE_DEPLOY_ENV=1') &&
   String(vercelSettings?.buildCommand ?? '').includes('verify:vercel-build') &&
   productionDeployGuard?.includes("AVENIZE_PRODUCTION_RELEASE_APPROVED !== '1'") &&
+  productionDeployGuard?.includes("AVENIZE_VERCEL_PREVIEW_EVIDENCE !== 'PASS'") &&
   productionDeployGuard?.includes("AVENIZE_PRODUCTION_EVIDENCE !== 'PASS'") &&
   productionDeployGuard?.includes("AVENIZE_SECURITY_HEADERS_EVIDENCE !== 'PASS'") &&
   productionDeployGuard?.includes("branch.stdout.trim() !== 'main'") &&
+  productionDeployGuard?.includes("status.stdout.trim() !== ''") &&
+  productionDeployGuard?.includes("head.stdout.trim().toLowerCase() !== approvedSha.toLowerCase()") &&
+  productionDeployGuard?.includes("AVENIZE_APPROVED_RELEASE_SHA") &&
   productionDeployGuard?.includes("'--prod'")
 ) {
   pass('Vercel production auto-deploy is disabled and manual promotion is guarded by approval, evidence and main branch')
@@ -98,7 +102,7 @@ if (
   fail('Vercel production deployment guard or build preflight is incomplete')
 }
 
-if (process.env.ADS_VERCEL_PREVIEW_EVIDENCE === 'PASS') {
+if (process.env.AVENIZE_VERCEL_PREVIEW_EVIDENCE === 'PASS') {
   pass('Exact-head Vercel Preview deployment and rendered acceptance evidence observed')
 } else {
   block('Exact-head Vercel Preview deployment and rendered acceptance evidence not observed')
