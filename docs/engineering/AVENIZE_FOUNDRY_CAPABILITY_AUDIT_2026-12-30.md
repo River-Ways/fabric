@@ -137,7 +137,17 @@ The template records the exact candidate SHA, target environment, affected surfa
 
 It explicitly states that the template does not itself authorize a production action and that approval is invalidated by a changed SHA or material target/configuration change. This is a reusable certification record, not an automated certification or a release approval. Validation and integration with the existing release workflow remain pending.
 
-## 11. Next ordered actions
+## 11. FND-007 initial internal workbench surface
+
+Implemented:
+- `src/components/riverways/FoundryWorkbench.tsx` provides an initial internal engineering workbench with Foundry work areas, evidence-based lifecycle, links to the active implementation PR and reusable templates, and environment-safety boundaries.
+- `src/pages/RiverwaysAdmin.tsx` exposes the workbench as a section inside the existing River Ways Admin Control Plane. No standalone public or customer route was added.
+- The existing page calls `is_riverways_admin()` and returns an access-denied state before rendering any admin section. The Foundry panel adds no new RPC, database table, customer-data access, deployment action or payment action.
+- `tests/frontend/lib/foundryWorkbenchContract.test.ts` adds source-contract checks for the authenticated River Ways admin route, server-side allowlist gate, and non-mutating workbench boundary.
+
+This is the first UI shell, not yet a live engineering dashboard. It links to authoritative GitHub evidence instead of inventing or caching CI/deployment status. Live evidence ingestion, work-item creation, test orchestration and controlled integration actions remain future increments. Exact-head CI and independent review are still pending.
+
+## 12. Next ordered actions
 
 | Priority | ID | Action | Required evidence |
 |---:|---|---|---|
