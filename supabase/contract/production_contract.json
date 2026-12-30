@@ -2,7 +2,7 @@
   "counts": {
     "tables": 544,
     "views": 6,
-    "functions": 647,
+    "functions": 648,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -10637,6 +10637,17 @@
     },
     {
       "kind": "function",
+      "name": "settle_provider_payment",
+      "defined_in": "20261228210000_atomic_provider_payment_settlement.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_provider text, p_provider_reference text, p_event_id text, p_paid_at timestamptz, p_amount_cents int4, p_expected_amount_cents int4, p_currency text, p_provider_metadata jsonb"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "similar_decisions",
       "defined_in": "zz_rpc_tenant_guards_closure.sql",
       "repairable": false,
@@ -13348,6 +13359,9 @@
     ],
     "set_updated_at": [
       ""
+    ],
+    "settle_provider_payment": [
+      "p_provider text, p_provider_reference text, p_event_id text, p_paid_at timestamptz, p_amount_cents int4, p_expected_amount_cents int4, p_currency text, p_provider_metadata jsonb"
     ],
     "similar_decisions": [
       "p_business_id uuid, p_query text, p_tags text[]"
