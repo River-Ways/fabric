@@ -493,7 +493,7 @@ A targeted rerun of Launch Performance created attempt 2, run `52742499881`, job
 
 ### 2026-12-30 11:46 UTC — Customer One implementation branches and first regression proof
 
-- **Backend source of truth:** draft PR #1222, branch `fix/customer-one-backend-current-20261230`, head `e24936e57af14b52039ed3206593867f8b2e065c`. Adds the forward-only staff authority, CRM/invoice RLS, same-business relationship guards and `create_invoice(p_deal_id)` migration. CI runs are queued; no migration has been applied to any live project.
+- **Backend source of truth:** draft PR #1222, branch `fix/customer-one-backend-current-20261230`, head `e24936e57af14b52039ed3206593867f8b2e065c`. Adds the forward-only staff authority, CRM/invoice RLS, same-business relationship guards and `create_invoice_with_deal(..., p_deal_id)` migration. CI runs are queued; no migration has been applied to any live project.
 - Superseded draft PR #1221 was closed without merge; its branch and commits remain preserved.
 - **Tester:** draft PR #1214, head `ec3a0809eafaffe5f6601635aa4fcfa836b0ba02`. The earlier baseline run `52741649086` conclusively reproduced admin→owner self-promotion at SQL line 597. The existing ordinary-staff self-promotion and manager-to-owner controls passed immediately before that failure. Additional tests cover direct active-role writes, staff CRM/invoice writes, cross-tenant contact/deal links and manager positive controls.
 - **Frontend:** draft PR #1216, head `0ca3f2275351dcceb3e4d467aa457736f16a0c9c`. Adds same-business contact selection for deals, server-verified role resolution, effective-role guards, invoice deal selector, role-gated invoice creation and actionable errors. Type Check passed on prior frontend head `6dac3e08b443dfbc0d239a8551ea9dc4bb921193`; the current head adds the same backend migration file for clean-replay validation. Full current-head CI is pending.
@@ -526,3 +526,9 @@ Draft PR [#1223](https://github.com/River-Ways/fabric/pull/1223) targets the cur
 - Local `node --check` passed for the AST generator. A focused TSX fixture test confirmed nested /app authentication inheritance, module-key extraction, Help Center route retention, direct dashboard redirect and generated alias expansion with no duplicate paths.
 - The actual full `src/App.tsx` count has not yet been executed locally or in CI. Exact-head CI, Launch Performance and Schema Drift jobs are queued with no runner assigned; no full-source count or CI pass is claimed.
 - Existing docs map remains the pre-correction 216-definition integration snapshot until PR #1223 passes and is integrated.
+
+### 2026-12-30 — Invoice RPC contract correction
+
+- To avoid PostgREST overload ambiguity, the deal-aware entry point is now `create_invoice_with_deal(..., p_deal_id)`. The legacy `create_invoice(...)` remains a guarded 15-argument compatibility wrapper that delegates to it with a null deal.
+- Frontend PR #1216 calls the explicit deal-aware RPC. Tester PR #1214 exercises the compatibility wrapper for staff denial and the deal-aware RPC for manager positive/cross-tenant cases.
+- Contract manifests are updated to record both distinct RPC names. Backend PR #1222 remains source of truth; no production migration has been applied.
