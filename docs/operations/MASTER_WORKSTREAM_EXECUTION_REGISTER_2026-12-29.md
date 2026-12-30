@@ -851,3 +851,13 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Commits: `21970814e1746edadb856ed26e22122bec518f4b` (initial test coverage), `2373449888cd8c82c014fd4309a4145bc8fa1335` (corrected Paddle pricing assertion to its actual `pricing_tiers`/catalog-cent validation).
 - This is regression coverage for protections already present in those handlers; it does not establish complete route coverage or independently certify runtime authorization. Exact-head test execution remains pending.
 - Control Plane run `52705062352` for workflow commit `227974791c6ba708ba9a84d8e5df7e7ddf605fbc` was cancelled when the branch received subsequent commits. Its cancelled job was explicitly re-run; current state is pending. It predates the edge-test commits and therefore cannot certify them.
+
+
+### 2026-12-30 — PR #1209 verification update
+
+- Exact correction head: `bc538d10802ef9bdd4f56b75ed309969cde2c337`; PR #1209 remains draft, open, mergeable, and 5 commits ahead / 0 behind its integration base `d5365cc007b1ef07741c015d4505a1d59cc38887`.
+- Schema Drift Check: all 8 jobs passed, including schema-drift, contract-manifest, design-constitution, dead-ui, pricing-constitution, migration-test, shadowed-columns and governance.
+- CI exact-head jobs passed: Schema Drift Check, Type Check, Python Security and Manifest Tests, Agent Harness, Session Lifecycle Contract, UI/UX Constitution, Lint, Design Constitution, Anti-Slop Release Gate and Localization Catalog Gate.
+- Still running at latest poll: UX Gate, Unit Tests and Migrations Apply Clean. Edge Functions Type Check and UI Contract were queued. These are not yet passes.
+- No source changes made while critical migration and unit suites are running; avoid moving the tested SHA unnecessarily.
+- PR #1209 remains unmerged pending all exact-head checks, including fresh database replay and atomic payment settlement matrix. Production remains NO-GO.
