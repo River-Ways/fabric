@@ -1042,3 +1042,15 @@ A source-level reconciliation found that pricing PR #1219 and FX-governance PR #
 - No production migration, function ACL, Auth setting, customer-data, payment, DNS/secret, deployment, merge/release or paid infrastructure action occurred.
 
 **Next:** let exact-head run `52774819762` obtain runners and inspect clean replay logs for tests 18, 47, and 48. If runner allocation remains blocked, obtain a supported CI execution path without introducing dummy commits or changing repository billing. Then verify API gateway behavior with a controlled test key only in isolated CI—not against customer data or production payments.
+
+
+### 2026-12-30 — verification checkpoint after API gateway ACL correction
+
+- Reviewed all 14 intentionally anonymous/authenticated token/pricing RPC catalog privileges: each currently has anon and authenticated EXECUTE, matching test 48's preservation assertion. The new migration only changes their search_path behavior; it does not revoke their public workflow contract.
+- Confirmed the service-role-only `verify_api_key(text,inet)` change is separate from those 14 public functions. Its only repository caller is `supabase/functions/api-gateway/index.ts`, which uses `SUPABASE_SERVICE_ROLE_KEY`. The migration now grants exactly that role and revokes PUBLIC/anon/authenticated. Test 48 asserts the role boundary.
+- Confirmed production function signature and existing body for `get_public_regional_pricing(text,text)`; its two relation references are now schema-qualified in the forward migration and the test executes this endpoint to catch empty-search-path resolution failures.
+- Clarified the migration's top comment so the public token/pricing grant contract is not confused with the separate service-only API-key verifier in commit `a4708e5604c63acb325db643962bb56545931c4f`.
+- Latest PR #1164 head: `a4708e5604c63acb325db643962bb56545931c4f`, OPEN / DRAFT / UNMERGED. Exact-head CI run `52775047797` exists; all jobs, including Migrations Apply Clean job `163349327811`, remain queued with no results yet. Combined status still reports Vercel Hobby build-rate-limit failure. No tests are certified from this run.
+- No production changes or deployments occurred.
+
+**Next:** inspect the clean replay and database test logs once runners start. If the runner queue remains stalled, preserve this exact head and use only a genuine supported test execution path; do not advance the branch merely to provoke CI or spend money on an upgrade.
