@@ -8,7 +8,20 @@ ALTER FUNCTION public.decline_signature(text) SET search_path = '';
 ALTER FUNCTION public.get_enabled_sso_providers(text) SET search_path = '';
 ALTER FUNCTION public.get_exchange_rate(text, text) SET search_path = '';
 ALTER FUNCTION public.get_pricing_tiers() SET search_path = '';
-ALTER FUNCTION public.get_public_country_options() SET search_path = '';
+-- This RPC exists in the live production contract but is absent from the
+-- repository's clean migration baseline. Harden it when present without
+-- making a clean replay depend on an out-of-band production object.
+DO $optional_country_options$
+BEGIN
+  IF to_regprocedure('public.get_public_country_options()') IS NOT NULL THEN
+    EXECUTE format(
+      'ALTER FUNCTION %s SET search_path = %L',
+      to_regprocedure('public.get_public_country_options()'),
+      ''
+    );
+  END IF;
+END;
+$optional_country_options$;
 ALTER FUNCTION public.get_public_regional_pricing(text, text) SET search_path = '';
 ALTER FUNCTION public.get_quote_by_token(text) SET search_path = '';
 ALTER FUNCTION public.get_signature_request_by_token(text) SET search_path = '';
