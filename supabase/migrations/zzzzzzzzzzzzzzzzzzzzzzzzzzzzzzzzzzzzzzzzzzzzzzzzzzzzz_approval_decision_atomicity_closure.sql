@@ -261,6 +261,8 @@ END;
 $function$;
 
 -- The protocol helper has no authenticated caller guard; keep it internal.
+ALTER FUNCTION public.start_approval_protocol(uuid, uuid, uuid)
+  SET search_path = public, extensions, auth, pg_temp;
 REVOKE ALL ON FUNCTION public.start_approval_protocol(uuid, uuid, uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.start_approval_protocol(uuid, uuid, uuid) TO service_role;
 
