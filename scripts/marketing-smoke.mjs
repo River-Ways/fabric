@@ -128,7 +128,7 @@ try {
     await page.locator('main h1').waitFor()
     const h1Count = await page.locator('main h1').count()
     const sectionCount = await page.locator('main section').count()
-    const visibleWords = (await page.locator('main').innerText()).trim().split(/\\s+/).filter(Boolean).length
+    const visibleWords = (await page.locator('main').innerText()).trim().split(/\s+/).filter(Boolean).length
     if (h1Count !== 1) throw new Error(`Component marketing page ${path} must render exactly one H1; found ${h1Count}`)
     if (sectionCount < 6) throw new Error(`Component marketing page ${path} has only ${sectionCount} rendered content sections; minimum is 6`)
     if (visibleWords < 200) throw new Error(`Component marketing page ${path} appears thin after rendering (${visibleWords} visible words)`)
