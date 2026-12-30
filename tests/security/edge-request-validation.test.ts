@@ -95,6 +95,39 @@ describe('strict edge request validation', () => {
     expect(emailService).toContain('rejectUnknownFields(body, allowedFields)')
     expect(emailService).toContain('emailEventId is invalid')
   })
+  it('keeps export, invitation, campaign and billing entrypoints tenant-scoped and allowlisted', () => {
+    const root = process.cwd()
+    const exportData = readFileSync(resolve(root, 'supabase/functions/export-business-data/index.ts'), 'utf8')
+    const invitation = readFileSync(resolve(root, 'supabase/functions/portal-invitation-send/index.ts'), 'utf8')
+    const campaign = readFileSync(resolve(root, 'supabase/functions/campaign-send/index.ts'), 'utf8')
+    const paddle = readFileSync(resolve(root, 'supabase/functions/paddle-checkout/index.ts'), 'utf8')
+    const subscription = readFileSync(resolve(root, 'supabase/functions/subscription-management/index.ts'), 'utf8')
+
+    expect(exportData).toContain('parseStrictJsonObject(req, 16_384)')
+    expect(exportData).toContain('rejectUnknownFields(body, ["businessId", "entityType", "format"])')
+    expect(exportData).toContain('memberBusinessIds.includes(businessId)')
+    expect(exportData).toContain("rpc(\"can_export_business_data\"")
+
+    expect(invitation).toContain('parseStrictJsonObject(req)')
+    expect(invitation).toContain("rejectUnknownFields(body,['invitation_id'])")
+    expect(invitation).toContain(".eq('business_id',inv.business_id).eq('user_id',user.id).eq('active',true)")
+
+    expect(campaign).toContain('parseStrictJsonObject(req)')
+    expect(campaign).toContain("rejectUnknownFields(body, ['campaignId'])")
+    expect(campaign).toContain(".eq('id', campaignId).eq('business_id', staff.business_id)")
+    expect(campaign).toContain(".eq('business_id', staff.business_id).eq('status', 'active')")
+
+    expect(paddle).toContain('parseStrictJsonObject(req)')
+    expect(paddle).toContain("rejectUnknownFields(body, ['nativeApp', 'planCode', 'billingCycle', 'attribution'])")
+    expect(paddle).toContain("['owner', 'admin'].includes(staff.role)")
+    expect(paddle).toContain("plan_price_cents")
+
+    expect(subscription).toContain('parseStrictJsonObject(req)')
+    expect(subscription).toContain("allowedFields:Record<string,readonly string[]>")
+    expect(subscription).toContain("['owner','admin'].includes(staff.role)")
+    expect(subscription).toContain("plan_price_cents")
+  })
+
   it('validates Sarah state-changing actions with action-specific allowlists', async () => {
     const { parseSarahExecutionAction } = await import('../../supabase/functions/_shared/sarah-execution')
     expect(parseSarahExecutionAction({ type: 'create_task', title: 'Follow up' })).toMatchObject({ ok: true })
