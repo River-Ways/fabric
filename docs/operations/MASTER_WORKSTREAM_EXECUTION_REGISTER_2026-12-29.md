@@ -1161,3 +1161,12 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - New authoritative integration head: `55904cf522c20f0daf7a7e585fc151e58b99c2dd`. Fresh workflow runs for this exact head have not yet appeared in the GitHub run index; no prior-head pass is inherited.
 - Previous head `f392accb59a90dbb2402ad540f58da8236478522`: CI core jobs passed except UX Gate still running at last poll; Schema Drift 8/8 passed. Launch Security static audit, ASAL-5 production probe, MobSF, and Free Adversarial Security remain failed/blocked as detailed above. Acquisition Readiness was still waiting for exact-head CI.
 - No production changes or existing-operator bulk MFA changes were made. Production remains NO-GO.
+
+
+### 2026-12-30 — PR #1206 Control Plane diagnostics improved
+
+- Exact-head Control Plane run `52708933754` on prior head `e2c85ba3a220c68c87437e8627c4fc1d2caf2ce3` completed with verdict FAIL: contract manifest, schema drift, RPC signatures, edge functions, governance schema, dependency audit (0 vulnerabilities), typecheck, lint, unit tests and build passed; security-launch-audit failed; production certification and production E2E remained intentionally BLOCKED.
+- The security audit report was truncated by `scripts/avenize_control_plane.py` to its final 3,000 characters, hiding the beginning of the 20-control findings. The visible tail confirms controls 8, 11, 12 and 14 remain WARN; controls 15–20 are PASS. Control 2 (historical secret scan) is the likely remaining hard-fail candidate by elimination, but the precise match is not yet evidenced. Do not waive or whitelist it without exact evidence.
+- Implemented diagnostic-only fix on PR #1206 branch: commit `1fa0ef4421cad0b6c69307ee6cf081263444853a` increases captured check output to 12,000 characters; commit `f930010dc487263f38291d27dd2e7206dbd95daf` adds a regression test asserting a 5,000-character diagnostic retains its beginning and end. This does not change any gate outcome.
+- PR #1206 remains OPEN/DRAFT/UNMERGED. Latest head `f930010dc487263f38291d27dd2e7206dbd95daf`. No Actions run for this new head was visible at last check; the only commit status observed is Vercel `fabric` failure due to Free-plan build-rate limit. No paid upgrade or production action.
+- Next: obtain exact-head Control Plane run and full security audit evidence, then fix the underlying historical secret finding (if confirmed) and continue route/RLS validation. Keep certification/E2E disabled until safe disposable-identity and write approvals are explicitly established.
