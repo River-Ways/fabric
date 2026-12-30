@@ -15,15 +15,15 @@ const read = (p: string) => readFileSync(resolve(p), 'utf8')
  * regression fails here rather than in production.
  */
 describe('deployment contract', () => {
-  describe('Cloudflare is the production path', () => {
-    it('wrangler routes both production custom domains', () => {
+  describe('Cloudflare is the explicit legacy fallback', () => {
+    it('retains the existing custom-domain Worker for controlled rollback until Vercel cutover', () => {
       const wrangler = read('wrangler.jsonc')
       expect(wrangler).toMatch(/"pattern":\s*"avenize\.com"\s*,\s*"custom_domain":\s*true/)
       expect(wrangler).toMatch(/"pattern":\s*"app\.avenize\.com"\s*,\s*"custom_domain":\s*true/)
       expect(wrangler).toMatch(/"not_found_handling":\s*"single-page-application"/)
     })
 
-    it('serves nested pre-rendered SEO pages instead of falling back to the SPA shell', () => {
+    it('keeps the legacy Worker static-page manifest internally consistent', () => {
       const worker = read('cloudflare/worker.ts')
       expect(worker).toContain("const STATIC_MARKETING_PREFIXES = ['/answers/', '/alternatives/', '/compare/']")
       expect(worker).toContain('STATIC_MARKETING_PREFIXES.some')
@@ -40,11 +40,12 @@ describe('deployment contract', () => {
       ]) expect(existsSync(resolve(path)), path).toBe(true)
     })
 
-    it('the deploy script targets Cloudflare, not Vercel', () => {
+    it('keeps Cloudflare explicit and never makes it the default deploy command', () => {
       const pkg = JSON.parse(read('package.json'))
-      expect(pkg.scripts['deploy']).toBe('npm run deploy:cloudflare')
+      expect(pkg.scripts.deploy).toBe('npm run deploy:vercel:preview')
+      expect(pkg.scripts['deploy:preview']).toBe('npm run deploy:vercel:preview')
       expect(pkg.scripts['deploy:cloudflare']).toContain('wrangler')
-      expect(JSON.stringify(pkg.scripts)).not.toMatch(/vercel\s+(deploy|--prod)/)
+      expect(pkg.scripts['deploy:cloudflare:preview']).toContain('wrangler')
     })
   })
 
@@ -77,6 +78,37 @@ describe('deployment contract', () => {
       expect(run('feature/auth-recovery').status).toBe(1)
       expect(run('main').status).toBe(0)
       expect(run().status).toBe(0)
+    })
+
+    it('makes Vercel Preview the default deploy and keeps Production manual-only', () => {
+      const pkg = JSON.parse(read('package.json'))
+      expect(pkg.scripts.deploy).toBe('npm run deploy:vercel:preview')
+      expect(pkg.scripts['deploy:vercel:preview']).toContain('vercel build')
+      expect(pkg.scripts['deploy:vercel:preview']).toContain('vercel deploy --prebuilt')
+      expect(pkg.scripts['deploy:vercel:production']).toContain('guarded-vercel-production-deploy.mjs')
+      const guard = read('scripts/guarded-vercel-production-deploy.mjs')
+      expect(guard).toContain("AVENIZE_PRODUCTION_RELEASE_APPROVED !== '1'")
+      expect(guard).toContain("AVENIZE_PRODUCTION_EVIDENCE !== 'PASS'")
+      expect(guard).toContain("branch.stdout.trim() !== 'main'")
+      expect(guard).toContain("if (process.env.CI)")
+      expect(guard).toContain("'--prod'")
+      expect(vercel.git.deploymentEnabled).toEqual({ main: false })
+    })
+
+    it('refuses Production promotion without explicit approval or from a non-main branch', () => {
+      const script = resolve('scripts/guarded-vercel-production-deploy.mjs')
+      const noApproval = spawnSync(process.execPath, [script], {
+        env: { ...process.env, AVENIZE_PRODUCTION_RELEASE_APPROVED: '', AVENIZE_PRODUCTION_EVIDENCE: '' },
+        encoding: 'utf8',
+      })
+      expect(noApproval.status).toBe(1)
+      expect(noApproval.stderr).toContain('AVENIZE_PRODUCTION_RELEASE_APPROVED=1')
+      const wrongBranch = spawnSync(process.execPath, [script], {
+        env: { ...process.env, AVENIZE_PRODUCTION_RELEASE_APPROVED: '1', AVENIZE_PRODUCTION_EVIDENCE: 'PASS', CI: '' },
+        encoding: 'utf8',
+      })
+      expect(wrongBranch.status).toBe(1)
+      expect(wrongBranch.stderr).toContain('checked-out Git branch must be exactly main')
     })
 
     it('preflights Supabase and verifies the Ads bundle before a Preview is accepted', () => {
@@ -179,9 +211,10 @@ describe('deployment contract', () => {
       expect(native).toContain("from './lib/bundle-env.mjs'")
     })
 
-    it('both Cloudflare deploy workflows run the artifact verifier', () => {
+    it('legacy Cloudflare workflows remain explicit and retain their artifact verifier', () => {
       expect(read('.github/workflows/cloudflare-production.yml')).toContain('deploy:cloudflare')
       expect(read('.github/workflows/cloudflare-preview.yml')).toContain('verify:cloudflare-build')
+      expect(JSON.parse(read('package.json')).scripts.deploy).toBe('npm run deploy:vercel:preview')
     })
   })
 
@@ -263,8 +296,10 @@ describe('deployment contract', () => {
         if (/^\s*node-version:/m.test(read(`${dir}/${file}`))) offenders.push(file)
       }
       expect(offenders).toEqual([])
-      // The Cloudflare deploy path must actually consult it.
+      // The legacy Cloudflare workflow remains pinned to the shared toolchain.
       expect(read('.github/workflows/cloudflare-production.yml')).toContain("node-version-file: '.nvmrc'")
+      // Vercel uses the repository build command and the Vercel project's configured Node runtime.
+      expect(JSON.parse(read('vercel.json')).buildCommand).toContain('npm run build')
     })
   })
 })
