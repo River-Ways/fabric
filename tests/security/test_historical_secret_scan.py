@@ -196,7 +196,10 @@ class HistoricalSecretScanTests(unittest.TestCase):
             205,
             '                line_text.strip() == \'and "' + "AKIA" + "IOSFODNN7REALKEY" + '" in line_text\'',
         ))
-        legacy_assertion = "line = \\'example = \\"" + "AKIA" + "1234567890ABCDEF" + "\\\"\\'"
+        legacy_assertion = (
+            "line = " + chr(92) + "'example = " + chr(92) + '"'
+            + "AKIA" + "1234567890ABCDEF" + chr(92) + '"' + chr(92) + "'"
+        )
         self.assertTrue(AUDIT._is_known_historical_false_positive(
             "tests/security/test_historical_secret_scan.py",
             legacy_assertion, 407, legacy_assertion
