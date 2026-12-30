@@ -288,7 +288,7 @@ CREATE POLICY "user_xp_own"
 -- and REFERENCES/TRIGGER/MAINTAIN are not required by the browser CRUD paths.
 -- Keep existing SELECT/INSERT/UPDATE/DELETE behavior and remove only these
 -- unnecessary structural/maintenance privileges.
-DO $
+DO $privilege_guard$
 DECLARE
   v_table text;
 BEGIN
@@ -306,7 +306,7 @@ BEGIN
       END IF;
     END IF;
   END LOOP;
-END $;
+END $privilege_guard$;
 
 -- Currency conversion is used by authenticated application flows, not public
 -- visitors. Remove inherited PUBLIC EXECUTE from these SECURITY DEFINER helpers.
