@@ -13,6 +13,7 @@ set -Eeuo pipefail
 
 PASS=0
 FAIL=0
+BLOCKED=0
 BASE="${SUPABASE_URL:-}"
 BASE="${BASE%/}"
 APP_URL="${APP_URL:-https://app.avenize.com}"
@@ -26,6 +27,7 @@ declare -a BUSINESS_IDS=()
 
 pass() { PASS=$((PASS + 1)); printf 'PASS: %s\n' "$1"; }
 fail() { FAIL=$((FAIL + 1)); printf 'FAIL: %s\n' "$1"; }
+block() { BLOCKED=$((BLOCKED + 1)); printf 'BLOCKED: %s\n' "$1"; }
 die() { fail "$1"; exit 1; }
 
 json_field() {
