@@ -546,7 +546,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
 
     def test_exact_historical_aws_scanner_fixtures_are_blob_scoped(self) -> None:
         synthetic_key = "AKIA" + "TYCACAMLQCQAUEBR"
-        scanner_line = "            'and \"" + synthetic_key + "\" in line_text',"
+        scanner_line = "'and \"" + synthetic_key + "\" in line_text',"
         self.assertTrue(AUDIT._is_known_historical_blob_fixture(
             "1433b628e7a3f6e98f023f0db88a1ab57ec90ab0",
             "scripts/security_launch_audit.py",
@@ -771,6 +771,11 @@ class HistoricalSecretScanTests(unittest.TestCase):
             "33e769e5750aad9512c0e682eb6f991b42b58f41",
             "tests/security/test_historical_secret_scan.py", 645, legacy_test_source_line
         ))
+        legacy_script_source_line = (
+            "or line_text.strip() == " + chr(39) + chr(34)
+            + "PAYSTACK_SECRET_KEY=" + "import.meta.env.PAYSTACK_SECRET_KEY"
+            + chr(34) + "," + chr(39)
+        )
         self.assertTrue(AUDIT._is_known_historical_blob_fixture(
             "abe3e17ee0920dbbd7d182e6969a975bffd43cf9",
             "scripts/security_launch_audit.py", 298, legacy_script_source_line
