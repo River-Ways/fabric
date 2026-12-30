@@ -73,7 +73,7 @@ describe('checkout price validation fails closed', () => {
       resolve(process.cwd(), 'supabase/migrations/20261230130000_pricing_change_approval_workflow.sql'),
       'utf8',
     )
-    expect(migration).toContain('public.is_riverways_admin()')
+    expect(migration.split('public.is_riverways_admin()').length - 1).toBe(3)
     expect(migration).not.toContain('public.is_riverways_admin(v_actor)')
     expect(migration).not.toContain('public.is_riverways_admin(auth.uid())')
   })
