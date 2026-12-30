@@ -112,6 +112,25 @@ def totp_code(secret: str, at: float | None = None) -> str:
     return f"{binary % 1_000_000:06d}"
 
 
+def jwt_claims_without_verification(token: str) -> dict:
+    """Read claims from an Auth-issued JWT for assurance-level assertions only.
+
+    This does not validate the signature; Supabase Auth validates the session on
+    every protected request. It prevents this probe from calling a token AAL2
+    merely because the factor verification endpoint returned HTTP 200.
+    """
+    try:
+        parts = token.split(".")
+        if len(parts) != 3:
+            return {}
+        payload = parts[1]
+        payload += "=" * ((4 - len(payload) % 4) % 4)
+        claims = json.loads(base64.urlsafe_b64decode(payload.encode("ascii")))
+        return claims if isinstance(claims, dict) else {}
+    except (ValueError, UnicodeError, json.JSONDecodeError):
+        return {}
+
+
 def verify_totp_factor(base: str, key: str, access_token: str, factor_id: str, secret: str) -> tuple[str, str]:
     challenge_code, challenge_body = http_probe(
         base, key, f"/auth/v1/factors/{factor_id}/challenge", "POST", b"{}", access_token)
@@ -135,7 +154,14 @@ def verify_totp_factor(base: str, key: str, access_token: str, factor_id: str, s
         elevated_token = json.loads(verify_body).get("access_token", "")
     except json.JSONDecodeError:
         elevated_token = ""
-    return elevated_token, "verified TOTP (aal2)" if elevated_token else "MFA verification returned no elevated session"
+    if not elevated_token:
+        return "", "MFA verification returned no elevated session"
+    claims = jwt_claims_without_verification(elevated_token)
+    if claims.get("aal") != "aal2":
+        return "", "MFA verification did not return a session asserting aal2"
+    if claims.get("sub") != jwt_claims_without_verification(access_token).get("sub"):
+        return "", "MFA verification returned a session for an unexpected subject"
+    return elevated_token, "verified TOTP (server-issued aal2 session)"
 
 
 def authenticate_admin(base: str, key: str) -> tuple[str, str]:
