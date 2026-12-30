@@ -297,6 +297,8 @@ SELECT tests.assert_denied(
        'e4444444-4444-4444-4444-444444444444', 'approve', 'unauthorized staff attempt')$q$,
   'a business member without approval authority cannot decide the request');
 
+SELECT tests.set_user('e1000000-0000-0000-0000-000000000001');
+
 SELECT tests.assert_true(
   (SELECT status = 'pending' AND current_step = 2
      FROM public.approvals WHERE id = 'e4444444-4444-4444-4444-444444444444'),
