@@ -16,6 +16,10 @@ let informational = 0
 
 const normalizePath = (value) => String(value ?? '').replaceAll('\\', '/')
 const filePaths = (finding) => [...new Set((finding.files ?? []).map((file) => normalizePath(file.file_path)))]
+const fileMatches = (finding) => (finding.files ?? []).map((file) => ({
+  path: normalizePath(file.file_path),
+  match: String(file.match_string ?? ''),
+}))
 
 const manifest = read('android/app/src/main/AndroidManifest.xml')
 const androidVars = read('android/variables.gradle')
@@ -39,6 +43,15 @@ const leavePage = read('src/pages/LeaveManagement.tsx')
 const operationsRls = read('supabase/migrations/039_operations_backbone.sql')
 const expenseRpc = read('supabase/migrations/20260914170149_security_harden_authenticated_finance_and_assignment_boundaries_v1.sql')
 const leaveRpc = read('supabase/migrations/20260914174507_security_harden_untrusted_internal_sinks_v1.sql')
+
+const roleGateExpectedMatches = {
+  'src/components/PrivacyRetentionSection.tsx': ['if (!isAdmin) return null', 'if (!staff?.business_id || !isAdmin) return'],
+  'src/pages/AdminAnalytics.tsx': ['if (!isAdmin) {'],
+  'src/pages/Announcements.tsx': ['if (isAdmin) {'],
+  'src/pages/AuditLog.tsx': ['if (!isAdmin) {'],
+  'src/pages/ExpenseClaims.tsx': ['if (isAdmin) {'],
+  'src/pages/LeaveManagement.tsx': ['if (isAdmin) {'],
+}
 
 const roleGateProofs = {
   'src/components/PrivacyRetentionSection.tsx': () =>
@@ -81,7 +94,7 @@ const roleGateProofs = {
 const allowedRules = {
   android_task_hijacking1: {
     paths: ['android/app/src/main/AndroidManifest.xml'],
-    verify: () =>
+    verify: (_paths, finding) => fileMatches(finding).every(({ match }) => match.includes('launchMode=singleTask and targetSdk<28')) &&
       androidVars.includes('targetSdkVersion = 36') &&
       manifest.includes('android:taskAffinity=""') &&
       manifest.includes('android:launchMode="singleTask"') &&
@@ -93,7 +106,7 @@ const allowedRules = {
   },
   android_task_hijacking2: {
     paths: ['android/app/src/main/AndroidManifest.xml'],
-    verify: () =>
+    verify: (_paths, finding) => fileMatches(finding).every(({ match }) => match.includes('Activity exported, targetSdk<29')) &&
       androidVars.includes('targetSdkVersion = 36') &&
       manifest.includes('android:taskAffinity=""') &&
       manifest.includes('android:launchMode="singleTask"') &&
@@ -105,11 +118,15 @@ const allowedRules = {
   },
   js_client_side_auth_gate: {
     paths: Object.keys(roleGateProofs),
-    verify: (paths) => paths.every((path) => roleGateProofs[path]?.() === true),
+    verify: (paths, finding) =>
+      paths.every((path) => roleGateProofs[path]?.() === true) &&
+      fileMatches(finding).every(({ path, match }) =>
+        (roleGateExpectedMatches[path] ?? []).some((expected) => match.includes(expected)),
+      ),
   },
   js_insecure_async_storage: {
     paths: ['src/lib/eventTracker.ts'],
-    verify: () => {
+    verify: (_paths, finding) => {
       const storageApi = ['session', 'Storage'].join('')
       const writeApi = [storageApi, '.', 'set', 'Item'].join('')
       const readApi = [storageApi, '.', 'get', 'Item'].join('')
@@ -123,7 +140,8 @@ const allowedRules = {
         visitStorageTest.includes("sessionStorage.setItem('avenize_analytics_visit_id', this.visitId)") &&
         visitStorageTest.includes("sessionStorage.getItem('avenize_analytics_visit_id')") &&
         visitStorageTest.includes('avenize_session_id') &&
-        !tracker.includes('avenize_session_id')
+        !tracker.includes('avenize_session_id') &&
+        fileMatches(finding).every(({ match }) => match.includes("sessionStorage.setItem('avenize_analytics_visit_id', this.visitId)"))
     },
   },
 }
@@ -151,7 +169,7 @@ for (const [ruleId, finding] of Object.entries(results)) {
     continue
   }
 
-  if (!allowance.verify(paths)) {
+  if (!allowance.verify(paths, finding)) {
     failures.push(ruleId + ': required compensating control or regression evidence is missing')
     continue
   }
