@@ -382,6 +382,12 @@ begin
   delete from public.entity_relationships where business_id = v_other_biz;
   perform set_config('request.jwt.claims', '', false);
 
+  -- graph_overview is a member-facing read and requires the authenticated
+  -- caller context. The preceding authorization negative control deliberately
+  -- cleared JWT claims; restore the fixture owner's claims before this read.
+  perform set_config(
+    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
+
   ---------------------------------------------------------------------------
   -- JOURNEY 7: REPORTING SURFACE reads the consequences
   --
