@@ -28,6 +28,7 @@ export default function AdminAnalytics() {
   const [loading, setLoading] = useState(true)
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null)
   const [recentEvents, setRecentEvents] = useState<any[]>([])
+  const [loadedBusinessId, setLoadedBusinessId] = useState<string | null>(null)
   const [timeRange, setTimeRange] = useState(7)
   const [selectedCategory, setSelectedCategory] = useState<string>('all')
   const [expandedEvent, setExpandedEvent] = useState<string | null>(null)
@@ -40,10 +41,15 @@ export default function AdminAnalytics() {
       requestId.current += 1
       setAnalytics(null)
       setRecentEvents([])
+      setLoadedBusinessId(null)
       setLoading(false)
-      setLoadError('Choose a business workspace to view analytics.')
+      setLoadError('Choose a business workspace to view visibleAnalytics.')
     }
   }, [businessId, businessLoading, timeRange])
+
+  // Hide prior-workspace results immediately when the active business changes.
+  const visibleAnalytics = loadedBusinessId === businessId ? analytics : null
+  const visibleRecentEvents = loadedBusinessId === businessId ? visibleRecentEvents : []
 
   async function loadAnalytics() {
     const currentRequest = ++requestId.current
@@ -77,6 +83,7 @@ export default function AdminAnalytics() {
         setLoadError('Some analytics data could not be loaded. Please retry. The rest of the workspace remains available.')
       }
       setRecentEvents(eventsData)
+      setLoadedBusinessId(businessId)
     } catch (error) {
       if (currentRequest !== requestId.current) return
       console.error('[AdminAnalytics] Failed to load analytics', error)
@@ -91,21 +98,21 @@ export default function AdminAnalytics() {
    * payload, so the CSV can never disagree with the rendered report.
    */
   function exportAnalytics() {
-    if (!analytics) return
+    if (!visibleAnalytics) return
     const rows: string[][] = [
       ['Avenize analytics export'],
       ['Period (days)', String(timeRange)],
-      ['Total events', String(analytics.totalEvents)],
-      ['Errors', String(analytics.errorCount)],
+      ['Total events', String(visibleAnalytics.totalEvents)],
+      ['Errors', String(visibleAnalytics.errorCount)],
       [],
       ['Events by category', 'Count'],
-      ...analytics.eventsByCategory.map((row: any) => [String(row.category ?? row.label ?? ''), String(row.count ?? row.value ?? 0)]),
+      ...visibleAnalytics.eventsByCategory.map((row: any) => [String(row.category ?? row.label ?? ''), String(row.count ?? row.value ?? 0)]),
       [],
       ['Top features', 'Count'],
-      ...analytics.topFeatures.map((row: any) => [String(row.feature ?? row.label ?? ''), String(row.count ?? row.value ?? 0)]),
+      ...visibleAnalytics.topFeatures.map((row: any) => [String(row.feature ?? row.label ?? ''), String(row.count ?? row.value ?? 0)]),
       [],
       ['Recent events', 'Category', 'Created at'],
-      ...recentEvents.map((event: any) => [
+      ...visibleRecentEvents.map((event: any) => [
         String(event.event_name ?? event.action ?? ''),
         String(event.category ?? ''),
         String(event.created_at ?? ''),
@@ -191,9 +198,9 @@ export default function AdminAnalytics() {
 
   const filteredEvents = selectedCategory === 'all' 
     ? recentEvents 
-    : recentEvents.filter(e => e.category === selectedCategory)
+    : visibleRecentEvents.filter(e => e.category === selectedCategory)
 
-  const totalCategoryCount = analytics?.eventsByCategory.reduce((sum, c) => sum + c.count, 0) || 0
+  const totalCategoryCount = visibleAnalytics?.eventsByCategory.reduce((sum, c) => sum + c.count, 0) || 0
 
   return (
     <div className="max-w-7xl mx-auto pb-20">
@@ -228,7 +235,7 @@ export default function AdminAnalytics() {
           </button>
           <button
             onClick={exportAnalytics}
-            disabled={!analytics}
+            disabled={!visibleAnalytics}
             className="flex items-center gap-2 px-4 py-2 rounded-lg border border-black/10 text-sm disabled:opacity-50"
           >
             <Download size={16} />
@@ -248,7 +255,7 @@ export default function AdminAnalytics() {
         />
         <SummaryCard
           title="Active Users"
-          value={new Set(recentEvents.map(e => e.user_id)).size.toString()}
+          value={new Set(visibleRecentEvents.map(e => e.user_id)).size.toString()}
           subtitle="Unique users"
           icon={<Users size={20} />}
           color="bg-[var(--av-success-soft)]"
