@@ -108,6 +108,14 @@ if (process.env.AVENIZE_VERCEL_PREVIEW_EVIDENCE === 'PASS') {
   block('Exact-head Vercel Preview deployment and rendered acceptance evidence not observed')
 }
 
+const approvedReleaseSha = process.env.AVENIZE_APPROVED_RELEASE_SHA?.toLowerCase()
+const currentWorkflowSha = process.env.GITHUB_SHA?.toLowerCase()
+if (approvedReleaseSha && currentWorkflowSha && approvedReleaseSha === currentWorkflowSha) {
+  pass('Approved release SHA matches the exact workflow commit')
+} else {
+  block('Approved release SHA is missing or does not match the exact workflow commit')
+}
+
 if (process.env.AVENIZE_SECURITY_HEADERS_EVIDENCE === 'PASS') {
   pass('Vercel/edge security-header ownership and live Preview parity independently verified')
 } else {
