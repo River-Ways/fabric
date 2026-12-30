@@ -903,3 +903,13 @@ A source-level reconciliation found that pricing PR #1219 and FX-governance PR #
 - Current integration head `69d486a47f7bb5886ea14305d82647761f83bc41` adds a final narrowly scoped exception for that exact raw-quoted comparison and negative tests for wrong paths/altered tokens. Exact-head Launch Security and CI are running; no pass is claimed yet. ASAL-5 passed on this head.
 - Vercel check is failing with the Hobby build-rate-limit/upgrade prompt. Do not upgrade or retry paid deployment. Cloudflare PR Preview succeeded; it is not a Vercel production cutover.
 - Production remains NO-GO; PR #1164 remains draft/unmerged. No production migrations, customer-data changes, operator roster changes, payments, DNS changes, secrets or release actions occurred.
+
+
+### 2026-12-30 — final historical scanner fixture forms isolated
+
+- The Launch Security run for `b302a21...` cleared the earlier docs/script/paystack matches but still found legacy raw-quoted test fixtures in `tests/security/test_historical_secret_scan.py`. Exact blob review showed these were scanner test literals, not current credentials.
+- Current integration head `fcbfcf6d6c5ef18ff875139755bd18c65cb19452` extends the exception only to the precise raw/single-quoted comparison forms and one synthetic scanner-case literal, with altered-value and wrong-path negative tests. The exact-head Launch Security and CI validations are still running/queued; do not claim the history gate passed yet.
+- The earlier `69d486a...` Launch Security run still failed on those remaining fixture matches; its other result ASAL-5 passed. That result is not transferable as certification for `fcbfcf6...`.
+- Vercel check is blocked by the Hobby build-rate-limit/upgrade prompt. No upgrade or paid retry. Cloudflare PR Preview is a separate successful check.
+- Seven substantive Launch Security WARNs remain open: effective RLS/grants, route-level authorization, tenant/object scope, mass-assignment allowlists, native auth throttling, mandatory bot protection and strict input validation. MobSF still flags Android API 24 minSdk and client-side admin UI gates; raising minSdk to API 29 would drop Android 7–9 support and remains a product decision, not an automatic change.
+- PR #1164 remains draft/unmerged; production NO-GO. No production migration, operator/customer data mutation, payment, DNS/secret change, deployment or paid upgrade.
