@@ -925,6 +925,120 @@ $q$);
 
 SELECT 'TEST GROUP 6 PASS: staff identity and River Ways platform-admin boundaries hold' AS result;
 
+-- Exact-invite proof regression: a different SECURITY DEFINER routine must
+-- not be able to insert a matching staff identity merely because a pending
+-- invitation exists. Only accept_invite may create and consume the transaction
+-- proof for the locked invite.
+RESET ROLE;
+SELECT set_config('request.jwt.claims', '', false);
+INSERT INTO auth.users (id, email)
+VALUES ('66666666-6666-6666-6666-666666666666', 'proof-invitee@biz-b.test')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO public.invites (
+  business_id, email, role, member_kind, token, created_by, expires_at, used
+) VALUES (
+  'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+  'proof-invitee@biz-b.test',
+  'staff',
+  'staff',
+  'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd',
+  'bb000000-0000-0000-0000-000000000001',
+  now() + interval '1 day',
+  false
+);
+CREATE OR REPLACE FUNCTION tests.attempt_unproven_invite_staff_insert(
+  p_business_id uuid, p_user_id uuid, p_email text, p_role text, p_member_kind text
+) RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public, tests
+AS $unproven$
+BEGIN
+  INSERT INTO public.staff (
+    business_id, user_id, name, email, role, member_kind
+  ) VALUES (
+    p_business_id, p_user_id, 'Unproven Invite', p_email, p_role, p_member_kind
+  );
+END;
+$unproven$;
+REVOKE ALL ON FUNCTION tests.attempt_unproven_invite_staff_insert(uuid,uuid,text,text,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION tests.attempt_unproven_invite_staff_insert(uuid,uuid,text,text,text) TO authenticated;
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object(
+    'sub', '66666666-6666-6666-6666-666666666666',
+    'role', 'authenticated',
+    'email', 'proof-invitee@biz-b.test'
+  )::text,
+  false
+);
+SET LOCAL ROLE authenticated;
+DO $unproven_invite_insert$
+DECLARE
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM tests.attempt_unproven_invite_staff_insert(
+      'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+      '66666666-6666-6666-6666-666666666666',
+      'proof-invitee@biz-b.test',
+      'staff',
+      'staff'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: unrelated SECURITY DEFINER insert bypassed exact-invite transaction proof';
+  END IF;
+END;
+$unproven_invite_insert$;
+SELECT tests.assert_results_eq(
+  $q$SELECT used::text FROM public.invites
+      WHERE token = 'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd'$q$,
+  ARRAY['false'],
+  'unproven privileged insert cannot consume or alter the pending invite'
+);
+SELECT * FROM public.accept_invite(
+  'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd',
+  'Proof Invite Positive'
+);
+DO $invite_replay$
+DECLARE
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM * FROM public.accept_invite(
+      'dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd',
+      'Proof Invite Replay'
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: a consumed invitation was redeemed twice';
+  END IF;
+END;
+$invite_replay$;
+SELECT tests.assert_results_eq(
+  $q$SELECT count(*)::text FROM public.staff_invite_insert_proofs
+      WHERE transaction_id = txid_current()$q$,
+  ARRAY['0'],
+  'transaction-scoped invite proof is consumed and leaves no reusable row'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT (
+    NOT has_table_privilege('authenticated', 'public.staff_invite_insert_proofs', 'SELECT')
+    AND NOT has_table_privilege('authenticated', 'public.staff_invite_insert_proofs', 'INSERT')
+    AND NOT has_table_privilege('authenticated', 'public.staff_invite_insert_proofs', 'UPDATE')
+    AND NOT has_table_privilege('authenticated', 'public.staff_invite_insert_proofs', 'DELETE')
+  )::text$q$,
+  ARRAY['true'],
+  'authenticated clients have no access to private invite proof rows'
+);
+RESET ROLE;
+SELECT set_config('request.jwt.claims', '', false);
+
 -- CLEANUP: back to the owner role, remove test rows, roll the whole
 -- transaction back so the suite is re-runnable and leaves no residue.
 -- ------------------------------------------------------------------
