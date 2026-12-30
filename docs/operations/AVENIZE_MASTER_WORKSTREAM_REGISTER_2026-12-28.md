@@ -443,3 +443,41 @@ Run `52703955037` (the earlier PR validation revision, not the latest head):
 - Follow-up commit `6434479d` tightens the global SECURITY DEFINER ACL loop: it snapshots effective anon/authenticated/service-role execution before revocation, removes PUBLIC/anon only from non-allowlisted functions that were actually anon-executable, and restores only the authenticated/service-role privileges that were already effective. It does not blanket-grant authenticated/service_role to previously private functions.
 - The `verify_api_key(text,inet)` server-only exception remains explicit and is not re-granted to authenticated. The 16-function clean-chain public allowlist plus optional `get_public_country_options()` remains the only anon surface.
 - Current integration head is now `6434479d3d516fb01ef78f5ea32196158b40dc26`. No exact-head workflow runs/check-runs are presently attached; the previous `127611b1` run set was cancelled after subsequent commits advanced the PR. The only current commit status is the known Vercel rate-limit failure. This migration change is source-reviewed but **not runtime-verified**.
+
+
+### Exact-head CI findings and corrective implementation — 2026-12-30
+
+**Current integration head:** `0cb403929c6d7deb3655ce7cd4646d35b5583517` on `integration/avenize-master-workstream-20261228`; PR #1164 remains open/draft/unmerged. This head is seven corrective commits after the earlier `6434479d` test run, plus the preceding payment-test and Android baseline changes. Do not transfer the earlier run outcomes to this head.
+
+#### Failures observed on the preceding tested head
+
+- `Schema Drift Check` / migration test and `Avenize Chain Verification`: public booking ACL regression failed because `convert_currency(numeric,text,text)` remained anonymously executable despite the database contract requiring authenticated/service-role only. The same test explicitly requires `get_exchange_rate(text,text)` to be authenticated/service-role only.
+- `CI`: two historical scanner fixture assertions failed due stale exact blob/line mappings; the clean migration chain also failed at `tests/database/21_atomic_provider_payment_settlement.sql` because a SQL string literal used double quotes and PostgreSQL treated it as an identifier.
+- `Avenize Free Security Certification`: MobSFscan found `android_manifest_insecure_minsdk_error` because Android API 24 is below the scanner's stated API 29 security baseline. Artifact `18266092525` records the rule and evidence; it recommends Android 10 / API 29 or later.
+- `Avenize Launch Security` and `Avenize Free Adversarial Security Battery`: deterministic 20-point audit still returns failure while authorization, RLS, tenant-isolation, input-validation, native-auth-throttling and mandatory bot-protection controls remain WARN. Semgrep itself reported 0 findings across 1,583 targets / 412 rules. Do not turn these WARNs into PASS or weaken the release gate.
+- Vercel status remained a separate Hobby build-rate-limit failure; it is not an application test result.
+
+#### Corrective source commits on the controlled integration branch
+
+- `53394539` — corrected the payment-settlement SQL contract's nested quote escaping.
+- `29b3d1c3`, `966a6112` — removed both `convert_currency` and `get_exchange_rate` from the anonymous SECURITY DEFINER allowlist and removed the explicit anonymous grant for currency conversion. The ACL loop now revokes inherited PUBLIC/anon execution while preserving pre-existing authenticated/service-role grants.
+- `b19e35f4`, `b7563492` — aligned the public SECURITY DEFINER inventory's expected anon allowlist with the authenticated-only currency helper contract.
+- `01bed98f`, `0cb40392` — updated the public RPC contract to keep currency conversion and exchange-rate helpers outside the anon allowlist and explicitly assert authenticated/service-role access with anon denied.
+- `dfdfe26d` — added narrowly scoped historical scanner fixture mappings for the exact historical blob/path/line/text combinations; no broad pattern suppression.
+- `e64a268b`, `5ea039ca` — raised Android `minSdkVersion` from API 24 to API 29 in Gradle and the source-only manifest mirror. **Compatibility impact:** Android 7–9 devices are no longer supported; validate the resulting native build and confirm the product's minimum-device policy before release.
+
+#### Exact-head verification
+
+- Fresh exact-head workflow set is now attached to `0cb403929c6d7deb3655ce7cd4646d35b5583517`: run IDs `52819076239` (Schema Drift), `52819076175` (Free Security Certification), `52819076330` (CI), `52819076359` (Chain Verification), and the associated security/mobile/operational gates. At the latest poll, most are queued/pending and Agent Harness is in progress; Standalone Feature Completeness passed. **No exact-head migration/security certification is claimed yet.**
+- The only reported commit status outside GitHub Actions is Vercel Hobby build-rate-limit failure. No paid plan upgrade or deployment workaround was used.
+- The earlier `6434479d` failures are useful diagnostic evidence only; the new exact-head run must establish whether these fixes pass.
+
+#### Ordered next actions
+
+1. Poll exact-head `0cb4039` workflow jobs and inspect any remaining failed steps/logs; rerun no stale-head checks as certification.
+2. Confirm fresh clean migration replay, database tests 45/46/48, atomic provider settlement contract, historical scanner tests, and full launch-security report.
+3. Keep unresolved 20-point security WARNs open until effective RLS/grant inventory, route authorization, tenant-isolation adversarial tests, strict input validation, native-auth throttling and mandatory bot-protection are evidenced.
+4. Confirm Android API 29 build and native behavior; review compatibility impact before any release.
+5. Retry Vercel Preview only after the Hobby rate limit clears, then complete human session and provider-backed transaction proof.
+
+**Release posture remains NO-GO.** No production migration, customer-data change, payment operation, secret disclosure/rotation, DNS/Worker/WAF change, paid upgrade, or production release was performed.
