@@ -175,10 +175,26 @@ BEGIN
   VALUES (v_random_user, true)
   ON CONFLICT (user_id) DO UPDATE SET active = true;
 
+  -- A Supabase anonymous Auth user uses the authenticated Postgres role.
+  -- Even if its UUID appears in the platform roster, is_anonymous=true denies it.
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object(
+      'role', 'authenticated',
+      'sub', v_random_user,
+      'aal', 'aal2',
+      'is_anonymous', true
+    )::text,
+    false
+  );
+  IF public.is_platform_admin() IS NOT FALSE OR public.is_riverways_admin() IS NOT FALSE THEN
+    RAISE EXCEPTION 'anonymous Auth user with active AAL2 roster membership was recognized as platform admin';
+  END IF;
+
   -- An active roster row is insufficient without server-verified AAL2.
   PERFORM set_config(
     'request.jwt.claims',
-    json_build_object('role', 'authenticated', 'sub', v_random_user, 'aal', 'aal1')::text,
+    json_build_object('role', 'authenticated', 'sub', v_random_user, 'aal', 'aal1', 'is_anonymous', false)::text,
     false
   );
   IF public.is_platform_admin() IS NOT FALSE OR public.is_riverways_admin() IS NOT FALSE THEN
@@ -188,7 +204,7 @@ BEGIN
   -- The same active roster member is authorized only after native MFA assurance.
   PERFORM set_config(
     'request.jwt.claims',
-    json_build_object('role', 'authenticated', 'sub', v_random_user, 'aal', 'aal2')::text,
+    json_build_object('role', 'authenticated', 'sub', v_random_user, 'aal', 'aal2', 'is_anonymous', false)::text,
     false
   );
   IF public.is_platform_admin() IS NOT TRUE OR public.is_riverways_admin() IS NOT TRUE THEN
