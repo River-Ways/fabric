@@ -2,6 +2,37 @@
 -- Run inside a transaction so a service-role claim cannot leave test mutations.
 BEGIN;
 
+-- Serialize this fixed-ID fixture and fail closed if any identifier is already
+-- owned by another test or real row. Never repurpose an existing tenant/user.
+SELECT pg_advisory_xact_lock(180018);
+
+DO $fixture_preflight$
+BEGIN
+  IF EXISTS (
+       SELECT 1 FROM public.organizations
+        WHERE id = '00000000-0000-0000-0000-000000000090'
+     )
+     OR EXISTS (
+       SELECT 1 FROM public.businesses
+        WHERE id = '00000000-0000-0000-0000-000000000091'
+     )
+     OR EXISTS (
+       SELECT 1 FROM auth.users
+        WHERE id = '00000000-0000-0000-0000-000000000095'
+           OR email = 'kpi-member@journey.test'
+     )
+     OR EXISTS (
+       SELECT 1 FROM public.staff
+        WHERE id = '00000000-0000-0000-0000-000000000094'
+           OR user_id = '00000000-0000-0000-0000-000000000095'
+           OR email = 'kpi-member@journey.test'
+     ) THEN
+    RAISE EXCEPTION
+      'Refusing to reuse existing fixture IDs for tests/database/18_service_role_rpc_claim_guards.sql';
+  END IF;
+END;
+$fixture_preflight$;
+
 -- The control-plane roster is provisioned outside the public migration chain.
 -- Supply a transaction-local fixture so this test verifies the RPC's service
 -- authorization path without requiring or mutating a live River Ways roster.
@@ -43,12 +74,7 @@ VALUES (
   true,
   true
 )
-ON CONFLICT (id) DO UPDATE SET
-  business_id = EXCLUDED.business_id,
-  user_id = EXCLUDED.user_id,
-  role = EXCLUDED.role,
-  active = true,
-  is_active = true;
+ON CONFLICT (id) DO NOTHING;
 
 DO $test$
 DECLARE
