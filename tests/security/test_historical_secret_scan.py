@@ -51,9 +51,6 @@ class HistoricalSecretScanTests(unittest.TestCase):
         self.assertFalse(AUDIT._is_known_historical_false_positive(
             "src/config.ts", named_key_detector, 21, named_key_detector
         ))
-        self.assertFalse(AUDIT._is_known_historical_false_positive(
-            "src/config.ts", named_key_detector, 21, named_key_detector
-        ))
 
         aws_detector = 'self.commit_file("detector = r\'AKIA[0-9A-Z]{16}\'\\\\n")'
         self.assertTrue(AUDIT._is_known_historical_false_positive(
@@ -86,8 +83,9 @@ class HistoricalSecretScanTests(unittest.TestCase):
         self.assertIsNone(blocker)
 
     def test_standalone_re_compile_detector_is_not_reported_as_a_secret(self) -> None:
-        detector = "re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\\\\s*[:=]\\\\s*[\\\"\\\\']?(?!\\\\$|<|your[-_]|replace[-_]|changeme|example(?:[-_]|$)|process\\\\.env|Deno\\\\.env|env\\\\.get)[A-Za-z0-9._-]{20,}', re.I)"
+        detector = r"""re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\\\\s*[:=]\\\\s*["']?(?!\\\\$|<|your[-_]|replace[-_]|changeme|example(?:[-_]|$)|process\\\\.env|Deno\\\\.env|env\\\\.get)[A-Za-z0-9._-]{20,}', re.I)"""
         self.assertTrue(AUDIT._is_regex_pattern_definition(detector))
+        self.assertFalse(AUDIT._is_regex_pattern_definition(detector + " + credential"))
         self.commit_file(detector + chr(10), path="scripts/security_launch_audit.py")
         findings, blocker = AUDIT.historical_secret_scan(self.repo)
         self.assertEqual(findings, [])
