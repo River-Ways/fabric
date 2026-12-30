@@ -56,7 +56,7 @@ describe('pricing engine — P0 #14 founding pricing + price-lock + future incre
     // Defensive: a premature founding_period_ends_at with no future price
     // should NOT jump to NULL/0 — it keeps the founding price (safe default).
     const noFuture: TierRow = { ...STARTER, founding_period_ends_at: '2026-06-01', future_monthly_cents: null }
-    expect(activeMonthlyCents(noFuture)).toBe(1500000)
+    expect(activeMonthlyCents(noFuture)).toBe(2850000)
   })
 
   it('priceLocked is true during the founding period (the price-lock guarantee)', () => {
@@ -70,7 +70,7 @@ describe('pricing engine — P0 #14 founding pricing + price-lock + future incre
 
   it('a 30-50% increase is ~40% for the seeded tiers (within the directive range)', () => {
     const tiers: TierRow[] = [
-      { founding_monthly_cents: 1500000, founding_yearly_cents: 15000000, future_monthly_cents: 2100000, future_yearly_cents: 21000000, founding_period_ends_at: null },
+      { founding_monthly_cents: 2850000, founding_yearly_cents: 28500000, future_monthly_cents: 4050000, future_yearly_cents: 40500000, founding_period_ends_at: null },
       { founding_monthly_cents: 8850000, founding_yearly_cents: 88500000, future_monthly_cents: 12450000, future_yearly_cents: 124500000, founding_period_ends_at: null },
       { founding_monthly_cents: 22350000, founding_yearly_cents: 223500000, future_monthly_cents: 31350000, future_yearly_cents: 313500000, founding_period_ends_at: null },
       { founding_monthly_cents: 44850000, founding_yearly_cents: 448500000, future_monthly_cents: 62850000, future_yearly_cents: 628500000, founding_period_ends_at: null },
@@ -87,7 +87,7 @@ describe('pricing engine — P0 #14 founding pricing + price-lock + future incre
     // The yearly price is a separate column, allowing a yearly discount.
     // Starter: ₦28.5k/mo founding, ₦285k/yr founding (2 months free).
     const yearlyCents = STARTER.founding_yearly_cents
-    expect(yearlyCents).toBe(15000000)
+    expect(yearlyCents).toBe(28500000)
     expect(yearlyCents).toBeLessThan(STARTER.founding_monthly_cents * 12) // discount
   })
 })
