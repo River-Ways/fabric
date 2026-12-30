@@ -408,6 +408,16 @@ BEGIN
 
   PERFORM public.assert_business_access(v_bid);
 
+  -- Enforce module entitlement server-side; the route guard is not a security
+  -- boundary. Finance is Starter-tier in the current production plan matrix.
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.can_access_module(v_bid, 'finance') AS module_access
+    WHERE module_access.can_access = true
+  ) THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'MODULE_NOT_ENTITLED', 'module', 'finance');
+  END IF;
+
   v_effective_role := public.current_business_role(v_bid);
   IF v_effective_role IS NULL OR v_effective_role NOT IN ('owner', 'admin', 'manager') THEN
     RETURN jsonb_build_object('ok', false, 'error', 'NOT_AUTHORIZED');
