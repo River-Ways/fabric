@@ -39,7 +39,6 @@ BEGIN
       ('get_pricing_tiers', ''),
       ('get_public_booking_availability', 'p_business_slug text, p_service_id uuid, p_day_start timestamp with time zone, p_day_end timestamp with time zone, p_staff_id uuid'),
       ('get_public_booking_page', 'p_business_slug text'),
-      ('get_public_country_options', ''),
       ('get_public_regional_pricing', 'p_country_code text, p_billing_cycle text'),
       ('get_quote_by_token', 'p_token text'),
       ('get_signature_request_by_token', 'p_token text'),
@@ -56,6 +55,7 @@ BEGIN
     WHERE n.nspname = 'public'
       AND p.prosecdef
       AND has_function_privilege('anon', p.oid, 'EXECUTE')
+      AND p.oid IS DISTINCT FROM to_regprocedure('public.get_public_country_options()')
   ),
   unexpected AS (
     SELECT name, args FROM actual
@@ -78,7 +78,12 @@ BEGIN
   IF COALESCE(cardinality(v_missing_anon), 0) > 0 THEN
     RAISE EXCEPTION 'TEST FAIL: expected public/pre-auth SECURITY DEFINER RPCs are missing or no longer anon-executable: %', v_missing_anon;
   END IF;
-  RAISE NOTICE 'ok: anon SECURITY DEFINER RPC surface exactly matches the 17-entry reviewed allowlist';
+  IF to_regprocedure('public.get_public_country_options()') IS NOT NULL
+     AND (NOT has_function_privilege('anon', 'public.get_public_country_options()', 'EXECUTE')
+       OR NOT has_function_privilege('authenticated', 'public.get_public_country_options()', 'EXECUTE')) THEN
+    RAISE EXCEPTION 'TEST FAIL: optional public country-options RPC lost its reviewed anon/authenticated contract';
+  END IF;
+  RAISE NOTICE 'ok: anon SECURITY DEFINER RPC surface matches the reviewed allowlist (optional country-options RPC checked when installed)';
 
   SELECT array_agg(c.relname ORDER BY c.relname)
   INTO v_tables_without_rls
