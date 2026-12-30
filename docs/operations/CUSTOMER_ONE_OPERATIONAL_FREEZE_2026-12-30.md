@@ -108,3 +108,14 @@ No external Claude Code session was launched from ChatGPT. The three work lanes 
 DISCOVERED → GAP CONFIRMED → IN PROGRESS → IMPLEMENTED → VERIFIED → INTEGRATED → INDEPENDENTLY VALIDATED → CERTIFIED → RELEASED.
 
 A source change is not a verification. A passing old SHA is not a passing new SHA. A deployment listing is not a witnessed user journey.
+
+
+## 9. Implementation status — 2026-12-30
+
+- Freeze and `LATER.md`: draft PR #1213.
+- Backend authority/RLS/relationship migration: draft PR #1222. Source-only; not applied to production or staging.
+- Regression tests: draft PR #1214. CI already reproduced the admin→owner escalation on the pre-fix baseline (run `52741649086`, line 597). Further cases are queued against the backend migration.
+- Frontend: draft PR #1216. Type Check passed on earlier frontend head `6dac3e08`; latest head adds the same migration file for clean replay. The deal selector, invoice deal selector, role validation and user-facing error guards are implemented on branch, not yet certified.
+- The same migration file is temporarily copied into PRs #1214 and #1216 for CI validation only. PR #1222 is the single source-of-truth migration and must merge first; dependent branches are to be merged one at a time after their exact-head checks pass.
+- Vercel Preview remains blocked by Hobby build-rate limit. Cloudflare Preview is disabled/skipped. No preview or production release is claimed.
+- Production remains read-only and NO-GO. No fresh account has been created, no customer data written, and no production migration or deployment performed.
