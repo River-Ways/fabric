@@ -117,7 +117,10 @@ const allowedRules = {
         tracker.includes(write) &&
         tracker.includes(readCall) &&
         tracker.includes('generateVisitId') &&
-        tracker.includes('visit_1798630208885_') &&
+        tracker.includes('return `visit_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`') &&
+        visitStorageTest.includes("sessionStorage.setItem('avenize_analytics_visit_id', this.visitId)") &&
+        visitStorageTest.includes("sessionStorage.getItem('avenize_analytics_visit_id')") &&
+        visitStorageTest.includes('avenize_session_id') &&
         !tracker.includes('avenize_session_id')
     },
   },
