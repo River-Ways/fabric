@@ -2463,3 +2463,15 @@ A correction to the interpretation recorded in section 73:
 8. **P2 — PR #1178 remains draft, unmerged and unreleased until every required release gate passes.**
 
 **Safety:** no production deployment, DNS/Worker route change, customer-data mutation, payment, secret disclosure/rotation, paid-plan upgrade or release was performed.
+
+
+## 85. Preview contract test correction — 30 December 2026
+
+- Exact-head Preview run `52745557755`, job `163249289070`, passed install, TypeScript and lint, then failed one unit assertion in `tests/frontend/lib/deployContract.test.ts`.
+- 1,437 tests passed and one failed. The stale assertion expected `example.supabase.co`, while the actual fail-closed build contract deliberately uses `placeholder.supabase.co`. This was a test expectation mismatch, not a runtime configuration defect.
+- Corrected the assertion to match the actual sentinel string; commit `2fb0cf0d330aba49f8b5f9540ed3121e1ec8251f`.
+- Desktop UX tests and mobile UX tests passed at the prior head. Lighthouse was still running at the last observation.
+- Preview deployment was not reached: unit-test failure stopped the job before deploy-environment preflight, build, artifact verification or Cloudflare Preview deployment. Do not report Preview as deployed or validated.
+- Next: obtain fresh exact-head Preview/CI runs for `2fb0cf0`; inspect any next failure rather than assuming the single assertion was the only blocker. Continue security, schema, operationalization and external evidence gates independently.
+- Acquisition remains `12 PASS / 0 FAIL / 3 BLOCKED / 5 notes`; its Cloudflare live HTTP challenge, production payment/revenue attribution, and observed successful Actions execution remain genuine external blockers.
+- PR #1178 remains draft/open/unmerged/unreleased. No production, DNS, Worker route, customer-data, payment, secret or paid-plan changes.
