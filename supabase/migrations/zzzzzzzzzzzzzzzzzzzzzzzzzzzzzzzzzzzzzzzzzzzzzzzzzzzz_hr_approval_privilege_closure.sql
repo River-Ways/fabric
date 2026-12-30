@@ -15,6 +15,22 @@ BEGIN
   IF to_regprocedure('public.update_leave_balance(uuid,uuid,numeric,text)') IS NOT NULL THEN
     REVOKE ALL ON FUNCTION public.update_leave_balance(uuid,uuid,numeric,text) FROM PUBLIC, anon, authenticated;
   END IF;
+
+  -- Reassert the precise RPC allow-list after 998's blanket function grant.
+  REVOKE ALL ON FUNCTION public.submit_leave_request(uuid,uuid,date,date,boolean,text,text) FROM PUBLIC, anon, authenticated;
+  GRANT EXECUTE ON FUNCTION public.submit_leave_request(uuid,uuid,date,date,boolean,text,text) TO authenticated;
+  REVOKE ALL ON FUNCTION public.approve_leave_request(uuid,uuid,text) FROM PUBLIC, anon, authenticated;
+  GRANT EXECUTE ON FUNCTION public.approve_leave_request(uuid,uuid,text) TO authenticated;
+  REVOKE ALL ON FUNCTION public.reject_leave_request(uuid,uuid,text) FROM PUBLIC, anon, authenticated;
+  GRANT EXECUTE ON FUNCTION public.reject_leave_request(uuid,uuid,text) TO authenticated;
+  REVOKE ALL ON FUNCTION public.submit_expense_claim(uuid,uuid,numeric,text,text,date,text[]) FROM PUBLIC, anon, authenticated;
+  GRANT EXECUTE ON FUNCTION public.submit_expense_claim(uuid,uuid,numeric,text,text,date,text[]) TO authenticated;
+  REVOKE ALL ON FUNCTION public.approve_expense_claim(uuid,uuid,text) FROM PUBLIC, anon, authenticated;
+  GRANT EXECUTE ON FUNCTION public.approve_expense_claim(uuid,uuid,text) TO authenticated;
+  REVOKE ALL ON FUNCTION public.reject_expense_claim(uuid,uuid,text) FROM PUBLIC, anon, authenticated;
+  GRANT EXECUTE ON FUNCTION public.reject_expense_claim(uuid,uuid,text) TO authenticated;
+  REVOKE ALL ON FUNCTION public.mark_expense_claim_reimbursed(uuid,uuid) FROM PUBLIC, anon, authenticated;
+  GRANT EXECUTE ON FUNCTION public.mark_expense_claim_reimbursed(uuid,uuid) TO authenticated;
 END
 $closure$;
 
