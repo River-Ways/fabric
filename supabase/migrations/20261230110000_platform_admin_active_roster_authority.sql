@@ -73,12 +73,10 @@ GRANT EXECUTE ON FUNCTION public.is_platform_admin() TO authenticated;
 COMMENT ON FUNCTION public.builder_dashboard() IS
   'Platform-operator dashboard. Gated by is_platform_admin(), which requires native AAL2 and resolves the authenticated user against the active platform.riverways_admins user-id roster (not a legacy email allowlist and not a business role). Aggregates cross-business metrics only; never returns business names, owner emails, customer data or walled content.';
 
-COMMIT;
-
-
 -- Keep the service-role provisioning bridge aligned with the roster's MFA
 -- policy. Every newly activated or reactivated operator must require native
 -- MFA; do not let the CI/control-plane bridge create an AAL2-exempt row.
+-- Authorize using the JWT role: current_user is the SECURITY DEFINER owner.
 CREATE OR REPLACE FUNCTION public.control_plane_set_riverways_admin(
   p_user_id uuid,
   p_active boolean DEFAULT true
@@ -86,14 +84,15 @@ CREATE OR REPLACE FUNCTION public.control_plane_set_riverways_admin(
 RETURNS boolean
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, platform, auth, pg_temp
+SET search_path = pg_catalog, public, auth, platform, pg_temp
 AS $function$
 BEGIN
-  IF current_user <> 'service_role' THEN
-    RAISE EXCEPTION 'unauthorized';
+  IF auth.role() IS DISTINCT FROM 'service_role' THEN
+    RAISE EXCEPTION 'unauthorized'
+      USING ERRCODE = '42501';
   END IF;
 
-  IF p_active THEN
+  IF p_active IS TRUE THEN
     INSERT INTO platform.riverways_admins (user_id, active, mfa_required)
     VALUES (p_user_id, true, true)
     ON CONFLICT (user_id)
@@ -113,3 +112,8 @@ REVOKE ALL ON FUNCTION public.control_plane_set_riverways_admin(uuid, boolean)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.control_plane_set_riverways_admin(uuid, boolean)
   TO service_role;
+
+COMMENT ON FUNCTION public.control_plane_set_riverways_admin(uuid, boolean) IS
+  'Service-role-only roster provisioning bridge. Validates auth.role() from the caller JWT because current_user inside SECURITY DEFINER is the function owner. Activates rows with mfa_required=true.';
+ 
+COMMIT;
