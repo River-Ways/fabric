@@ -35,6 +35,16 @@ BEGIN;
 
 CREATE SCHEMA IF NOT EXISTS tests;
 
+-- CI fixture for the protected, control-plane-only River Ways operator roster.
+-- Production provisions this schema outside the public Data API migration set.
+CREATE SCHEMA IF NOT EXISTS platform;
+CREATE TABLE IF NOT EXISTS platform.riverways_admins (
+  user_id uuid PRIMARY KEY,
+  active boolean NOT NULL DEFAULT true,
+  mfa_required boolean NOT NULL DEFAULT false,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
 -- ------------------------------------------------------------------
 -- Helpers
 -- ------------------------------------------------------------------
@@ -129,9 +139,18 @@ BEGIN
     ('99999999-9999-9999-9999-999999999999', 'river-ways-admin@avenize.test')
   ON CONFLICT (id) DO NOTHING;
 
-  -- The River Ways operator is seeded only in the authoritative allowlist.
+  -- The River Ways operator is seeded only in the protected user-ID roster.
+  INSERT INTO platform.riverways_admins (user_id, active, mfa_required)
+  VALUES ('99999999-9999-9999-9999-999999999999', true, true)
+  ON CONFLICT (user_id) DO UPDATE
+    SET active = true, mfa_required = true;
+
+  -- Retain the old email row as a compatibility fixture, not an authority.
   INSERT INTO public.riverways_admins (email, added_by)
-  VALUES ('river-ways-admin@avenize.test', 'rls-attack-suite')
+  VALUES ('river-ways-admin@avenize.test', 'rls-attack-suite-legacy')
+  ON CONFLICT (email) DO NOTHING;
+  INSERT INTO public.riverways_admins (email, added_by)
+  VALUES ('owner-a@biz-a.test', 'rls-attack-suite-legacy-customer')
   ON CONFLICT (email) DO NOTHING;
 
   -- Deliberately seed a customer into the retired email allowlist. The
@@ -857,8 +876,12 @@ UPDATE public.staff
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 
--- The River Ways allowlist is the sole platform-admin authority.
+-- The protected platform roster is the sole platform-admin authority. This
+-- operator has mfa_required=true and must present AAL2.
 SELECT tests.set_user('99999999-9999-9999-9999-999999999999');
+SELECT set_config('request.jwt.claims',
+  json_build_object('sub','99999999-9999-9999-9999-999999999999','role','authenticated','aal','aal2')::text,
+  false);
 SELECT tests.assert_results_eq(
   $q$SELECT public.is_riverways_admin()::text$q$,
   ARRAY['true'], 'Active River Ways operator passes the authoritative admin gate'
@@ -907,8 +930,16 @@ SELECT tests.assert_results_eq(
 
 SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
 SELECT tests.assert_results_eq(
+  $q$SELECT public.is_riverways_admin()::text$q$,
+  ARRAY['false'], 'Legacy email allowlist cannot grant River Ways operator access to a customer'
+);
+SELECT tests.assert_results_eq(
   $q$SELECT public.is_platform_admin()::text$q$,
   ARRAY['false'], 'Business owners are not River Ways platform administrators'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT has_function_privilege('anon', 'public.is_riverways_admin()', 'EXECUTE')::text$q$,
+  ARRAY['false'], 'Anonymous users cannot invoke the River Ways roster authority helper'
 );
 SELECT tests.assert_results_eq(
   $q$SELECT has_function_privilege('anon', 'public.is_platform_admin()', 'EXECUTE')::text$q$,
