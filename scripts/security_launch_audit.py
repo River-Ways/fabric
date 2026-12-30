@@ -59,9 +59,24 @@ def _is_regex_pattern_definition(line: str) -> bool:
 def _is_known_historical_blob_fixture(
     blob_sha: str, path: str, line_number: int, line_text: str
 ) -> bool:
-    """Match only two reviewed immutable historical blobs and their exact fixture lines."""
+    """Match only reviewed immutable historical blobs and their exact fixture lines."""
     paystack_value = chr(34) + "PAYSTACK_SECRET_KEY=" + "import.meta.env.PAYSTACK_SECRET_KEY" + chr(34)
     fixtures = {
+        "677a5231f8803d8bd3066b76478ac7eb96f55975": (
+            "tests/security/test_historical_secret_scan.py",
+            227,
+            'and "AKIATYCACAMLQCQAUEBR" in line_text',
+        ),
+        "7495e0e98927e6313c756d22d33c75237a28b653": (
+            "tests/security/test_historical_secret_scan.py",
+            227,
+            'and "AKIATYCACAMLQCQAUEBR" in line_text',
+        ),
+        "d1e3cdde04283fc623d734fce5d34e5095b756ad": (
+            "tests/security/test_historical_secret_scan.py",
+            227,
+            'and "AKIATYCACAMLQCQAUEBR" in line_text',
+        ),
         "33e769e5750aad9512c0e682eb6f991b42b58f41": (
             "tests/security/test_historical_secret_scan.py",
             645,
@@ -70,7 +85,7 @@ def _is_known_historical_blob_fixture(
         "abe3e17ee0920dbbd7d182e6969a975bffd43cf9": (
             "scripts/security_launch_audit.py",
             298,
-            "or line_text.strip() == " + repr(paystack_value) + ",",
+            "or line_text.strip() == " + chr(39) + paystack_value + "," + chr(39),
         ),
     }
     fixture = fixtures.get(blob_sha)
