@@ -67,11 +67,6 @@ $function$;
 REVOKE ALL ON FUNCTION public.get_public_regional_pricing(text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_public_regional_pricing(text, text) TO anon, authenticated, service_role;
 
--- Currency conversion is intentionally public and contains no tenant data.
--- Preserve the reviewed pre-auth contract after removing inherited PUBLIC grants.
-REVOKE ALL ON FUNCTION public.convert_currency(numeric, text, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION public.convert_currency(numeric, text, text) TO anon, authenticated, service_role;
-
 ALTER FUNCTION public.accept_portal_invitation(text) SET search_path = '';
 ALTER FUNCTION public.convert_currency(numeric, text, text) SET search_path = '';
 ALTER FUNCTION public.decline_signature(text) SET search_path = '';
@@ -187,7 +182,6 @@ DECLARE
   v_public_allowlist text[] := ARRAY[
     'accept_portal_invitation(p_token text)',
     'book_appointment_by_slug(p_business_slug text, p_service_id uuid, p_name text, p_email text, p_start_time timestamp with time zone, p_phone text, p_notes text, p_staff_id uuid)',
-    'convert_currency(p_amount numeric, p_from_currency text, p_to_currency text)',
     'decline_signature(p_token text)',
     'get_enabled_sso_providers(p_business_slug text)',
     'get_exchange_rate(p_from_currency text, p_to_currency text)',
