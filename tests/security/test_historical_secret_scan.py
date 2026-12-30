@@ -39,7 +39,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
         subprocess.run(["git", "commit", "-qm", "fixture"], cwd=self.repo, check=True)
 
     def test_scanner_regex_definitions_are_scoped_false_positives(self) -> None:
-        named_key_detector = r"re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\\s*[:=].*process\\.env.*Deno\\.env')"
+        detector = r"""re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\\s*[:=].*process\\.env.*Deno\\.env')"""
         self.assertTrue(AUDIT._is_known_historical_false_positive(
             "scripts/security_launch_audit.py", named_key_detector, 21, named_key_detector
         ))
