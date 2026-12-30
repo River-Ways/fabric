@@ -541,7 +541,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
                 blob_sha,
                 "tests/security/test_historical_secret_scan.py",
                 227,
-                exact_line.replace(synthetic_key, synthetic_key + "X")CAMLQCQAUEBR", "AKIATYCACAMLQCQAUEBRX"),
+                exact_line.replace(synthetic_key, synthetic_key + "X"),
             ))
 
     def test_exact_historical_paystack_scanner_definition_is_blob_scoped(self) -> None:
