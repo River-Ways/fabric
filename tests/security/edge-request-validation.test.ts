@@ -148,6 +148,8 @@ describe('strict edge request validation', () => {
     expect(subscription).toContain("memberBusinessIds.length!==1")
     const subscriptionMembershipStart = subscription.indexOf("admin.from('staff')")
     const subscriptionMembershipEnd = subscription.indexOf("const activeStaffRows", subscriptionMembershipStart)
+    expect(subscriptionMembershipStart).toBeGreaterThanOrEqual(0)
+    expect(subscriptionMembershipEnd).toBeGreaterThan(subscriptionMembershipStart)
     const subscriptionMembership = subscription.slice(subscriptionMembershipStart, subscriptionMembershipEnd)
     expect(subscriptionMembership).not.toContain(".limit(1)")
     expect(subscription).toContain("plan_price_cents")
