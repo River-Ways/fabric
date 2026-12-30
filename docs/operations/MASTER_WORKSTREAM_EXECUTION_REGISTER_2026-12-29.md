@@ -822,3 +822,17 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 **Exact-head discipline:** the pricing Actions runs `52758595001` and `52758595007` were created for the superseded pricing head `30aa08ef5039a71c78caa92cd029ceb4a6b82283`; they are useful interim signals only and do not certify current head `3242b613...`. The latest-head query has not yet returned workflow runs. Vercel's check remains failed because of the Free/Hobby build-rate limit. Do not infer a pass from source inspection, a prior SHA, a queued/cancelled job, or a disabled Preview workflow.
 
 **Safety:** no production database migration, customer-data mutation, payment/refund, secret disclosure/rotation, DNS/domain change, production deployment, paid-plan upgrade, merge or release was performed during this continuation pass.
+
+
+### 2026-12-30 — pricing PR overlap and latest-head guardrails
+
+A source-level reconciliation found that pricing PR #1219 and FX-governance PR #1226 are complementary but **not safe to merge independently**:
+
+- PR #1219 current head `c8e841ef0f3703f5198e119eb2a99f01f7c2595c` is based on `main`; it adds the internal price-change proposal/independent-approval workflow, revokes API-role writes to `pricing_tiers`, and modifies both `paddle-checkout/index.ts` and `paystack-plan-catalog-sync/index.ts`.
+- PR #1226 current head `1bc4dc812a63f1ea4dc80221116a0bf4822eb05f` is based on the master integration branch; it modifies those same two Edge Functions and adds the later authoritative FX migration `20261230220000_authoritative_pricing_fx_governance.sql`.
+- The shared provider files are an explicit overlap. PR #1219 also has a different base and is 37 commits ahead of main; do not merge its whole branch into integration or overwrite the newer tenant-resolution/provider safeguards.
+- PR #1219 exact-head run evidence: Dependency Review, Agent Harness, Standalone Feature Completeness, CodeQL, Capability Foundation and Brand Constitution passed; Semgrep reported 79 blocking findings; repository hygiene reported 48 npm vulnerabilities (12 moderate, 33 high, 3 critical); Security Invariants, Operationalization, Launch Security and ASAL-5 failed. This branch remains draft and is not a release candidate.
+- PR #1226 selectively incorporates the catalogue write-boundary correction and aligns its resolver to the same future-price fallback rule: when an expired founding period has no configured future amount for that cycle, retain the last valid founding amount rather than failing checkout. Its current head also rejects NULL billing cycles, restricts trigger-only function execution, and makes the FX audit event table read-only to service_role.
+- PR #1226 exact-head runs for `1bc4dc812a63f1ea4dc80221116a0bf4822eb05f`: CI `52759072880`, Brand Constitution `52759072829`, and Schema Drift `52759072792` are queued. Vercel still reports the Free/Hobby build-rate-limit failure. No exact-head pass is claimed.
+
+**Required integration method:** retain both draft PRs; selectively reconcile the proposal/approval migration and its tests with the canonical FX migration in one controlled integration branch; keep one canonical resolver and one provider implementation; regenerate schema/RPC/trigger manifests from the actual migration chain; then run isolated Postgres migration replay, proposal concurrency/authorization tests, FX fallback/minor-unit tests, provider tests and independent review. Do not hand-edit generated manifests or merge either branch wholesale.
