@@ -1267,3 +1267,13 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Added shared tests for valid raw-body preservation, bounded streaming rejection, malformed JSON, non-object JSON, and BOM preservation. Relevant commits: `bbc5d8d`, `212792f`, `1e17fbf`, `1f35d73`, `b25cf03`, `1a5af8d`, `b295905`, `c538af0`.
 - Exact-head Control Plane run `52747667523` is QUEUED on `c538af0371e2f2f84480ffde002c8df35c1b3ae4`. Earlier runs `52746305815` and `52747499711` were cancelled when newer commits superseded their heads; neither certifies the scanner or webhook changes. Await this latest run's Deno type checks, shared tests, full-history scanner, and Control Plane verdict.
 - No production webhook configuration, provider secret, payment data, or production database was changed. PR #1206 remains draft/unmerged.
+
+
+### 2026-12-30 — multi-business campaign tenant resolution
+
+- Source review found `campaign-send` selected the caller's first staff membership with `limit(1)`. For users who belong to multiple businesses, this could bind the send request to an arbitrary tenant and reject a legitimate campaign in another active business.
+- Corrected the flow to parse the campaign identifier, collect the caller's active memberships, load the campaign only when its business is in that membership set, and then authorize the owner/admin/manager role on the exact matching business before reading recipients or changing campaign state.
+- Preserved the subsequent campaign claim, recipient filtering, per-event queue processing, and reconciliation scope. Added a regression assertion for multi-tenant resolution in `tests/security/edge-request-validation.test.ts`.
+- Commit: `40605651dfff5b9455144f01c7c1988bcc9ab074`. Branch ref update succeeded using expected-head compare-and-swap from `c538af0371e2f2f84480ffde002c8df35c1b3ae4`.
+- New exact-head Control Plane run `52748755174` is PENDING for the new commit. Earlier run `52747667523` remains IN_PROGRESS but is on the superseded `c538af0` head and cannot certify this change. No CI pass is claimed.
+- PR #1206 remains OPEN/DRAFT/UNMERGED. No production database, customer data, payment, webhook configuration, deployment, DNS, or paid-plan change.
