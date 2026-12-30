@@ -6,9 +6,9 @@ import { describe, it, expect } from 'vitest'
 // business PII), (3) the §22 anti-fabrication boundary.
 
 // Mirrors the builder_dashboard RPC gate: is_platform_admin() checks the
-// platform_admins email allowlist via auth.uid() — NOT the business staff.role.
-function platformAdminGate(isInAllowlist: boolean): boolean {
-  return isInAllowlist
+// active platform.riverways_admins user-id roster — NOT the business staff.role.
+function platformAdminGate(isInActiveRoster: boolean): boolean {
+  return isInActiveRoster
 }
 
 // Mirrors the role confusion the gate MUST prevent: a business owner/admin
@@ -20,7 +20,7 @@ function businessRoleIsPlatformAdmin(role: string | undefined): boolean {
 }
 
 describe('Builder Dashboard — platform-admin gate (#19, NOT a business role)', () => {
-  it('authorizes an email in the platform_admins allowlist', () => {
+  it('authorizes an active River Ways platform-roster member', () => {
     expect(platformAdminGate(true)).toBe(true)
   })
   it('denies an email NOT in the allowlist', () => {
