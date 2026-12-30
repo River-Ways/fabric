@@ -211,7 +211,7 @@ export default function AuditLogPage() {
           </div>
         </div>
         <button
-          onClick={loadLogs}
+          onClick={() => void loadLogs()}
           className="flex items-center gap-2 px-4 py-2 rounded-lg border border-black/10 text-sm"
         >
           <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
