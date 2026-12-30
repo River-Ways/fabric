@@ -52,7 +52,7 @@ def _is_regex_pattern_definition(line: str) -> bool:
         line,
     )
     standalone_re_compile = re.fullmatch(
-        r"""\s*re\.compile\(\s*r?(['"])(?:\\.|(?!\1).)*\1\s*(?:,\s*re\.[A-Z_]+)?\s*\)\s*(?:#.*)?""",
+        r"""\s*re\.compile\(\s*r?(['"])(?:\\.|(?!\1).)*\1\s*(?:,\s*re\.[A-Z_]+)?\s*\)\s*,?\s*(?:#.*)?""",
         line,
     )
     has_regex_syntax = bool(
@@ -80,6 +80,13 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         ):
             return True
     if path == "tests/security/test_historical_secret_scan.py":
+        # This exact fixture embeds an AWS-key-shaped regex in a test input;
+        # it is not a credential. Keep the exception limited to this source line.
+        if (
+            'self.commit_file("detector = r\\'AKIA[0-9A-Z]{16}\\'' in line_text
+            and "\\\\\\\\n")" in line_text
+        ):
+            return True
         # Historical negative-control cases exercise environment indirection;
         # these exact fixtures are not credential values.
         if (
