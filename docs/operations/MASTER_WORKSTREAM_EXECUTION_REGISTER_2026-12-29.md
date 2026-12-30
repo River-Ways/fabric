@@ -1117,3 +1117,10 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 
 - Final UI review found the new role gate would hide the existing “business not attached to a global organization” guidance because the unauthorized return preceded the missing-organization return. Reordered the render guards so the setup guidance remains visible when `organization_id` is absent, while unauthorized organization members still see no controls.
 - Component correction commit: `f392accb59a90dbb2402ad540f58da8236478522`. Latest PR #1164 head is `f392accb59a90dbb2402ad540f58da8236478522`; exact-head CI, security certification and Gitleaks-config validation must be taken from the next run set only. Earlier run sets were superseded by subsequent commits.
+
+
+### 2026-12-30 — latest exact-head verification set
+
+- PR #1164 latest head: `f392accb59a90dbb2402ad540f58da8236478522`. It includes the narrow 33-entry/87-commit Gitleaks allowlist, explicit `--config=/repo/.gitleaks.toml` in the Gitleaks container command, and the privacy-control membership alignment plus missing-organization guidance fix.
+- Fresh exact-head runs: CI `52738795675` (migration apply-clean currently applying the full chain), Free Security Certification `52738795936` (all jobs queued), Launch Security `52738795916` (queued), Operationalization `52738795852` (queued), Chain Verification `52738795687` (queued), Schema Drift `52738795928` (queued), and Acquisition Readiness `52738795882` (queued). Earlier exact-head run sets were superseded by the privacy/UI and workflow commits; do not reuse their results for this SHA.
+- No new certification or release decision is claimed until these exact-head checks complete.
