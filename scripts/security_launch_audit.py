@@ -194,6 +194,19 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
                 "tests/security/test_historical_secret_scan.py",
             ))
         )
+    if path == "tests/security/test_historical_secret_scan.py":
+        # The scanner's own historical regression fixtures intentionally contain
+        # regex syntax, never a concrete credential value. Match only those
+        # standalone detector examples; real-key fixture construction remains
+        # covered by the negative controls below.
+        if (
+            "AKIA[0-9A-Z]{16}" in line_text
+            and any(marker in line_text for marker in (
+                "detector = r'AKIA", "line = 'const detector = r",
+                "benign = ",
+            ))
+        ):
+            return True
     if path == ".gitleaks.toml":
         # A narrowly reviewed allowlist documents a Tesseract WASM opcode
         # pattern. Only the exact regex entry adjacent to that rationale is
@@ -209,6 +222,16 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             and "Reviewed AWS-token-shaped" in context
         )
     if path == "scripts/security_launch_audit.py":
+        # Historical scanner revisions stored detector regexes as re.compile
+        # expressions. Suppress only this exact named-key detector definition;
+        # executable assignments and other mixed expressions remain reportable.
+        if (
+            "re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)" in line_text
+            and r"\\s*[:=]" in line_text
+            and "process\\\\.env" in line_text
+            and "Deno\\\\.env" in line_text
+        ):
+            return True
         # Earlier scanner revisions carried deliberate synthetic credentials as
         # negative controls. Ignore only their named test-fixture lines.
         known_tesseract_values = {
