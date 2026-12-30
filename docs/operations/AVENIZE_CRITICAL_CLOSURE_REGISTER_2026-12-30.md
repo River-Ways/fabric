@@ -686,3 +686,10 @@ This section records newly observed exact-head evidence. It supplements the orde
 3. Start a focused pricing-governance implementation on current integration: first map every read/write price path and prove a single canonical calculation contract before changing stored prices or provider mappings.
 4. Independently validate the current integration platform-roster migrations `20261230200000` and `20261230210000`; keep divergent PR #1212 unmerged.
 5. Continue the remaining pre-Ads critical workstreams in dependency order. No production price mutation, migration, payment, DNS, secrets, paid-plan change or release.
+
+
+### ACCR-04 — PR #1212 moving-head reconciliation — 14:05 WAT
+- Re-polled the PR after the earlier register update. Its latest head has moved again to `7f7ae208de8b9396ed924384122b5613234224ed`; do not use the previously recorded `11d3d52` as its current head.
+- Against the latest integration tip `81d58e7ba16eaa8ffd9e43eb48e6a04566197ca4`, GitHub compare reports the PR branch is 72 commits ahead and 31 behind, divergent; GitHub still reports not mergeable. It retains 17 changed files, including the stale `20261230110000_platform_admin_active_roster_authority.sql`.
+- The two later integration migrations `20261230200000_platform_roster_authority_closure.sql` and `20261230210000_platform_operator_mfa_provisioning.sql` remain the current source of truth. No rebase, cherry-pick, base retarget, merge or production action was performed.
+- PR #1212 remains draft/unmerged and must be reconciled into a narrow new change only if the current integration candidate is found to lack a required control or test. Preserve the old PR for audit history.
