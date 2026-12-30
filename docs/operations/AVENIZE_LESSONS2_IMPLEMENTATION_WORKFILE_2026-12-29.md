@@ -374,3 +374,15 @@ Outstanding: clean ordered migration replay; test34/48/49/50 execution; exact-he
 - Updated `tests/database/15_event_bus_concurrent_dispatch.sh` in commit `63df93361ea8be2ad3a72a84bbfe8eeb8d0627a3`: use the minimum UUID (`00000000-0000-0000-0000-000000000000`) with the negative-infinity retry timestamp, and fail safely if that reserved fixture ID already exists rather than overwriting an unrelated event. Given the worker's `ORDER BY next_retry_at, id`, this makes the fixture the first due candidate.
 - Exact-head source readback confirms the reserved-ID guard, minimum UUID, and lock-wait handshake are present. This is authored/source-readback evidence only; no shell or database execution has been performed for this commit. GitHub returned no workflow runs for the connector-created commit. Keep test15 open until the overlap test executes successfully on a clean database.
 - PR #1203 remains draft/open/unmerged; no release or production actions.
+
+
+## Approval concurrency fixture safety — 2026-12-30
+
+A static safety review of `tests/database/50_atomic_approval_decision_concurrency.sh` found that its fixed fixture UUIDs were inserted with `ON CONFLICT DO NOTHING`, while the EXIT trap unconditionally deleted rows by those IDs/business. If a real or previous-run row collided, cleanup could delete data the test did not create.
+
+Corrected in commits:
+- `b12166fbc2178f2bff3ebee533923a8c7d831478` — added a fail-closed collision check.
+- `427ef684bd08a122ef0308fd1cb04b3c52a9977f` — moved collision check and fixture inserts into one transaction protected by a transaction-scoped advisory lock, preventing two simultaneous test invocations from both passing preflight.
+- `ac0755428deb2bc8df77fed50ae3eee0719116bb` — cleanup now runs only after fixture creation successfully commits. A failed preflight cannot trigger deletion of pre-existing rows.
+
+Exact branch readback confirms the preflight, advisory lock, single setup transaction, and cleanup gate. This is source-level verification only; shell syntax, PostgreSQL execution and the two-session race remain untested. No workflow run was returned for exact head `ac0755428deb2bc8df77fed50ae3eee0719116bb`. Do not claim a pass. PR #1203 remains draft/open; production remains **NO-GO**.
