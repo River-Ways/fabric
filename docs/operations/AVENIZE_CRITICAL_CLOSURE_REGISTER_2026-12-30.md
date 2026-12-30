@@ -316,3 +316,34 @@ Initial source map: `docs/operations/AVENIZE_APPLICATION_ROUTE_ACCESS_MAP_2026-1
 6. Re-poll the in-progress CI, Acquisition Readiness and Free Security Certification runs; record final job-level evidence.
 
 **No production database, roster, customer data, payment, secret, DNS, Worker deployment or production release was changed. Production / Ads remains NO-GO.**
+
+
+## 2026-12-30 08:55 UTC — platform authority reconciliation update
+
+### ACCR-04 / ACCR-22 — one canonical platform-admin authority
+
+PR #1212 now reconciles both competing test contracts. The first implementation changed `is_platform_admin()` to the active `platform.riverways_admins` roster, which passed the active-roster test but exposed a second RLS-suite expectation: `is_riverways_admin()` still authorized through the legacy `public.riverways_admins` email table and the RLS suite expected both admin gates to agree.
+
+The corrected implementation makes the active `platform.riverways_admins(user_id, active)` roster the sole authority for **both** `is_platform_admin()` and `is_riverways_admin()`. The legacy `public.platform_admins` and `public.riverways_admins` email allowlists no longer grant access independently. Regression tests now cover:
+
+- active roster member is accepted by both gates;
+- inactive roster member is denied by both gates;
+- anonymous and subject-only JWTs are denied by both gates;
+- a legacy-only email allowlist entry is denied by both gates;
+- an ordinary customer/business owner in the legacy platform allowlist is denied;
+- browser roles cannot read the external platform roster table directly;
+- anonymous role cannot execute either admin helper.
+
+The migration fails closed when the external roster schema/table is unavailable and does not provision or modify any production roster rows. The production roster must be checked for the currently authorized River Ways personnel before any release.
+
+### Generated contract artifacts
+
+The Schema Drift generator ran on PR #1212 head `12db812f87aced0806e22b25ee8d8e2c71538476` and uploaded artifact `generated-contract-artifacts` (artifact ID `18224374441`). Its exact diff identified both admin function definitions moving to `20261230110000_platform_admin_active_roster_authority.sql` in `supabase/contract/production_contract.json` and `supabase/constitution/rpc-manifest.json`. Those generated metadata changes have been committed to PR #1212; no other generated constitution manifests were changed by that run.
+
+### Verification state
+
+- Prior PR #1212 run #52711409420 failed the RLS attack suite because the second admin gate still used the legacy email allowlist; contract-manifest also detected stale generated metadata. This is the evidence that triggered the unified-gate correction.
+- Current PR #1212 head: `239a0ec8caa5503e6042ad73cae4677f60b6c603`. Fresh Schema Drift run #52715491603 and CI run #52715491700 were queued at last poll; Brand Constitution and Cloudflare PR Preview passed; Launch Performance was in progress. No final pass is claimed yet.
+- PR #1211 remains blocked by the same inherited integration-base migration-test failure until the canonical admin fix is integrated and revalidated. Its own route/sitemap checks still require exact-head CI and rendered verification.
+
+**Next action:** wait for the current #1212 Schema Drift and CI runs. If migration-test and contract-manifest pass, reconcile #1212 into the integration candidate, then rerun the full exact-head integration suite before updating #1211's base and certifying its route/sitemap changes.
