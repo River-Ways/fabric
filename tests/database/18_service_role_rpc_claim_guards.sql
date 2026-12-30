@@ -20,7 +20,7 @@ DECLARE
 BEGIN
   -- Anonymous JWT must be denied by the function body, not merely by grants.
   PERFORM set_config('request.jwt.claims', json_build_object('role', 'anon')::text, false);
-  IF public.is_platform_admin() IS NOT FALSE THEN
+  IF public.is_platform_admin() IS NOT FALSE OR public.is_riverways_admin() IS NOT FALSE THEN
     RAISE EXCEPTION 'anonymous caller was recognized as platform admin';
   END IF;
 
@@ -75,7 +75,7 @@ BEGIN
     json_build_object('sub', '00000000-0000-0000-0000-000000000096')::text,
     false
   );
-  IF public.is_platform_admin() IS NOT FALSE THEN
+  IF public.is_platform_admin() IS NOT FALSE OR public.is_riverways_admin() IS NOT FALSE THEN
     RAISE EXCEPTION 'subject-only JWT was recognized as platform admin';
   END IF;
   SELECT count(*) INTO v_rows
@@ -152,12 +152,12 @@ BEGIN
     json_build_object('role', 'authenticated', 'sub', v_random_user)::text,
     false
   );
-  IF public.is_platform_admin() IS NOT TRUE THEN
-    RAISE EXCEPTION 'active River Ways roster member was not recognized as platform admin';
+  IF public.is_platform_admin() IS NOT TRUE OR public.is_riverways_admin() IS NOT TRUE THEN
+    RAISE EXCEPTION 'active River Ways roster member was not recognized by both platform-admin gates';
   END IF;
 
   UPDATE platform.riverways_admins SET active = false WHERE user_id = v_random_user;
-  IF public.is_platform_admin() IS NOT FALSE THEN
+  IF public.is_platform_admin() IS NOT FALSE OR public.is_riverways_admin() IS NOT FALSE THEN
     RAISE EXCEPTION 'inactive River Ways roster member retained platform-admin access';
   END IF;
 
@@ -176,12 +176,13 @@ BEGIN
     )::text,
     false
   );
-  IF public.is_platform_admin() IS NOT FALSE THEN
+  IF public.is_platform_admin() IS NOT FALSE OR public.is_riverways_admin() IS NOT FALSE THEN
     RAISE EXCEPTION 'legacy email allowlist must not grant platform-admin access';
   END IF;
 
-  IF has_function_privilege('anon', 'public.is_platform_admin()', 'EXECUTE') THEN
-    RAISE EXCEPTION 'anonymous role must not execute the platform-admin authority helper';
+  IF has_function_privilege('anon', 'public.is_platform_admin()', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.is_riverways_admin()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anonymous role must not execute either platform-admin authority helper';
   END IF;
 END;
 $test$;
