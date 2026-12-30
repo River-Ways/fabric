@@ -34,6 +34,12 @@ The response header is restricted to the marketing host and the exact `STATIC_MA
 
 Do not enable Cloudflare's managed `robots.txt` / Bot Preference Sync as a shortcut without first proving it preserves the complete repository policy. Cloudflare-managed robots content can replace the origin file and silently remove private-route exclusions or the sitemap declaration. The origin header above supplies Content Signals without surrendering the existing robots contract.
 
+### Share site and page insights
+
+The live zone setting `site_insights_sharing` currently reports `on` and `editable=true`. No setting change was made. Cloudflare describes this as sharing domain/page metadata with participating search and AI services; it does not publish page content, override robots/WAF controls, or grant access to protected pages. It can include sampled request/response summaries, canonical page paths, page classifications and content-change fingerprints. Cloudflare filters query strings and likely personal/one-time-code URLs, but filtering is best effort. Keep the existing private-route exclusions and access controls authoritative, and do not interpret participation as guaranteed indexing, ranking, citations or traffic.
+
+If the owner later chooses to disable sharing, use Agent Readiness → Overview → Share site and page insights. Turning it off stops future sharing but does not recall insights already shared. This is a separate account setting from Markdown for Agents and Bot Preference Sync.
+
 ### Markdown for Agents
 
 Enable Cloudflare's **Serve Markdown to AI agents** setting for the `avenize.com` zone (Agent Readiness → Markdown for Agents) only if the existing zone plan supports it. The live zone details API confirms `avenize.com` is on **Free Website** (`price: 0`, legacy plan `free`). Cloudflare's current documentation lists Pro, Business and Enterprise plans (and SSL for SaaS) as eligible; Free is not listed. The zone API also reports `content_converter=off` and `editable=false`. Markdown for Agents is therefore not available on the current plan. Keep it deferred; do not upgrade the Cloudflare plan or incur cost without explicit approval. If eligible access is confirmed, enable the setting and verify with an HTTP request using `Accept: text/markdown` and confirm:
@@ -80,14 +86,15 @@ Keep optional and deferred. Only implement commerce-agent discovery when the pro
 |---:|---|---|
 | 1 | Reuse and audit robots, sitemap, llms files and public/private boundaries | Existing assets identified; source contract already runs in local CI |
 | 2 | Add Content Signals to repository robots policy and origin responses | Implemented on integration branch; existing crawler groups retained; app host gets disallow-all robots; exact route allowlist and focused tests added; CI execution pending |
-| 3 | Enable Markdown for Agents for `avenize.com` | Deferred: zone verified Free Website; Markdown for Agents is not listed as Free-eligible; no paid upgrade authorized |
-| 4 | Validate sitemap and crawler reachability in Cloudflare | Live production check pending; never infer from dashboard score |
-| 5 | Inspect AI Crawl Control analytics and scoped bot rules | Pending; no blanket allow/block change |
-| 6 | Define supported external API and threat model | Deferred until API contract is approved and stable |
-| 7 | API Catalog, Link Headers and Auth.md | Deferred behind API/security prerequisites |
-| 8 | WebMCP/MCP tools and authenticated agent workflow | Deferred behind tenant, authorization, audit and approval gates |
-| 9 | Commerce-agent support | Optional; deferred |
-| 10 | Independent validation, production verification and certification | Pending; no release claim until exact-SHA and live evidence exist |
+| 3 | Share site and page insights | Already ON (`site_insights_sharing=on`, editable); metadata-only sharing; no setting change made |
+| 4 | Enable Markdown for Agents for `avenize.com` | Deferred: zone verified Free Website; Markdown for Agents is not listed as Free-eligible; no paid upgrade authorized |
+| 5 | Validate sitemap and crawler reachability in Cloudflare | Live production check pending; never infer from dashboard score |
+| 6 | Inspect AI Crawl Control analytics and scoped bot rules | Pending; no blanket allow/block change |
+| 7 | Define supported external API and threat model | Deferred until API contract is approved and stable |
+| 8 | API Catalog, Link Headers and Auth.md | Deferred behind API/security prerequisites |
+| 9 | WebMCP/MCP tools and authenticated agent workflow | Deferred behind tenant, authorization, audit and approval gates |
+| 10 | Commerce-agent support | Optional; deferred |
+| 11 | Independent validation, production verification and certification | Pending; no release claim until exact-SHA and live evidence exist |
 
 ## Release and safety gates
 
