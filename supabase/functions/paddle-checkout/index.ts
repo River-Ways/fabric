@@ -70,16 +70,18 @@ serve(async (req) => {
 
   const { data: tier, error: tierError } = await admin
     .from('pricing_tiers')
-    .select('display_name,usd_founding_monthly_cents,usd_founding_yearly_cents,usd_future_monthly_cents,usd_future_yearly_cents,founding_period_ends_at,is_sellable')
+    .select('display_name,is_sellable')
     .eq('plan_code', planCode)
     .maybeSingle()
   if (tierError || !tier?.is_sellable) return json({ error: 'Plan is not available' }, 400)
 
-  const foundingEnded = tier.founding_period_ends_at && new Date(tier.founding_period_ends_at) < new Date()
-  const catalogCents = billingCycle === 'yearly'
-    ? (foundingEnded ? tier.usd_future_yearly_cents : tier.usd_founding_yearly_cents)
-    : (foundingEnded ? tier.usd_future_monthly_cents : tier.usd_founding_monthly_cents)
-  if (typeof catalogCents !== 'number') return json({ error: 'USD pricing is not configured' }, 503)
+  const { data: catalogCents, error: catalogError } = await admin.rpc('plan_price_usd_cents', {
+    p_plan_code: planCode,
+    p_billing_cycle: billingCycle,
+  })
+  if (catalogError || typeof catalogCents !== 'number' || !Number.isSafeInteger(catalogCents) || catalogCents <= 0) {
+    return json({ error: 'USD pricing is not configured' }, 503)
+  }
 
   let paddlePrice: any = null
   try {

@@ -9,7 +9,7 @@ type Cycle='monthly'|'yearly'
 
 function amountFor(tier:any,currency:Currency,cycle:Cycle){
   if(currency==='USD') return Number(cycle==='monthly'?tier.usd_monthly_cents:tier.usd_yearly_cents)
-  return Number(cycle==='monthly'?tier.founding_monthly_cents:tier.founding_yearly_cents)
+  return Number(cycle==='monthly'?tier.monthly_cents:tier.yearly_cents)
 }
 
 function intervalFor(cycle:Cycle){ return cycle==='monthly'?'monthly':'annually' }
@@ -45,8 +45,8 @@ Deno.serve(async req=>{
    if(!body.meta||page>=Number(body.meta.pageCount||1)) break
  }
 
- const tiers=await admin.from('pricing_tiers').select('plan_code,display_name,founding_monthly_cents,founding_yearly_cents,usd_monthly_cents,usd_yearly_cents,is_sellable').eq('is_sellable',true).order('display_order')
- if(tiers.error) return json({error:tiers.error.message},500)
+ const tiers=await admin.rpc('get_pricing_tiers')
+ if(tiers.error || !Array.isArray(tiers.data)) return json({error:tiers.error?.message||'Could not resolve canonical pricing catalog'},500)
 
  const results:any[]=[]
  for(const currency of ['NGN','USD'] as Currency[]){
