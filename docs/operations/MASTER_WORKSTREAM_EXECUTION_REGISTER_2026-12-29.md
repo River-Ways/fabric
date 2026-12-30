@@ -1131,3 +1131,9 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - The exact-head migration replay logs continue to emit non-fatal `schema "net" does not exist` warnings from automation triggers in the bare-Postgres CI shim. The shim explicitly skips `pg_net`/`pg_cron` by design; the tests still pass their database assertions.
 - Read-only production catalog check confirms `net`, `cron`, and `vault` schemas exist, and `net.http_post(text,jsonb,jsonb,jsonb,integer)` is installed in production project `kgsgqvatyleetyquffya`. This supports classifying the warning as a CI shim limitation, not evidence that production lacks pg_net. It does not certify actual webhook delivery.
 - No shim change or production write was made; keep outbound-delivery verification separate from schema/migration tests.
+
+
+### 2026-12-30 — latest head database replay evidence
+
+- On exact PR #1164 head `f392accb59a90dbb2402ad540f58da8236478522`, CI `52738795675` has completed `Migrations Apply Clean` PASS, Schema Drift `52738795928` migration-test PASS, and Chain Verification `52738795687` fresh database migration chain PASS. The new privacy UI/helper does not alter the database chain.
+- Remaining exact-head jobs are still queued/in progress, including unit/type checks, UX, security invariants, operationalization, Gitleaks/MobSF and launch security. No overall certification is claimed.
