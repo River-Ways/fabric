@@ -217,6 +217,7 @@ if [ "$WITH_DB" = "1" ]; then
         44_offboard_actor_business_scope
         45_ai_agent_control_plane
   46_public_booking_surface_lockdown
+        48_hr_approval_integrity
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
