@@ -28,7 +28,6 @@ on:
 
 permissions:
   contents: read
-  actions: read
 
 concurrency:
   group: avenize-acquisition-readiness-${{ github.ref }}
@@ -50,9 +49,6 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Run acquisition readiness gate
         shell: bash
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          AVENIZE_COMMIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -o pipefail
           npm run avenize:ads-readiness 2>&1 | tee acquisition-readiness.json
