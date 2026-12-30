@@ -508,6 +508,37 @@ class HistoricalSecretScanTests(unittest.TestCase):
             synthetic_aws_comparison, 205, synthetic_aws_comparison
         ))
 
+        legacy_script_literal = (
+            "                '" + chr(34) + "AKIA" + "IOSFODNN7REALKEY"
+            + chr(34) + " in line_text' in line_text"
+        )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "scripts/security_launch_audit.py",
+            legacy_script_literal, 195, legacy_script_literal
+        ))
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "src/lib/auth.ts", legacy_script_literal, 195, legacy_script_literal
+        ))
+
+        legacy_wasm_assertion = (
+            "            r'''                and line_text.strip() == "
+            + "AKIA" + "TYCACAMLQCQAUEBR" + "''',"
+        )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "tests/security/test_historical_secret_scan.py",
+            legacy_wasm_assertion, 378, legacy_wasm_assertion
+        ))
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "src/lib/auth.ts", legacy_wasm_assertion, 378, legacy_wasm_assertion
+        ))
+        unrelated_wasm_assertion = legacy_wasm_assertion.replace(
+            "TYCACAMLQCQAUEBR", "AAAAAAAAAAAAAAAA"
+        )
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "tests/security/test_historical_secret_scan.py",
+            unrelated_wasm_assertion, 378, unrelated_wasm_assertion
+        ))
+
         register_fixture = (
             "- a source-code comparison checking the synthetic " + chr(96)
             + "AKIA" + "IOSFODNN7REALKEY" + chr(96) + " payload fixture;"
