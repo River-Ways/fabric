@@ -187,6 +187,22 @@ BEGIN
     RAISE EXCEPTION 'a decision reason of at least 10 characters is required' USING ERRCODE = '22023';
   END IF;
 
+  -- Establish one lock order across proposal creation and decisions:
+  -- pricing_tiers first, then pricing_change_proposals. This prevents a
+  -- create-vs-approve deadlock around the one-pending-proposal unique index.
+  SELECT plan_code INTO v_proposal.plan_code
+  FROM public.pricing_change_proposals
+  WHERE id = p_proposal_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'proposal not found' USING ERRCODE = 'P0002';
+  END IF;
+
+  PERFORM 1
+  FROM public.pricing_tiers t
+  WHERE t.plan_code = v_proposal.plan_code
+  FOR UPDATE;
+
   SELECT * INTO v_proposal
   FROM public.pricing_change_proposals
   WHERE id = p_proposal_id
@@ -203,13 +219,12 @@ BEGIN
   END IF;
 
   IF p_decision = 'approved' THEN
-    -- Re-lock and resolve through the same functions used by checkout.
-    PERFORM 1
-    FROM public.pricing_tiers t
-    WHERE t.plan_code = v_proposal.plan_code AND t.is_sellable = true
-    FOR UPDATE;
-
-    IF NOT FOUND THEN
+    -- The catalogue row is already locked above; resolve using checkout's
+    -- canonical function while that lock remains held.
+    IF NOT EXISTS (
+      SELECT 1 FROM public.pricing_tiers t
+      WHERE t.plan_code = v_proposal.plan_code AND t.is_sellable = true
+    ) THEN
       RAISE EXCEPTION 'proposal is stale; sellable plan is no longer available' USING ERRCODE = '40001';
     END IF;
 
