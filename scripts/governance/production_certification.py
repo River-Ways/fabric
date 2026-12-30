@@ -157,9 +157,13 @@ def verify_totp_factor(base: str, key: str, access_token: str, factor_id: str, s
     if not elevated_token:
         return "", "MFA verification returned no elevated session"
     claims = jwt_claims_without_verification(elevated_token)
+    original_claims = jwt_claims_without_verification(access_token)
+    original_subject = original_claims.get("sub")
     if claims.get("aal") != "aal2":
         return "", "MFA verification did not return a session asserting aal2"
-    if claims.get("sub") != jwt_claims_without_verification(access_token).get("sub"):
+    if not isinstance(original_subject, str) or not original_subject:
+        return "", "pre-MFA session has no verifiable subject"
+    if claims.get("sub") != original_subject:
         return "", "MFA verification returned a session for an unexpected subject"
     return elevated_token, "verified TOTP (server-issued aal2 session)"
 
