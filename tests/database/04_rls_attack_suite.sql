@@ -873,7 +873,7 @@ UPDATE public.staff
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 
--- The River Ways allowlist is the sole platform-admin authority.
+-- The active River Ways user-id roster is the sole platform-admin authority.
 SELECT tests.set_user('99999999-9999-9999-9999-999999999999');
 SELECT tests.assert_results_eq(
   $q$SELECT public.is_riverways_admin()::text$q$,
@@ -882,6 +882,22 @@ SELECT tests.assert_results_eq(
 SELECT tests.assert_results_eq(
   $q$SELECT public.is_platform_admin()::text$q$,
   ARRAY['true'], 'Legacy platform-admin gate delegates to the River Ways authority'
+);
+
+-- Email-only legacy allowlists must not independently grant platform access.
+SELECT tests.set_user('88888888-8888-8888-8888-888888888888');
+SELECT tests.assert_results_eq(
+  $q$SELECT public.is_riverways_admin()::text$q$,
+  ARRAY['false'], 'Legacy River Ways email allowlist does not grant platform access'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT public.is_platform_admin()::text$q$,
+  ARRAY['false'], 'Legacy platform email allowlist does not grant platform access'
+);
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+SELECT tests.assert_results_eq(
+  $q$SELECT public.is_platform_admin()::text$q$,
+  ARRAY['false'], 'Business owner in legacy platform allowlist is not a platform admin'
 );
 
 -- Email-only legacy River Ways and platform allowlists must not grant authority.
