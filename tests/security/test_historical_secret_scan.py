@@ -38,6 +38,23 @@ class HistoricalSecretScanTests(unittest.TestCase):
         subprocess.run(["git", "add", path], cwd=self.repo, check=True)
         subprocess.run(["git", "commit", "-qm", "fixture"], cwd=self.repo, check=True)
 
+    def test_scanner_regex_definitions_are_scoped_false_positives(self) -> None:
+        named_key_detector = r"re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\\s*[:=].*process\\.env.*Deno\\.env')"
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "scripts/security_launch_audit.py", named_key_detector, 21, named_key_detector
+        ))
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "src/config.ts", named_key_detector, 21, named_key_detector
+        ))
+
+        aws_detector = 'self.commit_file("detector = r\'AKIA[0-9A-Z]{16}\'\\\\n")'
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "tests/security/test_historical_secret_scan.py", aws_detector, 58, aws_detector
+        ))
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "src/config.ts", aws_detector, 58, aws_detector
+        ))
+
     def test_clean_history_passes(self) -> None:
         self.commit_file("ordinary business configuration\n")
         findings, blocker = AUDIT.historical_secret_scan(self.repo)
