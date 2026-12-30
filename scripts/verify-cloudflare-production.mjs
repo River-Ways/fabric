@@ -65,6 +65,7 @@ requireText('Vercel Production promotion requires independent evidence', product
 requireText('Vercel Production promotion requires security-header parity evidence', productionGuard, /AVENIZE_SECURITY_HEADERS_EVIDENCE !== 'PASS'/)
 requireText('Vercel Production promotion is restricted to main', productionGuard, /branch\.stdout\.trim\(\) !== 'main'/)
 requireText('Vercel Production promotion refuses dirty working trees', productionGuard, /status\.stdout\.trim\(\) !== ''/)
+requireText('Vercel Production promotion matches the approved commit SHA', productionGuard, /head\.stdout\.trim\(\)\.toLowerCase\(\) !== approvedSha\.toLowerCase\(\)/)
 
 // The legacy Worker currently owns security headers and caching. The Vercel
 // candidate deliberately has no second header/cache policy while that Worker is
