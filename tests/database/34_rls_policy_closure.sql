@@ -67,7 +67,7 @@ GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
 -- ---------------------------------------------------------------------------
 -- Fixtures: two businesses in different organizations.
 --   Business A: owner (active) + requester + authorized manager + unprivileged staff
---   Business B: owner (active)
+--   Business B: owner (active) + second membership for manager A
 -- ---------------------------------------------------------------------------
 DO $fixture$
 BEGIN
@@ -96,7 +96,8 @@ BEGIN
     ('e1000000-0000-0000-0000-000000000004', 'e1111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000004', 'Manager A Pol', 'manager-a@pol.test', 'manager', 'staff', true, true),
     ('e1000000-0000-0000-0000-000000000005', 'e1111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000005', 'Staff A3 Pol', 'staff-a3@pol.test', 'staff', 'staff', true, true),
     ('e1000000-0000-0000-0000-000000000006', 'e1111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000006', 'Manager A2 Pol', 'manager-a2@pol.test', 'manager', 'staff', true, true),
-    ('f1000000-0000-0000-0000-000000000002', 'f1111111-1111-1111-1111-111111111111', 'f1000000-0000-0000-0000-000000000002', 'Owner B Pol', 'owner-b@pol.test', 'owner', 'owner', true, true)
+    ('f1000000-0000-0000-0000-000000000002', 'f1111111-1111-1111-1111-111111111111', 'f1000000-0000-0000-0000-000000000002', 'Owner B Pol', 'owner-b@pol.test', 'owner', 'owner', true, true),
+    ('f1000000-0000-0000-0000-000000000003', 'f1111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000004', 'Manager A Pol B', 'manager-a@pol.test', 'manager', 'staff', true, true)
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.authority_graph
@@ -118,7 +119,7 @@ BEGIN
      'e1000000-0000-0000-0000-000000000003', 45000, 'NGN', 'pending_approval'),
     ('faaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
      'f1111111-1111-1111-1111-111111111111',
-     'f1000000-0000-0000-0000-000000000002', 25000, 'NGN', 'pending_approval')
+     'f1000000-0000-0000-0000-000000000003', 25000, 'NGN', 'pending_approval')
   ON CONFLICT (id) DO NOTHING;
 END $fixture$;
 
@@ -174,6 +175,31 @@ SELECT tests.assert_true(
 -- ---------------------------------------------------------------------------
 SET LOCAL ROLE authenticated;
 SELECT tests.set_user('e1000000-0000-0000-0000-000000000004');
+
+SELECT tests.assert_true(
+  (SELECT count(*) FROM public.property_commissions
+   WHERE id IN (
+     'eaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+     'faaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+   )) = 2,
+  'a member with two active business memberships can read each business commission without scalar-subquery failure');
+
+SELECT tests.assert_true(
+  public.create_property_commission_approval(
+    'eaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa') IS NOT NULL,
+  'a member can create a linked commission approval through the guarded RPC');
+
+SELECT tests.assert_true(
+  public.create_property_commission_approval(
+    'faaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa') IS NOT NULL,
+  'the RPC resolves the correct staff identity when the caller belongs to multiple businesses');
+
+SELECT tests.assert_true(
+  (SELECT a.requester_id = 'f1000000-0000-0000-0000-000000000003'
+   FROM public.property_commissions pc
+   JOIN public.approvals a ON a.id = pc.approval_id
+   WHERE pc.id = 'faaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
+  'the approval requester is the caller identity in the commission business, not their other-business staff row');
 
 SELECT tests.assert_true(
   public.create_property_commission_approval(
