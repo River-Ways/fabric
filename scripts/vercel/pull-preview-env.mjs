@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Validate the two browser-safe Supabase Preview values injected by the
- * linked Vercel project through `vercel env run --environment=preview`.
+ * Materialize the two browser-safe Supabase Preview values supplied by the
+ * protected GitHub Actions "preview" environment.
  *
  * Vercel marks these project environment variables as sensitive and does not
  * return their plaintext values through its environment API after creation.
@@ -21,7 +21,7 @@ const values = new Map()
 for (const name of required) {
   const value = (process.env[name] || '').trim()
   if (!value) {
-    console.error('FAIL: The linked Vercel Preview environment is missing ' + name + '.')
+    console.error('FAIL: The protected GitHub preview environment is missing ' + name + '.')
     process.exit(1)
   }
   values.set(name, value)
@@ -42,4 +42,4 @@ fs.mkdirSync(path.dirname(outputPath), { recursive: true })
 const body = required.map((name) => name + '=' + JSON.stringify(values.get(name))).join('\n') + '\n'
 fs.writeFileSync(outputPath, body, { mode: 0o600 })
 fs.chmodSync(outputPath, 0o600)
-console.log('PASS: Validated the two Vercel Preview build variables and wrote them to an ephemeral 0600 file. Values were not logged.')
+console.log('PASS: Wrote only the two validated Preview build variables to an ephemeral 0600 file. Values were not logged.')
