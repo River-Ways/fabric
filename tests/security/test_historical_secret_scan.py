@@ -560,7 +560,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
                     sha, path, line_number, aws_line.replace("{16}", "{20}")
                 ))
 
-        named_key_line = r"re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\\s*[:=].*process\\.env.*Deno\\.env', re.I),"
+        named_key_line = r"re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*[:=].*process\.env.*Deno\.env', re.I),"
         named_key_fixtures = (
             ("01b2cc625a31a41bff0f02363cc5b36661895ac6", "scripts/security_launch_audit.py", 86),
             ("33e769e5750aad9512c0e682eb6f991b42b58f41", "tests/security/test_historical_secret_scan.py", 645),
