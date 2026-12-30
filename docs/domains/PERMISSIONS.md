@@ -10,7 +10,7 @@ role hierarchy; module gating; member kinds (identity, not grants); functional r
 **Entities:** staff.role (5 DB-valid: owner/admin/manager/team_lead/staff),
 staff.member_kind (identity/UX: owner/staff/consultant/vendor/expert/partner),
 functional_roles, module_plan_tiers/module_status, business_approval_config,
-platform_admins/riverways_admins (allowlists).
+`platform.riverways_admins` (active user-id roster for `is_platform_admin`), plus legacy `platform_admins` / `riverways_admins` email allowlists retained only where their separate contracts still apply.
 
 **States:** permission = role × module-entitlement × module-readiness × membership.
 Selection (workspace tools) is a removal-only UX filter — it can never grant.
