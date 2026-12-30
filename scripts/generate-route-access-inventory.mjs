@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import ts from 'typescript'
+import ts from '@typescript/typescript6'
 
 const SOURCE_PATH = 'src/App.tsx'
 const OUTPUT_PATH = 'docs/operations/generated/application-route-inventory.json'
