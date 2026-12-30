@@ -70,7 +70,7 @@ def _is_known_historical_blob_fixture(
         "3d781e662302deb7807ed18306d4a4499ad9627c": (
             "scripts/security_launch_audit.py",
             68,
-            "'and \"AKIATYCACAMLQCQAUEBR\" in line_text',",
+            "            \"'and \\\"AKIATYCACAMLQCQAUEBR\\\" in line_text',\",",
         ),
         "ee2c49b5133d1e9b99ac8acce107f346c9444754": (
             "tests/security/test_historical_secret_scan.py",
@@ -146,7 +146,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         legacy_paystack_env_reference = (
             "paystack_env_reference = " + chr(39) + chr(34)
             + "PAYSTACK_SECRET_KEY=" + "import.meta.env.PAYSTACK_SECRET_KEY"
-            + chr(34) + chr(39) + ","
+            + chr(34) + "," + chr(39)
         )
         if line_text.strip() == legacy_paystack_env_reference:
             return True
