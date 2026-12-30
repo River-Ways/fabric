@@ -416,3 +416,12 @@ This is source-contract coverage; it does not replace live PostgreSQL role/negat
 - Added tests for malformed success responses and server-error/ambiguous creation outcomes, asserting that manual reconciliation is reported rather than silently treating cleanup as complete.
 - Commits: `20ab516d8465db050c9728f271446ff830e53b3a` (ambiguity state and cleanup blocker), `ee0aa77f17541f012ca47f89ed4f95375ac2d514` (regressions).
 - This is a fail-closed safeguard, not an automated orphan-recovery process. Do not list Auth users broadly or delete an identity without a confirmed ID. Exact-head CI and isolated certification remain pending.
+
+
+## 26. Certification cleanup exit-code regression — 2026-12-30
+
+- Added an explicit `main()` regression proving that an otherwise successful certification run cannot exit zero when disposable-identity cleanup reports an unresolved deactivation/deletion problem.
+- The test starts with a PASS report, simulates successful probes followed by a cleanup failure, and asserts that the process raises `SystemExit(1)` and rewrites the report verdict to BLOCKED with the cleanup error preserved.
+- Test file now contains 21 `test_*` cases spanning RFC TOTP, JWT claim parsing, AAL2/same-subject enforcement, malformed provider responses, ambiguous provisioning, cleanup retries, and cleanup-failure exit behavior.
+- Commit: `7aa277f7a8b9ca973ff84c16cfabc3caf906692e`.
+- Verification boundary: file content and insertion were inspected. This is not a test pass; exact-head Actions execution and isolated live certification remain required.
