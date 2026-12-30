@@ -21,6 +21,8 @@ if (process.env.AVENIZE_PRODUCTION_RELEASE_APPROVED !== '1') {
   refuse('AVENIZE_PRODUCTION_RELEASE_APPROVED=1 is required after explicit release approval.')
 } else if (process.env.AVENIZE_PRODUCTION_EVIDENCE !== 'PASS') {
   refuse('AVENIZE_PRODUCTION_EVIDENCE=PASS is required after independent release certification.')
+} else if (process.env.AVENIZE_SECURITY_HEADERS_EVIDENCE !== 'PASS') {
+  refuse('AVENIZE_SECURITY_HEADERS_EVIDENCE=PASS is required after Vercel/edge security-header ownership and live parity are verified.')
 } else if (process.env.CI) {
   refuse('Production promotion must be an explicit local operator action, not an automatic CI side effect.')
 } else {
