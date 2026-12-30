@@ -30,8 +30,14 @@ if(!worker.includes("if (url.protocol !== 'https:')"))failures.push('cloudflare/
 if(!worker.includes('https://${host}${url.pathname}'))failures.push('cloudflare/worker.ts: HTTP requests must redirect to the HTTPS origin')
 if(!wrangler.includes('avenize.com')||!wrangler.includes('app.avenize.com'))failures.push('wrangler.jsonc: both production custom domains must be configured')
 let vercelConfig={}
+let packageConfig={}
 try{vercelConfig=JSON.parse(vercel)}catch{failures.push('vercel.json: configuration is not valid JSON')}
+try{packageConfig=JSON.parse(await readFile('package.json','utf8'))}catch{failures.push('package.json: deployment scripts are not valid JSON')}
 const mainGitDeployDisabled=vercelConfig.git?.deploymentEnabled===false||vercelConfig.git?.deploymentEnabled?.main===false
-if(!mainGitDeployDisabled)failures.push('vercel.json: Git deployments to the production main branch must remain disabled')
+if(!mainGitDeployDisabled)failures.push('vercel.json: automatic production deployment from main must remain disabled until explicit promotion')
 if(vercelConfig.github?.autoAlias!==false)failures.push('vercel.json: automatic Git deployment aliases must remain disabled')
+if(packageConfig.scripts?.deploy!=='npm run deploy:vercel:preview')failures.push('package.json: default deploy command must target Vercel Preview')
+if(!String(vercelConfig.buildCommand||'').includes('REQUIRE_DEPLOY_ENV=1')||!String(vercelConfig.buildCommand||'').includes('verify:vercel-build'))failures.push('vercel.json: Preview build must run deploy environment and artifact preflight')
+const productionGuard=await readFile('scripts/guarded-vercel-production-deploy.mjs','utf8').catch(()=>'')
+for(const required of ["AVENIZE_PRODUCTION_RELEASE_APPROVED !== '1'","AVENIZE_PRODUCTION_EVIDENCE !== 'PASS'","branch.stdout.trim() !== 'main'","if (process.env.CI)"])if(!productionGuard.includes(required))failures.push('scripts/guarded-vercel-production-deploy.mjs: required Production release safeguard missing: '+required)
 console.log(`Infrastructure audit: ${tracked.length} tracked text files inspected; ${hosts.length} reviewed public hosts checked.`);for(const warning of warnings)console.warn(`WARN: ${warning}`);if(failures.length){console.error(`FAILED: ${failures.length} infrastructure security finding(s)`);for(const failure of failures)console.error(`FAIL: ${failure}`);process.exit(1)}console.log('PASS: infrastructure security audit completed.')
