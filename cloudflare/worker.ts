@@ -174,6 +174,15 @@ export default {
     if (host === 'avenize.com' && isAppPath(url.pathname)) return redirect(url, `https://${APP_HOST}${url.pathname}`)
     if (host === APP_HOST && url.pathname === '/') return redirect(url, `https://${APP_HOST}/app`, 307)
 
+    // The app hostname is an authenticated SPA, not a discovery surface.
+    // robots.txt is host-scoped, so never serve the marketing crawler policy here.
+    if (host === APP_HOST && url.pathname === '/robots.txt') {
+      const appRobots = new Response('User-agent: *\\nDisallow: /\\n', {
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      })
+      return withSecurityHeaders(appRobots, host, url.pathname)
+    }
+
     const staticPage = await fetchStaticMarketingPage(request, url, env)
     // A designated static route must never fall through to the SPA shell: a
     // missing SEO artifact should be a real 404, not an app index.html response.
