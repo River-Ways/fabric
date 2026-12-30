@@ -31,7 +31,7 @@ GENERATED_WASM_LOADERS = {
     'public/tesseract/tesseract-core-lstm.wasm.js',
     'public/tesseract/tesseract-core-relaxedsimd-lstm.wasm.js',
 }
-LARGE_BASE64_LITERAL = re.compile(r'(["\'])([A-Za-z0-9+/=]{100000,})\\1')
+LARGE_BASE64_LITERAL = re.compile(r'(["\'])([A-Za-z0-9+/=]{100000,})\1')
 
 
 def has_secret_match(path: Path) -> bool:
