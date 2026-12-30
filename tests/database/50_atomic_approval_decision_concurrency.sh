@@ -21,6 +21,7 @@ b_log="$tmp/session-b.log"
 ready_file="$tmp/session-a-ready"
 a_pid=''
 b_pid=''
+fixture_created=0
 
 cleanup() {
   if [[ -n "$b_pid" ]]; then
@@ -31,7 +32,8 @@ cleanup() {
     kill "$a_pid" 2>/dev/null || true
     wait "$a_pid" 2>/dev/null || true
   fi
-  psql -X -v ON_ERROR_STOP=1 -q <<SQL >/dev/null 2>&1 || true
+  if [[ "$fixture_created" -eq 1 ]]; then
+    psql -X -v ON_ERROR_STOP=1 -q <<SQL >/dev/null 2>&1 || true
 DELETE FROM public.action_protocol_runs
 WHERE business_id = '$business' AND context->>'approval_id' = '$approval';
 DELETE FROM public.entity_freshness
@@ -46,6 +48,7 @@ DELETE FROM public.businesses WHERE id = '$business';
 DELETE FROM public.organizations WHERE id = '$org';
 DELETE FROM auth.users WHERE id IN ('$actor', '$requester');
 SQL
+  fi
   rm -rf "$tmp"
 }
 trap cleanup EXIT
@@ -103,6 +106,7 @@ INSERT INTO public.approvals
 VALUES ('$approval', '$business', 'expense', '$entity', '$requester', 1, 1, 'pending', 125, 'Concurrent decision test');
 COMMIT;
 SQL
+fixture_created=1
 
 # Session A commits its decision but deliberately holds the transaction open
 # long enough for session B to block on the same approval row.
