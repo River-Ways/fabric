@@ -2391,3 +2391,36 @@ A correction to the interpretation recorded in section 73:
 - Consolidated the cleartext-HTTP negative control to one composed test fixture constant; no production endpoint or transport behavior was changed.
 - These source-evidence changes are pending a fresh MobSF, CI and native build run at the latest PR head.
 
+
+
+## 83. Tighten scanner adjudication and modernize Supabase client-key contract — 30 December 2026
+
+### Implementation changes
+
+- Bound MobSF exceptions to the exact reported match text as well as the reviewed source path, Android manifest declaration, regression assertions and server-side RLS/RPC evidence. A new or changed match in an otherwise allowed file remains blocking.
+- Corrected the anonymous analytics visit-storage regression test to assert the actual generated `visit_<timestamp>_<random>` format and the tab-scoped storage read/write calls. The previous fixture expected a fixed timestamp that the runtime generator does not emit.
+- Updated the Supabase browser client to prefer `VITE_SUPABASE_PUBLISHABLE_KEY`, retaining `VITE_SUPABASE_ANON_KEY` as a compatibility fallback. Updated deploy preflight, bundle diagnostics, environment example, Cloudflare production/Preview workflows and deployment contract tests accordingly.
+- Added preflight tests for modern publishable keys, legacy anon fallback when the modern variable is empty, rejection of server-only keys, and rejection of a legacy JWT belonging to a different project.
+- Browser-only CI and performance smoke builds now use deliberately invalid non-production Supabase sentinels. Deployment preflight and Vercel's required deploy command continue to reject these values, so test configuration cannot be promoted as a real application configuration.
+- Read-only Supabase inspection confirmed the existing `avenize-staging` project is `ACTIVE_HEALTHY` and distinct from production. No project was created and no database was changed.
+- The Preview workflow still fails closed until the GitHub Environment named `preview` contains `PREVIEW_VITE_SUPABASE_URL` and `PREVIEW_VITE_SUPABASE_PUBLISHABLE_KEY` (the legacy anon secret remains a temporary fallback). Production credentials are not an acceptable substitute.
+
+### Verification state
+
+- Operationalization passed on exact head `1ccc5fd81541b33020c4385992b096f05a405d96`: typecheck, lint, production build and unit tests passed; generated-output failure step was skipped because no uncommitted generated changes remained. This evidence does not certify later Supabase-key changes.
+- The later exact-head CI/security/native runs were cancelled by subsequent branch updates before completion. The latest PR head at this register update is `b336b19c7c82e9ec61c8d4df0835145c5e109f03`; fresh exact-head checks are required.
+- MobSF's new path-and-match-bound adjudicator, the modern-key preflight tests, Android native build, schema drift and operationalization are therefore implemented but not yet certified at the latest head.
+- Historical Gitleaks/TruffleHog findings, production authorization evidence, ASAL-5 live inspection, payment/password evidence and isolated Preview remain open. No production deployment, DNS/Worker route change, production database write, customer-data mutation, live payment, secret rotation/disclosure, paid-plan upgrade or release occurred.
+
+### Ordered workstream — refreshed
+
+1. **P0 — Complete exact-head CI and native verification.** Require the 1,433+ unit-test suite, modern/legacy Supabase preflight cases, Android manifest processing and iOS/Android build jobs to finish on one unchanged head.
+2. **P0 — Certify MobSF adjudication and security scans.** Require the exact finding set to match the narrow allowlist; keep any changed/unreviewed finding blocking. Re-run CodeQL, Gitleaks and TruffleHog.
+3. **P0 — Close schema/operationalization gates.** Require contract-manifest, governance, migration tests and generated-output byte-for-byte checks to pass at the same head.
+4. **P0 — Isolated Preview configuration.** Add only the staging project URL and its publishable key to the GitHub `preview` environment, then validate Preview without production credentials. No new project or deployment until this configuration is ready.
+5. **P0 — Resolve historical secret and production security evidence.** Classify redacted Gitleaks/TruffleHog matches, validate effective production RLS and platform-admin separation, and complete independent payment/password evidence.
+6. **P0 — Resolve ASAL-5/Cloudflare inspection and acquisition blockers** with independently reviewable evidence.
+7. **P1 — Native device acceptance** after successful exact-head builds.
+8. **P2 — PR #1178 remains draft, unmerged and unreleased until every required gate passes.**
+
+**Safety boundary:** no production deployment, DNS/Worker route change, Preview deployment, production database write, customer-data mutation, live payment, secret disclosure/rotation, paid-plan upgrade or release action.
