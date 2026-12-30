@@ -375,7 +375,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
 
     def test_historical_scanner_source_examples_are_not_misreported(self) -> None:
         scanner_cases = (
-            r'''                and line_text.strip() == "\\"'AKIATYCACAMLQCQAUEBR',\""''',
+            r'''                and line_text.strip() == "\"'AKIATYCACAMLQCQAUEBR',\""''',
             r'''                and "AKIAIOSFODNN7REALKEY" in line_text''',
             r'''                "'AKIASIDBEADQCADKAIAI',",''',
         )
