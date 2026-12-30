@@ -1099,3 +1099,14 @@ A source-level reconciliation found that pricing PR #1219 and FX-governance PR #
 - No production migration was applied, no production data or grants were changed, no payment or DNS action occurred, and no release/merge was performed.
 
 **Next:** validate the owner identity correction through the exact-head clean replay and test 16; then clear the historical scanner false positive with a narrowly scoped path/blob/content regression-safe rule, and work the seven security controls in dependency order. Preserve the current release NO-GO until the substantive controls have evidence and independent validation.
+
+
+### 2026-12-30 — historical secret-scan exception corrected at exact blob boundary
+
+- The first owner-identity closure commit was `0ea5616965629168eb003ed05ee8f1e3c76bbb8a`. The next security audit identified a single historical scanner fixture at blob `33e769e5750aad9512c0e682eb6f991b42b58f41`, path `tests/security/test_historical_secret_scan.py`, line 645.
+- Retrieved that exact Git blob and inspected the matching source line. The scanner's allowlist expected the comma outside the Python string, but the historical fixture stored the comma inside the string. This exact formatting mismatch caused the false positive; it did not indicate a live credential.
+- Corrected only the exact blob/path/line/content matcher in `scripts/security_launch_audit.py` (commit `8bd64250056a836c00ac04954bc2bcd63c0c4db8`). Added a regression test that accepts only the exact blob, path, line and content, and rejects a different path or altered key label (commit `21a6f7b3a22f134fd66c8651dd60b2be233238bc`). No broad test-directory or pattern suppression was introduced.
+- Current integration branch ref now points to `21a6f7b3a22f134fd66c8651dd60b2be233238bc`. No exact-head workflow results are yet available for this final scanner correction; the 132-z staff identity migration also remains unverified until exact-head clean replay and test 16 pass.
+- The seven substantive launch-security WARN controls remain open as recorded above. No production migration or security setting was changed.
+
+**Next:** obtain exact-head CI, migration replay, Schema Drift and launch-security results for `21a6f7b...`. If the blob exception test or scanner still fails, inspect the new exact evidence rather than broadening the allowlist.
