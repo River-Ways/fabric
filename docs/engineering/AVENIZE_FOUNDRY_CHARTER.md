@@ -434,3 +434,13 @@ This is source-contract coverage; it does not replace live PostgreSQL role/negat
 - Added regression coverage for null, numeric, object, and top-level non-object factor collections; each must return the explicit “no verified TOTP factor” blocked status without an uncaught exception.
 - The source and regression-test changes are included in the PR branch tree at `f09c71b44845c455f4a02d1ae3fa28ba9fa1bca6`; the test-file update commit is `e22ab0f85e347e69c60b240d76d3ebb00a0db85c`.
 - Verification boundary: source patch and test content inspected; no test run yet. Exact-head CI and isolated Auth certification remain required.
+
+
+## 28. CI coverage gap closed — approval business-scope authorization — 2026-12-30
+
+- The exact-head migration job passed, but log inspection showed it did not invoke `tests/database/47_approval_business_scope.sql`. This left the earlier `leave_types.code` fixture repair outside the current automated database job.
+- Added an explicit `Approval business-scope authorization` step to `.github/workflows/ci.yml` after the public booking/table privilege boundary check.
+- The regression exercises target-business manager approval, balance updates, and cross-business denial for leave and expense claims.
+- Commit: `c0ffb2c46647244db4dfda15ae8fd45a176d8da4`.
+- Verification boundary: workflow diff inspected; the new CI step has not yet executed. The prior database migration job passing does not count as validation of test 47.
+- Next: rerun exact-head CI and confirm this step passes. Keep the approval authorization register open until then.
