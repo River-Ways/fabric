@@ -1224,3 +1224,10 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Current MFA provisioning migration and test were inspected. The migration uses `auth.jwt()->>'role'`, an MFA-required upsert, a `RETURNING mfa_required` assertion, and service_role-only EXECUTE. The focused test reads back the row and reports JSON/JWT role/current_user on failure. Root cause remains unproven; do not make a speculative migration change or weaken the test.
 - Next actions remain: obtain an uninterrupted exact-head run for the diagnostic assertion; establish the precise reason for the missing/incorrect roster row; then correct and re-run fresh replay plus test 18. Separately arrange a safe, authorized ASAL-5 probe path that can inspect the origin without disabling production bot protection. No production security controls were changed.
 - PR #1164 remains OPEN/DRAFT/UNMERGED. No production migration, permissions, data, payment, DNS, deployment, or paid-plan changes were made. Production remains NO-GO.
+
+### 2026-12-30 — PR #1206 scanner remediation consolidated; duplicate ACL migration removed
+
+- Further inspection of the PR diff found two newly added migrations with the same anonymous-core-table ACL closure. The preliminary shorter-z migration duplicated the later final-order ACL closure and was removed from the unmerged PR branch in commit `7e7fee9b30032c433a980b66d34a5467c1a42bd9`. The later final-order migration remains; the branch now contains one ACL closure migration.
+- Historical scanner remediation was narrowed to exact known fixture lines, with regression cases for the escaped Tesseract token representation, synthetic scanner payload comparison, and labelled negative-control Paystack key. Latest commits: `086d2f8`, `c4fbda5`, `a67b0a3`.
+- New exact-head Control Plane run `52746305815` is QUEUED on `7e7fee9b30032c433a980b66d34a5467c1a42bd9`. Earlier run `52745909042` is tied to an older head and cannot certify this revision. Await the new run's test and full-history scan results.
+- PR #1206 remains OPEN/DRAFT/UNMERGED. No production migration or deployment.
