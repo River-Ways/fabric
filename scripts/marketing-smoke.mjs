@@ -17,6 +17,7 @@ page.on('response', (response) => {
 })
 
 const staticSeoPaths = [
+  '/pricing/',
   '/resources/',
   '/resources/business-operating-system/',
   '/resources/odoo-alternative-african-smes/',
@@ -54,6 +55,20 @@ const staticSeoPaths = [
   '/answers/replace-multiple-business-apps/',
 ]
 
+// Public React-rendered marketing/legal pages are separate from the static SEO
+// artifacts. Exercise every indexable component variant, not just one template.
+const componentMarketingPaths = [
+  '/growth',
+  '/industry/professional-services',
+  '/industry/construction',
+  '/industry/retail',
+  '/industry/education',
+  '/privacy',
+  '/terms',
+  '/contact',
+  '/cookies',
+]
+
 try {
   const homeResponse = await page.goto(baseUrl, { waitUntil: 'domcontentloaded' })
   if (!homeResponse || !homeResponse.ok()) throw new Error(`Marketing homepage returned ${homeResponse?.status() ?? 'no response'}`)
@@ -87,7 +102,8 @@ try {
     const title = await page.title()
     const description = await page.locator('meta[name="description"]').getAttribute('content') || ''
     const pageCanonical = await page.locator('link[rel="canonical"]').getAttribute('href')
-    const h1Count = await page.locator('h1').count()
+    const h1Count = await page.locator('main h1').count()
+    const headingSections = h1Count + await page.locator('main h2').count()
     const typography = await page.evaluate(() => ({
       body: getComputedStyle(document.body).fontFamily,
       heading: getComputedStyle(document.querySelector('h1')).fontFamily,
@@ -98,10 +114,25 @@ try {
     if (!title || title.length > 60) throw new Error(`SEO page ${path} has an empty or overlong title (${title.length})`)
     if (description.length < 120 || description.length > 160) throw new Error(`SEO page ${path} description length is ${description.length}, expected 120–160`)
     if (h1Count !== 1) throw new Error(`SEO page ${path} must render exactly one H1; found ${h1Count}`)
+    if (headingSections < 6) throw new Error(`SEO page ${path} has only ${headingSections} rendered H1/H2 sections; minimum is 6`)
     const canonicalPath = path === '/' ? '/' : path.replace(/\/$/, '')
     if (pageCanonical !== `https://avenize.com${canonicalPath}`) throw new Error(`SEO page ${path} has unexpected canonical ${pageCanonical}`)
     if (visibleWords < 200) throw new Error(`SEO page ${path} appears thin after rendering (${visibleWords} visible words)`)
     pageResults.push({ path, titleLength: title.length, descriptionLength: description.length, visibleWords })
+  }
+
+  const componentResults = []
+  for (const path of componentMarketingPaths) {
+    const response = await page.goto(new URL(path, origin).toString(), { waitUntil: 'domcontentloaded' })
+    if (!response || !response.ok()) throw new Error(`Component marketing page ${path} returned ${response?.status() ?? 'no response'}`)
+    await page.locator('main h1').waitFor()
+    const h1Count = await page.locator('main h1').count()
+    const sectionCount = await page.locator('main section').count()
+    const visibleWords = (await page.locator('main').innerText()).trim().split(/\\s+/).filter(Boolean).length
+    if (h1Count !== 1) throw new Error(`Component marketing page ${path} must render exactly one H1; found ${h1Count}`)
+    if (sectionCount < 6) throw new Error(`Component marketing page ${path} has only ${sectionCount} rendered content sections; minimum is 6`)
+    if (visibleWords < 200) throw new Error(`Component marketing page ${path} appears thin after rendering (${visibleWords} visible words)`)
+    componentResults.push({ path, sectionCount, visibleWords })
   }
 
   // Static pages load the font CSS through the shared discovery.css @import,
@@ -136,8 +167,9 @@ try {
   if (blockingErrors.length) throw new Error(`Marketing/SEO smoke found runtime errors:\n${blockingErrors.join('\n')}`)
 
   console.log(`Marketing smoke passed for ${baseUrl}`)
-  if (pageResults.length !== 35) throw new Error(`Expected 35 static SEO pages; checked ${pageResults.length}`)
-  console.log(`Rendered SEO contract passed for ${pageResults.length} static pages.`)
+  if (pageResults.length !== 36) throw new Error(`Expected 36 static SEO pages including pricing; checked ${pageResults.length}`)
+  if (componentResults.length !== 9) throw new Error(`Expected 9 public component page variants; checked ${componentResults.length}`)
+  console.log(`Rendered SEO contract passed for ${pageResults.length} static pages and ${componentResults.length} component page variants.`)
   console.log(`Self-hosted v4 font families loaded: ${fontFaceResults.map((item) => item.family).join(', ')}.`)
 } finally {
   await browser.close()
