@@ -908,7 +908,7 @@ SELECT tests.assert_results_eq(
 );
 SELECT tests.assert_results_eq(
   $q$SELECT public.is_platform_admin()::text$q$,
-  ARRAY['true'], 'Legacy platform-admin gate delegates to the River Ways authority'
+  ARRAY['true'], 'is_platform_admin compatibility alias enforces the same active-roster AAL2 authority'
 );
 
 -- Email-only legacy allowlists must not independently grant platform access.
