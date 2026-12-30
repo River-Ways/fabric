@@ -53,7 +53,7 @@ RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = ''
-AS $
+AS $$
 BEGIN
   INSERT INTO public.pricing_fx_policy_events
     (old_ngn_per_usd, new_ngn_per_usd, effective_at, approved_by, approval_reference)
