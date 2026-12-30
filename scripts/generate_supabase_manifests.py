@@ -28,10 +28,15 @@ CONTRACT = ROOT / "supabase" / "contract" / "production_contract.json"
 OUT_DIR = ROOT / "supabase" / "constitution"
 FUNCTIONS_DIR = ROOT / "supabase" / "functions"
 
+SQL_IDENTIFIER = r'(?:\"((?:[^\"]|\"\")*)\"|([A-Za-z_][A-Za-z0-9_$]*))'
 RE_POLICY = re.compile(
-    r"\bcreate\s+policy\s+(\w+)\s+on\s+(?:public\.)?(\w+)", re.IGNORECASE)
+    r'\bcreate\s+policy\s+' + SQL_IDENTIFIER + r'\s+on\s+(?:(?:public|\"public\")\.)?' + SQL_IDENTIFIER,
+    re.IGNORECASE,
+)
 RE_DROP_POLICY = re.compile(
-    r"\bdrop\s+policy\s+if\s+exists\s+(\w+)\s+on\s+(?:public\.)?(\w+)", re.IGNORECASE)
+    r'\bdrop\s+policy\s+(?:if\s+exists\s+)?' + SQL_IDENTIFIER + r'\s+on\s+(?:(?:public|\"public\")\.)?' + SQL_IDENTIFIER,
+    re.IGNORECASE,
+)
 RE_TRIGGER = re.compile(
     r"\bcreate\s+(?:or\s+replace\s+)?trigger\s+(\w+)\s+(?:before|after)\s+"
     r"(?:insert|update|delete)(?:\s+or\s+(?:insert|update|delete))*?\s+on\s+(?:public\.)?(\w+)",
@@ -104,16 +109,27 @@ def scan_migration_patterns() -> dict:
     for path in sorted(MIGRATIONS.glob("*.sql")):
         text = strip_comments(path.read_text(encoding="utf-8"))
         rel = path.name
-        for name, table in RE_POLICY.findall(text):
-            policies[(table, name)] = {"table": table, "policy": name, "defined_in": rel}
+        # Policy identifiers are often quoted and include spaces (for example,
+        # "Admins can view business analytics"). Apply CREATE/DROP events in
+        # migration order so the manifest describes the final active policy set.
+        policy_events = [
+            (match.start(), "create", match) for match in RE_POLICY.finditer(text)
+        ] + [
+            (match.start(), "drop", match) for match in RE_DROP_POLICY.finditer(text)
+        ]
+        for _, action, match in sorted(policy_events, key=lambda event: event[0]):
+            name = (match.group(1) or match.group(2)).replace('""', '"')
+            table = (match.group(3) or match.group(4)).replace('""', '"')
+            key = (table, name)
+            if action == "drop":
+                policies.pop(key, None)
+            else:
+                policies[key] = {"table": table, "policy": name, "defined_in": rel}
         for name, table in RE_TRIGGER.findall(text):
             triggers[(table, name)] = {"table": table, "trigger": name, "defined_in": rel}
         for name, table in RE_INDEX.findall(text):
             indexes[(table, name)] = {"table": table, "index": name, "defined_in": rel}
 
-    # DROP POLICY IF EXISTS is the canonical pre-create cleanup, not a
-    # removal — policies stay tracked. DROP TABLE/FUNCTION purges happen at
-    # the contract level (tables/functions), and their policies cascade.
     return {
         "policies": [policies[k] for k in sorted(policies)],
         "triggers": [triggers[k] for k in sorted(triggers)],
