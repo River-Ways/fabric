@@ -652,3 +652,37 @@ This section records newly observed exact-head evidence. It supplements the orde
 2. Keep PR #1212 unmerged. Independently validate the two current integration platform-roster migrations and database tests, including role-claim behavior under SECURITY DEFINER, persisted `mfa_required`, grants, staged enrollment and recovery continuity.
 3. Reconcile ACCR-001 itself with the latest integration tip before any future register branch integration; do not overwrite the intervening privacy/roster work.
 4. Continue the remaining critical pre-Ads workstreams in dependency order. No production migration, roster mutation, payment, DNS change, secret disclosure, paid-plan change or production release.
+
+
+## 13. Execution delta — 2026-12-30, 14:00 WAT
+
+### ACCR-17 — marketing page content-depth audit
+- Audited the current integration source for the public pages in the marketing route family. This is a JSX/HTML source-structure audit, not a rendered-browser count.
+- Initial semantic `<section>` counts from the current integration snapshot:
+  - LandingCanonical: 7
+  - Pricing: 3
+  - GrowthTools: 4
+  - IndustryPage: 1
+  - PublicAnswers: 1
+  - PublicCompare: 1
+  - GrowthResources: 2
+- These counts identify a structural-depth gap in several high-intent public pages. The single-section article/detail components may contain nested content, but they do not yet demonstrate the requested six-to-seven meaningful section structure. Rendered DOM review is still needed to distinguish genuine content sections from wrappers/cards.
+- Draft PR #1225 [feat(marketing): deepen pricing page decision guidance](https://github.com/River-Ways/fabric/pull/1225) adds three meaningful sections to Pricing, bringing it from 3 to 6 explicitly marked content sections: plan-fit guidance, pricing transparency, and payment/activation explanation. It adds source regression coverage for the six markers and accessible heading relationships.
+- PR #1225 head `90d774a73616c6e903f05b7aab573bcbe638b617`; implementation commit `6ac109854a0b0ce364af82549bfa1e72b357907a`; test commit `90d774a73616c6e903f05b7aab573bcbe638b617`. Source read-back confirms six unique markers. Exact-head CI and rendered/browser/mobile acceptance are not yet evidenced. PR is draft/unmerged.
+- Remaining page-depth work: GrowthTools (4), IndustryPage (1), PublicAnswers (1), PublicCompare (1), GrowthResources (2). Do not count navigation, footer, cookie UI, generic CTA strips or decorative wrappers as meaningful sections.
+
+### ACCR-07 — pricing governance: material source-of-truth discrepancy identified
+- The user's approved regional conversion rule is ₦1,500 per US$1, with Nigerian regional prices derived from the approved USD catalogue.
+- Current integration migration `20260915000000_international_usd_pricing.sql` seeds USD founding monthly prices of $19, $59, $149, $299 and $699 for Starter, Team, Business, Pro and Scale.
+- Current integration migration `20260818200000_pricing_engine.sql` seeds NGN founding monthly prices of ₦15,000, ₦48,000, ₦112,000, ₦186,000 and ₦380,000. These do not equal the approved USD catalogue multiplied by ₦1,500. The implied NGN amounts under that rule are ₦28,500, ₦88,500, ₦223,500, ₦448,500 and ₦1,048,500 respectively.
+- The same mismatch exists in annual amounts: the USD annual catalogue is $190, $590, $1,490, $2,990 and $6,990; applying ₦1,500/USD yields ₦285,000, ₦885,000, ₦2,235,000, ₦4,485,000 and ₦10,485,000. Existing NGN founding annual values are ₦150,000, ₦480,000, ₦1,120,000, ₦1,860,000 and ₦3,800,000.
+- This is a pricing-governance blocker, not merely a display issue. The pricing table is intended as the source of truth, but the current Paystack plan catalog sync reads founding NGN fields and the `usd_monthly_cents`/`usd_yearly_cents` columns directly; it does not use the same founding/future selection logic as the pricing RPC. The Paystack reconcile path uses server-side `plan_price_cents` / `plan_price_usd_cents`, so these paths must be reconciled before any amount changes.
+- Do not patch only the frontend or change a single seed. The full correction must cover the authoritative pricing catalogue, NGN/USD price derivation, future-price schedule, checkout and reconciliation RPCs, provider plan sync, subscription creation and price-lock renewals, quotes/invoices, discounts, VAT and audit evidence.
+- No commercial amounts, payment provider plans, subscriptions, invoices or production data were changed. Treat this as P0 implementation work in a draft branch only; production price changes require a separately reviewed release and customer-impact plan.
+
+### ACCR-01 — revised execution order
+1. Finish exact-head CI and rendered verification for PR #1211; the signup noindex correction is implemented in commits `7c6eb99` and `8e06e1f`, but not yet verified.
+2. Validate PR #1225 exact-head CI and rendered section count; then bring the remaining four thin public page templates up to the meaningful-content floor.
+3. Start a focused pricing-governance implementation on current integration: first map every read/write price path and prove a single canonical calculation contract before changing stored prices or provider mappings.
+4. Independently validate the current integration platform-roster migrations `20261230200000` and `20261230210000`; keep divergent PR #1212 unmerged.
+5. Continue the remaining pre-Ads critical workstreams in dependency order. No production price mutation, migration, payment, DNS, secrets, paid-plan change or release.
