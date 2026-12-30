@@ -374,6 +374,14 @@ jobs:
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_public_booking_surface_lockdown.sql
 
+      # Approval authorization is business-scoped: a manager in one business
+      # must not gain authority over another business through a shared identity.
+      - name: Approval business-scope authorization
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/47_approval_business_scope.sql
+
   edge-functions:
     name: Edge Functions Type Check
     runs-on: ubuntu-22.04
