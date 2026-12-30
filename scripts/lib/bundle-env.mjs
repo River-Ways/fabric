@@ -131,7 +131,7 @@ export function bundleProblems({ projectUrls, legacyJwtProjectRefs = [], sawKey,
     problems.push(`multiple Supabase project URLs embedded: ${projectUrls.join(', ')}`)
   }
   if (!sawKey) {
-    problems.push('no publishable/anon key found — VITE_SUPABASE_ANON_KEY was not set at build time')
+    problems.push('no publishable/anon key found — VITE_SUPABASE_PUBLISHABLE_KEY (or legacy VITE_SUPABASE_ANON_KEY) was not set at build time')
   }
   if (serviceRoleKeyPresent) {
     problems.push('a service_role JWT or sb_secret_ key was found in the client bundle — never ship server credentials')
