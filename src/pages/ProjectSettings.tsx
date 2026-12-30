@@ -1,5 +1,5 @@
 import { AvenizeState } from '../components/AvenizeState'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '../lib/AuthContext'
 import { supabase } from '../lib/supabase'
 import { useToast } from '../components/Toast'
@@ -38,19 +38,21 @@ export default function ProjectSettings() {
   const [newColor, setNewColor] = useState('#111111')
   const [showNewForm, setShowNewForm] = useState(false)
 
-  useEffect(() => {
-    loadJobTypes()
-  }, [])
+  const businessId = staff?.business_id
 
-  const loadJobTypes = async () => {
-    if (!staff?.business_id) return
+  const loadJobTypes = useCallback(async () => {
+    if (!businessId) {
+      setJobTypes([])
+      setLoading(false)
+      return
+    }
 
     setLoading(true)
     try {
       const { data, error } = await supabase
         .from('job_types')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('sort_order', { ascending: true })
 
       if (error) throw error
@@ -61,7 +63,11 @@ export default function ProjectSettings() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [businessId, showToast])
+
+  useEffect(() => {
+    void loadJobTypes()
+  }, [loadJobTypes])
 
   const addJobType = async () => {
     if (!staff?.business_id || !newLabel.trim()) return
