@@ -11,7 +11,6 @@ BEGIN
     'public.accept_portal_invitation(text)',
     'public.decline_signature(text)',
     'public.get_enabled_sso_providers(text)',
-    'public.get_exchange_rate(text,text)',
     'public.get_pricing_tiers()',
     'public.get_public_regional_pricing(text,text)',
     'public.get_quote_by_token(text)',
@@ -56,11 +55,16 @@ BEGIN
      AND jsonb_typeof(public.get_public_country_options()) IS DISTINCT FROM 'array' THEN
     RAISE EXCEPTION 'Public country options RPC returned an invalid shape';
   END IF;
-  IF has_function_privilege('anon', 'public.convert_currency(numeric,text,text)', 'EXECUTE')
-     OR NOT has_function_privilege('authenticated', 'public.convert_currency(numeric,text,text)', 'EXECUTE')
-     OR NOT has_function_privilege('service_role', 'public.convert_currency(numeric,text,text)', 'EXECUTE') THEN
-    RAISE EXCEPTION 'Currency conversion must remain authenticated/service-role only';
-  END IF;
+  FOREACH v_signature IN ARRAY ARRAY[
+    'public.convert_currency(numeric,text,text)',
+    'public.get_exchange_rate(text,text)'
+  ] LOOP
+    IF has_function_privilege('anon', v_signature, 'EXECUTE')
+       OR NOT has_function_privilege('authenticated', v_signature, 'EXECUTE')
+       OR NOT has_function_privilege('service_role', v_signature, 'EXECUTE') THEN
+      RAISE EXCEPTION 'Currency helpers must remain authenticated/service-role only: %', v_signature;
+    END IF;
+  END LOOP;
   IF public.convert_currency(12, 'USD', 'USD') IS DISTINCT FROM 12 THEN
     RAISE EXCEPTION 'Currency conversion no-op control failed';
   END IF;
