@@ -245,10 +245,12 @@ def authenticate_admin(base: str, key: str) -> tuple[str, str]:
     try:
         factors = json.loads(factors_body)
         available = factors.get("totp", []) if isinstance(factors, dict) else []
+        if not isinstance(available, list):
+            available = []
         factor_id = next((factor.get("id", "") for factor in available
                           if isinstance(factor, dict) and factor.get("status") == "verified"
                           and isinstance(factor.get("id"), str) and factor.get("id")), "")
-    except (json.JSONDecodeError, AttributeError):
+    except (json.JSONDecodeError, TypeError, AttributeError):
         factor_id = ""
     if not factor_id:
         return "", "dedicated certification identity has no verified TOTP factor"
