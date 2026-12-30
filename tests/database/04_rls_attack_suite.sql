@@ -1090,11 +1090,21 @@ BEGIN
   END IF;
 END;
 $staff_system_field_write_denied$;
-UPDATE public.staff
-   SET full_name = full_name,
-       date_of_birth = date_of_birth,
-       emergency_contact = emergency_contact
- WHERE id = 'aa000000-0000-0000-0000-000000000001';
+DO $staff_profile_update_allowed$
+DECLARE
+  v_rows integer;
+BEGIN
+  UPDATE public.staff
+     SET full_name = 'Owner A Profile Test',
+         date_of_birth = DATE '1990-01-01',
+         emergency_contact = 'Emergency Contact: +2348000000000'
+   WHERE id = 'aa000000-0000-0000-0000-000000000001';
+  GET DIAGNOSTICS v_rows = ROW_COUNT;
+  IF v_rows <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: authenticated owner could not update permitted profile/self-HR fields (rows=%)', v_rows;
+  END IF;
+END;
+$staff_profile_update_allowed$;
 
 SELECT 'TEST GROUP 6 PASS: staff identity and River Ways platform-admin boundaries hold' AS result;
 
