@@ -59,3 +59,27 @@ AS $function$
   FROM public.pricing_tiers
   WHERE is_sellable = true;
 $function$;
+
+-- Keep the legacy UUID-argument overload from bypassing the AAL2 check.
+-- Several platform RPCs call this overload with auth.uid(); it must delegate
+-- to the zero-argument canonical authority helper and reject other subjects.
+CREATE OR REPLACE FUNCTION public.is_riverways_admin(
+  p_user_id uuid DEFAULT auth.uid()
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT COALESCE(
+    p_user_id = auth.uid() AND public.is_riverways_admin(),
+    false
+  );
+$function$;
+
+REVOKE EXECUTE ON FUNCTION public.is_riverways_admin(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_riverways_admin(uuid) TO authenticated, service_role;
+
+COMMENT ON FUNCTION public.is_riverways_admin(uuid) IS
+  'Compatibility overload restricted to the current caller; delegates to the canonical protected-roster and MFA/AAL2 authority check.';
