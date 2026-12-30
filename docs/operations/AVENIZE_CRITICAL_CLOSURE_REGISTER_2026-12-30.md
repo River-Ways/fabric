@@ -926,3 +926,46 @@ URL: https://github.com/River-Ways/fabric/pull/1228
 6. After authorized application, verify migration ledger, function signatures, ACLs, public booking page load and an end-to-end controlled booking with disposable business/customer data; never use a real customer or payment for the test.
 
 **Do not call public booking fixed until these steps pass.**
+
+
+---
+
+## 19. Regression gate integrated into master candidate — 2026-12-30, 14:52 WAT
+
+The security inventory regression is no longer only on a detached feature branch. It is now part of the controlled integration candidate.
+
+**Integration PR #1164 current exact head:** `226ab317b1177d741c88f7ecf7269cd78fc39b42`  
+**Previous integration commit adding the regression:** `c5bbc00b68144c9a464cead95e7477580328be1c`  
+**New user-authored follow-up commit:** `226ab317b1177d741c88f7ecf7269cd78fc39b42` — adds database coverage for the hardened public SECURITY DEFINER search-path boundary.
+
+Integrated changes:
+- `tests/database/46_public_security_definer_inventory.sql` — 17-signature anon RPC allowlist, public table RLS, invoker views, SECURITY DEFINER search_path, token guard and audit-log deny-all checks.
+- `scripts/verify-local-ci.sh` — adds test #46 after public booking surface test #45.
+- `.github/workflows/schema-drift.yml` — runs existing test #45 and new test #46 in the clean migration replay job.
+
+PR #1228 remains open as a retained audit trail but is explicitly marked superseded; do not merge its stale branch. The integration branch is authoritative.
+
+### Live anonymous table-grant cross-check
+
+A catalog query found residual direct anonymous table privileges on `businesses`, `services`, `appointments` and `user_xp`. This does not establish a data disclosure:
+- the RLS policies on `businesses`, `services` and `appointments` call `get_current_staff()`; an anon-role read fails closed with permission denied on that helper and returned no customer rows;
+- a read-only anon-role probe returned **zero** visible `user_xp` rows because its policy is bound to `auth.uid()`.
+
+These grants are still unnecessary attack surface. The pending public-booking lockdown migration revokes them and preserves authenticated owner-scoped behavior. Do not treat current fail-closed RLS as a reason to leave excess anon grants in place.
+
+### Exact-head workflow state
+
+The following workflow runs have been created for exact head `226ab317b1177d741c88f7ecf7269cd78fc39b42`:
+- Schema Drift Check — `52774377561`
+- Operationalization — `52774377652`
+- CI — `52774377388`
+- Launch Security — `52774377501`
+- Free Security Certification — `52774377555`
+- Adversarial Security Battery — `52774377457`
+- Acquisition Readiness — `52774377424`
+- UX Tests — `52774377498`
+- CodeQL — `52774377855`
+
+At this register refresh these runs are pending/queued. Prior runs on superseded integration SHAs were cancelled when newer commits arrived. No earlier green status is carried forward to this head.
+
+**Next:** allow the current exact-head workflow set to complete without another integration push; inspect migration-test #45/#46 results and Operationalization diff; fix only the reported current-head defects; then independently review the pending public-booking migration before any production authorization.
