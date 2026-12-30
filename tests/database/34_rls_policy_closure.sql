@@ -121,7 +121,11 @@ BEGIN
     ('e6666666-6666-6666-6666-666666666666',
      'e1111111-1111-1111-1111-111111111111', 'pending', 1, 1,
      'e1000000-0000-0000-0000-000000000003', 'expense',
-     'e7777777-7777-7777-7777-777777777777', 300, 'POL-CLOSURE-REJECT')
+     'e7777777-7777-7777-7777-777777777777', 300, 'POL-CLOSURE-REJECT'),
+    ('e8888888-8888-8888-8888-888888888888',
+     'e1111111-1111-1111-1111-111111111111', 'pending', 1, 1,
+     'e1000000-0000-0000-0000-000000000003', 'expense',
+     'e9999999-9999-9999-9999-999999999999', 400, 'POL-CLOSURE-ROLLBACK')
   ON CONFLICT (id) DO NOTHING;
 END $seed$;
 
@@ -188,6 +192,53 @@ SELECT tests.assert_true(
      FROM public.decide_approval(
        'e6666666-6666-6666-6666-666666666666', 'reject', 'not approved')),
   'a rejection and its audit action are committed atomically');
+
+-- Inject a failure after the base-row UPDATE to prove the preceding audit
+-- INSERT rolls back with it, rather than leaving a partial decision.
+RESET ROLE;
+CREATE OR REPLACE FUNCTION tests.force_approval_rollback()
+RETURNS trigger LANGUAGE plpgsql AS $trigger$
+BEGIN
+  IF NEW.id = 'e8888888-8888-8888-8888-888888888888' THEN
+    RAISE EXCEPTION 'TEST_ATOMIC_APPROVAL_ROLLBACK' USING ERRCODE = 'P0001';
+  END IF;
+  RETURN NEW;
+END;
+$trigger$;
+CREATE TRIGGER zz_test_force_approval_rollback
+  AFTER UPDATE ON public.approvals
+  FOR EACH ROW EXECUTE FUNCTION tests.force_approval_rollback();
+
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('e1000000-0000-0000-0000-000000000001');
+DO $atomicity$
+BEGIN
+  BEGIN
+    PERFORM * FROM public.decide_approval(
+      'e8888888-8888-8888-8888-888888888888', 'approve', 'force rollback');
+    RAISE EXCEPTION 'TEST FAIL: expected forced approval update rollback';
+  EXCEPTION
+    WHEN SQLSTATE 'P0001' THEN
+      RAISE NOTICE 'ok: forced post-update failure aborts the decision transaction';
+  END;
+END;
+$atomicity$;
+
+SELECT tests.assert_true(
+  (SELECT status = 'pending' AND current_step = 1
+     FROM public.approvals WHERE id = 'e8888888-8888-8888-8888-888888888888'),
+  'a post-update failure rolls back the approval status and step');
+
+SELECT tests.assert_true(
+  (SELECT count(*) FROM public.approval_actions
+     WHERE approval_id = 'e8888888-8888-8888-8888-888888888888') = 0,
+  'a post-update failure rolls back the audit insert');
+
+RESET ROLE;
+DROP TRIGGER zz_test_force_approval_rollback ON public.approvals;
+DROP FUNCTION tests.force_approval_rollback();
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('e1000000-0000-0000-0000-000000000001');
 
 -- ---------------------------------------------------------------------------
 -- GROUP 3: direct client writes, self-approval, forged actors and cross-tenant
