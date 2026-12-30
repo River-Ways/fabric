@@ -95,7 +95,7 @@ BEGIN
         RAISE EXCEPTION 'Staff may update only their own profile' USING ERRCODE = '42501';
       END IF;
       IF (to_jsonb(NEW) - ARRAY[
-            'full_name', 'avatar_url', 'phone', 'bio', 'hobbies',
+            'full_name', 'avatar_url', 'phone', 'date_of_birth', 'bio', 'hobbies',
             'location', 'pronouns', 'emergency_contact', 'updated_at'
           ]::text[])
          IS DISTINCT FROM
