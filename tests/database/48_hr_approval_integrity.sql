@@ -82,6 +82,15 @@ BEGIN
      OR has_table_privilege('authenticated','public.expense_claims','DELETE') THEN
     RAISE EXCEPTION 'expense_claims direct privileges are not read-only';
   END IF;
+  IF has_table_privilege('anon','public.leave_requests','SELECT')
+     OR has_table_privilege('anon','public.leave_balances','SELECT')
+     OR has_table_privilege('anon','public.expense_claims','SELECT') THEN
+    RAISE EXCEPTION 'anon retains direct read access to HR records';
+  END IF;
+  IF has_function_privilege('authenticated','public.update_leave_balance(uuid,uuid,numeric,text)','EXECUTE')
+     OR has_function_privilege('anon','public.update_leave_balance(uuid,uuid,numeric,text)','EXECUTE') THEN
+    RAISE EXCEPTION 'legacy generic leave balance mutator remains executable';
+  END IF;
   IF EXISTS (
     SELECT 1 FROM pg_policies
     WHERE schemaname='public' AND tablename='leave_requests'
