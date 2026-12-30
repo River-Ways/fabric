@@ -481,3 +481,25 @@ Run `52703955037` (the earlier PR validation revision, not the latest head):
 5. Retry Vercel Preview only after the Hobby rate limit clears, then complete human session and provider-backed transaction proof.
 
 **Release posture remains NO-GO.** No production migration, customer-data change, payment operation, secret disclosure/rotation, DNS/Worker/WAF change, paid upgrade, or production release was performed.
+
+
+### Security-gate and Android compatibility correction — 2026-12-30
+
+**Integration head at register update:** `fcdc42c90d8d97e2c1433c75b6f52906a598a2e4` on `integration/avenize-master-workstream-20261228`; PR #1164 remains draft/open/unmerged.
+
+- Reviewed the changes accumulated after the prior `226ab317` checkpoint. The batch contains useful hardening and validation work, but two changes needed correction before they could be accepted as release evidence.
+- The Free Security Certification workflow had changed MobSFscan handling to `--no-fail` and treated every WARNING as advisory. Restored MobSFscan's native blocking exit status while retaining the JSON report artifact. Warnings remain visible; they are not silently converted into passes.
+- Android `minSdkVersion` had been raised from API 24 to API 29 in Gradle and mirrored in the manifest. This would drop Android 7–9 support without an approved product-policy decision. Restored Gradle `minSdkVersion = 24` and removed the manifest's duplicate `uses-sdk` override so Gradle remains the single source of truth. Retained the separate `allowBackup=false` and empty `taskAffinity` hardening.
+- The integration branch now also includes public SECURITY DEFINER search-path inventory/RPC contract tests, stricter API-gateway query parsing, historical secret-scan improvements, expanded approval/payment assertions, and a forward-only search-path pin for `emit_business_event` to address trigger-context relation resolution. These are source changes only until current-head workflows pass.
+- Exact-head run set for `fcdc42c9`: CI `52823254769`; Schema Drift `52823254702`; Launch Security `52823254725`; Operationalization `52823254685`; Chain Verification `52823254732`; Acquisition Readiness `52823254722`; Free Security Certification `52823254666`; ASAL-5 `52823254781`; Mobile Native Build `52823254979`. At the latest poll, several jobs were queued or in progress. Cloudflare PR Preview passed; no migration/security certification is claimed.
+- Vercel Hobby rate limiting remains a separate deployment constraint. No paid upgrade or deployment bypass was attempted.
+
+#### Ordered next actions
+
+1. Complete exact-head CI, clean migration replay, Schema Drift tests 45/46, public SECURITY DEFINER test 48, atomic settlement tests 21/22, approval business-scope test 47, and the new business-event emitter search-path check.
+2. Confirm Launch Security and ASAL-5 outcomes; keep route authorization, tenant isolation, mass-assignment, strict validation, native-auth throttling and bot-protection WARNs open until independently evidenced.
+3. Confirm Mobile Native Build on the restored API 24 baseline and review the MobSF report with warnings retained and blocking.
+4. Reconcile Operationalization generated artifacts and update this register with exact outcomes.
+5. Retry Vercel Preview only after the Hobby rate limit clears; production cutover and production database changes remain separately approval-gated.
+
+**Release posture: NO-GO.** No production migration, customer-data change, payment operation, secret disclosure/rotation, DNS/Worker/WAF change, paid upgrade, or production release was performed.
