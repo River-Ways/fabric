@@ -517,6 +517,48 @@ class HistoricalSecretScanTests(unittest.TestCase):
             exact_line.replace("PAYSTACK_SECRET_KEY", "PAYSTACK_PUBLIC_KEY"),
         ))
 
+    def test_exact_historical_aws_detector_fixtures_are_blob_scoped(self) -> None:
+        exact_line = '            and "AKIATYCACAMLQCQAUEBR" in line_text'
+        for blob_sha in (
+            "677a5231f8803d8bd3066b76478ac7eb96f55975",
+            "7495e0e98927e6313c756d22d33c75237a28b653",
+            "d1e3cdde04283fc623d734fce5d34e5095b756ad",
+        ):
+            self.assertTrue(AUDIT._is_known_historical_blob_fixture(
+                blob_sha,
+                "tests/security/test_historical_secret_scan.py",
+                227,
+                exact_line,
+            ))
+            self.assertFalse(AUDIT._is_known_historical_blob_fixture(
+                blob_sha,
+                "src/lib/auth.ts",
+                227,
+                exact_line,
+            ))
+            self.assertFalse(AUDIT._is_known_historical_blob_fixture(
+                blob_sha,
+                "tests/security/test_historical_secret_scan.py",
+                227,
+                exact_line.replace("AKIATYCACAMLQCQAUEBR", "AKIATYCACAMLQCQAUEBRX"),
+            ))
+
+    def test_exact_historical_paystack_scanner_definition_is_blob_scoped(self) -> None:
+        paystack_value = chr(34) + "PAYSTACK_SECRET_KEY=" + "import.meta.env.PAYSTACK_SECRET_KEY" + chr(34)
+        exact_line = "            or line_text.strip() == " + chr(39) + paystack_value + "," + chr(39)
+        self.assertTrue(AUDIT._is_known_historical_blob_fixture(
+            "abe3e17ee0920dbbd7d182e6969a975bffd43cf9",
+            "scripts/security_launch_audit.py",
+            298,
+            exact_line,
+        ))
+        self.assertFalse(AUDIT._is_known_historical_blob_fixture(
+            "abe3e17ee0920dbbd7d182e6969a975bffd43cf9",
+            "tests/security/test_historical_secret_scan.py",
+            298,
+            exact_line,
+        ))
+
     def test_historical_scanner_negative_controls_are_path_scoped(self) -> None:
         synthetic_aws_comparison = (
             "                line_text.strip() == 'and " + chr(34) + "AKIA"
