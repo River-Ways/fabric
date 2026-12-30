@@ -105,7 +105,7 @@ describe('deployment contract', () => {
       expect(noApproval.status).toBe(1)
       expect(noApproval.stderr).toContain('AVENIZE_PRODUCTION_RELEASE_APPROVED=1')
       const wrongBranch = spawnSync(process.execPath, [script], {
-        env: { ...process.env, AVENIZE_PRODUCTION_RELEASE_APPROVED: '1', AVENIZE_PRODUCTION_EVIDENCE: 'PASS', CI: '' },
+        env: { ...process.env, AVENIZE_PRODUCTION_RELEASE_APPROVED: '1', AVENIZE_PRODUCTION_EVIDENCE: 'PASS', AVENIZE_SECURITY_HEADERS_EVIDENCE: 'PASS', CI: '' },
         encoding: 'utf8',
       })
       expect(wrongBranch.status).toBe(1)
