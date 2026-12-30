@@ -27,8 +27,8 @@ ON public.analytics_events
 FOR SELECT TO authenticated
 USING (
   user_id = (select auth.uid())
-  AND EXISTS (
-    SELECT 1
+  AND business_id IN (
+    SELECT s.business_id
     FROM public.staff s
     WHERE s.user_id = (select auth.uid())
       AND COALESCE(s.is_active, true)
