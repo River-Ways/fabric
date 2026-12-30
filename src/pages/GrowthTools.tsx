@@ -196,20 +196,20 @@ function ToolBody({ id, toolTitle, authenticated }: { id: ToolId; toolTitle: str
   if (id === 'margin') {
     const revenue = v('revenue'), profit = v('profit')
     const result = revenue > 0 ? (profit / revenue) * 100 : 0
-    return <><div className="grid sm:grid-cols-2 gap-4"><Field label="Revenue" value={values.revenue ?? ''} onChange={set('revenue')} /><Field label="Profit" value={values.profit ?? ''} onChange={set('profit')} /></div><Result toolId={id} toolTitle={toolTitle} authenticated={authenticated} ready={revenue > 0} label="Profit margin" value={`${result.toFixed(1)}%`} note="Calculated as profit ÷ revenue. Use your accounting definition of profit consistently." /></>
+    return <><div className="grid sm:grid-cols-2 gap-4"><Field label="Revenue" value={values.revenue ?? ''} onChange={set('revenue')} /><Field label="Profit" value={values.profit ?? ''} onChange={set('profit')} /></div><Result toolId={id} toolTitle={toolTitle} authenticated={authenticated} ready={values.revenue !== undefined && values.profit !== undefined && revenue > 0} label="Profit margin" value={`${result.toFixed(1)}%`} note="Calculated as profit ÷ revenue. Use your accounting definition of profit consistently." /></>
   }
 
   if (id === 'breakEven') {
     const fixed = v('fixed'), price = v('price'), variable = v('variable')
     const contribution = price - variable
     const units = contribution > 0 ? fixed / contribution : 0
-    return <><div className="grid sm:grid-cols-3 gap-4"><Field label="Fixed costs" value={values.fixed ?? ''} onChange={set('fixed')} /><Field label="Price per unit" value={values.price ?? ''} onChange={set('price')} /><Field label="Variable cost per unit" value={values.variable ?? ''} onChange={set('variable')} /></div><Result toolId={id} toolTitle={toolTitle} authenticated={authenticated} ready={fixed >= 0 && price > variable && price > 0} label="Break-even units" value={contribution > 0 ? units.toFixed(0) : '—'} note="Requires a positive contribution margin per unit." /></>
+    return <><div className="grid sm:grid-cols-3 gap-4"><Field label="Fixed costs" value={values.fixed ?? ''} onChange={set('fixed')} /><Field label="Price per unit" value={values.price ?? ''} onChange={set('price')} /><Field label="Variable cost per unit" value={values.variable ?? ''} onChange={set('variable')} /></div><Result toolId={id} toolTitle={toolTitle} authenticated={authenticated} ready={values.fixed !== undefined && values.price !== undefined && values.variable !== undefined && fixed >= 0 && price > variable && price > 0} label="Break-even units" value={contribution > 0 ? units.toFixed(0) : '—'} note="Requires a positive contribution margin per unit." /></>
   }
 
   if (id === 'roi') {
     const gain = v('gain'), cost = v('cost')
     const result = cost > 0 ? ((gain - cost) / cost) * 100 : 0
-    return <><div className="grid sm:grid-cols-2 gap-4"><Field label="Value returned" value={values.gain ?? ''} onChange={set('gain')} /><Field label="Investment cost" value={values.cost ?? ''} onChange={set('cost')} /></div><Result toolId={id} toolTitle={toolTitle} authenticated={authenticated} ready={cost > 0} label="ROI" value={`${result.toFixed(1)}%`} note="ROI = (value returned − investment cost) ÷ investment cost." /></>
+    return <><div className="grid sm:grid-cols-2 gap-4"><Field label="Value returned" value={values.gain ?? ''} onChange={set('gain')} /><Field label="Investment cost" value={values.cost ?? ''} onChange={set('cost')} /></div><Result toolId={id} toolTitle={toolTitle} authenticated={authenticated} ready={values.gain !== undefined && values.cost !== undefined && cost > 0} label="ROI" value={`${result.toFixed(1)}%`} note="ROI = (value returned − investment cost) ÷ investment cost." /></>
   }
 
   if (id === 'runway') {
