@@ -80,6 +80,15 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         return True
 
     if path == "tests/security/test_historical_secret_scan.py":
+        # A historical test revision stored this environment-variable example
+        # as one contiguous literal. It is configuration indirection, not a key.
+        legacy_paystack_env_reference = (
+            "paystack_env_reference = " + chr(39) + chr(34)
+            + "PAYSTACK_SECRET_KEY=" + "import.meta.env.PAYSTACK_SECRET_KEY"
+            + chr(34) + chr(39) + ","
+        )
+        if line_text.strip() == legacy_paystack_env_reference:
+            return True
         # Older versions of this test embedded the reviewed Tesseract WASM
         # byte-sequence in a raw quoted assertion. Keep this narrowly scoped
         # to that exact detector phrase and fixture value.
