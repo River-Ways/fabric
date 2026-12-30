@@ -132,6 +132,9 @@ describe('deployment contract', () => {
         expect(yml, wf).toContain('VITE_SUPABASE_URL:')
         expect(yml, wf).toContain('VITE_SUPABASE_PUBLISHABLE_KEY:')
         expect(yml, wf).toContain('VITE_SUPABASE_ANON_KEY:') // legacy fallback during migration
+        const buildStep = yml.split('- name: Build')[1]?.split('- name: Verify')[0] ?? ''
+        expect(buildStep, wf).toContain('VITE_SUPABASE_PUBLISHABLE_KEY:')
+        expect(buildStep, wf).toContain('VITE_SUPABASE_ANON_KEY:')
         // Preflight fails before the build is paid for.
         expect(yml, wf).toContain('verify:deploy-env')
         expect(yml, wf).toContain("REQUIRE_DEPLOY_ENV: '1'")
