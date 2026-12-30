@@ -1,0 +1,290 @@
+# Avenize Application Route and Access Map — 2026-12-30
+
+**Purpose:** Internal route inventory and authorization acceptance map. This is not a public search-engine sitemap.  
+**Integration branch:** `integration/avenize-master-workstream-20261228`  
+**Integration commit inspected:** `a1515e959dcb54e4d7258c7110ff831b89c7e49a`  
+**Source file:** `src/App.tsx`, blob `26279ea4144d386c3379478e7fc5c11f48899354`  
+**Scope:** React Router declarations and generated legacy redirects visible in App.tsx. Component-level guards, data/RPC authorization and deployed host behavior require separate verification.
+
+## 1. Source inventory result
+
+| Route construct | Count |
+|---|---:|
+| Root-level route declarations (includes the /app parent) | 43 |
+| Nested /app child declarations (excluding index) | 138 |
+| /app index route | 1 |
+| Legacy flat-path redirects generated from appRoutes[] | 34 |
+| **Route definitions represented by this source inventory** | **216** |
+
+The earlier 139-route snapshot (74 module-gated, 53 member-guarded, 12 redirects) is not the current source count. The current App.tsx contains 182 static route declarations (including the /app index) plus 34 runtime-generated legacy redirect entries. These are route definitions, not a count of unique browser destinations; aliases, redirects, parameterized paths and catch-all routes must be normalized before reporting a final unique-route total.
+
+## 2. Critical interpretation rules
+
+- `guarded()` in App.tsx wraps a `RouteErrorBoundary`; it is **not** an authentication or authorization guard.
+- `mg(module, element)` wraps `RequireModule`, which uses the server-authoritative `can_access_module` contract. Verify that the relevant RPC enforces both entitlement and readiness.
+- Every nested `/app/*` child inherits the parent `/app` `RequireAuth` and Shell. That proves the parent authentication wrapper exists, not that every component's actions and data queries are role- and tenant-safe.
+- `/builder`, `/platform-ops` and `/riverways-admin` require a session and have separate platform-admin backend gates. Platform administration must remain restricted to authorized River Ways personnel.
+- Token routes such as `/sign/:token` and `/quote/:token` require explicit token-scoped authorization and must not be treated as ordinary anonymous data access.
+- The app route map is internal. Do not publish authenticated, member, customer-token or River Ways administration paths in `sitemap.xml`.
+
+## 3. Root-level route declarations
+
+| Path | Component | Wrapper / route behavior | App.tsx line |
+|---|---|---|---:|
+| `/` | PaymentReturnLanding | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 395 |
+| `/growth` | GrowthTools | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 396 |
+| `/answers` | PublicAnswers | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 397 |
+| `/answers/:slug` | PublicAnswers | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 398 |
+| `/compare` | PublicCompare | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 399 |
+| `/compare/:slug` | PublicCompare | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 400 |
+| `/resources` | GrowthResources | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 401 |
+| `/industry/:slug` | IndustryPage | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 402 |
+| `/v1` | — | Redirect → / | 408 |
+| `/chat` | — | Redirect → /app/chat | 412 |
+| `/crm` | Login | Redirect → /app/crm | 413 |
+| `/tasks` | Login | Redirect → /app/tasks | 414 |
+| `/settings` | Login | Redirect → /app/settings | 415 |
+| `/settings/*` | Login | Redirect → /app/settings | 416 |
+| `/login` | Login | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 417 |
+| `/signup` | Signup | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 418 |
+| `/forgot-password` | ForgotPassword | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 419 |
+| `/update-password` | UpdatePassword | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 420 |
+| `/onboarding` | OnboardingGate | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 421 |
+| `/join/:inviteId` | Join | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 422 |
+| `/pricing` | Pricing | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 423 |
+| `/auth/callback` | AuthCallback | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 424 |
+| `/upgrade` | Premium | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 425 |
+| `/owner-insights` | OwnerInsights | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 426 |
+| `/field-location` | FieldLocation | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 427 |
+| `/lead/:source?` | LeadCapture | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 428 |
+| `/leads` | LeadCapture | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 429 |
+| `/book` | PublicAppointments | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 430 |
+| `/book/:slug` | PublicAppointments | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 431 |
+| `/sign/:token` | SignDocument | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 432 |
+| `/quote/:token` | QuotePortal | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 434 |
+| `/builder` | RequireAuth | RequireAuth + platform-admin backend allowlist (verify server-side) | 438 |
+| `/platform-ops` | RequireAuth | RequireAuth + platform-admin backend allowlist (verify server-side) | 443 |
+| `/riverways-admin` | RequireAuth | RequireAuth + platform-admin backend allowlist (verify server-side) | 446 |
+| `/avenize/governance` | — | Redirect → /riverways-admin?section=governance | 452 |
+| `/knowledge` | HelpCenter | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 457 |
+| `/privacy` | Privacy | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 458 |
+| `/terms` | Terms | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 459 |
+| `/contact` | Contact | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 460 |
+| `/cookies` | CookiePolicy | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 461 |
+| `/settings/profile` | NotFound | Redirect → /app/settings/profile | 466 |
+| `*` | NotFound | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 467 |
+| `/app` | — | RequireAuth + Shell | 469 |
+
+## 4. Authenticated application child routes
+
+| Path | Component | Wrapper / route behavior | App.tsx line |
+|---|---|---|---:|
+| `/app` | BusinessHome | Inherits /app RequireAuth | 476 |
+| `/app/community` | CRM | Module gate: crm (RequireModule / can_access_module) | 478 |
+| `/app/crm` | CRM | Module gate: crm (RequireModule / can_access_module) | 479 |
+| `/app/leads` | Leads | Module gate: crm (RequireModule / can_access_module) | 480 |
+| `/app/requests` | Requests | Module gate: crm (RequireModule / can_access_module) | 481 |
+| `/app/orders` | SalesOrders | Module gate: crm (RequireModule / can_access_module) | 482 |
+| `/app/projects/templates` | ProjectTemplates | Module gate: projects (RequireModule / can_access_module) | 483 |
+| `/app/projects` | ProjectsNigeria | Module gate: projects (RequireModule / can_access_module) | 484 |
+| `/app/finance` | FinanceCenter | Module gate: finance (RequireModule / can_access_module) | 485 |
+| `/app/quotes` | Quotes | Module gate: crm (RequireModule / can_access_module) | 486 |
+| `/app/payments` | Payments | Module gate: finance (RequireModule / can_access_module) | 487 |
+| `/app/hr` | HumanResources | Redirect → /app | 488 |
+| `/app/people` | People | Redirect → /app | 489 |
+| `/app/dashboard` | — | Redirect → /app | 492 |
+| `/app/profile` | — | Redirect → /app/settings/profile | 493 |
+| `/app/staff` | — | Redirect → /app/people | 494 |
+| `/app/awards` | — | Redirect → /app/wall?tab=recognition | 495 |
+| `/app/kudos` | — | Redirect → /app/wall?tab=recognition | 496 |
+| `/app/polls` | Recruitment | Redirect → /app/wall?tab=polls | 497 |
+| `/app/finance/invoices` | Recruitment | Redirect → /app/finance | 499 |
+| `/app/settings/subscription` | Recruitment | Redirect → /app/subscription | 500 |
+| `/app/recruitment` | Recruitment | Module gate: hr (RequireModule / can_access_module) | 501 |
+| `/app/appraisals` | Appraisals | Module gate: hr (RequireModule / can_access_module) | 502 |
+| `/app/payroll` | Payroll | Module gate: finance (RequireModule / can_access_module) | 503 |
+| `/app/operations` | Operations | Module gate: projects (RequireModule / can_access_module) | 504 |
+| `/app/sales-performance` | SalesPerformance | Module gate: crm (RequireModule / can_access_module) | 505 |
+| `/app/logistics` | Logistics | Module gate: inventory (RequireModule / can_access_module) | 506 |
+| `/app/equipment` | Equipment | Module gate: inventory (RequireModule / can_access_module) | 507 |
+| `/app/lab` | LabQC | Module gate: inventory (RequireModule / can_access_module) | 508 |
+| `/app/inventory` | InventoryNigeria | Module gate: inventory (RequireModule / can_access_module) | 509 |
+| `/app/reports` | Reports | Module gate: reports (RequireModule / can_access_module) | 510 |
+| `/app/settings` | Settings | Inherits /app RequireAuth; component-level role/data authorization still to verify | 511 |
+| `/app/settings/projects` | ProjectSettings | Inherits /app RequireAuth; component-level role/data authorization still to verify | 512 |
+| `/app/settings/roles` | RoleSettings | Inherits /app RequireAuth; component-level role/data authorization still to verify | 513 |
+| `/app/settings/profile` | APIKeys | Module gate: api (RequireModule / can_access_module) | 514 |
+| `/app/settings/workspace` | APIKeys | Module gate: api (RequireModule / can_access_module) | 515 |
+| `/app/settings/payments` | APIKeys | Module gate: api (RequireModule / can_access_module) | 516 |
+| `/app/settings/webhooks` | APIKeys | Module gate: api (RequireModule / can_access_module) | 517 |
+| `/app/settings/api-keys` | APIKeys | Module gate: api (RequireModule / can_access_module) | 518 |
+| `/app/properties` | Properties | Module gate: crm (RequireModule / can_access_module) | 519 |
+| `/app/property-owners` | PropertyOwners | Module gate: crm (RequireModule / can_access_module) | 520 |
+| `/app/property-sales` | PropertySales | Module gate: crm (RequireModule / can_access_module) | 521 |
+| `/app/leases` | LeaseManagement | Module gate: crm (RequireModule / can_access_module) | 522 |
+| `/app/maintenance` | MaintenanceRequests | Module gate: inventory (RequireModule / can_access_module) | 523 |
+| `/app/signatures` | ElectronicSignatures | Module gate: legal (RequireModule / can_access_module) | 524 |
+| `/app/documents` | DocumentsHub | Module gate: knowledge (RequireModule / can_access_module) | 525 |
+| `/app/budgets` | Budgets | Module gate: finance (RequireModule / can_access_module) | 526 |
+| `/app/subscription` | StaffProfile | Module gate: hr (RequireModule / can_access_module) | 527 |
+| `/app/premium` | StaffProfile | Redirect → /app/meetings | 528 |
+| `/app/staff/:staffId` | StaffProfile | Redirect → /app/meetings | 529 |
+| `/app/infrastructure` | BusinessInfrastructure | Redirect → /app/meetings | 530 |
+| `/app/home` | Dashboard | Redirect → /app/meetings | 531 |
+| `/app/capture` | Simulation | Redirect → /app/meetings | 532 |
+| `/app/ask` | Simulation | Module gate: intelligence (RequireModule / can_access_module) | 533 |
+| `/app/observer` | Simulation | Module gate: intelligence (RequireModule / can_access_module) | 534 |
+| `/app/activity` | Simulation | Module gate: intelligence (RequireModule / can_access_module) | 535 |
+| `/app/simulation` | Simulation | Module gate: intelligence (RequireModule / can_access_module) | 536 |
+| `/app/scenarios` | Simulation | Module gate: intelligence (RequireModule / can_access_module) | 537 |
+| `/app/intelligence` | IntelligenceHub | Module gate: intelligence (RequireModule / can_access_module) | 538 |
+| `/app/intelligence/desks` | OperationalIntelligenceDesks | Module gate: intelligence (RequireModule / can_access_module) | 539 |
+| `/app/governance` | GovernanceHub | Module gate: self_audit (RequireModule / can_access_module) | 540 |
+| `/app/migration` | MigrationPipeline | Module gate: inventory (RequireModule / can_access_module) | 541 |
+| `/app/vendor-portal` | VendorPortal | Module gate: procurement (RequireModule / can_access_module) | 542 |
+| `/app/control` | ControlAuditHub | Module gate: self_audit (RequireModule / can_access_module) | 543 |
+| `/app/personas` | PersonaHub | Module gate: hr (RequireModule / can_access_module) | 544 |
+| `/app/cockpit` | ExecutiveCockpit | Module gate: cockpit (RequireModule / can_access_module) | 545 |
+| `/app/executive` | ExecutiveCockpit | Module gate: cockpit (RequireModule / can_access_module) | 546 |
+| `/app/wall` | CompanyWall | Module gate: wall (RequireModule / can_access_module) | 547 |
+| `/app/market` | MarketIndex | Module gate: market (RequireModule / can_access_module) | 548 |
+| `/app/legal` | Legal | Module gate: legal (RequireModule / can_access_module) | 549 |
+| `/app/procurement` | Procurement | Module gate: procurement (RequireModule / can_access_module) | 550 |
+| `/app/rfqs` | Procurement | Module gate: procurement (RequireModule / can_access_module) | 551 |
+| `/app/memory` | OrganizationalMemory | Module gate: memory (RequireModule / can_access_module) | 552 |
+| `/app/reality-gap` | RealityGap | Module gate: reality_gap (RequireModule / can_access_module) | 553 |
+| `/app/self-audit` | SelfAudit | Module gate: self_audit (RequireModule / can_access_module) | 554 |
+| `/app/data-quality` | DataQuality | Module gate: self_audit (RequireModule / can_access_module) | 555 |
+| `/app/okrs` | OKR | Module gate: hr (RequireModule / can_access_module) | 556 |
+| `/app/risks` | RiskRegister | Module gate: self_audit (RequireModule / can_access_module) | 557 |
+| `/app/trust` | TrustRecovery | Module gate: self_audit (RequireModule / can_access_module) | 558 |
+| `/app/owner-intelligence` | OwnerIntelligence | Module gate: self_audit (RequireModule / can_access_module) | 559 |
+| `/app/discovery` | DiscoveryIntelligence | Module gate: discovery (RequireModule / can_access_module) | 560 |
+| `/app/growth-center` | MonthlyReview | Module gate: self_audit (RequireModule / can_access_module) | 561 |
+| `/app/growth-engine` | MonthlyReview | Module gate: self_audit (RequireModule / can_access_module) | 562 |
+| `/app/review` | MonthlyReview | Module gate: self_audit (RequireModule / can_access_module) | 563 |
+| `/app/more` | Social | Module gate: crm (RequireModule / can_access_module) | 564 |
+| `/app/social` | Social | Module gate: crm (RequireModule / can_access_module) | 565 |
+| `/app/approvals` | Approvals | Module gate: approvals (RequireModule / can_access_module) | 566 |
+| `/app/tasks` | Tasks | Module gate: tasks (RequireModule / can_access_module) | 567 |
+| `/app/merit` | Merit | Module gate: hr (RequireModule / can_access_module) | 568 |
+| `/app/cashflow` | CashFlow | Module gate: finance (RequireModule / can_access_module) | 569 |
+| `/app/chat` | Chat | Module gate: chat (RequireModule / can_access_module) | 570 |
+| `/app/knowledge` | Knowledge | Module gate: knowledge (RequireModule / can_access_module) | 571 |
+| `/app/automations` | Automations | Module gate: automations (RequireModule / can_access_module) | 572 |
+| `/app/tickets` | Tickets | Module gate: tasks (RequireModule / can_access_module) | 573 |
+| `/app/campaigns` | Campaigns | Module gate: crm (RequireModule / can_access_module) | 574 |
+| `/app/accounting` | Accounting | Module gate: finance (RequireModule / can_access_module) | 575 |
+| `/app/branding` | SecuritySettings | Module gate: security (RequireModule / can_access_module) | 576 |
+| `/app/security` | SecuritySettings | Redirect → /app/finance | 577 |
+| `/app/sso` | SSOSettings | Redirect → /app/finance | 578 |
+| `/app/live-chat` | LiveChat | Redirect → /app/finance | 579 |
+| `/app/invoices` | FinanceNigeria | Redirect → /app/finance | 580 |
+| `/app/e-invoicing` | APISettings | Redirect → /app/finance | 581 |
+| `/app/api` | APISettings | Module gate: api (RequireModule / can_access_module) | 582 |
+| `/app/portal` | CustomerPortal | Inherits /app RequireAuth; component-level role/data authorization still to verify | 583 |
+| `/app/calendar` | Calendar | Inherits /app RequireAuth; component-level role/data authorization still to verify | 584 |
+| `/app/requisitions` | Requisitions | Inherits /app RequireAuth; component-level role/data authorization still to verify | 585 |
+| `/app/time` | TimeTracking | Inherits /app RequireAuth; component-level role/data authorization still to verify | 586 |
+| `/app/events` | Events | Inherits /app RequireAuth; component-level role/data authorization still to verify | 587 |
+| `/app/monitoring` | Monitoring | Inherits /app RequireAuth; component-level role/data authorization still to verify | 588 |
+| `/app/organogram` | Organogram | Inherits /app RequireAuth; component-level role/data authorization still to verify | 589 |
+| `/app/departments` | Departments | Inherits /app RequireAuth; component-level role/data authorization still to verify | 590 |
+| `/app/meetings` | Meetings | Inherits /app RequireAuth; component-level role/data authorization still to verify | 591 |
+| `/app/meeting-capture` | MeetingCapture | Redirect → /app/meetings | 592 |
+| `/app/meetings/:meetingId/intelligence` | MeetingIntelligenceView | Redirect → /app/meetings | 593 |
+| `/app/meetings/:meetingId/report` | MeetingReportView | Redirect → /app/meetings | 594 |
+| `/app/meeting-analytics` | MeetingAnalyticsView | Redirect → /app/meetings | 595 |
+| `/app/meetings-new` | Notifications | Redirect → /app/meetings | 596 |
+| `/app/notifications` | Notifications | Inherits /app RequireAuth; component-level role/data authorization still to verify | 597 |
+| `/app/admin-analytics` | AdminAnalytics | Inherits /app RequireAuth; component-level role/data authorization still to verify | 598 |
+| `/app/audit-log` | AuditLog | Inherits /app RequireAuth; component-level role/data authorization still to verify | 599 |
+| `/app/export` | DataExport | Inherits /app RequireAuth; component-level role/data authorization still to verify | 600 |
+| `/app/search` | SearchPage | Inherits /app RequireAuth; component-level role/data authorization still to verify | 601 |
+| `/app/comments` | CommentsPage | Inherits /app RequireAuth; component-level role/data authorization still to verify | 602 |
+| `/app/currency` | CurrencyExchange | Inherits /app RequireAuth; component-level role/data authorization still to verify | 603 |
+| `/app/workflows` | WorkflowBuilder | Inherits /app RequireAuth; component-level role/data authorization still to verify | 604 |
+| `/app/organization` | Organization | Redirect → /app/organization?tab=governance | 605 |
+| `/app/subsidiaries` | Subsidiaries | Redirect → /app/organization?tab=governance | 606 |
+| `/app/board` | LeaveManagement | Redirect → /app/organization?tab=governance | 609 |
+| `/app/leave` | LeaveManagement | Inherits /app RequireAuth; component-level role/data authorization still to verify | 610 |
+| `/app/announcements` | Announcements | Inherits /app RequireAuth; component-level role/data authorization still to verify | 611 |
+| `/app/expenses` | ExpenseClaims | Inherits /app RequireAuth; component-level role/data authorization still to verify | 612 |
+| `/app/receipts` | Receipts | Inherits /app RequireAuth; component-level role/data authorization still to verify | 613 |
+| `/app/assets` | AssetManagement | Inherits /app RequireAuth; component-level role/data authorization still to verify | 614 |
+| `/app/booking` | ResourceBooking | Inherits /app RequireAuth; component-level role/data authorization still to verify | 615 |
+| `/app/services` | Services | Inherits /app RequireAuth; component-level role/data authorization still to verify | 616 |
+| `/app/purchase-orders` | PurchaseOrders | Inherits /app RequireAuth; component-level role/data authorization still to verify | 617 |
+| `/app/vendors` | Vendors | Inherits /app RequireAuth; component-level role/data authorization still to verify | 618 |
+| `/app/attendance` | Attendance | Inherits /app RequireAuth; component-level role/data authorization still to verify | 619 |
+| `/app/notifications-center` | NotificationsCenter | Inherits /app RequireAuth; component-level role/data authorization still to verify | 620 |
+
+## 5. Generated legacy flat-path redirects
+
+The following entries are generated by `appRoutes.map(route => <Route path={route} element={<Navigate to={`/app/${route}`} replace />} />)`. They must be tested for valid destinations and loops; they are not separate feature pages.
+
+| Legacy path | Destination |
+|---|---|
+| `/dashboard` | `/app/dashboard` |
+| `/crm` | `/app/crm` |
+| `/projects` | `/app/projects` |
+| `/finance` | `/app/finance` |
+| `/quotes` | `/app/quotes` |
+| `/payments` | `/app/payments` |
+| `/hr` | `/app/hr` |
+| `/inventory` | `/app/inventory` |
+| `/reports` | `/app/reports` |
+| `/settings` | `/app/settings` |
+| `/more` | `/app/more` |
+| `/social` | `/app/social` |
+| `/approvals` | `/app/approvals` |
+| `/tasks` | `/app/tasks` |
+| `/merit` | `/app/merit` |
+| `/cashflow` | `/app/cashflow` |
+| `/chat` | `/app/chat` |
+| `/knowledge` | `/app/knowledge` |
+| `/automations` | `/app/automations` |
+| `/tickets` | `/app/tickets` |
+| `/campaigns` | `/app/campaigns` |
+| `/accounting` | `/app/accounting` |
+| `/branding` | `/app/branding` |
+| `/security` | `/app/security` |
+| `/sso` | `/app/sso` |
+| `/api` | `/app/api` |
+| `/portal` | `/app/portal` |
+| `/calendar` | `/app/calendar` |
+| `/requisitions` | `/app/requisitions` |
+| `/time` | `/app/time` |
+| `/events` | `/app/events` |
+| `/monitoring` | `/app/monitoring` |
+| `/organogram` | `/app/organogram` |
+| `/meetings` | `/app/meetings` |
+
+## 6. Route-map gaps to close
+
+1. **AST-backed inventory:** replace ad-hoc source counting with a deterministic TypeScript/JSX parser so nested, index, wildcard, dynamic and generated routes are represented accurately.
+2. **Component authorization:** inspect each route component for active membership, role, ownership and action-level authorization. Do not infer security from `guarded()`.
+3. **Server authorization:** map each data query, RPC, Edge Function and mutation to its server-side authorization contract and negative tests.
+4. **Entitlement map:** map each module-gated route to its canonical module key, plan entitlement, readiness flag and server enforcement.
+5. **Platform-admin boundary:** test customer owner/member and anonymous attempts against every River Ways admin route and underlying RPC.
+6. **Token boundary:** test valid, expired, revoked, wrong-tenant and cross-signer/cross-customer tokens for signing, quote and portal routes.
+7. **Direct URL coverage:** test each route by direct navigation for anonymous, active member, inactive member, wrong business, wrong role and unentitled plan as applicable.
+8. **Navigation parity:** compare route map with sidebar, command palette, in-app links and legacy redirects; identify orphaned, duplicate and unreachable pages.
+9. **State quality:** verify loading, empty, error, forbidden, module-not-ready, upgrade-needed and not-found states.
+10. **Deployment parity:** verify SPA rewrites, marketing/app host split, canonical metadata, route HTTP responses and redirects in the exact Vercel Preview.
+
+## 7. Known integration discrepancy to inspect
+
+The SEO branch PR #1178 removes the generic `/book` route from the marketing sitemap and redirects the unscoped route to `/contact`, retaining business-specific `/book/:slug`. The inspected master integration App.tsx still declares both `/book` and `/book/:slug` as `PublicAppointments`. This is a source-branch integration discrepancy to reconcile before release; do not assume the SEO branch fix is already in the master candidate.
+
+## 8. Closure criteria
+
+- Generated route inventory matches the actual runtime router after normalization.
+- Every route has an owner, purpose, access class, entitlement/role rule, data boundary and test reference.
+- No route is accessible merely because it is hidden from navigation.
+- Every protected route and mutation passes positive and negative server-side tests.
+- Platform-admin access remains River Ways-only.
+- Public marketing sitemap and internal application route map are separate and consistent with actual host routing.
+- Exact-head CI, browser tests and independent authorization review pass.
+
+**Status:** Initial source inventory completed; route-level authorization audit, AST generator, browser matrix and independent validation remain OPEN. No production change was made.
