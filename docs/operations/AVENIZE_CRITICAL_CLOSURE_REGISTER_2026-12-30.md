@@ -1,0 +1,195 @@
+# ACCR-001 — Avenize Critical Closure Register
+
+**Register name:** Avenize Critical Closure Register (ACCR)  
+**Version/date:** 1.0 — 2026-12-30  
+**Repository:** `River-Ways/fabric`  
+**Control branch:** `docs/avenize-critical-closure-register-20261230`  
+**Integration baseline at creation:** `integration/avenize-master-workstream-20261228` — `1f508d718fe61355616d2d7c7f157d2468865242`  
+**Production baseline:** `main` — `ee853666ec98fde08273db0f83dad35f6829b227`  
+**Purpose:** One actionable, evidence-backed register of substantial issues that must be closed before Avenize can be certified for Ads and dependable customer operation.
+
+> This register does not declare every historical finding still open. Each item must be reconciled against the current integration head, source, migration state, workflow evidence and safe production read-only evidence before implementation or closure. Historical counts are baselines to re-measure, not assumed current totals.
+
+## 1. Mandate and scope
+
+ACCR-001 is the control point for critical pre-Ads work that is substantial enough to be lost in ad-hoc bug fixing. It covers reliability, security, customer activation, business workflows, data integrity, commercial transactions, public acquisition surfaces, application route coverage, deployment and release evidence.
+
+It does **not** pull forward capabilities explicitly agreed to be post-Ads. Deferred Business Map rebuild, marketplace expansion, MiniMind experimentation, optional Jev integration, advanced research/video capabilities and expanded AI-agent governance remain deferred unless a separate launch-critical dependency is demonstrated and approved.
+
+The existing Avenize Master Workstream Execution Register remains the portfolio-level continuity record. The Operational Readiness Download / Install / Integrate Workfile remains the implementation method and detailed acquisition/adaptation playbook. ACCR-001 is the ordered execution register for critical closure and must be referenced from both.
+
+## 2. Non-negotiable operating rules
+
+1. Preserve all existing PRs and branches. Reconcile and selectively port changes; never blind-merge divergent or oversized branches.
+2. Fix root causes, not symptoms. Reuse Avenize's existing modules, tables, RPCs, events, route guards and tests; do not create duplicate subsystems.
+3. Every issue records its source, exact location, consequence, dependency, owner, implementation, test and evidence.
+4. Status vocabulary: **DISCOVERED → GAP CONFIRMED → IN PROGRESS → IMPLEMENTED → VERIFIED → INTEGRATED → INDEPENDENTLY VALIDATED → CERTIFIED → RELEASED**. **BLOCKED** and **NOT APPLICABLE** require an explanation.
+5. Prior-commit passes do not certify a later commit. Required verification must run on the exact current integration SHA.
+6. A cancelled, skipped, ignored, queued, stale, unavailable or externally blocked workflow is not a pass.
+7. Source-level inspection is not runtime, production or independent evidence.
+8. No production customer-data mutation, live charge/refund, secret disclosure/rotation, DNS change, production cutover or irreversible provider action without the appropriate explicit approval.
+9. Keep Vercel Free/Hobby. No paid upgrade, quota bypass or paid service without explicit approval. Do not use TinyFish for Avenize engineering or QA.
+10. River Ways platform administration is exclusively for authorized River Ways personnel; customer/business roles must never inherit platform-admin access.
+11. Use disposable test identities and businesses for writes. Reusable configured E2E accounts remain read-only.
+12. Do not weaken security, consent, design, schema, workflow or release gates to obtain green checks.
+
+## 3. Priority definitions
+
+- **P0 — release-critical:** security, tenant integrity, customer activation, core business workflow, payments/entitlements, production data integrity, Ads Gate or release certification.
+- **P1 — pre-Ads acceptance:** public acquisition quality, SEO, route completeness, branding, analytics and operational controls required for a credible launch.
+- **P2 — important but not a pre-Ads blocker by default:** only promoted to P0/P1 if evidence demonstrates a direct launch dependency.
+
+Priority is about the required order of closure, not permission to forget a lower-priority item.
+
+## 4. Ordered master closure register
+
+| ID | Workstream | Priority | Current evidence / known gap | Required closure |
+|---|---|---:|---|---|
+| ACCR-01 | Master integration and workflow execution | P0 | Integration PR #1164 is draft. Historical exact-head checks include both passes and failures; latest candidate evidence must be refreshed. Several workflows were queued, cancelled, skipped or not returned for connector-created commits. | One controlled integration SHA; all required workflows execute and pass on that SHA; no unresolved skipped/cancelled mandatory job; exact logs and artifacts retained. |
+| ACCR-02 | Production schema and migration truth | P0 | Historical production ledger/schema mismatch, absent repository migrations and drift between frontend contracts and live leave/expense schemas were recorded. Older migrations may contain stale function definitions. | Reconcile repository migrations, production ledger and live schema read-only; design forward-only changes; prove clean replay and schema parity without unsafe wholesale replay. |
+| ACCR-03 | Generated contracts and manifests | P0 | Generated RPC, trigger and production-contract manifests have repeatedly gone stale; generator/classifier defects and security classification drift were found. | Deterministic regeneration; inspect every changed object and security classification; generator no-op check; clean exact-head contract/schema gate. Never hand-edit generated outputs. |
+| ACCR-04 | Tenant isolation, RLS, grants and privileged RPCs | P0 | Findings include broad permissive policies, public-table special privileges, SECURITY DEFINER exposure and NULL-role authorization bypasses in graph/metrics writers. PRs #1166, #1171, #1174, #1181 and #1206 contain related work; some corrections are already on integration and must not be duplicated. | Inventory effective policies/grants/function ACLs; test anonymous, subject-only, inactive, cross-business and privileged callers; preserve positive internal/service-role controls; independent source and effective-ACL review. |
+| ACCR-05 | Staff identity, invitations and onboarding | P0 | Historical live `staff_self_update` permitted role/business reassignment; identity immutability, verified insert contexts, invitation normalization/expiry and SSO provisioning have candidate fixes. Password recovery and onboarding journeys have separate source PRs. | Prove signup, email verification, login/logout/refresh, recovery/PKCE, owner/business creation, staff invite/acceptance, expiry/revocation, role assignment and subsidiary creation end-to-end on disposable accounts. Deny self-elevation and tenant reassignment. |
+| ACCR-06 | Session and account lifecycle | P0 | Recovery and session lifecycle work exists, but current exact-head and real email/browser evidence is incomplete. | Complete fresh signup, verification, recovery, password update, MFA where required, session expiry/refresh, logout and re-login; verify durable membership and no stuck loading or false success states. |
+| ACCR-07 | Core business workflows and approvals | P0 | OpenWorkspace review exposed the need to prove complete request → approval → execution → record → audit → notification → reporting journeys. PR #1203 contains atomic tenant-scoped approval work but its latest runtime/concurrency evidence was pending. | Test each critical workflow end-to-end; approval must control the action; actor/tenant/role checks must be server-side; prove rollback on denied/failed actions and two-session concurrency. |
+| ACCR-08 | Event bus and workflow reliability | P0 | Existing event-bus foundations include durable events, retry worker and dispatch logic; exact retry/replay/idempotency and worker/dispatcher overlap tests have been under active repair. | Prove event persistence, correlation, atomic state transition, idempotency, retry/backoff, dead-letter, operator recovery, replay and concurrent worker/dispatcher safety. No lost or duplicate consequential action. |
+| ACCR-09 | Audit trail and notification truth | P0 | Audit/event/notification foundations exist, but complete linkage from committed action to actor, durable event, recipient and report needs proof. | For critical actions, reconcile actor, business, correlation ID, before/after state, durable audit, notification outcome and report. Failed delivery must be visible/retryable and must not falsify action success. |
+| ACCR-10 | Pricing catalogue and commercial terms | P0 | Pricing architecture and pricing-constitution checks exist; authoritative catalogue, public price, quote resolver, checkout and subscription benefits must agree. | Trace each plan from public page to server-authoritative quote, currency/minor units, checkout, subscription and terms. Reject client-controlled price/plan manipulation. Verify every displayed benefit exists and is entitlement-backed. |
+| ACCR-11 | Provider payments and entitlement settlement | P0 | Atomic Paystack/Paddle settlement exists in candidate work. A confirmed migration-test failure showed legacy `business_entitlements.feature NOT NULL` conflicting with canonical JSONB `features`; selective correction is in #1209. Exact-head runtime verification remains required. | Fresh migration replay; provider signature/raw-body verification; idempotency; amount/currency/customer matching; duplicate/out-of-order/failure/refund/renewal/cancellation tests; reconcile provider, ledger, subscription and JSONB entitlements. Obtain provider-backed transaction evidence under approved test conditions. |
+| ACCR-12 | Feature enforcement and dashboard truth | P0 | Entitlement mismatch and dashboard query-error handling were identified. PR #1158 covers fail-closed dashboard semantics; #1207/#1209 cover entitlement schema. | Every paid capability must be enforced server-side; correct plan grants correct feature and seat limits; revoked/expired/failed payment removes access safely. Core dashboard source failures must show an honest error; optional module failures must not fabricate KPIs. |
+| ACCR-13 | Revenue attribution and analytics consent | P0 | GA4 marketing property collection was confirmed by the owner, but event quality and revenue attribution were not. Meta CAPI `metaCapi.ts` had no confirmed production caller; consent and GTM/GA4 wiring has source work but browser proof remains incomplete. | Verify reject-all, analytics-only, marketing-only, both-consented, withdrawal and re-consent network behavior; event deduplication; landing → signup → activation → provider-verified purchase attribution. Do not emit Purchase without verified provider/ledger outcome. |
+| ACCR-14 | Customer operations and support readiness | P0 | Customer Operations/SLA fixes exist, but ownership, escalation, monitored channels, customer visibility, reopen and resolution feedback need current end-to-end proof. | Verify ticket/request ownership, SLA clocks, escalation, customer updates, internal-only notes, reopen, resolution and accountable support owner. |
+| ACCR-15 | Legal, privacy and customer trust | P0 | Public legal copy identifies RIVER WAY'S ENTERPRISE trading as Avenize. Governing law/dispute venue, monitored legal contact and operational privacy evidence remain to be confirmed by qualified review. | Complete legal review; verify data export/deletion/retention, consent withdrawal, incident handling, subscription/cancellation/refund disclosures and monitored contact. Do not represent Avenize as a separate incorporated entity. |
+| ACCR-16 | Marketing page purpose and section-count audit | P1 | The authoritative 50-URL page-purpose/content architecture exists at `docs/seo/AVENIZE_PUBLIC_PAGE_PURPOSE_AND_CONTENT_ARCHITECTURE.md`. The SEO register specifies at least six meaningful page-specific sections, seven preferred; nav/footer/cookie notice/generic CTA strips do not count. PR #1178 source-level checks report 8 sections for key page families, but the rendered audit baseline reported 61 issues across 50 URLs and is not a post-change certification. | Reconcile every target URL to its approved purpose, audience, search intent, CTA and section specification. Render every URL; count meaningful sections in the DOM; assess substance, word depth, heading hierarchy, metadata, canonical, mobile, accessibility, CTA and claims. Fix thin/duplicated/empty pages and re-audit. |
+| ACCR-17 | Public sitemap, robots and indexing | P1 | SEO branch removed redirecting/non-indexable `/signup`, `/knowledge` and generic `/book` from sitemap; later removed redirecting `/security` alias. Source sitemap was 48 URLs at one checkpoint. Google indexing was partial; sitemap submission/recrawl and latest deployed parity were not certified. | Verify live canonical public URL inventory against sitemap, robots, redirects, host routing and indexability. No authenticated app, River Ways admin or private routes in public sitemap. Verify Search Console sitemap submission, canonical selection and indexing after deployment. |
+| ACCR-18 | Application route sitemap and access map | P0 | Historical application inventory reported 139 routes: 74 module-gated, 53 member-guarded and 12 redirects. This is a dated snapshot, not a verified current count. | Generate a current route inventory from router definitions and lazy route modules. For every route record path, purpose, owning module, public/auth requirement, role/membership guard, entitlement, data scope, redirect, nav discoverability and failure states. Reconcile every route with direct URL negative/positive tests. Keep this internal route/access map separate from public SEO sitemap; never index protected routes. |
+| ACCR-19 | Brand v4 and design/UX acceptance | P1 | Brand v4 implementation exists in #1156/#1173 and integrated candidate work. Prior checks passed on earlier heads; latest exact-head responsive, visual and native/device acceptance was incomplete. UI Constitution failure `av-home-category` was previously recorded and requires exact current-head recheck. | Verify wordmark/secondary app mark, forest/parchment tokens, Newsreader/Plus Jakarta Sans/JetBrains Mono, all public/authenticated surfaces, responsive breakpoints, accessibility, Android/iOS builds and device behavior. Re-run Brand/UI Constitution on exact integration SHA. |
+| ACCR-20 | Mobile security and native acceptance | P1 | MobSF findings included task-hijacking/tapjacking, cleartext URL and unencrypted-storage checks; candidate hardening exists but current native build/static scan and physical-device acceptance were not certified. | Reconcile Android manifest, task affinity/exported activity, backup/storage and obscured-touch handling; build native package; rerun MobSF and device tests. Record compatibility decision for minimum SDK. |
+| ACCR-21 | Hosting, Preview and origin parity | P0 | Vercel Preview-only architecture exists, but combined integration Preview was rate-limited on Free/Hobby. Cloudflare Managed Challenge blocked live origin/header probes. Older READY Preview does not certify current source. | Produce a READY Preview for exact integrated SHA when Free quota allows; verify artifact, isolated Supabase config, auth callbacks, deep links, static marketing routes, assets, security headers, consent and rollback. Preserve existing production origin/DNS until reversible cutover evidence and explicit approval. |
+| ACCR-22 | CI/CD and ignored/cancelled workflows | P0 | Exact-head CI has repeatedly been cancelled, queued, skipped or unavailable after branch movement; mutable remote Deno dependencies and workflow concurrency cancellation were identified. PR #1208 pins shared Edge test dependencies. | Inventory every mandatory workflow and trigger; fix source/runner causes; run on one exact SHA; record run/job IDs and artifacts. Reconcile stale/ignored checks, ensure no cancel-in-progress race, and confirm E2E/build downstream jobs actually execute. |
+| ACCR-23 | Security scan and dependency findings | P0 | Historical evidence includes Gitleaks matches requiring individual classification, TruffleHog unverified matches, Semgrep findings, MobSF findings and dependency/license policy failures. Some historical scanner fixtures were false positives but blanket allowlisting is prohibited. | Classify every finding by exact fingerprint/path/context; confirm whether any credential is real/active; remediate or narrowly document verified false positives; rerun Gitleaks, TruffleHog, Semgrep, dependency/license review, CodeQL and mobile scans. Rotate only confirmed exposed active secrets under controlled approval. |
+| ACCR-24 | Cross-module lifecycle and reporting integrity | P0 | Cross-module journey test reported missing CRM/customer/staff/invoice graph edges and authorization failure in a CI fixture; source foundations exist but complete business journeys and report-to-source reconciliation remain unproven. | Validate customer/lead → quote/order → invoice/payment → finance; procurement → inventory; staff → attendance/leave/approval; project → tasks/cost/profit; support → resolution. Verify permissions, persistence, reversals, event links and KPI source totals. |
+| ACCR-25 | Data recovery, monitoring and incident operations | P1 | Backup scope/freshness, restore drill, operational alerting and recovery evidence were identified as unverified in the operational-truth audit. | Verify backups and retention; perform an authorized restore drill in isolated environment; test alert delivery, background job failures, provider outage, retry and rollback runbooks with named incident owners. |
+| ACCR-26 | Independent release certification | P0 | Independent security/release review and current integrated Preview/payment/production evidence remain outstanding. | Independent reviewer checks exact candidate, security, data integrity, customer journeys, payment, consent, SEO, route map and rollback evidence; record explicit NO-GO/GO decision. Production release remains separately approval-gated. |
+
+## 5. Marketing page audit — detailed acceptance contract
+
+**Authoritative specification:** `docs/seo/AVENIZE_PUBLIC_PAGE_PURPOSE_AND_CONTENT_ARCHITECTURE.md`. Do not duplicate or silently diverge from it.
+
+For every public marketing URL:
+
+1. Confirm URL, response status, redirect destination and canonical host.
+2. Confirm unique page purpose, target audience, search intent and primary conversion action.
+3. Verify at least **six meaningful page-specific sections**; aim for **seven** where useful. Exclude navigation, footer, cookie notice and generic CTA-only strips.
+4. Verify each section contributes substantive explanation, proof, use case, process, comparison, objection handling, FAQ or action—not filler.
+5. Verify one clear H1 and coherent H2/H3 hierarchy.
+6. Verify title, description, canonical, robots, Open Graph/Twitter and applicable structured data.
+7. Verify adequate main-content depth, unique copy and factual product/competitor claims.
+8. Verify internal links, sitemap inclusion, crawl depth and orphan status.
+9. Verify visible CTA, destination, conversion event and consent behavior.
+10. Verify mobile rendering, keyboard/accessibility and responsive visual quality.
+
+**Historical baseline to retain, not misrepresent as current:** OpenSEO audit on 2026-12-28 inspected 50 URLs without JavaScript rendering and reported 43 under 150 extracted words and 13 with zero extracted words/H1s. Rendered audit 99a3c6da later rendered 50/50 and reported 61 issues, demonstrating that some raw-crawl warnings were false but thin content and metadata/heading issues remained. The subsequent branch implementation source-checked multiple page families at eight section elements; this does not establish rendered post-change closure.
+
+**Page families:** core conversion; eight feature pages; alternatives hub and seven alternatives; answers hub and answer articles; comparisons hub and seven comparisons; education/resources/growth; four industry variants. The current canonical URL inventory must be recounted before declaring the target page count.
+
+## 6. Public sitemap versus application route map
+
+These are separate deliverables with separate security boundaries.
+
+### 6.1 Public marketing sitemap
+
+- Only canonical, public, indexable marketing/resource pages.
+- Exclude redirects, private help content, signup destinations that redirect to the app, authenticated `/app/*`, customer portals requiring tokens, and River Ways platform administration.
+- Reconcile `sitemap.xml`, `robots.txt`, host routing, redirects, canonical tags and live rendered URLs.
+- Confirm Search Console sitemap submission and recrawl after a verified deployment.
+
+### 6.2 Internal application route/access map
+
+The historical count of 139 routes (74 module-gated, 53 member-guarded, 12 redirects) is a starting point only. Recount the current route tree from `src/App.tsx`, nested route components, lazy modules, `RequireModule`, membership/role guards, navigation definitions and server-side authorization.
+
+Required route-map fields:
+
+| Field | Meaning |
+|---|---|
+| Route ID / path | Stable route identity and URL pattern |
+| Page / purpose | What the page does for the business |
+| Module owner | The Avenize module responsible for it |
+| Access class | Public, authenticated, member-guarded, module-gated, platform-admin or redirect |
+| Role / membership rule | Exact permitted business role and active membership condition |
+| Entitlement | Required plan/capability, if applicable |
+| Data boundary | Business/tenant scope and server-side enforcement |
+| Navigation | Where it is discoverable; distinguish hidden route from inaccessible route |
+| States | Loading, empty, error, forbidden, missing module and not-found behavior |
+| Test evidence | Direct URL positive/negative tests and server/RPC authorization evidence |
+
+Acceptance: every route is classified; no orphaned/duplicate/unsafe route; redirects are valid and loop-free; client navigation and direct URL behavior agree; server-side authorization protects data; platform-admin routes are restricted to River Ways personnel. This map is internal and is **not** a public sitemap.
+
+## 7. Ordered execution waves
+
+### Wave 0 — establish a truthful current baseline
+1. Refresh exact integration and production baselines; inspect open PRs and branch ancestry.
+2. Inventory required workflows and current run states; do not trigger redundant runs while queues are saturated.
+3. Reconcile source, migration ledger, generated manifests and known production drift using read-only inspection.
+4. Confirm which historical findings are already fixed, still open, externally blocked or superseded.
+5. Assign each confirmed issue an owner and next executable action.
+
+### Wave 1 — close security and data-integrity foundations
+ACCR-02, ACCR-03, ACCR-04, ACCR-05, ACCR-06, ACCR-22, ACCR-23.
+
+### Wave 2 — close core business operations and commercial truth
+ACCR-07, ACCR-08, ACCR-09, ACCR-10, ACCR-11, ACCR-12, ACCR-14, ACCR-24.
+
+### Wave 3 — close acquisition, application map and customer trust
+ACCR-15, ACCR-16, ACCR-17, ACCR-18, ACCR-19, ACCR-20, ACCR-13.
+
+### Wave 4 — close deployment and certify Ads readiness
+ACCR-21, complete remaining Ads Gate evidence, then ACCR-26. ACCR-25 must be closed to the agreed launch-risk threshold before release approval.
+
+## 8. First active queue — start here, do not randomize
+
+| Sequence | Item | First action | Stop condition |
+|---:|---|---|---|
+| 1 | ACCR-01 / ACCR-22 | Poll and reconcile latest exact-head integration workflow state; list every required workflow and current result. | A single current SHA and trustworthy run inventory exist. |
+| 2 | ACCR-02 / ACCR-03 | Reconcile current migration chain, production ledger snapshot and generated manifest outputs. | Every mismatch is classified; no unsafe replay or generated drift is hidden. |
+| 3 | ACCR-04 / ACCR-05 | Reconcile already-integrated authorization migrations and run focused negative/positive tests. | No unresolved known tenant/privilege bypass in the candidate; exact-head proof exists. |
+| 4 | ACCR-11 / ACCR-10 / ACCR-12 | Verify selective #1209 entitlement correction and atomic settlement integration; inspect payment/plan path end-to-end. | Fresh migration and runtime settlement matrix pass. |
+| 5 | ACCR-07 / ACCR-08 / ACCR-09 | Inspect existing approvals/event bus and tests; identify the next unverified transaction boundary. | Workflow, retry/replay and audit behavior pass focused tests. |
+| 6 | ACCR-18 | Generate a current route inventory from the actual route tree and access guards. | Every route has owner, access class and evidence target. |
+| 7 | ACCR-16 / ACCR-17 | Reconcile 50-URL architecture, current static page set, rendered audit and live sitemap. | Every page meets section/content contract and public indexability is correct. |
+| 8 | ACCR-13 / ACCR-14 / ACCR-15 | Verify consent/attribution, support ownership and legal operating gaps. | Realistic end-to-end evidence and qualified legal review are recorded. |
+| 9 | ACCR-19 / ACCR-20 / ACCR-21 | Exact-head brand/native/browser QA and isolated Vercel Preview when quota allows. | Responsive/native and host-parity evidence passes. |
+| 10 | ACCR-26 | Independent review of the integrated candidate and explicit release decision. | Every mandatory pre-Ads gate has evidence; no unresolved P0. |
+
+## 9. Evidence record required for every item
+
+- **ACCR ID / title:**
+- **Discovery date and source:**
+- **Symptom and customer/business impact:**
+- **Root cause:** CONFIRMED / HYPOTHESIS / UNKNOWN
+- **Source location:** file, function, table, policy, RPC, route, workflow
+- **Current integration base SHA / candidate SHA:**
+- **Related PRs and source branches:**
+- **Owner:**
+- **Dependencies / blockers:**
+- **Implementation commit(s):**
+- **Focused test command and raw result:**
+- **Exact GitHub Actions run/job IDs:**
+- **Migration replay / generated-artifact evidence:**
+- **Browser, Preview, device or production read-only evidence:**
+- **Independent reviewer:**
+- **Remaining risk / rollback:**
+- **Status and closure decision:**
+
+## 10. Current known constraints
+
+- Vercel Free/Hobby daily deployment-rate limit was previously exceeded. Wait for quota reset and make Preview attempts selective; no paid upgrade.
+- Cloudflare Managed Challenge returned HTTP 403 to live origin/header probes. This is an external verification blocker, not a pass and not automatically an application defect.
+- No production release, DNS cutover, production migration, real payment, customer-data mutation or secret operation is authorized by this register.
+- Do not use older READY Preview, old branch CI or source-only tests as evidence for the latest candidate.
+
+## 11. Register maintenance
+
+This file is the active issue-level control register. Update the existing row as work progresses; do not create duplicate entries for the same root cause. Add a new row only when a distinct defect or acceptance obligation is discovered. Every update records the exact SHA and evidence. The portfolio master register and Operational Readiness Workfile must link back to this file.
+
+**Initial decision:** Production / Ads release remains **NO-GO** until the required P0/P1 closure evidence and independent certification are complete.
