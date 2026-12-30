@@ -206,3 +206,36 @@ The first implementation slice should add only an internal price-change proposal
 - Production checks above were read-only catalog, privilege, policy, and function-definition queries.
 - No production data or schema was changed.
 - The local Supabase CLI is not installed in the available execution environment; therefore the required `supabase migration new` workflow and isolated migration application have not yet been run. Do not claim a migration has been generated, applied, or tested until that environment prerequisite is resolved.
+
+
+## 9. First runtime implementation slice — price proposal and independent approval
+
+**Migration authored:** `supabase/migrations/20261230130000_pricing_change_approval_workflow.sql`  
+**Implementation commit:** `b7e93a9d9d54472ce4b4277556466f03383a2cde`
+
+The migration adds an internal-only `pricing_change_proposals` queue and three River Ways-admin RPCs:
+
+- `propose_pricing_change`: snapshots the active runtime catalogue amount for canonical plan/currency/cycle, requires a positive proposed minor-unit amount and substantive rationale, and records the proposal through existing `public.record_audit(...)`.
+- `decide_pricing_change`: locks the proposal, rejects self-approval, permits only approve/reject, requires a substantive decision reason, and on approval rechecks the active catalogue amount under lock to reject stale proposals. It records the decision through the same audit writer.
+- `list_pricing_change_proposals`: returns a bounded list only after checking the current authenticated user against `is_riverways_admin(auth.uid())`.
+
+Security properties authored:
+- RLS enabled and forced; no direct table access granted to anon/authenticated.
+- All RPCs are SECURITY DEFINER with a fixed search_path and explicit River Ways administrator checks.
+- Proposer and decision-maker are derived from `auth.uid()`; no client-supplied actor IDs.
+- One pending proposal per plan/currency/billing-cycle combination.
+- Proposal creation and decision audit records are written in the same transaction as the corresponding state transition.
+- The migration does not update `pricing_tiers`, subscriptions, checkout, Paystack, Paddle, provider mappings, or renewal data. Approval means approved-for-future-publication only; it is not publication.
+
+### Source-level review performed
+The committed migration was fetched back from the branch and checked for the River Ways guard, existing audit writer, independent approver condition, proposal row lock, stale-price check, forced RLS, direct client DML revocation, exactly two audit calls, and absence of catalogue/provider mutations. All 11 source-contract checks passed.
+
+### Not yet verified
+- This is source-level contract inspection, not SQL execution or database test evidence.
+- The Supabase CLI is unavailable in the current execution environment.
+- No isolated Supabase development branch was created; this avoids potentially billable branch compute without cost confirmation.
+- The migration has **not** been applied to production or any database.
+- SQL syntax, migration-chain compatibility, grants under actual migration ownership, RPC behavior under authenticated sessions, concurrent proposal/approval behavior, and RLS negative tests remain pending.
+- No current-head CI result is claimed.
+
+**Disposition:** First proposal/approval implementation is committed to the draft PR for review. Keep it unmerged and unapplied until isolated database validation and exact-head security tests pass. Price publication, catalogue write-permission remediation, and provider synchronization remain separate follow-on work.
