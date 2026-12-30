@@ -78,6 +78,7 @@ const Monitoring = lazy(() => import('./pages/Monitoring'))
 const Organogram = lazy(() => import('./pages/Organogram'))
 const LandingCanonical = lazy(() => import('./pages/LandingCanonical'))
 const GrowthTools = lazy(() => import('./pages/GrowthTools'))
+const GrowthResult = lazy(() => import('./pages/GrowthResult'))
 const PublicAnswers = lazy(() => import('./pages/PublicAnswers'))
 const PublicCompare = lazy(() => import('./pages/PublicCompare'))
 const GrowthCommandCenter = lazy(() => import('./pages/GrowthCommandCenter'))
@@ -394,6 +395,7 @@ function AppRoutes() {
         <Routes>
         <Route path="/" element={guarded(<PaymentReturnLanding />)} />
         <Route path="/growth" element={guarded(<GrowthTools />)} />
+        <Route path="/growth/result" element={guarded(<RequireAuth><GrowthResult /></RequireAuth>)} />
         <Route path="/answers" element={guarded(<PublicAnswers />)} />
         <Route path="/answers/:slug" element={guarded(<PublicAnswers />)} />
         <Route path="/compare" element={guarded(<PublicCompare />)} />
