@@ -103,6 +103,12 @@ if (process.env.ADS_VERCEL_PREVIEW_EVIDENCE === 'PASS') {
   block('Exact-head Vercel Preview deployment and rendered acceptance evidence not observed')
 }
 
+if (process.env.ADS_VERCEL_SECURITY_HEADERS_EVIDENCE === 'PASS') {
+  pass('Vercel/edge security-header ownership and live Preview parity independently verified')
+} else {
+  block('Vercel/edge security-header ownership and live Preview parity not verified')
+}
+
 if (process.env.AVENIZE_PRODUCTION_EVIDENCE === 'PASS') {
   pass('Vercel Production promotion and origin/canonical-host cutover evidence observed')
 } else {
