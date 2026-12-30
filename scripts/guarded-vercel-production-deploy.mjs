@@ -1,0 +1,47 @@
+#!/usr/bin/env node
+/**
+ * Deliberately guarded manual Vercel Production release.
+ *
+ * Normal deploy commands target Preview. Production requires all of:
+ * - explicit operator approval in Avenize's release environment,
+ * - an independently recorded release-evidence approval,
+ * - a checked-out main branch,
+ * - a non-CI local invocation.
+ *
+ * This script is not called by build, CI, Preview or the default deploy command.
+ */
+import { spawnSync } from 'node:child_process'
+
+function refuse(reason) {
+  console.error(`Vercel Production deploy refused: ${reason}`)
+  process.exitCode = 1
+}
+
+if (process.env.AVENIZE_PRODUCTION_RELEASE_APPROVED !== '1') {
+  refuse('AVENIZE_PRODUCTION_RELEASE_APPROVED=1 is required after explicit release approval.')
+} else if (process.env.AVENIZE_PRODUCTION_EVIDENCE !== 'PASS') {
+  refuse('AVENIZE_PRODUCTION_EVIDENCE=PASS is required after independent release certification.')
+} else if (process.env.CI) {
+  refuse('Production promotion must be an explicit local operator action, not an automatic CI side effect.')
+} else {
+  const branch = spawnSync('git', ['branch', '--show-current'], { encoding: 'utf8', shell: false })
+  if (branch.status !== 0 || branch.stdout.trim() !== 'main') {
+    refuse('the checked-out Git branch must be exactly main.')
+  } else {
+    const build = spawnSync('vercel', ['build', '--yes', '--prod'], { stdio: 'inherit', shell: false })
+    if (build.error) {
+      console.error(`Vercel Production build could not start: ${build.error.message}`)
+      process.exitCode = 1
+    } else if (build.status !== 0) {
+      process.exitCode = build.status ?? 1
+    } else {
+      const deploy = spawnSync('vercel', ['deploy', '--prebuilt', '--prod', '--yes'], { stdio: 'inherit', shell: false })
+      if (deploy.error) {
+        console.error(`Vercel Production promotion could not start: ${deploy.error.message}`)
+        process.exitCode = 1
+      } else {
+        process.exitCode = deploy.status ?? 1
+      }
+    }
+  }
+}
