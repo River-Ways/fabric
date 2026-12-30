@@ -2,7 +2,7 @@
   "counts": {
     "tables": 544,
     "views": 6,
-    "functions": 648,
+    "functions": 655,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -5945,12 +5945,23 @@
     {
       "kind": "function",
       "name": "create_invoice",
-      "defined_in": "20261003000003_security_redteam_invoice_tenant_guard.sql",
+      "defined_in": "20261230114001_customer_one_operational_authority.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
         "p_client_name text, p_items jsonb, p_vat_rate numeric, p_apply_wht boolean, p_wht_rate numeric, p_client_email text, p_client_address text, p_job_reference text, p_invoice_number text, p_due_date timestamptz, p_is_proforma boolean, p_notes text, p_currency text, p_staff_id uuid, p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "create_invoice_with_deal",
+      "defined_in": "20261230114001_customer_one_operational_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_client_name text, p_items jsonb, p_vat_rate numeric, p_apply_wht boolean, p_wht_rate numeric, p_client_email text, p_client_address text, p_job_reference text, p_invoice_number text, p_due_date timestamptz, p_is_proforma boolean, p_notes text, p_currency text, p_staff_id uuid, p_business_id uuid, p_deal_id uuid"
       ]
     },
     {
@@ -6127,6 +6138,17 @@
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
+      "signatures": [
+        "p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "current_business_role",
+      "defined_in": "20261230114001_customer_one_operational_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid"
       ]
@@ -6695,8 +6717,41 @@
     },
     {
       "kind": "function",
+      "name": "enforce_contact_deal_business",
+      "defined_in": "20261230114001_customer_one_operational_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "enforce_content_quality_gate",
       "defined_in": "20260819090000_discovery_intelligence.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "enforce_deal_contact_business",
+      "defined_in": "20261230114001_customer_one_operational_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "enforce_invoice_deal_business",
+      "defined_in": "20261230114001_customer_one_operational_authority.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -6730,6 +6785,28 @@
       "kind": "function",
       "name": "enforce_payment_transaction_transition",
       "defined_in": "20260822150000_payment_provider_ledger.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "enforce_staff_role_immutability",
+      "defined_in": "20261230114001_customer_one_operational_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "enforce_staff_sensitive_field_updates",
+      "defined_in": "20261230114001_customer_one_operational_authority.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -12070,6 +12147,9 @@
     "create_invoice": [
       "p_client_name text, p_items jsonb, p_vat_rate numeric, p_apply_wht boolean, p_wht_rate numeric, p_client_email text, p_client_address text, p_job_reference text, p_invoice_number text, p_due_date timestamptz, p_is_proforma boolean, p_notes text, p_currency text, p_staff_id uuid, p_business_id uuid"
     ],
+    "create_invoice_with_deal": [
+      "p_client_name text, p_items jsonb, p_vat_rate numeric, p_apply_wht boolean, p_wht_rate numeric, p_client_email text, p_client_address text, p_job_reference text, p_invoice_number text, p_due_date timestamptz, p_is_proforma boolean, p_notes text, p_currency text, p_staff_id uuid, p_business_id uuid, p_deal_id uuid"
+    ],
     "create_journal_entry": [
       "p_date date, p_description text, p_lines jsonb"
     ],
@@ -12118,6 +12198,9 @@
       "p_name text, p_entity_type text, p_parent_business_id uuid, p_industry text, p_business_model text, p_description text"
     ],
     "current_business_health": [
+      "p_business_id uuid"
+    ],
+    "current_business_role": [
       "p_business_id uuid"
     ],
     "current_metrics": [
@@ -12274,7 +12357,16 @@
     "enforce_business_structural_immutability": [
       ""
     ],
+    "enforce_contact_deal_business": [
+      ""
+    ],
     "enforce_content_quality_gate": [
+      ""
+    ],
+    "enforce_deal_contact_business": [
+      ""
+    ],
+    "enforce_invoice_deal_business": [
       ""
     ],
     "enforce_notification_recipient_tenant": [
@@ -12284,6 +12376,12 @@
       ""
     ],
     "enforce_payment_transaction_transition": [
+      ""
+    ],
+    "enforce_staff_role_immutability": [
+      ""
+    ],
+    "enforce_staff_sensitive_field_updates": [
       ""
     ],
     "enforce_subscription_checkout_rate_limit": [
