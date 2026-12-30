@@ -186,6 +186,7 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
       // The repository file excludes private surfaces. A Cloudflare-managed
       // robots.txt does not, and it also drops the Sitemap directive.
       bodyIncludes: 'Disallow: /app',
+      bodyIncludesAll: ['Content-Signal: search=yes, ai-input=yes, ai-train=no'],
       external: true,
     },
     {
@@ -216,9 +217,12 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
         if (!actual || !expected.test(actual)) ok = false
       }
       let responseBody
-      if (ok && (check.bodyIncludes || check.bodyMustNotInclude?.length)) {
+      if (ok && (check.bodyIncludes || check.bodyIncludesAll?.length || check.bodyMustNotInclude?.length)) {
         responseBody = await response.text()
         if (check.bodyIncludes && !responseBody.includes(check.bodyIncludes)) ok = false
+        for (const token of check.bodyIncludesAll || []) {
+          if (!responseBody.includes(token)) ok = false
+        }
         for (const token of check.bodyMustNotInclude || []) {
           if (responseBody.includes(token)) ok = false
         }
@@ -227,7 +231,7 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
         if (response.headers.has(header)) ok = false
       }
       if (ok) pass(check.label)
-      else if (check.bodyIncludes || check.bodyMustNotInclude?.length || check.absentHeaders?.length) failCheck(check, `${check.label} (served content or host boundary does not match the expected policy)`)
+      else if (check.bodyIncludes || check.bodyIncludesAll?.length || check.bodyMustNotInclude?.length || check.absentHeaders?.length) failCheck(check, `${check.label} (served content or host boundary does not match the expected policy)`)
       else failCheck(check, `${check.label} (required response headers missing or incorrect)`)
     } catch (error) {
       failCheck(check, `${check.label} (${error instanceof Error ? error.message : 'request failed'})`)
