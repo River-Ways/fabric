@@ -582,3 +582,19 @@ No production DDL, ACL, data, auth-setting, payment, or deployment change was ma
 5. Keep release NO-GO until the remaining 20-point WARNs, Ads Gate human/provider evidence and deployment prerequisites are closed.
 
 **Release posture remains NO-GO.** No production migration, customer-data change, payment operation, secret disclosure/rotation, DNS/Worker/WAF change, paid upgrade, or production release was performed.
+
+
+### Latest exact-head delta — `e6cc46074dab0b583f5eb2fe1ac477da3855134f`
+
+PR #1164 remains OPEN / DRAFT / UNMERGED. The portal token-guard source fix and generator-provenance correction are now on this head.
+
+- `Avenize Chain Verification` run `52824853492`, job `163519501767`: **PASS**. All migrations applied successfully on a fresh database; the RLS attack suite, public-booking anonymous lockdown, money-table write lockdown, payment E2E closeout contract, security-event own-account isolation, trigger field resolution / 998 shadowed-column check, checkout rate-limit trigger, and notification-email route checks all passed.
+- Paired `Security invariants` job `163519502365`: **PASS**.
+- `Python Security and Manifest Tests` job `163519662242`: **PASS**.
+- `Schema Drift Check` run `52824853250`: `contract-manifest` job `163519542560`, `dead-ui` job `163519541893`, and `shadowed-columns` job `163519542263`: **PASS**. `schema-drift` and `migration-test` were still queued at this poll; no result claimed.
+- Type Check, UI Contract, Unit Tests, Migrations Apply Clean, full security certification, Android/iOS native builds, and the 20-point launch audit remain pending/in progress on this head.
+- The manifest generator provenance correction is exact: `production_contract.json` and `rpc-manifest.json` now use the migration basename (not a `supabase/migrations/`-prefixed path) for `accept_portal_invitation` and `verify_portal_session`.
+- Android minSdk remains the restored API 24 baseline; target SDK 36 is declared in the manifest. No API 29 compatibility break was reintroduced. MobSFscan is still pending on this head.
+- Vercel commit status remains failed due to the Hobby build-rate limit; no paid upgrade or production deployment was attempted.
+
+The fresh-chain result is source-level evidence only. Production ACL/default-privilege drift, the `is_riverways_admin(uuid)` caller-supplied-ID oracle, the 64-function authorization review, auth protection settings, route/input controls, Vercel Preview, human session, provider transaction proof, and independent review remain open. Release posture remains **NO-GO**.
