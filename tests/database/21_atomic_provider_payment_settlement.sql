@@ -90,6 +90,15 @@ BEGIN
     RAISE EXCEPTION 'payments status constraint must admit successful';
   END IF;
 
+  IF position('paddle_transaction_id' in lower(pg_get_functiondef(v_oid))) = 0
+     OR position('paddle_subscription_id' in lower(pg_get_functiondef(v_oid))) = 0
+     OR position('provider_customer_code' in lower(pg_get_functiondef(v_oid))) = 0 THEN
+    RAISE EXCEPTION 'Paddle settlement must require exact transaction, subscription and customer identities';
+  END IF;
+  IF position('Provider metadata business does not match payment ledger' in pg_get_functiondef(v_oid)) = 0 THEN
+    RAISE EXCEPTION 'Provider settlement must bind metadata to the ledger business';
+  END IF;
+
   IF position('p_expected_amount_cents::numeric / 100' in lower(pg_get_functiondef(v_oid))) = 0
      OR position('p_expected_amount_cents, v_tx.currency' in lower(pg_get_functiondef(v_oid))) = 0 THEN
     RAISE EXCEPTION 'Accounting, invoice and receipt amounts must use the canonical expected ledger amount';
