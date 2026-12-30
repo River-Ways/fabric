@@ -806,7 +806,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
     def test_exact_historical_scanner_blob_variants_are_path_and_line_scoped(self) -> None:
         synthetic_key = "AKIA" + "TYCACAMLQCQAUEBR"
         single_quoted = "'and \"" + synthetic_key + "\" in line_text',"
-        double_quoted = "\"'and \\\"" + synthetic_key + "\\\" in line_text',"
+        double_quoted = "\"'and \\\"" + synthetic_key + "\\\" in line_text',\","
         cases = (
             ("1433b628e7a3f6e98f023f0db88a1ab57ec90ab0", 78, single_quoted),
             ("257fc012706dc2e8a57c5fccebb59c65e35f74ef", 68, double_quoted),
