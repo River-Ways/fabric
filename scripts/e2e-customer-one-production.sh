@@ -118,7 +118,7 @@ create_business() {
 create_invite() {
   local token="$1" email="$2" role="$3" full_name="$4" business_id="$5" response
   response="$(rpc create_invite "$token" \
-    "{\"p_email\":\"$email\",\"p_role\":\"$role\",\"p_full_name\":\"$full_name\",\"p_business_id\":\"$business_id\"}")"
+    "{\"p_email\":\"$email\",\"p_role\":\"$role\",\"p_member_kind\":\"staff\",\"p_business_id\":\"$business_id\",\"p_expires_days\":7}")"
   split_response "$response"
   [[ "$HTTP_STATUS" == "200" ]] || die "Could not create $role invitation (HTTP $HTTP_STATUS)"
   INVITE_TOKEN="$(json_field "$HTTP_BODY" p_token)"
