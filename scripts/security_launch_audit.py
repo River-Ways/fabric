@@ -235,8 +235,8 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         if (
             "re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)" in line_text
             and any(marker in line_text for marker in (r"\s*[:=]", r"\\s*[:=]"))
-            and "process\\.env" in line_text
-            and "Deno\\.env" in line_text
+            and any(marker in line_text for marker in ("process\\.env", "process\\\\.env"))
+            and any(marker in line_text for marker in ("Deno\\.env", "Deno\\\\.env"))
         ):
             return True
         # Earlier scanner revisions carried deliberate synthetic credentials as
