@@ -404,3 +404,33 @@ No production writes, migrations, function deployments, permission changes, paym
 6. Ads remain paused until lead capture reaches the Ops Console.
 
 **Status:** freeze DOCUMENTED; production probe PARTIALLY COMPLETE; CRM contact→deal frontend fix IMPLEMENTED ON BRANCH; backend authorization/relationship fixes NOT IMPLEMENTED; regression tests ADDED, CI QUEUED; production journey NOT RUN; certification NO-GO.
+
+
+## 2026-12-30 12:35 WAT — rendered SEO coverage and CodeQL correction
+
+### ACCR-16 / ACCR-17 — rendered acceptance coverage strengthened
+
+On SEO candidate PR #1178, expanded `scripts/marketing-smoke.mjs` so the rendered browser test now covers:
+
+- **36 static SEO pages**, including the previously omitted `/pricing` page (the other 35 resource, alternative, comparison, feature and answer pages remain covered).
+- **9 public component page variants**: Growth Tools; all four industry variants (professional services, construction, retail and education); Privacy; Terms; Contact; and Cookies.
+- Exactly one rendered H1 on every checked static/component page.
+- At least six rendered H1+H2 blocks for each static page, and at least six actual `main section` regions for each component page.
+- Existing title, description, canonical, visible-word, font-loading, homepage CTA/navigation and browser-error checks remain in place.
+
+This is a stronger automated browser contract, but it is not yet a pass: the current-head Launch Performance run is still queued and has not produced a browser result. The generic `/book`, `/signup`, `/knowledge` and legacy `/security` route behaviors remain separate redirect/noindex/flow checks, not SEO content pages.
+
+### ACCR-23 — CodeQL finding corrected at source
+
+- Fixed the duplicated escape in the multiline SQL assertion in `tests/frontend/lib/inviteFlow.test.ts`: the regex now uses the correct JavaScript whitespace classes `[\\s\\S]` rather than a repeated-backslash character class.
+- This is a source correction, not a CodeQL closure claim. Fresh CodeQL must run on the latest SHA and show the finding gone.
+- The earlier Scorecard pinned-dependency comment against `.github/workflows/operationalization.yml` is stale relative to the inspected current workflow file: its checkout, setup-node and upload-artifact actions are pinned to full commit SHAs. Recheck the latest Scorecard report before changing any workflow pin; do not make a speculative edit.
+
+### Current exact candidate and verification
+
+- SEO PR #1178 head after these changes: `6df407d352aac17220120cacd23eb663abe8a247`.
+- Fresh Actions run set exists for this head. At the 12:35 WAT poll, required runs were queued or pending; none is counted as passed or failed until job conclusions and logs are available.
+- No exact-head Vercel Preview confirmation has yet been observed for this SHA. A prior Preview for an earlier commit is not sufficient.
+- CI's Launch Performance workflow builds without real Supabase variables. This must remain isolated from deploy certification: do not inject production credentials into CI. Vercel's own deployment preflight still requires the dedicated Preview Supabase URL/key and Preview/Production project-ref separation. If Launch Performance is to exercise an app bundle, use an explicitly synthetic non-production test configuration and never reuse it in a deployable artifact.
+
+**Status:** content source fixes implemented; expanded rendered test implemented; CodeQL source correction implemented; exact-head browser, CI, security and Preview evidence pending. No production deployment, database write, payment, DNS change, secret disclosure/rotation or release occurred.
