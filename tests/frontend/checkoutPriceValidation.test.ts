@@ -48,4 +48,23 @@ describe('checkout price validation fails closed', () => {
     expect(sync).not.toContain('function amountFor(')
     expect(sync).not.toContain('founding_monthly_cents')
   })
+
+  it('keeps the USD resolver aligned with founding and future catalogue prices', () => {
+    const migration = readFileSync(
+      resolve(process.cwd(), 'supabase/migrations/20261230130000_pricing_change_approval_workflow.sql'),
+      'utf8',
+    )
+    expect(migration).toContain('usd_founding_monthly_cents')
+    expect(migration).toContain('usd_future_monthly_cents')
+    expect(migration).toContain('public.plan_price_usd_cents')
+  })
+
+  it('removes direct API-role write privileges from the public pricing catalogue', () => {
+    const migration = readFileSync(
+      resolve(process.cwd(), 'supabase/migrations/20261230130000_pricing_change_approval_workflow.sql'),
+      'utf8',
+    )
+    expect(migration).toContain('REVOKE INSERT, UPDATE, DELETE, TRUNCATE')
+    expect(migration).toContain('FROM PUBLIC, anon, authenticated')
+  })
 })
