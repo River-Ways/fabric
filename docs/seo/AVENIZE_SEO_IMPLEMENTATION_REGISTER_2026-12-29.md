@@ -2337,3 +2337,28 @@ A correction to the interpretation recorded in section 73:
 - Awaiting exact-head clean migration application, RLS attack suite, schema drift and operationalization verification.
 - No production database migration was applied in this work.
 
+## 80. Regenerate governance and Supabase constitution manifests — 30 December 2026
+
+### Exact-head evidence at \`2fc1109030153259f77b9a8e65d680638bb30011\`
+
+- Contract-manifest verification passed after committing the regenerated production contract and integrity seed. The generated contract contains 1,209 objects: 544 tables, 6 views, 649 functions, 10 buckets and 36 Edge Functions.
+- Schema drift, shadowed-column and design-constitution checks passed.
+- Operationalization typecheck, lint, production build and 1,432/1,432 unit tests passed. The job remained fail-closed because nine generated outputs were not yet committed.
+- Governance comparison exposed six generated files requiring reconciliation: enforcement registry plus index, policy, RPC, schema and trigger manifests.
+- Applied the exact governance workflow diffs to those six files. The trigger manifest now reflects source-ordered DROP/CREATE handling, including the removed \`evt_inventory_low\` trigger and new closure triggers. The schema manifest now attributes objects to their first effective CREATE rather than later no-op \`IF NOT EXISTS\` backfills.
+- These generated files require a fresh exact-head governance and operationalization pass before certification.
+- The announcement write-boundary migration remains awaiting clean migration application and its staff-deny/owner-allow database attack tests.
+- MobSFscan remains blocked by task-hijacking scanner false positives, client-side role checks requiring server-evidence adjudication, and anonymous analytics visit storage. These are not silently waived.
+
+### Ordered workstream — refreshed
+
+1. **P0 — Verify generated manifests** with exact-head governance, contract-manifest and operationalization checks.
+2. **P0 — Verify announcement RLS migration** with clean database migration apply and the staff-deny/owner-allow attack tests.
+3. **P0 — Close MobSFscan** with a fail-closed, path-specific adjudication gate backed by source and database-policy evidence; remove test-fixture and analytics-storage false positives.
+4. **P0 — Complete main CI/E2E and native builds** on the latest head.
+5. **P0 — Security certification**: resolve historical secret findings, production authorization evidence and Cloudflare inspection blockers.
+6. **P0 — Preview isolation**: dedicated non-production Supabase client values only.
+7. **P0 — Consent/telemetry certification** and production/acquisition evidence.
+8. **P1 — Native device acceptance.**
+9. **P2 — PR #1178 remains draft, unmerged and unreleased until every required gate passes.**
+

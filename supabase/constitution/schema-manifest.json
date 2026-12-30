@@ -1,6 +1,6 @@
 {
   "counts": {
-    "tables": 541,
+    "tables": 544,
     "views": 6
   },
   "tables": [
@@ -107,7 +107,7 @@
       "name": "alert_rules"
     },
     {
-      "defined_in": "998_create_all_missing_tables.sql",
+      "defined_in": "019_reports_analytics.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "analytics_events"
@@ -125,7 +125,7 @@
       "name": "announcement_views"
     },
     {
-      "defined_in": "039_operations_backbone.sql",
+      "defined_in": "033_process_workflow_hr.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "announcements"
@@ -156,7 +156,7 @@
     },
     {
       "defined_in": "043_signatures_appointments_schema.sql",
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "kind": "table",
       "name": "appointments"
     },
@@ -227,7 +227,7 @@
       "name": "asset_depreciation"
     },
     {
-      "defined_in": "039_operations_backbone.sql",
+      "defined_in": "031_business_infrastructure.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "assets"
@@ -245,7 +245,7 @@
       "name": "attendance_policies"
     },
     {
-      "defined_in": "039_operations_backbone.sql",
+      "defined_in": "032_fix_plan_pricing.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "attendance_records"
@@ -269,13 +269,13 @@
       "name": "attention_exceptions"
     },
     {
-      "defined_in": "056_trigger_based_audit_logging.sql",
+      "defined_in": "012_custom_branding.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "audit_logs"
     },
     {
-      "defined_in": "zzz_auth_protocol_repair.sql",
+      "defined_in": "20260901000000_security_canonical_tables.sql",
       "frontend_referenced": false,
       "kind": "table",
       "name": "auth_rate_limits"
@@ -299,7 +299,7 @@
       "name": "automation_proposals"
     },
     {
-      "defined_in": "20240101000001_automation_webhook_tables.sql",
+      "defined_in": "007_automations.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "automation_runs"
@@ -323,7 +323,7 @@
       "name": "avenize_approval_requests"
     },
     {
-      "defined_in": "20260909235950_thick_core_transaction_integrity.sql",
+      "defined_in": "20260909234500_thick_core_finance_governance.sql",
       "frontend_referenced": false,
       "kind": "table",
       "name": "avenize_audit_events"
@@ -503,7 +503,7 @@
       "name": "backup_runs"
     },
     {
-      "defined_in": "034_sales_tax_banking.sql",
+      "defined_in": "010_accounting.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "bank_accounts"
@@ -563,7 +563,7 @@
       "name": "branches"
     },
     {
-      "defined_in": "022_business_branding.sql",
+      "defined_in": "003_social_media.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "brand_assets"
@@ -581,7 +581,7 @@
       "name": "budget_transactions"
     },
     {
-      "defined_in": "20260825180000_live_gaps_repair.sql",
+      "defined_in": "039_operations_backbone.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "budgets"
@@ -593,7 +593,7 @@
       "name": "business_approval_config"
     },
     {
-      "defined_in": "041_business_insert_policy.sql",
+      "defined_in": "012_custom_branding.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "business_branding"
@@ -611,7 +611,7 @@
       "name": "business_email_domains"
     },
     {
-      "defined_in": "998_create_all_missing_tables.sql",
+      "defined_in": "028_business_entitlements.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "business_entitlements"
@@ -701,7 +701,7 @@
       "name": "business_subscriptions"
     },
     {
-      "defined_in": "041_business_insert_policy.sql",
+      "defined_in": "001_initial_schema.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "businesses"
@@ -737,7 +737,7 @@
       "name": "challenge_completions"
     },
     {
-      "defined_in": "998_create_all_missing_tables.sql",
+      "defined_in": "005_chat.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "channel_members"
@@ -749,7 +749,7 @@
       "name": "channel_reads"
     },
     {
-      "defined_in": "998_create_all_missing_tables.sql",
+      "defined_in": "005_chat.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "channels"
@@ -893,7 +893,7 @@
       "name": "cost_allocations"
     },
     {
-      "defined_in": "039_operations_backbone.sql",
+      "defined_in": "031_business_infrastructure.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "cost_centers"
@@ -947,7 +947,7 @@
       "name": "currency_catalog"
     },
     {
-      "defined_in": "022_business_branding.sql",
+      "defined_in": "012_custom_branding.sql",
       "frontend_referenced": false,
       "kind": "table",
       "name": "custom_domains"
@@ -983,7 +983,7 @@
       "name": "daily_challenges"
     },
     {
-      "defined_in": "998_create_all_missing_tables.sql",
+      "defined_in": "018_time_tracking.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "daily_time_summaries"
@@ -1067,7 +1067,7 @@
       "name": "delivery_orders"
     },
     {
-      "defined_in": "zzzaaa_demand_capture.sql",
+      "defined_in": "20260903150000_production_contract_reconciliation.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "demand_activity"
@@ -1079,7 +1079,7 @@
       "name": "department_members"
     },
     {
-      "defined_in": "039_operations_backbone.sql",
+      "defined_in": "023_company_home_blocks.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "departments"
@@ -1211,7 +1211,7 @@
       "name": "email_sequences"
     },
     {
-      "defined_in": "20260101000001_email_templates.sql",
+      "defined_in": "009_email_campaigns.sql",
       "frontend_referenced": false,
       "kind": "table",
       "name": "email_templates"
@@ -1229,7 +1229,7 @@
       "name": "emails"
     },
     {
-      "defined_in": "20260825180000_live_gaps_repair.sql",
+      "defined_in": "058_business_event_bus.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "entity_freshness"
@@ -1253,7 +1253,7 @@
       "name": "escalation_paths"
     },
     {
-      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
+      "defined_in": "017_requisitions_approvals.sql",
       "frontend_referenced": false,
       "kind": "table",
       "name": "escalation_rules"
@@ -1301,7 +1301,7 @@
       "name": "event_waitlist"
     },
     {
-      "defined_in": "998_create_all_missing_tables.sql",
+      "defined_in": "013_notifications_calendar.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "events"
@@ -1331,7 +1331,7 @@
       "name": "feature_adoption"
     },
     {
-      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
+      "defined_in": "029_beta_testing_infrastructure.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "feature_flags"
@@ -1475,7 +1475,7 @@
       "name": "incident_timeline"
     },
     {
-      "defined_in": "998_create_all_missing_tables.sql",
+      "defined_in": "021_monitoring.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "incidents"
@@ -1619,13 +1619,13 @@
       "name": "kb_page_versions"
     },
     {
-      "defined_in": "998_create_all_missing_tables.sql",
+      "defined_in": "006_knowledge_base.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "kb_pages"
     },
     {
-      "defined_in": "998_create_all_missing_tables.sql",
+      "defined_in": "006_knowledge_base.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "kb_spaces"
@@ -1661,7 +1661,7 @@
       "name": "lab_tests"
     },
     {
-      "defined_in": "zzzaaa_demand_capture.sql",
+      "defined_in": "20260903150000_production_contract_reconciliation.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "lead_requests"
@@ -1679,7 +1679,7 @@
       "name": "lease_agreements"
     },
     {
-      "defined_in": "039_operations_backbone.sql",
+      "defined_in": "032_fix_plan_pricing.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "leave_balances"
@@ -1691,13 +1691,13 @@
       "name": "leave_request_history"
     },
     {
-      "defined_in": "039_operations_backbone.sql",
+      "defined_in": "002_frontend_compat.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "leave_requests"
     },
     {
-      "defined_in": "039_operations_backbone.sql",
+      "defined_in": "032_fix_plan_pricing.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "leave_types"
@@ -1745,7 +1745,7 @@
       "name": "loans"
     },
     {
-      "defined_in": "054_maintenance_unification.sql",
+      "defined_in": "039_operations_backbone.sql",
       "frontend_referenced": false,
       "kind": "table",
       "name": "maintenance_records"
@@ -1757,7 +1757,7 @@
       "name": "maintenance_requests"
     },
     {
-      "defined_in": "039_operations_backbone.sql",
+      "defined_in": "034_sales_tax_banking.sql",
       "frontend_referenced": false,
       "kind": "table",
       "name": "maintenance_schedules"
@@ -1793,13 +1793,13 @@
       "name": "meeting_actions"
     },
     {
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "20260818500000_meeting_recording_capture_phase_b.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "meeting_captures"
     },
     {
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "20260824200000_meeting_lifecycle_compliance.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "meeting_chat_messages"
@@ -1829,7 +1829,7 @@
       "name": "meeting_participants"
     },
     {
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "20260818700000_meeting_report_notifications_phase_d.sql",
       "frontend_referenced": false,
       "kind": "table",
       "name": "meeting_reports"
@@ -1847,7 +1847,7 @@
       "name": "meeting_transcripts"
     },
     {
-      "defined_in": "998_create_all_missing_tables.sql",
+      "defined_in": "20260818400000_meeting_lifecycle_phase_a.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "meetings"
@@ -1907,25 +1907,25 @@
       "name": "monitor_checks"
     },
     {
-      "defined_in": "998_create_all_missing_tables.sql",
+      "defined_in": "021_monitoring.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "monitors"
     },
     {
-      "defined_in": "040_payments_email_whatsapp.sql",
+      "defined_in": "013_notifications_calendar.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "notification_preferences"
     },
     {
-      "defined_in": "036_notifications_system.sql",
+      "defined_in": "007_automations.sql",
       "frontend_referenced": false,
       "kind": "table",
       "name": "notification_templates"
     },
     {
-      "defined_in": "20240101000001_automation_webhook_tables.sql",
+      "defined_in": "013_notifications_calendar.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "notifications"
@@ -1967,7 +1967,7 @@
       "name": "operational_intelligence_escalations"
     },
     {
-      "defined_in": "20260915113000_operational_intelligence_saved_views_and_bulk_actions.sql",
+      "defined_in": "20260915110000_operational_intelligence_notifications_escalations.sql",
       "frontend_referenced": false,
       "kind": "table",
       "name": "operational_intelligence_saved_views"
@@ -2057,7 +2057,7 @@
       "name": "payment_webhook_events"
     },
     {
-      "defined_in": "040_payments_email_whatsapp.sql",
+      "defined_in": "010_accounting.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "payments"
@@ -2087,7 +2087,7 @@
       "name": "paystack_plan_mappings"
     },
     {
-      "defined_in": "032_fix_plan_pricing.sql",
+      "defined_in": "023_company_home_blocks.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "performance_reviews"
@@ -2135,7 +2135,7 @@
       "name": "platform_activity_events"
     },
     {
-      "defined_in": "20260903150000_production_contract_reconciliation.sql",
+      "defined_in": "20260101000012_builder_dashboard.sql",
       "frontend_referenced": false,
       "kind": "table",
       "name": "platform_admins"
@@ -2151,6 +2151,18 @@
       "frontend_referenced": false,
       "kind": "table",
       "name": "platform_error_events"
+    },
+    {
+      "defined_in": "20261014152000_platform_error_ingest_reconciliation.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "platform_error_ingest_limits"
+    },
+    {
+      "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "platform_feature_catalog"
     },
     {
       "defined_in": "20260818120000_platform_ops_dashboard.sql",
@@ -2489,7 +2501,7 @@
       "name": "reporting_updates"
     },
     {
-      "defined_in": "998_create_all_missing_tables.sql",
+      "defined_in": "017_requisitions_approvals.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "requisition_categories"
@@ -2501,7 +2513,7 @@
       "name": "requisition_follow_ups"
     },
     {
-      "defined_in": "998_create_all_missing_tables.sql",
+      "defined_in": "017_requisitions_approvals.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "requisitions"
@@ -2567,7 +2579,7 @@
       "name": "riverways_admins"
     },
     {
-      "defined_in": "zzzaaa_demand_capture.sql",
+      "defined_in": "20260903150000_production_contract_reconciliation.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "sales_orders"
@@ -2597,7 +2609,13 @@
       "name": "sarah_action_runs"
     },
     {
-      "defined_in": "20260914145841_sarah_specialist_runs_audit.sql",
+      "defined_in": "20261117210000_sarah_atomic_daily_quota.sql",
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "sarah_daily_usage"
+    },
+    {
+      "defined_in": "20260914145721_sarah_specialist_runs.sql",
       "frontend_referenced": false,
       "kind": "table",
       "name": "sarah_specialist_runs"
@@ -2621,13 +2639,13 @@
       "name": "search_indexes"
     },
     {
-      "defined_in": "zzz_auth_protocol_repair.sql",
+      "defined_in": "20260901000000_security_canonical_tables.sql",
       "frontend_referenced": false,
       "kind": "table",
       "name": "security_audit_log"
     },
     {
-      "defined_in": "082_schema_drift_repair.sql",
+      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "self_audit_findings"
@@ -2759,7 +2777,7 @@
       "name": "sso_connections"
     },
     {
-      "defined_in": "053_sso_providers.sql",
+      "defined_in": "014_sso_auth.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "sso_providers"
@@ -2771,7 +2789,7 @@
       "name": "sso_sessions"
     },
     {
-      "defined_in": "041_business_insert_policy.sql",
+      "defined_in": "001_initial_schema.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "staff"
@@ -2795,7 +2813,7 @@
       "name": "staff_branch_assignments"
     },
     {
-      "defined_in": "034_sales_tax_banking.sql",
+      "defined_in": "031_business_infrastructure.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "staff_commissions"
@@ -2861,7 +2879,7 @@
       "name": "status_pages"
     },
     {
-      "defined_in": "998_create_all_missing_tables.sql",
+      "defined_in": "002_frontend_compat.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "stock_movements"
@@ -2915,7 +2933,7 @@
       "name": "task_time_logs"
     },
     {
-      "defined_in": "998_create_all_missing_tables.sql",
+      "defined_in": "004_tasks_merit_cashflow.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "tasks"
@@ -2981,7 +2999,7 @@
       "name": "ticket_tags"
     },
     {
-      "defined_in": "998_create_all_missing_tables.sql",
+      "defined_in": "008_support_tickets.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "tickets"
@@ -2993,7 +3011,7 @@
       "name": "time_blocks"
     },
     {
-      "defined_in": "998_create_all_missing_tables.sql",
+      "defined_in": "018_time_tracking.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "time_entries"
@@ -3047,7 +3065,7 @@
       "name": "uptime_records"
     },
     {
-      "defined_in": "zz_live_console_drift_reconciliation.sql",
+      "defined_in": "20260101000007_usage_telemetry.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "usage_events"
@@ -3059,14 +3077,14 @@
       "name": "usage_meter_monthly"
     },
     {
-      "defined_in": "998_create_all_missing_tables.sql",
+      "defined_in": "011_gamification.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "user_achievements"
     },
     {
       "defined_in": "037_analytics_events_system.sql",
-      "frontend_referenced": true,
+      "frontend_referenced": false,
       "kind": "table",
       "name": "user_activity_daily"
     },
@@ -3089,7 +3107,7 @@
       "name": "user_goals"
     },
     {
-      "defined_in": "998_create_all_missing_tables.sql",
+      "defined_in": "037_analytics_events_system.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "user_learning"
@@ -3113,13 +3131,13 @@
       "name": "user_pinned_items"
     },
     {
-      "defined_in": "zz_live_console_drift_reconciliation.sql",
+      "defined_in": "100_workspace_personalization.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "user_workspace_selections"
     },
     {
-      "defined_in": "998_create_all_missing_tables.sql",
+      "defined_in": "011_gamification.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "user_xp"
@@ -3167,7 +3185,7 @@
       "name": "webauthn_credentials"
     },
     {
-      "defined_in": "038_critical_infrastructure.sql",
+      "defined_in": "015_api_webhooks.sql",
       "frontend_referenced": false,
       "kind": "table",
       "name": "webhook_deliveries"
@@ -3227,7 +3245,7 @@
       "name": "workflow_instances"
     },
     {
-      "defined_in": "20260924233000_processes_document_sharing.sql",
+      "defined_in": "038_critical_infrastructure.sql",
       "frontend_referenced": true,
       "kind": "table",
       "name": "workflow_runs"
