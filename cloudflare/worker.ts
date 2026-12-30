@@ -146,7 +146,7 @@ export default {
 
     if (host === LEGACY_HOST) return redirect(url, `https://avenize.com${url.pathname}`)
     if (host === 'www.avenize.com') return redirect(url, `https://avenize.com${url.pathname}`)
-    const securityPath = url.pathname.replace(/\\/+$/, '') || '/'
+    const securityPath = url.pathname.replace(/\/+$/, '') || '/'
     if (MARKETING_HOSTS.has(host) && (securityPath === '/security' || securityPath.startsWith('/security/'))) {
       return redirect(url, 'https://avenize.com/answers/avenize-security')
     }
