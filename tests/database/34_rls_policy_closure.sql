@@ -74,6 +74,7 @@ BEGIN
   INSERT INTO auth.users (id, email) VALUES
     ('e1000000-0000-0000-0000-000000000001', 'owner-a@pol.test'),
     ('e1000000-0000-0000-0000-000000000003', 'staff-a@pol.test'),
+    ('e1000000-0000-0000-0000-000000000004', 'staff-a2@pol.test'),
     ('f1000000-0000-0000-0000-000000000002', 'owner-b@pol.test')
   ON CONFLICT (id) DO NOTHING;
 
@@ -90,6 +91,7 @@ BEGIN
   INSERT INTO public.staff (id, business_id, user_id, name, email, role, member_kind, is_active, active) VALUES
     ('e1000000-0000-0000-0000-000000000001', 'e1111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000001', 'Owner A Pol', 'owner-a@pol.test', 'owner', 'owner', true, true),
     ('e1000000-0000-0000-0000-000000000003', 'e1111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000003', 'Staff A Pol', 'staff-a@pol.test', 'staff', 'staff', true, true),
+    ('e1000000-0000-0000-0000-000000000004', 'e1111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000004', 'Staff A2 Pol', 'staff-a2@pol.test', 'staff', 'staff', true, true),
     ('f1000000-0000-0000-0000-000000000002', 'f1111111-1111-1111-1111-111111111111', 'f1000000-0000-0000-0000-000000000002', 'Owner B Pol', 'owner-b@pol.test', 'owner', 'owner', true, true)
   ON CONFLICT (id) DO NOTHING;
 
@@ -226,6 +228,28 @@ SELECT tests.assert_denied(
   $q$SELECT * FROM public.decide_approval(
        'e4444444-4444-4444-4444-444444444444', 'approve', 'self approval attempt')$q$,
   'a requester cannot decide their own approval');
+
+SELECT tests.assert_true(
+  (SELECT status = 'pending' AND current_step = 2
+     FROM public.approvals WHERE id = 'e4444444-4444-4444-4444-444444444444'),
+  'a denied self-approval leaves the pending status and step unchanged');
+
+SELECT tests.assert_true(
+  (SELECT count(*) FROM public.approval_actions
+     WHERE approval_id = 'e4444444-4444-4444-4444-444444444444') = 1,
+  'a denied self-approval adds no audit row');
+
+SELECT tests.set_user('e1000000-0000-0000-0000-000000000004');
+
+SELECT tests.assert_denied(
+  $q$SELECT * FROM public.decide_approval(
+       'e4444444-4444-4444-4444-444444444444', 'approve', 'unauthorized staff attempt')$q$,
+  'a business member without approval authority cannot decide the request');
+
+SELECT tests.assert_true(
+  (SELECT status = 'pending' AND current_step = 2
+     FROM public.approvals WHERE id = 'e4444444-4444-4444-4444-444444444444'),
+  'a denied unauthorized decision leaves approval state unchanged');
 
 SELECT tests.assert_denied(
   $q$INSERT INTO public.approval_actions (approval_id, step, approver_id, action)
