@@ -174,11 +174,32 @@ class ProductionCertificationMfaTests(unittest.TestCase):
     @patch.object(CERT, "TEMP_USER_ID", "")
     @patch.object(CERT, "TEMP_EMAIL", "")
     @patch.object(CERT, "TEMP_ADMIN", False)
+    @patch.object(CERT, "TEMP_PROVISIONING_UNCERTAIN", False)
     def test_malformed_disposable_user_response_fails_closed(self, probe):
         email, password, status = CERT.ensure_e2e_identity("https://project.supabase.co")
         self.assertEqual((email, password), ("", ""))
-        self.assertEqual(status, "disposable E2E provisioning returned no user id")
+        self.assertEqual(status, "disposable E2E provisioning returned no user id; outcome uncertain, manual reconciliation required")
         probe.assert_called_once()
+        self.assertEqual(
+            CERT.cleanup_e2e_identity("https://project.supabase.co"),
+            ["disposable Auth provisioning may have succeeded but returned no recoverable user ID; manual reconciliation required"],
+        )
+    @patch.object(CERT, "http_probe", return_value=(500, "server error"))
+    @patch.object(CERT, "SERVICE_KEY", "service-role-key")
+    @patch.object(CERT, "TEMP_USER_ID", "")
+    @patch.object(CERT, "TEMP_EMAIL", "")
+    @patch.object(CERT, "TEMP_ADMIN", False)
+    @patch.object(CERT, "TEMP_PROVISIONING_UNCERTAIN", False)
+    def test_server_error_during_disposable_provisioning_blocks_cleanup(self, probe):
+        email, password, status = CERT.ensure_e2e_identity("https://project.supabase.co")
+        self.assertEqual((email, password), ("", ""))
+        self.assertEqual(status, "disposable E2E provisioning failed (HTTP 500)")
+        self.assertEqual(
+            CERT.cleanup_e2e_identity("https://project.supabase.co"),
+            ["disposable Auth provisioning may have succeeded but returned no recoverable user ID; manual reconciliation required"],
+        )
+        probe.assert_called_once()
+
 
     @patch.object(CERT, "http_probe", side_effect=[
         (200, json.dumps({"access_token": auth_token(sub="user-1", aal="aal1")})),
