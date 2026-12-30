@@ -97,7 +97,7 @@ requireText('robots.txt declares the sitemap', robots, /^Sitemap:\s*https:\/\/av
 requireText('robots.txt keeps public pages crawlable', robots, /^Allow:\s*\/$/m)
 requireText('robots.txt excludes private surfaces', robots, /^Disallow:\s*\/app$/m)
 for (const agent of ['*', 'OAI-SearchBot', 'GPTBot', 'ClaudeBot', 'PerplexityBot', 'Google-Extended']) {
-  const group = robots.split(`User-agent: ${agent}`, 1)[1]?.split('User-agent:', 1)[0] || ''
+  const group = robots.split(`User-agent: ${agent}`)[1]?.split('User-agent:', 1)[0] || ''
   requireText(`robots.txt declares Content Signals for ${agent}`, group, /^Content-Signal:\s*search=yes, ai-input=yes, ai-train=no$/m)
 }
 requireText('Worker isolates app-host robots.txt', worker, /host === APP_HOST && url\.pathname === '\/robots\.txt'/)
@@ -188,7 +188,6 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
       bodyIncludes: 'Disallow: /app',
       external: true,
     },
-
     {
       label: 'Authenticated app hostname serves a disallow-all robots policy',
       url: 'https://app.avenize.com/robots.txt',
@@ -198,7 +197,8 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
       bodyMustNotInclude: ['Content-Signal:', 'Allow: /'],
       absentHeaders: ['content-signal'],
       external: true,
-    },  ]
+    },
+  ]
 
   for (const check of liveChecks) {
     try {
