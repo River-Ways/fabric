@@ -288,3 +288,17 @@ The SEO branch PR #1178 removes the generic `/book` route from the marketing sit
 - Exact-head CI, browser tests and independent authorization review pass.
 
 **Status:** Initial source inventory completed; route-level authorization audit, AST generator, browser matrix and independent validation remain OPEN. No production change was made.
+
+
+## 9. 2026-12-30 route-collision correction proposed in PR #1223
+
+The source inventory above is the pre-correction integration snapshot. A separate draft PR, [#1223](https://github.com/River-Ways/fabric/pull/1223), now proposes the following controlled correction against the integration branch:
+
+- Remove six entries from the generated `appRoutes[]` legacy alias list: `dashboard`, `crm`, `tasks`, `chat`, `settings` and `knowledge`.
+- Preserve explicit root redirects for `/chat`, `/crm`, `/tasks` and `/settings`.
+- Add an explicit one-hop `/dashboard → /app` redirect instead of `/dashboard → /app/dashboard → /app`.
+- Preserve `/knowledge` as the Help Center route. The app Knowledge module remains at `/app/knowledge`; it must not be shadowed by a generated flat alias.
+
+The candidate's expected source inventory is 183 static declarations (44 root-level including the /app parent, 138 nested children and one index route), 28 generated legacy aliases, 211 route definitions and 210 unique non-index path patterns. The AST-backed checker will fail on duplicate route patterns, missing /app authentication inheritance, loss of the River Ways admin boundary or a route-map/sitemap boundary violation.
+
+**Important:** these are candidate counts and expected acceptance criteria, not yet a verified run result. PR #1223 remains draft and unmerged; exact-head CI is required before this map is updated as the integrated source of truth.
