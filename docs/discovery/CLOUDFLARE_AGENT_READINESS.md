@@ -1,0 +1,104 @@
+# Cloudflare Agent Readiness — integrated Avenize plan
+
+**Owner:** Avenize SEO / AEO / GEO / Discovery Intelligence  
+**Status:** implementation in progress; no production configuration or deployment is certified by this document.  
+**Principle:** extend the existing discovery system. Do not create a second sitemap, crawler policy, content catalogue, attribution system, or public API surface.
+
+## Existing foundation (reuse, do not duplicate)
+
+- `public/robots.txt`: canonical crawler policy, explicit OAI-SearchBot/GPTBot/ClaudeBot/PerplexityBot/Google-Extended groups, private-route exclusions, and sitemap reference.
+- `public/sitemap.xml`: canonical public URL inventory.
+- `public/llms.txt` and `public/llms-full.txt`: concise and expanded Avenize entity/product truth.
+- Static public marketing pages, canonical metadata, FAQ/JSON-LD, and Cloudflare Worker static-route manifest.
+- `scripts/verify_discovery_contract.py`: source-level discovery and public/private boundary gate.
+- `scripts/verify-cloudflare-build.mjs` and `scripts/verify-cloudflare-production.mjs`: build-artifact and live-delivery gates.
+- Discovery Intelligence (SEO/AEO/GEO targets, observations, brand truths, content quality gate and referral attribution).
+
+Cloudflare's dashboard score is a diagnostic, not a replacement source of truth. Keep repository policy authoritative and test the served production artifact separately.
+
+## Integrated implementation
+
+### Content Signals
+
+The Worker emits this origin response header only for public marketing discovery content:
+
+```http
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+```
+
+This expresses the current policy: permit search indexing and real-time AI-assisted answers; do not grant permission for model training. It is a preference signal, not an access-control mechanism or a guarantee that every crawler will comply.
+
+The header is restricted to the marketing host's known static discovery pages and approved public content prefixes. It is not emitted for `app.avenize.com`, token-bearing routes, or arbitrary private application paths.
+
+Do not enable Cloudflare's managed `robots.txt` / Bot Preference Sync as a shortcut without first proving it preserves the complete repository policy. Cloudflare-managed robots content can replace the origin file and silently remove private-route exclusions or the sitemap declaration. The origin header above supplies Content Signals without surrendering the existing robots contract.
+
+### Markdown for Agents
+
+Enable Cloudflare's **Serve Markdown to AI agents** setting for the `avenize.com` zone (Agent Readiness → Markdown for Agents). This is an account/zone setting, not a source-code toggle. Then verify with an HTTP request using `Accept: text/markdown` and confirm:
+
+- a public discovery URL returns `200` and `Content-Type: text/markdown`;
+- the response includes `Vary: Accept`;
+- the Markdown retains accurate page content, canonical URLs and JSON-LD;
+- the `Content-Signal` preference remains `search=yes, ai-input=yes, ai-train=no`;
+- ordinary browser requests still receive HTML;
+- app/private/token-bearing paths are not made public or indexable by this feature.
+
+Use Cloudflare's Markdown Playground and Analytics/Logs to inspect conversions, partial failures and sampled outcomes after activation. Do not claim completion based only on the dashboard toggle.
+
+### Sitemap and crawler controls
+
+- Validate the existing `https://avenize.com/sitemap.xml`; do not create another sitemap.
+- Keep only canonical, publicly indexable URLs in the sitemap. Signup/app entry URLs and token-bearing routes must not be listed.
+- Review AI Crawl Control crawler analytics and rules. Allow useful search/answer crawlers on public pages; block or rate-limit unwanted scraping using scoped controls.
+- Keep `robots.txt` as crawler guidance only. Authorization, route guards and Supabase RLS remain the real privacy boundary.
+
+## Later levels — gated by real product capability
+
+### Level 2: service discovery
+
+- **API Catalog:** publish only a deliberately supported, versioned public integration API. Do not catalogue internal Supabase RPCs, admin endpoints, or tenant APIs.
+- **Link Headers:** add `Link` relations only where canonical documentation, API descriptions or alternate representations actually exist.
+- **Auth.md:** publish authentication instructions only after the external API, OAuth/scopes, token lifecycle, revocation, rate limits and support policy are implemented and security-reviewed. Never document internal credentials or expose secrets.
+
+### Level 3: agentic workspace
+
+- **WebMCP / MCP tools:** expose a small, explicit set of useful Avenize actions backed by existing business workflows.
+- Require authenticated identity, tenant isolation, least privilege, server-side authorization and scoped consent.
+- Require human approval for financial actions, payments, destructive operations, invitations/role changes, exports and other consequential actions.
+- Make every agent action attributable, auditable, idempotent where appropriate, rate-limited and revocable.
+- Agents must not bypass the same application permissions, approval thresholds or RLS that govern human users.
+
+### Commerce
+
+Keep optional and deferred. Only implement commerce-agent discovery when the product has a verified, safe public product/plan catalogue and an explicit checkout/transaction protocol. Never allow an agent to initiate or confirm payment merely because it can read pricing.
+
+## Ordered workstream register
+
+| Order | Work item | State / acceptance evidence |
+|---:|---|---|
+| 1 | Reuse and audit robots, sitemap, llms files and public/private boundaries | Existing assets identified; source contract already runs in local CI |
+| 2 | Add public-only Content-Signal header | Implemented on integration branch; discovery verifier extended; focused/full test execution pending |
+| 3 | Enable Markdown for Agents for `avenize.com` | Dashboard action pending; must be verified with HTML + Markdown negotiation |
+| 4 | Validate sitemap and crawler reachability in Cloudflare | Live production check pending; never infer from dashboard score |
+| 5 | Inspect AI Crawl Control analytics and scoped bot rules | Pending; no blanket allow/block change |
+| 6 | Define supported external API and threat model | Deferred until API contract is approved and stable |
+| 7 | API Catalog, Link Headers and Auth.md | Deferred behind API/security prerequisites |
+| 8 | WebMCP/MCP tools and authenticated agent workflow | Deferred behind tenant, authorization, audit and approval gates |
+| 9 | Commerce-agent support | Optional; deferred |
+| 10 | Independent validation, production verification and certification | Pending; no release claim until exact-SHA and live evidence exist |
+
+## Release and safety gates
+
+1. Run `python3 scripts/verify_discovery_contract.py` on the exact candidate SHA.
+2. Run the repository local CI and Cloudflare build verifier; record exact commands, counts and logs.
+3. Add negative controls proving the Content-Signal policy is absent from the app host and private/token paths, while present on public marketing content.
+4. Verify the exact production response for `robots.txt`, `sitemap.xml`, `llms.txt`, HTML and `Accept: text/markdown`.
+5. Confirm the app host remains `noindex`, private responses remain authenticated/no-store, and no tenant data is exposed.
+6. Deploy only through the existing controlled Cloudflare production promotion lane. This branch does not authorize or perform production deployment.
+7. Distinguish IMPLEMENTED, TESTED, MERGED, DEPLOYED, PRODUCTION VERIFIED and CERTIFIED. A dashboard score or source-level check alone cannot close the workstream.
+
+## Cloudflare references
+
+- Agent Readiness: https://developers.cloudflare.com/agent-readiness/
+- Markdown for Agents: https://developers.cloudflare.com/fundamentals/reference/markdown-for-agents/
+- AI Crawl Control: https://developers.cloudflare.com/ai-crawl-control/
