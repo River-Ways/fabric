@@ -502,3 +502,19 @@ A targeted rerun of Launch Performance created attempt 2, run `52742499881`, job
 - No production data, permissions, migrations, edge functions, payments, secrets, DNS, hosting plans or deployments changed.
 
 **Current closure state:** admin→owner escalation CONFIRMED BY CI; backend fix IMPLEMENTED ON DRAFT BRANCH; tester regression suite EXPANDED; CRM frontend contact→deal and invoice deal-link UI IMPLEMENTED ON DRAFT BRANCH; exact backend migration CI PENDING; test/frontend exact-head CI PENDING; production path NOT RUN; release NO-GO.
+
+
+## 2026-12-30 13:05 WAT — application route sitemap collision fix prepared
+
+### ACCR-17 — internal application route inventory and duplicate-path cleanup
+
+Draft PR [#1223](https://github.com/River-Ways/fabric/pull/1223) targets the current integration branch and adds:
+
+- An AST-backed inventory generator for `src/App.tsx`, expanding the data-driven `appRoutes[]` aliases and recording path pattern, component, wrapper, inherited authentication, module key, redirect target, source line and special server-boundary requirements.
+- A CI contract test for expected route counts, duplicate paths, /app authentication inheritance, River Ways platform-admin routes, token-scoped routes and separation from the public marketing sitemap.
+- Removal of six generated aliases that collided with explicit routes: `dashboard`, `crm`, `tasks`, `chat`, `settings` and `knowledge`.
+- An explicit `/dashboard → /app` redirect, eliminating the previous extra redirect hop. `/knowledge` remains Help Center; the module is `/app/knowledge`.
+
+**Expected candidate inventory (not yet certified):** 183 static declarations (44 root-level, 138 nested children, one index), 28 generated aliases, 211 definitions total, 210 unique non-index path patterns and zero duplicate paths.
+
+**Status:** source correction and AST test implemented in draft PR #1223; exact-head CI and AST result still pending. The existing 216-definition map remains the pre-correction integration snapshot until PR #1223 passes and is integrated. No route changes have reached production.
