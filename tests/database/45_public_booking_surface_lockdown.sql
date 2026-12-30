@@ -62,6 +62,14 @@ BEGIN
     RAISE EXCEPTION 'authenticated gamification access was not preserved';
   END IF;
 
+  FOREACH v_table IN ARRAY ARRAY['businesses', 'user_xp'] LOOP
+    IF has_table_privilege('authenticated', format('public.%I', v_table), 'TRUNCATE')
+       OR has_table_privilege('authenticated', format('public.%I', v_table), 'REFERENCES')
+       OR has_table_privilege('authenticated', format('public.%I', v_table), 'TRIGGER') THEN
+      RAISE EXCEPTION 'authenticated retains non-CRUD table privileges on public.%', v_table;
+    END IF;
+  END LOOP;
+
   IF NOT EXISTS (
     SELECT 1 FROM pg_policies
     WHERE schemaname = 'public'
