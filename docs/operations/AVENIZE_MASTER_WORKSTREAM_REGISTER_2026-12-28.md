@@ -467,3 +467,11 @@ This is the single ordered control register for the Avenize master workstream. I
 - This is a source-level reconciliation only. SQL execution, collision-sentinel validation, and migration replay remain unrun. Exact-head GitHub Actions lookup for `aea6cfff557749b0493dfe0013a9603d273eb912` returned no workflow runs; Cloudflare reports the build skipped/not deployed. An older Vercel Ready preview is not evidence for this head.
 - Current PR comparison: 220 commits ahead / 138 behind, 42 PR-changed files; merge base `8afc3f49a6e59b70988ef42d00ab5301ef2ab452`. The target's 138-commit / 52-path delta still requires full review. PR #1203 remains draft/open/unmerged and mergeable=false. Production remains **NO-GO**.
 - Next: reconcile test16's identity-immutability and bounded-retry differences without importing unsafe fixture cleanup; inspect payment settlement migrations/handlers and their tests; then reconcile scanner, generator/manifests and remaining workflow/privacy/booking/Android changes before ancestry sync.
+
+
+### Lessons 2 — fixture collision fail-closed correction — 2026-12-30
+
+- Follow-up commit `77a3bffd0d31a3a4df6f472ec2f8a60b30920c98` removes all four `ON CONFLICT (id) DO NOTHING` clauses from the KPI guard test's fixed-ID organization, business, auth-user and staff fixture inserts.
+- The preflight and transaction-scoped advisory lock remain; a late unique-key collision now aborts the test transaction instead of silently accepting an unexpected pre-existing row. This closes the gap between the documented fail-closed fixture policy and actual insert behavior.
+- The shared `tests/database/16_cross_module_journeys.sql` branch version contains both staff identity-immutability assertions and the Lessons 2 approval-event retry/backoff/recovery/dead-letter assertions. This is source-level inspection only; full semantic review and PostgreSQL execution remain outstanding.
+- Current branch tip must be re-read before the next integration operation. No CI, runtime, migration replay, independent review, certification, merge or production release is claimed. PR #1203 remains draft/open; production remains **NO-GO**.
