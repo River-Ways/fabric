@@ -248,3 +248,71 @@ The following Actions runs were observed for integration head `a1515e9`:
 6. Recount and rendered-audit every public marketing URL against the authoritative 50-URL architecture and six-section minimum/seven preferred requirement.
 
 No production migration, customer data, payment, secrets, DNS, Cloudflare Worker or production deployment was changed. Production / Ads remains NO-GO.
+
+
+---
+
+## 2026-12-30 08:35 UTC — execution update / first source audits
+
+**Current master integration candidate:** PR #1164, head `d4673bf82b4513833f33d0bd1fa4debdf6476537`.  
+**Active control register PR:** #1210.  
+**Related focused implementation PRs:** #1211 (marketing sitemap/indexability) and #1212 (platform-admin roster authority). Both remain draft; no production changes have been made.
+
+### Current exact-head workflow evidence — integration `d4673bf`
+
+| Run | Result | Finding |
+|---|---|---|
+| CI #52709049676 | In progress at last poll | Type Check, Unit Tests, Localization, UI/UX Constitution, Lint, Schema Drift Check, Agent Harness, Session Lifecycle, Design Constitution, Python Security/Manifest, Anti-Slop, UI Contract and Edge Functions Type Check passed; Migrations Apply Clean and UX Gate were still running. |
+| Schema Drift #52709049764 | FAIL | `schema-drift`, `dead-ui`, `design-constitution`, `pricing-constitution`, `shadowed-columns`, `contract-manifest` and `governance` passed. `migration-test` failed at Service-only RPC JWT-role guards because active River Ways roster user was not recognized by `is_platform_admin()`. |
+| Launch Security #52709049674 | FAIL | The 20-point audit remains WARN on effective RLS/grants, route/RPC authorization proof, record-level tenant isolation, mass-assignment, native Supabase Auth throttling, mandatory bot protection and strict per-route input validation. Exit 2 is a release blocker. |
+| Free Adversarial Security Battery #52709049751 | FAIL | Semgrep reported 0 findings across 1,571 files / 412 rules. The deterministic Avenize security audit returned WARN/exit 2; ZAP and Nuclei jobs were skipped, not passed. |
+| ASAL-5 #52709049686 | FAIL / externally blocked | Cloudflare Managed Challenge returned HTTP 403 for `avenize.com`, `avenize.com/security` and `app.avenize.com/app`; origin security headers could not be inspected. |
+| Mobile Native Build #52709049724 | PASS | Exact-head native build gate passed. |
+| Brand Constitution #52709049759 | PASS | Exact-head brand gate passed. |
+| Launch Performance #52709049793 | PASS | Exact-head performance gate passed. |
+| Store Readiness #52709049871 | PASS | Exact-head store readiness passed. |
+| Capability Foundation #52709049819 | PASS | Exact-head capability foundation passed. |
+| Operationalization #52709049943 | PASS | Exact-head operationalization passed. |
+| Agent Harness #52709049816 | PASS | Exact-head agent harness passed. |
+| Standalone Feature Completeness #52709049723 | PASS | Exact-head feature completeness passed. |
+| Dependency Review #52709049739 | PASS | Exact-head dependency review passed. |
+| CodeQL #52709049956 | PASS | Exact-head CodeQL passed. |
+| Chain Verification #52709049741 | PASS | Exact-head chain verification passed. |
+| UX Tests #52709049778 | PASS | Exact-head UX tests passed. |
+| Acquisition Readiness #52709049749 | In progress at last poll | No conclusion claimed. |
+| Free Security Certification #52709049693 | In progress at last poll | No conclusion claimed. |
+
+### P0 authorization correction in progress — ACCR-04
+
+The migration-test failure is a real contract mismatch, not a test to weaken: the test requires `is_platform_admin()` to resolve exclusively through active `platform.riverways_admins(user_id, active)`, while the existing implementation still checked the legacy `public.platform_admins` email allowlist. PR #1212 adds a forward-only function migration, fails closed for anonymous/subject-only/inactive/missing-roster contexts, explicitly denies legacy email-only access, and updates related contract comments. It is **implemented in draft PR #1212, not yet verified or integrated**. The external production roster's authorized membership must be checked before release; this migration does not provision or mutate production roster rows.
+
+### Marketing section-count audit — ACCR-16
+
+A source-level page-by-page audit now exists at `docs/seo/AVENIZE_MARKETING_SECTION_COUNT_AUDIT_2026-12-30.md`, against SEO PR #1178 head `91d945d228d44f449914d0bdebb7790ed1f79014` and the authoritative 50-URL architecture.
+
+- All 50 URL entries are accounted for: 38 static HTML artifacts and 12 component-driven URL entries.
+- Of the 38 static files, 32 meet the six-section structural minimum and 6 fail: `/answers/who-is-avenize-for` (4), `/pricing` (3), `/resources` (3), `/resources/business-operating-system` (1), `/resources/odoo-alternative-african-smes` (1), and legacy `/security` (2).
+- The `/growth` React page has only 4 sections and also fails. Thus **7 public content pages** are below the structural minimum or are served inconsistently.
+- The four industry variants use a 7-section component; Privacy (11), Terms (16), Contact (6) and Cookies (7) pass source-level counts. Help Center is noindex; signup and generic booking are conversion/redirect flows and need workflow/browser checks rather than SEO paragraph padding.
+- These are source-level counts only. Meaningfulness, rendered DOM, mobile layout and CTA behavior still need browser verification.
+
+### Marketing sitemap and indexability — ACCR-17
+
+PR #1211 selectively implements the public boundary correction: generic `/book` redirects to `/contact`; `/book/:slug` remains; generic `/book` and unverified `/knowledge` are removed from the public RouteMeta allowlist; Vercel Preview hosts become noindex; `/signup`, `/book`, `/knowledge` and `/security` are removed from the marketing sitemap. Source count is now 46 (from 50). Read-back/source assertions passed. PR #1211 CI and Schema Drift were still running/queued at last poll; no test or rendered verification is claimed.
+
+**Additional delivery-path discrepancy:** SEO PR #1178's Vercel config redirects `/security` to `/answers/avenize-security`, but its Cloudflare Worker still lists `/security` in `STATIC_MARKETING_PAGES` and the legacy artifact contains only two sections. Until the Worker is removed from the delivery path or updated to the same redirect, the sitemap change alone does not guarantee canonical behavior on all origins. Add this to ACCR-21/17 closure.
+
+### Application route/access map — ACCR-18
+
+Initial source map: `docs/operations/AVENIZE_APPLICATION_ROUTE_ACCESS_MAP_2026-12-30.md`. It records 216 route definitions in current App.tsx source: 43 root-level declarations (including the `/app` parent), 138 nested children, one index route and 34 generated legacy aliases. This is not 216 unique destinations. The older 139-route snapshot is stale. The map correctly distinguishes `guarded()` error-boundary wrapping from actual authorization; every nested `/app/*` child inherits `RequireAuth`, and `mg(module)` adds `RequireModule`. Component-level role checks, data/RPC authorization, direct URL tests and the AST-backed complete inventory remain open.
+
+### Updated next actions
+
+1. Verify PR #1212 migration and regression tests on its exact head; resolve the platform-roster authority mismatch without weakening the test.
+2. Close every Launch Security WARN with effective schema/grant evidence or an actual remediation; do not lower thresholds.
+3. Resolve ASAL-5 by obtaining an authorized origin/header inspection path or provider-side evidence; do not weaken Managed Challenge.
+4. Fix the seven marketing content failures and reconcile the stale `/security` Worker route with Vercel behavior.
+5. Run the rendered 50-URL audit and complete the route-by-route authorization matrix on an exact integrated Preview.
+6. Re-poll the in-progress CI, Acquisition Readiness and Free Security Certification runs; record final job-level evidence.
+
+**No production database, roster, customer data, payment, secret, DNS, Worker deployment or production release was changed. Production / Ads remains NO-GO.**
