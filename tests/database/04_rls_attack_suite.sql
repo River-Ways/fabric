@@ -881,7 +881,8 @@ SELECT set_config(
   json_build_object(
     'sub', '99999999-9999-9999-9999-999999999999',
     'role', 'authenticated',
-    'aal', 'aal1'
+    'aal', 'aal1',
+    'is_anonymous', false
   )::text,
   false
 );
@@ -898,7 +899,8 @@ SELECT set_config(
   json_build_object(
     'sub', '99999999-9999-9999-9999-999999999999',
     'role', 'authenticated',
-    'aal', 'aal2'
+    'aal', 'aal2',
+    'is_anonymous', false
   )::text,
   false
 );
@@ -913,7 +915,7 @@ SELECT tests.assert_results_eq(
 
 -- Email-only legacy allowlists must not independently grant platform access.
 SELECT tests.set_user('88888888-8888-8888-8888-888888888888');
-SELECT set_config('request.jwt.claims', json_build_object('sub', '88888888-8888-8888-8888-888888888888', 'role', 'authenticated', 'aal', 'aal2')::text, false);
+SELECT set_config('request.jwt.claims', json_build_object('sub', '88888888-8888-8888-8888-888888888888', 'role', 'authenticated', 'aal', 'aal2', 'is_anonymous', false)::text, false);
 SELECT tests.assert_results_eq(
   $q$SELECT public.is_riverways_admin()::text$q$,
   ARRAY['false'], 'Legacy River Ways email allowlist does not grant platform access'
