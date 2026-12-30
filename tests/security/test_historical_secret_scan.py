@@ -578,7 +578,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
                     sha, path, line_number, named_key_line.replace("PAYSTACK_SECRET_KEY", "PAYSTACK_PUBLIC_KEY")
                 ))
 
-        env_fixture_line = 'paystack_env_reference = "PAYSTACK_SECRET_KEY=import.meta.env.PAYSTACK_SECRET_KEY",'
+        env_fixture_line = 'paystack_env_reference = \'"PAYSTACK_SECRET_KEY=import.meta.env.PAYSTACK_SECRET_KEY",\','
         env_fixture_sha = "33e769e5750aad9512c0e682eb6f991b42b58f41"
         self.assertTrue(AUDIT._is_known_historical_blob_fixture(
             env_fixture_sha, "tests/security/test_historical_secret_scan.py", 645, env_fixture_line
