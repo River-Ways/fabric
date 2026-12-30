@@ -134,6 +134,42 @@ BEGIN
       'service_role', 'public.provision_sso_user(uuid,text,text,text,jsonb)', 'EXECUTE') THEN
     RAISE EXCEPTION 'provision_sso_user must be service_role-only';
   END IF;
+
+  -- Platform administration must resolve exclusively through the active
+  -- River Ways roster, never the legacy email allowlist.
+  INSERT INTO platform.riverways_admins(user_id, active)
+  VALUES (v_random_user, true)
+  ON CONFLICT (user_id) DO UPDATE SET active = true;
+
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('role', 'authenticated', 'sub', v_random_user)::text,
+    false
+  );
+  IF public.is_platform_admin() IS NOT TRUE THEN
+    RAISE EXCEPTION 'active River Ways roster member was not recognized as platform admin';
+  END IF;
+
+  UPDATE platform.riverways_admins SET active = false WHERE user_id = v_random_user;
+  IF public.is_platform_admin() IS NOT FALSE THEN
+    RAISE EXCEPTION 'inactive River Ways roster member retained platform-admin access';
+  END IF;
+
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object(
+      'role', 'authenticated',
+      'sub', '00000000-0000-0000-0000-000000000095'
+    )::text,
+    false
+  );
+  IF public.is_platform_admin() IS NOT FALSE THEN
+    RAISE EXCEPTION 'ordinary customer was recognized as platform admin';
+  END IF;
+
+  IF has_function_privilege('anon', 'public.is_platform_admin()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anonymous role must not execute the platform-admin authority helper';
+  END IF;
 END;
 $test$;
 
