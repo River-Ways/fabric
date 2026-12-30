@@ -15,9 +15,9 @@ def verify_page(url):
     p=urlparse(url); path=p.path.rstrip('/') or '/'
     if not path.startswith(PREFIXES): return
     c=read(expected(path))
-    main=re.search(r'<main\\b[\\s\\S]*?</main>',c,re.I)
+    main=re.search(r'<main\b[\s\S]*?</main>',c,re.I)
     if not main: fail(f'{path} missing a main content region')
-    section_score=len(re.findall(r'<h1\\b',main.group(0),re.I))+len(re.findall(r'<h2\\b',main.group(0),re.I))
+    section_score=len(re.findall(r'<h1\b',main.group(0),re.I))+len(re.findall(r'<h2\b',main.group(0),re.I))
     if section_score < 6: fail(f'{path} has only {section_score} heading-led content sections; minimum is 6')
     canonical=re.search(r'<link rel="canonical" href="([^"]+)"',c)
     if not canonical or canonical.group(1).rstrip('/') != url.rstrip('/'): fail(f'canonical mismatch: {path}')
@@ -133,9 +133,9 @@ def main():
     # The Cloudflare Worker serves the dedicated static marketing HTML at /;
     # validate that artifact directly, not only the Vite SPA index.html.
     marketing=read(PUBLIC/'marketing'/'index.html')
-    marketing_main=re.search(r'<main\\b[\\s\\S]*?</main>',marketing,re.I)
+    marketing_main=re.search(r'<main\b[\s\S]*?</main>',marketing,re.I)
     if not marketing_main: fail('static marketing homepage missing main content region')
-    if len(re.findall(r'<h1\\b',marketing_main.group(0),re.I))+len(re.findall(r'<h2\\b',marketing_main.group(0),re.I)) < 6:
+    if len(re.findall(r'<h1\b',marketing_main.group(0),re.I))+len(re.findall(r'<h2\b',marketing_main.group(0),re.I)) < 6:
         fail('static marketing homepage must contain at least six heading-led content sections')
     for token in ('<link rel="canonical" href="https://avenize.com/"','og:title','og:description','application/ld+json','Is Avenize only for business owners?','employees','functional specialists'):
         if token not in marketing: fail(f'static homepage missing audience/discovery contract: {token}')
@@ -188,7 +188,7 @@ def main():
     cookies=read(ROOT/'src/pages/CookiePolicy.tsx')
     for component_path in ('src/pages/GrowthTools.tsx','src/pages/IndustryPage.tsx','src/pages/Privacy.tsx','src/pages/Terms.tsx','src/pages/Contact.tsx','src/pages/CookiePolicy.tsx'):
         component_source=read(ROOT/component_path)
-        component_sections=len(re.findall(r'<section\\b',component_source,re.I))
+        component_sections=len(re.findall(r'<section\b',component_source,re.I))
         if component_sections < 6: fail(f'{component_path} has only {component_sections} section regions; minimum is 6')
     for legal_name,legal_text in (('Terms',terms),('Privacy',privacy),('Cookie Policy',cookies)):
         if "RIVER WAY'S ENTERPRISE" not in legal_text:
