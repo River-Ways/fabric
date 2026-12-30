@@ -20,6 +20,22 @@ import { join } from 'node:path'
 export const PLACEHOLDER = 'placeholder.supabase.co'
 export const PROJECT_URL = /https:\/\/[a-z0-9]{15,}\.supabase\.co/g
 export const PUBLISHABLE_KEY = /sb_(?:publishable|anon)_[A-Za-z0-9_-]{10,}/
+const LEGACY_ANON_JWT = /eyJ[A-Za-z0-9_-]+\\.eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+/g
+
+/** Accept modern publishable keys and legacy Supabase anon JWTs, but never service-role JWTs. */
+export function hasSupabaseAnonKey(code) {
+  if (PUBLISHABLE_KEY.test(code)) return true
+  for (const token of code.match(LEGACY_ANON_JWT) ?? []) {
+    try {
+      const payload = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'))
+      if (payload?.iss === 'supabase' && payload?.role === 'anon' &&
+          typeof payload.ref === 'string' && /^[a-z0-9]{15,}$/.test(payload.ref)) return true
+    } catch {
+      // Ignore unrelated or malformed JWT-like strings in minified assets.
+    }
+  }
+  return false
+}
 
 /** Every JavaScript file under a directory, recursively. */
 export function walkJs(dir) {
@@ -53,7 +69,7 @@ export function inspectBundle(assetsDir) {
   for (const file of files) {
     const code = readFileSync(file, 'utf8')
     for (const match of code.match(PROJECT_URL) ?? []) projectUrls.add(match)
-    if (PUBLISHABLE_KEY.test(code)) sawKey = true
+    if (hasSupabaseAnonKey(code)) sawKey = true
     placeholderRefs += code.split(PLACEHOLDER).length - 1
   }
 
