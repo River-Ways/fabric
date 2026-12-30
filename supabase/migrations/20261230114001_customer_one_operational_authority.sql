@@ -102,8 +102,9 @@ BEGIN
   END IF;
 
   IF NEW.is_beta_tester IS DISTINCT FROM OLD.is_beta_tester
-     AND current_user NOT IN ('postgres', 'service_role') THEN
-    RAISE EXCEPTION 'Only a trusted server-side operator may change beta access.'
+     AND current_user NOT IN ('postgres', 'service_role')
+     AND NOT public.is_platform_admin() THEN
+    RAISE EXCEPTION 'Only an authorized River Ways platform operator may change beta access.'
       USING ERRCODE = '42501';
   END IF;
 
