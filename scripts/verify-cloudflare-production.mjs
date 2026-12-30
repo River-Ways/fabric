@@ -79,12 +79,12 @@ requireText('Vercel Production promotion requires pre-deployment certification',
 requireText('Vercel Production promotion requires security-header evidence', productionGuard, /AVENIZE_SECURITY_HEADERS_EVIDENCE !== 'PASS'/)
 requireText('Vercel Production promotion is pinned to an approved SHA', productionGuard, /AVENIZE_APPROVED_RELEASE_SHA/)
 requireText('Vercel Production promotion is restricted to main', productionGuard, /branch\.stdout\.trim\(\) !== 'main'/)
-requireText('Vercel CSP permits Meta Pixel script origin', vercel, /https:\\/\\/connect\\.facebook\\.net/)
-requireText('Vercel response headers include HSTS and frame denial', vercel, /Strict-Transport-Security[\\s\\S]*X-Frame-Options/)
-requireText('Vercel app host remains noindex and non-cacheable', vercel, /X-Robots-Tag[\\s\\S]*noindex[\\s\\S]*Cache-Control[\\s\\S]*no-store/)
-requireText('Vercel app host routes to the SPA shell', vercel, /app\\.avenize\\.com[\\s\\S]*destination[\\s\\S]*\\/index\\.html/)
-requireText('Vercel apex root routes to static marketing homepage', vercel, /avenize\\.com[\\s\\S]*destination[\\s\\S]*\\/marketing\\/index\\.html/)
-requireText('Vercel payment returns reach Subscription and Billing', vercel, /query[\\s\\S]*reference[\\s\\S]*app\\.avenize\\.com\\/app\\/subscription/)
+requireText('Vercel CSP permits Meta Pixel script origin', vercel, /https:\/\/connect\.facebook\.net/)
+requireText('Vercel response headers include HSTS and frame denial', vercel, /Strict-Transport-Security[\s\S]*X-Frame-Options/)
+requireText('Vercel app host remains noindex and non-cacheable', vercel, /X-Robots-Tag[\s\S]*noindex[\s\S]*Cache-Control[\s\S]*no-store/)
+requireText('Vercel app host routes to the SPA shell', vercel, /app\.avenize\.com[\s\S]*destination[\s\S]*\/index\.html/)
+requireText('Vercel apex root routes to static marketing homepage', vercel, /avenize\.com[\s\S]*destination[\s\S]*\/marketing\/index\.html/)
+requireText('Vercel payment returns reach Subscription and Billing', vercel, /query[\s\S]*reference[\s\S]*app\.avenize\.com\/app\/subscription/)
 
 // Vite inlines the Supabase configuration at build time. A deploy workflow that
 // does not supply it publishes an app pointed at placeholder.supabase.co while
