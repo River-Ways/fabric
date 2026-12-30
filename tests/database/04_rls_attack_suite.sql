@@ -1090,18 +1090,20 @@ BEGIN
   END IF;
 END;
 $staff_system_field_write_denied$;
+-- A non-owner staff member may update their own permitted profile and
+-- self-HR fields; RLS scopes the unqualified UPDATE to that single identity.
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
 DO $staff_profile_update_allowed$
 DECLARE
   v_rows integer;
 BEGIN
   UPDATE public.staff
-     SET full_name = 'Owner A Profile Test',
+     SET full_name = 'Staff A Profile Test',
          date_of_birth = DATE '1990-01-01',
-         emergency_contact = 'Emergency Contact: +2348000000000'
-   WHERE id = 'aa000000-0000-0000-0000-000000000001';
+         emergency_contact = 'Emergency Contact: +2348000000000';
   GET DIAGNOSTICS v_rows = ROW_COUNT;
   IF v_rows <> 1 THEN
-    RAISE EXCEPTION 'TEST FAIL: authenticated owner could not update permitted profile/self-HR fields (rows=%)', v_rows;
+    RAISE EXCEPTION 'TEST FAIL: staff member could not update permitted own profile/self-HR fields (rows=%)', v_rows;
   END IF;
 END;
 $staff_profile_update_allowed$;
