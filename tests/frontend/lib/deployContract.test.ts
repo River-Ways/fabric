@@ -89,6 +89,7 @@ describe('deployment contract', () => {
       const guard = read('scripts/guarded-vercel-production-deploy.mjs')
       expect(guard).toContain("AVENIZE_PRODUCTION_RELEASE_APPROVED !== '1'")
       expect(guard).toContain("AVENIZE_PRODUCTION_EVIDENCE !== 'PASS'")
+      expect(guard).toContain("AVENIZE_SECURITY_HEADERS_EVIDENCE !== 'PASS'")
       expect(guard).toContain("branch.stdout.trim() !== 'main'")
       expect(guard).toContain("if (process.env.CI)")
       expect(guard).toContain("'--prod'")
