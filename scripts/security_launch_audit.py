@@ -198,6 +198,11 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             + "IOSFODNN7REALKEY" + dq + " in line_text'"
         ):
             return True
+        if line_text.strip() == (
+            "line_text.strip() == 'and " + dq + "AKIA"
+            + "IOSFODNN7REALKEY" + dq + " in line_text'"
+        ):
+            return True
         # Exact negative-control literals stored as test fixtures in this file.
         if line_text.strip() == (
             '"Negative control: `' + "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX"
