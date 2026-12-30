@@ -234,7 +234,8 @@ BEGIN
     json_build_object(
       'role', 'authenticated',
       'sub', '00000000-0000-0000-0000-000000000095',
-      'aal', 'aal2'
+      'aal', 'aal2',
+      'is_anonymous', false
     )::text,
     false
   );
