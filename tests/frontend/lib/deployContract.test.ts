@@ -81,6 +81,7 @@ describe('deployment contract', () => {
 
     it('preflights Supabase and verifies the Ads bundle before a Preview is accepted', () => {
       expect(vercel.buildCommand).toContain('REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env')
+      expect(vercel.buildCommand).toContain('REQUIRE_PREVIEW_ISOLATION=1')
       expect(vercel.buildCommand).toContain('npm run build')
       expect(vercel.buildCommand).toContain('npm run verify:vercel-build')
     })
