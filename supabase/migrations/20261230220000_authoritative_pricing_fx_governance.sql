@@ -52,8 +52,8 @@ CREATE OR REPLACE FUNCTION public.audit_pricing_fx_policy_change()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_temp
-AS $$
+SET search_path = ''
+AS $
 BEGIN
   INSERT INTO public.pricing_fx_policy_events
     (old_ngn_per_usd, new_ngn_per_usd, effective_at, approved_by, approval_reference)
