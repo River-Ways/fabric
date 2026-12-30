@@ -205,7 +205,7 @@ begin
   raise notice 'OK  invoices UPDATE to paid';
 
   -- payments INSERT (the other branch of the same function).
-  insert into public.payments (business_id, amount, status) values (v_biz, 5, 'completed');
+  insert into public.payments (business_id, amount, status) values (v_biz, 5, 'successful');
   raise notice 'OK  payments INSERT';
 
   -- email_campaigns UPDATE -> sent (emit_campaign_converted).
