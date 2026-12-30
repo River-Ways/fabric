@@ -750,7 +750,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
         legacy_script_source_line = (
             "or line_text.strip() == " + chr(39) + chr(34)
             + "PAYSTACK_SECRET_KEY=" + "import.meta.env.PAYSTACK_SECRET_KEY"
-            + chr(34) + chr(39) + ","
+            + chr(34) + "," + chr(39)
         )
         self.assertTrue(AUDIT._is_known_historical_false_positive(
             "scripts/security_launch_audit.py", legacy_script_source_line,
