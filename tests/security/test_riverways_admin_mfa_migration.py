@@ -1,15 +1,17 @@
-"""Source-level regression guards for River Ways control-plane admin MFA."""
+"""Regression guards for the final effective River Ways admin bridge definition."""
 from pathlib import Path
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATION = ROOT / "supabase" / "migrations" / "20261230131500_require_mfa_for_control_plane_admin_activation.sql"
+FINAL_GUARD = ROOT / "supabase" / "migrations" / "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_service_role_rpc_claim_guards.sql"
 
 
 class RiverwaysAdminMfaMigrationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.sql = MIGRATION.read_text(encoding="utf-8").lower()
+        cls.final_sql = FINAL_GUARD.read_text(encoding="utf-8").lower()
 
     def test_migration_uses_timestamped_version(self):
         self.assertTrue(MIGRATION.name[:14].isdigit())
@@ -24,9 +26,17 @@ class RiverwaysAdminMfaMigrationTests(unittest.TestCase):
         self.assertIn("values (p_user_id, true, true)", self.sql)
         self.assertIn("mfa_required = true", self.sql)
 
+    def test_final_order_migration_does_not_revert_mfa_requirement(self):
+        self.assertIn("values (p_user_id, true, true)", self.final_sql)
+        self.assertIn("mfa_required = true", self.final_sql)
+        self.assertNotIn("values (p_user_id, true, false)", self.final_sql)
+        self.assertIn("require mfa on activation and reactivation", self.final_sql)
+
     def test_bridge_is_not_executable_by_public_or_customer_roles(self):
         self.assertIn("from public, anon, authenticated", self.sql)
         self.assertIn("to service_role", self.sql)
+        self.assertIn("from public, anon, authenticated", self.final_sql)
+        self.assertIn("to service_role", self.final_sql)
 
 
 if __name__ == "__main__":
