@@ -220,6 +220,10 @@ jobs:
               queue.extend(urllib.parse.urljoin(bundle, ref) for ref in imports)
           js = '\n'.join(chunks)
           url_match = re.search(r'https://[0-9a-z]+\.supabase\.co', js) if js else None
+          if not url_match:
+              raise SystemExit('No Supabase project URL was found in the deployed application bundle; refusing to pair a public key with an assumed project URL.')
+          if url_match.group(0) != production_supabase_url:
+              raise SystemExit(f'Deployed application Supabase project URL does not match the canonical production project ({url_match.group(0)}). Refusing to hydrate a mismatched URL/key pair.')
           if not public_key:
               for match in re.finditer(r'(?:sb_(?:publishable|anon)_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)', js):
                   candidate = match.group(0)
