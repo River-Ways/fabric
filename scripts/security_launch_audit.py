@@ -99,8 +99,9 @@ def _is_known_historical_blob_fixture(
     return (
         "re.compile" in line_text
         and "PAYSTACK_SECRET_KEY|RESEND_API_KEY" in line_text
-        and "process\\.env" in line_text
-        and "Deno\\.env" in line_text
+        and "process" in line_text
+        and "Deno" in line_text
+        and "[:=]" in line_text
     )
 
 def _is_known_historical_false_positive(path: str, content: str, line_number: int, line_text: str) -> bool:
