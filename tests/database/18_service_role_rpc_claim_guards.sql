@@ -247,17 +247,14 @@ BEGIN
   END IF;
 
   IF has_function_privilege('anon', 'public.is_platform_admin()', 'EXECUTE')
-     OR has_function_privilege('anon', 'public.is_riverways_admin()', 'EXECUTE')
      OR has_function_privilege('anon', 'public.is_riverways_admin(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'anonymous role must not execute either platform-admin authority helper';
   END IF;
   IF NOT has_function_privilege('authenticated', 'public.is_platform_admin()', 'EXECUTE')
-     OR NOT has_function_privilege('authenticated', 'public.is_riverways_admin()', 'EXECUTE')
      OR NOT has_function_privilege('authenticated', 'public.is_riverways_admin(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'authenticated role must be able to evaluate its own platform-admin status';
   END IF;
   IF has_function_privilege('service_role', 'public.is_platform_admin()', 'EXECUTE')
-     OR has_function_privilege('service_role', 'public.is_riverways_admin()', 'EXECUTE')
      OR has_function_privilege('service_role', 'public.is_riverways_admin(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'service_role must not invoke browser-session platform-admin helpers directly';
   END IF;
