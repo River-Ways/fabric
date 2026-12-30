@@ -45,20 +45,23 @@ def ensure_e2e_identity(base: str) -> tuple[str, str, str]:
     if not SERVICE_KEY: return "", "", "E2E credentials unavailable and no service key is configured"
     stamp = str(int(time.time())); email = f"avenize-cert-{stamp}@example.com"; password = f"Cert!{stamp}aZ#x"
     payload = json.dumps({"email": email, "password": password, "email_confirm": True, "user_metadata": {"source": "production_certification"}}).encode()
-    # A timeout/5xx can occur after Auth has committed the create request. Track
-    # uncertainty so the finalizer cannot report cleanup as not_required.
+    # Retain the generated email before the network call: a timeout/5xx can
+    # occur after Auth has committed the create request but before an id is
+    # returned. The finalizer can then identify the possibly-created account
+    # in its explicit cleanup error instead of losing the only recovery handle.
+    TEMP_EMAIL = email
     TEMP_USER_PROVISION_UNCERTAIN = True
     code, body = http_probe(base, SERVICE_KEY, "/auth/v1/admin/users", "POST", payload, SERVICE_KEY)
     if code not in (200, 201):
         if code is not None and 400 <= code < 500:
             TEMP_USER_PROVISION_UNCERTAIN = False
+            TEMP_EMAIL = ""
         return "", "", f"disposable E2E provisioning failed (HTTP {code})"
     try: TEMP_USER_ID = json.loads(body).get("id", "")
     except (json.JSONDecodeError, AttributeError): TEMP_USER_ID = ""
     if not TEMP_USER_ID:
         return "", "", "disposable E2E provisioning may have succeeded but returned no usable user id; cleanup cannot yet be confirmed"
     TEMP_USER_PROVISION_UNCERTAIN = False
-    TEMP_EMAIL = email
     admin_code, _ = http_probe(base, SERVICE_KEY, "/rest/v1/rpc/control_plane_set_riverways_admin", "POST", json.dumps({"p_user_id": TEMP_USER_ID, "p_active": True}).encode(), SERVICE_KEY)
     if admin_code not in (200, 201):
         cleanup_e2e_identity(base); return "", "", f"temporary Riverways admin provisioning failed (HTTP {admin_code})"
@@ -70,8 +73,9 @@ def cleanup_e2e_identity(base: str) -> None:
     if not TEMP_USER_ID:
         if TEMP_USER_PROVISION_UNCERTAIN:
             raise RuntimeError(
-                "Disposable certification identity provisioning may have committed, "
-                "but no user id was returned; refusing to report cleanup as complete"
+                "Disposable certification identity provisioning may have committed"
+                f" for {TEMP_EMAIL or 'an unknown email'}, but no user id was returned; "
+                "refusing to report cleanup as complete"
             )
         return
     if not SERVICE_KEY:
