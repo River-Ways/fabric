@@ -30,7 +30,8 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: avenize-mobile-build
+  # Independent PRs must not cancel one another's QA evidence.
+  group: avenize-mobile-build-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
