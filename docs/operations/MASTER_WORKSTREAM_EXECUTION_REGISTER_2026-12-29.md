@@ -1008,3 +1008,25 @@ A source-level reconciliation found that pricing PR #1219 and FX-governance PR #
 - Historical secret scan on `1c372ed...` cleared the previous test fixtures but exposed two older scanner-script literals (a Paystack environment-reference example and a synthetic AWS comparison). Commit `59b2fffcfd8c12e25e9dde60e2ad76ad8d3b37e2` added exact path-scoped exceptions and negative tests. The new exact-head Launch Security run is still pending; do not claim historical scan closure until it completes.
 - Current integration head is `226ab317b1177d741c88f7ecf7269cd78fc39b42`. Its CI, Schema Drift (including tests 45/46), Launch Security, Operationalization, Chain Verification and other release gates are queued/pending. The prior exact-head results were cancelled by subsequent branch commits and are not certification for this head.
 - Production migration ledger remains at `20261225210000` on read-only inspection. The 131-z approval migration is committed but not applied to production. Vercel remains blocked by the Hobby rate limit/upgrade prompt; no paid upgrade or production cutover.
+
+
+### 2026-12-30 — public RPC dependency qualification and live privileged-function classification
+
+- The public RPC hardening migration was reviewed against the actual production function bodies rather than relying only on function names or signatures. This found an unqualified relation dependency in `get_public_regional_pricing()`: `platform_country_pricing` was referenced without a schema. With an empty search_path that endpoint would fail. Corrected the migration to schema-qualify both pricing table references and country-localization references in commit `d5984ee5fe037ebd1a8f1cb6b6e0dc6bf86c30bb`; extended database regression 48 to execute the regional pricing function in commit `226ab317b1177d741c88f7ecf7269cd78fc39b42`.
+- Reviewed all 14 intentionally public token/pricing RPC definitions against production catalog bodies. All relation references are schema-qualified after the correction; `get_pricing_tiers()` was redefined with its original payload semantics and `public.pricing_tiers` qualification. Token/signature/portal operations retain their existing token checks and public execute contract. No blanket execute revocation was made.
+- Read-only classification of the 323 authenticated-callable public SECURITY DEFINER functions in production by body-pattern yielded:
+  - 127 directly reference auth context;
+  - 84 reference `get_current_staff()`;
+  - 51 invoke `assert_business_access()`;
+  - 14 delegate to `is_riverways_admin()`;
+  - 13 invoke `_governance_guard()`;
+  - 10 use token/guest-flow patterns;
+  - 10 call the legacy `is_platform_admin()`;
+  - 14 have no obvious guard reference and were individually inspected as public booking, SSO selection, API-key validation, pricing, or metadata/contract helpers. These are static pattern buckets, not a proof of authorization correctness.
+- Inspected the production `assert_business_access(uuid)` body: it rejects unauthenticated callers and requires an active staff row matching the requested business. Its EXECUTE grant is not exposed to anon/authenticated; it is intended as an internal SECURITY DEFINER guard. The 51 functions that call it still need their own business-data and mutation-scope checks reviewed.
+- Confirmed the 13 governance RPCs route through `_governance_guard()`, which in turn calls `is_riverways_admin()`; therefore their live authority remains affected by the outdated production helper. The 10 legacy platform-admin RPCs likewise rely on `is_platform_admin()`. Integration changes cover the canonical helpers, but no production migration has been applied.
+- Checked the dedicated `avenize-staging` project (`dirvyyngmsmphtgvkjoh`): it does not contain the required pricing/localization schema, so it is not a faithful migration-validation target. No migrations were applied there.
+- Latest PR #1164 head at this checkpoint: `226ab317b1177d741c88f7ecf7269cd78fc39b42`, still OPEN / DRAFT / UNMERGED. No exact-head GitHub Actions run is available for this commit; prior run `52773461953` was cancelled as the head advanced, and run `52773905257` on the previous generated-manifest head did not complete its database job before cancellation. Combined status still reports Vercel Hobby build-rate-limit failure. Tests 18, 47, and 48 are therefore NOT certified.
+- No production migration, function/grant/auth-setting change, customer-data change, payment, DNS/secret action, deployment, merge/release, or paid infrastructure upgrade occurred.
+
+**Next:** obtain genuine exact-head clean replay for `226ab317...`; validate expanded MFA UUID-overload assertions, approval test 47, and public RPC test 48. Continue the 14 no-obvious-guard RPC review with emphasis on API key verification and public SSO lookup semantics, then inspect the 127 direct-auth and 84 current-staff buckets for spoofable caller-supplied IDs and tenant mismatches. Keep the live platform-admin authority discrepancy as a critical release blocker; no production rollout until independent validation and enrollment/rollback safeguards are complete.
