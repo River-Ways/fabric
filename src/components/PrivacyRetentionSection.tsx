@@ -39,13 +39,14 @@ type Run = {
 }
 
 export default function PrivacyRetentionSection() {
-  const { staff } = useAuth()
+  const { staff, session } = useAuth()
   const { showToast } = useToast()
   const [organizationId, setOrganizationId] = useState<string | null>(null)
   const [policy, setPolicy] = useState<Policy | null>(null)
   const [holds, setHolds] = useState<Hold[]>([])
   const [runs, setRuns] = useState<Run[]>([])
   const [loading, setLoading] = useState(true)
+  const [canManageOrganization, setCanManageOrganization] = useState(false)
   const [saving, setSaving] = useState(false)
   const [showHold, setShowHold] = useState(false)
   const [form, setForm] = useState({
@@ -61,10 +62,12 @@ export default function PrivacyRetentionSection() {
     reason: '',
   })
 
-  const isAdmin = staff?.role === 'owner' || staff?.role === 'admin'
-
   async function load() {
-    if (!staff?.business_id || !isAdmin) return
+    if (!staff?.business_id || !session?.user?.id) {
+      setCanManageOrganization(false)
+      setLoading(false)
+      return
+    }
     setLoading(true)
     try {
       const { data: business, error: businessError } = await supabase
@@ -76,6 +79,27 @@ export default function PrivacyRetentionSection() {
       const orgId = business?.organization_id ?? null
       setOrganizationId(orgId)
       if (!orgId) {
+        setCanManageOrganization(false)
+        setPolicy(null); setHolds([]); setRuns([])
+        return
+      }
+
+      // Resolve the organization-level role from the caller's own membership
+      // row. This controls presentation only; table RLS and each RPC enforce
+      // authorization independently on the server.
+      const { data: membership, error: membershipError } = await supabase
+        .from('organization_memberships')
+        .select('id')
+        .eq('organization_id', orgId)
+        .eq('user_id', session.user.id)
+        .eq('is_active', true)
+        .in('role', ['group_owner', 'group_admin'])
+        .maybeSingle()
+      if (membershipError) throw membershipError
+
+      const hasManagementAccess = Boolean(membership)
+      setCanManageOrganization(hasManagementAccess)
+      if (!hasManagementAccess) {
         setPolicy(null); setHolds([]); setRuns([])
         return
       }
@@ -105,7 +129,7 @@ export default function PrivacyRetentionSection() {
     }
   }
 
-  useEffect(() => { void load() }, [staff?.business_id, isAdmin])
+  useEffect(() => { void load() }, [staff?.business_id, session?.user?.id])
 
   async function savePolicy() {
     if (!organizationId) return
@@ -185,9 +209,9 @@ export default function PrivacyRetentionSection() {
     }
   }
 
-  if (!isAdmin) return null
   if (loading) return <section className="bg-white rounded-2xl border border-black/[0.06] p-6 text-sm text-[var(--av-text-muted)]">Loading privacy controls…</section>
   if (!organizationId) return <section className="bg-white rounded-2xl border border-black/[0.06] p-6 text-sm text-[var(--av-text-muted)]">This business is not attached to a global organization yet.</section>
+  if (!canManageOrganization) return <section className="bg-white rounded-2xl border border-black/[0.06] p-6 text-sm text-[var(--av-text-muted)]">Organization owner or admin permission is required to manage privacy retention controls.</section>
 
   return (
     <section className="mt-6 bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
