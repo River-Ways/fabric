@@ -671,6 +671,23 @@ class HistoricalSecretScanTests(unittest.TestCase):
             645, legacy_test_source_line
         ))
 
+        self.assertTrue(AUDIT._is_known_historical_blob_fixture(
+            "33e769e5750aad9512c0e682eb6f991b42b58f41",
+            "tests/security/test_historical_secret_scan.py", 645, legacy_test_source_line
+        ))
+        self.assertTrue(AUDIT._is_known_historical_blob_fixture(
+            "abe3e17ee0920dbbd7d182e6969a975bffd43cf9",
+            "scripts/security_launch_audit.py", 298, legacy_script_source_line
+        ))
+        self.assertFalse(AUDIT._is_known_historical_blob_fixture(
+            "33e769e5750aad9512c0e682eb6f991b42b58f41",
+            "src/lib/config.ts", 645, legacy_test_source_line
+        ))
+        self.assertFalse(AUDIT._is_known_historical_blob_fixture(
+            "33e769e5750aad9512c0e682eb6f991b42b58f41",
+            "tests/security/test_historical_secret_scan.py", 646, legacy_test_source_line
+        ))
+
         legacy_aws_source_comparison = (
             '"line_text.strip() == and ' + chr(34) + "AKIA"
             + "IOSFODNN7REALKEY" + chr(34) + " in line_text"
