@@ -373,5 +373,35 @@ class HistoricalSecretScanTests(unittest.TestCase):
         )
 
 
+    def test_historical_scanner_source_examples_are_not_misreported(self) -> None:
+        scanner_cases = (
+            '                and line_text.strip() == "\\\\"\\'AKIATYCACAMLQCQAUEBR\\',\\\\""',
+            '                and "AKIAIOSFODNN7REALKEY" in line_text',
+            '                "\\'AKIASIDBEADQCADKAIAI\\',",',
+        )
+        for line in scanner_cases:
+            with self.subTest(line=line):
+                self.assertTrue(
+                    AUDIT._is_known_historical_false_positive(
+                        "scripts/security_launch_audit.py", line, 1, line
+                    )
+                )
+
+        test_fixture = '                "Negative control: `sk_live_ABCDEFGHIJKLMNOPQRSTUVWX` still fails.",'
+        self.assertTrue(
+            AUDIT._is_known_historical_false_positive(
+                "tests/security/test_historical_secret_scan.py",
+                test_fixture,
+                412,
+                test_fixture,
+            )
+        )
+        self.assertFalse(
+            AUDIT._is_known_historical_false_positive(
+                "src/lib/auth.ts", test_fixture, 412, test_fixture
+            )
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
