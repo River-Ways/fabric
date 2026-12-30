@@ -3,6 +3,50 @@
 -- Only River Ways administrators may use the RPCs; direct client table access
 -- is denied. Every transition and its audit record commit atomically.
 
+-- Canonical USD resolver: match the public catalogue's founding/future rule.
+-- This repairs the legacy resolver, which previously read only usd_monthly/yearly_cents
+-- and could disagree with the prices displayed and validated by Paddle checkout.
+CREATE OR REPLACE FUNCTION public.plan_price_usd_cents(
+  p_plan_code text,
+  p_billing_cycle text
+) RETURNS bigint
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+DECLARE
+  v_price bigint;
+BEGIN
+  IF p_billing_cycle IS NULL OR p_billing_cycle NOT IN ('monthly', 'yearly') THEN
+    RAISE EXCEPTION 'invalid billing cycle' USING ERRCODE = '22023';
+  END IF;
+
+  SELECT CASE
+    WHEN t.founding_period_ends_at IS NOT NULL
+      AND now() > t.founding_period_ends_at
+      AND CASE WHEN p_billing_cycle = 'yearly'
+        THEN t.usd_future_yearly_cents ELSE t.usd_future_monthly_cents END IS NOT NULL
+    THEN CASE WHEN p_billing_cycle = 'yearly'
+      THEN t.usd_future_yearly_cents ELSE t.usd_future_monthly_cents END
+    ELSE CASE WHEN p_billing_cycle = 'yearly'
+      THEN t.usd_founding_yearly_cents ELSE t.usd_founding_monthly_cents END
+  END
+  INTO v_price
+  FROM public.pricing_tiers t
+  WHERE t.plan_code = p_plan_code AND t.is_sellable = true;
+
+  IF v_price IS NULL OR v_price <= 0 THEN
+    RAISE EXCEPTION 'USD pricing is not configured for this plan' USING ERRCODE = '22023';
+  END IF;
+
+  RETURN v_price;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.plan_price_usd_cents(text, text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.plan_price_usd_cents(text, text) TO authenticated, service_role;
+
 CREATE TABLE IF NOT EXISTS public.pricing_change_proposals (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   plan_code text NOT NULL REFERENCES public.pricing_tiers(plan_code) ON UPDATE RESTRICT ON DELETE RESTRICT,
