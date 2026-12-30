@@ -279,7 +279,11 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             or line_text.strip() == (
                 "line_text.strip() == 'and " + chr(34) + "AKIA"
                 + "IOSFODNN7REALKEY" + chr(34) + " in line_text'"
-            )\n            or line_text.strip() == (\n                "'" + chr(34) + "AKIA" + "IOSFODNN7REALKEY" + chr(34)\n                + " in line_text' in line_text"\n            )
+            )
+            or line_text.strip() == (
+                "'" + chr(34) + "AKIA" + "IOSFODNN7REALKEY" + chr(34)
+                + " in line_text' in line_text"
+            )
             or (
                 "line = 'example = " in line_text
                 and ("AKIA" + "1234567890ABCDEF") in line_text
