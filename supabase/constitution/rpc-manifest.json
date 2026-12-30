@@ -1327,7 +1327,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zz_rpc_role_authorization_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_business_event_bus_search_path_closure.sql",
       "frontend_referenced": false,
       "name": "emit_business_event",
       "security_sensitive": true,
@@ -2195,7 +2195,7 @@
       "signature": ""
     },
     {
-      "defined_in": "058_business_event_bus.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_business_event_bus_search_path_closure.sql",
       "frontend_referenced": false,
       "name": "handler_update_entity_freshness",
       "security_sensitive": true,
@@ -2888,7 +2888,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzz_event_bus_duplicate_processing_guard.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_business_event_bus_search_path_closure.sql",
       "frontend_referenced": false,
       "name": "process_business_event",
       "security_sensitive": true,
