@@ -123,7 +123,9 @@ BEGIN
   ON CONFLICT (id) DO NOTHING;
 END $fixture$;
 
--- Pending approvals in business A, requested by staff A.
+-- Pending approvals in business A. Keep independent fixtures for each negative
+-- decision case: the multi-step approval below is completed by the authorized
+-- manager test before the later unauthorized-staff test executes.
 DO $seed$
 BEGIN
   INSERT INTO public.approvals
