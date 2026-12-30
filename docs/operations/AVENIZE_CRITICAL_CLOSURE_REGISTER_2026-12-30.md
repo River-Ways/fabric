@@ -873,3 +873,56 @@ This evidence closes the structural question of whether public tables have RLS, 
 - The prior generated-artifact cleanliness failure remains resolved on the completed `6fcf...` candidate; the newer head's Operationalization rerun is pending.
 
 **Next ordered actions:** (1) let current integration workflows finish; (2) obtain the new PR #1228 migration-test run and fix any replay/allowlist mismatch; (3) independently review the 14 public RPCs and 323 authenticated SECURITY DEFINER routines by risk tier; (4) continue tenant-behavior and mass-assignment tests; (5) verify Supabase Auth rate limits and mandatory bot protection before public paid acquisition.
+
+
+---
+
+## 18. P0 live public-booking migration gap — supersedes the earlier 14-RPC test baseline
+
+The earlier section 17 described a 14-signature public SECURITY DEFINER baseline. That was incomplete because the current source branch contains an additional, later public-booking migration. The correct clean-chain allowlist is **17** signatures.
+
+### Exact live finding
+
+The canonical live project `kgsgqvatyleetyquffya` has 498 recorded migrations. Its latest recorded migration is `20261225210000_refund_integrity`. The source integration branch contains `supabase/migrations/20261227000100_public_booking_rpc_lockdown.sql`, which is not recorded in the live migration ledger.
+
+Read-only catalog inspection confirms:
+- `public.get_public_booking_page(text)`: absent.
+- `public.get_public_booking_availability(text, uuid, timestamptz, timestamptz, uuid)`: absent.
+- `public.book_appointment_by_slug(text, uuid, text, text, timestamptz, text, text, uuid)`: present as SECURITY DEFINER with fixed search_path, but anon EXECUTE is false (authenticated EXECUTE is true).
+
+The current `src/pages/PublicAppointments.tsx` invokes all three RPCs. Its initial page load depends on the two missing read RPCs; its submission path depends on the writer being executable by anonymous visitors. **The live public booking flow is therefore not operational for anonymous customers.** This is a concrete P0 customer-facing gap, not merely a scanner warning.
+
+### Existing migration is the intended correction
+
+The pending migration:
+- adds the two narrowly scoped public booking read RPCs;
+- grants anon/authenticated EXECUTE only on those three explicit public booking RPCs;
+- pins empty search_path on all three;
+- hardens the atomic writer with future-time validation, staff-to-business validation, transaction-level slot serialization, and no overwrite of an existing client's profile;
+- removes anonymous direct table access and legacy anonymous policies from the booking tables;
+- removes anonymous access to `user_xp` while preserving authenticated owner-scoped CRUD;
+- removes unnecessary authenticated structural/maintenance privileges.
+
+No migration was applied to production. Applying it is a live schema/privilege change and remains separately gated until clean-chain CI, full migration review, backup/rollback rehearsal, and explicit production authorization are satisfied.
+
+### Regression coverage
+
+- Existing `tests/database/45_public_booking_surface_lockdown.sql` already asserts the intended three anon RPCs, no direct anon table access, empty search_path, and writer integrity.
+- New `tests/database/46_public_security_definer_inventory.sql` now uses the corrected 17-signature allowlist.
+- The corrected test was executed against live production and **failed closed with exactly the three expected booking RPC gaps** above. It did not write data or change schema.
+- PR #1228 now wires tests #45 and #46 into the clean-migration Schema Drift job and test #46 into local database verification.
+
+Draft PR #1228 head: `8a2ac3cf00e4f310aec78a138dddd0684f6a958d`.  
+URL: https://github.com/River-Ways/fabric/pull/1228
+
+**Status:** LIVE GAP CONFIRMED; FIX EXISTS IN SOURCE MIGRATION; MIGRATION NOT APPLIED; CLEAN-CHAIN CI PENDING; NOT CERTIFIED/RELEASED.
+
+### Next actions
+1. Let current integration-head migration replay and CI finish.
+2. Require PR #1228's clean-chain test #45 and #46 to pass on the exact head.
+3. Independently review the migration's ACL changes, empty search_path, slot-lock strategy, staff binding and client no-overwrite invariant.
+4. Rehearse migration ordering and rollback/restore procedure without touching live production.
+5. Obtain explicit authorization before applying the migration to the live project.
+6. After authorized application, verify migration ledger, function signatures, ACLs, public booking page load and an end-to-end controlled booking with disposable business/customer data; never use a real customer or payment for the test.
+
+**Do not call public booking fixed until these steps pass.**
