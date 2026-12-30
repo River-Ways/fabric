@@ -39,6 +39,18 @@ declare
   v_other_biz  uuid;
   v_owner      uuid;
   v_user       uuid;
+  v_onboarding_user uuid := gen_random_uuid();
+  v_onboarding_email text := 'journey-onboarding-' || gen_random_uuid()::text || '@journey.test';
+  v_onboarding_business_name text := 'Journey Onboarding Guard Probe ' || gen_random_uuid()::text;
+  v_subsidiary_name text := 'Journey Onboarding Guard Subsidiary ' || gen_random_uuid()::text;
+  v_invite_email text := 'journey-invite-' || gen_random_uuid()::text || '@journey.test';
+  v_onboarding_business uuid;
+  v_onboarding_staff uuid;
+  v_subsidiary_business uuid;
+  v_invite_token text;
+  v_invite_expires_at timestamptz;
+  v_invite_role text;
+  v_invite_kind text;
 
   -- journey 1 (CRM -> relationship graph -> Finance)
   v_contact    uuid;
@@ -149,6 +161,119 @@ begin
     role = EXCLUDED.role,
     active = true,
     is_active = true;
+
+  -- Owner-level staff administration must not reassign the row or its auth
+  -- identity. These identifiers are the stable link between auth and tenant
+  -- membership and are immutable even for privileged business roles.
+  INSERT INTO auth.users (id, email)
+  VALUES ('cc000000-0000-4000-8000-000000000002', 'replacement-user@journey.test')
+  ON CONFLICT (id) DO NOTHING;
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('role', 'authenticated', 'sub', v_user)::text, false);
+  BEGIN
+    UPDATE public.staff
+       SET user_id = 'cc000000-0000-4000-8000-000000000002'
+     WHERE id = v_owner;
+    RAISE EXCEPTION 'owner reassigned a staff authentication identity';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    NULL;
+  END;
+  BEGIN
+    UPDATE public.staff
+       SET id = 'dd000000-0000-4000-8000-000000000002'
+     WHERE id = v_owner;
+    RAISE EXCEPTION 'owner reassigned a staff row identity';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    NULL;
+  END;
+  PERFORM set_config('request.jwt.claims', '', false);
+
+  ---------------------------------------------------------------------------
+  -- ONBOARDING + SUBSIDIARY STAFF INSERTS
+  -- Both are legitimate SECURITY DEFINER flows. The staff identity guard
+  -- must permit only their scoped verified insert context, not disable the
+  -- trigger or broaden browser-role privileges.
+  ---------------------------------------------------------------------------
+  PERFORM set_config('request.jwt.claim.sub', '', false);
+  PERFORM set_config('request.jwt.claim.role', '', false);
+  PERFORM set_config('request.jwt.claim.email', '', false);
+  PERFORM set_config('request.jwt.claims', '', false);
+
+  INSERT INTO auth.users (id, email)
+  VALUES (v_onboarding_user, v_onboarding_email)
+  ON CONFLICT (id) DO NOTHING;
+  PERFORM set_config('request.jwt.claim.sub', v_onboarding_user::text, false);
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', false);
+  PERFORM set_config('request.jwt.claim.email', v_onboarding_email, false);
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object(
+      'role', 'authenticated',
+      'sub', v_onboarding_user,
+      'email', v_onboarding_email
+    )::text,
+    false
+  );
+
+  SELECT p_business_id, p_staff_id
+    INTO v_onboarding_business, v_onboarding_staff
+  FROM public.create_business_and_owner(
+    v_onboarding_business_name, 'services', 'Journey Onboarding Owner', 'Owner'
+  );
+  IF NOT EXISTS (
+    SELECT 1 FROM public.staff
+     WHERE id = v_onboarding_staff
+       AND business_id = v_onboarding_business
+       AND user_id = v_onboarding_user
+       AND role = 'owner'
+  ) THEN
+    v_fail := v_fail || E'\nONBOARDING: canonical business creation did not persist the authenticated owner staff row';
+  END IF;
+
+  -- Invite inputs are normalized and every invite has a bounded expiry.
+  SELECT p_token INTO v_invite_token
+  FROM public.create_invite(
+    v_invite_email, 'STAFF', 'STAFF', v_onboarding_business, 0
+  );
+  SELECT expires_at, role, member_kind
+    INTO v_invite_expires_at, v_invite_role, v_invite_kind
+  FROM public.invites
+  WHERE token = v_invite_token;
+  IF v_invite_token IS NULL
+     OR v_invite_role IS DISTINCT FROM 'staff'
+     OR v_invite_kind IS DISTINCT FROM 'staff'
+     OR v_invite_expires_at IS NULL
+     OR v_invite_expires_at <= now() + interval '20 hours'
+     OR v_invite_expires_at > now() + interval '26 hours' THEN
+    v_fail := v_fail || E'\nONBOARDING: invite role normalization or 1-day minimum expiry failed';
+  END IF;
+  DELETE FROM public.invites WHERE token = v_invite_token;
+
+  v_subsidiary_business := public.create_subsidiary(
+    v_subsidiary_name,
+    'subsidiary',
+    v_onboarding_business,
+    'services',
+    NULL,
+    NULL
+  );
+  IF NOT EXISTS (
+    SELECT 1 FROM public.staff
+     WHERE business_id = v_subsidiary_business
+       AND user_id = v_onboarding_user
+       AND role = 'owner'
+  ) THEN
+    v_fail := v_fail || E'\nONBOARDING: authorized subsidiary creation did not persist the creator staff row';
+  END IF;
+
+  -- Leave the isolated CI fixtures in the disposable database. Avoid deleting
+  -- business rows here: audit-history foreign keys intentionally retain the
+  -- event trail. Reset every Supabase JWT setting before the remaining journeys.
+  PERFORM set_config('request.jwt.claim.sub', '', false);
+  PERFORM set_config('request.jwt.claim.role', '', false);
+  PERFORM set_config('request.jwt.claim.email', '', false);
+  PERFORM set_config('request.jwt.claims', '', false);
+
 
   ---------------------------------------------------------------------------
   -- JOURNEY 1: CRM -> relationship graph -> Finance
