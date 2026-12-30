@@ -97,6 +97,8 @@ const allowedRules = {
       androidVars.includes('targetSdkVersion = 36') &&
       manifest.includes('android:taskAffinity=""') &&
       manifest.includes('android:launchMode="singleTask"') &&
+      manifest.includes('<uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36" />') &&
+      androidBoundaryTest.includes('android:targetSdkVersion="36"') &&
       androidBoundaryTest.includes('targetSdkVersion') &&
       androidBoundaryTest.includes('android:taskAffinity') &&
       androidBoundaryTest.includes('toHaveLength(1)'),
