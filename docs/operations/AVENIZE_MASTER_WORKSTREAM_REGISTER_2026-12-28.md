@@ -19,6 +19,19 @@ This is the single ordered control register for the Avenize master workstream. I
 | P6 | Ads Gate end-to-end certification | Historical partial evidence: no-consent and analytics-only 0/0; granted positive control 2 requests/1 beacon; withdrawal 0 new; negative control caught. Gate 4 duplicate suppression 6/6; Gate 6 CSP 5/5 plus ASAL-5 and Cloudflare config 31/31; Gate 7 groundwork 7/7. Meta CAPI still has no caller. These are not current integrated certification. | **Partially verified historically; overall Ads Gate NOT certified.** | Complete integrated Preview/human session, recheck exact-candidate consent behavior, obtain real provider-verified transaction evidence, and secure outside review after publication. |
 | P7 | Production schema/RLS and platform security | Production schema drift and tenant/RLS/grant risks remain documented. Current work is limited to isolated CI/test migrations and source changes. No production migration or permission change has been applied. | **Open production blocker.** | Continue read-only evidence gathering and forward-only migration/test design. Do not replay historical migrations wholesale, change production ACLs, or certify security from static markers alone. |
 
+
+
+### CI failure diagnosis and bounded repair — 2026-12-29
+
+- Inspected exact GitHub Actions logs for PR #1172's merge-ref workflow runs: CI run `52409492651` and Schema Drift run `52409492669`.
+- Confirmed Edge Function Type Check failed with 45 TypeScript TS2775 errors originating from `supabase/functions/_shared/test-assert.ts`: exported assertion helpers were const aliases of Node assertion functions. The current repair replaces the aliases with explicit function declarations while preserving assertion narrowing for `assert` and strict equality behavior for `assertEquals`.
+- Repair is isolated in [PR #1176](https://github.com/River-Ways/fabric/pull/1176), commit `7e004ef71ca6fed93e4c3287b65ea7021f5a7add`. Exact-head CI/Deno verification has not yet returned; state is **IMPLEMENTED, NOT YET VERIFIED**.
+- The same CI run showed unit-test failures in `tests/frontend/lib/contractSignatureDrift.test.ts` (stale expected signature state), `tests/frontend/lib/deployContract.test.ts` (test expected no staff-scope-guard workflow while the current integration source contains it), and `tests/frontend/lib/supabaseBundleKey.test.ts` (bundle-key expectation mismatch). These are separate findings and have not been changed; each needs current-head source inspection and an isolated regression fix.
+- The Schema Drift contract-manifest job reported generated artifacts stale. It must be resolved by running the canonical generator and reviewing/committing deterministic output; do not weaken the gate or grant CI write permissions.
+- The migration-test job failed before migration replay because the CI shim contained malformed dollar quoting for `auth.role()`. The integration branch later recorded a correction in commit `6b281c46b24a11f38912115493073965673489b1`; exact-head rerun is still required to prove the correction is active.
+- Separate documentation workfile is proposed in [PR #1175](https://github.com/River-Ways/fabric/pull/1175); it is documentation-only and does not replace the P0 security/rebranding/Ads Gate work.
+- No production database, customer data, permissions, payment state, secrets, DNS or hosting traffic was changed.
+
 ## Immediate next actions
 
 1. Complete current-head verification for #1166 and #1171; fix failures at their source.
