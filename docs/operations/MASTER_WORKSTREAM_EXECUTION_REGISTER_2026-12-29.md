@@ -824,3 +824,11 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Vercel commit status was green but the actual Vercel deployment was marked Ignored; Cloudflare previews were Skipped/Not deployed. Therefore there is no valid Preview artifact for this candidate.
 - Current status: schema correction IMPLEMENTED; runtime fixture correction IMPLEMENTED; exact-head migration/runtime verification PENDING; Preview NOT DEPLOYED; independent validation PENDING; PR remains DRAFT; production remains NO-GO.
 - No production migration, payment, customer data, secret, DNS, production deployment or paid Vercel plan action occurred.
+
+### 2026-12-30 — Control Plane history-scan checkout defect corrected
+
+- Exact-head Control Plane run `52563209459` / job `162635608923` on PR #1206 head `991dd4ed9cb0c50dbc45f5bccda393288cf784b6` completed BLOCKED (not failed checks): Vercel public-key hydration and verification-environment hydration passed; contract-manifest, schema-drift, RPC-signatures, edge-functions, governance-schema, dependency-audit, typecheck, lint, unit-tests and build all passed.
+- The security launch audit remained BLOCKED because the workflow checkout used the default shallow history (`fetch-depth: 1`), while `historical_secret_scan()` explicitly refuses to certify a shallow repository. This is a workflow configuration defect, not evidence of a discovered secret. The audit's separate WARN controls remain unresolved and must not be waived.
+- Corrected `.github/workflows/avenize-control-plane.yml` to use `fetch-depth: 0` for the complete reachable Git history. Commit `227974791c6ba708ba9a84d8e5df7e7ddf605fbc` on `fix/link-entities-null-role-claim-guard-20261229`.
+- Production certification and production E2E remain intentionally BLOCKED because they require temporary River Ways platform-admin identity provisioning or production record writes/checkout initialization. They were not enabled. No production mutation occurred.
+- Next exact-head check must confirm the full-history secret scan now completes; it will still be BLOCKED by the independently unresolved effective-RLS, route authorization, tenant-isolation, mass-assignment/input-validation, native auth-rate-limit and bot-protection evidence gaps. Keep PR #1206 draft/unmerged and production NO-GO.
