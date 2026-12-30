@@ -412,3 +412,19 @@ Source reconciliation is complete for the identified 12-path delta, but Git ance
 - The earlier 12-path reconciliation remains useful historical work but is not sufficient to declare current integration complete. Do not create a synthetic merge commit, overwrite shared files, or fast-forward the branch until all 52 changed paths and overlapping source/test/migration changes are reviewed and reconciled.
 - Exact-head Actions lookup for the current Lessons 2 tip returned no runs. No CI/runtime pass, independent review, certification, ancestry sync or merge is claimed. PR #1203 remains draft/open. Production remains **NO-GO**.
 - Ordered next work: (1) reconcile the new target delta, prioritizing platform roster/MFA authority and atomic payment settlement; (2) merge overlapping SQL journey/claim-guard tests without weakening Lessons 2 collision-safe fixtures; (3) reconcile secret scanning, contract generator and generated artifacts; (4) reconcile workflow/control-plane and privacy/booking changes; (5) perform a complete tree/diff and migration-order audit; (6) only then create a true two-parent ancestry sync and run clean migration replay, SQL/security/frontend suites and independent review.
+
+
+## Service-role / KPI test reconciliation — 2026-12-30
+
+Commit `aea6cfff557749b0493dfe0013a9603d273eb912` reconciles the shared `tests/database/18_service_role_rpc_claim_guards.sql` path.
+
+The committed file combines both branch-specific test sets:
+- Integration's River Ways platform operator roster and MFA controls, including service-role persistence diagnostics, AAL1 denial, AAL2 admission, inactive roster denial, ordinary-customer denial and helper privilege checks.
+- Lessons 2's subject-only KPI authorization controls, including non-member denial, cross-business denial and the active same-business-member positive case.
+- The KPI fixture's transaction-scoped advisory lock, fixed-ID/email collision preflight, insert-only fixture setup and enclosing transaction rollback.
+
+Exact-head source readback confirms both assertion families and the fixture-safety controls. No PostgreSQL execution, collision-sentinel run, or migration replay has occurred. Exact-head Actions lookup returned no runs; Cloudflare build status is Skipped / Not deployed. The prior Vercel Ready preview belongs to an older commit and is not current-head evidence.
+
+The separate test16 reconciliation is still open. Integration adds staff identity immutability and explicit service-role staff-deactivation/event coverage; Lessons 2 adds bounded approval-event retry/backoff/recovery/dead-letter coverage. The branch version also contains a fixture cleanup pattern that deletes a staff row by user/business before insert; do not import that cleanup. Reconcile only after making fixture setup collision-safe and preserving atomic rollback. Payment, manifest, workflow, privacy, booking and Android deltas remain under review.
+
+Current PR compare: 220 ahead / 138 behind, 42 changed PR files, merge base `8afc3f49a6e59b70988ef42d00ab5301ef2ab452`. PR #1203 remains draft/open/unmerged; production remains **NO-GO**.
