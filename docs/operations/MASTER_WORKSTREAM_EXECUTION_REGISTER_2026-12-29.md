@@ -781,3 +781,13 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 
 - Exact-head run 52754554619 is now IN_PROGRESS on PR #1206 head 9fe0885fde5928ae04e25a5492d766fc6cdf817b. Job 163279703885 completed checkout, Node/Python/Deno setup, npm ci, Vercel public-key hydration, and public Supabase verification-environment hydration successfully; Run Avenize Control Plane is still in progress.
 - This is the first run after the workflow-level secret-scope correction. No final Control Plane verdict, Deno type-check result, security audit result, or certification is claimed until the job and report artifact complete.
+
+
+### 2026-12-30 — disposable production E2E cleanup ordering hardened
+
+- Review of the E2E harness found that the onboarding RPC returns a row containing p_business_id, but the harness previously only detected generic success text and did not extract that ID. If business cleanup could not be targeted, it could still proceed to delete the disposable auth user, risking an orphaned business.
+- scripts/e2e-production.sh now extracts the canonical p_business_id/business_id response, and the EXIT cleanup preserves the disposable user when onboarding was attempted but the business ID is unknown. It also retains the user if business deletion fails or a follow-up service-role GET cannot independently verify the business is absent. The auth user is deleted only after that absence check passes, or when onboarding was never attempted.
+- Regression tests added in tests/security/test_e2e_cleanup_safety.py cover ID extraction, unknown-ID hold, business-delete failure ordering, and non-unconditional user deletion. Control Plane discovery now runs all tests matching test_e2e_*.py.
+- Commits: c91aee33e16bd3eada660cee2fd676aa73a7b41c (initial cleanup ordering), b6cbc14dec4bbc84703ab73f236af8a5d575cd20 (regressions), 555cc3e5069db276051d533ff6b9865983309063 (Control Plane test discovery), 734486aade6f52200774f0df2063c8bc20a934c3 (verification attempt; superseded by corrected implementation), 8e7fcd33a6f16fed3b1d04a261d7a2910aeb058d (final cleanup verification logic).
+- Exact-head run 52755706448 on SHA 555cc3e5069db276051d533ff6b9865983309063 is QUEUED. Run 52755830494 on the intermediate SHA 734486aade6f52200774f0df2063c8bc20a934c3 is IN_PROGRESS but superseded; it cannot certify the final code. Exact-head run 52755934245 on SHA 8e7fcd33a6f16fed3b1d04a261d7a2910aeb058d is PENDING. No runtime validation or CI pass is claimed.
+- PR #1206 remains OPEN/DRAFT/UNMERGED. Production E2E is opt-in and remains disabled in push/scheduled runs. No production identity, business, CRM/task/calendar record, payment or checkout was created by this implementation work.
