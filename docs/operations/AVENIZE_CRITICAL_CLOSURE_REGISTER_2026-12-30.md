@@ -365,3 +365,42 @@ The corrected source audit now records **38/38 static HTML pages meeting the six
 The structural rule is now automated in `scripts/verify_discovery_contract.py`, invoked by the Launch Performance workflow through `npm run avenize:discovery:check`: static indexable pages require exactly one H1 and at least six H1+H2 content blocks; the marketing homepage and public marketing React components require at least six section regions and one H1. H3s are not counted as top-level sections.
 
 **Current SEO candidate head:** `145a155f415bdc04fd5ccb32b55a599fa267799e`. Exact-head workflow runs have been triggered; at last poll no runs had yet been returned for this final head. Source-level completion is not rendered/browser certification. Remaining SEO acceptance includes rendered 50-URL validation, content-claim review, mobile/CTA review, Search Console indexing and live Vercel/Cloudflare route parity.
+
+
+## 2026-12-30 11:10 UTC — Customer One operational freeze and production probes
+
+**Critical path supersession:** the immediate release target is now one Customer One journey, not full Avenize or Ads Gate completion. Ads remain paused until lead capture is verified in the Ops Console.
+
+### Frozen Customer One path
+Sign up → create business → owner invites one manager → manager receives the shareable invite link, accepts and signs in → creates contact → creates deal linked to that contact → raises invoice linked to that deal. Payment collection is excluded unless Customer One confirms it is required on day one.
+
+The base `staff` role is view-only for CRM/invoice actions in the current RBAC matrix. The least-privilege role that can create contacts, deals and invoices is `manager`; owner/admin issues the manager invite. People currently generates and copies an invitation URL for manual sharing; it does not send invitation email itself.
+
+### Production probes — read-only, project `kgsgqvatyleetyquffya`
+- `get_current_staff()` and the current AuthContext dependency `get_current_membership()` both exist and grant EXECUTE to `authenticated`; their definitions are scoped to `auth.uid()`. The old August staff lookup permission failure was not reproduced.
+- Historical missing edge functions are stale: 39 functions are deployed, and all 12 names in the historical deployment plan are present. Runtime health/source parity still needs path-specific verification.
+- Auth rate-limit RPCs exist and are intentionally service-role-only under the later lockdown migration. `authSecurity.ts` has no repository callers; Login, Signup and ForgotPassword do not wire it. The intended protection is native Supabase Auth throttling until a trusted server-side IP-aware limiter exists. Verify live Auth limits; do not grant privileged RPCs to browsers.
+- The broad `staff_self_update` policy and column grants allow all columns on the user's own row. Identity trigger blocks `id`, `business_id`, and `user_id` reassignment, but the role trigger allows any owner/admin caller to change roles and does not prevent an admin assigning themselves `owner`. Direct `active_role='owner'` updates also bypass the `set_active_role()` held-role check.
+- Contacts/deals policies are tenant-only; `create_invoice` checks active membership but not role. The invoice RPC is SECURITY DEFINER, so invoice-item RLS alone does not stop base staff from creating invoices.
+- CRM currently did not populate the existing `deals.contact_id` FK. The `invoices.deal_id` FK exists, but `create_invoice` has no `p_deal_id` input. Therefore contact → deal → invoice relationship integrity is incomplete.
+- Security Advisor still reports leaked-password protection disabled and broad SECURITY DEFINER warnings. The repository's master checklist records an application-layer HIBP k-anonymity compensating control; verify the actual signup/password-setting/reset paths before certification.
+
+No production writes, migrations, function deployments, permission changes, payment actions, secrets, DNS or hosting changes were performed.
+
+### Work branches and evidence
+- Freeze and `LATER.md`: draft PR #1213, head `27caf2434615ebf4965cf611c074a93dd71f61b9`.
+- Regression probes: draft PR #1214, head `fbac51f1d95ba10557ee7c6764c75f907bcae295`. Tests target admin→owner self-promotion, direct active-role bypass, base-staff CRM/invoice writes, cross-tenant contact linking, and manager positive controls.
+- CRM frontend correction: draft PR #1216, head `cbcfa9c96302c64eba715129c348bf23a9236575`. Deal creation now selects an existing same-business contact and writes `contact_id`; contact email is optional. Exact-head CI is queued, not yet passed.
+- Backend branch `fix/customer-one-backend-20261230` exists but has no code commit yet. The required migration work is not certified or deployed.
+- Three isolated backend/frontend/test branches were created from the same baseline. ChatGPT cannot launch external Claude Code sessions; no such sessions are claimed to be running.
+- Vercel Preview checks are blocked by the Hobby build-rate limit. Keep the Free/Hobby plan; do not upgrade.
+
+### Ordered next work
+1. Backend: prevent admin→owner self-promotion; require active-role changes through validated RPC; align contacts/deals/invoice RLS and RPC role checks with the RBAC matrix; enforce same-business contact/deal references; extend invoice creation to persist a validated `deal_id`.
+2. Tester: run the regression SQL suite on a disposable migrated database; prove base staff denied and manager allowed; prove two-business isolation and role boundaries.
+3. Frontend: finish the contact-linked deal flow, invoice deal selector, loading/error states and visible role-correct controls.
+4. Integrate one branch at a time; exact-head typecheck, build, migration tests, RLS attack suite and E2E must pass before merge.
+5. Only after user approval and a verified recoverable production backup: perform the production fresh-account walkthrough twice, then the human phone walkthrough. No production migration or deploy without approval.
+6. Ads remain paused until lead capture reaches the Ops Console.
+
+**Status:** freeze DOCUMENTED; production probe PARTIALLY COMPLETE; CRM contact→deal frontend fix IMPLEMENTED ON BRANCH; backend authorization/relationship fixes NOT IMPLEMENTED; regression tests ADDED, CI QUEUED; production journey NOT RUN; certification NO-GO.
