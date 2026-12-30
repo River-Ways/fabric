@@ -20,7 +20,8 @@ DECLARE
   v_user_id uuid;
   v_active boolean;
 BEGIN
-  IF auth.role() IS DISTINCT FROM 'authenticated' THEN
+  IF COALESCE(auth.jwt() ->> 'role', '') <> 'authenticated'
+     OR COALESCE(auth.jwt() ->> 'is_anonymous', 'true') <> 'false' THEN
     RETURN false;
   END IF;
 
@@ -40,7 +41,7 @@ BEGIN
   END IF;
 
   EXECUTE
-    'SELECT active FROM platform.riverways_admins WHERE user_id = $1'
+    'SELECT COALESCE(bool_and(COALESCE(active, false)), false) FROM platform.riverways_admins WHERE user_id = $1'
     INTO v_active
     USING v_user_id;
 
@@ -49,7 +50,7 @@ END;
 $function$;
 
 COMMENT ON FUNCTION public.is_platform_admin() IS
-  'Authorizes only authenticated AAL2 users present as active user_id entries in the externally managed platform.riverways_admins roster. Missing roster, missing membership, inactive membership, anonymous, subject-only, service-role and AAL1 contexts fail closed. Legacy public.platform_admins email allowlist is not authoritative.';
+  'Authorizes only authenticated AAL2 users present as active user_id entries in the externally managed platform.riverways_admins roster. Missing roster, missing membership, inactive membership, anonymous-auth, subject-only, service-role and AAL1 contexts fail closed. Legacy public.platform_admins email allowlist is not authoritative.';
 
 CREATE OR REPLACE FUNCTION public.is_riverways_admin()
 RETURNS boolean
@@ -87,7 +88,7 @@ SECURITY DEFINER
 SET search_path = pg_catalog, public, auth, platform, pg_temp
 AS $function$
 BEGIN
-  IF auth.role() IS DISTINCT FROM 'service_role' THEN
+  IF COALESCE(auth.jwt() ->> 'role', '') <> 'service_role' THEN
     RAISE EXCEPTION 'unauthorized'
       USING ERRCODE = '42501';
   END IF;
@@ -114,6 +115,6 @@ GRANT EXECUTE ON FUNCTION public.control_plane_set_riverways_admin(uuid, boolean
   TO service_role;
 
 COMMENT ON FUNCTION public.control_plane_set_riverways_admin(uuid, boolean) IS
-  'Service-role-only roster provisioning bridge. Validates auth.role() from the caller JWT because current_user inside SECURITY DEFINER is the function owner. Activates rows with mfa_required=true.';
+  'Service-role-only roster provisioning bridge. Validates the caller JWT role claim because current_user inside SECURITY DEFINER is the function owner. Activates rows with mfa_required=true.';
  
 COMMIT;
