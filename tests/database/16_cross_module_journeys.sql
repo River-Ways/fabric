@@ -695,9 +695,23 @@ begin
   delete from public.entity_relationships
   where business_id = v_biz and source_type = 'authz_probe';
 
-  -- An inactive staff row must not retain graph-write access.
-  -- Keep the subject-only JWT to exercise the NULL-safe role path.
+  -- Deactivate/reactivate through an explicit trusted service-role context.
+  -- The staff-change trigger must emit and settle EmployeeExited. Then switch
+  -- back to a subject-only JWT to prove the now-inactive member cannot write.
+  perform set_config(
+    'request.jwt.claims', json_build_object('role', 'service_role')::text, false);
   UPDATE public.staff SET active = false WHERE id = v_owner;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.business_events
+    WHERE business_id = v_biz
+      AND event_type = 'EmployeeExited'
+      AND entity_id = v_owner
+      AND processed IS TRUE
+  ) THEN
+    v_fail := v_fail || E'\\nJOURNEY 8: staff deactivation did not emit and settle EmployeeExited';
+  END IF;
+  perform set_config(
+    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
   select count(*) into v_edges_before
   from public.entity_relationships
   where business_id = v_biz
@@ -722,7 +736,11 @@ begin
   where business_id = v_biz
     and source_type = 'authz_probe'
     and relationship = 'inactive_member_probe';
+  perform set_config(
+    'request.jwt.claims', json_build_object('role', 'service_role')::text, false);
   UPDATE public.staff SET active = true WHERE id = v_owner;
+  perform set_config(
+    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
 
   -- Anonymous browser JWTs are not internal callers and must not inherit the no-JWT bypass.
   perform set_config(
