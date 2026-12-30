@@ -114,24 +114,25 @@ export default function LeaveManagementPage() {
       }))
       setRequests(requestsWithTypes)
 
-      // Load pending approvals (for managers/admins)
-      if (isAdmin) {
-        const { data: allRequests } = await supabase
-          .from('leave_requests')
-          .select('*, staff:staff(full_name, email, avatar_url)')
-          .eq('status', 'pending')
-          .order('created_at', { ascending: false })
+      // RLS is the authority for this query: managers see pending requests
+      // in their business; ordinary staff can see only their own requests.
+      // Keep the query unconditional so client-side role checks never act as
+      // the access-control boundary.
+      const { data: allRequests } = await supabase
+        .from('leave_requests')
+        .select('*, staff:staff(full_name, email, avatar_url)')
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false })
 
-        const pending: PendingApproval[] = (allRequests || []).map(req => ({
-          id: req.id,
-          request: {
-            ...req,
-            leave_type: types?.find(t => t.id === req.leave_type_id) || { name: 'Unknown', color: '#666' },
-          },
-          requester: req.staff,
-        }))
-        setPendingApprovals(pending)
-      }
+      const pending: PendingApproval[] = (allRequests || []).map(req => ({
+        id: req.id,
+        request: {
+          ...req,
+          leave_type: types?.find(t => t.id === req.leave_type_id) || { name: 'Unknown', color: '#666' },
+        },
+        requester: req.staff,
+      }))
+      setPendingApprovals(pending)
     } catch (e) {
       console.error('Failed to load leave data:', e)
     } finally {
