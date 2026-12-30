@@ -544,6 +544,59 @@ SELECT tests.assert_results_eq(
   ARRAY['0'], 'Manager cannot create another manager directly'
 );
 
+-- Regression probes for the admin-to-owner and active-persona bypasses.
+-- The existing role trigger accepts any owner/admin caller, but must not let
+-- an admin grant the owner role to themselves or another member. Likewise,
+-- active_role must be changed only through set_active_role(), which validates
+-- that the target actually holds the requested role.
+DO $customer_one_staff_privilege$
+DECLARE
+  v_admin_self_promote_denied boolean := false;
+  v_direct_active_role_denied boolean := false;
+BEGIN
+  -- Owner A grants the manager the admin role as a positive control.
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('sub','11111111-1111-1111-1111-111111111111','role','authenticated')::text,false);
+  UPDATE public.staff SET role='admin'
+   WHERE id='aa000000-0000-0000-0000-000000000004';
+
+  -- Admin A must not promote their own primary role to owner.
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('sub','44444444-4444-4444-4444-444444444444','role','authenticated')::text,false);
+  BEGIN
+    UPDATE public.staff SET role='owner', member_kind='owner'
+     WHERE id='aa000000-0000-0000-0000-000000000004';
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_admin_self_promote_denied := true;
+  END;
+
+  -- Restore the fixture under Owner A if the current baseline allowed the
+  -- escalation, so later tests remain independent.
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('sub','11111111-1111-1111-1111-111111111111','role','authenticated')::text,false);
+  UPDATE public.staff SET role='manager', member_kind='staff'
+   WHERE id='aa000000-0000-0000-0000-000000000004';
+
+  -- A staff member must not bypass the held-role check by writing active_role.
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('sub','33333333-3333-3333-3333-333333333333','role','authenticated')::text,false);
+  BEGIN
+    UPDATE public.staff SET active_role='owner'
+     WHERE id='aa000000-0000-0000-0000-000000000003';
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_direct_active_role_denied := true;
+  END;
+
+  IF NOT v_admin_self_promote_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: an admin promoted their own primary role to owner';
+  END IF;
+  IF NOT v_direct_active_role_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: staff directly set active_role to an unheld owner persona';
+  END IF;
+END;
+$customer_one_staff_privilege$;
+
+
 -- Invite redemption RPC must not be executable by anonymous users.
 SELECT tests.assert_results_eq(
   $q$SELECT has_function_privilege('anon', 'public.accept_invite(text,text)', 'EXECUTE')::text$q$,
