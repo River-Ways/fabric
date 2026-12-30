@@ -2514,3 +2514,19 @@ A correction to the interpretation recorded in section 73:
 - The prior Preview key-parity code/test fixes remain committed (`8750eca`, `3765b30`); Preview configuration and deployment still need exact-head confirmation. The modern publishable key must reach the actual build step; use only the isolated staging project.
 - Next order: (1) obtain exact alert records and adjudicate CodeQL findings; (2) classify the 165 Gitleaks and 25 TruffleHog historical candidates without exposing values or weakening fail-closed behavior; (3) resolve the Android API-floor product decision; (4) configure and verify isolated Preview; (5) complete external production evidence. Keep every unresolved control visibly BLOCKED.
 - No minSdk change, scanner suppression, secret rotation/disclosure, production deployment, DNS/Worker route change, customer-data mutation, payment, paid upgrade, PR merge or release was performed.
+
+
+## 89. Bot Fight Mode removal and fresh production verification — 30 December 2026
+
+- Cloudflare zone API readback confirms `fight_mode=false` and `bot_preference_sync_enabled=false`. JavaScript detections remain enabled. No Cloudflare settings were changed by the assistant; the operator disabled the two settings in the dashboard.
+- Two fresh Security Events windows returned zero `botFight` events: 12:52–13:05 UTC and 13:05–13:20 UTC on 30 December. This is evidence that Bot Fight Mode challenges stopped in those sampled windows; continue monitoring rather than claiming a lifetime absence.
+- Re-ran only the failed ASAL-5 production security job after the account-side change. Rerun job `163283681419` completed successfully against exact PR #1178 head `5a410a1b1447431f74937eac3ade802878849fa6`. The production probe observed:
+  - `https://avenize.com/` — HTTP 200; required headers present.
+  - `https://avenize.com/security` — HTTP 200; required headers present.
+  - `https://app.avenize.com/app` — HTTP 200; required headers present.
+  - Final result: `Production security probe PASS`.
+- This closes the specific Cloudflare Managed Challenge blocker for the three ASAL-5 probe URLs at this observation. It does not certify every public route, SEO sitemap, signup/login journey, browser session, payment flow or production release.
+- The initial exact-head ASAL-5 failure is superseded by the successful targeted rerun for this job. Other release blockers remain: Gitleaks full-history scan reports 165 detections; TruffleHog reports 25 unverified detections; the MobSF minimum-SDK finding remains a product compatibility decision; the deterministic security audit is blocked by the unpassed historical-secret purge control; and witnessed provider-backed production payment evidence is still outstanding.
+- Acquisition Readiness rerun after Bot Fight Mode was disabled is queued and not yet adjudicated. Do not reuse the earlier 12 PASS / 0 FAIL / 3 BLOCKED result as the post-change result.
+- Separate controlled Vercel integration PR #1224 received targeted fixes: its route inventory parser now imports the TypeScript 6 compiler API compatibility package while retaining TypeScript 7 for the CLI; its discovery and ASAL-5 checks now validate the Vercel Preview header policy independently of the current Cloudflare production Worker. Latest source commit is `a81300c8e7369bf73bd99cc118c8d97ebeb4cde0`. No exact-head Actions result has been returned for this commit, and Vercel Preview remains unavailable while the Free/Hobby deployment quota is exhausted. These changes are implemented but unverified.
+- PR #1178 remains draft/open/unmerged/unreleased. Production DNS, Worker routes, deployments, customer data, payments, secrets and paid plans remain unchanged. Keep Ads Gate NO-GO until exact-head verification, historical-secret adjudication, full route/session evidence, payment proof and independent review are complete.
