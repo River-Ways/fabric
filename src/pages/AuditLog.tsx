@@ -84,16 +84,11 @@ function VisualDiff({ oldValues, newValues, changedFields }: {
   )
 }
 
-function useIsAdmin() {
-  const { staff } = useAuth()
-  return staff?.role === 'owner' || staff?.role === 'admin'
-}
-
 export default function AuditLogPage() {
   const { staff } = useAuth()
-  const isAdmin = useIsAdmin()
   const [logs, setLogs] = useState<AuditLog[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [filter, setFilter] = useState<{
     action?: string
     entityType?: string
@@ -109,8 +104,14 @@ export default function AuditLogPage() {
   }, [staff?.business_id, filter])
 
   async function loadLogs() {
-    if (!staff?.business_id) return
+    if (!staff?.business_id) {
+      setLogs([])
+      setLoading(false)
+      setLoadError('Choose a business workspace to view audit activity.')
+      return
+    }
     setLoading(true)
+    setLoadError(null)
 
     try {
       let query = supabase
@@ -136,23 +137,16 @@ export default function AuditLogPage() {
         query = query.lte('created_at', filter.dateTo)
       }
 
-      const { data } = await query
+      const { data, error } = await query
+      if (error) throw error
       setLogs(data || [])
     } catch (e) {
       console.error('Failed to load audit logs:', e)
+      setLoadError('Audit activity could not be loaded. Your access is enforced by the workspace security policy. Please retry or contact an administrator if this continues.')
+      setLogs([])
     } finally {
       setLoading(false)
     }
-  }
-
-  if (!isAdmin) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20">
-        <Shield size={48} className="text-[var(--av-warning)] mb-4" />
-        <h1 className="text-xl font-bold text-black mb-2">Access Restricted</h1>
-        <p className="text-black">Only administrators can view audit logs.</p>
-      </div>
-    )
   }
 
   const filteredLogs = logs.filter(log => {
@@ -209,6 +203,12 @@ export default function AuditLogPage() {
           Refresh
         </button>
       </div>
+
+      {loadError && (
+        <div role="alert" className="mb-6 rounded-xl border border-[var(--av-warning)]/30 bg-[var(--av-warning-soft)] px-4 py-3 text-sm text-black">
+          {loadError}
+        </div>
+      )}
 
       {/* Filters */}
       <div className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-6">
