@@ -244,3 +244,14 @@ Run `52703955037` (the earlier PR validation revision, not the latest head):
 6. Keep Production and Ads Gate **NO-GO** until exact-head CI, verified Preview, human browser journey, provider-backed payment evidence and independent review are complete.
 
 **Evidence discipline:** current #1208 source changes are implemented and read back; latest CI is queued, not passed. Historical CI passes apply only to the exact revisions named above. No workstream is certified or released by this update.
+
+
+## CI follow-through — 2026-12-30 exact-head result for PR #1208
+
+- Exact-head PR validation run `52704957313` has completed. **11/14 prerequisite jobs passed** (Schema Drift, Unit Tests, UI/UX Constitution, Migrations Apply Clean, Lint, Agent Harness, Session Lifecycle Contract, Design Constitution, UX Gate, Type Check, Anti-Slop Release Gate, UI Contract, Localization Catalog Gate = 13/14 listed checks passed; Edge Type Check failed). Build and E2E were skipped as downstream jobs. (Count correction: 13 of the 14 listed jobs passed; one failed.)
+- Edge Type Check log confirms all **36/36 function entrypoints type-check clean**. The remaining failure is the subsequent shared test command, not entrypoint typing.
+- The failure is still the same transitive mutable CDN artifact: `https://esm.sh/tslib@2.8.1/denonext/tslib.mjs`; observed SHA-256 `ebce3cd5facb654623020337f867b426ba95f71596ba87acc9e6c6f4e55905ca`, committed lock hash `c38da5dd6da6281964435002ce204cd586634fe3bdfb24a0ee116f48cf3292e9`.
+- Important correction: switching only `security.ts` to `npm:@supabase/supabase-js@2.112.3` did **not** remove the ESM CDN dependency from the Edge test graph. Other Edge entrypoints still use the unversioned `https://esm.sh/@supabase/supabase-js@2` import, and the Deno lock redirects it to 2.112.3. Do not claim that the npm import alone fixed the integrity failure.
+- Local assertion adapter and six test import replacements remain source-implemented, and all unit/lint/typecheck/migration/UX jobs passed on this exact PR merge revision. However the Edge test command remains failed due the lock mismatch; no E2E or Build evidence exists for this revision.
+- Correct next repair: reconcile the entire Edge Supabase import strategy and the exact transitive CDN artifact in a controlled change. Do not blindly rewrite the hash or weaken Deno lock enforcement. Inspect the exact upstream transformed module/version and make the lockfile update only if the content is verified; otherwise remove the mutable CDN dependency consistently from the relevant Edge graph. Preserve production behavior and do not change the security/auth semantics.
+- Keep PR #1208 draft and unmerged. No extra hosted workflow was manually dispatched. Respect the exhausted/uncertain GitHub Actions allowance; use the existing free self-hosted runner path or defer exact-head rerun until no-cost capacity is confirmed.
