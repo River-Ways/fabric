@@ -1,6 +1,6 @@
 {
   "counts": {
-    "tables": 544,
+    "tables": 546,
     "views": 6
   },
   "tables": [
@@ -2265,6 +2265,18 @@
       "frontend_referenced": false,
       "kind": "table",
       "name": "positions"
+    },
+    {
+      "kind": "table",
+      "name": "pricing_fx_policy",
+      "defined_in": "20261230220000_authoritative_pricing_fx_governance.sql",
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "pricing_fx_policy_events",
+      "defined_in": "20261230220000_authoritative_pricing_fx_governance.sql",
+      "frontend_referenced": false
     },
     {
       "defined_in": "20260818200000_pricing_engine.sql",
