@@ -44,6 +44,22 @@ $function$;
 COMMENT ON FUNCTION public.is_platform_admin() IS
   'Authorizes only authenticated users present as active user_id entries in the externally managed platform.riverways_admins roster. Missing roster, missing membership, inactive membership, anonymous and subject-only JWTs fail closed. Legacy public.platform_admins email allowlist is not authoritative.';
 
+CREATE OR REPLACE FUNCTION public.is_riverways_admin()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public, auth, pg_temp
+AS $function$
+  SELECT public.is_platform_admin();
+$function$;
+
+COMMENT ON FUNCTION public.is_riverways_admin() IS
+  'Compatibility alias for the canonical active platform.riverways_admins user-id roster check. It does not authorize through the legacy public.riverways_admins email allowlist.';
+
+REVOKE ALL ON FUNCTION public.is_riverways_admin() FROM PUBLIC, anon, service_role;
+GRANT EXECUTE ON FUNCTION public.is_riverways_admin() TO authenticated;
+
 REVOKE ALL ON FUNCTION public.is_platform_admin() FROM PUBLIC, anon, service_role;
 GRANT EXECUTE ON FUNCTION public.is_platform_admin() TO authenticated;
 
