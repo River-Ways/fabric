@@ -269,3 +269,12 @@ This is source-contract coverage; it does not replace live PostgreSQL role/negat
 - Exact-head reruns were dispatched for head `80f1c5534827ee3ec1820c5b611fbf746438ee08`: CI run `52752111742` and Schema Drift Check run `52752111752`. At register update time, their jobs were queued; no pass is claimed.
 - **Next:** inspect both migration suites and Python security suite on the exact head; then run the service-role positive control plus anon/authenticated/subject-only negative controls. Keep P0 open until all pass. Production migration remains unapplied.
 - Other open Foundry workstreams remain unchanged: FND-001 review; FND-002 branch-protection and full E2E side-effect audit; FND-003 fresh Preview blocked by Vercel Free/Hobby build quota; FND-004 exact-head verification; FND-005 independent review/workflow wiring; FND-006 certification workflow integration; FND-007 read-only live evidence ingestion.
+
+
+## 14. Exact-head CI finding — test scope corrected
+
+- On exact head `c777063d389341234ad164747b9ad5cfc7d351c7`, CI reported 59 Python security/manifest tests with one failure: the final-order MFA source-contract test searched the entire migration file for a forbidden `VALUES (..., false)` fragment. That migration legitimately contains other RPCs with unrelated boolean values, so the assertion was too broad; it did not indicate that the River Ways admin bridge had reverted.
+- Corrected the test to isolate the `control_plane_set_riverways_admin` function body and its migration verification block before checking the MFA invariant. This makes the regression assertion specific to the effective admin bridge and avoids false positives from unrelated functions.
+- Fix commit: `9598c9e7126d804bf687759e5afa96adb597296b`.
+- The same exact head `c777063d389341234ad164747b9ad5cfc7d351c7` had passing Migration Apply Clean, Schema Drift, Type Check, Lint, Unit Tests, and the other completed CI jobs; CI as a whole remained blocked by the one Python test failure and an in-progress UX Gate.
+- New exact-head CI run `52754394281` and associated checks were dispatched for `9598c9e7126d804bf687759e5afa96adb597296b`; queued at this update. P0 remains open until the corrected Python suite, all CI jobs, and isolated role positive/negative controls pass.
