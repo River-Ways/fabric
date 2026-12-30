@@ -257,7 +257,14 @@ export default function FinanceNigeria() {
       showToast('Invoice created!', 'success')
     } catch (err) {
       console.error('Failed to create invoice:', err)
-      showToast('Failed to create invoice', 'error')
+      const message = err instanceof Error ? err.message : ''
+      if (message.includes('NOT_AUTHORIZED') || message.includes('42501')) {
+        showToast('Your role does not have permission to create this invoice. Ask your business owner to review your access.', 'error')
+      } else if (message.includes('DEAL_NOT_IN_BUSINESS') || message.includes('DEAL_CONTACT_NOT_IN_BUSINESS')) {
+        showToast('The selected deal or its contact is no longer valid in this workspace. Refresh the page and choose another deal.', 'error')
+      } else {
+        showToast('Could not create the invoice. Check the client and line items, then try again.', 'error')
+      }
     }
   }
 
