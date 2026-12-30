@@ -38,6 +38,33 @@
 - Page: `/app/discovery` (Reach group; executives + marketing function; RLS+RPCs are
   the boundary).
 
+## Cloudflare Agent Readiness integration
+
+Cloudflare Agent Readiness is an external diagnostic and delivery capability
+integrated into this existing discovery architecture, not a parallel SEO/AEO
+system. Reuse the canonical `robots.txt`, `sitemap.xml`, `llms.txt`,
+`llms-full.txt`, static marketing route manifest, discovery verifiers and
+Discovery Intelligence attribution loop.
+
+The public marketing Worker emits
+`Content-Signal: search=yes, ai-input=yes, ai-train=no` for known public
+discovery content only. It does not emit this signal for the authenticated app,
+token-bearing routes or arbitrary private paths. This is a declared content-use
+preference, not authorization.
+
+Markdown for Agents is enabled at the Cloudflare zone layer and must be tested
+with `Accept: text/markdown`; it does not replace static HTML, SEO metadata,
+or access controls. Do not enable managed robots/Bot Preference Sync without
+proving it preserves the repository's full crawler boundary and sitemap.
+
+Level 2 API Catalog / Link Headers / Auth.md and Level 3 WebMCP/MCP tools are
+gated on a deliberately public API, authentication, tenant isolation, least
+privilege, auditability and human approval for consequential actions. Internal
+RPCs and tenant data are never made discoverable as public services.
+
+Implementation register and exact acceptance criteria:
+`docs/discovery/CLOUDFLARE_AGENT_READINESS.md`.
+
 ## Attribution (discovery → revenue)
 
 - `src/lib/attribution.ts`: UTM/referrer capture on Landing/Pricing/Signup;
