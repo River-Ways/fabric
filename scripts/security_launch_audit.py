@@ -72,7 +72,24 @@ def main() -> int:
     results.append({'id':8,'name':'Block field tampering','status':'WARN','evidence':'RLS WITH CHECK is necessary but not sufficient to prove strict request schemas and safe update allowlists across all routes. The per-route mass-assignment audit remains required.'})
     results.append({'id':9,'name':'Secure session cookies','status':'N/A','evidence':'Avenize is a Vite SPA using Supabase Auth client sessions rather than a custom password/session-cookie implementation.'})
     results.append({'id':10,'name':'Hash passwords','status':'PASS','evidence':'Password authentication is delegated to Supabase Auth; Avenize does not store application passwords.'})
-    results.append({'id':11,'name':'Auth abuse throttling','status':'WARN','evidence':'Client-writable email-keyed lockout RPCs have been revoked after adversarial lockout-poisoning review. Verify native Supabase Auth throttles and implement trusted server/IP throttling plus bot protection for custom passkey flows.'})
+    passkey_limiter = read(ROOT / 'supabase/functions/_shared/passkey-rate-limit.ts')
+    passkey_handler = read(ROOT / 'supabase/functions/webauthn/index.ts')
+    passkey_migration = read(ROOT / 'supabase/migrations/zzzzzzzzzzzzzz_passkey_ip_rate_limit.sql')
+    passkey_test = read(ROOT / 'tests/database/21_passkey_rate_limit_rpc.sql')
+    trusted_passkey_throttle = all((
+        'cf-connecting-ip' in passkey_limiter,
+        'crypto.subtle.digest' in passkey_limiter,
+        'consume_auth_rate_limit' in passkey_handler,
+        'REVOKE ALL ON FUNCTION' in passkey_migration,
+        'TO service_role' in passkey_migration,
+        'has_function_privilege' in passkey_test,
+    ))
+    throttling_evidence = (
+        'Custom passkey flows use a server-side Cloudflare-IP-derived SHA-256 limiter backed by a service_role-only atomic RPC and database test 21. Native Supabase Auth throttle settings remain unverified; CAPTCHA/Turnstile is tracked separately in control 12.'
+        if trusted_passkey_throttle else
+        'Client-writable email-keyed lockout RPCs have been revoked after adversarial lockout-poisoning review. Trusted server/IP throttling and native Supabase Auth throttle settings still require verification.'
+    )
+    results.append({'id':11,'name':'Auth abuse throttling','status':'WARN','evidence':throttling_evidence})
     results.append({'id':12,'name':'Add bot protection','status':'WARN','evidence':'No mandatory CAPTCHA/Turnstile gate is asserted by the repository. This remains an auth-edge configuration item before public paid acquisition.'})
     results.append({'id':13,'name':'Parameterize queries','status':'PASS','evidence':'Application data access uses Supabase query/RPC interfaces; no raw SQL execution path is exposed to browser input.'})
     results.append({'id':14,'name':'Validate all input','status':'WARN','evidence':'Typed client boundaries and database constraints are not proof of strict server validation on every route. Per-route schemas, unknown-field rejection, and negative tests remain required; strict parsing is being added incrementally.'})
