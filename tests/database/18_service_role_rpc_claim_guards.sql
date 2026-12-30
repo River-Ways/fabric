@@ -86,6 +86,13 @@ BEGIN
   PERFORM * FROM public.claim_account_deletion_requests(1);
   PERFORM public.finalize_account_deletion(
     v_random_user, false, 'authorization regression test');
+  PERFORM public.control_plane_set_riverways_admin(v_random_user, true);
+  IF NOT EXISTS (
+    SELECT 1 FROM platform.riverways_admins
+     WHERE user_id = v_random_user AND active IS TRUE AND mfa_required IS TRUE
+  ) THEN
+    RAISE EXCEPTION 'control-plane bridge did not require MFA for a newly activated operator';
+  END IF;
   PERFORM public.control_plane_set_riverways_admin(v_random_user, false);
 
   IF NOT has_function_privilege(
