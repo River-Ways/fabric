@@ -41,15 +41,15 @@ class HistoricalSecretScanTests(unittest.TestCase):
     def test_scanner_regex_definitions_are_scoped_false_positives(self) -> None:
         detector = r"""re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\\s*[:=].*process\\.env.*Deno\\.env')"""
         self.assertTrue(AUDIT._is_known_historical_false_positive(
-            "scripts/security_launch_audit.py", named_key_detector, 21, named_key_detector
+            "scripts/security_launch_audit.py", detector, 21, detector
         ))
         # Historical revisions escaped the regex twice in source; that is still
         # a detector definition, not a credential assignment.
         self.assertTrue(AUDIT._is_known_historical_false_positive(
-            "scripts/security_launch_audit.py", named_key_detector, 21, named_key_detector
+            "scripts/security_launch_audit.py", detector, 21, detector
         ))
         self.assertFalse(AUDIT._is_known_historical_false_positive(
-            "src/config.ts", named_key_detector, 21, named_key_detector
+            "src/config.ts", detector, 21, detector
         ))
 
         aws_detector = 'self.commit_file("detector = r\'AKIA[0-9A-Z]{16}\'\\\\n")'
@@ -201,7 +201,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
             'targetRules = ["aws-access-token"]',
             'regexes = ["' + wasm_token + '"]',
         ]
-        gitleaks_line = gitleaks_lines[2]
+        gitleaks_line = gitleaks_lines[3]
         self.assertTrue(AUDIT._is_known_historical_false_positive(
             ".gitleaks.toml", "\\n".join(gitleaks_lines), 4, gitleaks_line
         ))
