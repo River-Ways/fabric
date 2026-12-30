@@ -503,3 +503,41 @@ Run `52703955037` (the earlier PR validation revision, not the latest head):
 5. Retry Vercel Preview only after the Hobby rate limit clears; production cutover and production database changes remain separately approval-gated.
 
 **Release posture: NO-GO.** No production migration, customer-data change, payment operation, secret disclosure/rotation, DNS/Worker/WAF change, paid upgrade, or production release was performed.
+
+
+## Exact-head verification and read-only production security inventory — 2026-12-30
+
+**Authoritative integration PR:** #1164, current head `fcdc42c90d8d97e2c1433c75b6f52906a598a2e4`, OPEN / DRAFT / UNMERGED.
+
+### Exact-head verification evidence
+
+- `Avenize Chain Verification` run `52823254732`, job `163514098688`: **PASS** on exact head `fcdc42c`. Fresh database container setup, compatibility shim, full migration application, RLS attack suite, public-booking anonymous surface lockdown, money-table write lockdown (998 blanket-grant regression), payment E2E closeout contract, security-event own-account isolation, trigger field resolution / 998 shadowed-column check, checkout rate-limit trigger check, and notification-email canonical route all completed successfully.
+- The paired `Security invariants` job `163514098294`: **PASS**.
+- `ASAL-5 Security Gate` run `52823254781`: **PASS**.
+- `Avenize Store Readiness` run `52823254747`, `Standalone Feature Completeness Gate` run `52823254765`, `Avenize Brand Constitution` run `52823254750`, and `Capability Foundation Gate` run `52823254650`: **PASS**.
+- CI, Schema Drift, mobile build, full Free Security Certification, and the 20-point launch audit are not yet certified on this exact head. Do not transfer earlier-head results.
+- Vercel remains a separate commit-status failure due to the Hobby build-rate limit. Cloudflare PR Preview success is not a substitute for the required Vercel Preview certification.
+
+### Production inventory (read-only; project `kgsgqvatyleetyquffya`)
+
+No production DDL, ACL, data, auth-setting, payment, or deployment change was made. Read-only catalog and Supabase Security Advisor inspection established:
+
+- 540 public tables; all 540 have RLS enabled, 104 also force RLS. Eight public views use `security_invoker=true`; none grants anon SELECT. The only public table with RLS enabled and no policies is `security_audit_log`, and anon/authenticated have no direct table privileges on it.
+- Anon and authenticated have no CREATE privilege on the public schema. The reviewed public views do not expose anon reads.
+- 563 public SECURITY DEFINER functions exist; effective EXECUTE currently includes anon on 14, authenticated on 323, and service_role on 333. The pending source ACL migration removes anonymous execution from the two authenticated-only currency helpers `convert_currency` and `get_exchange_rate`; the clean-chain tests verify the intended allowlist. No blanket authenticated revoke is appropriate.
+- 64 authenticated-executable SECURITY DEFINER bodies have no direct `auth.uid()`, `get_current_staff()`, or `auth.jwt()` marker. Initial review found several use `assert_business_access` or `_governance_guard`; all 64 still require per-function classification and caller-path review. This is not a finding that all 64 are exploitable.
+- No explicit `pg_default_acl` override exists for postgres-owned functions. New functions therefore retain PostgreSQL's default PUBLIC EXECUTE behavior unless explicitly hardened. **Open source fix:** add a final-order default-privilege revoke and a catalog regression test after the last function-creating migration; not yet implemented.
+- Live `public.is_riverways_admin(uuid DEFAULT auth.uid())` differs from the repository's no-argument definition. Two platform RLS policies call it with `auth.uid()`; its current body coalesces the supplied argument, so an authenticated caller can probe another known UUID's admin membership. The backing `platform.riverways_admins` table has RLS enabled, and anon/authenticated have neither platform-schema USAGE nor direct table SELECT. **Open source fix:** add a forward-only, conditional body hardening that ignores caller-supplied `p_user_id` and uses only `auth.uid()`, preserving the live policy signature; test and review before production application.
+- Supabase Security Advisor also reports leaked-password protection disabled. No Auth setting was changed; native auth throttling, bot protection and leaked-password protection remain evidence/operations blockers.
+
+### Current ordered work
+
+1. Complete exact-head CI and Schema Drift checks on `fcdc42c`; inspect any new failures before changing source.
+2. Add final-order postgres function default-ACL hardening and a regression test proving new functions are not PUBLIC/anon/authenticated executable by default.
+3. Add the conditional live `is_riverways_admin(uuid)` membership-oracle correction, with a regression check; preserve platform policy compatibility and do not mutate production.
+4. Continue per-function review of the 64 authenticated SECURITY DEFINER functions without a visible direct identity primitive; distinguish token-gated/public helpers from tenant-scoped or platform-admin operations.
+5. Keep route authorization, tenant isolation, mass assignment, input validation, native-auth throttling, bot protection, leaked-password protection, and independent review WARNs open until evidence supports closure.
+6. Keep Android minSdk at the currently restored API 24 baseline unless the product owner explicitly approves API 29 (Android 10+) and the compatibility loss for Android 7–9. MobSFscan must remain a visible blocker/warning; do not downgrade its severity.
+7. Retry Vercel Preview only after the Hobby rate limit clears, then complete human session validation and provider-backed transaction proof.
+
+**Release posture remains NO-GO.** The exact-head clean migration and security-invariant checks are strong source-level evidence, not production certification. No production migration, customer-data change, payment operation, secret disclosure/rotation, DNS/Worker/WAF change, paid upgrade, or production release was performed.
