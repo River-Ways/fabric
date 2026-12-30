@@ -35,7 +35,24 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:latest detect --source=/repo --no-banner --redact --exit-code 1
+          mkdir -p "$RUNNER_TEMP/gitleaks"
+          set +e
+          docker run --rm -v "$PWD:/repo:ro" -v "$RUNNER_TEMP/gitleaks:/out" zricethezav/gitleaks:latest detect --source=/repo --no-banner --redact --report-format json --report-path=/out/gitleaks-history-redacted.json --exit-code 1
+          scan_status=$?
+          set -e
+          if [[ ! -f "$RUNNER_TEMP/gitleaks/gitleaks-history-redacted.json" ]]; then
+            echo "Gitleaks did not produce the redacted findings report."
+            exit 2
+          fi
+          exit "$scan_status"
+      - name: Preserve redacted Gitleaks findings for classification
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gitleaks-history-redacted-${{ github.run_id }}
+          path: ${{ runner.temp }}/gitleaks/gitleaks-history-redacted.json
+          if-no-files-found: warn
+          retention-days: 14
       - name: Static 20-point audit
         env:
           AVENIZE_GITLEAKS_HISTORY_SCAN: passed
