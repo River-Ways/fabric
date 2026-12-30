@@ -1475,13 +1475,13 @@
     },
     {
       "defined_in": "20261230220000_authoritative_pricing_fx_governance.sql",
-      "table": "pricing_fx_policy",
-      "policy": "pricing_fx_policy_service_role"
+      "policy": "pricing_fx_policy_service_role",
+      "table": "pricing_fx_policy"
     },
     {
       "defined_in": "20261230220000_authoritative_pricing_fx_governance.sql",
-      "table": "pricing_fx_policy_events",
-      "policy": "pricing_fx_events_service_role"
+      "policy": "pricing_fx_events_service_role",
+      "table": "pricing_fx_policy_events"
     },
     {
       "defined_in": "20260818200000_pricing_engine.sql",
