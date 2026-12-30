@@ -48,7 +48,7 @@ def _is_regex_pattern_definition(line: str) -> bool:
     an array, comment, or mixed expression must remain reportable.
     """
     standalone_assignment = re.fullmatch(
-        r"""\s*[A-Za-z_]\w*\s*=\s*r?(['"]).*\1\s*(?:#.*)?""",
+        r"""\s*[A-Za-z_]\w*\s*=\s*r?(['"])(?:\\.|(?!\1).)*\1\s*(?:#.*)?""",
         line,
     )
     has_regex_syntax = bool(
