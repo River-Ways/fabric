@@ -47,6 +47,13 @@ $function$;
 REVOKE ALL ON FUNCTION public.plan_price_usd_cents(text, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.plan_price_usd_cents(text, text) TO authenticated, service_role;
 
+-- pricing_tiers is a public-read catalogue, not a client-writable table.
+-- Targeted live/source inspection found no authenticated direct-write callers;
+-- provider and checkout services use service-role reads and guarded RPCs.
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE
+  ON TABLE public.pricing_tiers
+  FROM PUBLIC, anon, authenticated;
+
 CREATE TABLE IF NOT EXISTS public.pricing_change_proposals (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   plan_code text NOT NULL REFERENCES public.pricing_tiers(plan_code) ON UPDATE RESTRICT ON DELETE RESTRICT,
