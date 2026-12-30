@@ -57,12 +57,31 @@ def ensure_e2e_identity(base: str) -> tuple[str, str, str]:
     return email, password, "disposable-admin"
 
 def cleanup_e2e_identity(base: str) -> None:
-    global TEMP_ADMIN
-    if TEMP_ADMIN and SERVICE_KEY and TEMP_USER_ID:
-        http_probe(base, SERVICE_KEY, "/rest/v1/rpc/control_plane_set_riverways_admin", "POST", json.dumps({"p_user_id": TEMP_USER_ID, "p_active": False}).encode(), SERVICE_KEY)
-        TEMP_ADMIN = False
-    if TEMP_USER_ID and SERVICE_KEY:
-        http_probe(base, SERVICE_KEY, f"/auth/v1/admin/users/{TEMP_USER_ID}", "DELETE", None, SERVICE_KEY)
+    global TEMP_ADMIN, TEMP_USER_ID, TEMP_EMAIL
+    if not TEMP_USER_ID or not SERVICE_KEY:
+        return
+
+    # Deactivate even when the activation request timed out: the server may
+    # have committed it even if the client never received its success response.
+    deactivate_code, _ = http_probe(
+        base, SERVICE_KEY, "/rest/v1/rpc/control_plane_set_riverways_admin",
+        "POST",
+        json.dumps({"p_user_id": TEMP_USER_ID, "p_active": False}).encode(),
+        SERVICE_KEY
+    )
+    delete_code, _ = http_probe(
+        base, SERVICE_KEY, f"/auth/v1/admin/users/{TEMP_USER_ID}",
+        "DELETE", None, SERVICE_KEY
+    )
+    if deactivate_code not in (200, 204) or delete_code not in (200, 204):
+        raise RuntimeError(
+            "Disposable certification identity cleanup incomplete "
+            f"(roster_deactivation_http={deactivate_code}, user_deletion_http={delete_code})"
+        )
+
+    TEMP_ADMIN = False
+    TEMP_USER_ID = ""
+    TEMP_EMAIL = ""
 
 def _totp_code(secret: str) -> str:
     """Generate the current RFC 6238 TOTP without logging or persisting the secret."""
