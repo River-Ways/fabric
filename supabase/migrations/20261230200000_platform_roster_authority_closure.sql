@@ -44,4 +44,19 @@ GRANT EXECUTE ON FUNCTION public.is_riverways_admin() TO authenticated, service_
 COMMENT ON FUNCTION public.is_riverways_admin() IS
   'Platform-operator authorization from the active platform.riverways_admins user-ID roster only. Enforces AAL2 when the roster requires MFA; fails closed when the subject or protected roster is absent. Tenant roles and legacy public email allowlists do not grant platform access.';
 
+-- Preserve the existing application-facing helper name, but delegate it to
+-- the canonical user-ID roster check rather than the legacy email allowlist.
+CREATE OR REPLACE FUNCTION public.is_platform_admin()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT COALESCE(public.is_riverways_admin(), false);
+$function$;
+
+REVOKE EXECUTE ON FUNCTION public.is_platform_admin() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_platform_admin() TO authenticated;
+
 COMMIT;
