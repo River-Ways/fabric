@@ -124,7 +124,7 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
       label: 'Marketing home returns 200',
       url: 'https://avenize.com/',
       status: 200,
-      headers: { 'content-signal': /search=yes,\\s*ai-input=yes,\\s*ai-train=no/i },
+      headers: { 'content-signal': /search=yes,\s*ai-input=yes,\s*ai-train=no/i },
     },
     {
       label: 'App root redirects to /app',
@@ -160,7 +160,7 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
       url: 'https://avenize.com/answers/what-is-avenize',
       status: 200,
       requestHeaders: { accept: 'text/markdown' },
-      headers: { 'content-type': /text\\/markdown/i, vary: /accept/i, 'content-signal': /search=yes,\\s*ai-input=yes,\\s*ai-train=no/i },
+      headers: { 'content-type': /text\/markdown/i, vary: /accept/i, 'content-signal': /search=yes,\s*ai-input=yes,\s*ai-train=no/i },
       external: true,
     },
     {
