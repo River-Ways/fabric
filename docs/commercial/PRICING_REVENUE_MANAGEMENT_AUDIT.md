@@ -113,6 +113,16 @@ These observations are not a complete security certification. The exact function
 
 The live public schema search did not find a table named for discounts or coupons, nor a public function with discount/coupon naming. This is evidence that a dedicated discount subsystem was not found in the inspected public schema, not proof that no equivalent capability exists in another schema or service.
 
+### 4.5 Provider mapping and subscription snapshot state
+
+A read-only aggregate inspection found no rows in paystack_plan_mappings and no rows in business_subscriptions at inspection time. payment_transactions contained failed NGN Paystack attempts only (one Business and thirty Starter); no successful or pending transaction rows were returned by the grouped query.
+
+Implications:
+- Provider recurring-plan mappings are not currently populated in the inspected production database. The catalog-sync function must not be run until the final catalogue values and provider plan strategy are approved.
+- No existing business_subscriptions price-lock snapshots were present to preserve at that moment, but this does not remove the need to implement and test price-lock behavior before future repricing.
+- Failed payment attempts remain part of the audit history; do not delete or rewrite them as part of catalogue work.
+- Paddle provider price IDs are configured through server environment variables and were not read or exposed during this audit. Their actual values and active status require a secure configuration check without revealing secrets.
+
 ## 5. Commercial change constraints
 
 The current working monthly proposal is:
