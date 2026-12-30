@@ -367,8 +367,14 @@ BEGIN
     RAISE EXCEPTION 'approval decision closure failed: approval_requests view privileges are incorrect';
   END IF;
   IF has_function_privilege('authenticated', 'public.start_approval_protocol(uuid,uuid,uuid)', 'EXECUTE')
-     OR NOT has_function_privilege('authenticated', 'public.decide_approval(uuid,text,text)', 'EXECUTE') THEN
+     OR NOT has_function_privilege('authenticated', 'public.decide_approval(uuid,text,text)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.create_property_commission_approval(uuid)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.create_property_commission_approval(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'approval decision closure failed: RPC execution grants are incorrect';
+  END IF;
+  IF COALESCE((SELECT 'security_invoker=true' = ANY(reloptions)
+               FROM pg_class WHERE oid = 'public.approval_requests'::regclass), false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'approval decision closure failed: approval_requests view is not security-invoker';
   END IF;
 END
 $assert$;
