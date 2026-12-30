@@ -125,13 +125,17 @@ Deno.serve(async (req: Request) => {
     // Match the existing Ask Avenize membership boundary. Use the caller JWT
     // for membership and all tenant-scoped reads; service role is only used for
     // the existing recipient-scoped conversation log and metadata event.
-    const { data: staff, error: staffError } = await userClient
+    const { data: staffRows, error: staffError } = await userClient
       .from('staff')
       .select('id,business_id')
       .eq('user_id', user.id)
-      .limit(1)
-      .maybeSingle()
-    if (staffError || !staff?.business_id) return reply({ error: 'No business membership.' }, 403, origin)
+      .eq('is_active', true)
+    if (staffError) return reply({ error: 'Unable to resolve business membership.' }, 500, origin)
+    const memberBusinessIds = [...new Set((staffRows || []).map((row: { business_id: string }) => row.business_id).filter(Boolean))]
+    if (!memberBusinessIds.length) return reply({ error: 'No active business membership.' }, 403, origin)
+    if (memberBusinessIds.length !== 1) return reply({ error: 'Multiple active business memberships found. Select a business first.' }, 409, origin)
+    const staff = (staffRows || []).find((row: { business_id: string }) => row.business_id === memberBusinessIds[0])
+    if (!staff?.business_id) return reply({ error: 'No active business membership.' }, 403, origin)
 
     const startOfDay = new Date()
     startOfDay.setHours(0, 0, 0, 0)

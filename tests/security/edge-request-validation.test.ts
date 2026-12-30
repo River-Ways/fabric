@@ -112,6 +112,7 @@ describe('strict edge request validation', () => {
     const sarahSpecialist = readFileSync(resolve(root, 'supabase/functions/sarah-specialist-run/index.ts'), 'utf8')
     const sarahExecute = readFileSync(resolve(root, 'supabase/functions/sarah-execute/index.ts'), 'utf8')
     const executeAutomation = readFileSync(resolve(root, 'supabase/functions/execute-automation/index.ts'), 'utf8')
+    const maxkb = readFileSync(resolve(root, 'supabase/functions/maxkb-knowledge/index.ts'), 'utf8')
 
     expect(exportData).toContain('parseStrictJsonObject(req, 16_384)')
     expect(exportData).toContain('rejectUnknownFields(body, ["businessId", "entityType", "format"])')
@@ -168,6 +169,9 @@ describe('strict edge request validation', () => {
     }
     expect(executeAutomation).toContain("memberBusinessIds.length !== 1")
     expect(executeAutomation).toContain("Multiple active business memberships found")
+    expect(maxkb).toContain("memberBusinessIds.length !== 1")
+    expect(maxkb).toContain("Multiple active business memberships found")
+    expect(maxkb).not.toContain(".limit(1)")
   })
 
   it('validates Sarah state-changing actions with action-specific allowlists', async () => {
