@@ -138,6 +138,19 @@ describe('deployment contract', () => {
       }
     })
 
+    it('browser-only CI builds use non-production Supabase sentinels, never deploy credentials', () => {
+      for (const wf of ['.github/workflows/ci.yml', '.github/workflows/launch-performance.yml']) {
+        const yml = read(wf)
+        expect(yml, wf).toContain('VITE_SUPABASE_URL: https://example.supabase.co')
+        expect(yml, wf).toContain('VITE_SUPABASE_ANON_KEY: ci-test-key')
+      }
+      const vercel = read('vercel.json')
+      expect(vercel.buildCommand).toContain('REQUIRE_DEPLOY_ENV=1')
+      const preflight = read('scripts/verify-deploy-env.mjs')
+      expect(preflight).toContain('example.supabase.co')
+      expect(preflight).toContain('isPublishableAnonKey')
+    })
+
     it('the env preflight fails on missing and on placeholder values', () => {
       const script = read('scripts/verify-deploy-env.mjs')
       expect(script).toContain('REQUIRE_DEPLOY_ENV')
