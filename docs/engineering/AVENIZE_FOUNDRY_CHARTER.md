@@ -175,3 +175,30 @@ This charter does not authorise or perform a production deployment, production d
 ---
 
 **Standing decision:** Avenize Foundry remains active for as long as Avenize exists. Its scope and priorities evolve continuously; it has no final completion date.
+
+
+## 12. Live register update — 2026-12-30 13:05 WAT
+
+This addendum is the current evidence overlay for the initial register above. It does not imply integration or release.
+
+| Priority | ID / workstream | State and exact evidence | Next action |
+|---:|---|---|---|
+| P0 | River Ways platform-admin MFA enforcement | **Defect identified; fix implemented, verification pending.** Exact-head CI on prior Foundry head `ddf0e0591a203e15f1a46091863cad2c7fcde434` failed in both `Schema Drift Check`'s `migration-test` and `CI`'s `Migrations Apply Clean`. The negative-control assertion exposed `control_plane_set_riverways_admin` inserting `mfa_required=false` and not upgrading that field on reactivation. Added `supabase/migrations/zzzzzzzzzzzz_require_mfa_for_control_plane_admin_activation.sql` on commit `e6c238940cf3e82da91ca59201064eb3de6a67df`; activation now sets `mfa_required=true` for both insert and conflict-update paths. | Exact-head migration tests and CI must pass; inspect the resulting migration/test logs and confirm AAL1 denied/AAL2 allowed. No production database change. |
+| P1 | FND-001 — Charter | Implemented on Foundry branch; not independently reviewed, merged, or certified. | Review and retain the current register as the source of truth. |
+| P1 | FND-002 — Capability and security-test audit | Partial audit. The current CI already contains the negative-control test that found the MFA defect; this is useful existing machinery and should be reused. Branch protection/rulesets and the broader E2E write/cascade/cleanup inventory remain unaudited. | Complete the missing branch-protection and E2E safety inventory after the current migration failure is closed. |
+| P1 | FND-003 — Environment isolation | Preview-only preflight and env scoping are implemented in the earlier PR changes. A new exact-head Vercel Preview has not been obtained; Vercel status still reports the Free/Hobby build-rate limit. | Retry a Preview only when the existing quota permits; do not upgrade the plan or alter Production env values. |
+| P1 | FND-004 — Feature workspaces/templates | Implemented in the Foundry PR; exact-head CI remains the verification gate. | Recheck source-contract tests on the new head. |
+| P1 | FND-005 — Risk-based test strategy | Documented; independent review and machine-readable wiring remain open. | Validate risk mapping against existing workflow jobs; avoid duplicate test runners. |
+| P1 | FND-006 — Release certification record | Template implemented; workflow integration and independent review remain open. | Wire evidence references only after lifecycle and required checks are validated. |
+| P1 | FND-007 — Engineering Control Room | Initial non-mutating internal workbench shell implemented inside River Ways Admin. It is not a live CI dashboard and does not execute commands. | Build read-only evidence ingestion with explicit freshness and source timestamps; keep mutation actions out until authorization and audit controls are designed. |
+
+### Current exact-head validation
+
+- Foundry PR: [#1220](https://github.com/River-Ways/fabric/pull/1220), draft and unmerged.
+- Candidate head: `e6c238940cf3e82da91ca59201064eb3de6a67df`.
+- New PR-triggered runs for this head are queued: CI, Schema Drift Check, Brand Constitution, Launch Performance, and Cloudflare PR Preview. No pass is claimed for these queued runs.
+- Previous-head CI had most jobs pass, but `Unit Tests` and `UX Gate` were still running at the last job snapshot; migration apply failed on the MFA assertion.
+- Vercel combined status is a Free/Hobby build-rate-limit failure, not evidence of a failed source build.
+- No fresh Vercel Preview, production deployment, production database write, customer-data change, payment action, secret change, DNS/domain change, or paid-plan upgrade was performed.
+
+**State discipline:** the MFA correction is implemented but not verified; FND-001–FND-007 remain open until their individual exit evidence is satisfied.
