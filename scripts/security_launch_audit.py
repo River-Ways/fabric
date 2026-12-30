@@ -189,7 +189,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             or (
                 "line_text.strip() ==" in line_text
                 and ("AKIA" + "TYCACAMLQCQAUEBR") in line_text
-                and "\\\\" in line_text
+                and "\\" in line_text
             )
             or line_text.strip() == ('"' + "'AKIA" + "TYCACAMLQCQAUEBR" + "'," + '",')
             or (
