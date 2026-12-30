@@ -17,6 +17,7 @@ DO $test$
 DECLARE
   v_random_user uuid := '00000000-0000-0000-0000-000000000099';
   v_rows integer;
+  v_operator_row jsonb;
 BEGIN
   -- Anonymous JWT must be denied by the function body, not merely by grants.
   PERFORM set_config('request.jwt.claims', json_build_object('role', 'anon')::text, false);
@@ -87,11 +88,14 @@ BEGIN
   PERFORM public.finalize_account_deletion(
     v_random_user, false, 'authorization regression test');
   PERFORM public.control_plane_set_riverways_admin(v_random_user, true);
-  IF NOT EXISTS (
-    SELECT 1 FROM platform.riverways_admins
-     WHERE user_id = v_random_user AND active IS TRUE AND mfa_required IS TRUE
-  ) THEN
-    RAISE EXCEPTION 'control-plane bridge did not require MFA for a newly activated operator';
+  SELECT to_jsonb(roster) INTO v_operator_row
+    FROM platform.riverways_admins AS roster
+   WHERE user_id = v_random_user;
+  IF COALESCE((v_operator_row->>'active')::boolean, false) IS NOT TRUE
+     OR COALESCE((v_operator_row->>'mfa_required')::boolean, false) IS NOT TRUE THEN
+    RAISE EXCEPTION
+      'control-plane bridge did not require MFA for a newly activated operator; row=%, jwt_role=%, current_user=%',
+      COALESCE(v_operator_row::text, '<missing>'), auth.jwt()->>'role', current_user;
   END IF;
   PERFORM public.control_plane_set_riverways_admin(v_random_user, false);
 
