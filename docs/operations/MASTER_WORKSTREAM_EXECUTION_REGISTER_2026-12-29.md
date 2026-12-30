@@ -738,3 +738,15 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Commit: `d295ecc23becc3edf877def04fb7951371eed515`.
 - Exact-head Control Plane run `52751221425` is PENDING on the current head. The previous run `52748755174` was on superseded SHA `40605651dfff5b9455144f01c7c1988bcc9ab074`; it cannot certify this candidate.
 - Implemented, not yet verified. PR #1206 remains OPEN/DRAFT/UNMERGED. No payment, subscription, customer record, production database, provider secret/configuration or deployment was changed.
+
+
+### 2026-12-30 — cross-service tenant-resolution sweep
+
+- `749f44f`: meeting transcription now resolves the meeting first and proves the caller's active membership in that exact tenant plus organizer/participant authorization. `ask-avenize` and `sarah-plan` fail closed when more than one active business exists.
+- `9e37943`: `sarah-delegate`, `sarah-approval`, and `sarah-adjudicate` fail closed on ambiguous business context.
+- `fb4b529`: `sarah-decision`, `sarah-specialist-run`, `sarah-execute`, and authenticated `execute-automation` callers fail closed on ambiguous business context.
+- `001efcb`: `maxkb-knowledge` now filters active staff and fails closed on multiple active businesses.
+- Regression assertions added to `tests/security/edge-request-validation.test.ts`. These are implemented source assertions; no runtime/CI verification claimed.
+- Current branch head: `001efcbd4433be86baeaf77a6e9008e788508cfe`. Exact-head Control Plane run `52751835330` is QUEUED. Earlier runs on superseded commits were cancelled and are not certification.
+- Multi-business users currently receive HTTP 409 in endpoints without an explicit selected-business contract. This is a deliberate safety limitation, not a completed multi-business UX.
+- PR #1206 remains OPEN/DRAFT/UNMERGED. No production data or deployment changed.
