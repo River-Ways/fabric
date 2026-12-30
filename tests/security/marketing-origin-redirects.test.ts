@@ -11,7 +11,8 @@ describe('marketing origin redirect parity', () => {
   it('does not serve the legacy two-section security artifact from the Worker manifest', () => {
     const manifest = worker.split('const STATIC_MARKETING_PAGES = new Set([', 1)[1]?.split('])', 1)[0] ?? ''
     expect(manifest).not.toContain("'/security'")
-    expect(worker).toContain("url.pathname === '/security'")
+    expect(worker).toContain("securityPath === '/security'")
+    expect(worker).toContain("securityPath.startsWith('/security/')")
     expect(worker).toContain('https://avenize.com/answers/avenize-security')
   })
 
@@ -23,6 +24,7 @@ describe('marketing origin redirect parity', () => {
         permanent: true,
         has: expect.arrayContaining([expect.objectContaining({ type: 'host', value: 'avenize.com' })]),
       }),
+      expect.objectContaining({ source: '/security/:path*', destination: '/answers/avenize-security', permanent: true }),
     ]))
   })
 
