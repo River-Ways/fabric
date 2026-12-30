@@ -56,7 +56,7 @@ BEGIN
       'role', 'authenticated',
       'sub', '00000000-0000-0000-0000-000000000097'
     )::text,
-    false
+    true
   );
   SELECT count(*) INTO v_rows
   FROM public.refresh_business_metrics('00000000-0000-0000-0000-000000000098');
@@ -70,7 +70,7 @@ BEGIN
   PERFORM set_config(
     'request.jwt.claims',
     json_build_object('sub', '00000000-0000-0000-0000-000000000096')::text,
-    false
+    true
   );
   SELECT count(*) INTO v_rows
   FROM public.refresh_business_metrics('00000000-0000-0000-0000-000000000098');
@@ -167,7 +167,7 @@ BEGIN
   PERFORM set_config(
     'request.jwt.claims',
     json_build_object('role', 'authenticated', 'sub', v_random_user, 'aal', 'aal1')::text,
-    false
+    true
   );
   IF public.is_riverways_admin() IS NOT FALSE
      OR public.is_platform_admin() IS NOT FALSE THEN
@@ -177,7 +177,7 @@ BEGIN
   PERFORM set_config(
     'request.jwt.claims',
     json_build_object('role', 'authenticated', 'sub', v_random_user, 'aal', 'aal2')::text,
-    false
+    true
   );
   IF public.is_riverways_admin() IS NOT TRUE THEN
     RAISE EXCEPTION 'active MFA-verified protected River Ways roster member was not recognized';
@@ -200,7 +200,7 @@ BEGIN
       'role', 'authenticated',
       'sub', '00000000-0000-0000-0000-000000000095'
     )::text,
-    false
+    true
   );
   IF public.is_riverways_admin() IS NOT FALSE THEN
     RAISE EXCEPTION 'ordinary customer was recognized as a River Ways operator';
