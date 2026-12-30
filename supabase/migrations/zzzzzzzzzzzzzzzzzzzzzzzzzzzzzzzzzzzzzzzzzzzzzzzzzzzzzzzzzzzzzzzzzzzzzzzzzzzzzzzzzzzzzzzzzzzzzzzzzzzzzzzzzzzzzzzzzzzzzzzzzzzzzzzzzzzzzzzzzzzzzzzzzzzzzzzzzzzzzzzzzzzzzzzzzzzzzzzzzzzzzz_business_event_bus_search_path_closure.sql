@@ -114,7 +114,7 @@ BEGIN
       v_err := SQLERRM;
       UPDATE public.business_events
          SET processing_error = coalesce(processing_error, '') ||
-             h.handler_fn || ': ' || v_err || E'\\n'
+             h.handler_fn || ': ' || v_err || E'\n'
        WHERE id = p_event_id;
     END;
   END LOOP;
@@ -125,7 +125,7 @@ BEGIN
     v_err := SQLERRM;
     UPDATE public.business_events
        SET processing_error = coalesce(processing_error, '') ||
-           'workflow_bridge: ' || v_err || E'\\n'
+           'workflow_bridge: ' || v_err || E'\n'
      WHERE id = p_event_id;
   END;
 
