@@ -121,7 +121,15 @@ Implemented on the Foundry branch:
 
 The templates are committed to the Foundry feature branch and fetched back for content verification. They are not yet merged or certified as repository policy. FND-004 remains implemented pending exact-head CI and independent review.
 
-## 9. Next ordered actions
+## 9. FND-005 risk-based test strategy
+
+Implemented `docs/engineering/FOUNDRY_RISK_BASED_TEST_STRATEGY.md`.
+
+The strategy classifies changes R0–R5 by the highest credible risk, from documentation-only work through security/tenant boundaries and irreversible data/payment changes. It maps existing Avenize package commands and GitHub Actions jobs to their actual proof value and limitations, defines change-to-test selection, reinforces non-production data/credential isolation, and specifies exact-commit evidence requirements.
+
+This is deliberately a reuse-first test map, not a new CI runner or a claim that every listed test currently passes. Branch-protection/ruleset inspection and broader E2E write/cascade cleanup review remain open. FND-005 is implemented as a strategy document; wiring and independent review are pending.
+
+## 10. Next ordered actions
 
 | Priority | ID | Action | Required evidence |
 |---:|---|---|---|
@@ -129,7 +137,7 @@ The templates are committed to the Foundry feature branch and fetched back for c
 | P1 | FND-002 | Complete workflow, branch-protection and test-fixture audit | Workflow/control matrix and evidence-linked gap list |
 | P1 | FND-003 | Obtain a fresh Vercel Preview when Free/Hobby quota permits | READY deployment for exact head, artifact integrity pass, staging backend confirmed |
 | P2 | FND-004 | Validate reusable feature workspace and PR evidence templates | Exact-head checks and independent template review |
-| P2 | FND-005 | Map risk-based test gates to existing CI | No duplicate pipelines; negative controls retained |
+| P2 | FND-005 | Independently review risk-based test strategy and map any proven gaps to existing CI | Exact-head evidence; no duplicate pipelines; negative controls retained |
 
 ---
 
