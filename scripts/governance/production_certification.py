@@ -51,17 +51,51 @@ def ensure_e2e_identity(base: str) -> tuple[str, str, str]:
     TEMP_EMAIL = email
     admin_code, _ = http_probe(base, SERVICE_KEY, "/rest/v1/rpc/control_plane_set_riverways_admin", "POST", json.dumps({"p_user_id": TEMP_USER_ID, "p_active": True}).encode(), SERVICE_KEY)
     if admin_code not in (200, 201):
-        cleanup_e2e_identity(base); return "", "", f"temporary Riverways admin provisioning failed (HTTP {admin_code})"
+        cleanup_errors = cleanup_e2e_identity(base)
+        detail = f"temporary Riverways admin provisioning failed (HTTP {admin_code})"
+        if cleanup_errors:
+            detail += "; cleanup: " + "; ".join(cleanup_errors)
+        return "", "", detail
     TEMP_ADMIN = True
     return email, password, "disposable-admin"
 
-def cleanup_e2e_identity(base: str) -> None:
-    global TEMP_ADMIN
-    if TEMP_ADMIN and SERVICE_KEY and TEMP_USER_ID:
-        http_probe(base, SERVICE_KEY, "/rest/v1/rpc/control_plane_set_riverways_admin", "POST", json.dumps({"p_user_id": TEMP_USER_ID, "p_active": False}).encode(), SERVICE_KEY)
-        TEMP_ADMIN = False
-    if TEMP_USER_ID and SERVICE_KEY:
-        http_probe(base, SERVICE_KEY, f"/auth/v1/admin/users/{TEMP_USER_ID}", "DELETE", None, SERVICE_KEY)
+def cleanup_e2e_identity(base: str) -> list[str]:
+    """Deactivate and delete a disposable probe identity; report failed cleanup actions."""
+    global TEMP_USER_ID, TEMP_EMAIL, TEMP_ADMIN
+    if not TEMP_USER_ID:
+        return []
+    if not SERVICE_KEY:
+        return ["service-role credential unavailable; disposable certification identity could not be cleaned up"]
+
+    errors: list[str] = []
+    user_id = TEMP_USER_ID
+    if TEMP_ADMIN:
+        code, _ = http_probe(
+            base, SERVICE_KEY, "/rest/v1/rpc/control_plane_set_riverways_admin", "POST",
+            json.dumps({"p_user_id": user_id, "p_active": False}).encode(), SERVICE_KEY)
+        if code in (200, 204):
+            TEMP_ADMIN = False
+
+    delete_code, _ = http_probe(
+        base, SERVICE_KEY, f"/auth/v1/admin/users/{user_id}", "DELETE", None, SERVICE_KEY)
+    if delete_code not in (200, 204):
+        delete_code, _ = http_probe(
+            base, SERVICE_KEY, f"/auth/v1/admin/users/{user_id}", "DELETE", None, SERVICE_KEY)
+
+    if delete_code in (200, 204):
+        TEMP_USER_ID = ""
+        TEMP_EMAIL = ""
+        if TEMP_ADMIN:
+            code, _ = http_probe(
+                base, SERVICE_KEY, "/rest/v1/rpc/control_plane_set_riverways_admin", "POST",
+                json.dumps({"p_user_id": user_id, "p_active": False}).encode(), SERVICE_KEY)
+            if code in (200, 204):
+                TEMP_ADMIN = False
+            else:
+                errors.append("Auth user was deleted, but its River Ways operator roster entry could not be deactivated")
+    else:
+        errors.append(f"disposable Auth user deletion failed (HTTP {delete_code}); operator was {'deactivated' if not TEMP_ADMIN else 'not confirmed deactivated'}")
+    return errors
 
 def totp_code(secret: str, at: float | None = None) -> str:
     """Generate a six-digit RFC 6238 TOTP code without logging or persisting the secret."""
@@ -169,8 +203,8 @@ def self_calibrate() -> tuple[str, str]:
 
 GOVERNANCE_TARGETS = {"tables": ["governance_events", "governance_incidents", "autonomy_actions", "governance_audit_log", "human_decisions", "governance_reports"], "rpcs": ["governance_overview", "transition_incident", "decide_human_decision"]}
 
-def main() -> int:
-    base, key = self_calibrate(); print("Certification target:", base if base else "(not configured)")
+def _run_certification(base: str, key: str) -> int:
+    print("Certification target:", base if base else "(not configured)")
     rows=[]; ok_total=0; expected=len(GOVERNANCE_TARGETS["tables"])+len(GOVERNANCE_TARGETS["rpcs"])
     schema_key = SERVICE_KEY or key
     for table in GOVERNANCE_TARGETS["tables"]:
@@ -202,7 +236,20 @@ def main() -> int:
     governance_schema_pass=bool(base and schema_key and ok_total==expected); migration_pass=governance_schema_pass and release_pass; security_pass=not rls_track["blocking"]
     verdict="PASS" if migration_pass and security_pass and governance_auth_pass else "BLOCKED"
     report={"verdict":verdict,"require_live":REQUIRE_LIVE,"governance_schema":{"expected":expected,"ok":ok_total,"rows":rows,"pass":governance_schema_pass},"governance_authenticated":{"status":auth_status,"overview_http":gov_code,"overview_authorized":gov_json.get("authorized") is True,"self_health_http":health_code,"self_health_status":health_json.get("status"),"pass":governance_auth_pass},"release_gate":{"pass":release_pass,"probe_out":release_out[-1200:]},"rls_security_track":rls_track}
-    REPORT_PATH.parent.mkdir(parents=True,exist_ok=True); REPORT_PATH.write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8"); cleanup_e2e_identity(base)
+    REPORT_PATH.parent.mkdir(parents=True,exist_ok=True); REPORT_PATH.write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8"); # cleanup handled by main finally
     print(f"Governance probes: {ok_total}/{expected}"); print(f"Authenticated governance: {'PASS' if governance_auth_pass else 'FAIL'}"); print(f"Release gate: {'PASS' if release_pass else 'FAIL'}"); print(f"Security track: {'PASS' if security_pass else 'BLOCKED'}"); print(f"VERDICT: {verdict}")
     return 0 if verdict=="PASS" else 1
+def main() -> int:
+    base, key = self_calibrate()
+    try:
+        return _run_certification(base, key)
+    finally:
+        cleanup_errors = cleanup_e2e_identity(base)
+        if cleanup_errors:
+            # Never report a clean certification run if temporary identity
+            # cleanup cannot be confirmed.
+            print("Disposable identity cleanup: FAIL — " + "; ".join(cleanup_errors))
+            raise SystemExit(1)
+
+
 if __name__=="__main__": raise SystemExit(main())
