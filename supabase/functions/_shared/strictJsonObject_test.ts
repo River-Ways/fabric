@@ -87,6 +87,16 @@ Deno.test("signed webhook parser rejects oversized, malformed, and non-object bo
   });
 });
 
+Deno.test("signed webhook reader rejects an oversized declared content length before reading", async () => {
+  const request = new Request("https://example.test", {
+    method: "POST",
+    body: "{}",
+  });
+  request.headers.set("content-length", "32");
+  const result = await readBoundedRawBody(request, 16);
+  assertEquals(result, { ok: false, status: 413, error: "Request body is too large" });
+});
+
 Deno.test("signed webhook reader preserves a UTF-8 BOM byte-for-byte for signature verification", async () => {
   const raw = "\uFEFF{}";
   const result = await readBoundedRawBody(new Request("https://example.test", {
