@@ -940,4 +940,130 @@ DELETE FROM public.payments WHERE id = '7a5c0002-0000-0000-0000-000000000001';
 DELETE FROM public.tasks WHERE id = '7a5c0001-0000-0000-0000-000000000001';
 DELETE FROM public.invoices WHERE id = '11110001-0000-0000-0000-0000000000ff';
 
+
+-- RLS cannot protect TRUNCATE. Assert that browser roles have no non-row
+-- privileges on any exposed public table, while service_role retains admin.
+DO $special_privilege_assert$
+DECLARE
+  v_offender text;
+  v_pg_version integer := current_setting('server_version_num')::integer;
+  v_default_offenders integer;
+BEGIN
+  SELECT string_agg(
+    format(
+      '%I[anon truncate=%s/auth truncate=%s/anon trigger=%s/auth trigger=%s/anon references=%s/auth references=%s]',
+      c.relname,
+      has_table_privilege('anon', c.oid, 'TRUNCATE'),
+      has_table_privilege('authenticated', c.oid, 'TRUNCATE'),
+      has_table_privilege('anon', c.oid, 'TRIGGER'),
+      has_table_privilege('authenticated', c.oid, 'TRIGGER'),
+      has_table_privilege('anon', c.oid, 'REFERENCES'),
+      has_table_privilege('authenticated', c.oid, 'REFERENCES')
+    ),
+    '; ' ORDER BY c.relname
+  )
+  INTO v_offender
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public'
+    AND c.relkind IN ('r', 'p')
+    AND (
+      has_table_privilege('anon', c.oid, 'TRUNCATE')
+      OR has_table_privilege('authenticated', c.oid, 'TRUNCATE')
+      OR has_table_privilege('anon', c.oid, 'TRIGGER')
+      OR has_table_privilege('authenticated', c.oid, 'TRIGGER')
+      OR has_table_privilege('anon', c.oid, 'REFERENCES')
+      OR has_table_privilege('authenticated', c.oid, 'REFERENCES')
+    );
+
+  IF v_offender IS NOT NULL THEN
+    RAISE EXCEPTION 'Browser roles retain non-row table privileges: %', v_offender;
+  END IF;
+
+  IF v_pg_version >= 170000 THEN
+    SELECT string_agg(c.relname, ', ' ORDER BY c.relname)
+    INTO v_offender
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relkind IN ('r', 'p')
+      AND (
+        has_table_privilege('anon', c.oid, 'MAINTAIN')
+        OR has_table_privilege('authenticated', c.oid, 'MAINTAIN')
+      );
+    IF v_offender IS NOT NULL THEN
+      RAISE EXCEPTION 'Browser roles retain MAINTAIN on public tables: %', v_offender;
+    END IF;
+  END IF;
+
+  -- Supabase's supabase_admin role owns managed defaults that the
+  -- postgres migration role cannot alter. Application tables must remain
+  -- postgres-owned; a managed-role public table requires explicit review.
+  SELECT string_agg(c.relname, ', ' ORDER BY c.relname)
+  INTO v_offender
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  JOIN pg_roles owner_role ON owner_role.oid = c.relowner
+  WHERE n.nspname = 'public'
+    AND c.relkind IN ('r', 'p')
+    AND owner_role.rolname = 'supabase_admin';
+  IF v_offender IS NOT NULL THEN
+    RAISE EXCEPTION 'Supabase-managed role owns public tables with separate default ACLs: %', v_offender;
+  END IF;
+
+  SELECT count(*)
+  INTO v_default_offenders
+  FROM pg_default_acl d
+  CROSS JOIN LATERAL aclexplode(d.defaclacl) acl
+  WHERE d.defaclrole = 'postgres'::regrole
+    AND d.defaclnamespace IN (0, 'public'::regnamespace)
+    AND d.defaclobjtype = 'r'
+    AND (acl.grantee = 0 OR acl.grantee IN (
+      SELECT oid FROM pg_roles WHERE rolname IN ('anon', 'authenticated')
+    ))
+    AND acl.privilege_type IN ('TRUNCATE', 'TRIGGER', 'REFERENCES');
+
+  IF v_default_offenders > 0 THEN
+    RAISE EXCEPTION 'Browser roles retain special table privileges in postgres default ACLs';
+  END IF;
+
+  IF v_pg_version >= 170000 THEN
+    SELECT count(*)
+    INTO v_default_offenders
+    FROM pg_default_acl d
+    CROSS JOIN LATERAL aclexplode(d.defaclacl) acl
+    WHERE d.defaclrole = 'postgres'::regrole
+      AND d.defaclnamespace IN (0, 'public'::regnamespace)
+      AND d.defaclobjtype = 'r'
+      AND (acl.grantee = 0 OR acl.grantee IN (
+        SELECT oid FROM pg_roles WHERE rolname IN ('anon', 'authenticated')
+      ))
+      AND acl.privilege_type = 'MAINTAIN';
+    IF v_default_offenders > 0 THEN
+      RAISE EXCEPTION 'Browser roles retain MAINTAIN in postgres default ACLs';
+    END IF;
+  END IF;
+
+  SELECT string_agg(c.relname, ', ' ORDER BY c.relname)
+  INTO v_offender
+  FROM pg_class c
+  JOIN pg_namespace n ON n.oid = c.relnamespace
+  WHERE n.nspname = 'public'
+    AND c.relkind IN ('r', 'p')
+    AND (
+      has_table_privilege('anon', c.oid, 'INSERT')
+      OR has_table_privilege('anon', c.oid, 'UPDATE')
+      OR has_table_privilege('anon', c.oid, 'DELETE')
+    );
+  IF v_offender IS NOT NULL THEN
+    RAISE EXCEPTION 'Anonymous direct DML grants remain on public tables: %', v_offender;
+  END IF;
+
+  IF NOT has_table_privilege('service_role', 'public.businesses', 'TRUNCATE') THEN
+    RAISE EXCEPTION 'service_role administrative positive control failed';
+  END IF;
+  RAISE NOTICE 'TEST GROUP 7 PASS: public-table special privileges are service-role only';
+END;
+$special_privilege_assert$;
+
 ROLLBACK;
