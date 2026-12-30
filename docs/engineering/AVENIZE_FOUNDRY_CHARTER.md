@@ -130,8 +130,8 @@ This first sequence establishes Foundry without destabilising Avenize or duplica
 | Order | ID | Work item | Completion evidence | Initial status |
 |---:|---|---|---|---|
 | 1 | FND-001 | Establish Foundry charter, boundaries and lifecycle | This charter reviewed and merged through controlled PR | Implemented in branch; review pending |
-| 2 | FND-002 | Inventory existing CI, governance, branch, Preview, test and release capabilities | Capability map with reuse/gap decisions | Not started |
-| 3 | FND-003 | Define and verify isolated Preview/test environment contract | Automated fail-closed checks; no production credential leakage | Existing partial controls; independent audit pending |
+| 2 | FND-002 | Inventory existing CI, governance, branch, Preview, test and release capabilities | Capability map with reuse/gap decisions | Partially audited; see AVENIZE_FOUNDRY_CAPABILITY_AUDIT_2026-12-30.md |
+| 3 | FND-003 | Define and verify isolated Preview/test environment contract | Automated fail-closed checks; no production credential leakage | Vercel preflight hardened and Preview-only project-ref variables configured; exact-head CI and fresh Preview build pending |
 | 4 | FND-004 | Establish feature workspace and branch template | Reusable branch/PR checklist and ownership/evidence template | Not started |
 | 5 | FND-005 | Establish test laboratory entry/exit criteria | Risk-based test matrix wired to existing workflows | Not started |
 | 6 | FND-006 | Establish controlled integration and certification record | Exact-head evidence, review and release/rollback checklist | Not started |
@@ -164,8 +164,8 @@ The existence of a script is not proof that it is reliable, correctly scoped, sa
 |---:|---|---|---|
 | P0 | Active Avenize integration and security | Draft integration PRs and exact-head checks remain distinct; PR #1164 is a controlled integration candidate, PR #1206 records a newer authorization correction candidate. Neither is certified by this charter. | Reconcile exact ancestry and CI; preserve branches; close tenant/RLS/migration blockers before release. |
 | P1 | FND-001 Foundry charter | Charter committed on the Foundry feature branch; not yet reviewed or merged. | Review and merge through a draft PR only after repository/path and governance checks. |
-| P1 | FND-002 Existing engineering capability inventory | Package scripts identified; workflows and implementation not yet audited. | Map what exists, what is reliable, what is duplicated, and what is missing. |
-| P1 | FND-003 Environment isolation | PR #1164 documents Preview-only Vercel controls and dedicated non-production Supabase requirement; latest combined Preview is constrained by Free/Hobby build quota. | Independently verify environment variables, deployment policy and preview data isolation without exposing secrets or upgrading the plan. |
+| P1 | FND-002 Existing engineering capability inventory | Partial source audit completed for package scripts, canonical CI, agent harness, governance engine, Vercel config and Preview environment metadata. See capability audit report. | Complete workflow inventory, branch protection, test-fixture safety and exact-head CI evidence review. |
+| P1 | FND-003 Environment isolation | Vercel Preview-only Supabase URL/key metadata confirmed; build preflight now requires distinct preview and production project refs. New ref variables are Preview-scoped. No values decrypted. | Verify exact-head CI and a fresh Vercel Preview build when Hobby quota permits; do not upgrade the plan. |
 | P2 | FND-004 to FND-007 | Not started. | Sequence after the capability inventory and isolation audit. |
 
 ### Explicit non-actions
