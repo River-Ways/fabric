@@ -95,9 +95,11 @@ These counts are source-level JSX counts. Dynamic page families represent multip
 | `/knowledge` — `HelpCenter.tsx` | 1 | 4 | 3 | 2 | 1 | NOINDEX — not an indexable marketing page until verified |
 | `/signup` — `Signup.tsx` | 1 | 0 | 2 | 0 | 1 | CONVERSION FLOW — redirects from marketing host; audit six workflow/decision regions in browser, not SEO sections |
 | `/book` | 1 | redirect | — | — | — | CONVERSION ROUTE — generic route must redirect to contact |
-| `/security` | 1 | legacy static artifact | 2 | 0 | 1 | Redirect on Vercel; Cloudflare Worker parity remains open |
+
 
 The 4 industry URLs share one page component and must still be individually checked for unique content, title, canonical, metadata and correct sector-specific copy. A single component's section count does not prove all four rendered variants are complete.
+
+The legacy static artifact `public/security/index.html` is listed separately in the static-page table (2 sections, 2 headings, 177 words). Vercel redirects `/security` to `/answers/avenize-security`; the Cloudflare Worker still includes `/security` in its static-page manifest, so the old artifact may still be served through that path. It must be removed from the Worker manifest and redirected consistently.
 
 ## 5. Scope and sitemap reconciliation
 
