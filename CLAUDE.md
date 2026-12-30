@@ -231,7 +231,7 @@ For Supabase work, follow the migration and contract workflow. Do not invent ad-
 
 Vercel is the selected application hosting and deployment target. The default `npm run deploy` command creates a Vercel Preview; it never promotes Production.
 
-Vercel automatic Git deployment from `main` remains disabled. Production promotion is available only through the guarded `npm run deploy:vercel:production` command, which requires explicit operator approval, independent release evidence, verified Vercel/edge security-header parity, the checked-out `main` branch and a non-CI invocation. Never set those approval variables or run that command without explicit release authorization.
+Vercel automatic Git deployment from `main` remains disabled. Production promotion is available only through the guarded `npm run deploy:vercel:production` command, which requires explicit operator approval, exact-head Vercel Preview evidence, independent release evidence, verified Vercel/edge security-header parity, an exact approved SHA on a clean `main` checkout and a non-CI invocation. Never set those approval variables or run that command without explicit release authorization.
 
 The Cloudflare Worker remains the current production-serving path and rollback option until the Vercel Preview, routes, authentication, security-header ownership, asset delivery, payment journeys and operational evidence are independently certified and the production cutover is explicitly approved. Cloudflare deploy commands are legacy maintenance/rollback commands, not the default target. Do not change DNS, disable Worker routes or switch traffic as part of routine Preview validation.
 
