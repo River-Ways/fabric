@@ -100,7 +100,7 @@ BEGIN
           ]::text[])
          IS DISTINCT FROM
          (to_jsonb(OLD) - ARRAY[
-            'full_name', 'avatar_url', 'phone', 'bio', 'hobbies',
+            'full_name', 'avatar_url', 'phone', 'date_of_birth', 'bio', 'hobbies',
             'location', 'pronouns', 'emergency_contact', 'updated_at'
           ]::text[]) THEN
         RAISE EXCEPTION 'Staff may update profile fields only; role and tenant identity are protected'
