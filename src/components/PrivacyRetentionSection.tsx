@@ -210,8 +210,8 @@ export default function PrivacyRetentionSection() {
   }
 
   if (loading) return <section className="bg-white rounded-2xl border border-black/[0.06] p-6 text-sm text-[var(--av-text-muted)]">Loading privacy controls…</section>
-  if (!canManagePrivacy) return null
   if (!organizationId) return <section className="bg-white rounded-2xl border border-black/[0.06] p-6 text-sm text-[var(--av-text-muted)]">This business is not attached to a global organization yet.</section>
+  if (!canManagePrivacy) return null
 
   return (
     <section className="mt-6 bg-white rounded-2xl border border-black/[0.06] overflow-hidden">
