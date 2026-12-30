@@ -2,7 +2,7 @@
 
 **Purpose:** Internal route inventory and authorization acceptance map. This is not a public search-engine sitemap.  
 **Integration branch:** `integration/avenize-master-workstream-20261228`  
-**Integration commit inspected:** `a1515e959dcb54e4d7258c7110ff831b89c7e49a`  
+**Integration commit inspected:** `d4673bf82b4513833f33d0bd1fa4debdf6476537`  
 **Source file:** `src/App.tsx`, blob `26279ea4144d386c3379478e7fc5c11f48899354`  
 **Scope:** React Router declarations and generated legacy redirects visible in App.tsx. Component-level guards, data/RPC authorization and deployed host behavior require separate verification.
 
