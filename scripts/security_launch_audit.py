@@ -215,6 +215,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             '"' + ("AKIA" + "TYCACAMLQCQAUEBR") + '",',
             '"' + "'AKIA" + "TYCACAMLQCQAUEBR" + "'," + '"',
             '"' + "'AKIA" + "SIDBEADQCADKAIAI" + "'," + '"',
+            '"' + "'AKIA" + "SIDBEADQCADKAIAI" + "'," + '",',
         }
         return (
             any(marker in line_text for marker in (
