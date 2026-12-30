@@ -9,19 +9,32 @@ cleanup(){
   local original_status=$?
   local cleanup_failed=0
   local http_status=""
+  local delete_user=1
+  local remaining=""
+  local remaining_status=""
+  local remaining_body=""
   trap - EXIT
   if [ -n "$DISPOSABLE_USER" ]; then
     if [ -z "$SERVICE_KEY" ] || [ -z "$BASE" ]; then
       printf 'CLEANUP FAIL: disposable E2E identity exists but admin cleanup credentials are unavailable.\n' >&2
       cleanup_failed=1
     else
-      local delete_user=1
       if [ -n "$BUSINESS_ID" ]; then
         http_status=$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE "$BASE/rest/v1/businesses?id=eq.${BUSINESS_ID}" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" -H "Prefer: return=representation" || true)
         case "$http_status" in
           200|204|404)
-            remaining=$(curl -fsS -w '\\n%{http_code}' "$BASE/rest/v1/businesses?id=eq.${BUSINESS_ID}&select=id" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" 2>/dev/null || true)
-            remaining_status="${remaining##*      elif [ "$ONBOARD_ATTEMPTED" = "1" ]; then
+            remaining=$(curl -sS -w '__AVENIZE_HTTP_STATUS__%{http_code}' "$BASE/rest/v1/businesses?id=eq.${BUSINESS_ID}&select=id" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" 2>/dev/null || true)
+            remaining_status="${remaining##*__AVENIZE_HTTP_STATUS__}"
+            remaining_body="${remaining%__AVENIZE_HTTP_STATUS__*}"
+            if [ "$remaining_status" != "200" ] || ! printf '%s' "$remaining_body" | python3 -c "import sys,json; rows=json.load(sys.stdin); raise SystemExit(0 if isinstance(rows,list) and len(rows)==0 else 1)" 2>/dev/null; then
+              printf 'CLEANUP FAIL: disposable business deletion could not be independently verified; retaining its user.\n' >&2
+              cleanup_failed=1
+              delete_user=0
+            fi
+            ;;
+          *) printf 'CLEANUP FAIL: disposable business deletion returned HTTP %s; retaining its user for safe recovery.\n' "${http_status:-none}" >&2; cleanup_failed=1; delete_user=0 ;;
+        esac
+      elif [ "$ONBOARD_ATTEMPTED" = "1" ]; then
         printf 'CLEANUP FAIL: onboarding was attempted but the disposable business ID could not be confirmed; retaining its user and requiring manual orphan check.\n' >&2
         cleanup_failed=1
         delete_user=0
