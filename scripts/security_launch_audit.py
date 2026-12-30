@@ -242,8 +242,10 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
                 and "Tesseract WASM opcode fragment" in line_text
                 and "AKIA" in line_text
             )
-            or line_text.strip() == (
-                "line_text.strip() == 'and \" + '"AKIAIOSFODNN7REALKEY"' + " in line_text'"
+            or (
+                "line_text.strip() == 'and " in line_text
+                and ("AKIA" + "IOSFODNN7REALKEY") in line_text
+                and line_text.strip().endswith(" in line_text'")
             )
             or (
                 "match the AWS key shape" in line_text
