@@ -202,3 +202,20 @@ This addendum is the current evidence overlay for the initial register above. It
 - No fresh Vercel Preview, production deployment, production database write, customer-data change, payment action, secret change, DNS/domain change, or paid-plan upgrade was performed.
 
 **State discipline:** the MFA correction is implemented but not verified; FND-001–FND-007 remain open until their individual exit evidence is satisfied.
+
+
+## 13. Security remediation continuation — 2026-12-30
+
+The first MFA migration fix exposed a required certification-path adjustment. The existing production certification helper authenticated its disposable operator with password-only AAL1, which would correctly be denied after MFA became mandatory. The certification path has therefore been updated rather than relaxing the operator policy.
+
+- `scripts/governance/production_certification.py` now enrolls a TOTP factor for its disposable certification identity, challenges and verifies it, and uses only the resulting elevated session. The generated factor secret is held in memory and is not printed or persisted; the disposable user and factor are removed by the existing cleanup path.
+- Dedicated certification identities now require `E2E_TOTP_SECRET` from the protected runtime/CI secret store and a verified TOTP factor. Missing configuration fails closed; password-only authentication is not treated as certification.
+- `tests/security/test_production_certification_mfa.py` adds RFC 6238 reference-vector, secret-whitespace normalization, and mocked challenge/verify contract coverage. The CI Python security workflow already discovers `tests/security/test_*.py`.
+- The helper and tests are implemented on the current candidate branch; they have not yet been executed by the branch's exact-head CI.
+
+| Priority | ID / workstream | Updated state | Next action |
+|---:|---|---|---|
+| P0 | River Ways platform-admin MFA enforcement | Migration fix implemented at `e6c238940cf3e82da91ca59201064eb3de6a67df`; certification AAL2 path implemented at `8d2d6c34d7b4ef425e7945e9457b6b2d0305eff9`; unit tests added at `1d103c5669d706287e3401bc89f2ebf0470ed38a`. Verification pending. | Require exact-head `Migrations Apply Clean`, `Schema Drift Check`, and `Python Security and Manifest Tests` to pass; inspect job logs and AAL2/negative-control assertions. |
+| P1 | Foundry PR #1220 | Draft, unmerged. Current candidate before this register-only commit: `1d103c5669d706287e3401bc89f2ebf0470ed38a`. | Re-fetch the new head after this commit and use only checks attached to that exact SHA. |
+
+No production database, live identity, payment, secret, DNS, deployment, or paid infrastructure operation was performed.
