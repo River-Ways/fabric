@@ -56,6 +56,32 @@ def _is_regex_pattern_definition(line: str) -> bool:
 
 
 
+def _is_known_historical_blob_fixture(
+    blob_sha: str, path: str, line_number: int, line_text: str
+) -> bool:
+    """Match only two reviewed immutable historical blobs and their exact fixture lines."""
+    paystack_value = chr(34) + "PAYSTACK_SECRET_KEY=" + "import.meta.env.PAYSTACK_SECRET_KEY" + chr(34)
+    fixtures = {
+        "33e769e5750aad9512c0e682eb6f991b42b58f41": (
+            "tests/security/test_historical_secret_scan.py",
+            645,
+            "paystack_env_reference = " + chr(39) + paystack_value + chr(39) + ",",
+        ),
+        "abe3e17ee0920dbbd7d182e6969a975bffd43cf9": (
+            "scripts/security_launch_audit.py",
+            298,
+            "or line_text.strip() == " + repr(paystack_value) + ",",
+        ),
+    }
+    fixture = fixtures.get(blob_sha)
+    return bool(
+        fixture
+        and path == fixture[0]
+        and line_number == fixture[1]
+        and line_text.strip() == fixture[2]
+    )
+
+
 def _is_known_historical_false_positive(path: str, content: str, line_number: int, line_text: str) -> bool:
     """Narrowly recognize reviewed scanner fixtures and documented binary false positives.
 
@@ -517,6 +543,8 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
                         path for path in sorted(paths)
                         if not _is_known_historical_false_positive(
                             path, content, line_number, line_text
+                        ) and not _is_known_historical_blob_fixture(
+                            sha, path, line_number, line_text
                         )
                     ]
                     if not report_paths:
