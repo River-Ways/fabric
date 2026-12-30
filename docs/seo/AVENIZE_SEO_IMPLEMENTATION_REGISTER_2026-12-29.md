@@ -2486,3 +2486,17 @@ A correction to the interpretation recorded in section 73:
 - No Cloudflare build trigger, environment variable, deployment or route was modified. The external integration configuration remains a separate investigation item.
 - Next exact-head verification for `2fb0cf0` and register commit `3b2130e` must complete. Preview unit tests previously had one stale assertion; that assertion was corrected in `2fb0cf0`. The latest run has not yet produced final results.
 - Preserve PR #1178 as draft/unmerged/unreleased. No production deployment, DNS/Worker route change, customer-data mutation, payment, secret disclosure/rotation or paid upgrade.
+
+
+## 87. Preview build key parity and latest exact-head evidence — 30 December 2026
+
+- Exact-head Cloudflare PR Preview run `52746597152`, job `163252765584`, completed with TypeScript, lint and unit tests passing. Its deploy preflight failed because the GitHub `preview` Environment did not provide `PREVIEW_VITE_SUPABASE_URL` and a publishable/anon client key to the job. Build, artifact verification and Preview deployment were correctly skipped.
+- Source inspection found an additional workflow defect: the preflight accepted `PREVIEW_VITE_SUPABASE_PUBLISHABLE_KEY`, but the subsequent Build step passed only the legacy `PREVIEW_VITE_SUPABASE_ANON_KEY`. A valid environment configured with the modern publishable key alone would therefore pass preflight but build a placeholder bundle.
+- Fixed `.github/workflows/cloudflare-preview.yml` to pass `VITE_SUPABASE_PUBLISHABLE_KEY` into the actual Build step, retaining the legacy anon fallback. Commit `8750eca3af5fff377129481946fbff2db0dfbac8`.
+- Added a regression assertion in `tests/frontend/lib/deployContract.test.ts` that inspects the Build step specifically and requires both the modern publishable key and legacy fallback. Commit `3765b303e25b192d0c02e6a27adf8a791b8634b1`.
+- The correction does not create or expose environment secrets. The GitHub `preview` Environment still needs the isolated staging URL and at least one valid publishable/anon client key configured by an authorized repository owner. Production credentials must not be copied into Preview.
+- Latest CodeQL check reported 3 high and 2 medium security alerts in the PR analysis. CodeQL analysis itself completed successfully; the security findings remain open pending alert-level source locations and data-flow review. Do not dismiss or suppress them based on severity counts alone.
+- ASAL-5 static gate, typecheck, lint, security contract tests, dependency audit all passed in the latest run. Its live production probe remains blocked by Cloudflare Managed Challenge (403) on the marketing homepage, Security page and app route. This is an external inspection blocker, not a pass.
+- Acquisition gate remains 12 PASS / 0 FAIL / 3 BLOCKED / 5 notes: Cloudflare live HTTP verification, real production payment/revenue attribution, and observed successful Actions evidence.
+- PR #1178 remains draft/open/unmerged/unreleased. No production deployment, DNS/Worker route change, customer-data mutation, payment, secret disclosure/rotation or paid upgrade.
+- Next: allow exact-head checks for `3765b30` to run; configure the isolated GitHub Preview environment; retrieve and adjudicate all five CodeQL alerts; preserve the ASAL-5 challenge blocker until the external Cloudflare challenge is addressed through an approved account-side change.
