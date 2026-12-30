@@ -8,17 +8,23 @@ const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey)
+if (!isSupabaseConfigured && import.meta.env.PROD) {
+  throw new Error(
+    '[Avenize] Production build is missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY. ' +
+      'Refusing to publish an application that cannot connect to its backend.'
+  )
+}
 if (!isSupabaseConfigured) {
   // eslint-disable-next-line no-console
   console.error(
     '[Avenize] Missing VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY. ' +
-      'The app will not connect. Copy .env.example to .env and fill it in.'
+      'The app is offline until local development configuration is supplied.'
   )
 }
 
 export const supabase: SupabaseClient = createClient(
-  supabaseUrl || 'https://placeholder.supabase.co',
-  supabaseAnonKey || 'placeholder-anon-key',
+  supabaseUrl || 'http://127.0.0.1:54321',
+  supabaseAnonKey || 'development-only-placeholder',
   {
     auth: {
       flowType: 'pkce',
