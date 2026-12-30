@@ -104,7 +104,7 @@ if (process.env.ADS_VERCEL_PREVIEW_EVIDENCE === 'PASS') {
   block('Exact-head Vercel Preview deployment and rendered acceptance evidence not observed')
 }
 
-if (process.env.ADS_VERCEL_SECURITY_HEADERS_EVIDENCE === 'PASS') {
+if (process.env.AVENIZE_SECURITY_HEADERS_EVIDENCE === 'PASS') {
   pass('Vercel/edge security-header ownership and live Preview parity independently verified')
 } else {
   block('Vercel/edge security-header ownership and live Preview parity not verified')
@@ -125,9 +125,6 @@ if (cloudflareGate?.includes('VERIFY_CLOUDFLARE_LIVE') && cloudflareGate.include
 }
 
 note('Native Android/iOS store readiness and signed mobile releases are deferred and are not web paid-acquisition blockers')
-
-if (cloudflareGate?.includes('VERIFY_CLOUDFLARE_LIVE') && cloudflareGate.includes('cf-mitigated=challenge')) pass('Cloudflare live gate is fail-closed and recognizes external challenge blockers')
-else fail('Cloudflare live gate fail-closed behavior')
 
 if (await exists('scripts/localization-catalog-gate.mjs')) pass('Localization catalog gate exists')
 else fail('Localization catalog gate')
