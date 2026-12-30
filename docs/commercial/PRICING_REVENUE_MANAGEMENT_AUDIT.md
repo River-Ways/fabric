@@ -277,12 +277,12 @@ The same audit confirmed that `pricing_tiers` has only public-read and authentic
 
 ### Candidate source-level checks
 
-The updated files were fetched back from the PR branch and passed 13 targeted assertions covering:
+The updated files were fetched back from the PR branch and passed 15 targeted assertions covering:
 - USD resolver uses founding/future columns and grants service_role.
 - Proposal creation/approval use canonical NGN/USD resolver calls under row locks.
 - Paddle checkout calls the USD resolver and no longer reads USD price columns directly.
 - Paystack plan sync calls both currency resolvers and no longer duplicates price-column selection.
-- Regression tests cover both provider paths.
+- Regression tests cover both provider paths, USD founding/future resolver alignment, and the pricing_tiers client-write privilege boundary.
 - Independent approval, stale-price protection, forced RLS, and no catalogue publication in the proposal workflow remain present.
 
-These are source-level assertions, not test-suite execution. The added Vitest tests have not yet been run in a local/CI environment. No Edge Function has been deployed, no provider catalogue sync has been invoked, and no live database privilege or function change has been applied. The production migration inventory remains unchanged at `20261225210000`.
+These are source-level assertions, not test-suite execution. The added Vitest tests have not yet been run locally; current-head GitHub Actions results must be checked before certification. No Edge Function has been deployed, no provider catalogue sync has been invoked, and no live database privilege or function change has been applied. The production migration inventory remains unchanged at `20261225210000`.
