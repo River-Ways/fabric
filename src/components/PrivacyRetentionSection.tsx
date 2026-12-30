@@ -47,6 +47,7 @@ export default function PrivacyRetentionSection() {
   const [runs, setRuns] = useState<Run[]>([])
   const [loading, setLoading] = useState(true)
   const [canManageOrganization, setCanManageOrganization] = useState(false)
+  const [loadError, setLoadError] = useState(false)
   const [saving, setSaving] = useState(false)
   const [showHold, setShowHold] = useState(false)
   const [form, setForm] = useState({
@@ -69,6 +70,12 @@ export default function PrivacyRetentionSection() {
       return
     }
     setLoading(true)
+    setLoadError(false)
+    setCanManageOrganization(false)
+    setOrganizationId(null)
+    setPolicy(null)
+    setHolds([])
+    setRuns([])
     try {
       const { data: business, error: businessError } = await supabase
         .from('businesses')
@@ -123,7 +130,9 @@ export default function PrivacyRetentionSection() {
       setHolds(h ?? [])
       setRuns(r ?? [])
     } catch (e) {
-      showToast('Could not load privacy controls: ' + (e instanceof Error ? e.message : String(e)), 'error')
+      console.error('[PrivacyRetentionSection] Failed to load organization retention access:', e)
+      setLoadError(true)
+      showToast('Privacy controls could not be loaded. Please retry.', 'error')
     } finally {
       setLoading(false)
     }
@@ -210,6 +219,7 @@ export default function PrivacyRetentionSection() {
   }
 
   if (loading) return <section className="bg-white rounded-2xl border border-black/[0.06] p-6 text-sm text-[var(--av-text-muted)]">Loading privacy controls…</section>
+  if (loadError) return <section role="alert" className="bg-white rounded-2xl border border-[var(--av-danger)]/20 p-6 text-sm text-[var(--av-danger)]">Privacy controls could not be loaded. Please retry.</section>
   if (!organizationId) return <section className="bg-white rounded-2xl border border-black/[0.06] p-6 text-sm text-[var(--av-text-muted)]">This business is not attached to a global organization yet.</section>
   if (!canManageOrganization) return <section className="bg-white rounded-2xl border border-black/[0.06] p-6 text-sm text-[var(--av-text-muted)]">Organization owner or admin permission is required to manage privacy retention controls.</section>
 
