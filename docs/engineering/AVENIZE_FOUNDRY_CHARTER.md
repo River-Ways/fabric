@@ -131,7 +131,7 @@ This first sequence establishes Foundry without destabilising Avenize or duplica
 |---:|---|---|---|---|
 | 1 | FND-001 | Establish Foundry charter, boundaries and lifecycle | This charter reviewed and merged through controlled PR | Implemented in branch; review pending |
 | 2 | FND-002 | Inventory existing CI, governance, branch, Preview, test and release capabilities | Capability map with reuse/gap decisions | Partially audited; see AVENIZE_FOUNDRY_CAPABILITY_AUDIT_2026-12-30.md |
-| 3 | FND-003 | Define and verify isolated Preview/test environment contract | Automated fail-closed checks; no production credential leakage | Vercel preflight hardened and Preview-only project-ref variables configured; exact-head CI and fresh Preview build pending |
+| 3 | FND-003 | Define and verify isolated Preview/test environment contract | Automated fail-closed checks; no production credential leakage | Preview-only isolation preflight scoped to Vercel Preview; production build retains required-env validation without Preview-only refs; exact-head CI and fresh Preview build pending |
 | 4 | FND-004 | Establish feature workspace and branch template | Reusable branch/PR checklist and ownership/evidence template | Implemented: shared PR template extended and feature work-item template added; validation pending |
 | 5 | FND-005 | Establish test laboratory entry/exit criteria | Risk-based test matrix mapped to existing workflows; independent review and machine-readable wiring pending | Implemented: initial risk-based test strategy documented; validation pending |
 | 6 | FND-006 | Establish controlled integration and certification record | Exact-head evidence, review and release/rollback checklist | Not started |
