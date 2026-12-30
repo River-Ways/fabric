@@ -1,19 +1,25 @@
 import { describe, expect, it } from 'vitest'
-import { canManageOrganizationPrivacy } from '../../../src/lib/privacyAccess'
+import { canManageOrganizationPrivacy } from '../../src/lib/privacyAccess'
 
 describe('canManageOrganizationPrivacy', () => {
   it.each(['group_owner', 'group_admin'])('allows active organization role %s', role => {
-    expect(canManageOrganizationPrivacy(role)).toBe(true)
+    expect(canManageOrganizationPrivacy(role, true)).toBe(true)
   })
 
-  it.each(['owner', 'admin', 'manager', 'team_lead', 'staff', 'member', 'inactive'])(
-    'does not infer organization authority from %s',
+  it.each(['group_owner', 'group_admin'])('denies inactive organization role %s', role => {
+    expect(canManageOrganizationPrivacy(role, false)).toBe(false)
+  })
+
+  it.each(['owner', 'admin', 'manager', 'team_lead', 'staff', 'member'])(
+    'does not infer organization authority from business role %s',
     role => {
-      expect(canManageOrganizationPrivacy(role)).toBe(false)
+      expect(canManageOrganizationPrivacy(role, true)).toBe(false)
     },
   )
 
-  it.each([null, undefined, ''])('fails closed for missing organization role %s', role => {
-    expect(canManageOrganizationPrivacy(role)).toBe(false)
+  it('fails closed for missing role or activity state', () => {
+    expect(canManageOrganizationPrivacy(null, true)).toBe(false)
+    expect(canManageOrganizationPrivacy('group_owner', null)).toBe(false)
+    expect(canManageOrganizationPrivacy('group_admin', undefined)).toBe(false)
   })
 })
