@@ -1,11 +1,12 @@
 -- Reviewed public/pre-auth SECURITY DEFINER RPCs retain anonymous execution.
 -- Currency conversion is authenticated-only and stays outside the public allowlist.
--- Every function requires an empty search_path to prevent schema shadowing.
+-- Reviewed token/pricing RPCs require an empty search_path; every other public SECURITY DEFINER function must have an explicit fixed path.
 DO $$
 DECLARE
   v_signature text;
   v_oid oid;
   v_config text[];
+  v_country_options_type text;
 BEGIN
   FOREACH v_signature IN ARRAY ARRAY[
     'public.accept_portal_invitation(text)',
@@ -51,9 +52,12 @@ BEGIN
   -- get_public_country_options is present in the live production contract but
   -- is not created by the repository's clean migration baseline. When the
   -- function is installed, verify its public return contract as well.
-  IF to_regprocedure('public.get_public_country_options()') IS NOT NULL
-     AND jsonb_typeof(public.get_public_country_options()) IS DISTINCT FROM 'array' THEN
-    RAISE EXCEPTION 'Public country options RPC returned an invalid shape';
+  IF to_regprocedure('public.get_public_country_options()') IS NOT NULL THEN
+    EXECUTE 'SELECT jsonb_typeof(public.get_public_country_options())'
+      INTO v_country_options_type;
+    IF v_country_options_type IS DISTINCT FROM 'array' THEN
+      RAISE EXCEPTION 'Public country options RPC returned an invalid shape';
+    END IF;
   END IF;
   FOREACH v_signature IN ARRAY ARRAY[
     'public.convert_currency(numeric,text,text)',
