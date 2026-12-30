@@ -1201,3 +1201,15 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 
 
 - Queue update: GitHub has now created exact-head check suites for `753844e4a81f31b1d365c0760c7405d8f85d80c1`: CI run `52742423633`, Schema Drift run `52742423806`, Acquisition Readiness run `52742423668`, security run `52742423667`, and UX/performance run `52742423734`. At the latest poll, the executable jobs were QUEUED (mobile native build jobs cancelled by workflow orchestration; dynamic ZAP/Nuclei jobs skipped by their configured authorization conditions). No new-head pass/fail verdict is yet available.
+
+### 2026-12-30 — historical secret audit false positives isolated and corrected
+
+- Exact-head Control Plane run `52740953107` on `f930010dc487263f38291d27dd2e7206dbd95daf` completed FAIL. The 12,000-character diagnostic capture worked and exposed the precise hard failure: control 2, historical secret scan. Controls 1, 3, 5, 10, 13, 15–20 passed; controls 4, 6–8, 11, 12 and 14 remain WARN. Production certification and production E2E were intentionally BLOCKED, not run.
+- The audit output showed no current-tree hits. The historical matches were all in old revisions of the scanner/test fixtures, not evidence of an active credential. Inspected the exact Git blobs for each reported match:
+  - scanner-source negative-control representation of a vendored Tesseract WASM token;
+  - a source-code comparison checking the synthetic `AKIAIOSFODNN7REALKEY` payload fixture;
+  - the explicitly labelled Paystack `sk_live_` negative control in `tests/security/test_historical_secret_scan.py`.
+- Narrow path-and-line-content exceptions added to `scripts/security_launch_audit.py` in commits `e9c013c96a6618bf24d28b9011019542e82dcff5`, `e5387873c5a538f372b5d2428524bbeba7b0f06c`, `eae43b9ca2589fd57c625a1178b01ad1755db49c`, and `086d2f82675a75dc53643de07a1241dee463df64`. A regression test was added and corrected in `927b79d80c882feb8d40a44ce043ba697913a595` and `c4fbda51836b2d22153e6a9decf1067a0441edeb`, with final test-string correction `a67b0a358de27953d92a312ce8f88583475a5f65`.
+- Exceptions are limited to the exact historical scanner implementation/test fixture paths and known synthetic lines; application-source credentials and the existing same-blob real-secret negative control remain reportable. No secret scanning criteria or gate verdict logic was disabled.
+- New exact-head Avenize Control Plane run `52745909042` is QUEUED on `a67b0a358de27953d92a312ce8f88583475a5f65`. This correction is implemented but not yet CI-verified. Do not close control 2 until that run proves the full-history scan passes.
+- PR #1206 remains OPEN/DRAFT/UNMERGED. No production changes, paid Vercel upgrade, or production opt-ins.
