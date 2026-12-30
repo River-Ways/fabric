@@ -73,7 +73,7 @@ different flags.
 
 - `platform.riverways_admins` is the active user-id roster for `is_platform_admin`; it is
   provisioned only through the service-role control-plane bridge and is not client-readable.
-  Neither the legacy `public.platform_admins` nor `public.riverways_admins` email allowlist is authoritative for platform access; both `is_platform_admin()` and `is_riverways_admin()` delegate to the active roster and require native MFA AAL2.
+  Neither the legacy `public.platform_admins` nor `public.riverways_admins` email allowlist is authoritative for platform access; both `is_platform_admin()` and `is_riverways_admin()` delegate to the active roster and require native MFA AAL2 plus a permanent authenticated-user JWT (`is_anonymous=false`); Supabase anonymous Auth users are denied.
   Platform gates return `{authorized:false}` with no payload to non-admins.
 - Tenant drill-down from the ops console is an explicit, audit-logged action
   (`platform_incident_investigations`).
