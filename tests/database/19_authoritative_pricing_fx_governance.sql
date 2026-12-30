@@ -23,9 +23,7 @@ BEGIN
     WHERE is_sellable IS TRUE
     ORDER BY display_order
   LOOP
-    FOREACH v_plan.plan_code IN ARRAY ARRAY[v_plan.plan_code]
-    LOOP
-      v_usd := public.avenize_plan_price_minor_units(v_plan.plan_code, 'monthly', 'USD');
+    v_usd := public.avenize_plan_price_minor_units(v_plan.plan_code, 'monthly', 'USD');
       v_ngn := public.avenize_plan_price_minor_units(v_plan.plan_code, 'monthly', 'NGN');
       v_expected := round(v_usd::numeric * v_rate)::bigint;
       IF v_ngn IS DISTINCT FROM v_expected THEN
@@ -44,7 +42,6 @@ BEGIN
       IF public.plan_price_cents(v_plan.plan_code, 'monthly') <> v_ngn THEN
         RAISE EXCEPTION 'Legacy NGN RPC differs from canonical resolver for %', v_plan.plan_code;
       END IF;
-    END LOOP;
   END LOOP;
 
   IF public.plan_price_cents('starter', 'monthly') <> 2850000
