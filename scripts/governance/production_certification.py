@@ -10,7 +10,7 @@ only with a server-side service key and temporarily added to the Riverways
 operator allowlist for the governance probe, then removed before exit.
 """
 from __future__ import annotations
-import json, os, subprocess, time
+import base64, hashlib, hmac, json, os, struct, subprocess, time
 from pathlib import Path
 import urllib.request
 HTTP_OPENER = urllib.request.build_opener(urllib.request.HTTPHandler(), urllib.request.HTTPSHandler())
@@ -63,6 +63,43 @@ def cleanup_e2e_identity(base: str) -> None:
     if TEMP_USER_ID and SERVICE_KEY:
         http_probe(base, SERVICE_KEY, f"/auth/v1/admin/users/{TEMP_USER_ID}", "DELETE", None, SERVICE_KEY)
 
+def totp_code(secret: str, at: float | None = None) -> str:
+    """Generate a six-digit RFC 6238 TOTP code without logging or persisting the secret."""
+    normalized = "".join(secret.split()).upper()
+    key = base64.b32decode(normalized + "=" * ((8 - len(normalized) % 8) % 8))
+    counter = int((time.time() if at is None else at) // 30)
+    digest = hmac.new(key, struct.pack(">Q", counter), hashlib.sha1).digest()
+    offset = digest[-1] & 0x0F
+    binary = struct.unpack(">I", digest[offset:offset + 4])[0] & 0x7FFFFFFF
+    return f"{binary % 1_000_000:06d}"
+
+
+def verify_totp_factor(base: str, key: str, access_token: str, factor_id: str, secret: str) -> tuple[str, str]:
+    challenge_code, challenge_body = http_probe(
+        base, key, f"/auth/v1/factors/{factor_id}/challenge", "POST", b"{}", access_token)
+    if challenge_code != 200:
+        return "", f"MFA challenge failed (HTTP {challenge_code})"
+    try:
+        challenge_id = json.loads(challenge_body).get("id", "")
+    except json.JSONDecodeError:
+        challenge_id = ""
+    if not challenge_id:
+        return "", "MFA challenge returned no challenge id"
+    verify_payload = json.dumps({
+        "challenge_id": challenge_id,
+        "code": totp_code(secret),
+    }).encode()
+    verify_code, verify_body = http_probe(
+        base, key, f"/auth/v1/factors/{factor_id}/verify", "POST", verify_payload, access_token)
+    if verify_code != 200:
+        return "", f"MFA verification failed (HTTP {verify_code})"
+    try:
+        elevated_token = json.loads(verify_body).get("access_token", "")
+    except json.JSONDecodeError:
+        elevated_token = ""
+    return elevated_token, "verified TOTP (aal2)" if elevated_token else "MFA verification returned no elevated session"
+
+
 def authenticate_admin(base: str, key: str) -> tuple[str, str]:
     email, password, source = ensure_e2e_identity(base)
     if not email or not password: return "", source
@@ -71,7 +108,50 @@ def authenticate_admin(base: str, key: str) -> tuple[str, str]:
     if code != 200: return "", f"authentication failed (HTTP {code})"
     try: token = json.loads(body).get("access_token", "")
     except json.JSONDecodeError: token = ""
-    return token, "authenticated (" + source + ")" if token else "authentication returned no access token"
+    if not token:
+        return "", "authentication returned no access token"
+
+    if source == "disposable-admin":
+        # This disposable identity is created solely for this probe. Enrol a
+        # short-lived TOTP factor, prove possession, and keep its secret in
+        # memory only. Cleanup deletes the disposable user and factor.
+        enroll_payload = json.dumps({
+            "factor_type": "totp",
+            "friendly_name": "Avenize disposable certification probe",
+        }).encode()
+        enroll_code, enroll_body = http_probe(
+            base, key, "/auth/v1/factors", "POST", enroll_payload, token)
+        if enroll_code != 200:
+            return "", f"disposable MFA enrollment failed (HTTP {enroll_code})"
+        try:
+            enrollment = json.loads(enroll_body)
+            factor_id = enrollment.get("id", "")
+            secret = enrollment.get("totp", {}).get("secret", "")
+        except (json.JSONDecodeError, AttributeError):
+            factor_id, secret = "", ""
+        if not factor_id or not secret:
+            return "", "disposable MFA enrollment returned incomplete factor data"
+        elevated, status = verify_totp_factor(base, key, token, factor_id, secret)
+        return elevated, status if elevated else status
+
+    # Dedicated certification identities must bring their own protected TOTP
+    # secret through the CI secret store. Never silently bypass the AAL2 gate.
+    secret = os.environ.get("E2E_TOTP_SECRET", "")
+    if not secret:
+        return "", "dedicated certification identity requires E2E_TOTP_SECRET for MFA"
+    factors_code, factors_body = http_probe(base, key, "/auth/v1/factors", "GET", None, token)
+    if factors_code != 200:
+        return "", f"dedicated MFA factor lookup failed (HTTP {factors_code})"
+    try:
+        factors = json.loads(factors_body)
+        available = factors.get("totp", []) if isinstance(factors, dict) else []
+        factor_id = next((factor.get("id", "") for factor in available
+                          if factor.get("status") == "verified"), "")
+    except (json.JSONDecodeError, AttributeError):
+        factor_id = ""
+    if not factor_id:
+        return "", "dedicated certification identity has no verified TOTP factor"
+    return verify_totp_factor(base, key, token, factor_id, secret)
 
 def self_calibrate() -> tuple[str, str]:
     if ENV_URL and ENV_KEY: return ENV_URL, ENV_KEY
