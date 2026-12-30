@@ -144,7 +144,11 @@ BEGIN
     ('e8888888-8888-8888-8888-888888888888',
      'e1111111-1111-1111-1111-111111111111', 'pending', 1, 1,
      'e1000000-0000-0000-0000-000000000003', 'expense',
-     'e9999999-9999-9999-9999-999999999999', 400, 'POL-CLOSURE-ROLLBACK')
+     'e9999999-9999-9999-9999-999999999999', 400, 'POL-CLOSURE-ROLLBACK'),
+    ('ea000000-0000-0000-0000-000000000001',
+     'e1111111-1111-1111-1111-111111111111', 'pending', 1, 1,
+     'e1000000-0000-0000-0000-000000000004', 'expense',
+     'ea111111-1111-1111-1111-111111111111', 500, 'POL-CLOSURE-SELF-APPROVAL')
   ON CONFLICT (id) DO NOTHING;
 END $seed$;
 
@@ -343,21 +347,21 @@ SELECT tests.assert_denied(
        'e1000000-0000-0000-0000-000000000001')$q$,
   'authenticated clients cannot invoke the internal approval protocol helper');
 
-SELECT tests.set_user('e1000000-0000-0000-0000-000000000003');
+SELECT tests.set_user('e1000000-0000-0000-0000-000000000004');
 
 SELECT tests.assert_denied(
   $q$SELECT * FROM public.decide_approval(
-       'e4444444-4444-4444-4444-444444444444', 'approve', 'self approval attempt')$q$,
-  'a requester cannot decide their own approval');
+       'ea000000-0000-0000-0000-000000000001', 'approve', 'self approval attempt')$q$,
+  'a requester with approval authority cannot decide their own approval');
 
 SELECT tests.assert_true(
-  (SELECT status = 'pending' AND current_step = 2
-     FROM public.approvals WHERE id = 'e4444444-4444-4444-4444-444444444444'),
+  (SELECT status = 'pending' AND current_step = 1
+     FROM public.approvals WHERE id = 'ea000000-0000-0000-0000-000000000001'),
   'a denied self-approval leaves the pending status and step unchanged');
 
 SELECT tests.assert_true(
   (SELECT count(*) FROM public.approval_actions
-     WHERE approval_id = 'e4444444-4444-4444-4444-444444444444') = 1,
+     WHERE approval_id = 'ea000000-0000-0000-0000-000000000001') = 0,
   'a denied self-approval adds no audit row');
 
 SELECT tests.set_user('e1000000-0000-0000-0000-000000000005');
