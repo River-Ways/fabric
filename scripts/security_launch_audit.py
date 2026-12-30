@@ -305,6 +305,9 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
                 + "IOSFODNN7REALKEY" + chr(34) + " in line_text'"
             )
             or line_text.strip() == (
+                dq + "PAYSTACK_SECRET_KEY=" + "import.meta.env.PAYSTACK_SECRET_KEY" + dq + ","
+            )
+            or line_text.strip() == (
                 "or line_text.strip() == " + repr(dq + "PAYSTACK_SECRET_KEY=" + "import.meta.env.PAYSTACK_SECRET_KEY" + dq + ",")
             )
             or (
