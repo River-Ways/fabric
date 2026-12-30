@@ -109,6 +109,17 @@ BEGIN
      'e1000000-0000-0000-0000-000000000006',
      'expense', 'approve', NULL, true)
   ON CONFLICT DO NOTHING;
+
+  INSERT INTO public.property_commissions
+    (id, business_id, agent_id, gross_amount, currency, status)
+  VALUES
+    ('eaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+     'e1111111-1111-1111-1111-111111111111',
+     'e1000000-0000-0000-0000-000000000003', 45000, 'NGN', 'pending_approval'),
+    ('faaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+     'f1111111-1111-1111-1111-111111111111',
+     'f1000000-0000-0000-0000-000000000002', 25000, 'NGN', 'pending_approval')
+  ON CONFLICT (id) DO NOTHING;
 END $fixture$;
 
 -- Pending approvals in business A, requested by staff A.
@@ -163,6 +174,23 @@ SELECT tests.assert_true(
 -- ---------------------------------------------------------------------------
 SET LOCAL ROLE authenticated;
 SELECT tests.set_user('e1000000-0000-0000-0000-000000000004');
+
+SELECT tests.assert_true(
+  public.create_property_commission_approval(
+    'eaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa') IS NOT NULL,
+  'a member can create a linked commission approval through the guarded RPC');
+
+SELECT tests.assert_true(
+  (SELECT pc.approval_id = a.id
+   FROM public.property_commissions pc
+   JOIN public.approvals a ON a.id = pc.approval_id
+   WHERE pc.id = 'eaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+     AND a.business_id = pc.business_id
+     AND a.entity_type = 'property_commission'
+     AND a.entity_id = pc.id
+     AND a.requester_id = 'e1000000-0000-0000-0000-000000000004'
+     AND a.amount = pc.gross_amount),
+  'commission and approval are linked to the authenticated requester and exact commission amount');
 
 SELECT tests.assert_true(
   (SELECT count(*) FROM public.approval_requests
@@ -337,6 +365,11 @@ SELECT tests.assert_denied(
   $q$SELECT * FROM public.decide_approval(
        'e4444444-4444-4444-4444-444444444444', 'approve', 'cross-tenant attempt')$q$,
   'a non-member cannot decide another business approval');
+
+SELECT tests.assert_denied(
+  $q$SELECT public.create_property_commission_approval(
+       'eaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa')$q$,
+  'a member of another business cannot create an approval for a foreign commission');
 
 SELECT tests.assert_true(
   (SELECT count(*) FROM public.approval_actions
