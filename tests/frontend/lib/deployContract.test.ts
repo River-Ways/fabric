@@ -130,11 +130,11 @@ describe('deployment contract', () => {
       ]) {
         const yml = read(wf)
         expect(yml, wf).toContain('VITE_SUPABASE_URL:')
-        expect(yml, wf).toContain('VITE_SUPABASE_PUBLISHABLE_KEY:')
-        expect(yml, wf).toContain('VITE_SUPABASE_ANON_KEY:') // legacy fallback during migration
+        // Either the current publishable key or the legacy public anon key is
+        // valid during the migration; the deploy preflight rejects missing keys.
+        expect(yml, wf).toMatch(/VITE_SUPABASE_PUBLISHABLE_KEY:|VITE_SUPABASE_ANON_KEY:/)
         const buildStep = yml.split('- name: Build')[1]?.split('- name: Verify')[0] ?? ''
-        expect(buildStep, wf).toContain('VITE_SUPABASE_PUBLISHABLE_KEY:')
-        expect(buildStep, wf).toContain('VITE_SUPABASE_ANON_KEY:')
+        expect(buildStep, wf).toMatch(/VITE_SUPABASE_PUBLISHABLE_KEY:|VITE_SUPABASE_ANON_KEY:/)
         // Preflight fails before the build is paid for.
         expect(yml, wf).toContain('verify:deploy-env')
         expect(yml, wf).toContain("REQUIRE_DEPLOY_ENV: '1'")
