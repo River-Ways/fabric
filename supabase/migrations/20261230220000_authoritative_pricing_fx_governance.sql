@@ -34,7 +34,8 @@ CREATE TABLE IF NOT EXISTS public.pricing_fx_policy_events (
 
 ALTER TABLE public.pricing_fx_policy_events ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.pricing_fx_policy_events FROM PUBLIC, anon, authenticated, service_role;
-GRANT SELECT, INSERT ON public.pricing_fx_policy_events TO service_role;
+-- Only the SECURITY DEFINER audit trigger may append events; service_role is read-only.
+GRANT SELECT ON public.pricing_fx_policy_events TO service_role;
 
 INSERT INTO public.pricing_fx_policy_events
   (old_ngn_per_usd, new_ngn_per_usd, effective_at, approved_by, approval_reference)
