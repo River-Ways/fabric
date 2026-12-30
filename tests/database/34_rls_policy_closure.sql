@@ -66,7 +66,7 @@ GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Fixtures: two businesses in different organizations.
---   Business A: owner (active) + staff (active)
+--   Business A: owner (active) + requester + authorized manager + unprivileged staff
 --   Business B: owner (active)
 -- ---------------------------------------------------------------------------
 DO $fixture$
@@ -74,7 +74,8 @@ BEGIN
   INSERT INTO auth.users (id, email) VALUES
     ('e1000000-0000-0000-0000-000000000001', 'owner-a@pol.test'),
     ('e1000000-0000-0000-0000-000000000003', 'staff-a@pol.test'),
-    ('e1000000-0000-0000-0000-000000000004', 'staff-a2@pol.test'),
+    ('e1000000-0000-0000-0000-000000000004', 'manager-a@pol.test'),
+    ('e1000000-0000-0000-0000-000000000005', 'staff-a3@pol.test'),
     ('f1000000-0000-0000-0000-000000000002', 'owner-b@pol.test')
   ON CONFLICT (id) DO NOTHING;
 
@@ -91,7 +92,8 @@ BEGIN
   INSERT INTO public.staff (id, business_id, user_id, name, email, role, member_kind, is_active, active) VALUES
     ('e1000000-0000-0000-0000-000000000001', 'e1111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000001', 'Owner A Pol', 'owner-a@pol.test', 'owner', 'owner', true, true),
     ('e1000000-0000-0000-0000-000000000003', 'e1111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000003', 'Staff A Pol', 'staff-a@pol.test', 'staff', 'staff', true, true),
-    ('e1000000-0000-0000-0000-000000000004', 'e1111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000004', 'Staff A2 Pol', 'staff-a2@pol.test', 'staff', 'staff', true, true),
+    ('e1000000-0000-0000-0000-000000000004', 'e1111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000004', 'Manager A Pol', 'manager-a@pol.test', 'manager', 'staff', true, true),
+    ('e1000000-0000-0000-0000-000000000005', 'e1111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000005', 'Staff A3 Pol', 'staff-a3@pol.test', 'staff', 'staff', true, true),
     ('f1000000-0000-0000-0000-000000000002', 'f1111111-1111-1111-1111-111111111111', 'f1000000-0000-0000-0000-000000000002', 'Owner B Pol', 'owner-b@pol.test', 'owner', 'owner', true, true)
   ON CONFLICT (id) DO NOTHING;
 
@@ -99,7 +101,7 @@ BEGIN
     (business_id, staff_id, entity_type, authority_type, approval_limit, is_active)
   VALUES
     ('e1111111-1111-1111-1111-111111111111',
-     'e1000000-0000-0000-0000-000000000001',
+     'e1000000-0000-0000-0000-000000000004',
      'expense', 'approve', NULL, true)
   ON CONFLICT DO NOTHING;
 END $fixture$;
@@ -155,7 +157,7 @@ SELECT tests.assert_true(
 -- decision RPC inserts the audit row and updates status in one transaction.
 -- ---------------------------------------------------------------------------
 SET LOCAL ROLE authenticated;
-SELECT tests.set_user('e1000000-0000-0000-0000-000000000001');
+SELECT tests.set_user('e1000000-0000-0000-0000-000000000004');
 
 SELECT tests.assert_true(
   (SELECT count(*) FROM public.approval_requests
@@ -210,7 +212,7 @@ CREATE TRIGGER zz_test_force_approval_rollback
   FOR EACH ROW EXECUTE FUNCTION tests.force_approval_rollback();
 
 SET LOCAL ROLE authenticated;
-SELECT tests.set_user('e1000000-0000-0000-0000-000000000001');
+SELECT tests.set_user('e1000000-0000-0000-0000-000000000004');
 DO $atomicity$
 BEGIN
   BEGIN
@@ -290,14 +292,14 @@ SELECT tests.assert_true(
      WHERE approval_id = 'e4444444-4444-4444-4444-444444444444') = 1,
   'a denied self-approval adds no audit row');
 
-SELECT tests.set_user('e1000000-0000-0000-0000-000000000004');
+SELECT tests.set_user('e1000000-0000-0000-0000-000000000005');
 
 SELECT tests.assert_denied(
   $q$SELECT * FROM public.decide_approval(
        'e4444444-4444-4444-4444-444444444444', 'approve', 'unauthorized staff attempt')$q$,
   'a business member without approval authority cannot decide the request');
 
-SELECT tests.set_user('e1000000-0000-0000-0000-000000000001');
+SELECT tests.set_user('e1000000-0000-0000-0000-000000000004');
 
 SELECT tests.assert_true(
   (SELECT status = 'pending' AND current_step = 2
