@@ -775,3 +775,9 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Source review found privileged production service-role and E2E credentials were declared at workflow job scope, exposing them to earlier setup and dependency-install steps. Commit 9fe0885fde5928ae04e25a5492d766fc6cdf817b moves those secrets to the single Run Avenize Control Plane step. Checkout, dependency installation, Vercel public-key hydration and public verification-environment hydration no longer receive those secrets.
 - Exact-head Control Plane run 52754554619 is pending for 9fe0885fde5928ae04e25a5492d766fc6cdf817b. This workflow secret-scope fix is implemented, not yet verified.
 - PR #1206 remains OPEN/DRAFT/UNMERGED. No production database/data, payments, provider configuration, deployment, DNS, or paid infrastructure was changed. Production remains NO-GO.
+
+
+### 2026-12-30 — Control Plane execution status refresh
+
+- Exact-head run 52754554619 is now IN_PROGRESS on PR #1206 head 9fe0885fde5928ae04e25a5492d766fc6cdf817b. Job 163279703885 completed checkout, Node/Python/Deno setup, npm ci, Vercel public-key hydration, and public Supabase verification-environment hydration successfully; Run Avenize Control Plane is still in progress.
+- This is the first run after the workflow-level secret-scope correction. No final Control Plane verdict, Deno type-check result, security audit result, or certification is claimed until the job and report artifact complete.
