@@ -76,9 +76,6 @@ jobs:
           team_slug = "apped2"
           canonical_url = "https://kgsgqvatyleetyquffya.supabase.co"
           token = os.environ.get("VERCEL_TOKEN", "").strip()
-          if not token:
-              raise SystemExit("Vercel API token is unavailable; refusing to guess production Supabase credentials.")
-
           headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 
           def vercel_json(url):
@@ -99,8 +96,15 @@ jobs:
               except Exception:
                   return False
 
-          query = urllib.parse.urlencode({"target": "production", "slug": team_slug})
-          envs = vercel_json(f"https://api.vercel.com/v10/projects/{project_id}/env?{query}").get("envs", [])
+          envs = []
+          if token:
+              try:
+                  query = urllib.parse.urlencode({"target": "production", "slug": team_slug})
+                  envs = vercel_json(f"https://api.vercel.com/v10/projects/{project_id}/env?{query}").get("envs", [])
+              except Exception as exc:
+                  print(f"::warning::Vercel Production environment could not be read ({type(exc).__name__}); live verification will remain BLOCKED.")
+          else:
+              print("::warning::VERCEL_TOKEN is unavailable; live verification will remain BLOCKED.")
 
           def read_production_env(names):
               for name in names:
@@ -116,18 +120,29 @@ jobs:
                           return value.strip()
               return ""
 
-          configured_url = read_production_env(("VITE_SUPABASE_URL",))
-          public_key = read_production_env(("VITE_SUPABASE_ANON_KEY", "VITE_SUPABASE_PUBLISHABLE_KEY"))
-          if configured_url.rstrip("/") != canonical_url:
-              raise SystemExit("Vercel production VITE_SUPABASE_URL is missing or does not match the canonical production Supabase project.")
-          if not is_public_supabase_key(public_key):
-              raise SystemExit("Vercel production Supabase client key is missing or is not a public anon/publishable key; refusing service-role fallback.")
+          try:
+              configured_url = read_production_env(("VITE_SUPABASE_URL",))
+              public_key = read_production_env(("VITE_SUPABASE_ANON_KEY", "VITE_SUPABASE_PUBLISHABLE_KEY"))
+          except Exception as exc:
+              configured_url = ""
+              public_key = ""
+              print(f"::warning::Vercel Production environment values could not be read ({type(exc).__name__}); live verification will remain BLOCKED.")
 
-          print(f"::add-mask::{public_key}")
+          public_key_valid = is_public_supabase_key(public_key)
+          configuration_ready = configured_url.rstrip("/") == canonical_url and public_key_valid
+          if public_key:
+              print(f"::add-mask::{public_key}")
           app = os.environ["APP_URL"].rstrip("/")
           target_matches = False
-          mismatch_reason = "Production application bundle could not be inspected."
+          if configured_url.rstrip("/") != canonical_url:
+              mismatch_reason = "Vercel Production VITE_SUPABASE_URL is missing or does not match the canonical production project."
+          elif not public_key_valid:
+              mismatch_reason = "Vercel Production Supabase client key is missing or is not a public anon/publishable key; service-role fallback is prohibited."
+          else:
+              mismatch_reason = "Production application bundle could not be inspected."
           try:
+              if not configuration_ready:
+                  raise RuntimeError("Vercel Production public client configuration is not ready.")
               request = urllib.request.Request(app + "/", headers={"User-Agent": "Avenize-Control-Plane/1.0"})
               with urllib.request.urlopen(request, timeout=20) as response:
                   html = response.read().decode("utf-8", "replace")
@@ -189,7 +204,7 @@ jobs:
               out.write(f"SUPABASE_URL={canonical_url}\n")
               out.write(f"SUPABASE_KEY={public_key}\n")
               out.write(f"AVENIZE_PRODUCTION_BUNDLE_TARGET_MATCH={str(target_matches).lower()}\n")
-          print("Canonical production Supabase URL and validated public client key hydrated from Vercel Production.")
+          print("Static verification may proceed; production live verification is enabled only when the Vercel URL, public key, and deployed bundle all match.")
           PY
       - name: Run Avenize Control Plane
         env:
