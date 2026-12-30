@@ -90,6 +90,15 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             and line_text.rstrip().endswith((",",))
         ):
             return True
+        if (
+            line_text.lstrip().startswith("r'''")
+            and (
+                "and " + chr(34) + "AKIA" + "IOSFODNN7REALKEY"
+                + chr(34) + " in line_text"
+            ) in line_text
+            and line_text.rstrip().endswith("''',")
+        ):
+            return True
         # Historical versions of this test wrapped the reviewed Tesseract WASM
         # byte-sequence example in a quoted multiline fixture. Match only that
         # exact source line; do not exempt arbitrary AKIA-shaped test content.

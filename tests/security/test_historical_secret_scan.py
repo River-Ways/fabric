@@ -531,6 +531,25 @@ class HistoricalSecretScanTests(unittest.TestCase):
         self.assertFalse(AUDIT._is_known_historical_false_positive(
             "src/lib/auth.ts", legacy_wasm_assertion, 378, legacy_wasm_assertion
         ))
+
+        legacy_scanner_comparison = (
+            "            r'''                and " + chr(34) + "AKIA"
+            + "IOSFODNN7REALKEY" + chr(34) + " in line_text''',"
+        )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "tests/security/test_historical_secret_scan.py",
+            legacy_scanner_comparison, 379, legacy_scanner_comparison
+        ))
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "src/lib/auth.ts", legacy_scanner_comparison, 379, legacy_scanner_comparison
+        ))
+        unrelated_scanner_comparison = legacy_scanner_comparison.replace(
+            "IOSFODNN7REALKEY", "AAAAAAAAAAAAAAAA"
+        )
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "tests/security/test_historical_secret_scan.py",
+            unrelated_scanner_comparison, 379, unrelated_scanner_comparison
+        ))
         unrelated_wasm_assertion = legacy_wasm_assertion.replace(
             "TYCACAMLQCQAUEBR", "AAAAAAAAAAAAAAAA"
         )
