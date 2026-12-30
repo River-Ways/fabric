@@ -148,7 +148,11 @@ BEGIN
     ('ea000000-0000-0000-0000-000000000001',
      'e1111111-1111-1111-1111-111111111111', 'pending', 1, 1,
      'e1000000-0000-0000-0000-000000000004', 'expense',
-     'ea111111-1111-1111-1111-111111111111', 500, 'POL-CLOSURE-SELF-APPROVAL')
+     'ea111111-1111-1111-1111-111111111111', 500, 'POL-CLOSURE-SELF-APPROVAL'),
+    ('eb000000-0000-0000-0000-000000000001',
+     'e1111111-1111-1111-1111-111111111111', 'pending', 1, 1,
+     'e1000000-0000-0000-0000-000000000003', 'expense',
+     'eb111111-1111-1111-1111-111111111111', 600, 'POL-CLOSURE-UNAUTHORIZED-STAFF')
   ON CONFLICT (id) DO NOTHING;
 END $seed$;
 
@@ -320,7 +324,7 @@ SELECT tests.set_user('e1000000-0000-0000-0000-000000000001');
 -- ---------------------------------------------------------------------------
 SELECT tests.assert_denied(
   $q$INSERT INTO public.approval_actions (approval_id, step, approver_id, action)
-     VALUES ('e4444444-4444-4444-4444-444444444444', 1,
+     VALUES ('eb000000-0000-0000-0000-000000000001', 1,
              'e1000000-0000-0000-0000-000000000001', 'approve')$q$,
   'authenticated clients cannot insert approval audit rows directly');
 
@@ -368,14 +372,14 @@ SELECT tests.set_user('e1000000-0000-0000-0000-000000000005');
 
 SELECT tests.assert_denied(
   $q$SELECT * FROM public.decide_approval(
-       'e4444444-4444-4444-4444-444444444444', 'approve', 'unauthorized staff attempt')$q$,
+       'eb000000-0000-0000-0000-000000000001', 'approve', 'unauthorized staff attempt')$q$,
   'a business member without approval authority cannot decide the request');
 
 SELECT tests.set_user('e1000000-0000-0000-0000-000000000004');
 
 SELECT tests.assert_true(
-  (SELECT status = 'pending' AND current_step = 2
-     FROM public.approvals WHERE id = 'e4444444-4444-4444-4444-444444444444'),
+  (SELECT status = 'pending' AND current_step = 1
+     FROM public.approvals WHERE id = 'eb000000-0000-0000-0000-000000000001'),
   'a denied unauthorized decision leaves approval state unchanged');
 
 SELECT tests.assert_denied(
