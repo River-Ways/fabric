@@ -202,11 +202,13 @@ export async function getPendingApprovals(
   _userId: string
 ): Promise<ApprovalRequest[]> {
   // Get rules where this user/role is an approver
-  const { data: rules } = await supabase
+  const { data: rules, error: rulesError } = await supabase
     .from('approval_rules')
     .select('*, required_approvers')
     .eq('business_id', businessId)
     .eq('active', true)
+
+  if (rulesError) throw rulesError
 
   const applicableRules = (rules || []).filter(rule => {
     const approvers: { role: string }[] = rule.required_approvers || []
@@ -308,12 +310,13 @@ export async function rejectRequest(
   approverId: string,
   comment: string
 ): Promise<ApprovalRequest> {
-  const { data: request } = await supabase
+  const { data: request, error: reqError } = await supabase
     .from('approval_requests')
     .select('*')
     .eq('id', requestId)
     .single()
 
+  if (reqError) throw reqError
   if (!request) throw new Error('Request not found')
 
   // Apply the protected entity transition before closing the workflow request.
