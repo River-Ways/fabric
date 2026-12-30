@@ -291,8 +291,9 @@ The migration-test failure is a real contract mismatch, not a test to weaken: th
 A source-level page-by-page audit now exists at `docs/seo/AVENIZE_MARKETING_SECTION_COUNT_AUDIT_2026-12-30.md`, against SEO PR #1178 head `91d945d228d44f449914d0bdebb7790ed1f79014` and the authoritative 50-URL architecture.
 
 - All 50 URL entries are accounted for: 38 static HTML artifacts and 12 component-driven URL entries.
-- Of the 38 static files, 32 meet the six-section structural minimum and 6 fail: `/answers/who-is-avenize-for` (4), `/pricing` (3), `/resources` (3), `/resources/business-operating-system` (1), `/resources/odoo-alternative-african-smes` (1), and legacy `/security` (2).
-- The `/growth` React page has only 4 sections and also fails. Thus **7 public content pages** are below the structural minimum or are served inconsistently.
+- Corrected section counting uses the H1 hero plus every top-level H2 block; the first pass incorrectly counted only the first H2 inside each `<section>` wrapper. Of the 38 static files, **36 meet** the six-section structural minimum and **2 fail**: `/resources` (H1+H2 score 4) and `/resources/odoo-alternative-african-smes` (score 5).
+- The `/growth` React page has only 4 meaningful section regions and also fails. Thus **3 public content pages** are below the structural minimum.
+- `/answers/who-is-avenize-for` (score 7), `/pricing` (score 7) and `/resources/business-operating-system` (score 6) meet the structural minimum, but still need page-specific content/claims review. The legacy `/security` artifact scores 6 structurally; its remaining issue is inconsistent origin routing, not section count.
 - The four industry variants use a 7-section component; Privacy (11), Terms (16), Contact (6) and Cookies (7) pass source-level counts. Help Center is noindex; signup and generic booking are conversion/redirect flows and need workflow/browser checks rather than SEO paragraph padding.
 - These are source-level counts only. Meaningfulness, rendered DOM, mobile layout and CTA behavior still need browser verification.
 
