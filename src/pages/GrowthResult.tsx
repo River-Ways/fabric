@@ -37,7 +37,7 @@ export default function GrowthResult() {
               <p className="text-4xl font-semibold mt-3 break-words">{result.value}</p>
               <p className="text-sm mt-3 leading-6 text-[var(--av-text-secondary)]">{result.note}</p>
             </div>
-            <p className="mt-5 text-sm leading-6 text-[var(--av-text-secondary)]">This is an estimate based on the information you entered, not a substitute for professional financial or business advice.</p>
+            <p className="mt-5 text-sm leading-6 text-[var(--av-text-secondary)]">This is an estimate based on the information you entered, not a substitute for professional financial or business advice. The result is currently carried over from this browser and is not yet saved as a workspace record.</p>
             <div className="mt-8 flex flex-col sm:flex-row gap-3">
               <Link to="/growth" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 bg-[var(--av-primary)] text-white font-semibold"><ArrowLeft size={16} /> Explore more free tools</Link>
               <Link to="/app" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--av-border)] px-5 font-semibold">Go to my workspace</Link>
