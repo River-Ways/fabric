@@ -16,8 +16,10 @@ SET search_path = ''
 AS $function$
 DECLARE
   v_user_id uuid;
+  v_aal text;
 BEGIN
   v_user_id := auth.uid();
+  v_aal := auth.jwt()->>'aal';
 
   -- Fail closed if there is no authenticated subject or the protected
   -- control-plane roster has not been provisioned in this environment.
@@ -31,6 +33,7 @@ BEGIN
       FROM platform.riverways_admins AS roster
      WHERE roster.user_id = v_user_id
        AND roster.active IS TRUE
+       AND (roster.mfa_required IS NOT TRUE OR v_aal = 'aal2')
   );
 END;
 $function$;
@@ -39,6 +42,6 @@ REVOKE EXECUTE ON FUNCTION public.is_riverways_admin() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_riverways_admin() TO authenticated, service_role;
 
 COMMENT ON FUNCTION public.is_riverways_admin() IS
-  'Platform-operator authorization from the active platform.riverways_admins user-ID roster only. Fails closed when the subject or protected roster is absent; tenant roles and legacy public email allowlists do not grant platform access.';
+  'Platform-operator authorization from the active platform.riverways_admins user-ID roster only. Enforces AAL2 when the roster requires MFA; fails closed when the subject or protected roster is absent. Tenant roles and legacy public email allowlists do not grant platform access.';
 
 COMMIT;
