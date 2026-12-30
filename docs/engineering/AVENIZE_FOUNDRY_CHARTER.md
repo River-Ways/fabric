@@ -245,3 +245,16 @@ Reviewing the forward migration exposed a packaging defect before certification:
 - Exact-head CI for the renamed migration is awaiting workflow creation/runner dispatch; no migration pass is claimed.
 
 This is a corrective packaging change, not a schema deployment. P0 remains open until both clean migration application and the negative-control security tests pass on the exact PR head.
+
+
+## 16. SECURITY DEFINER caller-identity correction — 2026-12-30
+
+A deeper review of the original control-plane bridge found a second security/availability defect: it compared `current_user` with `service_role` inside a `SECURITY DEFINER` function. PostgreSQL executes that function as its owner, so `current_user` identifies the definer, not the invoking JWT role. The new forward migration now authorizes from the signed request JWT role claim using `auth.jwt() ->> 'role'`, while retaining the fixed search path and explicit revoke/grant boundary. Supabase documents that SECURITY DEFINER executes as the creator and that `auth.jwt()` exposes the request JWT claims. This correction was implemented in commit `7a6404452784061a0d055231aea096a5d5cdf3c6`.
+
+Added `tests/security/test_riverways_admin_mfa_migration.py` (commit `7484e60cae2121dd050096b7b53edbe15328d8ed`) to guard:
+- Numeric timestamp migration naming.
+- Caller JWT role authorization instead of `current_user`.
+- MFA true on both insert and reactivation.
+- Execute privileges revoked from public/anon/authenticated and granted only to service_role.
+
+This is source-contract coverage; it does not replace live PostgreSQL role/negative-control tests. Exact-head CI and clean migration application remain mandatory before this item can be certified.
