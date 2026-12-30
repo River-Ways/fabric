@@ -9,7 +9,7 @@
     "autoAlias": false
   },
   "ignoreCommand": "node scripts/vercel-ignore-command.mjs",
-  "buildCommand": "REQUIRE_DEPLOY_ENV=1 REQUIRE_PREVIEW_ISOLATION=1 npm run verify:deploy-env && npm run build && npm run verify:vercel-build",
+  "buildCommand": "if [ \"$VERCEL_ENV\" = \"preview\" ]; then REQUIRE_DEPLOY_ENV=1 REQUIRE_PREVIEW_ISOLATION=1 npm run verify:deploy-env; else REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env; fi && npm run build && npm run verify:vercel-build",
   "rewrites": [
     {
       "source": "/(.*)",
