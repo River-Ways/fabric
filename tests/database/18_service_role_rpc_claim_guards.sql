@@ -22,7 +22,7 @@ DECLARE
   v_trigger_info text;
 BEGIN
   -- Anonymous JWT must be denied by the function body, not merely by grants.
-  PERFORM set_config('request.jwt.claims', json_build_object('role', 'anon')::text, false);
+  PERFORM set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
 
   BEGIN
     PERFORM * FROM public.claim_account_deletion_requests(1);
@@ -40,7 +40,7 @@ BEGIN
   END;
 
   BEGIN
-    PERFORM public.control_plane_set_riverways_admin(v_random_user, false);
+    PERFORM public.control_plane_set_riverways_admin(v_random_user, true);
     RAISE EXCEPTION 'anonymous caller reached River Ways platform-admin bridge';
   EXCEPTION WHEN SQLSTATE '42501' THEN
     NULL;
@@ -59,8 +59,15 @@ BEGIN
       'role', 'authenticated',
       'sub', '00000000-0000-0000-0000-000000000097'
     )::text,
-    false
+    true
   );
+  BEGIN
+    PERFORM public.control_plane_set_riverways_admin(v_random_user, true);
+    RAISE EXCEPTION 'authenticated customer caller reached River Ways platform-admin bridge';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    NULL;
+  END;
+
   SELECT count(*) INTO v_rows
   FROM public.refresh_business_metrics('00000000-0000-0000-0000-000000000098');
   IF v_rows <> 0 THEN
@@ -73,8 +80,15 @@ BEGIN
   PERFORM set_config(
     'request.jwt.claims',
     json_build_object('sub', '00000000-0000-0000-0000-000000000096')::text,
-    false
+    true
   );
+  BEGIN
+    PERFORM public.control_plane_set_riverways_admin(v_random_user, true);
+    RAISE EXCEPTION 'subject-only caller reached River Ways platform-admin bridge';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    NULL;
+  END;
+
   SELECT count(*) INTO v_rows
   FROM public.refresh_business_metrics('00000000-0000-0000-0000-000000000098');
   IF v_rows <> 0 THEN
@@ -84,7 +98,7 @@ BEGIN
   -- Explicit service_role JWT must pass the function-level guard.
   -- Any data updates from the claim function are rolled back at the end.
   PERFORM set_config(
-    'request.jwt.claims', json_build_object('role', 'service_role')::text, false);
+    'request.jwt.claims', json_build_object('role', 'service_role')::text, true);
 
   PERFORM * FROM public.claim_account_deletion_requests(1);
   PERFORM public.finalize_account_deletion(
@@ -110,7 +124,21 @@ BEGIN
       COALESCE(v_operator_row::text, '<missing>'), auth.jwt()->>'role', current_user,
       v_function_def, COALESCE(v_trigger_info, '<none>');
   END IF;
-  PERFORM public.control_plane_set_riverways_admin(v_random_user, false);
+
+  -- Simulate a legacy roster row whose MFA flag was false. Reactivation must
+  -- upgrade it rather than merely setting active=true.
+  PERFORM public.control_plane_set_riverways_admin(v_random_user, true);
+  UPDATE platform.riverways_admins
+     SET mfa_required = false
+   WHERE user_id = v_random_user;
+  PERFORM public.control_plane_set_riverways_admin(v_random_user, true);
+  IF NOT EXISTS (
+    SELECT 1 FROM platform.riverways_admins
+     WHERE user_id = v_random_user AND active IS TRUE AND mfa_required IS TRUE
+  ) THEN
+    RAISE EXCEPTION 'control-plane bridge did not restore MFA for a reactivated operator';
+  END IF;
+  PERFORM public.control_plane_set_riverways_admin(v_random_user, true);
 
   IF NOT has_function_privilege(
       'service_role', 'public.claim_account_deletion_requests(integer)', 'EXECUTE')
@@ -170,7 +198,7 @@ BEGIN
   PERFORM set_config(
     'request.jwt.claims',
     json_build_object('role', 'authenticated', 'sub', v_random_user, 'aal', 'aal1')::text,
-    false
+    true
   );
   IF public.is_riverways_admin() IS NOT FALSE
      OR public.is_platform_admin() IS NOT FALSE THEN
@@ -180,13 +208,13 @@ BEGIN
   PERFORM set_config(
     'request.jwt.claims',
     json_build_object('role', 'authenticated', 'sub', v_random_user, 'aal', 'aal2')::text,
-    false
+    true
   );
   IF public.is_riverways_admin() IS NOT TRUE THEN
     RAISE EXCEPTION 'active MFA-verified protected River Ways roster member was not recognized';
   END IF;
   IF public.is_platform_admin() IS NOT TRUE THEN
-    RAISE EXCEPTION 'active MFA-verified River Ways roster member was not recognized as platform admin';
+    RAISE EXCEPTION 'active MFA-verified protected River Ways roster member was not recognized as platform admin';
   END IF;
 
   UPDATE platform.riverways_admins SET active = false WHERE user_id = v_random_user;
@@ -203,7 +231,7 @@ BEGIN
       'role', 'authenticated',
       'sub', '00000000-0000-0000-0000-000000000095'
     )::text,
-    false
+    true
   );
   IF public.is_riverways_admin() IS NOT FALSE THEN
     RAISE EXCEPTION 'ordinary customer was recognized as a River Ways operator';

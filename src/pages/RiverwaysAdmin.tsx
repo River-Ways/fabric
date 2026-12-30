@@ -14,9 +14,10 @@ import {
 import RiverwaysAdminAccounts from './RiverwaysAdminAccounts'
 import PaymentInvestigationPanel from '../components/riverways/PaymentInvestigationPanel'
 import SystemGovernanceSection from '../components/riverways/SystemGovernanceSection'
+import FoundryWorkbench from '../components/riverways/FoundryWorkbench'
 
 type TabKey = 'activity' | 'accounts' | 'users' | 'orgs' | 'ai' | 'billing' | 'payments' | 'security' | 'errors' | 'healing' | 'analytics' | 'governance'
-type Section = 'operations' | 'governance'
+type Section = 'operations' | 'governance' | 'foundry'
 
 const TABS: Array<{ key: TabKey; label: string; icon: typeof Activity }> = [
   { key: 'activity', label: 'Live Activity', icon: Radio },
@@ -126,7 +127,7 @@ export default function RiverwaysAdmin() {
           <div className="flex items-center gap-3">
             {/* Section selector */}
             <div className="flex rounded-full border border-white/10 p-0.5 text-sm">
-              {(['operations','governance'] as Section[]).map(s => (
+              {(['operations','governance','foundry'] as Section[]).map(s => (
                 <button
                   key={s}
                   onClick={() => { setSection(s); if (s === 'governance') setTab('governance'); if (s === 'operations') setTab('activity') }}
@@ -160,6 +161,7 @@ export default function RiverwaysAdmin() {
 
       <main className={`mx-auto ${section === 'governance' ? 'max-w-none px-6 py-8' : 'max-w-7xl px-6 py-8'}`}>
         {section === 'governance' && <SystemGovernanceSection />}
+        {section === 'foundry' && <FoundryWorkbench />}
         {section === 'operations' && (
           <div>
             {tab === 'activity' && <ActivityPanel />}

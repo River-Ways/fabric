@@ -81,6 +81,8 @@ describe('deployment contract', () => {
 
     it('preflights Supabase and verifies the Ads bundle before a Preview is accepted', () => {
       expect(vercel.buildCommand).toContain('REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env')
+      expect(vercel.buildCommand).toContain('REQUIRE_PREVIEW_ISOLATION=1')
+      expect(vercel.buildCommand).toContain('if [ "$VERCEL_ENV" = "preview" ]')
       expect(vercel.buildCommand).toContain('npm run build')
       expect(vercel.buildCommand).toContain('npm run verify:vercel-build')
     })
@@ -212,6 +214,27 @@ describe('deployment contract', () => {
       expect(workflow).not.toContain('secrets.VITE_SUPABASE_ANON_KEY')
       expect(script).toContain('PREVIEW_SUPABASE_PROJECT_REF')
       expect(script).toContain('Preview and production Supabase project refs must be different')
+    })
+
+    it('Vercel Preview accepts only the isolated preview Supabase project', () => {
+      const script = resolve('scripts/verify-deploy-env.mjs')
+      const baseEnv = {
+        ...process.env,
+        REQUIRE_DEPLOY_ENV: '1',
+        REQUIRE_PREVIEW_ISOLATION: '1',
+        PREVIEW_SUPABASE_PROJECT_REF: 'previewproject123456',
+        PRODUCTION_SUPABASE_PROJECT_REF: 'productionproject123456',
+        VITE_SUPABASE_ANON_KEY: 'sb_publishable_123456789012',
+      }
+      const run = (url: string, previewRef = 'previewproject123456') =>
+        spawnSync(process.execPath, [script], {
+          env: { ...baseEnv, PREVIEW_SUPABASE_PROJECT_REF: previewRef, VITE_SUPABASE_URL: url },
+          encoding: 'utf8',
+        })
+
+      expect(run('https://previewproject123456.supabase.co').status).toBe(0)
+      expect(run('https://productionproject123456.supabase.co').status).toBe(1)
+      expect(run('https://previewproject123456.supabase.co', 'productionproject123456').status).toBe(1)
     })
 
     it('never rewrites migration history during normal contract generation', () => {
