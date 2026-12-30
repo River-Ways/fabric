@@ -173,7 +173,7 @@ SELECT tests.assert_true(
 SELECT tests.assert_true(
   (SELECT count(*) FROM public.approval_actions
      WHERE approval_id = 'e2222222-2222-2222-2222-222222222222'
-       AND approver_id = 'e1000000-0000-0000-0000-000000000001'
+       AND approver_id = 'e1000000-0000-0000-0000-000000000004'
        AND action = 'approve') = 1,
   'the decision and its audit row commit together');
 
