@@ -80,7 +80,7 @@ describe('deployment contract', () => {
         expect.objectContaining({ key: 'Cache-Control', value: 'private, no-cache, no-store, must-revalidate' }),
         expect.objectContaining({ key: 'Cross-Origin-Resource-Policy', value: 'same-origin' }),
       ]))
-      const previewRule = vercel.headers.find((rule) => rule.has?.some((condition) => condition.type === 'host' && String(condition.value).includes('vercel')))
+      const previewRule = vercel.headers.find((rule) => rule.has?.some((condition) => condition.type === 'host' && String(condition.value).includes('vercel')) && rule.headers?.some((header) => header.key === 'X-Robots-Tag' && header.value.includes('noindex')))
       expect(previewRule?.headers).toEqual(expect.arrayContaining([
         expect.objectContaining({ key: 'X-Robots-Tag', value: 'noindex, nofollow' }),
       ]))
