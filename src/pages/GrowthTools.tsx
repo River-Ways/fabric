@@ -172,7 +172,7 @@ function Result({ label, value, note, toolId, toolTitle, authenticated }: { labe
       <h3 className="text-xl font-semibold mt-3">{pending ? 'Continue to reveal your result' : alreadyUsed ? 'Create your free account to continue' : 'Create your free account to reveal it'}</h3>
       <p className="text-sm leading-6 mt-2 text-[var(--av-text-secondary)]">
         {alreadyUsed && !pending
-          ? 'You have used your one anonymous session in this browser tab. Sign up to continue using the tools and see your results.'
+          ? 'You have used your one anonymous session in this browser. Sign up to continue using the tools and see your results.'
           : 'Your completed result is held while you create your free Avenize account. You will return to this result after registration and email confirmation.'}
       </p>
       {handoffError && <p role="alert" className="text-sm mt-3 text-[var(--av-danger)]">{handoffError}</p>}
