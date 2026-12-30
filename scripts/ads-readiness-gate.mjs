@@ -43,8 +43,12 @@ async function run(command, args, label) {
 async function runCode(command, args, env) {
   return await new Promise((resolve) => {
     const child = spawn(command, args, { stdio: 'pipe', shell: false, env: { ...process.env, ...env } })
-    child.on('close', (code) => resolve(code ?? 1))
-    child.on('error', () => resolve(127))
+    let stdout = ''
+    let stderr = ''
+    child.stdout.on('data', (chunk) => { stdout += chunk })
+    child.stderr.on('data', (chunk) => { stderr += chunk })
+    child.on('close', (code) => resolve({ code: code ?? 1, stdout, stderr }))
+    child.on('error', (error) => resolve({ code: 127, stdout, stderr: error.message }))
   })
 }
 
@@ -120,13 +124,21 @@ if (process.env.CI) {
 if (process.env.ADS_SKIP_LIVE === '1') {
   block('Live Cloudflare HTTP/authentication verification was skipped (ADS_SKIP_LIVE=1)')
 } else {
-  const liveCode = await runCode('node', ['scripts/verify-cloudflare-production.mjs'], { VERIFY_CLOUDFLARE_LIVE: '1' })
-  if (liveCode === 0) {
+  const liveResult = await runCode('node', ['scripts/verify-cloudflare-production.mjs'], { VERIFY_CLOUDFLARE_LIVE: '1' })
+  const liveDetails = [...liveResult.stdout, liveResult.stderr]
+    .join('\n')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => /^(FAIL:|LIVE BLOCKER|Cloudflare production configuration:)/.test(line))
+    .slice(-8)
+    .join(' | ')
+  const liveSuffix = liveDetails ? ': ' + liveDetails : ''
+  if (liveResult.code === 0) {
     pass('Live Cloudflare HTTP verification passes against production')
-  } else if (liveCode === 2) {
-    block('Live Cloudflare HTTP verification is externally blocked by Cloudflare account settings')
+  } else if (liveResult.code === 2) {
+    block('Live Cloudflare HTTP verification is externally blocked by Cloudflare account settings' + liveSuffix)
   } else {
-    fail('Live Cloudflare HTTP verification failed against production')
+    fail('Live Cloudflare HTTP verification failed against production' + liveSuffix)
   }
 }
 block('A real production payment transaction lifecycle and revenue attribution must be verified end-to-end')
