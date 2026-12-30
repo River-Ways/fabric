@@ -253,3 +253,36 @@ Corrected in commit `7b09aba409353e040cc1d315d64ada337eed134d`:
 - The migration remains candidate-only. No production migration or price catalogue was changed.
 
 Validation performed: the updated file was fetched back from GitHub and checked for both canonical resolver calls, row locking, removal of duplicated founding/future CASE logic, and explicit NULL decision validation. These are source-level checks only; SQL execution, isolated database tests, and exact-head CI remain pending.
+
+
+## 11. USD resolver and catalogue write-boundary correction (2026-12-30)
+
+A targeted live Edge Function and source audit established that the actual browser route is NGN → Paystack and USD → Paddle. The USD paths had drifted:
+
+- Public pricing display (`get_pricing_tiers()`) and live `paddle-checkout` use the USD founding/future columns.
+- `plan_price_usd_cents()`, used by the Paystack checkout/reconciliation path, read only the legacy `usd_monthly_cents` / `usd_yearly_cents` columns.
+- `paystack-plan-catalog-sync` read the founding NGN amounts and legacy USD amounts directly, rather than the active runtime resolver values.
+
+The live catalogue currently has matching founding USD values in the two column families, but future USD values differ. This was a latent future-period checkout/provider-mapping mismatch, not a current catalogue price change.
+
+Candidate correction in the existing draft PR:
+
+1. The candidate migration replaces `plan_price_usd_cents()` with the same founding/future selection rule used by the public USD catalogue, preserves its positive-price validation, and grants the RPC to authenticated and service_role while keeping it unavailable to anon/PUBLIC.
+2. `paddle-checkout` now resolves USD through `plan_price_usd_cents()` instead of maintaining a second copy of the founding/future CASE expression.
+3. `paystack-plan-catalog-sync` now calls the canonical NGN/USD resolvers for each plan/cycle rather than reading founding/current columns directly. This prevents the provider plan mapping process from freezing an expired founding amount.
+4. The proposal/approval RPC uses those same canonical NGN/USD resolvers under a locked catalogue row.
+5. Added source-contract regression tests for Paddle resolver usage and Paystack catalogue sync resolver usage.
+
+The same audit confirmed that `pricing_tiers` has only public-read and authenticated-read RLS policies, but authenticated still held table-level INSERT/UPDATE/DELETE privileges. Targeted repository searches found no direct authenticated insert/update/upsert callers, the inspected live SQL functions contained no pricing catalogue writer, and the live trigger inventory returned no pricing_tiers triggers. The candidate migration therefore revokes INSERT/UPDATE/DELETE/TRUNCATE from PUBLIC, anon, and authenticated while preserving SELECT and service_role access. This is a candidate change only and still requires regression validation.
+
+### Candidate source-level checks
+
+The updated files were fetched back from the PR branch and passed 13 targeted assertions covering:
+- USD resolver uses founding/future columns and grants service_role.
+- Proposal creation/approval use canonical NGN/USD resolver calls under row locks.
+- Paddle checkout calls the USD resolver and no longer reads USD price columns directly.
+- Paystack plan sync calls both currency resolvers and no longer duplicates price-column selection.
+- Regression tests cover both provider paths.
+- Independent approval, stale-price protection, forced RLS, and no catalogue publication in the proposal workflow remain present.
+
+These are source-level assertions, not test-suite execution. The added Vitest tests have not yet been run in a local/CI environment. No Edge Function has been deployed, no provider catalogue sync has been invoked, and no live database privilege or function change has been applied. The production migration inventory remains unchanged at `20261225210000`.
