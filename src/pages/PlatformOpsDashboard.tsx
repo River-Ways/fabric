@@ -215,8 +215,8 @@ export default function PlatformOpsDashboardPage() {
         </h1>
         <p style={{ color: 'var(--av-text-secondary)', lineHeight: 1.6 }}>
           This is the Riverwayse platform operations surface. It is not a business-owner
-          feature. Access is granted via the platform-admin email allowlist
-          (server-side), not a business role.
+          feature. Access is granted via the active River Ways platform roster
+          (server-side), not a business role or legacy email allowlist.
         </p>
         {userEmail && (
           <p style={{ marginTop: 16, fontSize: 13, color: 'var(--av-text-disabled)' }}>
