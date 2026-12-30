@@ -9,6 +9,7 @@ DECLARE
   v_usd bigint;
   v_ngn bigint;
   v_expected bigint;
+  v_founding bigint;
 BEGIN
   SELECT ngn_per_usd INTO v_rate
   FROM public.pricing_fx_policy
@@ -80,6 +81,33 @@ BEGIN
 
   IF NOT has_function_privilege('anon', 'public.get_pricing_tiers()', 'EXECUTE') THEN
     RAISE EXCEPTION 'Anonymous public pricing catalogue access must remain available';
+  END IF;
+
+  -- When a future price is not configured, an ended founding period must
+  -- retain the last valid founding amount rather than breaking all checkout.
+  SELECT usd_founding_monthly_cents INTO v_founding
+  FROM public.pricing_tiers WHERE plan_code = 'starter';
+  UPDATE public.pricing_tiers
+  SET founding_period_ends_at = now() - interval '1 day',
+      usd_future_monthly_cents = NULL
+  WHERE plan_code = 'starter';
+  IF public.avenize_plan_price_minor_units('starter', 'monthly', 'USD') IS DISTINCT FROM v_founding THEN
+    RAISE EXCEPTION 'Missing future price must fall back to the founding USD amount';
+  END IF;
+
+  IF has_table_privilege('anon', 'public.pricing_tiers', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.pricing_tiers', 'INSERT')
+     OR has_table_privilege('anon', 'public.pricing_tiers', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.pricing_tiers', 'UPDATE')
+     OR has_table_privilege('anon', 'public.pricing_tiers', 'DELETE')
+     OR has_table_privilege('authenticated', 'public.pricing_tiers', 'DELETE')
+     OR has_table_privilege('anon', 'public.pricing_tiers', 'TRUNCATE')
+     OR has_table_privilege('authenticated', 'public.pricing_tiers', 'TRUNCATE') THEN
+    RAISE EXCEPTION 'Pricing catalogue must not be writable by API roles';
+  END IF;
+
+  IF NOT has_table_privilege('authenticated', 'public.pricing_tiers', 'SELECT') THEN
+    RAISE EXCEPTION 'Authenticated users must retain read access to the public pricing catalogue';
   END IF;
 
   IF NOT has_function_privilege(
