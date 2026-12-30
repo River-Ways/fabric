@@ -9,7 +9,8 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
-        <!-- nosemgrep: java.android.security.exported_activity.exported_activity: required exported launcher; only allowlisted auth and checkout callbacks are accepted, with all privileged actions server-authorized. --><activity
+        <!-- Exported only for launcher discovery and the allowlisted auth/checkout callback URIs; privileged actions remain server-authorized. -->
+        <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
             android:label="@string/title_activity_main"

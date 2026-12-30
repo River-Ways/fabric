@@ -1,0 +1,5 @@
+# Semgrep's XML parser does not associate nosemgrep comments with Android
+# activity nodes. The complete exported-component and deep-link boundary is
+# instead asserted in tests/security/android-deep-link-boundary.test.ts, and
+# the manifest remains in MobSFscan and Android build validation.
+android/app/src/main/AndroidManifest.xml

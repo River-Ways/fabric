@@ -155,5 +155,26 @@ class MigrationAttributionTests(unittest.TestCase):
         self.assertEqual(policies, [])
 
 
+
+    def test_drop_function_overload_then_create_replays_in_statement_order(self):
+        self.write_migration(
+            "001_initial.sql",
+            "CREATE FUNCTION public.get_my_channels(p_user_id uuid) RETURNS SETOF uuid "
+            "LANGUAGE sql AS $ SELECT p_user_id $;\n",
+        )
+        self.write_migration(
+            "002_reconcile.sql",
+            "DROP FUNCTION IF EXISTS public.get_my_channels(p_user_id uuid) CASCADE;\n"
+            "DROP FUNCTION IF EXISTS public.get_my_channels() CASCADE;\n"
+            "CREATE OR REPLACE FUNCTION public.get_my_channels() RETURNS SETOF uuid "
+            "LANGUAGE sql AS $ SELECT auth.uid() $;\n",
+        )
+
+        _tables, _views, functions, _buckets = self.contract_generator.parse_migrations()
+
+        self.assertEqual(functions["get_my_channels"]["signatures"], [""])
+        self.assertEqual(functions["get_my_channels"]["defined_in"], "002_reconcile.sql")
+
+
 if __name__ == "__main__":
     unittest.main()
