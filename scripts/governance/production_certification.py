@@ -256,7 +256,7 @@ def main() -> int:
                 report = json.loads(REPORT_PATH.read_text(encoding="utf-8"))
                 report["verdict"] = "BLOCKED"
                 report["disposable_identity_cleanup"] = {"pass": False, "errors": cleanup_errors}
-                REPORT_PATH.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+                REPORT_PATH.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
             except (OSError, json.JSONDecodeError):
                 pass
             print("Disposable identity cleanup: FAIL — " + "; ".join(cleanup_errors))
