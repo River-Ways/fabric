@@ -84,9 +84,8 @@ def cleanup_e2e_identity(base: str) -> list[str]:
         delete_code, _ = http_probe(
             base, SERVICE_KEY, f"/auth/v1/admin/users/{user_id}", "DELETE", None, SERVICE_KEY)
 
-    if delete_code in (200, 204):
-        TEMP_USER_ID = ""
-        TEMP_EMAIL = ""
+    if delete_code in (200, 204, 404):
+        # HTTP 404 is idempotent success: the Auth identity is already absent.
         if TEMP_ADMIN:
             code, _ = http_probe(
                 base, SERVICE_KEY, "/rest/v1/rpc/control_plane_set_riverways_admin", "POST",
@@ -94,7 +93,10 @@ def cleanup_e2e_identity(base: str) -> list[str]:
             if code in (200, 204):
                 TEMP_ADMIN = False
             else:
-                errors.append("Auth user was deleted, but its River Ways operator roster entry could not be deactivated")
+                errors.append("Auth user is absent, but its River Ways operator roster entry could not be deactivated")
+        if not TEMP_ADMIN:
+            TEMP_USER_ID = ""
+            TEMP_EMAIL = ""
     else:
         errors.append(f"disposable Auth user deletion failed (HTTP {delete_code}); operator was {'deactivated' if not TEMP_ADMIN else 'not confirmed deactivated'}")
     return errors
