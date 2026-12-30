@@ -20,7 +20,7 @@ Source of truth for object existence/signatures: `supabase/contract/production_c
 | Accessible businesses | `get_current_accessible_businesses()` (staff rows + org memberships) |
 | Tenant isolation | every business-scoped policy: `business_id IN (SELECT business_id FROM get_current_staff())` |
 | Platform operator | `is_platform_admin()` / `is_riverways_admin()` (shared active `platform.riverways_admins` user-id roster; requires authenticated native MFA AAL2; service-role managed; fails closed when unavailable) |
-| Riverways operator | `is_riverways_admin()` (email allowlist; RLS-denied to all clients) |
+| River Ways operator | `is_riverways_admin()` compatibility alias to the canonical active `platform.riverways_admins` user-id roster; authenticated native MFA AAL2 required; legacy `public.riverways_admins` email table is not an authorization source and remains client-denied |
 
 ## Canonical entities
 
