@@ -6,8 +6,9 @@ This gate protects the v3 Avenize identity:
 - Hanken Grotesk Variable typography
 - forest-green and parchment brand treatment
 - no purple/violet AI identity treatment in the canonical layer
-- Cloudflare as the production serving path
-- Vercel Preview permitted; main production deployment disabled
+- Vercel as the selected hosting/deployment target
+- Vercel Preview is the default deploy; Production promotion is manually guarded
+- Cloudflare Worker remains the legacy current origin/rollback path until approved cutover
 
 It deliberately checks effective brand files instead of historical design notes
 or agent skills, which may contain retired references for provenance.
@@ -29,9 +30,9 @@ def read(path: str) -> str:
 def read_if_exists(path: str) -> str:
     """Read an optional file.
 
-    Production promotion moved to Cloudflare Workers Builds, so the manual
-    PROMOTE workflow may legitimately be absent. When it is present it is still
-    validated, but its absence must not crash the gate.
+    The Cloudflare Worker is retained as a legacy current-origin/rollback path.
+    Its manual PROMOTE workflow may legitimately be absent; Vercel is the selected
+    deployment target. When the legacy workflow is present, validate it safely.
     """
     try:
         return read(path)
@@ -83,6 +84,7 @@ def main() -> int:
     index_html = read("index.html")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
     wrangler = read("wrangler.jsonc")
+    production_guard = read_if_exists("scripts/guarded-vercel-production-deploy.mjs")
 
     deps = package.get("dependencies", {})
     if deps.get("@fontsource-variable/hanken-grotesk") != "5.3.0":
@@ -139,21 +141,28 @@ def main() -> int:
         fail("vercel.json must use the fail-closed Vercel Preview ignore command", failures)
     if vercel.get("github", {}).get("autoAlias") is not False:
         fail("vercel.json must set github.autoAlias=false", failures)
-    if package.get("scripts", {}).get("deploy") != "npm run deploy:cloudflare":
-        fail("package.json deploy script must target Cloudflare", failures)
+    scripts = package.get("scripts", {})
+    if scripts.get("deploy") != "npm run deploy:vercel:preview":
+        fail("package.json default deploy script must target Vercel Preview", failures)
+    if not scripts.get("deploy:vercel:preview", "").startswith("vercel build"):
+        fail("package.json must provide an explicit Vercel Preview build/deploy command", failures)
+    if not scripts.get("deploy:cloudflare", "").endswith("wrangler.jsonc"):
+        fail("the legacy Cloudflare deploy command must remain explicit and available for controlled rollback", failures)
+    if not production_guard or "AVENIZE_PRODUCTION_RELEASE_APPROVED" not in production_guard or "AVENIZE_PRODUCTION_EVIDENCE" not in production_guard or "branch.stdout.trim() !== 'main'" not in production_guard:
+        fail("Vercel Production promotion must require explicit approval, independent evidence and the main branch", failures)
     if '"name": "avenize"' not in wrangler or '"main": "./cloudflare/worker.ts"' not in wrangler:
-        fail("wrangler.jsonc must keep the canonical Avenize Worker entrypoint", failures)
+        fail("wrangler.jsonc must retain the legacy Avenize Worker rollback entrypoint", failures)
     if cloudflare_workflow:
         if "workflow_dispatch:" not in cloudflare_workflow or "inputs.confirm" not in cloudflare_workflow:
-            fail("Cloudflare production promotion must remain explicit/manual", failures)
+            fail("legacy Cloudflare rollback promotion must remain explicit/manual", failures)
         if "github.ref == 'refs/heads/main'" not in cloudflare_workflow or "inputs.confirm == 'PROMOTE'" not in cloudflare_workflow:
-            fail("Cloudflare production promotion must remain restricted to main + PROMOTE", failures)
+            fail("legacy Cloudflare promotion must remain restricted to main + PROMOTE", failures)
 
     print("=== Avenize Brand Constitution gate ===")
     print("brand: Your business, in clear view.")
     print("typeface: Hanken Grotesk Variable (self-hosted)")
     print("visual identity: forest green, parchment, obsidian, semantic accents; human, non-AI")
-    print("deployment boundary: Cloudflare production unchanged; Vercel Preview only pending certification")
+    print("deployment boundary: Vercel Preview default; Production manual/guarded; Cloudflare Worker retained as legacy origin until approved cutover")
 
     failures.extend(check_runtime_identity())
 
