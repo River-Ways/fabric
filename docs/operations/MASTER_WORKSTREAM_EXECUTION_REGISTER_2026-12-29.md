@@ -728,3 +728,13 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - The final-order migration reasserts the canonical service-role-only bridge with an empty search_path, signed JWT role validation, MFA=true on both insert and conflict update, a persisted-value assertion, and service_role-only EXECUTE. It deliberately does not bulk-update existing operator rows. The purpose is to ensure the authoritative definition is the last same-day migration in the chain, after the legacy bridge definition identified by diagnostics.
 - This is implemented but unverified. Exact-head CI workflows have been created for commit `81d58e7...`: CI run `52751198904` (PENDING), Schema Drift `52751198875` (QUEUED), Chain Verification `52751198996` (QUEUED), Launch Security `52751198774` (QUEUED), ASAL-5 `52751198882` (QUEUED), and other suite workflows queued/pending. No pass is claimed; the first acceptance target is a fresh migration replay plus test 18 proving the effective function is now the final MFA-enforcing definition and the persisted row is true.
 - PR #1164 remains OPEN/DRAFT/UNMERGED at head `81d58e7...`; production remains NO-GO. No production migration, roster mutation, deployment, DNS change, payment, customer-data change, secret disclosure or paid infrastructure change.
+
+
+### 2026-12-30 — billing tenant ambiguity hardening
+
+- Source review found canonical Paystack `subscription-management` and Paddle `paddle-checkout` each used `.limit(1)` when resolving a user's active staff membership. Billing status, cancellation and checkout could consequently bind to an arbitrary business for a user with multiple memberships.
+- Both entrypoints now load active membership rows, reject missing/inactive membership, and return HTTP 409 when more than one active business exists. They then require an owner/admin membership in the single resolved business. This is fail-closed until an explicit selected-business context is implemented; no arbitrary tenant is selected.
+- Regression assertions added to `tests/security/edge-request-validation.test.ts` for both billing entrypoints; asserts no `.limit(1)` remains in either.
+- Commit: `d295ecc23becc3edf877def04fb7951371eed515`.
+- Exact-head Control Plane run `52751221425` is PENDING on the current head. The previous run `52748755174` was on superseded SHA `40605651dfff5b9455144f01c7c1988bcc9ab074`; it cannot certify this candidate.
+- Implemented, not yet verified. PR #1206 remains OPEN/DRAFT/UNMERGED. No payment, subscription, customer record, production database, provider secret/configuration or deployment was changed.
