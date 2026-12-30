@@ -53,6 +53,7 @@ requireText('App host canonicalization', worker, /APP_HOST = 'app\.avenize\.com'
 requireText('Marketing auth routing', worker, /isAppPath\(url\.pathname\)/)
 requireText('Legacy host redirect', worker, /LEGACY_HOST = 'avenize\.riverwayse\.com'/)
 requireText('App noindex policy', worker, /X-Robots-Tag/)
+requireText('Content Signals limited to public marketing discovery content', worker, /MARKETING_HOSTS\\.has\\(host\\) && isDiscoveryContentPath\\(pathname\\)/)
 requireText('Vercel Git deployments disabled', vercel, /"deploymentEnabled":\s*false/)
 requireText('Vercel ignore hook is fail-closed', vercel, /"ignoreCommand":\s*"node scripts\/vercel-ignore-command\.mjs"/)
 requireText('Deploy script targets Cloudflare', pkg, /"deploy":\s*"npm run deploy:cloudflare"/)
