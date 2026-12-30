@@ -182,3 +182,27 @@ Before applying approved prices:
 - Live catalogue/provider reconciliation: not run in this audit.
 - Production changes: none.
 - Release status: not ready / not released.
+
+
+## 8. Targeted live authorization and audit-contract verification (2026-12-30)
+
+A second read-only production inspection verified the following exact contracts:
+
+- `public.is_riverways_admin(p_user_id uuid DEFAULT auth.uid())` is SECURITY DEFINER and returns true only when the supplied/current user has an active row in `platform.riverways_admins`. Its execution is granted to authenticated users and service_role. The function uses a fixed search_path.
+- `public.is_platform_admin()` is a separate SECURITY DEFINER check based on the authenticated user's email matching `public.platform_admins.email`. It is not equivalent to River Ways admin membership. Pricing governance must use the River Ways admin guard for internal commercial actions; customer business roles must never substitute for it.
+- `public._governance_guard()` is the existing SECURITY DEFINER helper and delegates to `public.is_riverways_admin()`. Its execute privilege is revoked from PUBLIC and anon and granted to authenticated.
+- The existing governance engine provides a trusted append path: `public.log_governance_audit(...)` checks `_governance_guard()`, inserts the current `auth.uid()` into `governance_audit_log.actor_id`, and writes action, target, before/after state, result, risk, approval, and verification in one transaction. Use this established path rather than a new audit table or direct client writes.
+- `governance_audit_log` has RLS enabled and forced; anon/authenticated direct table privileges are absent and its client policy denies all direct access. The later audit-integrity migration explicitly revokes client INSERT/UPDATE/DELETE/TRUNCATE and forces RLS on audit evidence.
+- `platform_admin_audit_logs` is also RLS-enabled and forced. Authenticated clients have SELECT privilege, filtered by `is_platform_admin()`; they do not have INSERT/UPDATE/DELETE. It is not the appropriate direct write target for this workflow.
+- `pricing_tiers` has RLS enabled but not forced. Authenticated currently has SELECT/INSERT/UPDATE/DELETE table privileges, while the visible policies are SELECT-only. The workflow must not assume RLS policy absence is equivalent to privilege absence; new governed writes should be mediated by the trusted RPC and direct table mutation should be revoked from API roles as part of the migration, subject to regression review of existing service callers.
+- No triggers were returned for `governance_audit_log`, `platform_admin_audit_logs`, or `pricing_tiers` in the live trigger inventory.
+
+### Implementation consequence
+
+The first implementation slice should add only an internal price-change proposal and independent approval lifecycle. It must not publish to `pricing_tiers`, synchronize Paystack/Paddle, alter subscriptions, or change customer renewals. The RPC should use `_governance_guard()`, derive proposer/approver from `auth.uid()` (never accept actor IDs from the client), reject self-approval, lock the proposal row during decisions, and append each transition through the existing `log_governance_audit` path in the same database transaction. Publication remains a separate later capability requiring explicit approved price-policy inputs and provider/renewal impact checks.
+
+### Verification limits
+
+- Production checks above were read-only catalog, privilege, policy, and function-definition queries.
+- No production data or schema was changed.
+- The local Supabase CLI is not installed in the available execution environment; therefore the required `supabase migration new` workflow and isolated migration application have not yet been run. Do not claim a migration has been generated, applied, or tested until that environment prerequisite is resolved.
