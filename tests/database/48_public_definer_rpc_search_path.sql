@@ -44,6 +44,12 @@ BEGIN
     END IF;
   END LOOP;
 
+  IF has_function_privilege('anon', 'public.verify_api_key(text,inet)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.verify_api_key(text,inet)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.verify_api_key(text,inet)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'API key verifier must be callable only by the server-side service role';
+  END IF;
+
   -- Exercise representative relation lookups with an empty search_path.
   IF jsonb_typeof(public.get_public_country_options()) IS DISTINCT FROM 'array' THEN
     RAISE EXCEPTION 'Public country options RPC returned an invalid shape';
