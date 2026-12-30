@@ -41,7 +41,7 @@ BEGIN
     AND is_active
     AND role IN ('group_owner','group_admin');
 
-  IF v_role <> 'group_owner' THEN
+  IF v_role IS DISTINCT FROM 'group_owner' THEN
     RAISE EXCEPTION 'Privacy retention access: organization owner membership not resolved';
   END IF;
 
@@ -70,7 +70,7 @@ BEGIN
     AND is_active
     AND role IN ('group_owner','group_admin');
 
-  IF v_role <> 'group_admin' THEN
+  IF v_role IS DISTINCT FROM 'group_admin' THEN
     RAISE EXCEPTION 'Privacy retention access: organization admin membership not resolved';
   END IF;
 END
