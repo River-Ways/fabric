@@ -4,7 +4,7 @@
 Business records, customer/contact data, finance, HR, documents, receipts, meetings, recordings, transcripts, exports, AI context, credentials, payment state, entitlements, audit records and organization structure.
 
 ## Trust boundaries
-Internet -> Cloudflare -> Avenize Worker -> browser/application -> Supabase Auth/Data API/Edge Functions -> PostgreSQL/RLS -> private storage and third-party providers.
+Internet -> Cloudflare DNS/WAF/edge (when proxied) -> current legacy Avenize Worker until approved cutover, or the selected Vercel hosting origin after cutover -> browser/application -> Supabase Auth/Data API/Edge Functions -> PostgreSQL/RLS -> private storage and third-party providers.
 
 Third-party content (documents, email, transcripts, web results) is untrusted data.
 
