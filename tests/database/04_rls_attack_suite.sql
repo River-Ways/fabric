@@ -882,6 +882,27 @@ SELECT tests.set_user('99999999-9999-9999-9999-999999999999');
 SELECT set_config('request.jwt.claims',
   json_build_object('sub','99999999-9999-9999-9999-999999999999','role','authenticated','aal','aal1')::text,
   false);
+-- A caller-controlled custom GUC is not sufficient to bypass the staff guard:
+-- even with the marker set, an AAL1 operator cannot change a system field.
+RESET ROLE;
+DO $beta_context_aal1_denied$
+DECLARE v_denied boolean := false;
+BEGIN
+  PERFORM set_config('app.avenize_platform_beta_update_verified', 'true', true);
+  BEGIN
+    UPDATE public.staff
+       SET is_beta_tester = true
+     WHERE id = 'aa000000-0000-0000-0000-000000000003';
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  PERFORM set_config('app.avenize_platform_beta_update_verified', '', true);
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: caller-controlled beta context bypassed the AAL2 platform gate';
+  END IF;
+END;
+$beta_context_aal1_denied$;
+SET LOCAL ROLE authenticated;
 DO $beta_cohort_aal1_denied$
 DECLARE v_denied boolean := false;
 BEGIN
@@ -906,6 +927,32 @@ SELECT tests.assert_results_eq(
   $q$SELECT public.is_platform_admin()::text$q$,
   ARRAY['true'], 'Legacy platform-admin gate delegates to the River Ways authority'
 );
+SELECT tests.assert_results_eq(
+  $q$SELECT has_column_privilege('authenticated', 'public.staff', 'is_beta_tester', 'UPDATE')::text$q$,
+  ARRAY['false'], 'Authenticated platform operators cannot directly update the beta cohort column'
+);
+
+-- Even an AAL2 platform operator cannot reuse the scoped marker for a role or
+-- tenant mutation. The exception is deliberately limited to is_beta_tester.
+RESET ROLE;
+DO $beta_context_role_denied$
+DECLARE v_denied boolean := false;
+BEGIN
+  PERFORM set_config('app.avenize_platform_beta_update_verified', 'true', true);
+  BEGIN
+    UPDATE public.staff
+       SET role = 'admin'
+     WHERE id = 'aa000000-0000-0000-0000-000000000003';
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  PERFORM set_config('app.avenize_platform_beta_update_verified', '', true);
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: scoped beta context bypassed staff role immutability';
+  END IF;
+END;
+$beta_context_role_denied$;
+SET LOCAL ROLE authenticated;
 
 SELECT tests.assert_results_eq(
   $q$SELECT public.set_staff_beta_tester('aa000000-0000-0000-0000-000000000003', true)::text$q$,
