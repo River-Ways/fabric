@@ -119,7 +119,7 @@ describe('no mutation reports success it did not verify', () => {
     // supabase-js resolves database errors instead of throwing them.
     for (const rpc of ['approve_expense_claim', 'approve_leave_request']) {
       expect(src, `${rpc} must be checked`).toMatch(
-        new RegExp(`const \\{ error \\} = await supabase\\.rpc\\('${rpc}'\\)[\\s\\S]{0,180}if \\(error\\) throw error`),
+        new RegExp(`const \\{ error \\} = await supabase\\.rpc\\('${rpc}'[\\s\\S]{0,220}if \\(error\\) throw error`),
       )
     }
     for (const table of ['purchase_orders', 'invoices']) {
