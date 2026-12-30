@@ -104,7 +104,7 @@ jobs:
               request = urllib.request.Request(app + '/', headers={'User-Agent': 'Avenize-Control-Plane/1.0'})
               with urllib.request.urlopen(request, timeout=20) as response:
                   html = response.read().decode('utf-8', 'replace')
-              asset_pattern = re.compile(r"""(?:src|href)=['"]([^'"]+\\.(?:m?js)(?:\\?[^'"]*)?)['"]""")
+              asset_pattern = re.compile(r"""(?:src|href)=['"]([^'"]+\.(?:m?js)(?:\?[^'"]*)?)['"]""")
               bundles = [urllib.parse.urljoin(app + '/', bundle) for bundle in asset_pattern.findall(html)]
               if bundles:
                   origin = urllib.parse.urlparse(app).netloc
@@ -126,16 +126,16 @@ jobs:
                           continue
                       chunks.append(candidate)
                       imports = re.findall(
-                          r"""(?:from|import)\\s*(?:\\(\\s*)?['"]([^'"]+\\.(?:m?js)(?:\\?[^'"]*)?)['"]""",
+                          r"""(?:from|import)\s*(?:\(\s*)?['"]([^'"]+\.(?:m?js)(?:\?[^'"]*)?)['"]""",
                           candidate
                       )
                       imports += re.findall(
-                          r"""new\\s+URL\\(\\s*['"]([^'"]+\\.(?:m?js))['"]\\s*,\\s*import\\.meta\\.url""",
+                          r"""new\s+URL\(\s*['"]([^'"]+\.(?:m?js))['"]\s*,\s*import\.meta\.url""",
                           candidate
                       )
                       queue.extend(urllib.parse.urljoin(bundle, ref) for ref in imports)
-                  js = '\\n'.join(chunks)
-                  deployed_urls = set(re.findall(r'https://[0-9a-z]+\\.supabase\\.co', js))
+                  js = '\n'.join(chunks)
+                  deployed_urls = set(re.findall(r'https://[0-9a-z]+\.supabase\.co', js))
                   key_present = public_key in js
                   target_matches = deployed_urls == {configured_url} and key_present
                   if target_matches:
