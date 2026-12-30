@@ -563,7 +563,6 @@ class HistoricalSecretScanTests(unittest.TestCase):
         named_key_line = r"re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*[:=].*process\.env.*Deno\.env', re.I),"
         named_key_fixtures = (
             ("01b2cc625a31a41bff0f02363cc5b36661895ac6", "scripts/security_launch_audit.py", 86),
-            ("33e769e5750aad9512c0e682eb6f991b42b58f41", "tests/security/test_historical_secret_scan.py", 645),
             ("35f8cad49d7781d2a4f8b9c5e6f14d29f87a5137", "scripts/security_launch_audit.py", 86),
             ("3730d99faebfb4be9fe885501e76d08b9c0891a9", "scripts/security_launch_audit.py", 86),
         )
@@ -578,6 +577,18 @@ class HistoricalSecretScanTests(unittest.TestCase):
                 self.assertFalse(AUDIT._is_known_historical_blob_fixture(
                     sha, path, line_number, named_key_line.replace("PAYSTACK_SECRET_KEY", "PAYSTACK_PUBLIC_KEY")
                 ))
+
+        env_fixture_line = 'paystack_env_reference = "PAYSTACK_SECRET_KEY=import.meta.env.PAYSTACK_SECRET_KEY",'
+        env_fixture_sha = "33e769e5750aad9512c0e682eb6f991b42b58f41"
+        self.assertTrue(AUDIT._is_known_historical_blob_fixture(
+            env_fixture_sha, "tests/security/test_historical_secret_scan.py", 645, env_fixture_line
+        ))
+        self.assertFalse(AUDIT._is_known_historical_blob_fixture(
+            env_fixture_sha, "src/lib/config.ts", 645, env_fixture_line
+        ))
+        self.assertFalse(AUDIT._is_known_historical_blob_fixture(
+            env_fixture_sha, "tests/security/test_historical_secret_scan.py", 646, env_fixture_line
+        ))
 
 
 
