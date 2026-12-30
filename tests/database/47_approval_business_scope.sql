@@ -131,7 +131,7 @@ BEGIN
   PERFORM set_config(
     'request.jwt.claims',
     json_build_object('sub', 'e7000000-0000-7000-8000-000000000004', 'role', 'authenticated')::text,
-    false
+    true
   );
 
   PERFORM public.approve_leave_request(
@@ -178,7 +178,7 @@ BEGIN
   PERFORM set_config(
     'request.jwt.claims',
     json_build_object('sub', 'e7000000-0000-7000-8000-000000000006', 'role', 'authenticated')::text,
-    false
+    true
   );
 
   BEGIN
