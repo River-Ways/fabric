@@ -37,6 +37,14 @@ BEGIN
     RAISE EXCEPTION 'Future-dated FX policy became effective before its effective_at';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1
+    FROM jsonb_array_elements(public.get_pricing_tiers()) AS tier
+    WHERE (tier ->> 'currency_policy_rate')::numeric = v_rate
+  ) THEN
+    RAISE EXCEPTION 'Public pricing catalogue exposed a future rather than effective FX rate';
+  END IF;
+
   FOR v_plan IN
     SELECT plan_code FROM public.pricing_tiers
     WHERE is_sellable IS TRUE
