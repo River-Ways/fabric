@@ -233,3 +233,11 @@ This is the single ordered control register for the Avenize master workstream. I
 - Added static contract assertions and runtime negative cases for NULL provider and NULL metadata.
 - Commits: migration `7fee22512c1261cc60e98f3c81cf36f9c519b33a`; contract test `2f67dcfa1f0d9d547974e00e5297281699dd1e7a`; runtime test `273f3cf94eea45cf25eef951b6041e9999a365fb`.
 - Exact source readback confirms all guards and both runtime negative cases are present. PostgreSQL execution, clean migration replay and CI remain unverified; no Actions runs were returned for the latest source commit. This is implemented, not verified/certified. No payment/customer data or production environment was touched.
+
+
+### Provider settlement runtime fixture isolation — 2026-12-30
+
+- Hardened `tests/database/22_atomic_provider_payment_settlement_runtime.sql`: added a transaction-scoped advisory lock and fail-closed preflight covering fixed auth user/email, organization, businesses, invoice, payment transaction references, webhook event keys, accounting/receipt references, subscriptions and entitlements.
+- Removed all three fixture `ON CONFLICT (id) DO NOTHING` clauses. The runtime suite now refuses to reuse fixed identities or payment references rather than proceeding against existing rows.
+- Commit: `7236d59428c6bfec82d4c3b52c6e6606b2aef344`. Source update returned successfully; syntax and PostgreSQL execution remain unverified. Re-read the final file before running the database suite.
+- Payment work remains source-implemented only: no production ledger or provider action occurred.
