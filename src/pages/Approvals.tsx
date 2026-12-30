@@ -260,7 +260,7 @@ export default function Approvals() {
                   className="bg-[var(--av-surface-elevated)] rounded-xl hover:shadow-md transition-shadow"
                 >
                   <div className="flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-amber-100 flex items-center justify-center flex-shrink-0">
+                    <div className="w-12 h-12 rounded-xl bg-[var(--av-warning-soft)] flex items-center justify-center flex-shrink-0">
                       <TypeIcon size={24} className="text-[var(--av-warning)]" />
                     </div>
                     
