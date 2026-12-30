@@ -379,9 +379,8 @@ function PaymentReturnLanding() {
 function AppRoutes() {
   // Backward-compatible redirects: old flat paths → new /app/... paths
   const appRoutes = [
-    'dashboard', 'crm', 'projects', 'finance', 'quotes', 'payments', 'hr',
-    'inventory', 'reports', 'settings', 'more', 'social', 'approvals', 'tasks',
-    'merit', 'cashflow', 'chat', 'knowledge', 'automations', 'tickets',
+    'projects', 'finance', 'quotes', 'payments', 'hr', 'inventory', 'reports',
+    'more', 'social', 'approvals', 'merit', 'cashflow', 'automations', 'tickets',
     'campaigns', 'accounting', 'branding', 'security', 'sso', 'api', 'portal',
     'calendar', 'requisitions', 'time', 'events', 'monitoring', 'organogram',
     'meetings'
@@ -409,6 +408,7 @@ function AppRoutes() {
         {/* Legacy flat paths that predate the /app namespace. Without these they
             fall through to NotFound; redirect instead so old links and bookmarks
             never dead-end. */}
+        <Route path="/dashboard" element={<Navigate to="/app" replace />} />
         <Route path="/chat" element={<Navigate to="/app/chat" replace />} />
         <Route path="/crm" element={<Navigate to="/app/crm" replace />} />
         <Route path="/tasks" element={<Navigate to="/app/tasks" replace />} />
