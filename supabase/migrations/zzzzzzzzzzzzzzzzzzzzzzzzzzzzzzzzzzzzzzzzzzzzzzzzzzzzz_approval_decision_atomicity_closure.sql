@@ -49,7 +49,7 @@ AS $function$
           SELECT 1
           FROM public.get_current_staff() cs
           CROSS JOIN LATERAL public.can_approve(
-            a.business_id, cs.id, a.entity_type, COALESCE(a.amount, 0)
+            cs.business_id, cs.id, a.entity_type, COALESCE(a.amount, 0)
           ) authority
           WHERE cs.business_id = a.business_id
             AND authority.can
