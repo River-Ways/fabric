@@ -978,3 +978,12 @@ A source-level reconciliation found that pricing PR #1219 and FX-governance PR #
 - Production remains unchanged: no migration, auth config, function, privilege, or roster mutation was applied. Do not manually hotfix production or bulk-change existing operator enrollment until the full forward migration chain, independent validation, and production rollout safeguards are ready.
 
 **Next:** get a genuine exact-head CI execution for `3e2658c...`; verify test 18, test 47, and test 48; continue classifying the 323 authenticated SECURITY DEFINER functions by caller checks and tenant scope. Treat the live legacy platform-admin helper definitions as a critical production release blocker.
+
+
+### 2026-12-30 — multi-business approval RPC closure installed in migration chain
+
+- The previously root-level `approval_business_scope` SQL is now copied into `supabase/migrations/` as the 131-z final-order migration `131-z-prefix approval_business_scope_closure.sql` (exact file name is in the integration tree). It sorts after the existing 130-z public-definer search-path migration and redefines both `approve_leave_request` and `approve_expense_claim` with target-business actor resolution, null-role fail-closed checks, and `SET search_path = ''`.
+- The read-only production function privilege inventory showed `service_role` already has EXECUTE on both RPCs. The migration explicitly preserves `authenticated` and `service_role`, revokes `anon`/PUBLIC, and verifies the grants. Test 47 now checks the source contract, empty search paths, role grants, positive target-business approval and rejection of a foreign-business approver.
+- Updated both `rpc-manifest.json` and `production_contract.json` so the two RPCs point to the final-order migration. Root workfile and migration file are identical. The existing root workfile remains as a historical source; production was not changed.
+- Integration head `1c372edaf882a5a2ccbeec8e825ab862a05c6f91` has fresh CI, Operationalization and Schema Drift runs in progress/queued. Do not mark test 47 or the migration closed until clean replay and the new regression pass at this exact SHA.
+- Production migration ledger was checked read-only; latest applied migration remains `20261225210000`. No production migration was applied.
