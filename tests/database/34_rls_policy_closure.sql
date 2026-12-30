@@ -76,6 +76,7 @@ BEGIN
     ('e1000000-0000-0000-0000-000000000003', 'staff-a@pol.test'),
     ('e1000000-0000-0000-0000-000000000004', 'manager-a@pol.test'),
     ('e1000000-0000-0000-0000-000000000005', 'staff-a3@pol.test'),
+    ('e1000000-0000-0000-0000-000000000006', 'manager-a2@pol.test'),
     ('f1000000-0000-0000-0000-000000000002', 'owner-b@pol.test')
   ON CONFLICT (id) DO NOTHING;
 
@@ -94,6 +95,7 @@ BEGIN
     ('e1000000-0000-0000-0000-000000000003', 'e1111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000003', 'Staff A Pol', 'staff-a@pol.test', 'staff', 'staff', true, true),
     ('e1000000-0000-0000-0000-000000000004', 'e1111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000004', 'Manager A Pol', 'manager-a@pol.test', 'manager', 'staff', true, true),
     ('e1000000-0000-0000-0000-000000000005', 'e1111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000005', 'Staff A3 Pol', 'staff-a3@pol.test', 'staff', 'staff', true, true),
+    ('e1000000-0000-0000-0000-000000000006', 'e1111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000006', 'Manager A2 Pol', 'manager-a2@pol.test', 'manager', 'staff', true, true),
     ('f1000000-0000-0000-0000-000000000002', 'f1111111-1111-1111-1111-111111111111', 'f1000000-0000-0000-0000-000000000002', 'Owner B Pol', 'owner-b@pol.test', 'owner', 'owner', true, true)
   ON CONFLICT (id) DO NOTHING;
 
@@ -102,6 +104,9 @@ BEGIN
   VALUES
     ('e1111111-1111-1111-1111-111111111111',
      'e1000000-0000-0000-0000-000000000004',
+     'expense', 'approve', NULL, true),
+    ('e1111111-1111-1111-1111-111111111111',
+     'e1000000-0000-0000-0000-000000000006',
      'expense', 'approve', NULL, true)
   ON CONFLICT DO NOTHING;
 END $fixture$;
@@ -183,11 +188,25 @@ SELECT tests.assert_true(
        'e4444444-4444-4444-4444-444444444444', 'approve', 'first step')),
   'a multi-step approval remains pending after its first step');
 
+SELECT tests.assert_denied(
+  $q$SELECT * FROM public.decide_approval(
+       'e4444444-4444-4444-4444-444444444444', 'approve', 'same approver repeat')$q$,
+  'the same approver cannot satisfy a second approval step');
+
+SELECT tests.set_user('e1000000-0000-0000-0000-000000000006');
+
 SELECT tests.assert_true(
   (SELECT status = 'approved' AND current_level = 3
      FROM public.decide_approval(
-       'e4444444-4444-4444-4444-444444444444', 'approve', 'final step')),
-  'a multi-step approval completes only after its configured final step');
+       'e4444444-4444-4444-4444-444444444444', 'approve', 'second approver final step')),
+  'a multi-step approval completes only after a distinct authorized approver acts');
+
+SELECT tests.assert_true(
+  (SELECT count(DISTINCT approver_id) = 2
+     FROM public.approval_actions
+     WHERE approval_id = 'e4444444-4444-4444-4444-444444444444'
+       AND action = 'approve'),
+  'each approval step is recorded against a distinct approver');
 
 SELECT tests.assert_true(
   (SELECT status = 'rejected'
