@@ -196,6 +196,14 @@ class HistoricalSecretScanTests(unittest.TestCase):
             205,
             '                line_text.strip() == \'and "' + "AKIA" + "IOSFODNN7REALKEY" + '" in line_text\'',
         ))
+        legacy_assertion = "line = \\'example = \\"" + "AKIA" + "1234567890ABCDEF" + "\\\"\\'"
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "tests/security/test_historical_secret_scan.py",
+            legacy_assertion, 407, legacy_assertion
+        ))
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "src/config.ts", legacy_assertion, 407, legacy_assertion
+        ))
 
     def test_historical_negative_controls_are_scoped_to_known_fixture_paths(self) -> None:
         cases = (
