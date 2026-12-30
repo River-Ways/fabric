@@ -818,3 +818,58 @@ Schema Drift's only failed job was `contract-manifest`; it reported the same two
 6. Continue P0 customer workflow, pricing, payment/entitlement and Ads Gate closure in dependency order; keep all feature PRs draft until exact-head evidence and independent review pass.
 
 **Status vocabulary remains strict:** successful individual jobs are VERIFIED only for the exact SHA and scope they tested. The integration candidate is not yet INDEPENDENTLY VALIDATED, CERTIFIED or RELEASED.
+
+
+---
+
+## 17. Production security inventory and regression test — 2026-12-30
+
+### Canonical project identification
+
+Repository configuration and live project inventory identify `kgsgqvatyleetyquffya` as the canonical live Avenize Supabase project. The separate `dirvyyngmsmphtgvkjoh` project is explicitly named `avenize-staging` and currently has only three recorded migrations; it is not a substitute for production evidence.
+
+### Read-only live catalog verification
+
+Executed catalog-only SQL against `kgsgqvatyleetyquffya`. No customer rows were read or changed; no schema, grants, data, secrets, provider settings, or deployment were modified.
+
+Observed:
+- 540 public tables; **zero** public tables without RLS.
+- 548 public relations; **zero** public views/materialized views lacking `security_invoker=true`.
+- 665 public functions; 563 are SECURITY DEFINER; **zero** SECURITY DEFINER functions lack a fixed `search_path`.
+- 14 anon-executable SECURITY DEFINER function signatures; they exactly match the explicitly reviewed public/pre-auth surface: public pricing/country/currency/SSO reads and token-gated portal, quote and signature operations.
+- 323 SECURITY DEFINER functions are executable by `authenticated`; this is a large review surface, not by itself proof of a vulnerability. Existing RPC authorization and two-tenant behavior suites remain required.
+- `public.security_audit_log` has RLS enabled, no client-facing policies, and no direct SELECT/INSERT/UPDATE/DELETE privileges for anon or authenticated. Its deny-all posture is preserved.
+
+The new SQL regression test `tests/database/46_public_security_definer_inventory.sql` was executed against the canonical live project and completed successfully. It reads catalog metadata only and asserts:
+1. all public tables retain RLS;
+2. all public views retain `security_invoker=true`;
+3. every public SECURITY DEFINER function pins `search_path`;
+4. anon-executable SECURITY DEFINER RPCs exactly match the 14-signature reviewed allowlist;
+5. eight token-based public RPCs retain the minimum 32-character token guard;
+6. `security_audit_log` remains inaccessible to anon/authenticated clients.
+
+### Regression wiring
+
+Draft PR #1228: https://github.com/River-Ways/fabric/pull/1228  
+Branch: `fix/security-definer-exposure-inventory-20261230`  
+Head SHA: `029a3d4c78ba9eeb16d4b643d0d624872a817453`  
+Base: `integration/avenize-master-workstream-20261228` at `1c372edaf882a5a2ccbeec8e825ab862a05c6f91`.
+
+Changes:
+- adds database regression test #46;
+- adds it to `scripts/verify-local-ci.sh`;
+- wires it after RPC authorization audit in the clean-migration `Schema Drift Check` workflow.
+
+**Current status:** production catalog assertions VERIFIED read-only; PR implementation submitted as DRAFT; clean-migration CI and independent review NOT YET VERIFIED. The PR's Vercel checks are blocked by the existing Free-plan build-rate limit. No attempt to upgrade or bypass the limit was made.
+
+### Security audit interpretation
+
+This evidence closes the structural question of whether public tables have RLS, public views bypass RLS, SECURITY DEFINER routines pin their search path, or unexpected anonymous SECURITY DEFINER RPCs exist. It does **not** certify every table policy's tenant predicate, every authenticated SECURITY DEFINER function's caller authorization, every route's strict input allowlist, or Auth CAPTCHA/rate-limit configuration. Keep launch-security controls 6, 7, 8, 11, 12 and 14 open until their route-/tenant-/configuration-specific tests and evidence pass.
+
+### Integration candidate status refresh
+
+- Last completed integration head with Operationalization success: `6fcf5365bf1884db541c99c3879f067aa9f9a408`.
+- Current integration PR #1164 head at this refresh: `1c372edaf882a5a2ccbeec8e825ab862a05c6f91`; its CI, Schema Drift, security, acquisition, mobile and UX workflows have been re-triggered and are still queued/in progress. Do not carry the prior SHA's pass forward as a pass on this newer head.
+- The prior generated-artifact cleanliness failure remains resolved on the completed `6fcf...` candidate; the newer head's Operationalization rerun is pending.
+
+**Next ordered actions:** (1) let current integration workflows finish; (2) obtain the new PR #1228 migration-test run and fix any replay/allowlist mismatch; (3) independently review the 14 public RPCs and 323 authenticated SECURITY DEFINER routines by risk tier; (4) continue tenant-behavior and mass-assignment tests; (5) verify Supabase Auth rate limits and mandatory bot protection before public paid acquisition.
