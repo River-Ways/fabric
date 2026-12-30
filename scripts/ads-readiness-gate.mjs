@@ -122,6 +122,12 @@ if (process.env.AVENIZE_SECURITY_HEADERS_EVIDENCE === 'PASS') {
   block('Vercel/edge security-header ownership and live Preview parity not verified')
 }
 
+if (process.env.AVENIZE_RELEASE_CERTIFICATION === 'PASS') {
+  pass('Pre-deployment Vercel release certification evidence observed')
+} else {
+  block('Pre-deployment Vercel release certification evidence not observed')
+}
+
 if (process.env.AVENIZE_PRODUCTION_EVIDENCE === 'PASS') {
   pass('Vercel Production promotion and origin/canonical-host cutover evidence observed')
 } else {
