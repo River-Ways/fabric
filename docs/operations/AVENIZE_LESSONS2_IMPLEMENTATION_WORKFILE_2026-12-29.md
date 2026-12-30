@@ -462,3 +462,10 @@ A source comparison of `tests/database/16_cross_module_journeys.sql` confirms th
 - Source readback verified both attempted mutations, both SQLSTATE 42501 expectations, final tenant/role invariant, and fixture collision guard (blob `f5466c4c5a880e0aa0ee192d390295e606e18d69`).
 - This restores the missing non-owner identity case while preserving Lessons 2 retry/backoff/recovery/dead-letter coverage and the inactive-member graph-write denial. It is source-verified only, not SQL-executed.
 - Current master integration has advanced substantially: branch compare reports 230 commits ahead / 233 behind with merge base `8afc3f49a6e59b70988ef42d00ab5301ef2ab452`; PR changed-file list currently reports 42 paths. Do not merge or synchronize until the full delta is reviewed and real two-parent ancestry is safely reconciled. Exact-head Actions still have no runs returned; production remains NO-GO.
+
+
+### 2026-12-30 — restore staff-exit event assertion in identity journey
+
+- Further comparison of `tests/database/16_cross_module_journeys.sql` found master integration also asserted that staff deactivation, performed under explicit trusted service-role context, emits and settles the `EmployeeExited` business event. Lessons 2 had the inactive-member access denial but omitted this event-side effect assertion.
+- Commit `4a29d35ddbff8289dbfec14723846aed73a032a5` restores the event assertion, switches back to the subject-only JWT before probing inactive-member graph access, and uses explicit service-role context for reactivation before restoring the subject-only JWT.
+- Readback verified the `EmployeeExited` processed assertion and the two trusted-context transitions (blob `a307bde151cecb1fa92a2a637c3076b8890b0aee`). Source verification only; SQL execution remains outstanding.
