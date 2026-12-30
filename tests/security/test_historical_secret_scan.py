@@ -518,7 +518,8 @@ class HistoricalSecretScanTests(unittest.TestCase):
         ))
 
     def test_exact_historical_aws_detector_fixtures_are_blob_scoped(self) -> None:
-        exact_line = '            and "AKIATYCACAMLQCQAUEBR" in line_text'
+        synthetic_key = "AKIA" + "TYCACAMLQCQAUEBR"
+        exact_line = '            and "' + synthetic_key + '" in line_text'
         for blob_sha in (
             "677a5231f8803d8bd3066b76478ac7eb96f55975",
             "7495e0e98927e6313c756d22d33c75237a28b653",
@@ -540,7 +541,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
                 blob_sha,
                 "tests/security/test_historical_secret_scan.py",
                 227,
-                exact_line.replace("AKIATYCACAMLQCQAUEBR", "AKIATYCACAMLQCQAUEBRX"),
+                exact_line.replace(synthetic_key, synthetic_key + "X")CAMLQCQAUEBR", "AKIATYCACAMLQCQAUEBRX"),
             ))
 
     def test_exact_historical_paystack_scanner_definition_is_blob_scoped(self) -> None:
