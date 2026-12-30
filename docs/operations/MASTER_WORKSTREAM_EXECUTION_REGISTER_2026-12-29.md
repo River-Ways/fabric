@@ -953,3 +953,9 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 
 - PR #1164 head `d4673bf82b4513833f33d0bd1fa4debdf6476537`: Schema Drift `shadowed-columns` and `schema-drift` passed. Dead UI, design/pricing constitution, migration replay and contract-manifest jobs are queued; CI jobs and Chain Verification are queued; Operationalization is in progress after npm install, source hardening, manifest regeneration and typecheck succeeded, currently running lint. No final exact-head certification yet.
 - PR #1206 current head `e2c85ba3a220c68c87437e8627c4fc1d2caf2ce3`: Vercel status reports failure due to build-rate-limit (upgrade-to-Pro prompt). No retry or paid upgrade was initiated. A fresh push-triggered Avenize Control Plane run `52708933754` is queued. Its prior head is not considered verified.
+
+
+### 2026-12-30 — operationalization rerun passes on platform-admin test head
+
+- On #1164 exact head `d4673bf82b4513833f33d0bd1fa4debdf6476537`, Operationalization run 52709049943 / job 163126483946 completed SUCCESS. It passed typecheck, lint, build, **1,421 unit tests across 154 files**, generated committed contract/governance artifacts with no uncommitted diff, and passed the clean-tree rejection guard. The new SQL regression test is part of the migration/database suite and is still awaiting its exact-head migration replay.
+- Control Plane run 52708933754 for #1206 head `e2c85ba3a220c68c87437e8627c4fc1d2caf2ce3` passed npm ci and is hydrating the public production key from Vercel API; the actual Control Plane check has not started yet. Vercel preview status remains blocked by provider build-rate-limit; no deployment retry or paid plan change was made.
