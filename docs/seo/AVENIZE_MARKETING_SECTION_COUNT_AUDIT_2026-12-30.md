@@ -1,7 +1,7 @@
 # Avenize Marketing Section-Count Audit — 2026-12-30
 
 **Audit ID:** ACCR-SEO-01  
-**Candidate inspected:** PR #1178, `seo/public-page-purpose-architecture-2026-12-29`, commit `145a155f415bdc04fd5ccb32b55a599fa267799e`  
+**Candidate inspected:** PR #1178, `seo/public-page-purpose-architecture-2026-12-29`, commit `6df407d352aac17220120cacd23eb663abe8a247`  
 **Specification:** `docs/seo/AVENIZE_PUBLIC_PAGE_PURPOSE_AND_CONTENT_ARCHITECTURE.md`  
 **Audit type:** Source-level structural audit; not browser/rendered certification.
 
@@ -27,7 +27,7 @@ This is a structural proxy, not proof that every section is useful. Content uniq
 | **Total public content pages below the structural minimum** | **0** |
 | Conversion/noindex routes requiring workflow rather than SEO-section audit | 3 (`/signup`, generic `/book`, `/knowledge`) |
 
-**Current finding:** After the content updates on SEO PR #1178 head `de5e85e`, all 38 static HTML pages meet the six-section structural minimum. The indexable component-driven marketing pages also meet it, including `/growth`. The legacy `/security` artifact is structurally sufficient but remains a stale delivery-path problem until Cloudflare and Vercel redirect consistently.
+**Current finding:** After the content updates on SEO PR #1178, all 38 static HTML pages meet the six-section structural minimum. The indexable component-driven marketing pages also meet it, including `/growth`. The legacy `/security` artifact is structurally sufficient but remains a stale delivery-path problem until Cloudflare and Vercel redirect consistently.
 
 ## 3. Static HTML page-by-page results
 
@@ -116,7 +116,7 @@ The legacy static artifact `public/security/index.html` is listed in the static-
 
 Before this audit can be certified:
 
-1. Run the 50-URL inventory against the exact integrated Vercel Preview, not just the SEO branch.
+1. Run the 50-URL inventory against the exact integrated Vercel Preview, not just the SEO branch. The updated browser smoke now enumerates 36 static SEO pages (including pricing) and nine indexable component page variants (Growth, four industries, Privacy, Terms, Contact and Cookies); it requires one H1 and the six-section floor at runtime.
 2. Capture raw and rendered title, description, canonical, robots, H1/H2/H3, main word count, section count and section text.
 3. Verify that navigation/footer/cookie/CTA elements are excluded from section count.
 4. Verify each page's six meaningful sections by content, not tag count alone.
@@ -126,4 +126,4 @@ Before this audit can be certified:
 8. Verify mobile viewport, accessibility, CTA destination and consent-aware conversion tracking.
 9. Re-submit the corrected canonical sitemap to Search Console and reconcile indexing after deployment.
 
-**Status:** Source-level audit completed for all 50 URL entries / 38 static files and 12 component-driven URL entries. All indexable public content pages meet the six-section structural minimum on the inspected candidate. Rendered/browser audit, content-quality review and live origin parity remain OPEN. This report is not a release certificate.
+**Status:** Source-level audit completed for all 50 URL entries / 38 static files and 12 component-driven URL entries. All indexable public content pages meet the six-section structural minimum on candidate `6df407d352aac17220120cacd23eb663abe8a247`. Rendered/browser audit is implemented for 36 static pages plus nine component variants but is still awaiting the exact-head Launch Performance run; content-quality review and live origin parity remain OPEN. This report is not a release certificate.
