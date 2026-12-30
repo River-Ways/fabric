@@ -1105,3 +1105,9 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Updated the component to resolve the current user's own `organization_memberships` row for the business's organization, require `is_active=true` and a `group_owner`/`group_admin` role, and fail closed on missing/error states. The membership SELECT is protected by the production self-only policy (`user_id = auth.uid()`). Removed the misleading `isAdmin` flag and added explicit UI-handler guards; server-side RPC/RLS authorization remains authoritative.
 - Added `src/lib/privacyAccess.ts` and `tests/frontend/privacyAccess.test.ts` to cover active group-owner/admin allow, inactive membership denial, business-role non-equivalence, and missing-state denial.
 - Commits: helper `298da494489e7f0b30bd63a3d6a307c939cc5c3e`, component `009b398c0e3e2b97069199afe72eda978f815847`, tests `6f7149b113d1a1338ffde9f28a1324813161fcfb`. Latest PR #1164 head is `6f7149b113d1a1338ffde9f28a1324813161fcfb`; exact-head CI and MobSF reruns are queued/in progress. This is implemented, not yet verified.
+
+
+### 2026-12-30 — Gitleaks config path made explicit
+
+- Workflow inspection showed the Gitleaks container mounted the repository at `/repo` but did not set its working directory. To remove ambiguity about default config discovery, updated `.github/workflows/free-security-certification.yml` to pass `--config=/repo/.gitleaks.toml` explicitly.
+- Workflow change commit: `c70874664425a0a95553fa4a9f885dd642f83da2`. Latest integration head is `c70874664425a0a95553fa4a9f885dd642f83da2`; the new run set was not yet visible at the time of this entry. The prior Gitleaks run was cancelled when the branch advanced and is not evidence.
