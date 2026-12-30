@@ -2314,3 +2314,26 @@ A correction to the interpretation recorded in section 73:
 - Added a parser regression for the actual \`get_my_channels\` migration pattern: dropping a prior function overload, then recreating the zero-argument overload must leave only the zero-argument signature in the contract.
 - Pending exact-head CI, Semgrep, MobSFscan and Android build results.
 
+## 79. Close announcement write authorization at the database boundary — 30 December 2026
+
+### Defect confirmed
+
+- \`033_process_workflow_hr.sql\` created \`"Staff access announcements"\` as a permissive \`FOR ALL\` policy scoped only by business membership.
+- \`039_operations_backbone.sql\` later added admin-oriented policies, but PostgreSQL combines permissive policies with OR; the legacy policy therefore continued to authorize same-business staff writes.
+- The author-update policy also allowed a non-admin author to modify management-controlled announcement fields.
+- The UI's \`isAdmin\` checks were therefore insufficient to enforce the intended owner/admin-only management boundary.
+
+### Corrective implementation
+
+- Added \`20261230120000_announcement_admin_write_boundary.sql\`.
+- Added a narrowly scoped SECURITY DEFINER resolver, \`can_manage_announcements(uuid)\`, which accepts only an active owner/admin membership in the requested business. It does not grant River Ways platform-admin privileges to customer users.
+- Removed the legacy member-wide write policy, author-only update policy, and old manager-inclusive write policies.
+- Added separate owner/admin-only INSERT, UPDATE and DELETE policies. The existing same-business SELECT policy remains.
+- Extended the existing database RLS attack suite with a staff negative control (create/update/delete denied) and an owner positive control (update allowed). Both main CI and schema-drift migration-test workflows already execute this suite.
+
+### Status
+
+- Source migration and regression test implemented.
+- Awaiting exact-head clean migration application, RLS attack suite, schema drift and operationalization verification.
+- No production database migration was applied in this work.
+

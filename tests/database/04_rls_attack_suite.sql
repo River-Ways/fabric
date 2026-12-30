@@ -121,7 +121,8 @@ BEGIN
 
   INSERT INTO auth.users (id, email) VALUES
     ('11111111-1111-1111-1111-111111111111', 'owner-a@biz-a.test'),
-    ('22222222-2222-2222-2222-222222222222', 'owner-b@biz-b.test')
+    ('22222222-2222-2222-2222-222222222222', 'owner-b@biz-b.test'),
+    ('33333333-3333-3333-3333-333333333333', 'staff-a@biz-a.test')
   ON CONFLICT (id) DO NOTHING;
 
   -- Organizations first (businesses.organization_id is NOT NULL after the
@@ -185,6 +186,22 @@ BEGIN
           '11110001-0000-0000-0000-0000000000ff', CURRENT_DATE)
   ON CONFLICT (id) DO NOTHING;
 
+  -- Seed an owner-authored announcement for the role-boundary attack below.
+  -- The tenant-insert trigger is allowed to run under Owner A's JWT so the
+  -- same server-derived author/business values used by the app are preserved.
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('sub', '11111111-1111-1111-1111-111111111111', 'role', 'authenticated')::text,
+    false
+  );
+  INSERT INTO public.announcements (id, title, content)
+  VALUES (
+    'a0000000-0000-0000-0000-000000000001',
+    'Owner A announcement',
+    'Visible to business members; writable only by owner/admin.'
+  )
+  ON CONFLICT (id) DO NOTHING;
+
   FOR trigger_row IN
     SELECT t.tgname
     FROM pg_trigger t
@@ -233,6 +250,69 @@ END $rls_invariant$;
 -- From here on, act as the `authenticated` role (RLS enforced).
 -- ------------------------------------------------------------------
 SET LOCAL ROLE authenticated;
+
+-- TEST GROUP 0B: announcement management is owner/admin-only at the
+-- database boundary. Ordinary staff retain same-business read access but
+-- cannot create, edit, or delete announcements by bypassing the UI.
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SELECT tests.assert_results_eq(
+  'SELECT count(*) FROM public.announcements WHERE id = ''a0000000-0000-0000-0000-000000000001''',
+  ARRAY['1'],
+  'Ordinary staff can read same-business announcements'
+);
+
+DO $announcement_role$
+DECLARE
+  v_inserted boolean := false;
+  v_rows integer;
+BEGIN
+  BEGIN
+    INSERT INTO public.announcements (title, content)
+    VALUES ('Staff must not publish', 'Authorization boundary probe.');
+    v_inserted := true;
+  EXCEPTION
+    WHEN insufficient_privilege THEN NULL;
+  END;
+
+  IF v_inserted THEN
+    RAISE EXCEPTION 'TEST FAIL: ordinary staff created an announcement';
+  END IF;
+
+  UPDATE public.announcements
+     SET title = 'Staff tampered with announcement'
+   WHERE id = 'a0000000-0000-0000-0000-000000000001';
+  GET DIAGNOSTICS v_rows = ROW_COUNT;
+  IF v_rows <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: ordinary staff updated an announcement';
+  END IF;
+
+  DELETE FROM public.announcements
+   WHERE id = 'a0000000-0000-0000-0000-000000000001';
+  GET DIAGNOSTICS v_rows = ROW_COUNT;
+  IF v_rows <> 0 THEN
+    RAISE EXCEPTION 'TEST FAIL: ordinary staff deleted an announcement';
+  END IF;
+
+  RAISE NOTICE 'TEST GROUP 0B PASS: staff announcement writes are denied';
+END
+$announcement_role$;
+
+-- Positive control: an owner can still update the business announcement.
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+DO $announcement_owner$
+DECLARE
+  v_rows integer;
+BEGIN
+  UPDATE public.announcements
+     SET title = 'Owner A announcement verified'
+   WHERE id = 'a0000000-0000-0000-0000-000000000001';
+  GET DIAGNOSTICS v_rows = ROW_COUNT;
+  IF v_rows <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: owner could not update own business announcement';
+  END IF;
+  RAISE NOTICE 'TEST GROUP 0C PASS: owner announcement management remains available';
+END
+$announcement_owner$;
 
 -- TEST GROUP 1: cross-tenant READ on core business tables.
 -- Acting as Owner A, every row scoped to Business B must be invisible.
