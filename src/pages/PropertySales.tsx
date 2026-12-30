@@ -206,19 +206,25 @@ export default function PropertySales() {
         .single()
       if (commErr) throw commErr
 
-      // 2) create the linked approval (entity_type=property_commission)
-      const { error: apprErr } = await supabase
-        .from('approvals')
-        .insert({
-          business_id: staff.business_id,
-          entity_type: 'property_commission',
-          entity_id: comm.id,
-          requester_id: staff.id,
-          status: 'pending',
-          amount: gross,
-          description: `Commission for ${commissionSale.property_title}`,
-        })
-      if (apprErr) throw apprErr
+      // 2) link the commission to an approval through the tenant-scoped
+      // server RPC. Direct writes to the approvals table are prohibited.
+      const { error: apprErr } = await supabase.rpc('create_property_commission_approval', {
+        p_commission_id: comm.id,
+      })
+      if (apprErr) {
+        // Compensate the first insert so a failed approval submission does not
+        // leave an unlinked pending commission behind.
+        const { error: cleanupError } = await supabase
+          .from('property_commissions')
+          .delete()
+          .eq('id', comm.id)
+          .eq('business_id', staff.business_id)
+        if (cleanupError) {
+          console.error('Could not clean up unlinked commission:', cleanupError)
+          throw new Error('Commission approval failed and the pending commission could not be cleaned up. Contact an administrator.')
+        }
+        throw apprErr
+      }
 
       setShowCommissionModal(false)
       fetchAll()

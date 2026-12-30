@@ -12,6 +12,7 @@ on:
     branches: [main]
     paths:
       - 'src/**'
+      - 'tests/python/**'
       - 'supabase/migrations/**'
       - 'supabase/contract/**'
       - 'supabase/constitution/**'
@@ -87,12 +88,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Test object-scoped contract security classification
+        run: python3 tests/python/test_contract_manifest_security.py
       - name: Verify production contract coverage
         run: python3 scripts/generate_contract_manifest.py
       - name: Verify generated contract artifacts are committed
         run: |
-          if ! git diff --exit-code -- supabase/contract/production_contract.json supabase/migrations/20260822160000_contract_integrity_seed.sql; then
-            echo "::error::Contract artifacts are stale. Run: python3 scripts/generate_contract_manifest.py and commit the result."
+          if [[ -n "$(git status --porcelain -- supabase/contract/production_contract.json supabase/contract/integrity_seed.sql)" ]]; then
+            echo "::error::Generated contract artifacts are stale. Run python3 scripts/generate_contract_manifest.py and commit production_contract.json plus integrity_seed.sql."
+            git status --short -- supabase/contract/production_contract.json supabase/contract/integrity_seed.sql
             exit 1
           fi
 
@@ -114,7 +118,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'

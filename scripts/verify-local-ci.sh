@@ -183,6 +183,7 @@ if [ "$WITH_DB" = "1" ]; then
       run_gate "ci_shim" "db-shim" psql -v ON_ERROR_STOP=1 -q -f tests/database/ci_shim.sql
       run_gate "migrations apply" "db-migrations" python3 scripts/check_migration_apply.py
       db_specs=(
+  16_cross_module_journeys
         04_rls_attack_suite
         17_money_table_write_lockdown
         18_auth_rate_limit_rpc_lockdown
@@ -214,6 +215,9 @@ if [ "$WITH_DB" = "1" ]; then
         42_written_column_runtime
         43_copilot_read_confidentiality
         44_offboard_actor_business_scope
+        45_ai_agent_control_plane
+  46_public_booking_surface_lockdown
+        48_hr_approval_integrity
       )
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)

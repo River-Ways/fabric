@@ -23,6 +23,9 @@ import urllib.error
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from scripts.security.http_url_guard import validate_rpc_name, validate_supabase_base, validate_supabase_request_url
 CONTRACT = ROOT / "supabase" / "contract" / "production_contract.json"
 
 # A function whose parameter list is known but whose name never appears here is
@@ -49,8 +52,11 @@ def load_signatures(name: str):
 
 
 def probe(base: str, key: str, name: str, payload: dict) -> tuple[int, str]:
+    safe_base = validate_supabase_base(base)
+    safe_name = validate_rpc_name(name)
+    request_url = validate_supabase_request_url(f"{safe_base}/rest/v1/rpc/{safe_name}")
     req = urllib.request.Request(
-        f"{base}/rest/v1/rpc/{name}",
+        request_url,
         data=json.dumps(payload).encode("utf-8"),
         method="POST",
         headers={
@@ -60,7 +66,7 @@ def probe(base: str, key: str, name: str, payload: dict) -> tuple[int, str]:
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=20) as res:
+        with urllib.request.urlopen(req, timeout=20) as res:  # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected -- Supabase origin and RPC identifier are validated.
             return res.status, res.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as exc:
         return exc.code, exc.read().decode("utf-8", errors="replace")

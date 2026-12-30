@@ -14,9 +14,9 @@ TEXT_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs','.json','.sql','.md','.yml'
 SOURCE_EXTS = {'.ts','.tsx','.js','.jsx','.mjs','.cjs'}
 SECRET_PATTERNS = [
     re.compile(r'-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----'),
-    re.compile(r'gh[pousr]_[A-Za-z0-9_]{30,}'),
-    re.compile(r'sk_live_[A-Za-z0-9]{20,}'),
-    re.compile(r'AKIA[0-9A-Z]{16}'),
+    re.compile(r'(?<![A-Za-z0-9])gh[pousr]_[A-Za-z0-9_]{30,}(?![A-Za-z0-9_])'),
+    re.compile(r'(?<![A-Za-z0-9])sk_live_[A-Za-z0-9]{20,}(?![A-Za-z0-9])'),
+    re.compile(r'(?<![A-Za-z0-9])AKIA[0-9A-Z]{16}(?![A-Za-z0-9])'),
     re.compile(r'SUPABASE_SERVICE_ROLE_KEY\s*[:=]\s*["\']?(?!\$|<|your_|replace_|changeme|example)[A-Za-z0-9._-]{20,}', re.I),
     re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*[:=]\s*["\']?(?!\$|<|your_|replace_|changeme|example)[A-Za-z0-9._-]{20,}', re.I),
 ]
@@ -63,16 +63,49 @@ def main() -> int:
 
     sql = '\n'.join(read(p) for p in files if p.suffix.lower()=='.sql')
     rls_evidence = 'security_launch_hardening' in sql and 'ENABLE ROW LEVEL SECURITY' in sql
-    results.append({'id':4,'name':'Enable row-level security','status':'WARN','evidence':'A hardening migration exists, but a migration marker does not prove effective RLS and grants for every exposed table/view/function. The full live schema and effective-policy inventory must be verified.'})
+    chain_workflow = read(ROOT / '.github/workflows/avenize-chain-verification.yml')
+    scoped_rls_tests = {
+        '45_ai_agent_control_plane.sql': read(ROOT / 'tests/database/45_ai_agent_control_plane.sql'),
+        '49_privacy_retention_access.sql': read(ROOT / 'tests/database/49_privacy_retention_access.sql'),
+        '50_audit_log_active_membership_rls.sql': read(ROOT / 'tests/database/50_audit_log_active_membership_rls.sql'),
+        '51_analytics_admin_active_membership_rls.sql': read(ROOT / 'tests/database/51_analytics_admin_active_membership_rls.sql'),
+    }
+    scoped_rls_verified = all(scoped_rls_tests.values()) and all(
+        test_name in chain_workflow for test_name in scoped_rls_tests
+    )
+    scoped_rls_evidence = (
+        'Targeted authorization coverage is wired into fresh-chain verification: tests 45 (AI control-plane tenant/role isolation), 49 (organization retention membership), 50 (audit-log active-admin and cross-business isolation), and 51 (analytics active-membership and own-event isolation). This is not a complete live inventory of all exposed tables, views, functions, grants, and policies.'
+        if scoped_rls_verified else
+        'Targeted RLS evidence could not be fully located in the fresh-chain workflow. A complete live schema and effective-policy inventory remains required.'
+    )
+    results.append({'id':4,'name':'Enable row-level security','status':'WARN','evidence':scoped_rls_evidence + ' Full live schema, grants, and effective-policy inventory remain unverified.'})
     results.append({'id':5,'name':'Encrypt sensitive data','status':'PASS','evidence':'Supabase provides TLS in transit and encrypted-at-rest database/storage infrastructure; API keys are stored as key_hash/key_prefix rather than recoverable plaintext.'})
 
     auth_rpc = 'auth.uid()' in sql and 'get_current_staff' in sql
-    results.append({'id':6,'name':'Enforce server-side auth','status':'WARN','evidence':'Server-side auth primitives exist, but their presence does not prove every route/RPC enforces caller identity and action-specific authorization. Require a route-by-route matrix and negative tests.'})
-    results.append({'id':7,'name':'Lock record access','status':'WARN','evidence':'Tenant-scoping patterns exist, but generic business_id/auth markers cannot prove every object, nested relationship, export, and storage path is isolated. Require two-tenant adversarial tests across each access path.'})
+    results.append({'id':6,'name':'Enforce server-side auth','status':'WARN','evidence':scoped_rls_evidence + ' An exhaustive route-by-route RPC authorization matrix and negative tests for every action remain required.'})
+    results.append({'id':7,'name':'Lock record access','status':'WARN','evidence':scoped_rls_evidence + ' Storage objects, exports, nested relationships, and all tenant access paths still require a complete two-tenant adversarial matrix.'})
     results.append({'id':8,'name':'Block field tampering','status':'WARN','evidence':'RLS WITH CHECK is necessary but not sufficient to prove strict request schemas and safe update allowlists across all routes. The per-route mass-assignment audit remains required.'})
     results.append({'id':9,'name':'Secure session cookies','status':'N/A','evidence':'Avenize is a Vite SPA using Supabase Auth client sessions rather than a custom password/session-cookie implementation.'})
     results.append({'id':10,'name':'Hash passwords','status':'PASS','evidence':'Password authentication is delegated to Supabase Auth; Avenize does not store application passwords.'})
-    results.append({'id':11,'name':'Auth abuse throttling','status':'WARN','evidence':'Client-writable email-keyed lockout RPCs have been revoked after adversarial lockout-poisoning review. Verify native Supabase Auth throttles and implement trusted server/IP throttling plus bot protection for custom passkey flows.'})
+    passkey_limiter = read(ROOT / 'supabase/functions/_shared/passkey-rate-limit.ts')
+    passkey_handler = read(ROOT / 'supabase/functions/webauthn/index.ts')
+    passkey_migration = read(ROOT / 'supabase/migrations/zzzzzzzzzzzzzz_passkey_ip_rate_limit.sql')
+    passkey_test = read(ROOT / 'tests/database/21_passkey_rate_limit_rpc.sql')
+    trusted_passkey_throttle = all((
+        'cf-connecting-ip' in passkey_limiter,
+        'crypto.subtle.digest' in passkey_limiter,
+        'consumePasskeyRateLimit' in passkey_handler,
+        'consume_auth_rate_limit' in passkey_limiter,
+        'REVOKE ALL ON FUNCTION' in passkey_migration,
+        'TO service_role' in passkey_migration,
+        'has_function_privilege' in passkey_test,
+    ))
+    throttling_evidence = (
+        'Custom passkey flows use a server-side Cloudflare-IP-derived SHA-256 limiter backed by a service_role-only atomic RPC and database test 21. Native Supabase Auth throttle settings remain unverified; CAPTCHA/Turnstile is tracked separately in control 12.'
+        if trusted_passkey_throttle else
+        'Client-writable email-keyed lockout RPCs have been revoked after adversarial lockout-poisoning review. Trusted server/IP throttling and native Supabase Auth throttle settings still require verification.'
+    )
+    results.append({'id':11,'name':'Auth abuse throttling','status':'WARN','evidence':throttling_evidence})
     results.append({'id':12,'name':'Add bot protection','status':'WARN','evidence':'No mandatory CAPTCHA/Turnstile gate is asserted by the repository. This remains an auth-edge configuration item before public paid acquisition.'})
     results.append({'id':13,'name':'Parameterize queries','status':'PASS','evidence':'Application data access uses Supabase query/RPC interfaces; no raw SQL execution path is exposed to browser input.'})
     results.append({'id':14,'name':'Validate all input','status':'WARN','evidence':'Typed client boundaries and database constraints are not proof of strict server validation on every route. Per-route schemas, unknown-field rejection, and negative tests remain required; strict parsing is being added incrementally.'})

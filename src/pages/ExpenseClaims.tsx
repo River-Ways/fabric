@@ -76,16 +76,15 @@ export default function ExpenseClaimsPage() {
       }))
       setClaims(claimsWithCats)
 
-      // Load pending approvals (for admins)
-      if (isAdmin) {
-        const { data: pending } = await supabase
-          .from('expense_claims')
-          .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
-          .eq('status', 'pending')
-          .order('created_at', { ascending: false })
+      // RLS is authoritative: managers see pending claims in their business;
+      // ordinary staff can see only their own claims.
+      const { data: pending } = await supabase
+        .from('expense_claims')
+        .select('*, staff:staff(full_name, email, avatar_url), category:expense_categories(*)')
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false })
 
-        setPendingApprovals(pending || [])
-      }
+      setPendingApprovals(pending || [])
 
       setCategories(cats || [])
     } catch (e) {
@@ -98,9 +97,12 @@ export default function ExpenseClaimsPage() {
 
   async function handleApprove(claimId: string) {
     try {
-      const { error } = await supabase.from('expense_claims').update({
-        status: 'approved',
-      }).eq('id', claimId)
+      if (!staff?.id) return
+      const { error } = await supabase.rpc('approve_expense_claim', {
+        p_claim_id: claimId,
+        p_approved_by: staff.id,
+        p_comments: null,
+      })
       if (error) throw error
       loadData()
     } catch (e) {
@@ -113,9 +115,12 @@ export default function ExpenseClaimsPage() {
     if (!reason) return
 
     try {
-      const { error } = await supabase.from('expense_claims').update({
-        status: 'rejected',
-      }).eq('id', claimId)
+      if (!staff?.id) return
+      const { error } = await supabase.rpc('reject_expense_claim', {
+        p_claim_id: claimId,
+        p_rejected_by: staff.id,
+        p_reason: reason,
+      })
       if (error) throw error
       loadData()
     } catch (e) {
@@ -125,11 +130,11 @@ export default function ExpenseClaimsPage() {
 
   async function handleMarkReimbursed(claimId: string) {
     try {
-      const { error } = await supabase.from('expense_claims').update({
-        status: 'reimbursed',
-        reimbursed_at: new Date().toISOString(),
-        reimbursed_by: staff?.id,
-      }).eq('id', claimId)
+      if (!staff?.id) return
+      const { error } = await supabase.rpc('mark_expense_claim_reimbursed', {
+        p_claim_id: claimId,
+        p_reimbursed_by: staff.id,
+      })
       if (error) throw error
       loadData()
     } catch (e) {
@@ -418,16 +423,14 @@ function ExpenseModal({
 
     setSubmitting(true)
     try {
-      const { error } = await supabase.from('expense_claims').insert({
-        staff_id: staff.id,
-        business_id: staff.business_id,
-        category_id: form.category_id,
-        amount: parseFloat(form.amount),
-        currency: form.currency,
-        description: form.description,
-        expense_date: form.expense_date,
-        status: 'pending',
-        receipt_urls: [],
+      const { error } = await supabase.rpc('submit_expense_claim', {
+        p_staff_id: staff.id,
+        p_category_id: form.category_id || null,
+        p_amount: parseFloat(form.amount),
+        p_currency: form.currency,
+        p_description: form.description,
+        p_expense_date: form.expense_date,
+        p_receipt_urls: [],
       })
       if (error) { alert('Failed to save: ' + error.message); return }
       onSuccess()

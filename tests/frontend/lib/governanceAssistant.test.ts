@@ -1,11 +1,33 @@
 // Governance assistant — deterministic routing contract (no hallucination
 // allowed; every query maps via ROUTES against registries/feed data).
-import { describe, it, expect } from 'vitest'
+import { beforeEach, describe, it, expect, vi } from 'vitest'
+
+const governanceMocks = vi.hoisted(() => ({
+  getIncidents: vi.fn(),
+  getAutonomyFeed: vi.fn(),
+  getDecisionsFeed: vi.fn(),
+  getSelfHealth: vi.fn(),
+  searchAudit: vi.fn(),
+  sortedIncidents: vi.fn((incidents: unknown[]) => incidents),
+}))
+
+// askGovernance loads five control-plane feeds. Unit tests must not reach the
+// live Supabase client; the routing contract is tested against deterministic
+// fixtures and network behavior belongs in integration tests.
+vi.mock('../../../src/lib/governanceControl', () => governanceMocks)
+
 import { askGovernance } from '../../../src/lib/governanceAssistant'
 
-// import side-effect-free helpers so the imports resolve before describe runs.
-
 describe('governance assistant routing', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    governanceMocks.getIncidents.mockResolvedValue([])
+    governanceMocks.getAutonomyFeed.mockResolvedValue([])
+    governanceMocks.getDecisionsFeed.mockResolvedValue([])
+    governanceMocks.getSelfHealth.mockResolvedValue({ status: 'HEALTHY', checks: [] })
+    governanceMocks.searchAudit.mockResolvedValue([])
+  })
+
   it('routes governance keywords through ROUTES and reports fired rule', async () => {
     const hits = [
       { q: 'How many incidents broke today?', id: 'incidents.top' },

@@ -103,24 +103,22 @@ describe('no mutation reports success it did not verify', () => {
     expect(fn).toMatch(/if \(error\) throw error/)
   })
 
-  it('approvalWorkflow: a failed decision row is not left as an unexplained approval', () => {
-    const src = read('src/lib/approvalWorkflow.ts')
-    // The request row is marked approved/rejected BEFORE the decision row is
-    // written, so a discarded insert leaves the ledger disagreeing with itself.
-    const inserts = src.match(/const \{ error: decisionError \} = await supabase\.from\('approval_decisions'\)\.insert/g) ?? []
-    expect(inserts.length).toBe(3)
-    expect(src.match(/if \(decisionError\) throw decisionError/g)?.length).toBe(3)
+  it('Approvals: all decisions use the atomic server-side RPC', () => {
+    const src = read('src/pages/Approvals.tsx')
+    expect(src).toMatch(/supabase\.rpc\('decide_approval'/)
+    expect(src).not.toMatch(/supabase\.from\('approval_actions'\)\.(insert|update|delete)/)
+    expect(src).not.toMatch(/supabase\.from\('approval_requests'\)\.update/)
+    expect(src).not.toMatch(/supabase\.rpc\(\s*'enforce_approval'/)
+    expect(src).not.toMatch(/supabase\.rpc\(\s*'start_approval_protocol'/)
+    expect(src).toMatch(/if \(pendingResult\.error\) throw pendingResult\.error/)
+    expect(src).toMatch(/if \(historyResult\.error\) throw historyResult\.error/)
   })
 
-  it('approvalWorkflow: the post-approval entity flip propagates its error', () => {
+  it('approvalWorkflow: exposes only canonical approval read contracts', () => {
     const src = read('src/lib/approvalWorkflow.ts')
-    // Each of the 7 entity updates must be checked; a silent failure leaves the
-    // approval saying approved while the expense/PO/invoice stays pending.
-    for (const table of ['expense_claims', 'leave_requests', 'purchase_orders', 'invoices']) {
-      expect(src, `${table} must be checked`).toMatch(
-        new RegExp(`from\\('${table}'\\)[\\s\\S]{0,120}if \\(error\\) throw error`),
-      )
-    }
+    expect(src).toContain('public.decide_approval')
+    expect(src).not.toMatch(/export async function (approveRequest|rejectRequest|createApprovalRequest)/)
+    expect(src).not.toContain("from './supabase'")
   })
 
   it('crm: a lead that fails to mark converted does not report success', () => {

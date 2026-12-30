@@ -58,6 +58,7 @@ const CashFlow = lazy(() => import('./pages/CashFlow'))
 const Chat = lazy(() => import('./pages/Chat'))
 const Knowledge = lazy(() => import('./pages/Knowledge'))
 const Automations = lazy(() => import('./pages/Automations'))
+const AgentOperations = lazy(() => import('./pages/AgentOperations'))
 const Tickets = lazy(() => import('./pages/Tickets'))
 const Campaigns = lazy(() => import('./pages/Campaigns'))
 const Accounting = lazy(() => import('./pages/Accounting'))
@@ -536,6 +537,7 @@ function AppRoutes() {
         <Route path="simulation" element={mg('intelligence', <Simulation />)} />
         <Route path="scenarios" element={mg('intelligence', <Simulation />)} />
         <Route path="intelligence" element={mg('intelligence', <IntelligenceHub />)} />
+        <Route path="ai-operations" element={mg('intelligence', <AgentOperations />)} />
         <Route path="intelligence/desks" element={mg('intelligence', <OperationalIntelligenceDesks />)} />
         <Route path="governance" element={mg('self_audit', <GovernanceHub />)} />
         <Route path="migration" element={mg('inventory', <MigrationPipeline />)} />

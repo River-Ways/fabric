@@ -155,6 +155,29 @@ export default function AuthCallback() {
       }
     }
 
+    // Invite signup links carry their one-time token back through this
+    // authenticated PKCE callback. Consume it server-side only after session
+    // exchange and MFA verification; never rely on browser storage for it.
+    const inviteToken = searchParams.get('token')
+    if (inviteToken && activeSession) {
+      const staffName = String(
+        activeSession.user.user_metadata?.full_name ??
+        activeSession.user.user_metadata?.name ??
+        '',
+      )
+      const { error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: inviteToken,
+        p_staff_name: staffName,
+      })
+      if (inviteError) {
+        setError(inviteError.message || 'Your account is confirmed, but this invitation could not be accepted. Ask the business owner to send a new invitation.')
+        return
+      }
+      await refreshStaff()
+      navigate('/app', { replace: true })
+      return
+    }
+
     // Consume only after the MFA gate so the selected destination survives a
     // required second factor and is then removed from tab storage exactly once.
     const pendingRedirect = consumePendingPostLoginDestination()

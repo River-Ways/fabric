@@ -112,7 +112,10 @@ function findViolations(file, src) {
   return out
 }
 
-const files = walk(join(root, 'src'))
+const scanRoot = process.env.AVENIZE_ACCESSIBLE_SCAN_ROOT
+  ? resolve(root, process.env.AVENIZE_ACCESSIBLE_SCAN_ROOT)
+  : join(root, 'src')
+const files = walk(scanRoot)
 const violations = []
 for (const f of files) {
   violations.push(...findViolations(f, readFileSync(f, 'utf8')))
@@ -153,9 +156,18 @@ for (const [file, n] of Object.entries(counts).sort()) {
   console.log(`  ${String(n).padStart(3)}  ${file}${flag}`)
 }
 
-const grew = Object.entries(counts).some(([f, n]) => n > (baseline.by_file?.[f] || 0))
-if (grew) {
+const grewFiles = new Set(
+  Object.entries(counts)
+    .filter(([file, count]) => count > (baseline.by_file?.[file] || 0))
+    .map(([file]) => file),
+)
+if (grewFiles.size > 0) {
   console.error('\nFAIL: accessible-name debt GREW. Add aria-label/aria-labelledby to new icon-only buttons.')
+  for (const violation of violations) {
+    if (grewFiles.has(violation.file)) {
+      console.error(`  ${violation.file}:${violation.line}  ${violation.openTag}`)
+    }
+  }
   process.exit(1)
 }
 console.log(`\nOK: within baseline (${baseline.total}). Burn it down; do not let it grow.`)

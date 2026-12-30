@@ -14,6 +14,7 @@ async function exists(path) {
   try { await access(path); return true } catch { return false }
 }
 
+
 async function read(path) {
   try { return await readFile(path, 'utf8') } catch { return null }
 }
@@ -42,15 +43,23 @@ async function run(command, args, label) {
 // Cloudflare blocker, distinct from a repository defect).
 async function runCode(command, args, env) {
   return await new Promise((resolve) => {
-    const child = spawn(command, args, { stdio: 'pipe', shell: false, env: { ...process.env, ...env } })
+    // Inherit output so the live verifier's exact PASS/FAIL/Cloudflare
+    // challenge evidence is preserved in the Actions log.
+    const child = spawn(command, args, { stdio: 'inherit', shell: false, env: { ...process.env, ...env } })
     child.on('close', (code) => resolve(code ?? 1))
-    child.on('error', () => resolve(127))
+    child.on('error', (error) => {
+      process.stderr.write('Live verifier could not start: ' + error.message)
+      resolve(127)
+    })
   })
 }
 
 const pkg = await read('package.json')
 const wrangler = await read('wrangler.jsonc')
 const cloudflareGate = await read('scripts/verify-cloudflare-production.mjs')
+const vercelConfig = await read('vercel.json')
+const vercelPreviewWorkflow = await read('.github/workflows/cloudflare-preview.yml')
+const deploymentDocs = await read('DEPLOY.md')
 const passwordSecurity = await read('src/lib/passwordSecurity.ts')
 const passwordSecurityTest = await read('tests/frontend/lib/passwordSecurity.test.ts')
 const productionEvidenceWorkflow = await read('.github/workflows/production-evidence.yml')
@@ -58,11 +67,38 @@ const paymentProof = await read('scripts/payment-production-proof.mjs')
 const authFunnel = await read('scripts/run-production-auth-funnel.mjs')
 const runnerSmoke = await read('.github/workflows/runner-smoke.yml')
 
-if (pkg?.includes('"deploy": "npm run deploy:cloudflare"')) pass('Authoritative deploy path is Cloudflare')
-else fail('Authoritative deploy path is Cloudflare')
+const currentCloudflareRoutes = wrangler?.includes('"pattern": "avenize.com"')
+  && wrangler?.includes('"pattern": "app.avenize.com"')
+  && wrangler?.includes('"custom_domain": true')
+const deployStillCloudflare = pkg?.includes('"deploy": "npm run deploy:cloudflare"')
 
-if (wrangler?.includes('"pattern": "app.avenize.com"') && wrangler?.includes('"custom_domain": true')) pass('app.avenize.com is declared as a Cloudflare custom domain')
-else fail('app.avenize.com Cloudflare route declaration')
+if (currentCloudflareRoutes && deployStillCloudflare) {
+  pass('Current custom-domain serving path is explicitly Cloudflare; no Vercel cutover is implied')
+} else {
+  fail('Current production serving path and default deploy command are not aligned')
+}
+
+if (currentCloudflareRoutes) pass('Cloudflare custom-domain routes for marketing and app hosts are declared')
+else fail('Cloudflare custom-domain route declaration')
+
+if (
+  vercelConfig?.includes('"deploymentEnabled": false')
+  && vercelPreviewWorkflow?.includes('scripts/vercel/deploy-preview.mjs')
+  && vercelPreviewWorkflow?.includes('AVENIZE_COMMIT_SHA')
+) {
+  pass('Vercel is isolated to exact-SHA PR Preview deployments')
+} else {
+  fail('Vercel PR Preview must be exact-SHA and isolated from Production')
+}
+
+if (
+  deploymentDocs?.includes('Vercel is the selected target')
+  && deploymentDocs?.includes('The cutover is not complete')
+) {
+  block('Vercel Production cutover is pending; Cloudflare still owns custom-domain routes, so a READY Vercel deployment is not live-route proof')
+} else {
+  fail('Hosting source-of-truth and cutover state must be documented explicitly')
+}
 
 note('Native Android/iOS store readiness and signed mobile releases are deferred and are not web paid-acquisition blockers')
 
@@ -90,7 +126,7 @@ if (process.env.CI) {
 if (process.env.ADS_SKIP_LIVE === '1') {
   block('Live Cloudflare HTTP/authentication verification was skipped (ADS_SKIP_LIVE=1)')
 } else {
-  const liveCode = await runCode('node', ['scripts/verify-cloudflare-production.mjs'], { VERIFY_CLOUDFLARE_LIVE: '1' })
+  const liveCode = await runCode(process.execPath, ['scripts/verify-cloudflare-production.mjs'], { VERIFY_CLOUDFLARE_LIVE: '1' })
   if (liveCode === 0) {
     pass('Live Cloudflare HTTP verification passes against production')
   } else if (liveCode === 2) {
@@ -115,10 +151,15 @@ const runnerTargetsFree = runnerSmoke?.includes('runs-on: [self-hosted, avenize-
 const runnerTargetsFreeProof = freeCiProof?.includes('runs-on: [self-hosted, avenize-free]')
 if ((runnerTargetsHostedFallback && runnerProofTargetsHostedFallback) || (runnerTargetsFree && runnerTargetsFreeProof)) pass('Release-critical CI has an executable runner path (hosted fallback or avenize-free self-hosted)')
 else fail('Release-critical CI runner wiring')
-if (freeSelfHostedCertification?.includes('runs-on: [self-hosted, avenize-free]')) pass('Full free self-hosted certification workflow targets avenize-free')
+const freeRunnerLabels = freeSelfHostedCertification?.match(/^\s+runs-on:\s*\[([^\]]+)\]/m)?.[1]
+  ?.split(',').map(label => label.trim().toLowerCase()) ?? []
+const freeRunnerTriggers = freeSelfHostedCertification?.match(/^on:\s*([\s\S]*?)(?=^[^\s#]|$)/m)?.[1] ?? ''
+const freeRunnerIsManualOnly = /workflow_dispatch:/m.test(freeRunnerTriggers) && !/^\s*(pull_request|push):/m.test(freeRunnerTriggers)
+const freeRunnerIsDedicatedWindows = ['self-hosted', 'windows', 'x64', 'avenize-free'].every(label => freeRunnerLabels.includes(label))
+if (freeRunnerIsDedicatedWindows && freeRunnerIsManualOnly) pass('Full free self-hosted certification workflow targets the dedicated Windows x64 avenize-free runner (manual only)')
 else fail('Full free self-hosted certification workflow wiring')
 note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
-block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
+note('Exact-head CI and fresh database-chain results are reported by their dedicated required workflows; this source-readiness gate does not duplicate or wait on CI execution.')
 
 for (const [path, label] of [
   ['.github/workflows/free-security-certification.yml', 'Free security certification workflow'],

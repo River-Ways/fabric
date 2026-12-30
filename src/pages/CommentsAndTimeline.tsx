@@ -1,5 +1,5 @@
 import { formatDateTime } from '../lib/format'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import {
   MessageSquare, Clock, User, Send, MoreHorizontal,
   Trash2, Edit2, Smile, Paperclip, AtSign,
@@ -728,13 +728,14 @@ export function CommentsPage() {
   const [comments, setComments] = useState<Comment[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<'all' | 'mentions' | 'own'>('all')
+  const { showToast } = useToast()
 
-  useEffect(() => {
-    loadComments()
-  }, [staff?.business_id, filter])
-
-  async function loadComments() {
-    if (!staff?.business_id) return
+  const loadComments = useCallback(async () => {
+    if (!staff?.business_id) {
+      setComments([])
+      setLoading(false)
+      return
+    }
     setLoading(true)
 
     try {
@@ -751,14 +752,20 @@ export function CommentsPage() {
         query = query.eq('user_id', staff.user_id)
       }
 
-      const { data } = await query
+      const { data, error } = await query
+      if (error) throw error
       setComments(data || [])
     } catch (e) {
       console.error('Failed to load comments:', e)
+      showToast('Failed to load comments. Please try again.', 'error')
     } finally {
       setLoading(false)
     }
-  }
+  }, [staff?.business_id, staff?.user_id, filter, showToast])
+
+  useEffect(() => {
+    void loadComments()
+  }, [loadComments])
 
   return (
     <div className="max-w-4xl mx-auto pb-20">

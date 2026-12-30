@@ -11,6 +11,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'scripts/marketing-smoke.mjs'
+      - 'scripts/vercel/**'
       - '.github/workflows/launch-performance.yml'
   workflow_dispatch:
 
@@ -20,6 +21,7 @@ concurrency:
 
 jobs:
   performance:
+    environment: preview
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -38,10 +40,23 @@ jobs:
         run: npm run typecheck
       - name: Lint
         run: npm run lint
-      - name: Production build
-        run: npm run build
-      - name: Build flamegraph
-        run: npx vite build --config vite.flamegraph.config.mjs
+      - name: Build non-deployed performance artifact and flamegraph
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.PREVIEW_SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          env_file="$RUNNER_TEMP/avenize-preview.env"
+          trap 'rm -f "$env_file"' EXIT
+          # The protected GitHub "preview" environment supplies staging-only
+          # values. Never read Production variables from Vercel or Supabase.
+          AVENIZE_PREVIEW_ENV_FILE="$env_file" node scripts/vercel/pull-preview-env.mjs
+          export DOTENV_CONFIG_PATH="$env_file"
+          export NODE_OPTIONS="--require=dotenv/config"
+          export REQUIRE_DEPLOY_ENV=1
+          npm run verify:deploy-env
+          npm run build
+          npx vite build --config vite.flamegraph.config.mjs
       - name: Start preview server
         run: |
           mkdir -p artifacts/perf

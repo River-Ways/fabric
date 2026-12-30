@@ -77,9 +77,9 @@ export default function AnnouncementsPage() {
         }
       })
 
-      if (isAdmin) {
-        setAnnouncements(anns || [])
-      }
+      // RLS determines which announcement rows are visible to this caller.
+      // Keep the returned set in state; role checks below only shape the UI.
+      setAnnouncements(anns || [])
       setUserAnnouncements(userAnns)
     } catch (e) {
       console.error('Failed to load announcements:', e)

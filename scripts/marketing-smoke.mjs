@@ -9,26 +9,44 @@ const pageErrors = []
 await mkdir('artifacts/perf', { recursive: true })
 page.on('console', (message) => { if (message.type() === 'error') consoleErrors.push(message.text()) })
 page.on('pageerror', (error) => pageErrors.push(error.message))
+
 try {
   const response = await page.goto(baseUrl, { waitUntil: 'networkidle' })
   if (!response || !response.ok()) throw new Error(`Marketing page returned ${response?.status() ?? 'no response'}`)
-  await page.getByRole('heading', { name: /You built the business/i }).waitFor()
-  await page.locator('#stories').waitFor()
-  await page.locator('#capabilities').waitFor()
-  await page.locator('#pricing').waitFor()
-  if (await page.getByRole('link', { name: /see pricing/i }).count() < 1) throw new Error('Expected canonical /pricing CTA on the marketing page')
-  await page.getByRole('link', { name: /get started/i }).first().click()
-  const dialog = page.getByRole('dialog')
-  await dialog.getByRole('heading', { name: /what kind of business are you running/i }).waitFor()
-  await dialog.getByRole('button', { name: /services & consulting/i }).click()
-  await dialog.getByRole('button', { name: /^Next$/i }).click()
-  await dialog.getByRole('button', { name: /1–5 people/i }).click()
-  await dialog.getByRole('button', { name: /^Next$/i }).click()
-  await dialog.getByRole('button', { name: /Know what is happening/i }).click()
-  await dialog.getByRole('button', { name: /Continue to free setup/i }).click()
-  await page.waitForURL(/\/signup\?from=marketing-onboarding/)
+
+  // Exercise the actual React LandingCanonical page served by Vite Preview.
+  // The old assertions targeted a retired static marketing shell.
+  const hero = page.locator('.av-home-title')
+  await hero.waitFor({ state: 'visible' })
+  const headline = (await hero.innerText()).replace(/\s+/g, ' ').trim()
+  if (!/Your business is connected\. Now make it clear\./i.test(headline)) {
+    throw new Error(`Unexpected canonical homepage headline: ${headline}`)
+  }
+
+  await page.locator('.av-home-hero').waitFor()
+  await page.locator('#business').waitFor()
+  await page.locator('#experience').waitFor()
+  await page.locator('.av-module-grid').waitFor()
+  await page.locator('.av-home-final').waitFor()
+
+  for (const href of ['/pricing', '/signup', '/login']) {
+    if (await page.locator(`a[href="${href}"]`).count() < 1) {
+      throw new Error(`Expected canonical marketing link to ${href}`)
+    }
+  }
+
+  const workNode = page.locator('button.av-map-node--work')
+  await workNode.scrollIntoViewIfNeeded()
+  await workNode.click()
+  if (await workNode.getAttribute('aria-pressed') !== 'true') {
+    throw new Error('Business map did not update its selected Work node')
+  }
+  await page.locator('.av-map-insight').getByText('Projects reveal their dependencies.').waitFor()
+
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
   const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
   if (blockingErrors.length) throw new Error(`Marketing smoke found runtime errors:\n${blockingErrors.join('\n')}`)
   console.log(`Marketing smoke passed for ${baseUrl}`)
-} finally { await browser.close() }
+} finally {
+  await browser.close()
+}

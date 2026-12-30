@@ -1,5 +1,5 @@
 import { formatDateTime, formatNumber } from '../lib/format'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import {
   Shield, Clock, User, FileText, Plus, Edit2, Trash2,
   Download, ChevronDown, ChevronUp, Search, RefreshCw,
@@ -84,16 +84,13 @@ function VisualDiff({ oldValues, newValues, changedFields }: {
   )
 }
 
-function useIsAdmin() {
-  const { staff } = useAuth()
-  return staff?.role === 'owner' || staff?.role === 'admin'
-}
-
 export default function AuditLogPage() {
   const { staff } = useAuth()
-  const isAdmin = useIsAdmin()
+  const requestId = useRef(0)
   const [logs, setLogs] = useState<AuditLog[]>([])
+  const [loadedBusinessId, setLoadedBusinessId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [filter, setFilter] = useState<{
     action?: string
     entityType?: string
@@ -105,18 +102,31 @@ export default function AuditLogPage() {
   const [searchQuery, setSearchQuery] = useState('')
 
   useEffect(() => {
-    loadLogs()
+    const currentRequest = ++requestId.current
+    void loadLogs(currentRequest)
+    return () => {
+      requestId.current += 1
+    }
   }, [staff?.business_id, filter])
 
-  async function loadLogs() {
-    if (!staff?.business_id) return
+  async function loadLogs(requestToken?: number) {
+    const currentRequest = requestToken ?? ++requestId.current
+    const businessId = staff?.business_id
+    if (!businessId) {
+      if (currentRequest !== requestId.current) return
+      setLoadedBusinessId(null)
+      setLoading(false)
+      setLoadError('Choose a business workspace to view audit activity.')
+      return
+    }
     setLoading(true)
+    setLoadError(null)
 
     try {
       let query = supabase
         .from('audit_logs')
         .select('*')
-        .eq('business_id', staff.business_id)
+        .eq('business_id', businessId)
         .order('created_at', { ascending: false })
         .limit(100)
 
@@ -136,26 +146,25 @@ export default function AuditLogPage() {
         query = query.lte('created_at', filter.dateTo)
       }
 
-      const { data } = await query
+      const { data, error } = await query
+      if (currentRequest !== requestId.current) return
+      if (error) throw error
       setLogs(data || [])
+      setLoadedBusinessId(businessId)
     } catch (e) {
+      if (currentRequest !== requestId.current) return
       console.error('Failed to load audit logs:', e)
+      setLoadError('Audit activity could not be loaded. Your access is enforced by the workspace security policy. Please retry or contact an administrator if this continues.')
+      setLogs([])
+      setLoadedBusinessId(businessId)
     } finally {
-      setLoading(false)
+      if (currentRequest === requestId.current) setLoading(false)
     }
   }
 
-  if (!isAdmin) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20">
-        <Shield size={48} className="text-[var(--av-warning)] mb-4" />
-        <h1 className="text-xl font-bold text-black mb-2">Access Restricted</h1>
-        <p className="text-black">Only administrators can view audit logs.</p>
-      </div>
-    )
-  }
-
-  const filteredLogs = logs.filter(log => {
+  // Never render a previous workspace's result while the next workspace is loading.
+  const visibleLogs = loadedBusinessId === staff?.business_id ? logs : []
+  const filteredLogs = visibleLogs.filter(log => {
     if (!searchQuery) return true
     const query = searchQuery.toLowerCase()
     return (
@@ -185,7 +194,7 @@ export default function AuditLogPage() {
     import: 'bg-[var(--av-success-soft)]100 text-[var(--av-success)]600',
   }
 
-  const entityTypes = [...new Set(logs.map(l => l.entity_type))]
+  const entityTypes = [...new Set(visibleLogs.map(l => l.entity_type))]
   
 
   return (
@@ -202,13 +211,19 @@ export default function AuditLogPage() {
           </div>
         </div>
         <button
-          onClick={loadLogs}
+          onClick={() => void loadLogs()}
           className="flex items-center gap-2 px-4 py-2 rounded-lg border border-black/10 text-sm"
         >
           <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
           Refresh
         </button>
       </div>
+
+      {loadError && (
+        <div role="alert" className="mb-6 rounded-xl border border-[var(--av-warning)]/30 bg-[var(--av-warning-soft)] px-4 py-3 text-sm text-black">
+          {loadError}
+        </div>
+      )}
 
       {/* Filters */}
       <div className="bg-white rounded-2xl border border-black/[0.06] p-4 mb-6">

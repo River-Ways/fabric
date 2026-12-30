@@ -118,12 +118,21 @@ def _live_converged() -> tuple[bool, str]:
     """
     import subprocess
 
-    env = {
-        **{k: v for k, v in __import__("os").environ.items()},
-    }
+    # Pass only the read-only database probe inputs. Inheriting the full
+    # caller environment would expose unrelated CI secrets and interpreter
+    # controls (e.g. PYTHONPATH) to the child process.
+    allowed_env = (
+        "SUPABASE_URL",
+        "VITE_SUPABASE_URL",
+        "SUPABASE_KEY",
+        "SUPABASE_ANON_KEY",
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "VITE_SUPABASE_ANON_KEY",
+    )
+    env = {key: os.environ[key] for key in allowed_env if os.environ.get(key)}
     try:
         proc = subprocess.run(
-            [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],
+            [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],  # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args -- fixed interpreter and repository-owned script path; shell is disabled and environment is allowlisted.
             capture_output=True,
             text=True,
             timeout=300,

@@ -48,13 +48,24 @@ if (Capacitor.isNativePlatform()) {
     try {
       const parsed = new URL(url)
       if (parsed.protocol !== 'com.avenize.app:' || parsed.host !== 'auth' || parsed.pathname !== '/callback') return
-      window.location.assign(`/auth/callback${parsed.search}${parsed.hash}`)
+            window.location.assign(`/auth/callback${parsed.search}${parsed.hash}`) // nosemgrep: javascript.browser.security.open-redirect.js-open-redirect -- fixed same-origin route after custom-scheme host/path validation.
     } catch { /* Ignore unrelated or malformed native URLs. */ }
   })
 } else if (isNativeHandoffReturn(window.location.search)) {
   const params = new URLSearchParams(window.location.search)
   const reference = params.get('reference')
-  if (reference) window.location.replace(nativeCheckoutReturnUrl(reference))
+  if (reference) {
+    const handoff = new URL(nativeCheckoutReturnUrl(reference))
+    // Keep the redirect destination fixed to the Avenize checkout scheme.
+    // The provider reference is opaque and is re-verified server-side.
+    if (
+      handoff.protocol === 'com.avenize.app:' &&
+      handoff.hostname === 'checkout' &&
+      handoff.pathname === '/return'
+    ) {
+      window.location.replace(handoff.toString()) // nosemgrep: javascript.browser.security.open-redirect.js-open-redirect -- destination is the fixed com.avenize.app://checkout/return scheme after protocol, host, and path validation.
+    }
+  }
 }
 
 createRoot(document.getElementById('root')!).render(

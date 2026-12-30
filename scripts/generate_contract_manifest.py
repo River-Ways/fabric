@@ -15,7 +15,7 @@ contain, derived from the canonical sources:
 
 Outputs:
   supabase/contract/production_contract.json   - the machine-readable contract
-  supabase/migrations/20260822160000_contract_integrity_seed.sql
+  supabase/contract/integrity_seed.sql (artifact; copied into a new forward-only migration)
       - seeds integrity_rules rows (one per contract object) so the DB-side
         scanner (run_integrity_scan) checks the SAME contract server-side.
 
@@ -39,7 +39,7 @@ MIGRATIONS = ROOT / "supabase" / "migrations"
 FUNCTIONS_DIR = ROOT / "supabase" / "functions"
 SRC = ROOT / "src"
 CONTRACT_DIR = ROOT / "supabase" / "contract"
-SEED_MIGRATION = MIGRATIONS / "20260822160000_contract_integrity_seed.sql"
+SEED_ARTIFACT = CONTRACT_DIR / "integrity_seed.sql"
 
 RE_TABLE = re.compile(
     r"create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
@@ -76,10 +76,119 @@ def extract_balanced_args(text: str, start: int) -> str:
     return text[start:]
 
 
-def iter_function_defs(text: str):
-    for m in RE_FUNCTION_HEAD.finditer(text):
-        yield m.group(1), extract_balanced_args(text, m.end())
+def _skip_sql_quoted(text: str, start: int) -> int:
+    """Return the first position after a SQL quoted string or dollar-quoted body."""
+    if start >= len(text):
+        return start
+    if text[start] == "$":
+        tag = re.match(r"\$[A-Za-z_][A-Za-z0-9_]*\$|\$\$", text[start:])
+        if tag:
+            delimiter = tag.group(0)
+            end = text.find(delimiter, start + len(delimiter))
+            return len(text) if end < 0 else end + len(delimiter)
+    quote = text[start]
+    if quote not in ("'", '"'):
+        return start
+    i = start + 1
+    while i < len(text):
+        if text[i] == quote:
+            if i + 1 < len(text) and text[i + 1] == quote:
+                i += 2
+                continue
+            return i + 1
+        if quote == "'" and text[i] == "\\" and i + 1 < len(text):
+            i += 2
+        else:
+            i += 1
+    return len(text)
 
+
+def _find_function_as(text: str, start: int) -> int:
+    """Find the AS keyword before a function body, ignoring strings and nested types."""
+    depth = 0
+    i = start
+    while i < len(text):
+        ch = text[i]
+        if ch in ("'", '"') or ch == "$":
+            skipped = _skip_sql_quoted(text, i)
+            if skipped > i:
+                i = skipped
+                continue
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth = max(0, depth - 1)
+        elif ch == ";" and depth == 0:
+            return -1
+        elif depth == 0 and text[i:i + 2].lower() == "as":
+            before = text[i - 1] if i else " "
+            after = text[i + 2] if i + 2 < len(text) else " "
+            if not (before.isalnum() or before == "_") and not (after.isalnum() or after == "_"):
+                return i
+        i += 1
+    return -1
+
+
+def _find_statement_end(text: str, start: int) -> int:
+    """Find a statement semicolon while ignoring quoted strings and dollar bodies."""
+    i = start
+    while i < len(text):
+        if text[i] in ("'", '"') or text[i] == "$":
+            skipped = _skip_sql_quoted(text, i)
+            if skipped > i:
+                i = skipped
+                continue
+        if text[i] == ";":
+            return i
+        i += 1
+    return len(text)
+
+
+def iter_function_defs(text: str):
+    """Yield each active CREATE FUNCTION header with its signature.
+
+    PostgreSQL permits security options either before AS or after the function
+    body. Inspect both declaration regions while excluding the body and unrelated
+    migration statements.
+    """
+    for m in RE_FUNCTION_HEAD.finditer(text):
+        args = extract_balanced_args(text, m.end())
+        closing_paren = m.end() + len(args)
+        after_args = closing_paren + 1
+        as_pos = _find_function_as(text, after_args)
+        if as_pos < 0:
+            statement_end = _find_statement_end(text, after_args)
+            header = text[m.start():statement_end]
+        else:
+            body_start = as_pos + 2
+            while body_start < len(text) and text[body_start].isspace():
+                body_start += 1
+            body_end = body_start
+            if body_start < len(text) and text[body_start] == "$":
+                tag = re.match(r"\$[A-Za-z_][A-Za-z0-9_]*\$|\$\$", text[body_start:])
+                if tag:
+                    delimiter = tag.group(0)
+                    closing_body = text.find(delimiter, body_start + len(delimiter))
+                    body_end = len(text) if closing_body < 0 else closing_body + len(delimiter)
+            else:
+                quote_start = body_start
+                if (
+                    body_start + 1 < len(text)
+                    and text[body_start] in "eEbBxX"
+                    and text[body_start + 1] in ("'", '"')
+                ):
+                    quote_start += 1
+                elif (
+                    body_start + 2 < len(text)
+                    and text[body_start:body_start + 2].lower() == "u&"
+                    and text[body_start + 2] in ("'", '"')
+                ):
+                    quote_start += 2
+                if quote_start < len(text) and text[quote_start] in ("'", '"'):
+                    body_end = _skip_sql_quoted(text, quote_start)
+            statement_end = _find_statement_end(text, body_end)
+            header = text[m.start():as_pos] + " " + text[body_end:statement_end]
+        yield m.group(1), args, header
 
 RE_DROP_HEAD = re.compile(
     r"drop\s+(table|view|function)\s+(?:if\s+exists\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
@@ -128,16 +237,21 @@ RE_FE_EDGE_URL = re.compile(r"/functions/v1/([a-zA-Z0-9_-]+)\b")
 
 # Objects whose absence/mutation is a SECURITY event, never a silent repair.
 SECURITY_NAME_PATTERNS = re.compile(
-    r"auth|security|rate_limit|password|webauthn|mfa|totp|api_key|secret|"
+    r"(?:^|_)auth(?:_|$)|security|rate_limit|password|webauthn|mfa|totp|api_key|secret|"
     r"platform_admin|riverways|get_current_staff|get_current_accessible|"
     r"is_platform_admin|is_riverways_admin|rls|permission|tenant_guard|"
-    r"member_kind|role_immutability|structural_immutability|audit",
+    r"member_kind|role_immutability|structural_immutability|audit|ai_agent_control|control_plane|"
+    r"ai_capability_authorities|authority_graph|assert_business_access|has_business_role|"
+    r"is_business_member|can_access_module|can_add_team_member|list_accessible_modules|"
+    r"ensure_business_approval_config|enforce_payment_transaction_transition|"
+    r"guard_handoff_status_transition|account_deletion_retention_check|"
+    r"create_organization_legal_hold|release_organization_legal_hold|"
+    r"start_privacy_processing_run|upsert_organization_retention_policy|"
+    r"avenize_(?:allocate_payment|close_fiscal_period|post_inventory_movement|"
+    r"post_invoice_to_ledger|post_journal_entry|post_stock_reconciliation|"
+    r"reconcile_bank_account|release_stock_reservation|reserve_stock)",
     re.IGNORECASE,
 )
-SECURITY_MIGRATION_HINTS = re.compile(
-    r"revoke|create\s+policy|drop\s+policy|security\s+definer", re.IGNORECASE
-)
-
 SKIP_TABLE_PREFIXES = ("pg_", "sql_")
 
 
@@ -219,7 +333,8 @@ def parse_migrations():
                     # overloads that are still defined (the transition_demand
                     # case), making the manifest disagree with the database.
                     sig = normalize_signature(signature)
-                    entry["signatures"] = [s for s in entry["signatures"] if s != sig]
+                    entry["definitions"].pop(sig, None)
+                    entry["signatures"] = list(entry["definitions"])
                     if not entry["signatures"]:
                         functions.pop(name, None)
         for m in RE_TABLE.finditer(text):
@@ -229,12 +344,13 @@ def parse_migrations():
             tables[name] = path.name
         for m in RE_VIEW.finditer(text):
             views[m.group(1)] = path.name
-        for name, raw_args in iter_function_defs(text):
+        for name, raw_args, function_header in iter_function_defs(text):
             sig = normalize_signature(raw_args)
-            entry = functions.setdefault(name, {"defined_in": path.name, "signatures": []})
+            entry = functions.setdefault(name, {"defined_in": path.name, "signatures": [], "definitions": {}})
             entry["defined_in"] = path.name  # later file wins
-            if sig not in entry["signatures"]:
-                entry["signatures"].append(sig)
+            # Later CREATE OR REPLACE definitions replace the same overload.
+            entry["definitions"][sig] = function_header
+            entry["signatures"] = list(entry["definitions"])
         for m in RE_BUCKET.finditer(text):
             buckets[m.group(1)] = path.name
     return tables, views, functions, buckets
@@ -271,11 +387,19 @@ def parse_edge_functions():
     return out
 
 
-def is_security_sensitive(name, kind, defining_migration_text):
+def is_security_sensitive(name, kind, function_definition_header=""):
+    """Classify the object itself, never unrelated statements in its migration.
+
+    A migration-wide REVOKE/CREATE POLICY was previously enough to mark every
+    function in that file security-sensitive. That produced hundreds of false
+    positives and obscured the genuinely critical objects. Function-level
+    SECURITY DEFINER is evaluated only in that function's own declaration;
+    sensitive names remain fail-closed for all object kinds.
+    """
     if SECURITY_NAME_PATTERNS.search(name):
         return True
-    if kind == "function" and defining_migration_text and SECURITY_MIGRATION_HINTS.search(
-        defining_migration_text
+    if kind == "function" and re.search(
+        r"\bsecurity\s+definer\b", function_definition_header, re.IGNORECASE
     ):
         return True
     return False
@@ -285,22 +409,23 @@ def sql_quote(value: str) -> str:
     return "'" + value.replace("'", "''") + "'"
 
 
+def build_contract_rule_prune_statement(rule_keys):
+    """Delete stale generated contract rules without fragile LIKE escaping."""
+    keys = ", ".join(sql_quote(k) for k in sorted(rule_keys))
+    return (
+        "delete from public.integrity_rules where left(rule_key, 9) = 'contract_'"
+        + f" and rule_key <> all (array[{keys}]::text[]);"
+    )
+
 def main():
     tables, views, functions, buckets = parse_migrations()
     fe = parse_frontend()
     edge_functions = parse_edge_functions()
 
-    migration_texts = {}
-    for path in MIGRATIONS.glob("*.sql"):
-        try:
-            migration_texts[path.name] = path.read_text(encoding="utf-8", errors="replace")
-        except OSError:
-            pass
-
     objects = []
 
-    def add(kind, name, defined_in):
-        sec = is_security_sensitive(name, kind, migration_texts.get(defined_in, ""))
+    def add(kind, name, defined_in, function_definition_header=""):
+        sec = is_security_sensitive(name, kind, function_definition_header)
         objects.append(
             {
                 "kind": kind,
@@ -318,7 +443,8 @@ def main():
     for name, src in sorted(views.items()):
         add("view", name, src)
     for name, info in sorted(functions.items()):
-        add("function", name, info["defined_in"])
+        active_headers = "\n".join(info.get("definitions", {}).values())
+        add("function", name, info["defined_in"], active_headers)
         objects[-1]["signatures"] = info["signatures"]
     for name, src in sorted(buckets.items()):
         add("bucket", name, src)
@@ -400,13 +526,10 @@ def main():
     # The rules table mirrors the contract exactly: remove rules for objects
     # that left the contract (dropped objects, parser refinements). Only
     # contract-registered rules are deleted; bespoke + repairable rules stay.
-    keys = ", ".join(sql_quote(k) for k in sorted(all_rule_keys))
-    lines.append(
-        "delete from public.integrity_rules where rule_key like 'contract\\_%' escape '\\'"
-        + f" and rule_key <> all (array[{keys}]::text[]);"
-    )
+    lines.append(build_contract_rule_prune_statement(all_rule_keys))
     lines.append("")
-    SEED_MIGRATION.write_text("\n".join(lines), encoding="utf-8")
+    SEED_ARTIFACT.write_text("\n".join(lines), encoding="utf-8")
+    print(f"integrity seed artifact: {SEED_ARTIFACT}")
 
     print(f"contract: {len(objects)} objects "
           f"({len(tables)} tables, {len(views)} views, {len(functions)} functions, "

@@ -114,24 +114,25 @@ export default function LeaveManagementPage() {
       }))
       setRequests(requestsWithTypes)
 
-      // Load pending approvals (for managers/admins)
-      if (isAdmin) {
-        const { data: allRequests } = await supabase
-          .from('leave_requests')
-          .select('*, staff:staff(full_name, email, avatar_url)')
-          .eq('status', 'pending')
-          .order('created_at', { ascending: false })
+      // RLS is the authority for this query: managers see pending requests
+      // in their business; ordinary staff can see only their own requests.
+      // Keep the query unconditional so client-side role checks never act as
+      // the access-control boundary.
+      const { data: allRequests } = await supabase
+        .from('leave_requests')
+        .select('*, staff:staff(full_name, email, avatar_url)')
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false })
 
-        const pending: PendingApproval[] = (allRequests || []).map(req => ({
-          id: req.id,
-          request: {
-            ...req,
-            leave_type: types?.find(t => t.id === req.leave_type_id) || { name: 'Unknown', color: '#666' },
-          },
-          requester: req.staff,
-        }))
-        setPendingApprovals(pending)
-      }
+      const pending: PendingApproval[] = (allRequests || []).map(req => ({
+        id: req.id,
+        request: {
+          ...req,
+          leave_type: types?.find(t => t.id === req.leave_type_id) || { name: 'Unknown', color: '#666' },
+        },
+        requester: req.staff,
+      }))
+      setPendingApprovals(pending)
     } catch (e) {
       console.error('Failed to load leave data:', e)
     } finally {
@@ -141,7 +142,8 @@ export default function LeaveManagementPage() {
 
   async function handleApprove(requestId: string) {
     try {
-      const req = requests.find(r => r.id === requestId)
+      const req = pendingApprovals.find(item => item.id === requestId)?.request
+        ?? requests.find(r => r.id === requestId)
       // Guard the transition: only a pending request can be approved. This
       // prevents re-approving an already-approved/rejected request, which
       // would double-decrement the leave balance.
@@ -150,31 +152,14 @@ export default function LeaveManagementPage() {
         return
       }
 
-      const { error: updateError } = await supabase.from('leave_requests').update({
-        status: 'approved',
-        approved_by: staff?.id,
-        approved_at: new Date().toISOString(),
-      }).eq('id', requestId)
-
-      if (updateError) {
-        showToast('Failed to approve request. Please try again.', 'error')
-        return
-      }
-
-      // Only decrement the balance once the approval has actually committed.
-      const { error: balError } = await supabase.rpc('update_leave_balance', {
-        p_staff_id: staff?.id,
-        p_leave_type_id: req.leave_type_id,
-        p_days: req.total_days,
-        p_type: 'approve',
+      if (!staff?.id) return
+      const { error } = await supabase.rpc('approve_leave_request', {
+        p_request_id: requestId,
+        p_approved_by: staff.id,
+        p_comments: null,
       })
-      if (balError) {
-        console.error('update_leave_balance RPC failed:', balError)
-        showToast('Approved, but the leave balance could not be updated. Please contact an admin.', 'error')
-      } else {
-        showToast('Leave request approved', 'success')
-      }
-
+      if (error) throw error
+      showToast('Leave request approved', 'success')
       loadData()
     } catch (e) {
       console.error('Failed to approve:', e)
@@ -184,22 +169,19 @@ export default function LeaveManagementPage() {
 
   async function handleReject(requestId: string, reason: string) {
     try {
-      const req = requests.find(r => r.id === requestId)
+      const req = pendingApprovals.find(item => item.id === requestId)?.request
+        ?? requests.find(r => r.id === requestId)
       if (!req || req.status !== 'pending') {
         showToast('This request can no longer be rejected.', 'error')
         return
       }
-      const { error: updateError } = await supabase.from('leave_requests').update({
-        status: 'rejected',
-        rejection_reason: reason,
-        approved_by: staff?.id,
-        approved_at: new Date().toISOString(),
-      }).eq('id', requestId)
-
-      if (updateError) {
-        showToast('Failed to reject request. Please try again.', 'error')
-        return
-      }
+      if (!staff?.id) return
+      const { error } = await supabase.rpc('reject_leave_request', {
+        p_request_id: requestId,
+        p_rejected_by: staff.id,
+        p_reason: reason,
+      })
+      if (error) throw error
       showToast('Leave request rejected', 'success')
       loadData()
     } catch (e) {
@@ -456,7 +438,6 @@ function LeaveRequestModal({
   })
   const [submitting, setSubmitting] = useState(false)
 
-  const selectedBalance = balances.find(b => b.leave_type_id === form.leave_type_id)
   const totalDays = form.start_date && form.end_date 
     ? Math.ceil((new Date(form.end_date).getTime() - new Date(form.start_date).getTime()) / (1000 * 60 * 60 * 24)) + 1
     : 0
@@ -467,31 +448,16 @@ function LeaveRequestModal({
 
     setSubmitting(true)
     try {
-      const { error } = await supabase.from('leave_requests').insert({
-        staff_id: staff.id,
-        leave_type_id: form.leave_type_id,
-        start_date: form.start_date,
-        end_date: form.end_date,
-        total_days: form.half_day ? 0.5 : totalDays,
-        half_day: form.half_day,
-        half_day_period: form.half_day ? form.half_day_period : null,
-        reason: form.reason,
-        status: 'pending',
+      const { error } = await supabase.rpc('submit_leave_request', {
+        p_staff_id: staff.id,
+        p_leave_type_id: form.leave_type_id,
+        p_start_date: form.start_date,
+        p_end_date: form.end_date,
+        p_half_day: form.half_day,
+        p_half_day_period: form.half_day ? form.half_day_period : null,
+        p_reason: form.reason,
       })
       if (error) { showToast('Failed to save: ' + error.message, 'error'); return }
-
-      // Update pending balance
-      if (selectedBalance) {
-        const { error } = await supabase.from('leave_balances').upsert({
-          staff_id: staff.id,
-          leave_type_id: form.leave_type_id,
-          year: new Date().getFullYear(),
-          pending_days: (selectedBalance.pending_days || 0) + (form.half_day ? 0.5 : totalDays),
-        }, {
-          onConflict: 'staff_id,leave_type_id,year',
-        })
-        if (error) { showToast('Failed to save: ' + error.message, 'error'); return }
-      }
 
       onSuccess()
     } catch (e) {

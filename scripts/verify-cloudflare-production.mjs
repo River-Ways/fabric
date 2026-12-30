@@ -54,7 +54,7 @@ requireText('Marketing auth routing', worker, /isAppPath\(url\.pathname\)/)
 requireText('Legacy host redirect', worker, /LEGACY_HOST = 'avenize\.riverwayse\.com'/)
 requireText('App noindex policy', worker, /X-Robots-Tag/)
 requireText('Vercel Git deployments disabled', vercel, /"deploymentEnabled":\s*false/)
-requireText('Vercel ignore hook is fail-closed', vercel, /"ignoreCommand":\s*"node scripts\/vercel-ignore-command\.mjs"/)
+requireText('Vercel automatic aliases are disabled', vercel, /"autoAlias":\s*false/)
 requireText('Deploy script targets Cloudflare', pkg, /"deploy":\s*"npm run deploy:cloudflare"/)
 
 // The Worker owns security headers and caching. Vercel is disabled and must not
@@ -79,12 +79,17 @@ requireAbsent(
 // old build verifier pass. Assert both Cloudflare deploy workflows carry the
 // contract, so the gate cannot be silently bypassed by editing a workflow.
 const cfProduction = await read('.github/workflows/cloudflare-production.yml')
-const cfPreview = await read('.github/workflows/cloudflare-preview.yml')
+const vercelPreviewWorkflow = await read('.github/workflows/cloudflare-preview.yml')
+const vercelPreviewDeploy = await read('scripts/vercel/deploy-preview.mjs')
 requireText('Production deploy supplies VITE_SUPABASE_URL', cfProduction, /VITE_SUPABASE_URL:/)
 requireText('Production deploy supplies VITE_SUPABASE_ANON_KEY', cfProduction, /VITE_SUPABASE_ANON_KEY:/)
-requireText('Preview deploy supplies VITE_SUPABASE_URL', cfPreview, /VITE_SUPABASE_URL:/)
-requireText('Preview deploy supplies VITE_SUPABASE_ANON_KEY', cfPreview, /VITE_SUPABASE_ANON_KEY:/)
-requireText('Preview deploy verifies its artifact', cfPreview, /verify:cloudflare-build/)
+requireText('Vercel Preview verifies scoped project access', vercelPreviewWorkflow, /scripts\/vercel\/preflight-project-access\.sh/)
+requireText('Vercel Preview verifies isolated Preview environment metadata', vercelPreviewWorkflow, /scripts\/vercel\/verify-preview-env\.mjs/)
+requireText('Vercel Preview deploys through the scoped REST API', vercelPreviewWorkflow, /scripts\/vercel\/deploy-preview\.mjs/)
+requireText('Vercel Preview is pinned to the exact PR head SHA', vercelPreviewWorkflow, /AVENIZE_COMMIT_SHA:\s*\$\{\{\s*github\.event\.pull_request\.head\.sha/)
+requireText('Vercel Preview proves an existing Production baseline before deployment', vercelPreviewDeploy, /baseline\.target === 'production'/)
+requireText('Vercel Preview leaves target unset so Vercel creates Preview only', vercelPreviewDeploy, /target deliberately omitted: Vercel defaults this endpoint to Preview/)
+requireText('Vercel Preview verifies returned Preview target and exact commit SHA', vercelPreviewDeploy, /deployment\.target !== null[\s\S]*deployedSha\.toLowerCase\(\) !== commitSha\.toLowerCase\(\)/)
 requireText('Production deploy verifies its artifact', cfProduction, /deploy:cloudflare/)
 
 // Crawl surface. These files are built into dist/ and served as static assets,
