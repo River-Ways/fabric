@@ -123,6 +123,26 @@ Implications:
 - Failed payment attempts remain part of the audit history; do not delete or rewrite them as part of catalogue work.
 - Paddle provider price IDs are configured through server environment variables and were not read or exposed during this audit. Their actual values and active status require a secure configuration check without revealing secrets.
 
+### 4.6 Existing governance and reusable commercial infrastructure
+
+The live schema confirms these objects exist: governance_audit_log, platform_admin_audit_logs, commercial_products, commercial_prices, business_product_entitlements, quotes, module_plan_tiers, and module_status.
+
+The live function inventory confirms:
+- is_riverways_admin(p_user_id uuid) exists as SECURITY DEFINER.
+- is_platform_admin() exists as SECURITY DEFINER.
+- can_access_module(p_business_id uuid, p_module_key text) exists as SECURITY DEFINER.
+- get_pricing_tiers() exists as SECURITY DEFINER.
+- plan_price_usd_cents(p_plan_code text, p_billing_cycle text) exists as SECURITY DEFINER.
+- plan_price_cents(p_plan_code text, p_billing_cycle text) exists but is not SECURITY DEFINER.
+
+Implementation consequence: do not create another platform-admin identity mechanism or a new generic audit log. Reuse the established River Ways admin guard and platform audit/governance contracts after reviewing their exact grants and function bodies. New commercial events should be appended through a trusted server-side path and must not grant direct client DML on append-only audit tables.
+
+The commercial marketplace schema already supports global add-on price records and business-level product entitlements with locked amounts, provider references, and lifecycle timestamps. Reuse it for global Avenize add-ons where the existing model fits. Do not repurpose it as a tenant's own product catalogue: commercial_prices has no business_id and is platform-global.
+
+The quotes table is already business-scoped and contains quote line items, totals, VAT, validity, and status. It does not currently snapshot an immutable price-list/version reference in the inspected schema. Customer Pricing Management should extend the existing quote lifecycle with immutable quote-line snapshots and a separate tenant-owned product/service price book rather than creating a second quote table.
+
+The live module gate already has a canonical can_access_module function. A customer-facing module must be registered in module_plan_tiers and module_status with ready=false until its persistence, RLS, membership checks, UI, quote integration, and end-to-end workflows are verified. Plan placement must be decided in the packaging matrix; do not silently assign a new paid tier.
+
 ## 5. Commercial change constraints
 
 The current working monthly proposal is:
