@@ -691,6 +691,41 @@ SELECT tests.assert_results_eq(
   $q$SELECT count(*)::text FROM public.deals WHERE title='Manager Workflow Deal' AND contact_id IS NOT NULL$q$,
   ARRAY['1'], 'Manager can create a deal linked to the same-business contact'
 );
+
+-- Finance is Starter-tier in the production plan matrix. A manager on the
+-- default Free entitlement must not bypass the UI module gate through RPC.
+DO $manager_free_finance_entitlement$
+DECLARE
+  v_result jsonb;
+  v_deal_id uuid;
+BEGIN
+  SELECT id INTO v_deal_id
+  FROM public.deals
+  WHERE business_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+    AND title='Manager Workflow Deal';
+
+  v_result := public.create_invoice_with_deal(
+    p_client_name => 'Free plan must not invoice',
+    p_items => '[{"description":"Entitlement denial control","quantity":1,"unit_price":1}]'::jsonb,
+    p_staff_id => 'aa000000-0000-0000-0000-000000000004',
+    p_business_id => 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    p_deal_id => v_deal_id
+  );
+  IF v_result->>'error' IS DISTINCT FROM 'MODULE_NOT_ENTITLED' THEN
+    RAISE EXCEPTION 'TEST FAIL: Free plan invoice RPC did not enforce Finance entitlement: %', v_result;
+  END IF;
+END;
+$manager_free_finance_entitlement$;
+
+-- The following positive invoice controls run with a Starter entitlement.
+-- This is a transactional test fixture, not a real subscription or payment.
+RESET ROLE;
+UPDATE public.business_entitlements
+SET plan='starter'
+WHERE business_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+
 DO $manager_invoice_role$
 DECLARE
   v_result jsonb;
