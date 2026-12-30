@@ -65,6 +65,15 @@ BEGIN
   IF v_future_usd <> 2700 OR v_future_ngn <> 4050000 THEN
     RAISE EXCEPTION 'Future Starter price mismatch: USD cents %, NGN kobo %', v_future_usd, v_future_ngn;
   END IF;
+  v_catalog := public.get_pricing_tiers();
+  SELECT item INTO v_catalog_starter
+  FROM jsonb_array_elements(v_catalog) AS t(item)
+  WHERE item->>'plan_code' = 'starter';
+  IF v_catalog_starter IS NULL
+     OR (v_catalog_starter->>'monthly_cents')::bigint <> 4050000
+     OR (v_catalog_starter->>'usd_monthly_cents')::bigint <> 2700 THEN
+    RAISE EXCEPTION 'Public catalogue future-price branch mismatch; starter=%', v_catalog_starter;
+  END IF;
   UPDATE public.pricing_tiers
      SET founding_period_ends_at = v_old_end
    WHERE plan_code='starter';
