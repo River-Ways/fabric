@@ -278,3 +278,10 @@ This is source-contract coverage; it does not replace live PostgreSQL role/negat
 - Fix commit: `9598c9e7126d804bf687759e5afa96adb597296b`.
 - The same exact head `c777063d389341234ad164747b9ad5cfc7d351c7` had passing Migration Apply Clean, Schema Drift, Type Check, Lint, Unit Tests, and the other completed CI jobs; CI as a whole remained blocked by the one Python test failure and an in-progress UX Gate.
 - New exact-head CI run `52754394281` and associated checks were dispatched for `9598c9e7126d804bf687759e5afa96adb597296b`; queued at this update. P0 remains open until the corrected Python suite, all CI jobs, and isolated role positive/negative controls pass.
+
+
+## 15. Security test isolation hardening
+
+- Changed all JWT claim fixtures in `tests/database/18_service_role_rpc_claim_guards.sql` to transaction-local `set_config(..., true)` rather than session-level settings. The test already wraps its fixture work in `BEGIN/ROLLBACK`; the claim state now follows the same transaction boundary and cannot leak into later work performed on a reused database session.
+- Commit: `e619bf39e57d90c2a9fb0e54ffd18f83125a76f1`.
+- This is test isolation hardening only; no production identity, database, or configuration was changed.
