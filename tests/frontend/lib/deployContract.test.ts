@@ -88,9 +88,13 @@ describe('deployment contract', () => {
       expect(pkg.scripts['deploy:vercel:production']).toContain('guarded-vercel-production-deploy.mjs')
       const guard = read('scripts/guarded-vercel-production-deploy.mjs')
       expect(guard).toContain("AVENIZE_PRODUCTION_RELEASE_APPROVED !== '1'")
+      expect(guard).toContain("AVENIZE_VERCEL_PREVIEW_EVIDENCE !== 'PASS'")
+      expect(guard).toContain('AVENIZE_APPROVED_RELEASE_SHA')
       expect(guard).toContain("AVENIZE_PRODUCTION_EVIDENCE !== 'PASS'")
       expect(guard).toContain("AVENIZE_SECURITY_HEADERS_EVIDENCE !== 'PASS'")
       expect(guard).toContain("branch.stdout.trim() !== 'main'")
+      expect(guard).toContain("status.stdout.trim() !== ''")
+      expect(guard).toContain('head.stdout.trim().toLowerCase() !== approvedSha.toLowerCase()')
       expect(guard).toContain("if (process.env.CI)")
       expect(guard).toContain("'--prod'")
       expect(vercel.git.deploymentEnabled).toEqual({ main: false })
@@ -105,7 +109,7 @@ describe('deployment contract', () => {
       expect(noApproval.status).toBe(1)
       expect(noApproval.stderr).toContain('AVENIZE_PRODUCTION_RELEASE_APPROVED=1')
       const wrongBranch = spawnSync(process.execPath, [script], {
-        env: { ...process.env, AVENIZE_PRODUCTION_RELEASE_APPROVED: '1', AVENIZE_PRODUCTION_EVIDENCE: 'PASS', AVENIZE_SECURITY_HEADERS_EVIDENCE: 'PASS', CI: '' },
+        env: { ...process.env, AVENIZE_PRODUCTION_RELEASE_APPROVED: '1', AVENIZE_VERCEL_PREVIEW_EVIDENCE: 'PASS', AVENIZE_PRODUCTION_EVIDENCE: 'PASS', AVENIZE_SECURITY_HEADERS_EVIDENCE: 'PASS', AVENIZE_APPROVED_RELEASE_SHA: '0000000000000000000000000000000000000000', CI: '' },
         encoding: 'utf8',
       })
       expect(wrongBranch.status).toBe(1)
