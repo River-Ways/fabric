@@ -27,7 +27,7 @@ def main():
         if 'Content-Signal: search=yes, ai-input=yes, ai-train=no' not in group:
             fail(f'robots missing Content Signals policy for {agent}')
     if "app.avenize.com" not in worker or "avenize.com" not in worker: fail('Cloudflare Worker host routing contract missing')
-    if "host === APP_HOST && url.pathname === '/robots.txt'" not in worker or "'User-agent: *\\\\nDisallow: /\\\\n'" not in worker:
+    if "host === APP_HOST && url.pathname === '/robots.txt'" not in worker or "'User-agent: *\\nDisallow: /\\n'" not in worker:
         fail('authenticated app hostname must serve a disallow-all robots policy, not the marketing policy')
     if "STATIC_MARKETING_PAGES" not in worker or "fetchStaticMarketingPage" not in worker: fail('Cloudflare Worker marketing route contract missing')
     static_manifest = worker.split('const STATIC_MARKETING_PAGES = new Set([', 1)[1].split('])', 1)[0]
