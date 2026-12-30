@@ -64,6 +64,20 @@ BEGIN
     RAISE EXCEPTION 'Trigger-only pricing functions must not be executable by API roles';
   END IF;
 
+  IF has_table_privilege('anon', 'public.pricing_fx_policy', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.pricing_fx_policy', 'UPDATE')
+     OR has_table_privilege('anon', 'public.pricing_fx_policy_events', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.pricing_fx_policy_events', 'SELECT')
+     OR has_table_privilege('service_role', 'public.pricing_fx_policy_events', 'INSERT')
+     OR has_table_privilege('service_role', 'public.pricing_fx_policy_events', 'UPDATE')
+     OR has_table_privilege('service_role', 'public.pricing_fx_policy_events', 'DELETE') THEN
+    RAISE EXCEPTION 'Pricing FX policy or audit log table grants are too broad';
+  END IF;
+
+  IF NOT has_table_privilege('service_role', 'public.pricing_fx_policy_events', 'SELECT') THEN
+    RAISE EXCEPTION 'service_role must retain read-only access to FX audit events';
+  END IF;
+
   IF NOT has_function_privilege('anon', 'public.get_pricing_tiers()', 'EXECUTE') THEN
     RAISE EXCEPTION 'Anonymous public pricing catalogue access must remain available';
   END IF;
