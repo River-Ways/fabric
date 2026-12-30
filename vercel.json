@@ -15,5 +15,40 @@
       "source": "/(.*)",
       "destination": "/index.html"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/security",
+      "has": [
+        {
+          "type": "host",
+          "value": "avenize.com"
+        }
+      ],
+      "destination": "/answers/avenize-security",
+      "permanent": true
+    },
+    {
+      "source": "/security/",
+      "has": [
+        {
+          "type": "host",
+          "value": "avenize.com"
+        }
+      ],
+      "destination": "/answers/avenize-security",
+      "permanent": true
+    },
+    {
+      "source": "/security/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "avenize.com"
+        }
+      ],
+      "destination": "/answers/avenize-security",
+      "permanent": true
+    }
   ]
 }

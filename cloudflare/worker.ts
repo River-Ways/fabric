@@ -27,7 +27,7 @@ const SPA_PUBLIC_PREFIXES = [
   '/sign/', '/join/', '/portal/', '/quote/',
 ]
 const STATIC_MARKETING_PAGES = new Set([
-  '/', '/pricing', '/security',
+  '/', '/pricing',
   '/features/crm', '/features/finance', '/features/inventory',
   '/features/accounting', '/features/people', '/features/projects',
   '/features/tasks', '/features/automations',
@@ -146,6 +146,13 @@ export default {
 
     if (host === LEGACY_HOST) return redirect(url, `https://avenize.com${url.pathname}`)
     if (host === 'www.avenize.com') return redirect(url, `https://avenize.com${url.pathname}`)
+    const securityPath = url.pathname.replace(/\/+$/, '') || '/'
+    if (MARKETING_HOSTS.has(host) && (securityPath === '/security' || securityPath.startsWith('/security/'))) {
+      return redirect(url, 'https://avenize.com/answers/avenize-security')
+    }
+    if (MARKETING_HOSTS.has(host) && (url.pathname === '/book' || url.pathname === '/book/')) {
+      return redirect(url, 'https://avenize.com/contact')
+    }
     // Paystack may return to the merchant's public callback/home URL when a
     // payment was initiated outside the canonical Avenize checkout. Never
     // strand the customer on marketing: hand the opaque provider reference to

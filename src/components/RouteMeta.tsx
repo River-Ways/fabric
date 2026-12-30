@@ -7,28 +7,20 @@ type RouteSeo = {
 }
 
 const PUBLIC_ROUTES = new Set([
-  '/', '/pricing', '/signup', '/book', '/leads', '/lead', '/resources', '/growth',
-  '/privacy', '/terms', '/cookies', '/contact', '/knowledge',
+  '/', '/pricing', '/leads', '/lead', '/resources', '/growth',
+  '/privacy', '/terms', '/cookies', '/contact',
   '/alternatives', '/answers', '/compare',
 ])
 const PUBLIC_PREFIXES = ['/book/', '/lead/', '/alternatives/', '/answers/', '/compare/', '/industry/']
 
 const SEO: Record<string, RouteSeo> = {
   '/': {
-    title: 'Avenize — The Business Operating System',
-    description: 'Avenize is the Business Operating System. See what matters, understand what is connected, and move the business forward.',
+    title: 'Avenize — Your business, in clear view',
+    description: 'Your business, in clear view. See what is happening and know what to do next. Avenize connects people, customers, money and work.'
   },
   '/pricing': {
     title: 'Avenize Pricing — Business Operating System Plans',
     description: 'Compare Avenize plans for CRM, sales, finance, people, projects and connected business operations.',
-  },
-  '/signup': {
-    title: 'Create Your Avenize Account',
-    description: 'Create your Avenize workspace and bring your customer, people, money and work into one connected business system.',
-  },
-  '/book': {
-    title: 'Book an Avenize Business Consultation',
-    description: 'Talk with Avenize about bringing your business operations, customers, money and work into one connected system.',
   },
   '/alternatives': {
     title: 'Avenize Alternatives — Business Software Comparisons',
@@ -43,9 +35,9 @@ const SEO: Record<string, RouteSeo> = {
     description: 'Compare Avenize with popular CRM, work management and business software platforms using factual evaluation criteria.',
   },
   '/privacy': { title: 'Avenize Privacy Policy', description: 'Read the Avenize privacy policy and understand how information is handled.' },
-  '/terms': { title: 'Avenize Terms of Service', description: 'Read the Avenize terms of service governing use of the platform.' },
-  '/cookies': { title: 'Avenize Cookie Policy', description: 'Read the Avenize cookie policy and manage your cookie preferences.' },
-  '/contact': { title: 'Contact Avenize', description: 'Contact Avenize for product, support and business enquiries.' },
+  '/terms': { title: 'Avenize Terms of Service', description: 'Review the terms governing Avenize workspace access, account responsibilities, subscriptions, payments, acceptable use and service limitations.' },
+  '/cookies': { title: 'Avenize Cookie Policy', description: 'Understand the cookies and similar technologies used by Avenize, how consent works and how to change or withdraw your preferences.' },
+  '/contact': { title: 'Contact Avenize', description: 'Find the right Avenize route for product questions, existing workspace guidance, business enquiries, privacy and security information.' },
   '/knowledge': { title: 'Avenize Knowledge', description: 'Explore Avenize guidance and practical business operating information.' },
 }
 
@@ -99,7 +91,8 @@ export function RouteMeta() {
   const location = useLocation()
 
   useEffect(() => {
-    const isAppHost = window.location.hostname === 'app.avenize.com'
+    const hostname = window.location.hostname
+    const isAppHost = hostname === 'app.avenize.com' || hostname.endsWith('.vercel.app')
     const seo = routeSeo(location.pathname)
     const appUrl = `https://app.avenize.com${location.pathname}`
     const marketingUrl = `https://avenize.com${location.pathname}`

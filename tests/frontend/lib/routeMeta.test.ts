@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
 
 /**
@@ -10,29 +12,29 @@ import { describe, it, expect } from 'vitest';
 // Mirror of the logic in src/components/RouteMeta.tsx (pure function copy —
 // kept in lockstep so the boundary is test-covered without a DOM).
 const PUBLIC_ROUTES = new Set([
-  '/', '/pricing', '/signup', '/book', '/leads', '/lead',
-  '/privacy', '/terms', '/cookies', '/contact', '/knowledge',
+  '/', '/pricing', '/leads', '/lead',
+  '/privacy', '/terms', '/cookies', '/contact',
 ]);
 const PUBLIC_PREFIXES = ['/book/'];
 const isPublic = (pathname: string): boolean =>
   PUBLIC_ROUTES.has(pathname) || PUBLIC_PREFIXES.some((p) => pathname.startsWith(p));
 
 describe('RouteMeta public/private boundary', () => {
-  it('marketing + signup + legal/help routes are indexable', () => {
-    for (const p of ['/', '/pricing', '/signup', '/privacy', '/terms', '/cookies', '/contact', '/knowledge']) {
+  it('marketing + legal routes are indexable', () => {
+    for (const p of ['/', '/pricing', '/privacy', '/terms', '/cookies', '/contact']) {
       expect(isPublic(p)).toBe(true);
     }
   });
 
-  it('public booking + lead capture are indexable (incl. dynamic slugs)', () => {
-    expect(isPublic('/book')).toBe(true);
+  it('only business-specific booking pages + lead capture are indexable (incl. dynamic slugs)', () => {
+    expect(isPublic('/book')).toBe(false);
     expect(isPublic('/book/acme-roofing')).toBe(true);
     expect(isPublic('/leads')).toBe(true);
     expect(isPublic('/lead')).toBe(true);
   });
 
   it('auth utility routes are never indexable', () => {
-    for (const p of ['/login', '/v1', '/forgot-password', '/update-password']) {
+    for (const p of ['/signup', '/login', '/v1', '/forgot-password', '/update-password']) {
       expect(isPublic(p)).toBe(false);
     }
   });
@@ -61,3 +63,29 @@ describe('RouteMeta public/private boundary', () => {
     }
   });
 });
+
+
+describe('public discovery and route boundary source contract', () => {
+  const app = readFileSync(resolve(process.cwd(), 'src/App.tsx'), 'utf8')
+  const routeMeta = readFileSync(resolve(process.cwd(), 'src/components/RouteMeta.tsx'), 'utf8')
+  const sitemap = readFileSync(resolve(process.cwd(), 'public/sitemap.xml'), 'utf8')
+
+  it('redirects generic booking to contact and preserves business-specific booking', () => {
+    expect(app).toContain('<Route path="/book" element={<Navigate to="/contact" replace />} />')
+    expect(app).toContain('<Route path="/book/:slug" element={guarded(<PublicAppointments />)} />')
+  })
+
+  it('keeps signup, unverified help content and Vercel Preview hosts out of indexing', () => {
+    expect(isPublic('/signup')).toBe(false)
+    expect(routeMeta).not.toContain("'/signup'")
+    expect(isPublic('/knowledge')).toBe(false)
+    expect(routeMeta).toContain("hostname.endsWith('.vercel.app')")
+  })
+
+  it('keeps only canonical public destinations in the marketing sitemap', () => {
+    for (const excluded of ['/signup', '/book', '/knowledge', '/security']) {
+      expect(sitemap).not.toContain('https://avenize.com' + excluded + '</loc>')
+    }
+    expect(sitemap).toContain('https://avenize.com/answers/avenize-security')
+  })
+})
