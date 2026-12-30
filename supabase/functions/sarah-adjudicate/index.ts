@@ -1,4 +1,4 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@^2.111.0'
 import { createSarahPlan } from '../_shared/sarah-orchestrator.ts'
 import { runSarahSpecialist } from '../_shared/sarah-specialist-runtime.ts'
 import { adjudicateSarahEvidence } from '../_shared/sarah-adjudication.ts'
@@ -11,7 +11,7 @@ Deno.serve(async req=>{
   if(req.method!=='POST') return reply({error:'Method not allowed'},405)
   const url=Deno.env.get('SUPABASE_URL'),anon=Deno.env.get('SUPABASE_ANON_KEY'),service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   if(!url||!anon) return reply({error:'Supabase runtime is not configured.'},500)
-  const jwt=(req.headers.get('Authorization')||'').replace(/^Bearer\s+/i,'')
+  const jwt=(req.headers.get('Authorization')||'').replace(/^Bearer\\s+/i,'')
   if(!jwt) return reply({error:'Unauthorized'},401)
   const client=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${jwt}`}}})
   try{
