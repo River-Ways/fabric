@@ -987,3 +987,9 @@ A source-level reconciliation found that pricing PR #1219 and FX-governance PR #
 - Updated both `rpc-manifest.json` and `production_contract.json` so the two RPCs point to the final-order migration. Root workfile and migration file are identical. The existing root workfile remains as a historical source; production was not changed.
 - Integration head `1c372edaf882a5a2ccbeec8e825ab862a05c6f91` has fresh CI, Operationalization and Schema Drift runs in progress/queued. Do not mark test 47 or the migration closed until clean replay and the new regression pass at this exact SHA.
 - Production migration ledger was checked read-only; latest applied migration remains `20261225210000`. No production migration was applied.
+
+
+### 2026-12-30 — approval migration manifest reconciliation follow-up
+
+- Operationalization run `52772829086` on `1c372ed...` passed install, restore, codemods, artifact generation, lint, build and all 1,432 unit tests, then correctly failed its no-dirty-tree check. The generated patch showed two additional provenance updates from the existing 130-z public-definer hardening migration: `get_pricing_tiers` and `is_riverways_admin`; the production contract also needed the `is_riverways_admin(p_user_id uuid)` overload.
+- Applied those exact generated changes to `rpc-manifest.json` and `production_contract.json` in `b947e7a402b219511e3481a840af0b1f39da6044`, preserving the approval RPC entries that point to the new 131-z approval migration. Operationalization, Schema Drift, clean migration replay and full CI are queued/running on `b947e7a...`; do not close until exact-head rerun passes.
