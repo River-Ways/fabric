@@ -1,4 +1,4 @@
-""""Regression tests for the AAL2 path used by live governance certification."""
+"""Regression tests for the AAL2 path used by live governance certification."""
 import importlib.util
 import json
 import unittest
