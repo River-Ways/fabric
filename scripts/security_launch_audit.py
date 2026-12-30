@@ -28,10 +28,11 @@ def tracked_files() -> list[Path]:
 
 
 def read(path: Path) -> str:
+    """Read a required text input or fail closed; never turn I/O errors into clean content."""
     try:
-        return path.read_text(encoding='utf-8', errors='ignore')
-    except Exception:
-        return ''
+        return path.read_text(encoding='utf-8', errors='strict')
+    except (OSError, UnicodeError) as exc:
+        raise RuntimeError(f"Unable to read required audit input: {path}") from exc
 
 
 def source_files(files: list[Path]) -> list[Path]:
@@ -41,18 +42,21 @@ def source_files(files: list[Path]) -> list[Path]:
 
 
 def _is_regex_pattern_definition(line: str) -> bool:
-    """Ignore regex syntax examples, not credential-shaped values.
+    """Ignore only a standalone quoted regex assignment.
 
-    Historical policy docs and scanner tests intentionally contain patterns
-    such as AKIA[0-9A-Z]{16}. Those are detector definitions, not credentials.
-    A concrete key value (for example AKIA followed by 16 alphanumeric chars)
-    does not satisfy these syntax markers and remains reportable.
+    Merely containing brackets or regex syntax is not enough: a real key in
+    an array, comment, or mixed expression must remain reportable.
     """
-    return bool(
+    standalone_assignment = re.fullmatch(
+        r"""\s*[A-Za-z_]\w*\s*=\s*r?(['"]).*\1\s*(?:#.*)?""",
+        line,
+    )
+    has_regex_syntax = bool(
         re.search(r"\[[^\]]+\]|\{\d+(?:,\d*)?\}|\\[sdbw]", line)
         or "(?<!" in line
         or "(?:" in line
     )
+    return bool(standalone_assignment and has_regex_syntax)
 
 
 
