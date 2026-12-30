@@ -1,6 +1,5 @@
--- Harden the deliberately public token/pricing RPC surface against search_path shadowing.
--- The 14 token/pricing RPCs retain their anon/authenticated contract while
--- their name resolution is hardened. The separate API-key verifier is restricted
+-- Harden the reviewed public/pre-auth RPC surface against search_path shadowing.
+-- Currency conversion and exchange-rate helpers remain authenticated-only. The separate API-key verifier is restricted
 -- to service_role because its only application caller is the API gateway Edge Function.
 -- Regional pricing had two unqualified table references. Qualify both before
 -- clearing search_path so the public pricing endpoint remains functional.
@@ -184,7 +183,6 @@ DECLARE
     'book_appointment_by_slug(p_business_slug text, p_service_id uuid, p_name text, p_email text, p_start_time timestamp with time zone, p_phone text, p_notes text, p_staff_id uuid)',
     'decline_signature(p_token text)',
     'get_enabled_sso_providers(p_business_slug text)',
-    'get_exchange_rate(p_from_currency text, p_to_currency text)',
     'get_pricing_tiers()',
     'get_public_booking_availability(p_business_slug text, p_service_id uuid, p_day_start timestamp with time zone, p_day_end timestamp with time zone, p_staff_id uuid)',
     'get_public_booking_page(p_business_slug text)',
