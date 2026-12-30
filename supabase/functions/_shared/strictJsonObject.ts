@@ -77,7 +77,7 @@ export async function readBoundedRawBody(
   maxBytes = 1_048_576,
 ): Promise<BoundedRawBodyResult> {
   const contentLength = request.headers.get("content-length");
-  if (contentLength && /^\\d+$/.test(contentLength) && Number(contentLength) > maxBytes) {
+  if (contentLength && /^\d+$/.test(contentLength) && Number(contentLength) > maxBytes) {
     return { ok: false, status: 413, error: "Request body is too large" };
   }
 
@@ -103,7 +103,7 @@ export async function readBoundedRawBody(
       bytes.set(chunk, offset);
       offset += chunk.byteLength;
     }
-    return { ok: true, value: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };
+    return { ok: true, value: new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes) };
   } catch {
     return { ok: false, status: 400, error: "Request body must be valid UTF-8" };
   }
