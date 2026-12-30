@@ -63,4 +63,7 @@ GRANT EXECUTE ON FUNCTION public.is_riverways_admin() TO authenticated;
 REVOKE ALL ON FUNCTION public.is_platform_admin() FROM PUBLIC, anon, service_role;
 GRANT EXECUTE ON FUNCTION public.is_platform_admin() TO authenticated;
 
+COMMENT ON FUNCTION public.builder_dashboard() IS
+  'Platform-operator dashboard. Gated by is_platform_admin(), which resolves the authenticated user against the active platform.riverways_admins user-id roster (not a legacy email allowlist and not a business role). Aggregates cross-business metrics only; never returns business names, owner emails, customer data or walled content.';
+
 COMMIT;
