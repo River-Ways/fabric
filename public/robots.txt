@@ -1,5 +1,6 @@
 # Avenize public/private crawler boundary
-User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=no
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 Allow: /pricing
 Allow: /security
@@ -29,7 +30,8 @@ Disallow: /update-password
 Disallow: /auth/
 Disallow: /api/
 
-User-agent: OAI-SearchBot\nContent-Signal: search=yes, ai-input=yes, ai-train=no
+User-agent: OAI-SearchBot
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 Disallow: /app
 Disallow: /onboarding
@@ -46,7 +48,8 @@ Disallow: /update-password
 Disallow: /auth/
 Disallow: /api/
 
-User-agent: GPTBot\nContent-Signal: search=yes, ai-input=yes, ai-train=no
+User-agent: GPTBot
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 Disallow: /app
 Disallow: /onboarding
@@ -63,7 +66,8 @@ Disallow: /update-password
 Disallow: /auth/
 Disallow: /api/
 
-User-agent: ClaudeBot\nContent-Signal: search=yes, ai-input=yes, ai-train=no
+User-agent: ClaudeBot
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 Disallow: /app
 Disallow: /onboarding
@@ -80,7 +84,8 @@ Disallow: /update-password
 Disallow: /auth/
 Disallow: /api/
 
-User-agent: PerplexityBot\nContent-Signal: search=yes, ai-input=yes, ai-train=no
+User-agent: PerplexityBot
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 Disallow: /app
 Disallow: /onboarding
@@ -97,7 +102,8 @@ Disallow: /update-password
 Disallow: /auth/
 Disallow: /api/
 
-User-agent: Google-Extended\nContent-Signal: search=yes, ai-input=yes, ai-train=no
+User-agent: Google-Extended
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 Disallow: /app
 Disallow: /onboarding
