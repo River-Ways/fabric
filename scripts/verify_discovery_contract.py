@@ -71,6 +71,7 @@ def main():
     csp=global_headers.get('content-security-policy','')
     for origin in ('https://connect.facebook.net','https://www.googletagmanager.com'):
         if origin not in csp: fail(f'Vercel CSP missing required trusted origin: {origin}')
+    if re.search(r'script-src[^;]*unsafe-inline', csp): fail('Vercel CSP script-src must not permit unsafe-inline')
     app_header_rule=next((r for r in header_rules if any(h.get('type')=='host' and h.get('value')=='app.avenize.com' for h in r.get('has', []))), None)
     app_headers={h.get('key','').lower():h.get('value','') for h in (app_header_rule or {}).get('headers', [])}
     if 'noindex' not in app_headers.get('x-robots-tag','').lower(): fail('Vercel app host must remain noindex')
