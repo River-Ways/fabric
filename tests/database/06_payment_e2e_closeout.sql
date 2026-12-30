@@ -98,7 +98,7 @@ begin
 end $$;
 
 -- ------------------------------------------- separated closeout totals
-select set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', :'admin_user')::text, false);
+select set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', :'admin_user', 'aal', 'aal2')::text, false);
 do $$
 declare
   j jsonb;
