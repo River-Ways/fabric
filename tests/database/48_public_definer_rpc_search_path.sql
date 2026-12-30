@@ -9,10 +9,8 @@ DECLARE
 BEGIN
   FOREACH v_signature IN ARRAY ARRAY[
     'public.accept_portal_invitation(text)',
-    'public.convert_currency(numeric,text,text)',
     'public.decline_signature(text)',
     'public.get_enabled_sso_providers(text)',
-    'public.get_exchange_rate(text,text)',
     'public.get_pricing_tiers()',
     'public.get_public_regional_pricing(text,text)',
     'public.get_quote_by_token(text)',
