@@ -68,6 +68,7 @@ jobs:
           # Build only against the isolated staging project; these secrets must
           # be configured on the GitHub Environment named `preview`.
           VITE_SUPABASE_URL: ${{ secrets.PREVIEW_VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.PREVIEW_VITE_SUPABASE_PUBLISHABLE_KEY }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.PREVIEW_VITE_SUPABASE_ANON_KEY }}
           VITE_SITE_URL: https://avenize.com
           VITE_GIT_SHA: ${{ github.event.pull_request.head.sha }}
