@@ -596,6 +596,114 @@ BEGIN
 END;
 $customer_one_staff_privilege$;
 
+-- Customer One CRM/invoice permission contract:
+-- manager is the least-privilege core role that can create contacts, deals
+-- and invoices. Base staff is view-only for these actions. RLS/RPC must
+-- enforce this independently of the UI.
+INSERT INTO public.contacts (id, business_id, full_name, email)
+VALUES (
+  'cc000000-0000-0000-0000-000000000002',
+  'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+  'Business B Private Contact',
+  'private-contact@biz-b.test'
+)
+ON CONFLICT (id) DO NOTHING;
+
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SELECT tests.attempt_write($q$
+  INSERT INTO public.contacts (business_id, full_name, email)
+  VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+          'Staff Must Not Create Contact', 'staff-create-contact@biz-a.test')
+$q$);
+SELECT tests.assert_results_eq(
+  $q$SELECT count(*)::text FROM public.contacts WHERE email='staff-create-contact@biz-a.test'$q$,
+  ARRAY['0'], 'Base staff cannot create contacts'
+);
+SELECT tests.attempt_write($q$
+  INSERT INTO public.deals (business_id, title, stage, contact_name)
+  VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+          'Staff Must Not Create Deal', 'active', 'Staff Contact')
+$q$);
+SELECT tests.assert_results_eq(
+  $q$SELECT count(*)::text FROM public.deals WHERE title='Staff Must Not Create Deal'$q$,
+  ARRAY['0'], 'Base staff cannot create deals'
+);
+
+DO $staff_invoice_role$
+DECLARE
+  v_result jsonb;
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    v_result := public.create_invoice(
+      p_client_name => 'Staff Must Not Create Invoice',
+      p_items => '[{"description":"Test item","quantity":1,"unit_price":100}]'::jsonb,
+      p_staff_id => 'aa000000-0000-0000-0000-000000000003',
+      p_business_id => 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied AND v_result->>'error' IS DISTINCT FROM 'NOT_AUTHORIZED' THEN
+    IF COALESCE((v_result->>'ok')::boolean, false) THEN
+      RAISE EXCEPTION 'TEST FAIL: base staff created an invoice';
+    END IF;
+    RAISE EXCEPTION 'TEST FAIL: staff invoice was rejected for an unrelated reason: %', v_result;
+  END IF;
+END;
+$staff_invoice_role$;
+
+-- Cross-tenant relationship integrity: a Business A member must not link a
+-- Business A deal to a Business B contact, even though both IDs are valid.
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+SELECT tests.attempt_write($q$
+  INSERT INTO public.deals (business_id, title, stage, contact_id, contact_name)
+  VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+          'Cross Tenant Contact Link Must Fail', 'active',
+          'cc000000-0000-0000-0000-000000000002',
+          'Business B Private Contact')
+$q$);
+SELECT tests.assert_results_eq(
+  $q$SELECT count(*)::text FROM public.deals WHERE title='Cross Tenant Contact Link Must Fail'$q$,
+  ARRAY['0'], 'Business A cannot link a deal to Business B contact'
+);
+
+-- Positive control: a manager can create a contact, a deal linked to it,
+-- and an invoice. All fixtures are inside the outer transaction.
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+INSERT INTO public.contacts (business_id, full_name, email)
+VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        'Manager Workflow Contact', 'manager-workflow-contact@biz-a.test');
+SELECT tests.assert_results_eq(
+  $q$SELECT count(*)::text FROM public.contacts WHERE email='manager-workflow-contact@biz-a.test'$q$,
+  ARRAY['1'], 'Manager can create a contact'
+);
+INSERT INTO public.deals (business_id, title, stage, contact_id, contact_name)
+SELECT 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+       'Manager Workflow Deal', 'active', c.id, c.full_name
+FROM public.contacts c
+WHERE c.business_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+  AND c.email='manager-workflow-contact@biz-a.test';
+SELECT tests.assert_results_eq(
+  $q$SELECT count(*)::text FROM public.deals WHERE title='Manager Workflow Deal' AND contact_id IS NOT NULL$q$,
+  ARRAY['1'], 'Manager can create a deal linked to the same-business contact'
+);
+DO $manager_invoice_role$
+DECLARE
+  v_result jsonb;
+BEGIN
+  v_result := public.create_invoice(
+    p_client_name => 'Manager Workflow Contact',
+    p_items => '[{"description":"Customer One service","quantity":1,"unit_price":100}]'::jsonb,
+    p_staff_id => 'aa000000-0000-0000-0000-000000000004',
+    p_business_id => 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+  );
+  IF COALESCE((v_result->>'ok')::boolean, false) IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'TEST FAIL: manager could not create invoice: %', v_result;
+  END IF;
+END;
+$manager_invoice_role$;
+
 
 -- Invite redemption RPC must not be executable by anonymous users.
 SELECT tests.assert_results_eq(
