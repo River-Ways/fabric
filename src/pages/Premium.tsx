@@ -58,8 +58,12 @@ export default function Premium() {
       : (billing === 'yearly' ? tier.yearly_cents : tier.monthly_cents)
     : null
   const amount = amountCents == null ? null : amountCents / 100
-  const vat = amount == null || currency === 'USD' ? 0 : Math.round(amount * VAT_RATE)
-  const total = amount == null ? null : amount + vat
+  // Calculate VAT in the same minor unit as the server (kobo), then convert
+  // for display. Rounding in whole naira here caused a 50-kobo discrepancy.
+  const vatCents = amountCents == null || currency === 'USD' ? 0 : Math.round(amountCents * VAT_RATE)
+  const vat = vatCents / 100
+  const totalCents = amountCents == null ? null : amountCents + vatCents
+  const total = totalCents == null ? null : totalCents / 100
   const money = (value: number) => formatMoney(value, currency)
 
   const startCheckout = async () => {

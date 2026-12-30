@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 650
+    "functions": 653
   },
   "functions": [
     {
@@ -186,6 +186,13 @@
       "signature": ""
     },
     {
+      "defined_in": "20261230220000_authoritative_pricing_fx_governance.sql",
+      "frontend_referenced": false,
+      "name": "audit_pricing_fx_policy_change",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "045_purchase_vendor_workflow.sql",
       "frontend_referenced": false,
       "name": "audit_procurement_event",
@@ -266,6 +273,13 @@
       "defined_in": "20260910001500_thick_core_procurement_sales_contracts.sql",
       "frontend_referenced": false,
       "name": "avenize_link_business_documents",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261230220000_authoritative_pricing_fx_governance.sql",
+      "frontend_referenced": false,
+      "name": "avenize_plan_price_minor_units",
       "security_sensitive": true,
       "signature": ""
     },
@@ -1971,7 +1985,7 @@
       "signature": ""
     },
     {
-      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_definer_rpc_search_path_hardening.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_authoritative_pricing_catalogue_final_order.sql",
       "frontend_referenced": true,
       "name": "get_pricing_tiers",
       "security_sensitive": true,
@@ -2853,14 +2867,14 @@
       "signature": ""
     },
     {
-      "defined_in": "20260822125000_manual_payment_flow.sql",
+      "defined_in": "20261230220000_authoritative_pricing_fx_governance.sql",
       "frontend_referenced": false,
       "name": "plan_price_cents",
       "security_sensitive": true,
       "signature": ""
     },
     {
-      "defined_in": "20260915000000_international_usd_pricing.sql",
+      "defined_in": "20261230220000_authoritative_pricing_fx_governance.sql",
       "frontend_referenced": false,
       "name": "plan_price_usd_cents",
       "security_sensitive": true,
@@ -3227,6 +3241,13 @@
       "defined_in": "020_events.sql",
       "frontend_referenced": true,
       "name": "register_for_event",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "20261230220000_authoritative_pricing_fx_governance.sql",
+      "frontend_referenced": false,
+      "name": "reject_pricing_fx_event_mutation",
       "security_sensitive": true,
       "signature": ""
     },
