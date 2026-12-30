@@ -36,6 +36,10 @@ describe('Supabase client-key artifact detection', () => {
     expect(hasSupabaseAnonKey(`const key = "${legacyJwt({ ref: 'short' })}"`)).toBe(false)
   })
 
+  it('rejects malformed JWT payloads without throwing', () => {
+    expect(hasSupabaseAnonKey('const token = "eyJhbGciOiJIUzI1NiJ9.bm90LWpzb24.signature"')).toBe(false)
+  })
+
   it('rejects unrelated JWTs and empty values', () => {
     expect(hasSupabaseAnonKey('const token = "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoidXNlciJ9.signature"')).toBe(false)
     expect(hasSupabaseAnonKey('')).toBe(false)
