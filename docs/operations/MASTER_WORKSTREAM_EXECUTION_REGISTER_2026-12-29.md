@@ -750,3 +750,17 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Current branch head: `001efcbd4433be86baeaf77a6e9008e788508cfe`. Exact-head Control Plane run `52751835330` is QUEUED. Earlier runs on superseded commits were cancelled and are not certification.
 - Multi-business users currently receive HTTP 409 in endpoints without an explicit selected-business contract. This is a deliberate safety limitation, not a completed multi-business UX.
 - PR #1206 remains OPEN/DRAFT/UNMERGED. No production data or deployment changed.
+
+
+### 2026-12-30 — expanded tenant-resolution remediation
+
+- Additional arbitrary first-membership patterns were identified in Sarah, automation and MaxKB endpoints.
+- `749f44f`: meeting transcription resolves the meeting first and proves the caller's active membership in that exact business plus organizer/participant authorization. Ask Avenize and Sarah planning reject ambiguous business context.
+- `9e37943`: Sarah delegate, approval and adjudication reject multiple active businesses.
+- `fb4b529`: Sarah decision, specialist-run, execution and authenticated execute-automation callers reject multiple active businesses.
+- `001efcb`: MaxKB knowledge endpoint filters active staff and rejects ambiguous tenant context.
+- `15ba5bc`: campaign sender requires `active === true` and rejects inactive `is_active` rows; regression assertion added.
+- Source-level assertions consolidated in `tests/security/edge-request-validation.test.ts`. Runtime tests, Deno type-check and exact-head Control Plane remain pending; no pass claimed.
+- Current head: `15ba5cbcd3db816b8bb19329b83fe47cfa557d21`. Exact-head Control Plane run `52751997660` is QUEUED. Earlier run `52751835330` was cancelled after its head was superseded.
+- HTTP 409 is a deliberate fail-closed interim behavior. Explicit selected-business UX/context remains outstanding.
+- PR #1206 remains OPEN/DRAFT/UNMERGED. No production data, recordings, payment or deployment changed.
