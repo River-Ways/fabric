@@ -7,6 +7,7 @@ import { clearModuleAccessCache } from './useModuleAccess'
 import { clearExperienceContextCache } from './useExperienceContext'
 import { logPlatformActivity } from './riverwaysActivity'
 import { setSentryUser } from './sentry'
+import { resolveStaffRoleState } from './roleResolution'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
 import { ClockSkewError, isClockSkewError } from './probeVerifier'
 import {
@@ -29,6 +30,8 @@ export type Staff = {
   role: UserRole
   member_kind?: MemberKind
   active_role?: UserRole | null
+  effective_role?: UserRole
+  held_roles?: UserRole[]
   job_title: string | null
   department?: string
   avatar_url?: string
@@ -257,7 +260,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             if (myId !== fetchIdRef.current) return null
 
             if (data) {
-              const resolved = { ...data, user: session?.user } as Staff
+              // active_role is a UI persona, not an authority source. Resolve
+              // the user's actually-held primary/secondary roles server-side
+              // before allowing any module to use the selected persona for UX.
+              const { data: roleData, error: roleError } = await supabase.rpc('get_staff_roles', {
+                p_staff_id: identity.id,
+              })
+              if (roleError) {
+                console.warn('Could not verify held staff roles; falling back to primary role:', roleError)
+              }
+              const roleState = resolveStaffRoleState(identity.role, data.active_role, roleData)
+              const resolved = {
+                ...data,
+                ...roleState,
+                user: session?.user,
+              } as Staff
               setStaff(resolved)
               setStaffError(false)
               setStaffChecked(true)
@@ -284,6 +301,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               name: fallbackName,
               email: session?.user?.email,
               role: fallbackRole,
+              active_role: null,
+              effective_role: fallbackRole,
               job_title: null,
               active: identity.is_active,
               user: session?.user,

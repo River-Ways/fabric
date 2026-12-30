@@ -6,6 +6,7 @@ import { formatCurrency as formatCurrencyLocale, formatDate } from '../lib/forma
 
 import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '../lib/AuthContext'
+import { canCreate } from '../lib/permissions'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import { useToast } from '../components/Toast'
@@ -44,6 +45,7 @@ export interface Invoice {
   created_at: string
   staff_id: string
   business_id: string
+  deal_id?: string | null
 }
 
 export interface InvoiceItem {
@@ -51,6 +53,15 @@ export interface InvoiceItem {
   quantity: number
   unit_price: number
   total: number
+}
+
+interface DealOption {
+  id: string
+  title: string
+  contact_id?: string | null
+  contact_name?: string | null
+  contact_email?: string | null
+  business_id: string
 }
 
 interface Payment {
@@ -93,9 +104,12 @@ const formatCurrency = (amount: number) => formatCurrencyLocale(amount,'NGN')
 
 export default function FinanceNigeria() {
   const { staff } = useAuth()
+  const effectiveRole = staff?.effective_role ?? staff?.role ?? 'staff'
+  const canCreateInvoice = canCreate(effectiveRole, 'invoices')
   const { showToast } = useToast()
   
   const [invoices, setInvoices] = useState<Invoice[]>([])
+  const [availableDeals, setAvailableDeals] = useState<DealOption[]>([])
   const [payments, setPayments] = useState<Payment[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
@@ -107,6 +121,7 @@ export default function FinanceNigeria() {
   
   // New invoice form
   const [newInvoice, setNewInvoice] = useState({
+    deal_id: '',
     client_name: '',
     client_email: '',
     client_address: '',
@@ -138,6 +153,12 @@ export default function FinanceNigeria() {
         .eq('business_id', staff.business_id)
         .order('created_at', { ascending: false })
 
+      const { data: dealData, error: dealError } = await supabase
+        .from('deals')
+        .select('id,title,contact_id,contact_name,contact_email,business_id')
+        .eq('business_id', staff.business_id)
+        .order('created_at', { ascending: false })
+
       const { data: payData, error: payError } = await supabase
         .from('payments')
         .select('*')
@@ -146,9 +167,11 @@ export default function FinanceNigeria() {
         .limit(50)
 
       if (invError) throw invError
+      if (dealError) throw dealError
       if (payError) throw payError
 
       setInvoices((invData as Invoice[]) ?? [])
+      setAvailableDeals((dealData as DealOption[]) ?? [])
       setPayments((payData as Payment[]) ?? [])
     } catch (err) {
       console.error('Failed to load finance:', err)
@@ -171,9 +194,17 @@ export default function FinanceNigeria() {
   }
 
   const createInvoice = async () => {
+    if (!canCreateInvoice) {
+      showToast('Your role does not have permission to create invoices. Ask your business owner to update your access.', 'error')
+      return
+    }
     if (!staff?.business_id || !staff?.id) return
     if (!newInvoice.client_name || newInvoice.items.length === 0) {
-      showToast('Client and items required', 'error')
+      showToast('Enter a client name and at least one invoice item.', 'error')
+      return
+    }
+    if (newInvoice.deal_id && !availableDeals.some(deal => deal.id === newInvoice.deal_id && deal.business_id === staff.business_id)) {
+      showToast('That deal is no longer available in this workspace. Refresh and try again.', 'error')
       return
     }
 
@@ -185,7 +216,7 @@ export default function FinanceNigeria() {
       const dueDate = new Date()
       dueDate.setDate(dueDate.getDate() + 30) // 30 days payment terms
 
-      const { data: rpcResult, error: rpcError } = await supabase.rpc('create_invoice', {
+      const { data: rpcResult, error: rpcError } = await supabase.rpc('create_invoice_with_deal', {
         p_client_name: newInvoice.client_name,
         p_items: newInvoice.items,
         p_vat_rate: newInvoice.vat_rate,
@@ -201,10 +232,11 @@ export default function FinanceNigeria() {
         p_currency: null,
         p_staff_id: staff.id,
         p_business_id: staff.business_id,
+        p_deal_id: newInvoice.deal_id || null,
       })
 
       if (rpcError) throw rpcError
-      const result = rpcResult as { ok: boolean; error?: string; invoice_id?: string; invoice_number?: string; subtotal?: number; vat_amount?: number; wht_amount?: number; total?: number; balance?: number } | null
+      const result = rpcResult as { ok: boolean; error?: string; invoice_id?: string; invoice_number?: string; deal_id?: string | null; subtotal?: number; vat_amount?: number; wht_amount?: number; total?: number; balance?: number } | null
       if (!result?.ok) throw new Error(result?.error || 'Failed to create invoice')
 
       // Fetch the created invoice so the list shows the server-derived totals.
@@ -218,14 +250,21 @@ export default function FinanceNigeria() {
       setInvoices(prev => [created as Invoice, ...prev])
       setShowNewInvoice(false)
       setNewInvoice({
-        client_name: '', client_email: '', client_address: '', job_reference: '',
+        deal_id: '', client_name: '', client_email: '', client_address: '', job_reference: '',
         is_proforma: false, items: [{ description: '', quantity: 1, unit_price: 0, total: 0 }],
         vat_rate: VAT_RATE, apply_wht: false, notes: '',
       })
       showToast('Invoice created!', 'success')
     } catch (err) {
       console.error('Failed to create invoice:', err)
-      showToast('Failed to create invoice', 'error')
+      const message = err instanceof Error ? err.message : ''
+      if (message.includes('NOT_AUTHORIZED') || message.includes('42501')) {
+        showToast('Your role does not have permission to create this invoice. Ask your business owner to review your access.', 'error')
+      } else if (message.includes('DEAL_NOT_IN_BUSINESS') || message.includes('DEAL_CONTACT_NOT_IN_BUSINESS')) {
+        showToast('The selected deal or its contact is no longer valid in this workspace. Refresh the page and choose another deal.', 'error')
+      } else {
+        showToast('Could not create the invoice. Check the client and line items, then try again.', 'error')
+      }
     }
   }
 
@@ -334,13 +373,13 @@ export default function FinanceNigeria() {
           <h1 className="text-xl font-medium">Finance & Invoicing</h1>
           <p className="text-sm text-black">Track invoices, payments, and cash flow</p>
         </div>
-        <button
+        {canCreateInvoice && <button
           onClick={() => setShowNewInvoice(true)}
           className="flex items-center gap-2 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium"
         >
           <Plus size={16} />
           New Invoice
-        </button>
+        </button>}
       </div>
 
       {/* Stats */}
@@ -553,6 +592,30 @@ export default function FinanceNigeria() {
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto">
             <div className="p-4 space-y-4">
+              {/* Link invoice to an existing deal when applicable. */}
+              <div>
+                <label className="block text-sm font-medium mb-1">Related deal (optional)</label>
+                <select
+                  value={newInvoice.deal_id}
+                  onChange={(e) => {
+                    const dealId = e.target.value
+                    const selectedDeal = availableDeals.find(deal => deal.id === dealId)
+                    setNewInvoice(prev => ({
+                      ...prev,
+                      deal_id: dealId,
+                      client_name: selectedDeal?.contact_name || prev.client_name,
+                      client_email: selectedDeal?.contact_email || prev.client_email,
+                      job_reference: selectedDeal?.title || prev.job_reference,
+                    }))
+                  }}
+                  className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm"
+                >
+                  <option value="">No deal link</option>
+                  {availableDeals.map(deal => <option key={deal.id} value={deal.id}>{deal.title}{deal.contact_name ? ` — ${deal.contact_name}` : ''}</option>)}
+                </select>
+                {availableDeals.length === 0 && <p className="mt-1 text-xs text-black/55">Create a deal in CRM first if this invoice should be linked to a deal.</p>}
+              </div>
+
               {/* Client Info */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="col-span-2">

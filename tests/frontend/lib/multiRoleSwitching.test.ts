@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { UserRole } from '../../lib/AuthContext'
+import { resolveStaffRoleState } from '../../../src/lib/roleResolution'
 
 // Mirrors the Multi-Role Switching (20260818250000). A user can hold secondary
 // business roles beyond their primary staff.role, and switch the active persona.
@@ -162,5 +163,51 @@ describe('Multi-Role Switching (§K)', () => {
       const r = effectiveRole('owner', ['staff']) // owner who is also sales
       expect(r.roles.length).toBe(2) // switcher shows
     })
+  })
+})
+
+describe('server-verified active persona', () => {
+  it('rejects a forged owner persona when the user only holds staff', () => {
+    const state = resolveStaffRoleState('staff', 'owner', {
+      authorized: true,
+      primary: 'staff',
+      secondary: [],
+      roles: ['staff'],
+      effective: 'staff',
+    })
+    expect(state.active_role).toBeNull()
+    expect(state.effective_role).toBe('staff')
+    expect(state.held_roles).toEqual(['staff'])
+  })
+
+  it('accepts only a held secondary persona while preserving effective permission level', () => {
+    const state = resolveStaffRoleState('staff', 'manager', {
+      authorized: true,
+      primary: 'staff',
+      secondary: ['manager'],
+      roles: ['manager', 'staff'],
+      effective: 'manager',
+    })
+    expect(state.active_role).toBe('manager')
+    expect(state.effective_role).toBe('manager')
+    expect(state.held_roles).toEqual(['manager', 'staff'])
+  })
+
+  it('fails closed to primary role if the server role resolver is unavailable', () => {
+    const state = resolveStaffRoleState('staff', 'owner', null)
+    expect(state.active_role).toBeNull()
+    expect(state.effective_role).toBe('staff')
+    expect(state.held_roles).toEqual(['staff'])
+  })
+
+  it('does not trust an unauthorized role resolver response', () => {
+    const state = resolveStaffRoleState('manager', 'owner', {
+      authorized: false,
+      roles: ['owner'],
+      effective: 'owner',
+    })
+    expect(state.active_role).toBeNull()
+    expect(state.effective_role).toBe('manager')
+    expect(state.held_roles).toEqual(['manager'])
   })
 })

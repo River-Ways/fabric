@@ -1,6 +1,6 @@
 {
   "counts": {
-    "policies": 372
+    "policies": 382
   },
   "policies": [
     {
@@ -604,6 +604,21 @@
       "table": "configuration_versions"
     },
     {
+      "table": "contacts",
+      "policy": "contacts_delete_same_business",
+      "defined_in": "20261230114001_customer_one_operational_authority.sql"
+    },
+    {
+      "table": "contacts",
+      "policy": "contacts_insert_same_business",
+      "defined_in": "20261230114001_customer_one_operational_authority.sql"
+    },
+    {
+      "table": "contacts",
+      "policy": "contacts_update_same_business",
+      "defined_in": "20261230114001_customer_one_operational_authority.sql"
+    },
+    {
       "defined_in": "066_control_plane_work_routing_action_protocol.sql",
       "policy": "control_plane_managing",
       "table": "control_plane_objects"
@@ -692,6 +707,21 @@
       "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
       "policy": "dead_wf_viewable",
       "table": "dead_workflow_findings"
+    },
+    {
+      "table": "deals",
+      "policy": "deals_delete_same_business",
+      "defined_in": "20261230114001_customer_one_operational_authority.sql"
+    },
+    {
+      "table": "deals",
+      "policy": "deals_insert_same_business",
+      "defined_in": "20261230114001_customer_one_operational_authority.sql"
+    },
+    {
+      "table": "deals",
+      "policy": "deals_update_same_business",
+      "defined_in": "20261230114001_customer_one_operational_authority.sql"
     },
     {
       "defined_in": "20261003150600_native_decision_audit_log.sql",
@@ -892,6 +922,26 @@
       "defined_in": "064_org_memory_authority_multicompany.sql",
       "policy": "intercompany_viewable",
       "table": "intercompany_transactions"
+    },
+    {
+      "table": "invoice_items",
+      "policy": "invoice_items_manage_owner_admin",
+      "defined_in": "20261230114001_customer_one_operational_authority.sql"
+    },
+    {
+      "table": "invoices",
+      "policy": "invoices_delete_owner_admin",
+      "defined_in": "20261230114001_customer_one_operational_authority.sql"
+    },
+    {
+      "table": "invoices",
+      "policy": "invoices_insert_same_business",
+      "defined_in": "20261230114001_customer_one_operational_authority.sql"
+    },
+    {
+      "table": "invoices",
+      "policy": "invoices_update_same_business",
+      "defined_in": "20261230114001_customer_one_operational_authority.sql"
     },
     {
       "defined_in": "094_okr_engine.sql",
