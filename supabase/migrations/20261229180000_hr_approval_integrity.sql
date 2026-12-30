@@ -33,8 +33,14 @@ ALTER TABLE public.expense_claims
 -- Replace it with read-only policies; every write now goes through a guarded RPC.
 DROP POLICY IF EXISTS "Leave requests same business" ON public.leave_requests;
 DROP POLICY IF EXISTS "Staff access own leave_requests" ON public.leave_requests;
+DROP POLICY IF EXISTS "Staff can create leave requests" ON public.leave_requests;
+DROP POLICY IF EXISTS "Staff can update own pending requests" ON public.leave_requests;
+DROP POLICY IF EXISTS "Admins can manage all leave requests" ON public.leave_requests;
 DROP POLICY IF EXISTS leave_requests_own_read ON public.leave_requests;
 DROP POLICY IF EXISTS leave_requests_approver_read ON public.leave_requests;
+
+-- Leave balances are ledger-derived; remove legacy direct-write policies.
+DROP POLICY IF EXISTS "Admins can manage balances" ON public.leave_balances;
 
 CREATE POLICY leave_requests_own_read
   ON public.leave_requests FOR SELECT TO authenticated

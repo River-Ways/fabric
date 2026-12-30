@@ -94,9 +94,20 @@ BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_policies
     WHERE schemaname='public' AND tablename='leave_requests'
-      AND policyname IN ('Leave requests same business','Staff access own leave_requests')
+      AND policyname IN (
+        'Leave requests same business','Staff access own leave_requests',
+        'Staff can create leave requests','Staff can update own pending requests',
+        'Admins can manage all leave requests'
+      )
   ) THEN
-    RAISE EXCEPTION 'legacy broad/ALL leave request policy remains';
+    RAISE EXCEPTION 'legacy leave request write policy remains';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='leave_balances'
+      AND policyname='Admins can manage balances'
+  ) THEN
+    RAISE EXCEPTION 'legacy leave balance write policy remains';
   END IF;
   IF NOT has_function_privilege('authenticated','public.submit_leave_request(uuid,uuid,date,date,boolean,text,text)','EXECUTE')
      OR NOT has_function_privilege('authenticated','public.submit_expense_claim(uuid,uuid,numeric,text,text,date,text[])','EXECUTE')
