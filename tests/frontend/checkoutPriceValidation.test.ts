@@ -74,7 +74,7 @@ describe('checkout price validation fails closed', () => {
       'utf8',
     )
     expect(migration).toContain('public.is_riverways_admin()')
-    expect(migration).not.toContain('public.is_riverways_admin(v_actor)')
+    expect(migration).not.toMatch(/public\\.is_riverways_admin\\([^)]/)
   })
 
   it('locks the catalogue before the proposal row to keep a consistent lock order', () => {
