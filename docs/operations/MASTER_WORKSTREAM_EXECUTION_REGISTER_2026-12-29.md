@@ -1054,3 +1054,20 @@ A source-level reconciliation found that pricing PR #1219 and FX-governance PR #
 - No production changes or deployments occurred.
 
 **Next:** inspect the clean replay and database test logs once runners start. If the runner queue remains stalled, preserve this exact head and use only a genuine supported test execution path; do not advance the branch merely to provoke CI or spend money on an upgrade.
+
+
+### 2026-12-30 — staff column-level update boundary
+
+- Read-only production catalog review confirmed tenant identity protection is present: `staff_identity_immutability` prevents changing `id`, `business_id`, and `user_id`; `staff_role_immutability` restricts role/member-kind changes to owner/admin. The RLS self-update policy is still broad, and authenticated previously held table-wide UPDATE on all staff columns.
+- Traced actual application write paths:
+  - Profile.tsx writes `full_name`, `phone`, `job_title`, `department`, `date_of_birth`, `pronouns`, `bio`, `hobbies`, `location`, `emergency_contact`, and `avatar_url`.
+  - Active persona is changed through `set_active_role` / `clear_active_role` RPCs.
+  - Lifecycle fields are changed through `deactivate_staff`, `reactivate_staff`, and `offboard_staff` RPCs.
+  - `setBetaTester()` was the only direct application writer for `is_beta_tester`, and it had no callers; it was nevertheless a latent privilege bypass.
+- Added final-order migration `131-z staff_column_update_boundary.sql` in commit `a0ed7ae36edccfb6178b62f52355a170b1e4ded3`: revoke table-wide UPDATE from authenticated and grant only profile/self-HR fields plus role/member_kind (the latter remain protected by the existing role immutability trigger). Identity, activation/deactivation, persona, beta cohort and onboarding state are no longer directly writable by browser clients.
+- Added SECURITY DEFINER `set_staff_beta_tester(uuid,boolean)`, requiring `public.is_riverways_admin()` (protected roster + AAL2), with authenticated-only execute. Updated the unused `setBetaTester()` client helper to call this RPC instead of directly updating the staff row (commit `ad2f0262b394ff0520f4ce04693a527dd47ba123`).
+- Expanded RLS attack test group 6 in commit `6866ec47026e2c0378aff0716452131c15dfbff4` to verify AAL1 denial/AAL2 positive control for beta cohort, retained profile and role column grants, absence of direct system-field grants, and a direct lifecycle/cohort mutation denial.
+- This is integration source and test work only. Production remains unchanged. Exact-head CI run `52776187486` was created for head `6866ec...`; Migrations Apply Clean job `163353194343` and all other CI jobs remain queued with no runner/result. No test is yet certified.
+- PR #1164 remains OPEN / DRAFT / UNMERGED. No deployment, production migration, data change, payment, DNS/secret action, or paid plan change occurred.
+
+**Next:** validate the migration and expanded RLS test on exact head `6866ec...`. If replay reveals privilege or fixture issues, correct them without weakening the assertions. After clean replay, independently verify the profile form, role/member-kind workflow, active-role RPC, lifecycle RPCs, and beta cohort RPC still work under the intended principals.
