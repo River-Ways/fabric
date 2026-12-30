@@ -2519,7 +2519,7 @@ A correction to the interpretation recorded in section 73:
 ## 89. Bot Fight Mode removal and fresh production verification — 30 December 2026
 
 - Cloudflare zone API readback confirms `fight_mode=false` and `bot_preference_sync_enabled=false`. JavaScript detections remain enabled. No Cloudflare settings were changed by the assistant; the operator disabled the two settings in the dashboard.
-- Two fresh Security Events windows returned zero `botFight` events: 12:52–13:05 UTC and 13:05–13:20 UTC on 30 December. This is evidence that Bot Fight Mode challenges stopped in those sampled windows; continue monitoring rather than claiming a lifetime absence.
+- Two Security Events queries returned zero `botFight` events for the requested intervals 12:52–13:05 UTC and 13:05–13:20 UTC on 30 December. The first interval had elapsed; the second was queried before its end and is only an interim no-events observation, not a completed 15-minute window. Continue monitoring rather than claiming a lifetime absence.
 - Re-ran only the failed ASAL-5 production security job after the account-side change. Rerun job `163283681419` completed successfully on code commit `5a410a1b1447431f74937eac3ade802878849fa6` (the exact PR #1178 head at the time). A subsequent documentation-only register commit `552241f44cea61118cdd433c7c5a5b930ca6a89e` advanced the PR head without changing application or workflow code; an exact-current-head rerun is still required before certification. The production probe observed:
   - `https://avenize.com/` — HTTP 200; required headers present.
   - `https://avenize.com/security` — HTTP 200; required headers present.
