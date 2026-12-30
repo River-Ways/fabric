@@ -46,7 +46,7 @@ on:
       - 'scripts/verify-production.sh'
       - 'supabase/functions/**'
   push:
-    branches: [main, 'fix/continuous-operationalization-*']
+    branches: [main, 'fix/continuous-operationalization-*', 'fix/security-definer-exposure-inventory-*']
     paths:
       - 'src/**'
       - 'supabase/migrations/**'
