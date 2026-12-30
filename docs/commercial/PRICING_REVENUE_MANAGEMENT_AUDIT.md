@@ -324,3 +324,16 @@ A fresh read-only query of all five sellable canonical plans confirmed:
 - Therefore the resolver divergence identified earlier is a latent future-period defect, not evidence of a current customer-facing USD amount mismatch. No price fields were modified by this query.
 
 This confirms the proposed canonical resolver should use the founding/future columns, while the exact live behavior remains governed by the currently NULL founding-period end timestamp.
+
+
+## 15. Public tagline gate correction (2026-12-30)
+
+The Brand Constitution run exposed a single reported identity violation: the gate required the retired `The Avenue for Business` phrase in `index.html`. This contradicted the approved public tagline.
+
+Candidate correction:
+- `scripts/check_brand_constitution.py` now asserts `Your business, in clear view.` and reports that as the public brand line.
+- `index.html` title, description, Open Graph/Twitter metadata, organization slogan, and keywords now use the approved tagline and remove the retired phrase.
+- This is a narrow copy/metadata and gate correction only. It does not alter app styling, fonts, deployment routing, or Vercel/Cloudflare configuration.
+- The existing gate still encodes older neutral-first/Hanken/Cloudflare/Vercel-disabled policy. That broader brand and deployment constitution remains a separate correction; do not treat the current script as proof that the full current brand constitution or Vercel release path is aligned.
+
+The files were updated in commits `f1c3f99de4e6d7e3b4cb0c9d56824beaa99dc633` and `84de0a04e03948dd1a5c752fde90d5801df96914`. The exact-head CI run must verify the gate correction; no pass is claimed yet.
