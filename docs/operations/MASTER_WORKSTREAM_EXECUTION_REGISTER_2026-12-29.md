@@ -1149,3 +1149,18 @@ A source-level reconciliation found that pricing PR #1219 and FX-governance PR #
 - Current integration head after these corrections: `429412df47d844d5e570eb512772fabe82c7285e`. Exact-head workflow results are not yet available. The previous failures are retained as evidence for the older tree and are not being relabelled as passes.
 
 **Next:** obtain exact-head clean migration replay, Schema Drift test 04/16, manifest verification, historical secret scan and Operationalization results for `429412d...`. Keep release NO-GO until these pass; no production migration was applied.
+
+
+### 2026-12-30 — consolidated verification trigger and current status
+
+- After the staff guard, manifest provenance, and exact historical scanner path corrections, created a no-content verification commit `6625cad5124e7c72294ab69057352f92bffe1c95` (same tree as `429412d...`) and advanced PR #1164 with an expected-SHA lease. PR #1164 remains open/draft and its head is now `6625cad...`.
+- No GitHub Actions runs have been returned for `6625cad...` yet. Therefore all results from `69cce19...` remain historical evidence for that earlier tree only; they do not verify the current branch.
+- The important `69cce19...` failures and current corrective state:
+  - Staff guard: beta-cohort AAL2 exception regression identified and corrected in the 132-z migration at `fb1d883...`; the new guard preserves the exact scoped marker and independently verifies River Ways admin status before allowing only the beta flag update.
+  - Generated contract provenance: incorrect manifest rewrites were reverted in `fdf4646...` and `aeecd70...`; `set_staff_beta_tester` remains attributed to its actual defining beta-cohort migration.
+  - Historical secret scan: exact path mismatches and missing old fixture lines were corrected with SHA/path/line/content-specific mappings and negative tests in `4d50caf...` and `429412d...`. The Semgrep engine itself reported 0 findings (412 rules, 1,582 tracked files); the wrapper failed only because the historical scanner still had those exact fixture mismatches at the time.
+  - Clean migration replay and Schema Drift test 04 failed on the earlier guard regression; current migration now preserves the beta-cohort context and must be replayed from scratch.
+  - Operationalization and contract-manifest checks failed on the earlier wrong provenance edits; those edits are reverted and must be rerun.
+- No production migration, ACL change, Auth setting, bot-protection setting, payment, DNS, or release action has been performed.
+
+**Current priority:** obtain an exact-head run for `6625cad...` (or later branch head), then fix only newly evidenced failures. Do not certify the staff identity closure, historical secret scan, generated manifests, or release readiness until clean replay and all exact-head gates pass.
