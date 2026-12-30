@@ -894,6 +894,10 @@ SELECT tests.assert_results_eq(
   $q$SELECT public.is_platform_admin()::text$q$,
   ARRAY['false'], 'AAL1 River Ways roster member is denied platform access'
 );
+SELECT tests.assert_results_eq(
+  $q$SELECT public.is_riverways_admin('99999999-9999-9999-9999-999999999999')::text$q$,
+  ARRAY['false'], 'AAL1 River Ways roster member is denied through UUID compatibility overload'
+);
 SELECT set_config(
   'request.jwt.claims',
   json_build_object(
@@ -911,6 +915,14 @@ SELECT tests.assert_results_eq(
 SELECT tests.assert_results_eq(
   $q$SELECT public.is_platform_admin()::text$q$,
   ARRAY['true'], 'is_platform_admin compatibility alias enforces the same active-roster AAL2 authority'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT public.is_riverways_admin('99999999-9999-9999-9999-999999999999')::text$q$,
+  ARRAY['true'], 'UUID compatibility overload delegates to the caller AAL2 authority'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT public.is_riverways_admin('88888888-8888-8888-8888-888888888888')::text$q$,
+  ARRAY['false'], 'UUID compatibility overload cannot probe another user'
 );
 
 -- Email-only legacy allowlists must not independently grant platform access.
