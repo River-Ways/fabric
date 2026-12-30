@@ -11773,6 +11773,9 @@
     "attribution_revenue": [
       "p_business_id uuid"
     ],
+    "audit_pricing_fx_policy_change": [
+      ""
+    ],
     "audit_procurement_event": [
       ""
     ],
@@ -11808,6 +11811,9 @@
     ],
     "avenize_link_business_documents": [
       "p_business_id uuid, p_source_type text, p_source_id uuid, p_target_type text, p_target_id uuid, p_relation text"
+    ],
+    "avenize_plan_price_minor_units": [
+      "p_plan_code text, p_billing_cycle text, p_currency text"
     ],
     "avenize_post_inventory_movement": [
       "p_business_id uuid, p_product_id uuid, p_location_id uuid, p_movement_type text, p_quantity numeric, p_unit_cost numeric, p_reference_type text, p_reference_id uuid"
@@ -13096,6 +13102,9 @@
     "register_for_event": [
       "p_event_id uuid, p_email text, p_full_name text, p_phone text, p_company text, p_custom_answers jsonb"
     ],
+    "reject_pricing_fx_event_mutation": [
+      ""
+    ],
     "reject_receipt": [
       "p_receipt_id uuid"
     ],
@@ -13663,15 +13672,6 @@
     ],
     "workflow_funnel": [
       "p_business_id uuid"
-    ],
-    "audit_pricing_fx_policy_change": [
-      ""
-    ],
-    "avenize_plan_price_minor_units": [
-      "p_plan_code text, p_billing_cycle text, p_currency text"
-    ],
-    "reject_pricing_fx_event_mutation": [
-      ""
     ]
   },
   "edge_functions": [
