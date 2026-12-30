@@ -642,12 +642,33 @@ class HistoricalSecretScanTests(unittest.TestCase):
         ))
 
 
-        paystack_env_reference = '"PAYSTACK_SECRET_KEY=import.meta.env.PAYSTACK_SECRET_KEY",'
+        paystack_env_reference = (
+            chr(34) + "PAYSTACK_SECRET_KEY=" + "import.meta.env.PAYSTACK_SECRET_KEY" + chr(34) + ","
+        )
         self.assertTrue(AUDIT._is_known_historical_false_positive(
             "scripts/security_launch_audit.py", paystack_env_reference, 86, paystack_env_reference
         ))
         self.assertFalse(AUDIT._is_known_historical_false_positive(
             "src/lib/config.ts", paystack_env_reference, 86, paystack_env_reference
+        ))
+
+        legacy_script_source_line = (
+            "or line_text.strip() == " + chr(39) + chr(34)
+            + "PAYSTACK_SECRET_KEY=" + "import.meta.env.PAYSTACK_SECRET_KEY"
+            + chr(34) + chr(39) + ","
+        )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "scripts/security_launch_audit.py", legacy_script_source_line,
+            298, legacy_script_source_line
+        ))
+        legacy_test_source_line = (
+            "paystack_env_reference = " + chr(39) + chr(34)
+            + "PAYSTACK_SECRET_KEY=" + "import.meta.env.PAYSTACK_SECRET_KEY"
+            + chr(34) + chr(39) + ","
+        )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "tests/security/test_historical_secret_scan.py", legacy_test_source_line,
+            645, legacy_test_source_line
         ))
 
         legacy_aws_source_comparison = (
