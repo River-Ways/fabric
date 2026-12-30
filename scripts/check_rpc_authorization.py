@@ -135,6 +135,9 @@ PREAUTH_ALLOWED = {
     "log_security_event",
     "get_invite_info",
     "accept_invite",
+    # One-time invitation acceptance: requires a 32+ character bearer token,
+    # a pending invitation, and an unexpired invitation record.
+    "accept_portal_invitation",
     "validate_sso_domain",
     "provision_sso_user",
     "verify_portal_session",
