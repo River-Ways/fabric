@@ -187,7 +187,8 @@ BEGIN
     )::text,
     false
   );
-  IF public.is_platform_admin() IS NOT FALSE OR public.is_riverways_admin() IS NOT FALSE THEN
+  IF public.is_platform_admin() IS NOT FALSE OR public.is_riverways_admin() IS NOT FALSE
+     OR public.is_riverways_admin(v_random_user) IS NOT FALSE THEN
     RAISE EXCEPTION 'anonymous Auth user with active AAL2 roster membership was recognized as platform admin';
   END IF;
 
@@ -197,7 +198,8 @@ BEGIN
     json_build_object('role', 'authenticated', 'sub', v_random_user, 'aal', 'aal1', 'is_anonymous', false)::text,
     false
   );
-  IF public.is_platform_admin() IS NOT FALSE OR public.is_riverways_admin() IS NOT FALSE THEN
+  IF public.is_platform_admin() IS NOT FALSE OR public.is_riverways_admin() IS NOT FALSE
+     OR public.is_riverways_admin(v_random_user) IS NOT FALSE THEN
     RAISE EXCEPTION 'AAL1 caller with active roster membership was recognized as platform admin';
   END IF;
 
@@ -207,8 +209,12 @@ BEGIN
     json_build_object('role', 'authenticated', 'sub', v_random_user, 'aal', 'aal2', 'is_anonymous', false)::text,
     false
   );
-  IF public.is_platform_admin() IS NOT TRUE OR public.is_riverways_admin() IS NOT TRUE THEN
+  IF public.is_platform_admin() IS NOT TRUE OR public.is_riverways_admin() IS NOT TRUE
+     OR public.is_riverways_admin(v_random_user) IS NOT TRUE THEN
     RAISE EXCEPTION 'active River Ways roster member was not recognized by both platform-admin gates';
+  END IF;
+  IF public.is_riverways_admin('00000000-0000-0000-0000-000000000098') IS NOT FALSE THEN
+    RAISE EXCEPTION 'UUID overload exposed another user platform-admin membership';
   END IF;
 
   UPDATE platform.riverways_admins SET active = false WHERE user_id = v_random_user;
@@ -237,15 +243,18 @@ BEGIN
   END IF;
 
   IF has_function_privilege('anon', 'public.is_platform_admin()', 'EXECUTE')
-     OR has_function_privilege('anon', 'public.is_riverways_admin()', 'EXECUTE') THEN
+     OR has_function_privilege('anon', 'public.is_riverways_admin()', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.is_riverways_admin(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'anonymous role must not execute either platform-admin authority helper';
   END IF;
   IF NOT has_function_privilege('authenticated', 'public.is_platform_admin()', 'EXECUTE')
-     OR NOT has_function_privilege('authenticated', 'public.is_riverways_admin()', 'EXECUTE') THEN
+     OR NOT has_function_privilege('authenticated', 'public.is_riverways_admin()', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.is_riverways_admin(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'authenticated role must be able to evaluate its own platform-admin status';
   END IF;
   IF has_function_privilege('service_role', 'public.is_platform_admin()', 'EXECUTE')
-     OR has_function_privilege('service_role', 'public.is_riverways_admin()', 'EXECUTE') THEN
+     OR has_function_privilege('service_role', 'public.is_riverways_admin()', 'EXECUTE')
+     OR has_function_privilege('service_role', 'public.is_riverways_admin(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'service_role must not invoke browser-session platform-admin helpers directly';
   END IF;
 END;
