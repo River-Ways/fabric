@@ -146,7 +146,8 @@ export default {
 
     if (host === LEGACY_HOST) return redirect(url, `https://avenize.com${url.pathname}`)
     if (host === 'www.avenize.com') return redirect(url, `https://avenize.com${url.pathname}`)
-    if (MARKETING_HOSTS.has(host) && (url.pathname === '/security' || url.pathname === '/security/')) {
+    const securityPath = url.pathname.replace(/\\/+$/, '') || '/'
+    if (MARKETING_HOSTS.has(host) && (securityPath === '/security' || securityPath.startsWith('/security/'))) {
       return redirect(url, 'https://avenize.com/answers/avenize-security')
     }
     if (MARKETING_HOSTS.has(host) && (url.pathname === '/book' || url.pathname === '/book/')) {
