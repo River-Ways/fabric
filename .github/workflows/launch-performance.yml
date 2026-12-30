@@ -38,6 +38,11 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+      - name: Link isolated Vercel Preview project
+        run: |
+          set -euo pipefail
+          rm -rf .vercel
+          npx vercel link --yes --project=fabric --scope=apped2 --token="$VERCEL_TOKEN"
       - name: Install profiling-only visualizer
         run: npm install --no-save rollup-plugin-visualizer@7.0.1
       - name: Typecheck
