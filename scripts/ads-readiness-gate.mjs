@@ -24,7 +24,7 @@ async function verifyExactHeadCiEvidence() {
     return { status: 'BLOCKED', evidence: 'Exact-head CI verification requires the repository, full commit SHA and read-only GitHub Actions token.' }
   }
 
-  const deadline = Date.now() + 15 * 60 * 1000
+  const deadline = Date.now() + 30 * 60 * 1000
   let latest = []
   while (Date.now() < deadline) {
     const endpoint = new URL(apiBase + '/repos/' + repository + '/actions/runs')
