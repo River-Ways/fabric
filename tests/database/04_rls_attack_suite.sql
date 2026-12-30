@@ -544,6 +544,240 @@ SELECT tests.assert_results_eq(
   ARRAY['0'], 'Manager cannot create another manager directly'
 );
 
+-- Regression probes for the admin-to-owner and active-persona bypasses.
+-- The existing role trigger accepts any owner/admin caller, but must not let
+-- an admin grant the owner role to themselves or another member. Likewise,
+-- active_role must be changed only through set_active_role(), which validates
+-- that the target actually holds the requested role.
+DO $customer_one_staff_privilege$
+DECLARE
+  v_admin_self_promote_denied boolean := false;
+  v_direct_active_role_denied boolean := false;
+BEGIN
+  -- Owner A grants the manager the admin role as a positive control.
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('sub','11111111-1111-1111-1111-111111111111','role','authenticated')::text,false);
+  UPDATE public.staff SET role='admin'
+   WHERE id='aa000000-0000-0000-0000-000000000004';
+
+  -- Admin A must not promote their own primary role to owner.
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('sub','44444444-4444-4444-4444-444444444444','role','authenticated')::text,false);
+  BEGIN
+    UPDATE public.staff SET role='owner', member_kind='owner'
+     WHERE id='aa000000-0000-0000-0000-000000000004';
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_admin_self_promote_denied := true;
+  END;
+
+  -- Restore the fixture under Owner A if the current baseline allowed the
+  -- escalation, so later tests remain independent.
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('sub','11111111-1111-1111-1111-111111111111','role','authenticated')::text,false);
+  UPDATE public.staff SET role='manager', member_kind='staff'
+   WHERE id='aa000000-0000-0000-0000-000000000004';
+
+  -- A staff member must not bypass the held-role check by writing active_role.
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('sub','33333333-3333-3333-3333-333333333333','role','authenticated')::text,false);
+  BEGIN
+    UPDATE public.staff SET active_role='owner'
+     WHERE id='aa000000-0000-0000-0000-000000000003';
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_direct_active_role_denied := true;
+  END;
+
+  IF NOT v_admin_self_promote_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: an admin promoted their own primary role to owner';
+  END IF;
+  IF NOT v_direct_active_role_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: staff directly set active_role to an unheld owner persona';
+  END IF;
+END;
+$customer_one_staff_privilege$;
+
+-- Customer One CRM/invoice permission contract:
+-- manager is the least-privilege core role that can create contacts, deals
+-- and invoices. Base staff is view-only for these actions. RLS/RPC must
+-- enforce this independently of the UI.
+-- Seed the cross-tenant contact as the table owner, then return to the API role.
+RESET ROLE;
+INSERT INTO public.contacts (id, business_id, full_name, email)
+VALUES (
+  'cc000000-0000-0000-0000-000000000002',
+  'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+  'Business B Private Contact',
+  'private-contact@biz-b.test'
+)
+ON CONFLICT (id) DO NOTHING;
+SET LOCAL ROLE authenticated;
+
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SELECT tests.attempt_write($q$
+  INSERT INTO public.contacts (business_id, full_name, email)
+  VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+          'Staff Must Not Create Contact', 'staff-create-contact@biz-a.test')
+$q$);
+SELECT tests.assert_results_eq(
+  $q$SELECT count(*)::text FROM public.contacts WHERE email='staff-create-contact@biz-a.test'$q$,
+  ARRAY['0'], 'Base staff cannot create contacts'
+);
+SELECT tests.attempt_write($q$
+  INSERT INTO public.deals (business_id, title, stage, contact_name)
+  VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+          'Staff Must Not Create Deal', 'active', 'Staff Contact')
+$q$);
+SELECT tests.assert_results_eq(
+  $q$SELECT count(*)::text FROM public.deals WHERE title='Staff Must Not Create Deal'$q$,
+  ARRAY['0'], 'Base staff cannot create deals'
+);
+
+DO $staff_invoice_role$
+DECLARE
+  v_result jsonb;
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    v_result := public.create_invoice(
+      p_client_name => 'Staff Must Not Create Invoice',
+      p_items => '[{"description":"Test item","quantity":1,"unit_price":100}]'::jsonb,
+      p_staff_id => 'aa000000-0000-0000-0000-000000000003',
+      p_business_id => 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied AND v_result->>'error' IS DISTINCT FROM 'NOT_AUTHORIZED' THEN
+    IF COALESCE((v_result->>'ok')::boolean, false) THEN
+      RAISE EXCEPTION 'TEST FAIL: base staff created an invoice';
+    END IF;
+    RAISE EXCEPTION 'TEST FAIL: staff invoice was rejected for an unrelated reason: %', v_result;
+  END IF;
+END;
+$staff_invoice_role$;
+
+-- Cross-tenant relationship integrity: a Business A member must not link a
+-- Business A deal to a Business B contact, even though both IDs are valid.
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+SELECT tests.attempt_write($q$
+  INSERT INTO public.deals (business_id, title, stage, contact_id, contact_name)
+  VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+          'Cross Tenant Contact Link Must Fail', 'active',
+          'cc000000-0000-0000-0000-000000000002',
+          'Business B Private Contact')
+$q$);
+SELECT tests.assert_results_eq(
+  $q$SELECT count(*)::text FROM public.deals WHERE title='Cross Tenant Contact Link Must Fail'$q$,
+  ARRAY['0'], 'Business A cannot link a deal to Business B contact'
+);
+
+-- Positive control: a manager can create a contact, a deal linked to it,
+-- and an invoice. All fixtures are inside the outer transaction.
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+INSERT INTO public.contacts (business_id, full_name, email)
+VALUES ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+        'Manager Workflow Contact', 'manager-workflow-contact@biz-a.test');
+SELECT tests.assert_results_eq(
+  $q$SELECT count(*)::text FROM public.contacts WHERE email='manager-workflow-contact@biz-a.test'$q$,
+  ARRAY['1'], 'Manager can create a contact'
+);
+INSERT INTO public.deals (business_id, title, stage, contact_id, contact_name)
+SELECT 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+       'Manager Workflow Deal', 'active', c.id, c.full_name
+FROM public.contacts c
+WHERE c.business_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+  AND c.email='manager-workflow-contact@biz-a.test';
+SELECT tests.assert_results_eq(
+  $q$SELECT count(*)::text FROM public.deals WHERE title='Manager Workflow Deal' AND contact_id IS NOT NULL$q$,
+  ARRAY['1'], 'Manager can create a deal linked to the same-business contact'
+);
+
+-- Finance is Starter-tier in the production plan matrix. A manager on the
+-- default Free entitlement must not bypass the UI module gate through RPC.
+DO $manager_free_finance_entitlement$
+DECLARE
+  v_result jsonb;
+  v_deal_id uuid;
+BEGIN
+  SELECT id INTO v_deal_id
+  FROM public.deals
+  WHERE business_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+    AND title='Manager Workflow Deal';
+
+  v_result := public.create_invoice_with_deal(
+    p_client_name => 'Free plan must not invoice',
+    p_items => '[{"description":"Entitlement denial control","quantity":1,"unit_price":1}]'::jsonb,
+    p_staff_id => 'aa000000-0000-0000-0000-000000000004',
+    p_business_id => 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    p_deal_id => v_deal_id
+  );
+  IF v_result->>'error' IS DISTINCT FROM 'MODULE_NOT_ENTITLED' THEN
+    RAISE EXCEPTION 'TEST FAIL: Free plan invoice RPC did not enforce Finance entitlement: %', v_result;
+  END IF;
+END;
+$manager_free_finance_entitlement$;
+
+-- The following positive invoice controls run with a Starter entitlement.
+-- This is a transactional test fixture, not a real subscription or payment.
+RESET ROLE;
+UPDATE public.business_entitlements
+SET plan='starter'
+WHERE business_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+
+DO $manager_invoice_role$
+DECLARE
+  v_result jsonb;
+  v_deal_id uuid;
+  v_invoice_id uuid;
+  v_stored_deal_id uuid;
+BEGIN
+  SELECT id INTO v_deal_id
+  FROM public.deals
+  WHERE business_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+    AND title='Manager Workflow Deal';
+
+  v_result := public.create_invoice_with_deal(
+    p_client_name => 'Manager Workflow Contact',
+    p_items => '[{"description":"Customer One service","quantity":1,"unit_price":100}]'::jsonb,
+    p_staff_id => 'aa000000-0000-0000-0000-000000000004',
+    p_business_id => 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    p_deal_id => v_deal_id
+  );
+  IF COALESCE((v_result->>'ok')::boolean, false) IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'TEST FAIL: manager could not create invoice: %', v_result;
+  END IF;
+
+  v_invoice_id := (v_result->>'invoice_id')::uuid;
+  SELECT deal_id INTO v_stored_deal_id
+  FROM public.invoices
+  WHERE id=v_invoice_id;
+
+  IF v_stored_deal_id IS DISTINCT FROM v_deal_id THEN
+    RAISE EXCEPTION 'TEST FAIL: invoice did not persist the selected deal link';
+  END IF;
+END;
+$manager_invoice_role$;
+
+DO $invoice_cross_tenant_link$
+DECLARE
+  v_result jsonb;
+BEGIN
+  v_result := public.create_invoice_with_deal(
+    p_client_name => 'Cross Tenant Invoice Must Fail',
+    p_items => '[{"description":"Test item","quantity":1,"unit_price":100}]'::jsonb,
+    p_staff_id => 'aa000000-0000-0000-0000-000000000004',
+    p_business_id => 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    p_deal_id => 'dddd0001-0000-0000-0000-000000000001'
+  );
+  IF v_result->>'error' IS DISTINCT FROM 'DEAL_NOT_IN_BUSINESS' THEN
+    RAISE EXCEPTION 'TEST FAIL: invoice accepted a deal from another business: %', v_result;
+  END IF;
+END;
+$invoice_cross_tenant_link$;
+
+
 -- Invite redemption RPC must not be executable by anonymous users.
 SELECT tests.assert_results_eq(
   $q$SELECT has_function_privilege('anon', 'public.accept_invite(text,text)', 'EXECUTE')::text$q$,

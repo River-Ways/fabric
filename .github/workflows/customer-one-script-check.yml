@@ -1,0 +1,23 @@
+name: Customer One Script Check
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/e2e-customer-one-production.sh'
+      - '.github/workflows/customer-one-script-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Bash syntax
+        run: bash -n scripts/e2e-customer-one-production.sh
+      - name: Verify production-write guard
+        run: |
+          grep -q 'CUSTOMER_ONE_PRODUCTION_E2E' scripts/e2e-customer-one-production.sh
+          grep -q 'EXPECTED_PROJECT_REF' scripts/e2e-customer-one-production.sh
+          grep -q 'create_invoice_with_deal' scripts/e2e-customer-one-production.sh
