@@ -34,9 +34,15 @@ describe('growth tool signup gate', () => {
     expect(getPendingGrowthResult(1_000 + 30 * 60 * 1000 + 1)).toBeNull()
   })
 
-  it('rejects malformed pending result data', () => {
+  it('rejects malformed pending result data and clears it', () => {
     localStorage.setItem('avenize_growth_pending_result', '{not-json')
     expect(getPendingGrowthResult()).toBeNull()
+    expect(localStorage.getItem('avenize_growth_pending_result')).toBeNull()
+  })
+
+  it('rejects oversized result fields before storing them', () => {
+    expect(saveAnonymousGrowthResult({ ...sample, note: 'x'.repeat(501) })).toBe(false)
+    expect(hasUsedAnonymousGrowthSession()).toBe(false)
   })
 
   it('allows only the intended internal post-auth destinations', () => {
