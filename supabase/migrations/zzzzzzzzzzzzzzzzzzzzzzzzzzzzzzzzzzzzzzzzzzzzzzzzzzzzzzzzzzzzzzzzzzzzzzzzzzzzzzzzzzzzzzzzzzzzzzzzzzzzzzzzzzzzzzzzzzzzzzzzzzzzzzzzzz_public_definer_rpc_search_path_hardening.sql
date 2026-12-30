@@ -145,3 +145,11 @@ BEGIN
   );
 END;
 $function$;
+
+-- The only application caller is the api-gateway Edge Function, which uses
+-- SUPABASE_SERVICE_ROLE_KEY. Do not expose the raw-key verifier as a client
+-- RPC; give execute only to the server-side gateway role.
+REVOKE ALL ON FUNCTION public.verify_api_key(text, inet)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.verify_api_key(text, inet)
+  TO service_role;
