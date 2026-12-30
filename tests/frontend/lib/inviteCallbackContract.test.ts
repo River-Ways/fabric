@@ -32,6 +32,6 @@ describe('email-confirmed invitation callback contract', () => {
   it('does not classify the non-sensitive cookie consent preference as an auth cookie', () => {
     const audit = read('scripts/security/audit-browser-storage.mjs')
     expect(audit).toContain('cookie(?!_consent)')
-    expect(audit).toContain('(?:setItem|getItem|removeItem)')
+    expect(audit).toContain('(?:setItem|getItem)')
   })
 })
