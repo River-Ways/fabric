@@ -143,10 +143,14 @@ BEGIN
     RETURN v_usd_price;
   END IF;
 
-  SELECT ngn_per_usd INTO v_rate
-  FROM public.pricing_fx_policy
-  WHERE singleton IS TRUE
-    AND effective_at <= now();
+  -- Resolve the latest effective policy event, not merely the singleton
+  -- configuration row. This preserves the currently active rate when an
+  -- approved future-dated rate has already been recorded.
+  SELECT e.new_ngn_per_usd INTO v_rate
+  FROM public.pricing_fx_policy_events AS e
+  WHERE e.effective_at <= now()
+  ORDER BY e.effective_at DESC, e.recorded_at DESC, e.id DESC
+  LIMIT 1;
 
   IF v_rate IS NULL OR v_rate <= 0 THEN
     RAISE EXCEPTION 'No effective NGN/USD pricing policy is configured'
