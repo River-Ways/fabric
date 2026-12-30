@@ -60,6 +60,7 @@ requireText('Default deploy command selects Vercel Preview', pkg, /"deploy":\s*"
 requireText('Cloudflare remains an explicit legacy deploy command', pkg, /"deploy:cloudflare":\s*"npm run build/)
 requireText('Vercel Production promotion requires explicit release approval', productionGuard, /AVENIZE_PRODUCTION_RELEASE_APPROVED !== '1'/)
 requireText('Vercel Production promotion requires independent evidence', productionGuard, /AVENIZE_PRODUCTION_EVIDENCE !== 'PASS'/)
+requireText('Vercel Production promotion requires security-header parity evidence', productionGuard, /AVENIZE_SECURITY_HEADERS_EVIDENCE !== 'PASS'/)
 requireText('Vercel Production promotion is restricted to main', productionGuard, /branch\.stdout\.trim\(\) !== 'main'/)
 
 // The legacy Worker currently owns security headers and caching. The Vercel
