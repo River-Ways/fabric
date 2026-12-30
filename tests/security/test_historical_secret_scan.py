@@ -39,9 +39,17 @@ class HistoricalSecretScanTests(unittest.TestCase):
         subprocess.run(["git", "commit", "-qm", "fixture"], cwd=self.repo, check=True)
 
     def test_scanner_regex_definitions_are_scoped_false_positives(self) -> None:
-        named_key_detector = r"re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*[:=].*process\.env.*Deno\.env')"
+        named_key_detector = r"re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\\s*[:=].*process\\.env.*Deno\\.env')"
         self.assertTrue(AUDIT._is_known_historical_false_positive(
             "scripts/security_launch_audit.py", named_key_detector, 21, named_key_detector
+        ))
+        # Historical revisions escaped the regex twice in source; that is still
+        # a detector definition, not a credential assignment.
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "scripts/security_launch_audit.py", named_key_detector, 21, named_key_detector
+        ))
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "src/config.ts", named_key_detector, 21, named_key_detector
         ))
         self.assertFalse(AUDIT._is_known_historical_false_positive(
             "src/config.ts", named_key_detector, 21, named_key_detector
@@ -73,6 +81,14 @@ class HistoricalSecretScanTests(unittest.TestCase):
 
     def test_regex_definition_is_not_reported_as_a_secret(self) -> None:
         self.commit_file("detector = r'AKIA[0-9A-Z]{16}'\\n")
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertEqual(findings, [])
+        self.assertIsNone(blocker)
+
+    def test_standalone_re_compile_detector_is_not_reported_as_a_secret(self) -> None:
+        detector = "re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\\\\s*[:=]\\\\s*[\\\"\\\\']?(?!\\\\$|<|your[-_]|replace[-_]|changeme|example(?:[-_]|$)|process\\\\.env|Deno\\\\.env|env\\\\.get)[A-Za-z0-9._-]{20,}', re.I)"
+        self.assertTrue(AUDIT._is_regex_pattern_definition(detector))
+        self.commit_file(detector + chr(10), path="scripts/security_launch_audit.py")
         findings, blocker = AUDIT.historical_secret_scan(self.repo)
         self.assertEqual(findings, [])
         self.assertIsNone(blocker)
@@ -183,12 +199,13 @@ class HistoricalSecretScanTests(unittest.TestCase):
         wasm_token = "AKIA" + "TYCACAMLQCQAUEBR"
         gitleaks_lines = [
             '[[allowlists]]',
-            'description = "Reviewed AWS-token-shaped Tesseract WASM matcher"',
+            'description = "Reviewed Tesseract WASM opcode fragment in the launch-audit regression test"',
+            'targetRules = ["aws-access-token"]',
             'regexes = ["' + wasm_token + '"]',
         ]
         gitleaks_line = gitleaks_lines[2]
         self.assertTrue(AUDIT._is_known_historical_false_positive(
-            ".gitleaks.toml", "\\n".join(gitleaks_lines), 3, gitleaks_line
+            ".gitleaks.toml", "\\n".join(gitleaks_lines), 4, gitleaks_line
         ))
         self.assertFalse(AUDIT._is_known_historical_false_positive(
             "docs/security/unreviewed.md", "\\n".join(gitleaks_lines), 3, gitleaks_line
