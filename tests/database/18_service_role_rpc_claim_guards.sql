@@ -117,6 +117,16 @@ BEGIN
     RAISE EXCEPTION 'service-role bridge did not provision an active MFA-required roster entry';
   END IF;
 
+  -- The bridge must also support explicit deactivation; preserve the baseline
+  -- service-role negative transition assertion from the tenant-authorization suite.
+  PERFORM public.control_plane_set_riverways_admin(v_random_user, false);
+  IF EXISTS (
+    SELECT 1 FROM platform.riverways_admins
+     WHERE user_id = v_random_user AND active IS TRUE
+  ) THEN
+    RAISE EXCEPTION 'service-role bridge did not deactivate the platform-admin roster entry';
+  END IF;
+
   IF NOT has_function_privilege(
       'service_role', 'public.claim_account_deletion_requests(integer)', 'EXECUTE')
      OR NOT has_function_privilege(
