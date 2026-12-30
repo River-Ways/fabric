@@ -117,3 +117,28 @@ Keep optional and deferred. Only implement commerce-agent discovery when the pro
 - Agent Readiness: https://developers.cloudflare.com/agent-readiness/
 - Markdown for Agents: https://developers.cloudflare.com/fundamentals/reference/markdown-for-agents/
 - AI Crawl Control: https://developers.cloudflare.com/ai-crawl-control/
+
+
+## Follow-up security triage — 2026-12-30
+
+Latest exact-head run at `aba282a6ca6a3e0354eb2daa603417574192df5f` completed the corrected marketing performance test successfully. ASAL-5, CodeQL, Dependency Review, Brand Constitution, Mobile Native Build, Feature Completeness, Capability Foundation, Agent Harness, and UX Tests also passed. The Cloudflare preview artifact passed all 48 artifact checks, but Wrangler deployment stopped because the `Preview` GitHub environment supplied an empty `CLOUDFLARE_API_TOKEN`. Configure a least-privilege token and account ID in the `Preview` environment only; do not copy Production secrets.
+
+The same run exposed a Deno remote-module integrity mismatch for `https://esm.sh/tslib@2.8.1/denonext/tslib.mjs`: the downloaded SHA-256 was `ebce3cd5facb654623020337f867b426ba95f71596ba87acc9e6c6f4e55905ca`, while the committed lock expected `c38da5dd6da6281964435002ce204cd586634fe3bdfb24a0ee116f48cf3292e9`. The 36 Edge Function type checks passed before this test stage failed. Do not rewrite the integrity hash until the fetched artifact is independently reviewed or the dependency is migrated to a verifiable pinned source.
+
+The browser-storage gate's six findings were traced to:
+- consent preferences stored under `cookie_consent` (not authentication cookies or credentials);
+- a Meta Pixel purchase-deduplication key held in tab-scoped `sessionStorage`;
+- legacy OAuth profile state that had no remaining writer and was already cleared by attribution initialization;
+- a pending invitation object written by `Join` but never read by the application.
+
+The unused invitation persistence was removed from `Join`; the obsolete OAuth profile read/cleanup was removed from `Onboarding`. The storage audit was narrowed to inspect resolved storage-key names rather than incidental words such as `cookie` or a local variable named `key`; it continues to fail closed on credential-bearing key names, PII key names, unresolved dynamic storage keys, and legacy invite-state keys. These changes are implemented in the branch; the exact-head rerun is pending.
+
+Other failures remain real and unwaived: Semgrep reported 79 blocking findings; TruffleHog reported 25 unverified candidates (zero verified); MobSF and Gitleaks failed; generated contract artifacts are stale; migration tests, dead-UI and governance checks fail; the security launch gate has unresolved controls; acquisition readiness has one failed and three blocked checks; and the chain security-invariants gate identified additional browser-storage work before the targeted fix. Treat all as separate triage queues. No broad suppressions, scanner weakening, lockfile integrity bypass, production secret use, merge, or deployment is permitted.
+
+Current implementation commits:
+- `bd6cfbd2e2b7d662ab2f6ccf7fe727189bc154aa` — remove unused pending-invite persistence.
+- `0e825d7b520fed85440d453ccaffd5ec6f67191e` — remove obsolete OAuth profile persistence.
+- `ab1b6e733fff89367386de2b5f575122a02cbc93` — make browser-storage audit key-aware.
+- `1c905014c8bc8b844426e31d6e01ea249079a6bb` — audit only browser-storage reads/writes; allow safe legacy-key cleanup.
+
+Status: targeted fixes implemented, exact-head verification pending. PR remains draft. Preview deployment, independent security validation, certification, merge and production release remain blocked.
