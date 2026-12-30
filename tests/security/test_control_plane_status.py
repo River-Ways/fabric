@@ -20,6 +20,20 @@ class ControlPlaneCheckStatusTests(unittest.TestCase):
                 required=required,
             )
 
+    def test_security_audit_output_is_not_truncated_at_three_thousand_chars(self):
+        diagnostic = "SECURITY_AUDIT_BEGIN" + ("x" * 5000) + "SECURITY_AUDIT_END"
+        completed = subprocess.CompletedProcess(
+            args=["synthetic-check"],
+            returncode=1,
+            stdout=diagnostic,
+            stderr="",
+        )
+        with patch.object(avenize_control_plane.subprocess, "run", return_value=completed):
+            result = avenize_control_plane.run("security-launch-audit", ["synthetic-check"])
+        self.assertIn("SECURITY_AUDIT_BEGIN", result["output_tail"])
+        self.assertIn("SECURITY_AUDIT_END", result["output_tail"])
+        self.assertEqual(result["output_tail"], diagnostic)
+
     def test_zero_exit_is_pass(self):
         self.assertEqual(self._run_with_exit_code(0)["status"], "PASS")
 
