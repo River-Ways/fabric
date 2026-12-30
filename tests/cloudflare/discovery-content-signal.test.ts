@@ -56,7 +56,7 @@ describe('host-specific crawler policy', () => {
       {} as never,
     )
     expect(response.status).toBe(200)
-    expect(await response.text()).toContain('User-agent: *\\nDisallow: /')
+    expect(await response.text()).toContain('User-agent: *\nDisallow: /')
     expect(response.headers.get('X-Robots-Tag')).toBe('noindex, nofollow')
     expect(response.headers.has('Content-Signal')).toBe(false)
   })
