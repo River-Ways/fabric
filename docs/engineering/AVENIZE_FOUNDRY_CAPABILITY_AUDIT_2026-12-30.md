@@ -111,14 +111,24 @@ Confirmed source-level controls:
 
 This is source-level evidence, not proof of a live production run or a complete audit of every test in the broader E2E suite. Review every write-capable test and cascade/cleanup path before enabling the broader suite.
 
-## 8. Next ordered actions
+## 8. FND-004 feature workspace and PR evidence templates
+
+Inspected the existing `.github/PULL_REQUEST_TEMPLATE.md` before extending it; no duplicate PR template was created.
+
+Implemented on the Foundry branch:
+- Extended the existing PR template with work-item ownership and impact evidence, isolated-environment and non-production-data checks, forward-only migration expectations, tenant/authorization negative controls, cross-module compatibility, recovery planning, exact-head evidence, and separate production authorization boundaries.
+- Added `docs/engineering/FOUNDRY_FEATURE_WORK_ITEM_TEMPLATE.md` with reusable sections for user outcome, acceptance criteria, impact mapping, risk classification, environment/data plan, construction, test proof, integration/recovery, evidence-based lifecycle transitions, blockers, and closure criteria.
+
+The templates are committed to the Foundry feature branch and fetched back for content verification. They are not yet merged or certified as repository policy. FND-004 remains implemented pending exact-head CI and independent review.
+
+## 9. Next ordered actions
 
 | Priority | ID | Action | Required evidence |
 |---:|---|---|---|
 | P0 | FND-003 | Run exact-head deployment contract tests and canonical CI | Passing checks on the Foundry PR head; failures fixed, not waived |
 | P1 | FND-002 | Complete workflow, branch-protection and test-fixture audit | Workflow/control matrix and evidence-linked gap list |
 | P1 | FND-003 | Obtain a fresh Vercel Preview when Free/Hobby quota permits | READY deployment for exact head, artifact integrity pass, staging backend confirmed |
-| P2 | FND-004 | Define reusable feature branch and PR templates | Reviewed template and branch policy |
+| P2 | FND-004 | Validate reusable feature workspace and PR evidence templates | Exact-head checks and independent template review |
 | P2 | FND-005 | Map risk-based test gates to existing CI | No duplicate pipelines; negative controls retained |
 
 ---
