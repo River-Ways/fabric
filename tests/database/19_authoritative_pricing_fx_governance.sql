@@ -11,12 +11,30 @@ DECLARE
   v_expected bigint;
   v_founding bigint;
 BEGIN
-  SELECT ngn_per_usd INTO v_rate
-  FROM public.pricing_fx_policy
-  WHERE singleton IS TRUE;
+  SELECT new_ngn_per_usd INTO v_rate
+  FROM public.pricing_fx_policy_events
+  WHERE effective_at <= now()
+  ORDER BY effective_at DESC, recorded_at DESC, id DESC
+  LIMIT 1;
 
   IF v_rate IS DISTINCT FROM 1500::numeric THEN
-    RAISE EXCEPTION 'Expected approved NGN/USD rate 1500, got %', v_rate;
+    RAISE EXCEPTION 'Expected effective approved NGN/USD rate 1500, got %', v_rate;
+  END IF;
+
+  -- A newly approved future-dated rate must be audited immediately but must
+  -- not replace the currently effective conversion before its effective_at.
+  UPDATE public.pricing_fx_policy
+  SET ngn_per_usd = 1600,
+      effective_at = now() + interval '1 day',
+      approved_by = 'pricing-regression-test',
+      approval_reference = 'future-rate-does-not-apply-early'
+  WHERE singleton IS TRUE;
+
+  IF public.avenize_plan_price_minor_units('starter', 'monthly', 'NGN')
+     IS DISTINCT FROM round(
+       public.avenize_plan_price_minor_units('starter', 'monthly', 'USD')::numeric * v_rate
+     )::bigint THEN
+    RAISE EXCEPTION 'Future-dated FX policy became effective before its effective_at';
   END IF;
 
   FOR v_plan IN
