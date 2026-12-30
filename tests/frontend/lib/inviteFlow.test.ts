@@ -14,7 +14,7 @@ describe('invitation confirmation flow', () => {
     expect(join).toContain('value={inviteEmail}')
     expect(join).toContain('email: inviteEmail.trim().toLowerCase()')
     expect(migration).toContain('GRANT EXECUTE ON FUNCTION public.get_invite_public_info(text) TO anon, authenticated')
-    expect(migration).not.toMatch(/RETURNS TABLE[\\s\\S]*?email text/i)
+    expect(migration).not.toMatch(/RETURNS TABLE[\s\S]*?email text/i)
   })
 
   it('does not persist invitation bearer tokens in browser storage', () => {
