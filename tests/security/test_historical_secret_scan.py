@@ -567,6 +567,25 @@ class HistoricalSecretScanTests(unittest.TestCase):
         self.assertFalse(AUDIT._is_known_historical_false_positive(
             "src/lib/auth.ts", legacy_scanner_case_literal, 380, legacy_scanner_case_literal
         ))
+
+        legacy_single_quoted_scanner_case = (
+            "            '                " + chr(34) + chr(39) + "AKIA"
+            + "SIDBEADQCADKAIAI" + chr(39) + "," + chr(34) + "',"
+        )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "tests/security/test_historical_secret_scan.py",
+            legacy_single_quoted_scanner_case, 380, legacy_single_quoted_scanner_case
+        ))
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "src/lib/auth.ts", legacy_single_quoted_scanner_case, 380, legacy_single_quoted_scanner_case
+        ))
+        unrelated_single_quoted_scanner_case = legacy_single_quoted_scanner_case.replace(
+            "SIDBEADQCADKAIAI", "AAAAAAAAAAAAAAAA"
+        )
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "tests/security/test_historical_secret_scan.py",
+            unrelated_single_quoted_scanner_case, 380, unrelated_single_quoted_scanner_case
+        ))
         unrelated_scanner_case = legacy_scanner_case_literal.replace(
             "SIDBEADQCADKAIAI", "AAAAAAAAAAAAAAAA"
         )
