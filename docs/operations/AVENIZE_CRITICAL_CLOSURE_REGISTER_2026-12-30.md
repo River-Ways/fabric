@@ -434,3 +434,22 @@ This is a stronger automated browser contract, but it is not yet a pass: the cur
 - CI's Launch Performance workflow builds without real Supabase variables. This must remain isolated from deploy certification: do not inject production credentials into CI. Vercel's own deployment preflight still requires the dedicated Preview Supabase URL/key and Preview/Production project-ref separation. If Launch Performance is to exercise an app bundle, use an explicitly synthetic non-production test configuration and never reuse it in a deployable artifact.
 
 **Status:** content source fixes implemented; expanded rendered test implemented; CodeQL source correction implemented; exact-head browser, CI, security and Preview evidence pending. No production deployment, database write, payment, DNS change, secret disclosure/rotation or release occurred.
+
+
+## 2026-12-30 12:40 WAT — CI browser-build environment made explicit
+
+### ACCR-21 / ACCR-22 — remove misleading placeholder Supabase bundle from CI-only builds
+
+- The main CI `Build` job and `Avenize Launch Performance` browser-smoke job previously ran `npm run build` without `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Because `src/lib/supabase.ts` has a local fail-visible fallback, those test bundles could embed `placeholder.supabase.co` and the browser smoke could emit a missing-config console error even though it was testing public routes.
+- Both CI-only jobs now receive the same deliberately non-production sentinels already used by the UX suite: `https://example.supabase.co` and `ci-test-key`. No production or staging secret is passed to CI. These values are intentionally rejected by the Vercel required deploy preflight, so they cannot be reused as a deployable Preview configuration.
+- Added a deployment-contract regression test asserting the two CI jobs use these sentinels and that Vercel retains its required preflight and publishable-key validation.
+- This removes a false environmental failure from browser testing; it does **not** prove a real app connection. Vercel Preview still needs its dedicated non-production Supabase URL/key and a distinct Preview project ref from Production.
+
+### Current candidate / Actions state
+
+- Latest SEO PR #1178 head: `b336b19c7c82e9ec61c8d4df0835145c5e109f03`.
+- Fresh CI, Launch Performance, CodeQL, Launch Security, Schema Drift, Operationalization and other required workflow runs are attached to this SHA, but at the 12:40 WAT poll the runs were queued/pending and had not yet produced job-level results. No pass is claimed.
+- Vercel's deployment lookup for this exact SHA returned **no deployment** in the selected `fabric` project. The last READY Preview is for an older SHA and is not acceptance evidence. Do not trigger repeated deploy attempts while the Free/Hobby daily quota is constrained.
+- Cloudflare PR-preview bot reports the Worker previews as **Skipped / Not deployed**; this is expected to be distinct from the Vercel Preview path and is not Vercel evidence.
+
+**Status:** CI environment source fix implemented; regression test implemented; all exact-head verification remains pending. No production credentials, deploys, DNS, data, payment or customer state changed.
