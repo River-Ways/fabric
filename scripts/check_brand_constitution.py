@@ -148,7 +148,7 @@ def main() -> int:
         fail("package.json must provide an explicit Vercel Preview build/deploy command", failures)
     if not scripts.get("deploy:cloudflare", "").endswith("wrangler.jsonc"):
         fail("the legacy Cloudflare deploy command must remain explicit and available for controlled rollback", failures)
-    if not production_guard or "AVENIZE_PRODUCTION_RELEASE_APPROVED" not in production_guard or "AVENIZE_PRODUCTION_EVIDENCE" not in production_guard or "AVENIZE_SECURITY_HEADERS_EVIDENCE" not in production_guard or "branch.stdout.trim() !== 'main'" not in production_guard:
+    if not production_guard or "AVENIZE_PRODUCTION_RELEASE_APPROVED" not in production_guard or "AVENIZE_VERCEL_PREVIEW_EVIDENCE" not in production_guard or "AVENIZE_APPROVED_RELEASE_SHA" not in production_guard or "AVENIZE_PRODUCTION_EVIDENCE" not in production_guard or "AVENIZE_SECURITY_HEADERS_EVIDENCE" not in production_guard or "branch.stdout.trim() !== 'main'" not in production_guard or "status.stdout.trim() !== ''" not in production_guard:
         fail("Vercel Production promotion must require explicit approval, independent evidence and the main branch", failures)
     if '"name": "avenize"' not in wrangler or '"main": "./cloudflare/worker.ts"' not in wrangler:
         fail("wrangler.jsonc must retain the legacy Avenize Worker rollback entrypoint", failures)
