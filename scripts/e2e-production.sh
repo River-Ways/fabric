@@ -15,15 +15,24 @@ cleanup(){
       printf 'CLEANUP FAIL: disposable E2E identity exists but admin cleanup credentials are unavailable.\n' >&2
       cleanup_failed=1
     else
+      local delete_user=1
       if [ -n "$BUSINESS_ID" ]; then
-        http_status=$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE "$BASE/rest/v1/businesses?id=eq.${BUSINESS_ID}" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" || true)
-        case "$http_status" in 200|204|404) ;; *) printf 'CLEANUP FAIL: disposable business deletion returned HTTP %s.\n' "${http_status:-none}" >&2; cleanup_failed=1 ;; esac
+        http_status=$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE "$BASE/rest/v1/businesses?id=eq.${BUSINESS_ID}" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" -H "Prefer: return=representation" || true)
+        case "$http_status" in
+          200|204|404) ;;
+          *) printf 'CLEANUP FAIL: disposable business deletion returned HTTP %s; retaining its user for safe recovery.\n' "${http_status:-none}" >&2; cleanup_failed=1; delete_user=0 ;;
+        esac
       elif [ "$ONBOARD_ATTEMPTED" = "1" ]; then
-        printf 'CLEANUP FAIL: onboarding was attempted but the disposable business ID could not be confirmed; manual orphan check required.\n' >&2
+        printf 'CLEANUP FAIL: onboarding was attempted but the disposable business ID could not be confirmed; retaining its user and requiring manual orphan check.\n' >&2
         cleanup_failed=1
+        delete_user=0
       fi
-      http_status=$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE "$BASE/auth/v1/admin/users/$DISPOSABLE_USER" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" || true)
-      case "$http_status" in 200|204|404) ;; *) printf 'CLEANUP FAIL: disposable user deletion returned HTTP %s.\n' "${http_status:-none}" >&2; cleanup_failed=1 ;; esac
+      if [ "$delete_user" = "1" ]; then
+        http_status=$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE "$BASE/auth/v1/admin/users/$DISPOSABLE_USER" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" || true)
+        case "$http_status" in 200|204|404) ;; *) printf 'CLEANUP FAIL: disposable user deletion returned HTTP %s.\n' "${http_status:-none}" >&2; cleanup_failed=1 ;; esac
+      else
+        printf 'CLEANUP HOLD: disposable user %s retained because business cleanup is not verified.\n' "$DISPOSABLE_USER" >&2
+      fi
     fi
   fi
   if [ "$cleanup_failed" -ne 0 ]; then
@@ -76,7 +85,16 @@ if [ -n "$TOKEN" ]; then
   if [ -n "$DISPOSABLE_USER" ]; then
     ONBOARD_ATTEMPTED=1
     NAME="Avenize E2E ${STAMP}"; ONBOARD=$(rpc create_business_and_owner "$TOKEN" "{\"p_business_name\":\"$NAME\",\"p_industry\":\"testing\",\"p_staff_name\":\"E2E Bot\",\"p_job_title\":\"Owner\"}")
-    if printf '%s' "$ONBOARD" | grep -qiE 'business_id|success|created'; then pass "auth/onboarding" "new account can complete onboarding"; else fail "auth/onboarding" "onboarding failed: $(printf '%s' "$ONBOARD" | head -c 180)"; fi
+    if printf '%s' "$ONBOARD" | grep -qiE 'p_business_id|business_id|success|created'; then
+      BUSINESS_ID=$(printf '%s' "$ONBOARD" | python3 -c "import sys,json; d=json.load(sys.stdin); r=d[0] if isinstance(d,list) and d else d; print((r.get('p_business_id') or r.get('business_id') or '') if isinstance(r,dict) else '')" 2>/dev/null || true)
+      if [ -n "$BUSINESS_ID" ]; then
+        pass "auth/onboarding" "new account created business $BUSINESS_ID"
+      else
+        fail "auth/onboarding" "onboarding response did not expose a verifiable business ID; disposable identity will be retained for cleanup review"
+      fi
+    else
+      fail "auth/onboarding" "onboarding failed: $(printf '%s' "$ONBOARD" | head -c 180)"
+    fi
   fi
   # Never infer a tenant from an arbitrary first membership row. Even the
   # read-only path must have one unambiguous active business context.
