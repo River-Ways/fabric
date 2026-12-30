@@ -14,6 +14,8 @@ SET search_path = public, pg_temp
 AS $fn$
 DECLARE
   v_claims jsonb;
+  v_role text;
+  v_sub text;
   v_is_service_role boolean;
 BEGIN
   v_claims := coalesce(
@@ -26,9 +28,18 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  v_is_service_role := coalesce(v_claims->>'role' = 'service_role', false);
+  -- Supabase can expose legacy individual claim settings even when the
+  -- aggregate claims object is empty. Never treat an empty aggregate as an
+  -- internal call until both role and subject settings have been checked.
+  v_role := coalesce(v_claims->>'role', nullif(current_setting('request.jwt.claim.role', true), ''));
+  v_sub := coalesce(v_claims->>'sub', nullif(current_setting('request.jwt.claim.sub', true), ''));
+  v_is_service_role := coalesce(v_role = 'service_role', false);
 
-  IF v_claims = '{}'::jsonb OR v_is_service_role THEN
+  IF v_is_service_role THEN
+    RETURN true;
+  END IF;
+
+  IF v_claims = '{}'::jsonb AND v_role IS NULL AND v_sub IS NULL THEN
     RETURN true;
   END IF;
 
