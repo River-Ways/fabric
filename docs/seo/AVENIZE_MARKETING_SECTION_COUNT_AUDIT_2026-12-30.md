@@ -1,7 +1,7 @@
 # Avenize Marketing Section-Count Audit — 2026-12-30
 
 **Audit ID:** ACCR-SEO-01  
-**Candidate inspected:** PR #1178, `seo/public-page-purpose-architecture-2026-12-29`, commit `b336b19c7c82e9ec61c8d4df0835145c5e109f03`  
+**Content source inspected:** PR #1178, `seo/public-page-purpose-architecture-2026-12-29`, commit `6df407d352aac17220120cacd23eb663abe8a247`. **Current candidate head:** `8b8aeae0436ed5421c8d9bb4e55f11ac404cd878` (subsequent changes are CI/workflow/scanner/test-only; the audited page content has not changed).  
 **Specification:** `docs/seo/AVENIZE_PUBLIC_PAGE_PURPOSE_AND_CONTENT_ARCHITECTURE.md`  
 **Audit type:** Source-level structural audit; not browser/rendered certification.
 
@@ -102,7 +102,7 @@ These counts are source-level JSX counts. Dynamic page families represent multip
 
 The 4 industry URLs share one page component and must still be individually checked for unique content, title, canonical, metadata and correct sector-specific copy. A single component's section count does not prove all four rendered variants are complete.
 
-The legacy static artifact `public/security/index.html` is listed in the static-page table (2 section tags, 5 H2 headings, 177 words). Vercel and Cloudflare source routing are being aligned by PR #1211; exact-head checks and deployed origin parity remain outstanding.
+The legacy static artifact `public/security/index.html` is listed in the static-page table (2 section tags, 5 H2 headings, 177 words). Worker manifest cleanup and redirect alignment are tracked in PR #1211; Vercel host routing and a live Preview probe are implemented in draft PR #1224. Exact-head Preview and deployed origin parity remain outstanding.
 
 ## 5. Scope and sitemap reconciliation
 
@@ -126,4 +126,4 @@ Before this audit can be certified:
 8. Verify mobile viewport, accessibility, CTA destination and consent-aware conversion tracking.
 9. Re-submit the corrected canonical sitemap to Search Console and reconcile indexing after deployment.
 
-**Status:** Source-level audit completed for all 50 URL entries / 38 static files and 12 component-driven URL entries. All indexable public content pages meet the six-section structural minimum on candidate `6df407d352aac17220120cacd23eb663abe8a247`. Rendered/browser audit is implemented for 36 static pages plus nine component variants but is still awaiting the exact-head Launch Performance run; content-quality review and live origin parity remain OPEN. This report is not a release certificate.
+**Status:** Source-level audit completed for all 50 URL entries / 38 static files and 12 component-driven URL entries. All indexable public content pages meet the six-section structural minimum on content source commit `6df407d352aac17220120cacd23eb663abe8a247`; current PR #1178 head is `8b8aeae0436ed5421c8d9bb4e55f11ac404cd878`, with intervening commits limited to tests/workflows/scanner configuration. Rendered/browser audit is implemented for 36 static pages plus nine component variants but remains unverified against an exact Vercel Preview: the Vercel Free deployment/API cap returned HTTP 402. Content-quality review and live origin parity remain OPEN. This report is not a release certificate.
