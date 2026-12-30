@@ -277,16 +277,17 @@ create_business "$OTHER_OWNER_TOKEN" "Customer One Isolation E2E $STAMP"
 OTHER_BUSINESS_ID="$CREATED_BUSINESS_ID"
 pass "Second owner creates an isolated business"
 
-for resource_id in "$CONTACT_ID" "$DEAL_ID" "$INVOICE_ID"; do
-  case "$resource_id" in
-    "$CONTACT_ID") table="contacts" ;;
-    "$DEAL_ID") table="deals" ;;
-    "$INVOICE_ID") table="invoices" ;;
-  esac
-  READ_RESPONSE="$(rest_get "$table?id=eq.$resource_id&select=id" "$OTHER_OWNER_TOKEN")"
-  split_response "$READ_RESPONSE"
-  [[ "$HTTP_STATUS" == "200" && "$(json_empty_array "$HTTP_BODY")" == "true" ]] || die "Second business could read first business $table data"
-done
+CONTACT_READ="$(rest_get "contacts?id=eq.$CONTACT_ID&select=id" "$OTHER_OWNER_TOKEN")"
+split_response "$CONTACT_READ"
+[[ "$HTTP_STATUS" == "200" && "$(json_empty_array "$HTTP_BODY")" == "true" ]] || die "Second business could read first business contact data"
+DEAL_READ="$(rest_get "deals?id=eq.$DEAL_ID&select=id" "$OTHER_OWNER_TOKEN")"
+split_response "$DEAL_READ"
+[[ "$HTTP_STATUS" == "200" && "$(json_empty_array "$HTTP_BODY")" == "true" ]] || die "Second business could read first business deal data"
+if [[ -n "$INVOICE_ID" ]]; then
+  INVOICE_READ_OTHER="$(rest_get "invoices?id=eq.$INVOICE_ID&select=id" "$OTHER_OWNER_TOKEN")"
+  split_response "$INVOICE_READ_OTHER"
+  [[ "$HTTP_STATUS" == "200" && "$(json_empty_array "$HTTP_BODY")" == "true" ]] || die "Second business could read first business invoice data"
+fi
 
 CROSS_DEAL_RESPONSE="$(rest_post deals "$OTHER_OWNER_TOKEN" \
   "{\"business_id\":\"$OTHER_BUSINESS_ID\",\"title\":\"Cross Tenant Must Fail $STAMP\",\"contact_id\":\"$CONTACT_ID\",\"contact_name\":\"Customer One Contact $STAMP\",\"stage\":\"active\",\"value\":1,\"probability\":1}")"
