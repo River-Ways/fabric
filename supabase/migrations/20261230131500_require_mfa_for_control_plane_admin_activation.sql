@@ -16,7 +16,9 @@ SECURITY DEFINER
 SET search_path = public, platform, auth, pg_temp
 AS $$
 BEGIN
-  IF current_user <> 'service_role' THEN
+  -- SECURITY DEFINER changes current_user to the function owner. Authorize
+  -- from the signed JWT role claim instead, which remains the caller identity.
+  IF COALESCE(auth.jwt() ->> 'role', '') <> 'service_role' THEN
     RAISE EXCEPTION 'unauthorized';
   END IF;
 
