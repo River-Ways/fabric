@@ -1,8 +1,8 @@
-import { createElement, isValidElement, type ComponentType, type ElementType, type ReactNode } from 'react'
+import { createElement, isValidElement, type ElementType, type ReactNode } from 'react'
 import { Plus, Sparkles, ArrowRight } from 'lucide-react'
 
 interface EmptyStateProps {
-  icon?: ComponentType<{ size?: number; className?: string }> | ReactNode
+  icon?: ElementType<{ size?: number; className?: string }> | ReactNode
   title: string
   description?: string
   action?: {
