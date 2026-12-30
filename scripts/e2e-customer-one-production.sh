@@ -224,18 +224,25 @@ DEAL_ID="$(json_field "$HTTP_BODY" id)"
 [[ -n "$DEAL_ID" ]] || die "Deal insert returned no ID"
 pass "Manager creates a deal linked to the contact"
 
-INVOICE_RESPONSE="$(rpc create_invoice_with_deal "$MANAGER_TOKEN" \
-  "{\"p_client_name\":\"Customer One Contact $STAMP\",\"p_items\":[{\"description\":\"Customer One service\",\"quantity\":1,\"unit_price\":100000}],\"p_staff_id\":\"$MANAGER_STAFF_ID\",\"p_business_id\":\"$BUSINESS_ID\",\"p_deal_id\":\"$DEAL_ID\"}")"
-split_response "$INVOICE_RESPONSE"
-[[ "$HTTP_STATUS" == "200" ]] || die "Manager invoice RPC failed (HTTP $HTTP_STATUS): $HTTP_BODY"
-[[ "$(json_field "$HTTP_BODY" ok)" == "true" ]] || die "Manager invoice creation rejected: $HTTP_BODY"
-INVOICE_ID="$(json_field "$HTTP_BODY" invoice_id)"
-[[ -n "$INVOICE_ID" ]] || die "Invoice RPC returned no invoice ID"
-INVOICE_READ="$(rest_get "invoices?id=eq.$INVOICE_ID&select=id,business_id,deal_id" "$MANAGER_TOKEN")"
-split_response "$INVOICE_READ"
-[[ "$HTTP_STATUS" == "200" ]] || die "Manager could not read the created invoice"
-[[ "$(json_field "$HTTP_BODY" deal_id)" == "$DEAL_ID" ]] || die "Invoice did not persist its deal relationship"
-pass "Manager raises an invoice linked to the deal"
+FINANCE_ACCESS_RESPONSE="$(rpc can_access_module "$MANAGER_TOKEN" "{\"p_business_id\":\"$BUSINESS_ID\",\"p_module\":\"finance\"}")"
+split_response "$FINANCE_ACCESS_RESPONSE"
+[[ "$HTTP_STATUS" == "200" ]] || die "Could not resolve Finance module entitlement (HTTP $HTTP_STATUS): $HTTP_BODY"
+if [[ "$(json_field "$HTTP_BODY" can_access)" != "true" ]]; then
+  block "Invoice step is gated: Finance requires Starter tier for this Free business. No payment or plan change was attempted."
+else
+  INVOICE_RESPONSE="$(rpc create_invoice_with_deal "$MANAGER_TOKEN" \
+    "{\"p_client_name\":\"Customer One Contact $STAMP\",\"p_items\":[{\"description\":\"Customer One service\",\"quantity\":1,\"unit_price\":100000}],\"p_staff_id\":\"$MANAGER_STAFF_ID\",\"p_business_id\":\"$BUSINESS_ID\",\"p_deal_id\":\"$DEAL_ID\"}")"
+  split_response "$INVOICE_RESPONSE"
+  [[ "$HTTP_STATUS" == "200" ]] || die "Manager invoice RPC failed (HTTP $HTTP_STATUS): $HTTP_BODY"
+  [[ "$(json_field "$HTTP_BODY" ok)" == "true" ]] || die "Manager invoice creation rejected: $HTTP_BODY"
+  INVOICE_ID="$(json_field "$HTTP_BODY" invoice_id)"
+  [[ -n "$INVOICE_ID" ]] || die "Invoice RPC returned no invoice ID"
+  INVOICE_READ="$(rest_get "invoices?id=eq.$INVOICE_ID&select=id,business_id,deal_id" "$MANAGER_TOKEN")"
+  split_response "$INVOICE_READ"
+  [[ "$HTTP_STATUS" == "200" ]] || die "Manager could not read the created invoice"
+  [[ "$(json_field "$HTTP_BODY" deal_id)" == "$DEAL_ID" ]] || die "Invoice did not persist its deal relationship"
+  pass "Manager raises an invoice linked to the deal"
+fi
 
 # Base staff is intentionally view-only for contact/deal/invoice creation.
 create_invite "$MANAGER_TOKEN" "$STAFF_EMAIL" "staff" "$BUSINESS_ID"
