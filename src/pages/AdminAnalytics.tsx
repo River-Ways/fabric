@@ -43,19 +43,19 @@ export default function AdminAnalytics() {
       setRecentEvents([])
       setLoadedBusinessId(null)
       setLoading(false)
-      setLoadError('Choose a business workspace to view visibleAnalytics.')
+      setLoadError('Choose a business workspace to view analytics.')
     }
   }, [businessId, businessLoading, timeRange])
 
   // Hide prior-workspace results immediately when the active business changes.
   const visibleAnalytics = loadedBusinessId === businessId ? analytics : null
-  const visibleRecentEvents = loadedBusinessId === businessId ? visibleRecentEvents : []
+  const visibleRecentEvents = loadedBusinessId === businessId ? recentEvents : []
 
   async function loadAnalytics() {
     const currentRequest = ++requestId.current
     if (!businessId) {
       setLoading(false)
-      setLoadError('Choose a business workspace to view visibleAnalytics.')
+      setLoadError('Choose a business workspace to view analytics.')
       return
     }
     setLoading(true)
