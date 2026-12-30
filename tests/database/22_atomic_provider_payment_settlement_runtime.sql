@@ -135,7 +135,36 @@ DO $settle$
 DECLARE
   v_result jsonb;
   v_rejected boolean := false;
+  v_invalid_args_rejected boolean := false;
 BEGIN
+  -- NULL metadata and NULL provider must fail before any ledger/event lookup.
+  BEGIN
+    PERFORM public.settle_provider_payment(
+      'paystack', 'ATOMIC-PAYSTACK-001', 'atomic-test:paystack:001',
+      now(), 10000, 10000, 'NGN', NULL::jsonb
+    );
+    RAISE EXCEPTION 'NULL provider metadata was accepted';
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    v_invalid_args_rejected := true;
+  END;
+  IF NOT v_invalid_args_rejected THEN
+    RAISE EXCEPTION 'NULL provider metadata was not rejected with invalid-argument SQLSTATE';
+  END IF;
+
+  v_invalid_args_rejected := false;
+  BEGIN
+    PERFORM public.settle_provider_payment(
+      NULL::text, 'ATOMIC-PAYSTACK-001', 'atomic-test:paystack:001',
+      now(), 10000, 10000, 'NGN', '{}'::jsonb
+    );
+    RAISE EXCEPTION 'NULL provider was accepted';
+  EXCEPTION WHEN SQLSTATE '22023' THEN
+    v_invalid_args_rejected := true;
+  END;
+  IF NOT v_invalid_args_rejected THEN
+    RAISE EXCEPTION 'NULL provider was not rejected with invalid-argument SQLSTATE';
+  END IF;
+
   v_result := public.settle_provider_payment(
     'paystack', 'ATOMIC-PAYSTACK-001', 'atomic-test:paystack:001',
     now(), 10500, 10000, 'NGN',
