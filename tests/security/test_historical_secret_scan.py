@@ -496,8 +496,8 @@ class HistoricalSecretScanTests(unittest.TestCase):
 
     def test_historical_scanner_negative_controls_are_path_scoped(self) -> None:
         synthetic_aws_comparison = (
-            "                line_text.strip() == 'and \\"" + "AKIA"
-            + "IOSFODNN7REALKEY" + "\\\" in line_text'"
+            "                line_text.strip() == 'and " + chr(34) + "AKIA"
+            + "IOSFODNN7REALKEY" + chr(34) + " in line_text'"
         )
         self.assertTrue(AUDIT._is_known_historical_false_positive(
             "scripts/security_launch_audit.py",
@@ -509,8 +509,8 @@ class HistoricalSecretScanTests(unittest.TestCase):
         ))
 
         register_fixture = (
-            "- a source-code comparison checking the synthetic `"
-            + "AKIA" + "IOSFODNN7REALKEY" + "` payload fixture;"
+            "- a source-code comparison checking the synthetic " + chr(96)
+            + "AKIA" + "IOSFODNN7REALKEY" + chr(96) + " payload fixture;"
         )
         self.assertTrue(AUDIT._is_known_historical_false_positive(
             "docs/operations/MASTER_WORKSTREAM_EXECUTION_REGISTER_2026-12-29.md",
@@ -525,9 +525,9 @@ class HistoricalSecretScanTests(unittest.TestCase):
         ))
 
         paystack_negative_control = (
-            "        test_fixture = '                \\"Negative control: `"
-            + "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX"
-            + "` still fails.\\",'"
+            "        test_fixture = '                " + chr(34) + "Negative control: "
+            + chr(96) + "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX" + chr(96)
+            + " still fails." + chr(34) + ",'"
         )
         self.assertTrue(AUDIT._is_known_historical_false_positive(
             "tests/security/test_historical_secret_scan.py",
@@ -540,6 +540,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
             "tests/security/test_historical_secret_scan.py",
             unrelated_paystack_key, 409, unrelated_paystack_key
         ))
+
 
 if __name__ == "__main__":
     unittest.main()

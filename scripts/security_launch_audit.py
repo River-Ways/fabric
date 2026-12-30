@@ -115,8 +115,9 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         ):
             return True
         if line_text.strip() == (
-            "test_fixture = '                \\"Negative control: `" + "sk_live_"
-            + "ABCDEFGHIJKLMNOPQRSTUVWX" + "` still fails.\\",'"
+            "test_fixture = '                " + chr(34) + "Negative control: "
+            + chr(96) + "sk_live_" + "ABCDEFGHIJKLMNOPQRSTUVWX" + chr(96)
+            + " still fails." + chr(34) + ",'"
         ):
             return True
 
@@ -266,7 +267,8 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
                 )
             )
             or line_text.strip() == (
-                "line_text.strip() == 'and \\"" + "AKIA" + "IOSFODNN7REALKEY" + "\\\" in line_text'"
+                "line_text.strip() == 'and " + chr(34) + "AKIA"
+                + "IOSFODNN7REALKEY" + chr(34) + " in line_text'"
             )
             or (
                 "line = 'example = " in line_text
