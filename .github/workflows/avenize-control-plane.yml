@@ -45,7 +45,11 @@ jobs:
       AVENIZE_ENABLE_PRODUCTION_E2E: ${{ github.event_name == 'workflow_dispatch' && inputs.run_production_e2e && 'true' || 'false' }}
       AVENIZE_ENABLE_PRODUCTION_CERTIFICATION: ${{ github.event_name == 'workflow_dispatch' && inputs.run_production_certification && 'true' || 'false' }}
     steps:
+      # The security launch audit scans every reachable Git blob. A shallow checkout
+      # would make that control BLOCKED by design, so fetch complete history here.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
           node-version-file: '.nvmrc'
