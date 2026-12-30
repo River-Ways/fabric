@@ -48,7 +48,7 @@ CREATE TABLE IF NOT EXISTS platform.riverways_admins (
 -- intended same-business path while being denied for another tenant.
 INSERT INTO public.organizations (id, name)
 VALUES ('00000000-0000-0000-0000-000000000090', 'KPI Guard Org')
-ON CONFLICT (id) DO NOTHING;
+;
 
 INSERT INTO public.businesses (id, name, organization_id)
 VALUES (
@@ -56,11 +56,11 @@ VALUES (
   'KPI Guard Business',
   '00000000-0000-0000-0000-000000000090'
 )
-ON CONFLICT (id) DO NOTHING;
+;
 
 INSERT INTO auth.users (id, email)
 VALUES ('00000000-0000-0000-0000-000000000095', 'kpi-member@journey.test')
-ON CONFLICT (id) DO NOTHING;
+;
 
 INSERT INTO public.staff
   (id, business_id, user_id, name, email, role, active, is_active)
@@ -74,7 +74,7 @@ VALUES (
   true,
   true
 )
-ON CONFLICT (id) DO NOTHING;
+;
 
 DO $test$
 DECLARE
