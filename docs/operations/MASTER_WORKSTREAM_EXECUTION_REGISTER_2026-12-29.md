@@ -791,3 +791,11 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Commits: c91aee33e16bd3eada660cee2fd676aa73a7b41c (initial cleanup ordering), b6cbc14dec4bbc84703ab73f236af8a5d575cd20 (regressions), 555cc3e5069db276051d533ff6b9865983309063 (Control Plane test discovery), 734486aade6f52200774f0df2063c8bc20a934c3 (verification attempt; superseded by corrected implementation), 8e7fcd33a6f16fed3b1d04a261d7a2910aeb058d (final cleanup verification logic).
 - Exact-head run 52755706448 on SHA 555cc3e5069db276051d533ff6b9865983309063 is QUEUED. Run 52755830494 on the intermediate SHA 734486aade6f52200774f0df2063c8bc20a934c3 is IN_PROGRESS but superseded; it cannot certify the final code. Exact-head run 52755934245 on SHA 8e7fcd33a6f16fed3b1d04a261d7a2910aeb058d is PENDING. No runtime validation or CI pass is claimed.
 - PR #1206 remains OPEN/DRAFT/UNMERGED. Production E2E is opt-in and remains disabled in push/scheduled runs. No production identity, business, CRM/task/calendar record, payment or checkout was created by this implementation work.
+
+
+### 2026-12-30 — latest E2E cleanup candidate queued for exact-head validation
+
+- Run 52755166604 on SHA 41ec48888cd9c5016005d35ae920596ff0a89358 completed CANCELLED after the branch advanced; no gate results from that run are accepted.
+- Run 52755706448 on SHA 555cc3e5069db276051d533ff6b9865983309063 is QUEUED. Run 52755830494 on intermediate SHA 734486aade6f52200774f0df2063c8bc20a934c3 is superseded and is not certification.
+- Final cleanup candidate commit is 8e7fcd33a6f16fed3b1d04a261d7a2910aeb058d. Exact-head run 52755934245 / job 163284409097 is QUEUED. The latest workflow has not yet started; shell syntax, E2E safety tests, full Deno checks and the Control Plane report remain unverified.
+- PR #1206 remains OPEN/DRAFT/UNMERGED. No production E2E or other production mutation was run.
