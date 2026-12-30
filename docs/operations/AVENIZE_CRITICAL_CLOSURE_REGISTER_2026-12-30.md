@@ -693,3 +693,55 @@ This section records newly observed exact-head evidence. It supplements the orde
 - Against the latest integration tip `81d58e7ba16eaa8ffd9e43eb48e6a04566197ca4`, GitHub compare reports the PR branch is 72 commits ahead and 31 behind, divergent; GitHub still reports not mergeable. It retains 17 changed files, including the stale `20261230110000_platform_admin_active_roster_authority.sql`.
 - The two later integration migrations `20261230200000_platform_roster_authority_closure.sql` and `20261230210000_platform_operator_mfa_provisioning.sql` remain the current source of truth. No rebase, cherry-pick, base retarget, merge or production action was performed.
 - PR #1212 remains draft/unmerged and must be reconciled into a narrow new change only if the current integration candidate is found to lack a required control or test. Preserve the old PR for audit history.
+
+
+---
+
+## 15. Pricing governance implementation — PR #1226
+
+**Priority:** P0 — pre-Ads commercial correctness  
+**Candidate:** [PR #1226](https://github.com/River-Ways/fabric/pull/1226), branch `fix/authoritative-pricing-fx-governance-20261230`  
+**Base:** `integration/avenize-master-workstream-20261228` at `81d58e7ba16eaa8ffd9e43eb48e6a04566197ca4`  
+**Candidate head:** `5f4355543dab081f618407201cbbdfa73ab5531d`  
+**Compare:** 6 commits ahead / 0 behind; GitHub reports mergeable. PR remains draft.
+
+### Finding
+
+The existing pricing paths were not governed by one effective-price calculation:
+- NGN `plan_price_cents` had hard-coded fallback amounts from the old NGN seed.
+- Paystack plan-catalog sync read legacy NGN founding columns and USD mirror columns directly.
+- Paddle checkout independently selected USD founding/future columns.
+- The public catalogue and checkout RPCs could therefore resolve different amounts.
+
+### Implemented in candidate
+
+- Adds `pricing_fx_policy` with the approved NGN 1,500 / USD 1 policy.
+- Adds append-only `pricing_fx_policy_events` to audit policy changes.
+- Adds `avenize_plan_price_minor_units(plan, cycle, currency)` as the shared effective-price resolver.
+- Re-routes `plan_price_cents`, `plan_price_usd_cents` and `get_pricing_tiers` through the resolver.
+- Removes the stale hard-coded NGN fallback by replacing the legacy RPC implementation.
+- Updates Paddle checkout and Paystack recurring-plan sync to consume canonical catalogue prices.
+- Keeps VAT separate from base catalogue pricing.
+- Adds frontend source-contract tests and a database regression test for the FX relationship and Starter conversion.
+
+### Commercial invariants / safeguards
+
+- USD founding and future prices remain the commercial source catalogue.
+- NGN minor units are derived as USD cents × 1,500 = NGN kobo.
+- Starter expected NGN founding values: ₦28,500 monthly and ₦285,000 yearly (2,850,000 / 28,500,000 kobo).
+- Future-price activation remains controlled by `founding_period_ends_at`; this candidate does not activate an increase.
+- Existing subscriptions, payment transactions, invoices, quotes and customer snapshots are not rewritten.
+- No provider API calls, provider plan creation, production data mutation or deployment occurred.
+
+### Verification still required
+
+1. Exact-head frontend/unit and edge-function type checks.
+2. Clean migration replay on an isolated database, including the full historical chain.
+3. Execute `tests/database/19_authoritative_pricing_fx_governance.sql` against that database.
+4. Validate RPC grants and behaviour under anon, authenticated and service-role claims.
+5. Verify Paystack plan sync dry-run output against the canonical catalogue without creating provider plans.
+6. Verify Paddle configured-price comparison against the canonical USD resolver without creating a transaction.
+7. Independent review of migration security, policy-change governance, rounding and customer price-lock invariants.
+8. Update the public pricing page / VAT / quote and invoice paths if their source audit reveals any remaining direct reads of legacy columns.
+
+**Status:** IMPLEMENTED IN DRAFT; not yet verified, independently validated, certified, merged or released. Production pricing remains unchanged.
