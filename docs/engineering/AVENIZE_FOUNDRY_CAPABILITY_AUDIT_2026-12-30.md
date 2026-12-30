@@ -129,7 +129,15 @@ The strategy classifies changes R0–R5 by the highest credible risk, from docum
 
 This is deliberately a reuse-first test map, not a new CI runner or a claim that every listed test currently passes. Branch-protection/ruleset inspection and broader E2E write/cascade cleanup review remain open. FND-005 is implemented as a strategy document; wiring and independent review are pending.
 
-## 10. Next ordered actions
+## 10. FND-006 controlled integration and release certification record
+
+Implemented `docs/engineering/FOUNDRY_RELEASE_CERTIFICATION_TEMPLATE.md`.
+
+The template records the exact candidate SHA, target environment, affected surfaces, risk classification, required evidence, Preview/Production isolation, independent review, operational readiness, rollback/forward recovery, separate production authorization, post-release checks, and distinct lifecycle states.
+
+It explicitly states that the template does not itself authorize a production action and that approval is invalidated by a changed SHA or material target/configuration change. This is a reusable certification record, not an automated certification or a release approval. Validation and integration with the existing release workflow remain pending.
+
+## 11. Next ordered actions
 
 | Priority | ID | Action | Required evidence |
 |---:|---|---|---|
