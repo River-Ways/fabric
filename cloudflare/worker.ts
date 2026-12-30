@@ -97,14 +97,13 @@ async function fetchStaticMarketingPage(request: Request, url: URL, env: Env): P
   return env.ASSETS.fetch(new Request(assetUrl.toString(), request))
 }
 
-function isDiscoveryContentPath(pathname: string): boolean {
+export function isDiscoveryContentPath(pathname: string): boolean {
   const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : '/'
-  return STATIC_MARKETING_PAGES.has(normalized) ||
-    ['/features/', '/answers/', '/alternatives/', '/compare/', '/resources/', '/industry/']
-      .some((prefix) => normalized.startsWith(prefix))
+  // Exact route allowlist only: do not signal unknown paths or token-bearing SPA routes.
+  return STATIC_MARKETING_PAGES.has(normalized)
 }
 
-function withSecurityHeaders(response: Response, host: string, pathname: string): Response {
+export function withSecurityHeaders(response: Response, host: string, pathname: string): Response {
   const headers = new Headers(response.headers)
   headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains')
   headers.set('X-Content-Type-Options', 'nosniff')
