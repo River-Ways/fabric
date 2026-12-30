@@ -2,6 +2,7 @@
 import base64
 import importlib.util
 import json
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -250,6 +251,21 @@ class ProductionCertificationMfaTests(unittest.TestCase):
         errors = CERT.cleanup_e2e_identity("https://project.supabase.co")
         self.assertEqual(len(errors), 1)
         self.assertIn("not confirmed deactivated", errors[0])
+
+
+    def test_main_exits_nonzero_and_blocks_report_when_cleanup_fails(self):
+        with tempfile.TemporaryDirectory() as directory:
+            report_path = Path(directory) / "production-certification.json"
+            report_path.write_text(json.dumps({"verdict": "PASS"}), encoding="utf-8")
+            with patch.object(CERT, "self_calibrate", return_value=("https://project.supabase.co", "publishable-key")), patch.object(CERT, "_run_certification", return_value=0) as run_certification, patch.object(CERT, "cleanup_e2e_identity", return_value=["operator roster deactivation not confirmed"]), patch.object(CERT, "REPORT_PATH", report_path):
+                with self.assertRaises(SystemExit) as raised:
+                    CERT.main()
+            self.assertEqual(raised.exception.code, 1)
+            run_certification.assert_called_once_with("https://project.supabase.co", "publishable-key")
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+            self.assertEqual(report["verdict"], "BLOCKED")
+            self.assertEqual(report["disposable_identity_cleanup"]["pass"], False)
+            self.assertEqual(report["disposable_identity_cleanup"]["errors"], ["operator roster deactivation not confirmed"])
 
 
 if __name__ == "__main__":
