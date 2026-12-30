@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REPORT = ROOT / "governance" / "reports" / "control-plane.json"
 DEFAULT_APP_URL = "https://app.avenize.com"
+MAX_OUTPUT_TAIL_CHARS = 12_000
 
 
 def run(name: str, command: list[str], *, required: bool = True, env: dict[str, str] | None = None) -> dict:
@@ -30,7 +31,7 @@ def run(name: str, command: list[str], *, required: bool = True, env: dict[str, 
             else "BLOCKED" if proc.returncode == 2
             else ("FAIL" if required else "WARN")
         )
-        return {"name": name, "status": status, "exit_code": proc.returncode, "duration_seconds": round(time.time() - started, 2), "output_tail": output[-3000:]}
+        return {"name": name, "status": status, "exit_code": proc.returncode, "duration_seconds": round(time.time() - started, 2), "output_tail": output[-MAX_OUTPUT_TAIL_CHARS:]}
     except Exception as exc:
         return {"name": name, "status": "FAIL" if required else "WARN", "exit_code": None, "duration_seconds": round(time.time() - started, 2), "output_tail": f"{type(exc).__name__}: {exc}"}
 
