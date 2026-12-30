@@ -216,6 +216,9 @@ BEGIN
   IF public.is_riverways_admin('00000000-0000-0000-0000-000000000098') IS NOT FALSE THEN
     RAISE EXCEPTION 'UUID overload exposed another user platform-admin membership';
   END IF;
+  IF (SELECT pronargdefaults FROM pg_proc WHERE oid='public.is_riverways_admin(uuid)'::regprocedure) <> 1 THEN
+    RAISE EXCEPTION 'UUID overload must retain exactly one legacy default argument';
+  END IF;
 
   UPDATE platform.riverways_admins SET active = false WHERE user_id = v_random_user;
   IF public.is_platform_admin() IS NOT FALSE OR public.is_riverways_admin() IS NOT FALSE THEN
