@@ -12683,7 +12683,8 @@
       ""
     ],
     "is_riverways_admin": [
-      ""
+      "",
+      "p_user_id uuid"
     ],
     "is_scheduler_context": [
       ""
