@@ -33,6 +33,9 @@ const pkg = await read('package.json')
 const vercel = await read('vercel.json')
 const robots = await read('public/robots.txt')
 const sitemap = await read('public/sitemap.xml')
+const productionGuard = await read('scripts/guarded-vercel-production-deploy.mjs')
+const vercelBuildGate = await read('scripts/verify-vercel-build.mjs')
+const vercelPreviewProbe = await read('scripts/verify-vercel-preview.mjs')
 
 requireText('Wrangler worker name', wrangler, /"name":\s*"avenize"/)
 requireText('Cloudflare worker entrypoint', wrangler, /"main":\s*"\.\/cloudflare\/worker\.ts"/)
@@ -53,35 +56,35 @@ requireText('App host canonicalization', worker, /APP_HOST = 'app\.avenize\.com'
 requireText('Marketing auth routing', worker, /isAppPath\(url\.pathname\)/)
 requireText('Legacy host redirect', worker, /LEGACY_HOST = 'avenize\.riverwayse\.com'/)
 requireText('App noindex policy', worker, /X-Robots-Tag/)
+requireText('Legacy Cloudflare CSP permits Meta Pixel script origin', worker, /https:\/\/connect\.facebook\.net/)
 let vercelConfig = null
 try {
   vercelConfig = vercel ? JSON.parse(vercel) : null
 } catch {
-  // A malformed deployment config must fail closed below.
+  fail('Vercel configuration must be valid JSON')
 }
 if (vercelConfig?.git?.deploymentEnabled?.main === false) {
-  pass('Vercel main-branch Git deployments are disabled')
+  pass('Vercel main-branch automatic Git deployment remains disabled pending manual promotion')
 } else {
-  fail('Vercel main-branch Git deployments must remain disabled until production ownership is reconciled')
+  fail('Vercel main-branch automatic deployment must remain disabled')
 }
-requireText('Vercel ignore hook is fail-closed', vercel, /"ignoreCommand":\s*"node scripts\/vercel-ignore-command\.mjs"/)
-requireText('Deploy script targets Cloudflare', pkg, /"deploy":\s*"npm run deploy:cloudflare"/)
-
-// The Worker owns security headers and caching. Vercel is disabled and must not
-// carry a second, contradictory policy: its old header block declared
-// `Cache-Control: no-store` on every route, which directly contradicted the
-// Worker's `max-age=31536000, immutable` for content-hashed assets. Assert the
-// contradiction cannot return.
-requireAbsent(
-  'Vercel config declares no caching policy (the Worker owns Cache-Control)',
-  vercel,
-  /"Cache-Control"/i
-)
-requireAbsent(
-  'Vercel config redeclares no security headers (the Worker owns them)',
-  vercel,
-  /"Content-Security-Policy"|"Strict-Transport-Security"/i
-)
+requireText('Vercel ignore hook is installed', vercel, /"ignoreCommand":\s*"node scripts\/vercel-ignore-command\.mjs"/)
+requireText('Default deploy command targets Vercel Preview', pkg, /"deploy":\s*"npm run deploy:vercel:preview"/)
+requireText('Explicit legacy Cloudflare deploy command remains available', pkg, /"deploy:cloudflare":\s*"npm run build/)
+requireText('Vercel Preview artifact gate is installed', vercelBuildGate, /connect\.facebook\.net/)
+requireText('Vercel live Preview probe is installed', vercelPreviewProbe, /VERCEL_PREVIEW_URL/)
+requireText('Vercel Production promotion is approval-gated', productionGuard, /AVENIZE_PRODUCTION_RELEASE_APPROVED !== '1'/)
+requireText('Vercel Production promotion requires exact Preview evidence', productionGuard, /AVENIZE_VERCEL_PREVIEW_EVIDENCE !== 'PASS'/)
+requireText('Vercel Production promotion requires pre-deployment certification', productionGuard, /AVENIZE_RELEASE_CERTIFICATION !== 'PASS'/)
+requireText('Vercel Production promotion requires security-header evidence', productionGuard, /AVENIZE_SECURITY_HEADERS_EVIDENCE !== 'PASS'/)
+requireText('Vercel Production promotion is pinned to an approved SHA', productionGuard, /AVENIZE_APPROVED_RELEASE_SHA/)
+requireText('Vercel Production promotion is restricted to main', productionGuard, /branch\.stdout\.trim\(\) !== 'main'/)
+requireText('Vercel CSP permits Meta Pixel script origin', vercel, /https:\\/\\/connect\\.facebook\\.net/)
+requireText('Vercel response headers include HSTS and frame denial', vercel, /Strict-Transport-Security[\\s\\S]*X-Frame-Options/)
+requireText('Vercel app host remains noindex and non-cacheable', vercel, /X-Robots-Tag[\\s\\S]*noindex[\\s\\S]*Cache-Control[\\s\\S]*no-store/)
+requireText('Vercel app host routes to the SPA shell', vercel, /app\\.avenize\\.com[\\s\\S]*destination[\\s\\S]*\\/index\\.html/)
+requireText('Vercel apex root routes to static marketing homepage', vercel, /avenize\\.com[\\s\\S]*destination[\\s\\S]*\\/marketing\\/index\\.html/)
+requireText('Vercel payment returns reach Subscription and Billing', vercel, /query[\\s\\S]*reference[\\s\\S]*app\\.avenize\\.com\\/app\\/subscription/)
 
 // Vite inlines the Supabase configuration at build time. A deploy workflow that
 // does not supply it publishes an app pointed at placeholder.supabase.co while
