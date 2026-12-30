@@ -58,9 +58,42 @@ if [ -n "$TOKEN" ]; then
     NAME="Avenize E2E ${STAMP}"; ONBOARD=$(rpc create_business_and_owner "$TOKEN" "{\"p_business_name\":\"$NAME\",\"p_industry\":\"testing\",\"p_staff_name\":\"E2E Bot\",\"p_job_title\":\"Owner\"}")
     if printf '%s' "$ONBOARD" | grep -qiE 'business_id|success|created'; then pass "auth/onboarding" "new account can complete onboarding"; else fail "auth/onboarding" "onboarding failed: $(printf '%s' "$ONBOARD" | head -c 180)"; fi
   fi
-  STAFF=$(curl -sS "$BASE/rest/v1/staff?select=id,business_id,active,is_active,user_id&user_id=eq.${USER_ID}&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $TOKEN")
-  BUSINESS_ID=$(printf '%s' "$STAFF" | python3 -c "import sys,json; rows=json.load(sys.stdin); print((rows[0].get('business_id') if rows else '') or '')" 2>/dev/null || true)
-  if [ -n "$BUSINESS_ID" ]; then pass "auth/membership" "authenticated user's own staff membership resolves"; else fail "auth/membership" "authenticated user's business membership did not resolve"; fi
+  # Never infer a tenant from an arbitrary first membership row. Even the
+  # read-only path must have one unambiguous active business context.
+  STAFF=$(curl -fsS "$BASE/rest/v1/staff?select=business_id,active,is_active,user_id&user_id=eq.${USER_ID}" -H "apikey: $KEY" -H "Authorization: Bearer $TOKEN" 2>/dev/null || true)
+  MEMBERSHIP_RESULT=$(printf '%s' "$STAFF" | USER_ID="$USER_ID" python3 -c '
+import json, os, sys
+try:
+    rows = json.load(sys.stdin)
+except Exception:
+    print("INVALID")
+    raise SystemExit(0)
+if not isinstance(rows, list):
+    print("INVALID")
+    raise SystemExit(0)
+user_id = os.environ["USER_ID"]
+active = [
+    row for row in rows
+    if isinstance(row, dict)
+    and row.get("user_id") == user_id
+    and (row.get("active") is True or row.get("is_active") is True)
+    and isinstance(row.get("business_id"), str)
+    and row["business_id"]
+]
+business_ids = sorted({row["business_id"] for row in active})
+if len(business_ids) == 1:
+    print("OK:" + business_ids[0])
+elif len(business_ids) > 1:
+    print("AMBIGUOUS")
+else:
+    print("NONE")
+')
+  case "$MEMBERSHIP_RESULT" in
+    OK:*) BUSINESS_ID="${MEMBERSHIP_RESULT#OK:}"; pass "auth/membership" "one active business membership resolves" ;;
+    AMBIGUOUS) BUSINESS_ID=""; fail "auth/membership" "multiple active business memberships; explicit tenant selection required" ;;
+    NONE) BUSINESS_ID=""; fail "auth/membership" "no active business membership found" ;;
+    *) BUSINESS_ID=""; fail "auth/membership" "membership response was invalid or unavailable" ;;
+  esac
   if [ -n "$BUSINESS_ID" ]; then
     for SPEC in "business_brain|{\"p_business_id\":\"$BUSINESS_ID\"}" "current_metrics|{\"p_business_id\":\"$BUSINESS_ID\"}" "open_recommendations|{\"p_business_id\":\"$BUSINESS_ID\",\"p_limit\":10}"; do
       FN="${SPEC%%|*}"; BODY="${SPEC#*|}"; RESP=$(rpc "$FN" "$TOKEN" "$BODY")
