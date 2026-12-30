@@ -37,13 +37,6 @@ BEGIN
 END
 $fixtures$;
 
--- Emit the effective policy set in CI so unexpected permissive policies are
--- visible in the failure log rather than inferred from policy source alone.
-SELECT policyname, qual
-FROM pg_policies
-WHERE schemaname = 'public' AND tablename = 'analytics_events'
-ORDER BY policyname;
-
 SET LOCAL ROLE authenticated;
 
 SELECT set_config('request.jwt.claims', json_build_object('sub','a6000000-0000-4000-8000-000000000001','role','authenticated')::text, true);
