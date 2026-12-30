@@ -16,3 +16,22 @@ USING (
       AND COALESCE(s.active, true)
   )
 );
+
+-- Own-event visibility is also limited to an active staff identity. A valid
+-- but deactivated Supabase session must not retain direct analytics access.
+DROP POLICY IF EXISTS "Users can view own analytics" ON public.analytics_events;
+DROP POLICY IF EXISTS "Active users can view own analytics" ON public.analytics_events;
+
+CREATE POLICY "Active users can view own analytics"
+ON public.analytics_events
+FOR SELECT TO authenticated
+USING (
+  user_id = (select auth.uid())
+  AND EXISTS (
+    SELECT 1
+    FROM public.staff s
+    WHERE s.user_id = (select auth.uid())
+      AND COALESCE(s.is_active, true)
+      AND COALESCE(s.active, true)
+  )
+);
