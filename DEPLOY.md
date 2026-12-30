@@ -77,14 +77,11 @@ For a live repair, create a new forward migration, apply it to the production Su
 
 ## Step 4: Candidate deployment and production release
 
-Use the Vercel Git integration to create an isolated Preview from the exact branch SHA. Validate its build artifact with:
+Use the Vercel Git integration or the default `npm run deploy` command to create an isolated Preview from the exact branch SHA. The Vercel build command runs `REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env`, `npm run build` and `npm run verify:vercel-build` in order. Never copy production credentials into CI or a Preview environment; use the dedicated isolated Preview Supabase project and verify its project ref differs from Production.
 
-```bash
-npm run build
-npm run verify:vercel-build
-```
+The generic `npm run deploy` and `npm run deploy:preview` commands now target **Vercel Preview**. They run `vercel build --target=preview` (which applies the required Supabase/Ads artifact preflight) followed by `vercel deploy --prebuilt`. The explicit `deploy:cloudflare` and `deploy:cloudflare:preview` commands remain only for controlled maintenance/rollback of the existing Worker; they are not the default deployment path.
 
-The repository's current generic `deploy` and `deploy:cloudflare` scripts still target Cloudflare. They are retained only for maintaining/reconciling the existing Worker and are **not** the approved Vercel production-release path. Do not run a production deployment command or promote a Vercel deployment as part of routine Preview validation.
+Vercel Production is a separate, manual operation through `npm run deploy:vercel:production`. That command refuses to run unless `AVENIZE_PRODUCTION_RELEASE_APPROVED=1`, `AVENIZE_PRODUCTION_EVIDENCE=PASS`, the checked-out branch is exactly `main`, and the invocation is outside CI. Vercel's automatic Git deployment from `main` remains disabled. Do not set these approval variables or promote a Vercel deployment as part of routine Preview validation.
 
 Production promotion and DNS/traffic cutover require the candidate verification record and explicit approval. Keep the existing Cloudflare Worker and routing available for rollback until the approved transition is complete.
 
