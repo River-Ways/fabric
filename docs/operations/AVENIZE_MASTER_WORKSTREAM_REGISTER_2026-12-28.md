@@ -224,3 +224,12 @@ This is the single ordered control register for the Avenize master workstream. I
 - The exact-head run set for `db95029` began, but most jobs were cancelled before completion after a separate register-branch update. Fresh database migration-chain verification passed; the security-invariants job and most CI/security jobs were cancelled. Acquisition readiness remained fail-closed with external/payment/evidence blockers. No exact-head CI or security certification is claimed.
 - Coordination control: after the next integration commit, do not push updates to any other branch/PR until the integration suite has completed. This avoids cross-branch workflow cancellation and preserves one authoritative evidence window.
 - The manifest gate should now be a no-op on regeneration. Re-run `generate_contract_manifest.py` and `generate_supabase_manifests.py` through CI to verify this; if the gate still reports drift, inspect its exact diff rather than reverting classifications.
+
+
+## 2026-12-30 — provider settlement NULL-input fail-closed correction
+
+- Source review of `20261228210000_atomic_provider_payment_settlement.sql` found a SQL three-valued-logic validation gap: `p_provider NOT IN (...)` does not reject NULL by itself, and the previous optional metadata predicate allowed NULL JSON through the initial guard. The later business-id predicate could also evaluate NULL and fail to enter its rejection branch.
+- Fixed the migration to explicitly reject `p_provider IS NULL`, `p_provider_metadata IS NULL`, and every metadata JSON type other than `object`, returning the existing invalid-argument SQLSTATE before any webhook/ledger lookup.
+- Added static contract assertions and runtime negative cases for NULL provider and NULL metadata.
+- Commits: migration `7fee22512c1261cc60e98f3c81cf36f9c519b33a`; contract test `2f67dcfa1f0d9d547974e00e5297281699dd1e7a`; runtime test `273f3cf94eea45cf25eef951b6041e9999a365fb`.
+- Exact source readback confirms all guards and both runtime negative cases are present. PostgreSQL execution, clean migration replay and CI remain unverified; no Actions runs were returned for the latest source commit. This is implemented, not verified/certified. No payment/customer data or production environment was touched.
