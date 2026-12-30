@@ -83,7 +83,7 @@ Deno.serve(async(req:Request)=>{
   const userClient=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${jwt}`}}});const service=createClient(url,serviceKey);const started=Date.now()
   try{
     const {data:ud}=await userClient.auth.getUser();const user=ud?.user;if(!user)return reply({error:'Unauthorized'},401)
-    const {data:staff}=await userClient.from('staff').select('id,business_id').eq('user_id',user.id).eq('active',true).limit(1).maybeSingle();if(!staff?.business_id)return reply({error:'No business membership.'},403)
+    const {data:staffRows,error:staffError}=await userClient.from('staff').select('id,business_id').eq('user_id',user.id).eq('active',true);if(staffError)return reply({error:'Unable to resolve business membership.'},500);const memberBusinessIds=[...new Set((staffRows||[]).map((row:{business_id:string})=>row.business_id).filter(Boolean))];if(!memberBusinessIds.length)return reply({error:'No active business membership.'},403);if(memberBusinessIds.length!==1)return reply({error:'Multiple active business memberships found. Select a business before asking Sarah.'},409);const staff=(staffRows||[]).find((row:{business_id:string})=>row.business_id===memberBusinessIds[0]);if(!staff?.business_id)return reply({error:'No active business membership.'},403)
     const parsedBody=await parseStrictJsonObject(req);if(!parsedBody.ok)return reply({error:parsedBody.error},parsedBody.status);const body=parsedBody.value
     if(rejectUnknownFields(body,['question']).length)return reply({error:'Unknown request fields'},400)
     if(typeof body.question!=='string')return reply({error:'Ask a question.'},400)

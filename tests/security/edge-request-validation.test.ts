@@ -102,6 +102,9 @@ describe('strict edge request validation', () => {
     const campaign = readFileSync(resolve(root, 'supabase/functions/campaign-send/index.ts'), 'utf8')
     const paddle = readFileSync(resolve(root, 'supabase/functions/paddle-checkout/index.ts'), 'utf8')
     const subscription = readFileSync(resolve(root, 'supabase/functions/subscription-management/index.ts'), 'utf8')
+    const transcribe = readFileSync(resolve(root, 'supabase/functions/transcribe-meeting/index.ts'), 'utf8')
+    const askAvenize = readFileSync(resolve(root, 'supabase/functions/ask-avenize/index.ts'), 'utf8')
+    const sarahPlan = readFileSync(resolve(root, 'supabase/functions/sarah-plan/index.ts'), 'utf8')
 
     expect(exportData).toContain('parseStrictJsonObject(req, 16_384)')
     expect(exportData).toContain('rejectUnknownFields(body, ["businessId", "entityType", "format"])')
@@ -135,6 +138,18 @@ describe('strict edge request validation', () => {
     expect(subscription).toContain("memberBusinessIds.length!==1")
     expect(subscription).not.toContain(".limit(1)")
     expect(subscription).toContain("plan_price_cents")
+
+    expect(transcribe).toContain(".eq('id',meetingId).maybeSingle()")
+    expect(transcribe).toContain(".eq('business_id',meeting.business_id)")
+    expect(transcribe).toContain(".in('staff_id',staffIds)")
+    expect(transcribe).not.toContain(".limit(1)")
+
+    expect(askAvenize).toContain("memberBusinessIds.length!==1")
+    expect(askAvenize).toContain("Select a business before asking Sarah")
+    expect(askAvenize).not.toContain(".limit(1)")
+    expect(sarahPlan).toContain("memberBusinessIds.length!==1")
+    expect(sarahPlan).toContain("Select a business before asking Sarah to plan")
+    expect(sarahPlan).not.toContain(".limit(1)")
   })
 
   it('validates Sarah state-changing actions with action-specific allowlists', async () => {

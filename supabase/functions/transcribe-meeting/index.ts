@@ -31,17 +31,21 @@ Deno.serve(async (req)=>{
   if(!Number.isFinite(durationInput)||durationInput<0||durationInput>86400) return json({error:'duration_seconds is invalid'},400)
   const durationSeconds=Math.round(durationInput)
 
-  const {data:staffRows}=await admin.from('staff').select('id,business_id,active').eq('user_id',user.id).eq('active',true).limit(1)
-  const staff=staffRows?.[0]
-  if(!staff?.business_id) return json({error:'No active business membership'},403)
+  // Resolve the requested meeting first, then prove the caller's membership in
+  // that exact tenant. Never bind a recording request to an arbitrary first staff row.
+  const {data:meeting}=await admin.from('meetings').select('id,business_id,staff_id').eq('id',meetingId).maybeSingle()
+  if(!meeting?.business_id) return json({error:'Meeting not found'},404)
 
-  const {data:meeting}=await admin.from('meetings').select('id,business_id,staff_id').eq('id',meetingId).eq('business_id',staff.business_id).maybeSingle()
-  if(!meeting) return json({error:'Meeting not found'},404)
+  const {data:staffRows,error:staffError}=await admin.from('staff').select('id,business_id,active,is_active').eq('user_id',user.id).eq('business_id',meeting.business_id).eq('active',true)
+  if(staffError) return json({error:'Unable to resolve meeting membership'},500)
+  const activeStaffRows=(staffRows||[]).filter((row:{is_active?:boolean|null})=>row.is_active!==false)
+  if(!activeStaffRows.length) return json({error:'Meeting not found'},404)
 
   // Tenant membership alone is not permission to access every recording in that tenant.
   // Restrict transcription to the meeting organizer or an explicitly listed staff participant.
-  if (meeting.staff_id !== staff.id) {
-    const {data:participation,error:participationError}=await admin.from('meeting_participants').select('id').eq('meeting_id',meetingId).eq('staff_id',staff.id).maybeSingle()
+  const staffIds=activeStaffRows.map((row:{id:string})=>row.id)
+  if (!meeting.staff_id || !staffIds.includes(meeting.staff_id)) {
+    const {data:participation,error:participationError}=await admin.from('meeting_participants').select('id').eq('meeting_id',meetingId).in('staff_id',staffIds).maybeSingle()
     if (participationError || !participation) return json({error:'Not authorized for this meeting'},403)
   }
 
