@@ -51,12 +51,16 @@ def _is_regex_pattern_definition(line: str) -> bool:
         r"""\s*[A-Za-z_]\w*\s*=\s*r?(['"])(?:\\.|(?!\1).)*\1\s*(?:#.*)?""",
         line,
     )
+    standalone_re_compile = re.fullmatch(
+        r"""\s*re\.compile\(\s*r?(['"])(?:\\.|(?!\1).)*\1\s*(?:,\s*re\.[A-Z_]+)?\s*\)\s*(?:#.*)?""",
+        line,
+    )
     has_regex_syntax = bool(
         re.search(r"\[[^\]]+\]|\{\d+(?:,\d*)?\}|\\[sdbw]", line)
         or "(?<!" in line
         or "(?:" in line
     )
-    return bool(standalone_assignment and has_regex_syntax)
+    return bool((standalone_assignment or standalone_re_compile) and has_regex_syntax)
 
 
 
@@ -220,9 +224,9 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         context = "\\n".join(lines[start:end])
         return (
             "regexes" in line_text
-            and "AKIA" in line_text
-            and "Tesseract WASM" in context
-            and "Reviewed AWS-token-shaped" in context
+            and "AKIATYCACAMLQCQAUEBR" in line_text
+            and "Reviewed Tesseract WASM opcode fragment" in context
+            and "targetRules = [\\"aws-access-token\\"]" in context
         )
     if path == "scripts/security_launch_audit.py":
         # Historical scanner revisions stored detector regexes as re.compile
@@ -230,7 +234,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         # executable assignments and other mixed expressions remain reportable.
         if (
             "re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)" in line_text
-            and r"\s*[:=]" in line_text
+            and any(marker in line_text for marker in (r"\s*[:=]", r"\\s*[:=]"))
             and "process\\.env" in line_text
             and "Deno\\.env" in line_text
         ):
