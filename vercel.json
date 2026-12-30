@@ -15,6 +15,69 @@
   "buildCommand": "REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env && npm run build && npm run verify:vercel-build",
   "redirects": [
     {
+      "source": "/book",
+      "has": [
+        {
+          "type": "host",
+          "value": ".*\\.vercel\\.app"
+        }
+      ],
+      "destination": "/contact",
+      "permanent": true
+    },
+    {
+      "source": "/book/",
+      "has": [
+        {
+          "type": "host",
+          "value": ".*\\.vercel\\.app"
+        }
+      ],
+      "destination": "/contact",
+      "permanent": true
+    },
+    {
+      "source": "/security",
+      "has": [
+        {
+          "type": "host",
+          "value": ".*\\.vercel\\.app"
+        }
+      ],
+      "destination": "/answers/avenize-security",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": ".*\\.vercel\\.app"
+        },
+        {
+          "type": "query",
+          "key": "reference"
+        }
+      ],
+      "destination": "/app/subscription",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": ".*\\.vercel\\.app"
+        },
+        {
+          "type": "query",
+          "key": "trxref"
+        }
+      ],
+      "destination": "/app/subscription",
+      "permanent": false
+    },
+    {
       "source": "/(.*)",
       "has": [
         {
@@ -293,6 +356,25 @@
         {
           "key": "X-Robots-Tag",
           "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/(app|login|signup|forgot-password|update-password|onboarding|auth/callback)(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": ".*\\.vercel\\.app"
+        }
+      ],
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "private, no-cache, no-store, must-revalidate"
+        },
+        {
+          "key": "Cross-Origin-Resource-Policy",
+          "value": "same-origin"
         }
       ]
     },
