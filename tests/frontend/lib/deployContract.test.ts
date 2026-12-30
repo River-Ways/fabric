@@ -215,6 +215,27 @@ describe('deployment contract', () => {
       expect(script).toContain('Preview and production Supabase project refs must be different')
     })
 
+    it('Vercel Preview accepts only the isolated preview Supabase project', () => {
+      const script = resolve('scripts/verify-deploy-env.mjs')
+      const baseEnv = {
+        ...process.env,
+        REQUIRE_DEPLOY_ENV: '1',
+        REQUIRE_PREVIEW_ISOLATION: '1',
+        PREVIEW_SUPABASE_PROJECT_REF: 'previewproject123456',
+        PRODUCTION_SUPABASE_PROJECT_REF: 'productionproject123456',
+        VITE_SUPABASE_ANON_KEY: 'sb_publishable_123456789012',
+      }
+      const run = (url: string, previewRef = 'previewproject123456') =>
+        spawnSync(process.execPath, [script], {
+          env: { ...baseEnv, PREVIEW_SUPABASE_PROJECT_REF: previewRef, VITE_SUPABASE_URL: url },
+          encoding: 'utf8',
+        })
+
+      expect(run('https://previewproject123456.supabase.co').status).toBe(0)
+      expect(run('https://productionproject123456.supabase.co').status).toBe(1)
+      expect(run('https://previewproject123456.supabase.co', 'productionproject123456').status).toBe(1)
+    })
+
     it('never rewrites migration history during normal contract generation', () => {
       const generator = read('scripts/generate_contract_manifest.py')
       const workflow = read('.github/workflows/schema-drift.yml')
