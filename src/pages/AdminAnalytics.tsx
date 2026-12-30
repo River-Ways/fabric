@@ -10,12 +10,6 @@ import { useBusiness } from '../lib/BusinessContext'
 import { getAdminAnalytics, getRecentEvents } from '../lib/eventTracker'
 import { BarChart, LineChart, PieChart } from '../lib/charts'
 
-// Admin-only check
-function useIsAdmin() {
-  const { staff } = useAuth()
-  return staff?.role === 'owner' || staff?.role === 'admin'
-}
-
 interface AnalyticsData {
   eventsByCategory: any[]
   userActivity: any[]
@@ -31,7 +25,6 @@ export default function AdminAnalytics() {
   const { activeBusinessId, loading: businessLoading } = useBusiness()
   const businessId = activeBusinessId ?? staff?.business_id ?? null
   const requestId = useRef(0)
-  const isAdmin = useIsAdmin()
   const [loading, setLoading] = useState(true)
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null)
   const [recentEvents, setRecentEvents] = useState<any[]>([])
@@ -150,16 +143,6 @@ export default function AdminAnalytics() {
     }
     
     return data
-  }
-
-  if (!isAdmin) {
-    return (
-      <div className="flex flex-col items-center justify-center py-20">
-        <AlertTriangle size={48} className="text-[var(--av-warning)] mb-4" />
-        <h1 className="text-xl font-bold text-black mb-2">Access Restricted</h1>
-        <p className="text-black">This page is only visible to administrators.</p>
-      </div>
-    )
   }
 
   const categoryIcons: Record<string, any> = {
