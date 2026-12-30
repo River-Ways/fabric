@@ -61,33 +61,7 @@ if [ -n "$TOKEN" ]; then
   # Never infer a tenant from an arbitrary first membership row. Even the
   # read-only path must have one unambiguous active business context.
   STAFF=$(curl -fsS "$BASE/rest/v1/staff?select=business_id,active,is_active,user_id&user_id=eq.${USER_ID}" -H "apikey: $KEY" -H "Authorization: Bearer $TOKEN" 2>/dev/null || true)
-  MEMBERSHIP_RESULT=$(printf '%s' "$STAFF" | USER_ID="$USER_ID" python3 -c '
-import json, os, sys
-try:
-    rows = json.load(sys.stdin)
-except Exception:
-    print("INVALID")
-    raise SystemExit(0)
-if not isinstance(rows, list):
-    print("INVALID")
-    raise SystemExit(0)
-user_id = os.environ["USER_ID"]
-active = [
-    row for row in rows
-    if isinstance(row, dict)
-    and row.get("user_id") == user_id
-    and (row.get("active") is True or row.get("is_active") is True)
-    and isinstance(row.get("business_id"), str)
-    and row["business_id"]
-]
-business_ids = sorted({row["business_id"] for row in active})
-if len(business_ids) == 1:
-    print("OK:" + business_ids[0])
-elif len(business_ids) > 1:
-    print("AMBIGUOUS")
-else:
-    print("NONE")
-')
+  MEMBERSHIP_RESULT=$(printf '%s' "$STAFF" | python3 scripts/resolve_e2e_tenant.py "$USER_ID" 2>/dev/null || printf 'INVALID')
   case "$MEMBERSHIP_RESULT" in
     OK:*) BUSINESS_ID="${MEMBERSHIP_RESULT#OK:}"; pass "auth/membership" "one active business membership resolves" ;;
     AMBIGUOUS) BUSINESS_ID=""; fail "auth/membership" "multiple active business memberships; explicit tenant selection required" ;;
