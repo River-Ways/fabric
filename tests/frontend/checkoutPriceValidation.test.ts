@@ -28,4 +28,24 @@ describe('checkout price validation fails closed', () => {
     expect(source).toContain('Number.isFinite(baseAmountCents)')
     expect(source).toContain('baseAmountCents<=0')
   })
+
+  it('routes Paddle USD checkout through the canonical USD resolver', () => {
+    const paddle = readFileSync(
+      resolve(process.cwd(), 'supabase/functions/paddle-checkout/index.ts'),
+      'utf8',
+    )
+    expect(paddle).toContain("admin.rpc('plan_price_usd_cents'")
+    expect(paddle).not.toContain('usd_founding_monthly_cents')
+    expect(paddle).not.toContain('usd_future_monthly_cents')
+  })
+
+  it('builds Paystack provider plans from canonical current prices', () => {
+    const sync = readFileSync(
+      resolve(process.cwd(), 'supabase/functions/paystack-plan-catalog-sync/index.ts'),
+      'utf8',
+    )
+    expect(sync).toContain("admin.rpc(currency==='USD'?'plan_price_usd_cents':'plan_price_cents'")
+    expect(sync).not.toContain('function amountFor(')
+    expect(sync).not.toContain('founding_monthly_cents')
+  })
 })
