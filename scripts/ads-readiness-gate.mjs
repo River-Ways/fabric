@@ -47,7 +47,7 @@ async function runCode(command, args, env) {
     const child = spawn(command, args, { stdio: 'inherit', shell: false, env: { ...process.env, ...env } })
     child.on('close', (code) => resolve(code ?? 1))
     child.on('error', (error) => {
-      process.stderr.write('Live verifier could not start: ' + error.message + '\\n')
+      process.stderr.write('Live verifier could not start: ' + error.message)
       resolve(127)
     })
   })
