@@ -3,9 +3,9 @@
 > Always-loaded operating brief for AI coding agents working on Avenize.
 > Detailed contracts remain in the referenced documents.
 
-Repository: akinsify00511-cpu/fabric
+Repository: River-Ways/fabric
 Product: Avenize — Business Operating System
-Production serving path: Cloudflare
+Selected hosting target: Vercel; current production-serving path: legacy Cloudflare Worker until approved cutover
 Backend: Supabase
 Payments: Paystack and Paddle integration paths
 Email: Resend
@@ -220,20 +220,24 @@ Use repository commands rather than inventing new ones.
 - npm run avenize:governance:e2e
 - npm run avenize:governance:report
 - npm run avenize:brand:check
-- npm run verify:cloudflare-build
-- npm run reconcile:cloudflare-routing
+- npm run verify:vercel-build
+- npm run avenize:routes:check
+- npm run verify:cloudflare-build (legacy Worker rollback only)
+- npm run reconcile:cloudflare-routing (legacy routing inventory only)
 
 For Supabase work, follow the migration and contract workflow. Do not invent ad-hoc production SQL when a migration is required.
 
 ## 13. Deployment
 
-Cloudflare is the intended production serving path.
+Vercel is the selected application hosting and deployment target. The default `npm run deploy` command creates a Vercel Preview; it never promotes Production.
 
-Do not re-enable an old deployment path merely because it is easier.
+Vercel automatic Git deployment from `main` remains disabled. Production promotion is available only through the guarded `npm run deploy:vercel:production` command, which requires explicit operator approval, exact-head Vercel Preview evidence, pre-deployment release certification, verified Vercel/edge security-header parity, an exact approved SHA on a clean `main` checkout and a non-CI invocation. Never set those approval variables or run that command without explicit release authorization. Use `npm run verify:vercel-preview` against the exact Preview URL before certification.
 
-A provider build succeeding does not equal production success.
+The Cloudflare Worker remains the current production-serving path and rollback option until the Vercel Preview, routes, authentication, security-header ownership, asset delivery, payment journeys and operational evidence are independently certified and the production cutover is explicitly approved. Cloudflare deploy commands are legacy maintenance/rollback commands, not the default target. Do not change DNS, disable Worker routes or switch traffic as part of routine Preview validation.
 
-A release must correspond to an approved SHA and pass applicable type, test, schema/contract, edge-function, design, build, production and real-journey gates.
+A provider build succeeding does not equal production success. A Preview succeeding does not equal Production release.
+
+A release must correspond to an approved SHA and pass applicable type, test, schema/contract, edge-function, design, build, security, production and real-journey gates.
 
 Do not deploy unrelated work while repairing another production issue.
 
