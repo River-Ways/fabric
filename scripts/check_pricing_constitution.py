@@ -44,7 +44,7 @@ def parse_usd_founding_prices(text):
     prices = {}
     for column, position in (("usd_founding_monthly_cents", 0), ("usd_founding_yearly_cents", 1)):
         match = re.search(
-            rf"\\b{column}\\s*=\\s*CASE(.*?)END",
+            rf"\b{column}\s*=\s*CASE(.*?)END",
             text,
             re.IGNORECASE | re.DOTALL,
         )
@@ -53,7 +53,7 @@ def parse_usd_founding_prices(text):
         values = {
             plan: int(amount)
             for plan, amount in re.findall(
-                r"WHEN\\s+'([a-z_]+)'\\s+THEN\\s+(\\d+)",
+                r"WHEN\s+'([a-z_]+)'\s+THEN\s+(\d+)",
                 match.group(1),
                 re.IGNORECASE,
             )
@@ -67,7 +67,7 @@ def parse_usd_founding_prices(text):
 
 def parse_ngn_per_usd(text):
     match = re.search(
-        r"['\\\"]catalogue['\\\"]\\s*,\\s*(\\d+(?:\\.\\d+)?)",
+        r"""['"]catalogue['"]\s*,\s*(\d+(?:\.\d+)?)""",
         text,
         re.IGNORECASE,
     )
