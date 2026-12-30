@@ -289,3 +289,12 @@ Run `52703955037` (the earlier PR validation revision, not the latest head):
 - Updated PR #1208 description to document the full graph correction and exact verification still required. No lock hashes were rewritten, no test gates weakened, and no production auth/security behavior changed.
 - **Verification status:** source commit and readback complete; no exact-head CI result is yet claimed for `707a0a4`. The earlier #908 successful CI is precedent only, not proof for this current branch. All 36 entrypoint checks, shared test execution, E2E and Build must be observed on the current head before closure. Respect the $0 GitHub Actions constraint; do not manually dispatch hosted workflows or treat queued checks as passes.
 - **Status:** implemented; source-readback verified; runtime/CI verification pending; independent review pending; not certified, merged or released. Production and Ads Gate remain NO-GO.
+
+
+### Exact-head checks opened after import-map repair
+
+- PR #1208 head `707a0a4e472b9b76a6e7fdc45ed6729e8fabb3a9` produced merge candidate `fd29c71db381703ceb908f45198917e45526a771`.
+- Read-only workflow inventory shows automatic PR workflows were opened for this commit: CI run `52707846792`, Schema Drift `52707846799`, Launch Security `52707846641`, ASAL-5 `52707846658`, Free Certification `52707846852`, Chain Verification `52707846651`, Adversarial Battery `52707846650`, Operationalization `52707846741`, Dependency Review `52707846815`, UX `52707846687`, plus CodeQL `52707846814` and Agent Harness `52707846709`. Most were queued/in progress at the last read; queued is not a pass. No manual dispatch or rerun was requested.
+- Brand Constitution run `52707846751` failed before the Edge CI result: its log explicitly prints the retired v3 values (“The Avenue for Business”, Hanken, neutral-first, Cloudflare-only) and rejects the current index for not containing the retired phrase. This is the known stale v3 checker, not a reason to reintroduce retired copy. The v4 brand candidate and checker reconciliation remain separate P0 work.
+- CI run `52707846792` had UI/UX Constitution in progress and the remaining jobs queued at the time of inspection; Edge Functions Type Check job `163122514387` had not yet started. No result on the import-map effect is available yet.
+- **Cost/evidence boundary:** these are automatic PR-triggered workflow runs, not manually dispatched runs. Do not request retries or new runs until the zero-cost runner capacity is confirmed. Inspect the already-open run results only.
