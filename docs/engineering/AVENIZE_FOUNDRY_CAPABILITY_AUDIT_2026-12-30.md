@@ -98,7 +98,20 @@ No Supabase database or project setting was changed. No Vercel deployment was st
 5. Verify the freshness and provenance of evidence artifacts and ensure every result is tied to an exact commit.
 6. Map release, rollback and monitoring procedures without initiating a production operation.
 
-## 7. Next ordered actions
+## 7. Production browser certification and test-account safety
+
+Inspected `.github/workflows/production-browser-certification.yml`, `scripts/run-production-auth-funnel.mjs`, and `scripts/e2e-production.sh`.
+
+Confirmed source-level controls:
+- The production browser certification workflow is manual-only (`workflow_dispatch`); it does not run automatically on pushes or pull requests.
+- The workflow uses read-only GitHub repository permissions and requires an explicitly supplied base URL.
+- The shell gate uses a dedicated configured E2E account when both E2E email and password are present. In that mode, it does not set a disposable-user ID; onboarding, CRM/task/calendar writes, checkout initialization, and cleanup are guarded by the disposable-user ID, so the configured account's existing business is not intentionally mutated or deleted.
+- When dedicated credentials are absent or incomplete, the script requires the service-role credential, provisions a timestamped disposable account, gates write journeys on the newly returned user ID, and only performs destructive cleanup when that disposable-user ID is known.
+- The broader production E2E suite is an explicit manual workflow input and was not run as part of this audit.
+
+This is source-level evidence, not proof of a live production run or a complete audit of every test in the broader E2E suite. Review every write-capable test and cascade/cleanup path before enabling the broader suite.
+
+## 8. Next ordered actions
 
 | Priority | ID | Action | Required evidence |
 |---:|---|---|---|
