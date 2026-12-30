@@ -62,18 +62,28 @@ def _is_known_historical_blob_fixture(
     """Match only reviewed immutable historical blobs and their exact fixture lines."""
     paystack_value = chr(34) + "PAYSTACK_SECRET_KEY=" + "import.meta.env.PAYSTACK_SECRET_KEY" + chr(34)
     fixtures = {
-        "677a5231f8803d8bd3066b76478ac7eb96f55975": (
+        "1433b628e7a3f6e98f023f0db88a1ab57ec90ab0": (
+            "scripts/security_launch_audit.py",
+            68,
+            "'and \"AKIATYCACAMLQCQAUEBR\" in line_text',",
+        ),
+        "ee2c49b5133d1e9b99ac8acce107f346c9444754": (
             "tests/security/test_historical_secret_scan.py",
+            521,
+            "exact_line = '            and \"AKIATYCACAMLQCQAUEBR\" in line_text'",
+        ),
+        "677a5231f8803d8bd3066b76478ac7eb96f55975": (
+            "scripts/security_launch_audit.py",
             227,
             'and "AKIATYCACAMLQCQAUEBR" in line_text',
         ),
         "7495e0e98927e6313c756d22d33c75237a28b653": (
-            "tests/security/test_historical_secret_scan.py",
+            "scripts/security_launch_audit.py",
             227,
             'and "AKIATYCACAMLQCQAUEBR" in line_text',
         ),
         "d1e3cdde04283fc623d734fce5d34e5095b756ad": (
-            "tests/security/test_historical_secret_scan.py",
+            "scripts/security_launch_audit.py",
             227,
             'and "AKIATYCACAMLQCQAUEBR" in line_text',
         ),
