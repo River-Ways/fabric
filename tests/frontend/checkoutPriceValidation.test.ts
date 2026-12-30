@@ -67,4 +67,17 @@ describe('checkout price validation fails closed', () => {
     expect(migration).toContain('REVOKE INSERT, UPDATE, DELETE, TRUNCATE')
     expect(migration).toContain('FROM PUBLIC, anon, authenticated')
   })
+
+  it('locks the catalogue before the proposal row to keep a consistent lock order', () => {
+    const migration = readFileSync(
+      resolve(process.cwd(), 'supabase/migrations/20261230130000_pricing_change_approval_workflow.sql'),
+      'utf8',
+    )
+    const decision = migration.slice(migration.indexOf('CREATE OR REPLACE FUNCTION public.decide_pricing_change'))
+    const catalogueLock = decision.indexOf('FROM public.pricing_tiers t')
+    const proposalLock = decision.indexOf('FROM public.pricing_change_proposals')
+    expect(catalogueLock).toBeGreaterThanOrEqual(0)
+    expect(proposalLock).toBeGreaterThan(catalogueLock)
+    expect(decision).toContain('FOR UPDATE')
+  })
 })
