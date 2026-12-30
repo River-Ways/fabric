@@ -966,6 +966,10 @@ SELECT tests.assert_results_eq(
   $q$SELECT public.set_staff_beta_tester('aa000000-0000-0000-0000-000000000003', false)::text$q$,
   ARRAY['true'], 'AAL2 River Ways operator can revoke beta cohort status'
 );
+SELECT tests.assert_results_eq(
+  $q$SELECT public.set_staff_beta_tester('99999999-9999-9999-9999-999999999998', true)::text$q$,
+  ARRAY['false'], 'Beta cohort RPC reports false when the staff target does not exist'
+);
 
 -- Even a valid platform operator cannot mutate the legacy email allowlist
 -- through the client Data API; provisioning remains service-role only.
