@@ -489,3 +489,16 @@ A targeted rerun of Launch Performance created attempt 2, run `52742499881`, job
 4. Once one runner is actually allocated, rerun the exact latest candidate workflows. Do not treat cancelled/zero-step jobs as green or red source-test evidence.
 
 **Status:** ACCR-22 remains BLOCKED by hosted runner allocation. Source changes for SEO coverage, CI test-only Supabase config and the stale billing explanation are implemented; exact-head test evidence remains unavailable. The 2026-10-08 historical report is preserved and now has a dated current-state addendum.
+
+
+### 2026-12-30 11:46 UTC — Customer One implementation branches and first regression proof
+
+- **Backend source of truth:** draft PR #1222, branch `fix/customer-one-backend-current-20261230`, head `e24936e57af14b52039ed3206593867f8b2e065c`. Adds the forward-only staff authority, CRM/invoice RLS, same-business relationship guards and `create_invoice(p_deal_id)` migration. CI runs are queued; no migration has been applied to any live project.
+- Superseded draft PR #1221 was closed without merge; its branch and commits remain preserved.
+- **Tester:** draft PR #1214, head `ec3a0809eafaffe5f6601635aa4fcfa836b0ba02`. The earlier baseline run `52741649086` conclusively reproduced admin→owner self-promotion at SQL line 597. The existing ordinary-staff self-promotion and manager-to-owner controls passed immediately before that failure. Additional tests cover direct active-role writes, staff CRM/invoice writes, cross-tenant contact/deal links and manager positive controls.
+- **Frontend:** draft PR #1216, head `0ca3f2275351dcceb3e4d467aa457736f16a0c9c`. Adds same-business contact selection for deals, server-verified role resolution, effective-role guards, invoice deal selector, role-gated invoice creation and actionable errors. Type Check passed on prior frontend head `6dac3e08b443dfbc0d239a8551ea9dc4bb921193`; the current head adds the same backend migration file for clean-replay validation. Full current-head CI is pending.
+- The exact same migration file is temporarily present in tester and frontend branches solely to let their CI replay the backend schema. PR #1222 remains the sole source-of-truth migration; merge backend first, then the dependent test and frontend branches one at a time.
+- Vercel reports `Vercel – fabric` failure due the Hobby build-rate limit. Cloudflare PR Preview reports `preview-disabled` success and `preview` skipped; no Preview deployment is claimed. Keep Free/Hobby; no upgrade.
+- No production data, permissions, migrations, edge functions, payments, secrets, DNS, hosting plans or deployments changed.
+
+**Current closure state:** admin→owner escalation CONFIRMED BY CI; backend fix IMPLEMENTED ON DRAFT BRANCH; tester regression suite EXPANDED; CRM frontend contact→deal and invoice deal-link UI IMPLEMENTED ON DRAFT BRANCH; exact backend migration CI PENDING; test/frontend exact-head CI PENDING; production path NOT RUN; release NO-GO.
