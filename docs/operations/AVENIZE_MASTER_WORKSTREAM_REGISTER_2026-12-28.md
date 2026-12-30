@@ -421,3 +421,11 @@ This is the single ordered control register for the Avenize master workstream. I
 - Found a remaining nondeterminism in test15: `-infinity` alone did not guarantee first selection because the retry worker sorts equal timestamps by UUID and limits to one candidate.
 - Commit `63df93361ea8be2ad3a72a84bbfe8eeb8d0627a3` changes the retry fixture to the minimum UUID and adds a collision guard, preserving the real advisory-lock wait/revalidation assertions. Exact source readback confirms the patch; execution is still pending and no workflow run was returned for this API-created commit.
 - Do not certify test15 until it passes against a clean database. PR remains draft/open/unmerged; production remains NO-GO.
+
+
+### Lessons 2 — approval concurrency fixture cleanup safety — 2026-12-30
+
+- Static review found test50's fixed UUID fixture and unconditional EXIT cleanup could delete pre-existing records if a fixture ID collided.
+- Commits `b12166f`, `427ef684`, `ac075542` add a collision preflight, serialize preflight + setup with a transaction-scoped advisory lock, and gate cleanup on successful fixture-creation commit.
+- Exact source readback confirms the protections. This is not shell/runtime evidence; exact-head workflow lookup returned no run for `ac0755428deb2bc8df77fed50ae3eee0719116bb`.
+- Next: execute test50 against a clean isolated database; confirm collision-preflight failure leaves pre-existing sentinel rows untouched; rerun tests 34/48/49, clean migration replay, deterministic manifests and full CI. PR #1203 remains draft/open/unmerged. Production remains **NO-GO**.
