@@ -4,10 +4,10 @@
 // patterns: which modules get adopted/abandoned platform-wide, onboarding
 // conversion, sector×module adoption — for sprint/product decisions.
 //
-// NOT a business-owner feature. The RPC gates on a platform_admins email
-// allowlist (verified server-side via auth.uid), NOT a business role. A
-// business owner/admin is NOT a platform admin and gets an "unauthorized"
-// payload. This is the real boundary — the client check is UX-only.
+// NOT a business-owner feature. The RPC requires an authenticated AAL2 session
+// and an active user-id entry in platform.riverways_admins. Legacy email
+// allowlists and business roles do not confer platform access. The RPC is the
+// real boundary — the client check is UX-only.
 //
 // #21 boundary: aggregate only. Never business names, owner emails, customer
 // data, or walled content (legal, disciplinary, payroll, litigation). The
