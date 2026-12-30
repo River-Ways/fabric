@@ -146,11 +146,17 @@ BEGIN
     json_build_object('role', 'authenticated', 'sub', v_random_user)::text,
     false
   );
+  IF public.is_riverways_admin() IS NOT TRUE THEN
+    RAISE EXCEPTION 'active protected River Ways roster member was not recognized';
+  END IF;
   IF public.is_platform_admin() IS NOT TRUE THEN
     RAISE EXCEPTION 'active River Ways roster member was not recognized as platform admin';
   END IF;
 
   UPDATE platform.riverways_admins SET active = false WHERE user_id = v_random_user;
+  IF public.is_riverways_admin() IS NOT FALSE THEN
+    RAISE EXCEPTION 'inactive protected River Ways roster member retained operator access';
+  END IF;
   IF public.is_platform_admin() IS NOT FALSE THEN
     RAISE EXCEPTION 'inactive River Ways roster member retained platform-admin access';
   END IF;
@@ -163,11 +169,15 @@ BEGIN
     )::text,
     false
   );
+  IF public.is_riverways_admin() IS NOT FALSE THEN
+    RAISE EXCEPTION 'ordinary customer was recognized as a River Ways operator';
+  END IF;
   IF public.is_platform_admin() IS NOT FALSE THEN
     RAISE EXCEPTION 'ordinary customer was recognized as platform admin';
   END IF;
 
-  IF has_function_privilege('anon', 'public.is_platform_admin()', 'EXECUTE') THEN
+  IF has_function_privilege('anon', 'public.is_riverways_admin()', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.is_platform_admin()', 'EXECUTE') THEN
     RAISE EXCEPTION 'anonymous role must not execute the platform-admin authority helper';
   END IF;
 END;
