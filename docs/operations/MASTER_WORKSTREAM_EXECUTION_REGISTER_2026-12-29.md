@@ -899,3 +899,13 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Focused source readback checks passed 10/10; no local Postgres/Supabase CLI is available in this execution environment, so runtime SQL verification is delegated to the exact-head CI migration replay. The test has not yet passed.
 - Exact-head #1164 head: `03d1e043f6b4901e893c1d706cb62254b0d1b8d8`. CI run `52707103938`: UI/UX Constitution and Lint in progress, other jobs queued including Migrations Apply Clean. Schema Drift run `52707104013` queued. Launch Security, Acquisition Readiness and Operationalization have not yet produced final results for this head.
 - **Stage:** source implementation/readback complete; exact-head database replay and test pending; independent review pending; not certified or released. Production remains NO-GO.
+
+
+### 2026-12-30 — PR #1209 exact-head verification advanced
+
+- Exact tested head remains `bc538d10802ef9bdd4f56b75ed309969cde2c337` on `fix/integration-payment-trigger-contracts-20261230`, based on integration SHA `d5365cc007b1ef07741c015d4505a1d59cc38887`.
+- CI run `52705117021`: all completed jobs passed, including clean migration replay, cross-tenant RLS/security regression suite, atomic provider payment settlement runtime, trigger field-resolution, Edge Functions type check, UI contract, UX Gate, unit tests, TypeScript, lint, build, agent harness, session lifecycle, design/UI constitution, localization and Python security/manifest checks.
+- Schema Drift run `52705117023`: 8/8 checks passed. Brand Constitution run `52705117073`: passed.
+- One CI job remains in progress: E2E Tests (Playwright), currently installing browsers; Playwright test execution has not yet started. Therefore exact-head CI is NOT YET COMPLETE.
+- PR #1209 remains OPEN / DRAFT / UNMERGED. Current PR API response reports mergeable=false while E2E is still running; do not treat this as a merge approval.
+- No production migration, live payment, customer-data change, secret disclosure, DNS change, production deployment or paid Vercel plan action occurred. Production remains NO-GO.
