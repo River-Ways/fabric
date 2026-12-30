@@ -29,6 +29,32 @@ BEGIN
     RETURN NEW;
   END IF;
 
+  -- The marker alone is not authority. The current request must independently
+  -- pass the protected roster + AAL2 gate, and the only changed data field
+  -- may be is_beta_tester. This prevents the scoped exception becoming a
+  -- general platform-admin bypass of tenant identity/role/activation guards.
+  IF TG_OP = 'UPDATE'
+     AND current_setting('app.avenize_platform_beta_update_verified', true) = 'true'
+     AND public.is_riverways_admin() IS TRUE
+     AND (to_jsonb(NEW) - ARRAY['is_beta_tester', 'updated_at']::text[])
+         IS NOT DISTINCT FROM
+         (to_jsonb(OLD) - ARRAY['is_beta_tester', 'updated_at']::text[]) THEN
+    RETURN NEW;
+  END IF;
+
+  -- Immutable row, authentication and tenant identity applies to every
+  -- browser role, including owners and admins. The verified beta-cohort
+  -- exception above is constrained to is_beta_tester and updated_at only.
+  IF TG_OP = 'UPDATE'
+     AND (
+       NEW.id IS DISTINCT FROM OLD.id
+       OR NEW.user_id IS DISTINCT FROM OLD.user_id
+       OR NEW.business_id IS DISTINCT FROM OLD.business_id
+     ) THEN
+    RAISE EXCEPTION 'Staff row, authentication identity, and tenant association are immutable'
+      USING ERRCODE = '42501';
+  END IF;
+
   SELECT actor.role, actor.business_id
     INTO v_actor_role, v_actor_business_id
   FROM public.get_current_staff() AS actor
@@ -54,15 +80,6 @@ BEGIN
     END IF;
     RETURN NEW;
   ELSIF TG_OP = 'UPDATE' THEN
-    -- Staff row, auth-user, and tenant identities are immutable for every
-    -- browser role, including business owners and admins. Privileged staff
-    -- administration may change role/profile/activation, never rebind identity.
-    IF NEW.id IS DISTINCT FROM OLD.id
-       OR NEW.user_id IS DISTINCT FROM OLD.user_id
-       OR NEW.business_id IS DISTINCT FROM OLD.business_id THEN
-      RAISE EXCEPTION 'Staff row, authentication identity, and tenant association are immutable'
-        USING ERRCODE = '42501';
-    END IF;
     IF OLD.business_id IS DISTINCT FROM v_actor_business_id
        OR NEW.business_id IS DISTINCT FROM OLD.business_id THEN
       RAISE EXCEPTION 'Staff cannot change tenant association or update staff outside their business'
@@ -92,12 +109,12 @@ BEGIN
         RAISE EXCEPTION 'Staff may update only their own profile' USING ERRCODE = '42501';
       END IF;
       IF (to_jsonb(NEW) - ARRAY[
-            'full_name', 'avatar_url', 'phone', 'bio', 'hobbies',
+            'full_name', 'avatar_url', 'phone', 'date_of_birth', 'bio', 'hobbies',
             'location', 'pronouns', 'emergency_contact', 'updated_at'
           ]::text[])
          IS DISTINCT FROM
          (to_jsonb(OLD) - ARRAY[
-            'full_name', 'avatar_url', 'phone', 'bio', 'hobbies',
+            'full_name', 'avatar_url', 'phone', 'date_of_birth', 'bio', 'hobbies',
             'location', 'pronouns', 'emergency_contact', 'updated_at'
           ]::text[]) THEN
         RAISE EXCEPTION 'Staff may update profile fields only; role and tenant identity are protected'
@@ -130,6 +147,9 @@ BEGIN
   IF position('NEW.user_id IS DISTINCT FROM OLD.user_id' IN v_guard) = 0
      OR position('NEW.id IS DISTINCT FROM OLD.id' IN v_guard) = 0
      OR position('NEW.business_id IS DISTINCT FROM OLD.business_id' IN v_guard) = 0
+     OR position('app.avenize_platform_beta_update_verified' IN v_guard) = 0
+     OR position('public.is_riverways_admin()' IN v_guard) = 0
+     OR position('is_beta_tester' IN v_guard) = 0
      OR position('USING ERRCODE = ''42501''' IN v_guard) = 0 THEN
     RAISE EXCEPTION 'Staff identity immutability closure is incomplete';
   END IF;
