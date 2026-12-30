@@ -428,3 +428,10 @@ Exact-head source readback confirms both assertion families and the fixture-safe
 The separate test16 reconciliation is still open. Integration adds staff identity immutability and explicit service-role staff-deactivation/event coverage; Lessons 2 adds bounded approval-event retry/backoff/recovery/dead-letter coverage. The branch version also contains a fixture cleanup pattern that deletes a staff row by user/business before insert; do not import that cleanup. Reconcile only after making fixture setup collision-safe and preserving atomic rollback. Payment, manifest, workflow, privacy, booking and Android deltas remain under review.
 
 Current PR compare: 220 ahead / 138 behind, 42 changed PR files, merge base `8afc3f49a6e59b70988ef42d00ab5301ef2ab452`. PR #1203 remains draft/open/unmerged; production remains **NO-GO**.
+
+
+## KPI guard fixture collision correction — 2026-12-30
+
+Commit `77a3bffd0d31a3a4df6f472ec2f8a60b30920c98` removes the four `ON CONFLICT (id) DO NOTHING` clauses from the fixed-ID KPI fixture inserts in `tests/database/18_service_role_rpc_claim_guards.sql`. The transaction-scoped advisory lock and collision preflight remain. If a conflicting row appears after preflight, the insert now fails and the enclosing transaction rolls back; the test cannot silently continue with an unexpected row. This is a source-level safety correction, not a PostgreSQL test pass.
+
+A source comparison of `tests/database/16_cross_module_journeys.sql` confirms the Lessons 2 branch includes both the integration-side staff identity-immutability assertions and Lessons 2's expanded approval-event retry/backoff/recovery/dead-letter coverage. Do not mark test16 reconciled until the full diff is reviewed for any target-only service-role/event assertions and cleanup/fixture safety. No SQL execution or CI run is claimed.
