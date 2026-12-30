@@ -89,12 +89,13 @@ class MigrationAttributionTests(unittest.TestCase):
     def test_if_not_exists_index_keeps_first_origin_unless_dropped(self):
         self.write_migration(
             "001_initial.sql",
-            "CREATE INDEX IF NOT EXISTS idx_comment_attachments ON public.comment_attachments(comment_id);\n",
+            "CREATE INDEX IF NOT EXISTS idx_comment_attachments ON public.comment_attachments(comment_id);\n"
+            "CREATE INDEX IF NOT EXISTS idx_rebuild ON public.rebuilt(id);\n",
         )
         self.write_migration(
             "002_repair.sql",
             "CREATE INDEX IF NOT EXISTS idx_comment_attachments ON public.comment_attachments(comment_id);\n"
-            "DROP INDEX IF EXISTS public.idx_rebuild;\n"
+            "DROP INDEX CONCURRENTLY IF EXISTS public.idx_rebuild;\n"
             "CREATE INDEX IF NOT EXISTS idx_rebuild ON public.rebuilt(id);\n",
         )
         self.write_migration(

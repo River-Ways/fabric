@@ -46,7 +46,7 @@ RE_INDEX = re.compile(
     re.IGNORECASE,
 )
 RE_DROP_INDEX = re.compile(
-    r'\bdrop\s+index\s+(?:if\s+exists\s+)?(?:concurrently\s+)?(?:public\.)?(?:"([^"]+)"|(\w+))',
+    r'\bdrop\s+index\s+(?:concurrently\s+)?(?:if\s+exists\s+)?(?:public\.)?(?:"([^"]+)"|(\w+))',
     re.IGNORECASE,
 )
 
