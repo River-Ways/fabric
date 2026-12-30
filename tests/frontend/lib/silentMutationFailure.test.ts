@@ -109,6 +109,7 @@ describe('no mutation reports success it did not verify', () => {
     expect(src).not.toMatch(/supabase\.from\('approval_actions'\)\.(insert|update|delete)/)
     expect(src).not.toMatch(/supabase\.from\('approval_requests'\)\.update/)
     expect(src).not.toMatch(/supabase\.rpc\(\s*'enforce_approval'/)
+    expect(src).not.toMatch(/supabase\.rpc\(\s*'start_approval_protocol'/)
     expect(src).toMatch(/if \(pendingResult\.error\) throw pendingResult\.error/)
     expect(src).toMatch(/if \(historyResult\.error\) throw historyResult\.error/)
   })
