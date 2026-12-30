@@ -2122,3 +2122,31 @@ A review of the asynchronous Pixel bootstrap found a withdrawal race. If a visit
 9. **P2 — Keep PR #1178 draft, unmerged and unreleased until all release gates pass.**
 
 **Safety boundary:** no production deployment, DNS/Worker route change, Preview enablement, production database write, customer-data mutation, live payment, secret disclosure/rotation, paid-plan upgrade or release action.
+
+
+## 71. Remove final shared Edge Function remote Supabase import — 30 December 2026
+
+### Exact-head CI diagnosis at `24f34f97f34188b1097be1de32b8a2834b96e313`
+
+- Unit Tests: PASS. The previous Cookie Policy heading selector defect is resolved.
+- Edge Functions: all 36 individual `deno check` runs passed, but the shared Edge Function test phase failed because Deno re-fetched mutable `https://esm.sh/tslib@2.8.1/denonext/tslib.mjs` and the returned source hash differed from `deno.lock`.
+- The final remaining shared type import was found in `supabase/functions/_shared/sarah-specialist-runtime.ts`. It referenced `https://esm.sh/@supabase/supabase-js@2`, which resolves through the same mutable esm.sh graph. Replace it with the already lockfile-backed `npm:@supabase/supabase-js@^2.111.0` specifier used by the other shared modules.
+- This is a source-level dependency correction, not a lockfile hash refresh. Do not update a hash to accept mutable remote content.
+- Governance registry job: generated output differs from committed registry/manifests. Operationalization also generates nine tracked changes. Review exact artifacts and source inputs before committing outputs; no blind generated-file update.
+- Accessibility debt check fails in the CI/Preview test runs with `accessible-name debt GREW`. The exact offending file/line inventory is still required; do not refresh the baseline to hide new unnamed controls.
+- Acquisition readiness reports 3 BLOCKED, 0 FAIL: external Cloudflare live verification, real production payment lifecycle/attribution evidence, and the required password-security certification evidence. Keep these as evidence blockers, not source defects.
+- Security battery reports the deterministic launch audit's unresolved historical-secret status as BLOCKED; Semgrep has zero findings. Historical Gitleaks and TruffleHog scans still fail and need redacted provenance adjudication.
+- Cloudflare Preview preflight correctly fails closed because Preview Supabase URL and anon key are not available in the runner; do not substitute production credentials or placeholder URLs.
+
+### Ordered workstream
+1. **P0 — Shared Edge Function dependency correction** in `sarah-specialist-runtime.ts`; rerun Deno tests and all 36 type checks.
+2. **P0 — Accessibility regression inventory**: identify new unnamed buttons against the committed baseline and fix each control at source.
+3. **P0 — Governance/operationalization drift**: trace deterministic generator inputs; review generated semantic diffs before committing exact artifacts.
+4. **P0 — Preview isolation**: provision/verify isolated non-production Supabase resources and safe credentials before enabling Preview; production credentials prohibited.
+5. **P0 — Security certification**: classify historical secret fingerprints and preserve fail-closed status until independently verified.
+6. **P0 — Acquisition evidence**: resolve Cloudflare challenge, production payment evidence, and password protection certification without relaxing gates.
+7. **P0 — Consent/telemetry exact-head and deployed behavior certification.**
+8. **P1 — Native device acceptance.**
+9. **P2 — Keep PR #1178 draft, unmerged and unreleased until all required gates pass.**
+
+**Boundary:** no production deploy, DNS/Worker routing change, Preview enablement, customer-data mutation, payment execution, secret disclosure/rotation, paid-plan upgrade or release.
