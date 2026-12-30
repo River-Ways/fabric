@@ -70,16 +70,20 @@ serve(async (req) => {
 
   const { data: tier, error: tierError } = await admin
     .from('pricing_tiers')
-    .select('display_name,usd_founding_monthly_cents,usd_founding_yearly_cents,usd_future_monthly_cents,usd_future_yearly_cents,founding_period_ends_at,is_sellable')
+    .select('display_name,is_sellable')
     .eq('plan_code', planCode)
     .maybeSingle()
   if (tierError || !tier?.is_sellable) return json({ error: 'Plan is not available' }, 400)
 
-  const foundingEnded = tier.founding_period_ends_at && new Date(tier.founding_period_ends_at) < new Date()
-  const catalogCents = billingCycle === 'yearly'
-    ? (foundingEnded ? tier.usd_future_yearly_cents : tier.usd_founding_yearly_cents)
-    : (foundingEnded ? tier.usd_future_monthly_cents : tier.usd_founding_monthly_cents)
-  if (typeof catalogCents !== 'number') return json({ error: 'USD pricing is not configured' }, 503)
+  const { data: resolvedPrice, error: priceError } = await admin.rpc('avenize_plan_price_minor_units', {
+    p_plan_code: planCode,
+    p_billing_cycle: billingCycle,
+    p_currency: 'USD',
+  })
+  const catalogCents = Number(resolvedPrice)
+  if (priceError || !Number.isSafeInteger(catalogCents) || catalogCents <= 0) {
+    return json({ error: 'USD pricing is not configured' }, 503)
+  }
 
   let paddlePrice: any = null
   try {
@@ -95,7 +99,9 @@ serve(async (req) => {
 
   const providerAmount = Number(paddlePrice?.unit_price?.amount)
   const providerCurrency = String(paddlePrice?.unit_price?.currency_code || '').toUpperCase()
-  if (!Number.isFinite(providerAmount) || providerCurrency !== 'USD' || providerAmount !== catalogCents) {
+  // Paddle returns major units as a decimal string; Avenize stores USD cents.
+  const providerAmountCents = Math.round(providerAmount * 100)
+  if (!Number.isFinite(providerAmount) || !Number.isSafeInteger(providerAmountCents) || providerCurrency !== 'USD' || providerAmountCents !== catalogCents) {
     return json({ error: 'Configured Paddle price does not match the Avenize USD catalog' }, 409)
   }
 
