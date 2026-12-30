@@ -112,11 +112,17 @@ describe('no mutation reports success it did not verify', () => {
     expect(src.match(/if \(decisionError\) throw decisionError/g)?.length).toBe(3)
   })
 
-  it('approvalWorkflow: the post-approval entity flip propagates its error', () => {
+  it('approvalWorkflow: the post-approval entity transition propagates its error', () => {
     const src = read('src/lib/approvalWorkflow.ts')
-    // Each of the 7 entity updates must be checked; a silent failure leaves the
-    // approval saying approved while the expense/PO/invoice stays pending.
-    for (const table of ['expense_claims', 'leave_requests', 'purchase_orders', 'invoices']) {
+    // Expenses and leave use authoritative server RPCs; purchase orders and
+    // invoices still use table updates. Every result must be checked because
+    // supabase-js resolves database errors instead of throwing them.
+    for (const rpc of ['approve_expense_claim', 'approve_leave_request']) {
+      expect(src, `${rpc} must be checked`).toMatch(
+        new RegExp(`const \\{ error \\} = await supabase\\.rpc\\('${rpc}'\\)[\\s\\S]{0,180}if \\(error\\) throw error`),
+      )
+    }
+    for (const table of ['purchase_orders', 'invoices']) {
       expect(src, `${table} must be checked`).toMatch(
         new RegExp(`from\\('${table}'\\)[\\s\\S]{0,120}if \\(error\\) throw error`),
       )
