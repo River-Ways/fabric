@@ -160,6 +160,38 @@ class ProductionCertificationMfaTests(unittest.TestCase):
         self.assertEqual(status, "MFA TOTP secret is invalid")
         self.assertEqual(probe.call_count, 1)
 
+    @patch.object(CERT, "http_probe", return_value=(200, "[]"))
+    @patch.object(CERT, "ensure_e2e_identity", return_value=("operator@example.com", "password", "dedicated"))
+    def test_malformed_password_auth_response_fails_closed(self, ensure_identity, probe):
+        token, status = CERT.authenticate_admin("https://project.supabase.co", "publishable-key")
+        self.assertEqual(token, "")
+        self.assertEqual(status, "authentication returned no access token")
+        ensure_identity.assert_called_once()
+        probe.assert_called_once()
+
+    @patch.object(CERT, "http_probe", return_value=(201, "[]"))
+    @patch.object(CERT, "SERVICE_KEY", "service-role-key")
+    @patch.object(CERT, "TEMP_USER_ID", "")
+    @patch.object(CERT, "TEMP_EMAIL", "")
+    @patch.object(CERT, "TEMP_ADMIN", False)
+    def test_malformed_disposable_user_response_fails_closed(self, probe):
+        email, password, status = CERT.ensure_e2e_identity("https://project.supabase.co")
+        self.assertEqual((email, password), ("", ""))
+        self.assertEqual(status, "disposable E2E provisioning returned no user id")
+        probe.assert_called_once()
+
+    @patch.object(CERT, "http_probe", side_effect=[
+        (200, json.dumps({"access_token": auth_token(sub="user-1", aal="aal1")})),
+        (200, "[]"),
+    ])
+    @patch.object(CERT, "ensure_e2e_identity", return_value=("operator@example.com", "password", "disposable-admin"))
+    def test_malformed_totp_enrollment_response_fails_closed(self, ensure_identity, probe):
+        token, status = CERT.authenticate_admin("https://project.supabase.co", "publishable-key")
+        self.assertEqual(token, "")
+        self.assertEqual(status, "disposable MFA enrollment returned incomplete factor data")
+        ensure_identity.assert_called_once()
+        self.assertEqual(probe.call_count, 2)
+
 
     @patch.object(CERT, "http_probe")
     @patch.object(CERT, "SERVICE_KEY", "service-role-key")
