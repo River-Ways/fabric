@@ -803,5 +803,53 @@ class HistoricalSecretScanTests(unittest.TestCase):
         ))
 
 
+    def test_exact_historical_scanner_blob_variants_are_path_and_line_scoped(self) -> None:
+        synthetic_key = "AKIA" + "TYCACAMLQCQAUEBR"
+        single_quoted = "'and \"" + synthetic_key + "\" in line_text',"
+        double_quoted = "\"'and \\\"" + synthetic_key + "\\\" in line_text',"
+        cases = (
+            ("1433b628e7a3f6e98f023f0db88a1ab57ec90ab0", 78, single_quoted),
+            ("257fc012706dc2e8a57c5fccebb59c65e35f74ef", 68, double_quoted),
+            ("399c630359a5804191e01ba51ced07e82a5920ef", 68, double_quoted),
+            ("9a5d81a49bbf66c0bd6a55a53959c867564a8296", 68, double_quoted),
+            ("e87fcf83b8316babc228b11ed696dd3dd1a70941", 68, double_quoted),
+            ("ec99665339d4671199152e55b67815378e525f2c", 68, double_quoted),
+            ("ed613e975f84e38b03a55a9fb7364a587f091dbe", 68, double_quoted),
+        )
+        for blob_sha, line_number, line in cases:
+            with self.subTest(blob=blob_sha):
+                self.assertTrue(AUDIT._is_known_historical_blob_fixture(
+                    blob_sha, "scripts/security_launch_audit.py", line_number, line
+                ))
+                self.assertFalse(AUDIT._is_known_historical_blob_fixture(
+                    blob_sha, "src/lib/auth.ts", line_number, line
+                ))
+                self.assertFalse(AUDIT._is_known_historical_blob_fixture(
+                    blob_sha, "scripts/security_launch_audit.py", line_number + 1, line
+                ))
+
+    def test_tesseract_regex_fixture_requires_exact_scanner_context(self) -> None:
+        synthetic_key = "AKIA" + "TYCACAMLQCQAUEBR"
+        line = '            and "' + synthetic_key + '" in line_text'
+        content = "\\n".join((
+            'if path == ".gitleaks.toml":',
+            "    # Reviewed Tesseract WASM opcode fragment",
+            '    targetRules = ["aws-access-token"]',
+            "    return (",
+            '        "regexes" in line_text',
+            line,
+            '        and "Reviewed Tesseract WASM opcode fragment" in context',
+        ))
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "scripts/security_launch_audit.py", content, 6, line
+        ))
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "src/lib/auth.ts", content, 6, line
+        ))
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "scripts/security_launch_audit.py", line, 1, line
+        ))
+
+
 if __name__ == "__main__":
     unittest.main()
