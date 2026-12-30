@@ -925,6 +925,7 @@ SELECT tests.assert_results_eq(
   ARRAY['false'], 'Legacy platform email allowlist does not grant platform access'
 );
 SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+SELECT set_config('request.jwt.claims', json_build_object('sub', '11111111-1111-1111-1111-111111111111', 'role', 'authenticated', 'aal', 'aal2')::text, false);
 SELECT tests.assert_results_eq(
   $q$SELECT public.is_platform_admin()::text$q$,
   ARRAY['false'], 'Business owner in legacy platform allowlist is not a platform admin'
