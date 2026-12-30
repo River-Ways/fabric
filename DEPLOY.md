@@ -85,6 +85,8 @@ Vercel Production is a separate, manual operation through `npm run deploy:vercel
 
 Production promotion and DNS/traffic cutover require the candidate verification record and explicit approval. Keep the existing Cloudflare Worker and routing available for rollback until the approved transition is complete.
 
+**Security-header ownership is a cutover gate.** The current Worker supplies CSP, HSTS, framing, referrer, permissions and cache headers. The Vercel candidate must prove equivalent headers at its Preview origin, either through Vercel configuration or a verified Cloudflare edge policy that remains in the request path. Do not remove the Worker or switch DNS until the exact candidate's live response headers and cache behavior have been independently compared.
+
 ---
 
 ## Step 5: Production verification
