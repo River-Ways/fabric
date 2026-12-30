@@ -58,6 +58,8 @@ $function$;
 
 -- Keep the view and base-table read boundary aligned with the same helper.
 DROP POLICY IF EXISTS "Staff can view approvals they're involved in" ON public.approvals;
+DROP POLICY IF EXISTS "Staff can create approvals" ON public.approvals;
+DROP POLICY IF EXISTS "Staff can update approvals they're involved in" ON public.approvals;
 DROP POLICY IF EXISTS approvals_select_authorized ON public.approvals;
 CREATE POLICY approvals_select_authorized
   ON public.approvals FOR SELECT TO authenticated
@@ -271,5 +273,30 @@ GRANT EXECUTE ON FUNCTION public.decide_approval(uuid, text, text) TO authentica
 
 COMMENT ON FUNCTION public.decide_approval(uuid, text, text) IS
   'Atomic, tenant-scoped approval decision. Derives actor from auth.uid(), locks the approval, enforces authority and separation of duties, writes approval_actions, and advances status in one transaction.';
+
+DO $assert$
+BEGIN
+  IF NOT has_table_privilege('authenticated', 'public.approvals', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.approvals', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.approvals', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.approvals', 'DELETE') THEN
+    RAISE EXCEPTION 'approval decision closure failed: authenticated approvals privileges are not read-only';
+  END IF;
+  IF NOT has_table_privilege('authenticated', 'public.approval_actions', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.approval_actions', 'INSERT')
+     OR has_table_privilege('authenticated', 'public.approval_actions', 'UPDATE')
+     OR has_table_privilege('authenticated', 'public.approval_actions', 'DELETE') THEN
+    RAISE EXCEPTION 'approval decision closure failed: authenticated approval_actions privileges are not read-only';
+  END IF;
+  IF NOT has_table_privilege('authenticated', 'public.approval_requests', 'SELECT')
+     OR has_table_privilege('authenticated', 'public.approval_requests', 'UPDATE') THEN
+    RAISE EXCEPTION 'approval decision closure failed: approval_requests view privileges are incorrect';
+  END IF;
+  IF has_function_privilege('authenticated', 'public.start_approval_protocol(uuid,uuid,uuid)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.decide_approval(uuid,text,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'approval decision closure failed: RPC execution grants are incorrect';
+  END IF;
+END
+$assert$;
 
 COMMIT;
