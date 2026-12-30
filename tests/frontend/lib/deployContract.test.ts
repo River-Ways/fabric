@@ -87,7 +87,6 @@ describe('deployment contract', () => {
     })
 
     it('routes Preview root to marketing, app routes to SPA and payment returns to Subscription', () => {
-      const hasHost = (rule: any, host: string) => rule.has?.some((condition) => condition.type === 'host' && condition.value === host)
       expect(vercel.rewrites).toEqual(expect.arrayContaining([
         expect.objectContaining({ source: '/', destination: '/marketing/index.html', has: expect.arrayContaining([expect.objectContaining({ type: 'host', value: 'avenize.com' })]) }),
         expect.objectContaining({ source: '/', destination: '/marketing/index.html', has: expect.arrayContaining([expect.objectContaining({ type: 'host', value: expect.stringContaining('vercel') })]) }),
