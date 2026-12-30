@@ -63,7 +63,7 @@ describe('deployment contract', () => {
       expect(deployPreview).not.toMatch(/target:\s*['"]production['"]/)
       expect(deployPreview).toContain('deployment.target !== null')
       expect(deployPreview).toContain("replace(/^https?:\\/\\//i, '')")
-      expect(deployPreview).toContain("\.vercel\\.app")
+      expect(deployPreview).toContain(".vercel\\.app")
       expect(deployPreview).toContain('deployment.projectId !== projectId')
       expect(deployPreview).toContain('!deployedSha || deployedSha.toLowerCase()')
       expect(deployPreview).toContain('AVENIZE_COMMIT_SHA')
