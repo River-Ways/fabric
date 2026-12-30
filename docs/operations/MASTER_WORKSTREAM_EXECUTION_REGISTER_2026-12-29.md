@@ -860,3 +860,14 @@ A source-level reconciliation found that pricing PR #1219 and FX-governance PR #
 - Cloudflare read-only check: Bot Fight Mode `fight_mode=false`; JavaScript detections remain enabled. Worker routes remain active on both `avenize.com/*` and `app.avenize.com/*`, with `request_limit_fail_open=false`. Worker observability usage API returned zero events for the six-hour window; this is not proof of zero incoming HTTP requests or successful public reachability. No route/DNS/security setting was changed.
 - Direct public-page retrieval through the available web reader was inaccessible for `avenize.com/`, `/security`, `/signup` and `app.avenize.com/login`; this reader limitation is not itself evidence that the sites are down. A human browser/origin probe remains required.
 - Safety: no production migration, customer-data change, operator-roster mutation, payment, DNS/Worker route change, secret action, production deploy, paid-plan upgrade, merge or release occurred.
+
+
+### 2026-12-30 — pricing candidate hardening and generated-manifest reconciliation
+
+- Pricing PR #1226 latest source head: `5caf863561b03568a81b839fe6faf20a0cca1713`. Still DRAFT / OPEN / UNMERGED.
+- Further hardened `audit_pricing_fx_policy_change()`: it is SECURITY DEFINER with an empty `search_path`, and its insert target is schema-qualified. Added a database assertion that checks the function configuration. Commits: migration `5caf863...`, regression test `adf3ecf...`.
+- The first generated-manifest correction was incomplete: CI exposed that the contract generator expects separate provenance for the older `claim_account_deletion_requests` entry and the final `control_plane_set_riverways_admin` definition. Corrected the contract entry with name-scoped replacement and updated the RPC manifest's final-source attribution. Commits `68163af...` and `f2059c1...`.
+- Exact-head Schema Drift run `52764771078` on `f4db687...` still failed `contract-manifest` because those two generated artifacts had not both been reconciled. The mismatch was diagnosed from the generated diff; the subsequent name-scoped correction is committed, but no workflow run is yet associated with current head `5caf863...`. Do not mark the manifest gate passed.
+- Exact-head CI run `52764770948` on `f4db687...` was still in progress at the last poll; its migration application job was in progress. It does not certify current head.
+- Current known candidate checks: Schema Drift and CI on `5caf863...` have not started/returned through GitHub Actions; combined status shows only the Vercel Free/Hobby build-rate-limit failure. The Vercel failure is an infrastructure quota blocker, not a source pass.
+- Next: obtain a new exact-head workflow run on `5caf863...`; verify contract-manifest and isolated Postgres migration replay first; then review checkout/provider consumers, FX approval controls and price rounding. Keep the PR draft.
