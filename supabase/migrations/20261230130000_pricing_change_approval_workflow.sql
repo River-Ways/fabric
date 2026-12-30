@@ -106,7 +106,7 @@ DECLARE
   v_current bigint;
   v_id uuid;
 BEGIN
-  IF v_actor IS NULL OR NOT public.is_riverways_admin(v_actor) THEN
+  IF v_actor IS NULL OR NOT public.is_riverways_admin() THEN
     RAISE EXCEPTION 'unauthorized' USING ERRCODE = '42501';
   END IF;
   IF p_currency IS NULL OR p_currency NOT IN ('NGN', 'USD') OR p_billing_cycle IS NULL OR p_billing_cycle NOT IN ('monthly', 'yearly') THEN
@@ -177,7 +177,7 @@ DECLARE
   v_proposal public.pricing_change_proposals%ROWTYPE;
   v_current bigint;
 BEGIN
-  IF v_actor IS NULL OR NOT public.is_riverways_admin(v_actor) THEN
+  IF v_actor IS NULL OR NOT public.is_riverways_admin() THEN
     RAISE EXCEPTION 'unauthorized' USING ERRCODE = '42501';
   END IF;
   IF p_decision IS NULL OR p_decision NOT IN ('approved', 'rejected') THEN
