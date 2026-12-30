@@ -1,92 +1,58 @@
-# Avenize - The Business Operating System
+# Avenize
 
-Everything. Together. A unified platform for modern business management.
+**Your business, in clear view.**
 
-## Features
+Avenize is a connected business workspace designed to help owners and teams see what is happening across customers, money, people and everyday work—and understand what needs attention next.
 
-### Core Modules
-- **CRM** - Deals pipeline, contacts management
-- **Tasks** - Task management with assignees and due dates
-- **Projects** - Project tracking and milestones
-- **Finance** - Invoices, payments, expense tracking
-- **Inventory** - Product catalog, stock management
-- **Accounting** - Double-entry bookkeeping, balance sheets
-- **People** - Team management, invites, roles
+## Product areas
 
-### Communication
-- **Chat** - Real-time team messaging with channels
-- **Knowledge Base** - Internal wiki and documentation
-- **Notifications** - Real-time in-app notifications
+The application brings related business work into one operating model, including:
 
-### Automation
-- **Automations** - Visual workflow builder
-- **Webhooks** - Event-driven integrations (17+ events)
-- **API** - Full REST API with API keys
+- Customer relationships, leads, opportunities and sales workflows
+- Tasks, projects, approvals, meetings and team coordination
+- Finance, invoices, payments and cash visibility
+- People, roles and organisational responsibilities
+- Inventory, purchasing and operational records
+- Reporting, business insights and workflow automation
 
-### Marketing & Sales
-- **Social Media** - Post scheduling and branding
-- **Email Campaigns** - Drip sequences and analytics
-- **Customer Portal** - Client self-service portal
+Exact module availability, permissions, subscription limits, payment methods and integrations are controlled by the current product configuration and subscription terms. Do not treat this repository overview as a commercial feature or pricing commitment.
 
-### Enterprise Features
-- **SSO/SAML** - Okta, Azure AD, Google Workspace
-- **2FA** - Two-factor authentication
-- **Custom Branding** - White-label with colors and logo
-- **Multi-language** - 10 languages including RTL
-- **Audit Logging** - Complete activity tracking
-- **PWA** - Installable as mobile app
+## Technology
 
-## Stack
-- Vite + React + TypeScript
-- Tailwind CSS v4
-- Supabase (Postgres + Row-Level Security, Auth)
-- Cloudflare Workers + Static Assets production deployment
+- **Frontend:** React, Vite and TypeScript
+- **Backend:** Supabase (Postgres, Auth, Row-Level Security, Edge Functions and Storage)
+- **Hosting target:** Vercel
+- **Edge/DNS:** Cloudflare DNS and security services; the existing Cloudflare Worker remains the current production-serving path and rollback option until an independently verified Vercel production cutover is explicitly approved.
+- **Payments:** Paystack and Paddle integration paths
+- **Email:** Resend
+- **Mobile shell:** Capacitor
 
-## Setup
+## Local development
 
-1. `npm install`
-2. Copy `.env.example` to `.env` with your Supabase credentials
-3. Run migrations in `supabase/migrations/`
-4. `npm run dev`
+1. Install dependencies: `npm ci`
+2. Copy `.env.example` to a local `.env` and provide the required non-production Supabase configuration.
+3. Apply migrations only to an approved development/test project.
+4. Start the application: `npm run dev`
 
-## Deploying
+Never place production credentials, service-role keys, customer data or private test credentials in source control.
 
-See [DEPLOY.md](DEPLOY.md) for detailed instructions.
+## Deployment
 
-Quick deploy:
-```bash
-npm run deploy:cloudflare
-```
+See [DEPLOY.md](DEPLOY.md) for the release policy and required evidence.
 
-## Pages
+- `npm run deploy` creates a **Vercel Preview** by default.
+- `npm run deploy:cloudflare` is an explicit legacy Worker maintenance/rollback command; it is not the default target.
+- Vercel Production promotion is manual and guarded. It requires an approved release, independent evidence, the `main` branch and a non-CI operator invocation. A Preview deployment is not a Production release.
+- Do not change DNS, disable the current Cloudflare Worker or promote Production as part of routine Preview validation.
 
-| Module | URL | Description |
-|--------|-----|-------------|
-| Dashboard | `/` | Home screen |
-| CRM | `/crm` | Deals & contacts |
-| Chat | `/chat` | Team messaging |
-| Tasks | `/tasks` | Task management |
-| Calendar | `/calendar` | Events & meetings |
-| Projects | `/projects` | Project tracking |
-| Finance | `/finance` | Invoices & billing |
-| Accounting | `/accounting` | Double-entry bookkeeping |
-| Inventory | `/inventory` | Stock & products |
-| People | `/people` | Team & invites |
-| Knowledge | `/knowledge` | Docs & wiki |
-| Automations | `/automations` | Workflow builder |
-| Tickets | `/tickets` | Support desk |
-| Campaigns | `/campaigns` | Email marketing |
-| Reports | `/reports` | Analytics |
-| Branding | `/branding` | Colors, logo, theme |
-| Security | `/security` | 2FA, audit log |
-| SSO | `/sso` | SAML/OIDC setup |
-| API | `/api` | API keys, webhooks |
-| Portal | `/portal` | Client access |
+## Route inventory and public sitemap
+
+The public marketing sitemap and the authenticated application route inventory are separate contracts. Internal `/app` routes, platform administration and token-scoped customer routes must not be exposed through the public marketing sitemap. The AST-backed application route inventory is maintained alongside the route-access map and CI contract.
 
 ## Database
 
-Authoritative Supabase migration chain with production verification and RLS coverage.
+The authoritative migration chain is `supabase/migrations/`. Production schema changes require a new forward migration, exact migration verification and an independently reviewed production contract. Never replay an old migration subset or edit migration history to hide drift.
 
 ## License
 
-Private - All rights reserved
+Private — all rights reserved.
