@@ -247,19 +247,13 @@ BEGIN
   WHERE a.id = p_approval_id
   RETURNING a.* INTO v_approval;
 
-  -- This legacy helper has no safe authenticated caller guard of its own.
-  -- Invoke it only from this validated decision transaction, using the actor
-  -- and business read from the locked approval row. A protocol failure is
-  -- isolated and cannot undo or misreport the approval decision.
+  -- Protocol initialization is part of the approval transaction. If it
+  -- cannot be created, abort the decision so the audit row and status do not
+  -- commit while the required action protocol is missing.
   IF v_action = 'approve' THEN
-    BEGIN
-      PERFORM public.start_approval_protocol(
-        v_approval.business_id, v_approval.id, v_actor_id
-      );
-    EXCEPTION WHEN OTHERS THEN
-      RAISE NOTICE 'Approval % committed without protocol initialization: %',
-        v_approval.id, SQLERRM;
-    END;
+    PERFORM public.start_approval_protocol(
+      v_approval.business_id, v_approval.id, v_actor_id
+    );
   END IF;
 
   RETURN QUERY
