@@ -74,3 +74,42 @@ COMMENT ON FUNCTION public.builder_dashboard() IS
   'Platform-operator dashboard. Gated by is_platform_admin(), which requires native AAL2 and resolves the authenticated user against the active platform.riverways_admins user-id roster (not a legacy email allowlist and not a business role). Aggregates cross-business metrics only; never returns business names, owner emails, customer data or walled content.';
 
 COMMIT;
+
+
+-- Keep the service-role provisioning bridge aligned with the roster's MFA
+-- policy. Every newly activated or reactivated operator must require native
+-- MFA; do not let the CI/control-plane bridge create an AAL2-exempt row.
+CREATE OR REPLACE FUNCTION public.control_plane_set_riverways_admin(
+  p_user_id uuid,
+  p_active boolean DEFAULT true
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, platform, auth, pg_temp
+AS $function$
+BEGIN
+  IF current_user <> 'service_role' THEN
+    RAISE EXCEPTION 'unauthorized';
+  END IF;
+
+  IF p_active THEN
+    INSERT INTO platform.riverways_admins (user_id, active, mfa_required)
+    VALUES (p_user_id, true, true)
+    ON CONFLICT (user_id)
+    DO UPDATE SET active = true, mfa_required = true, updated_at = now();
+  ELSE
+    UPDATE platform.riverways_admins
+       SET active = false,
+           updated_at = now()
+     WHERE user_id = p_user_id;
+  END IF;
+
+  RETURN true;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.control_plane_set_riverways_admin(uuid, boolean)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.control_plane_set_riverways_admin(uuid, boolean)
+  TO service_role;
