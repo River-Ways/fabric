@@ -2,6 +2,51 @@
 -- All fixtures are isolated in this transaction and rolled back at the end.
 BEGIN;
 
+
+-- Canonical entitlement contract: one row per business with a JSONB feature
+-- map. The legacy scalar feature column, if present, is compatibility-only
+-- and must not be a required value for payment activation.
+DO $entitlement_schema_contract$
+DECLARE
+  v_feature_required boolean;
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns
+     WHERE table_schema = 'public'
+       AND table_name = 'business_entitlements'
+       AND column_name = 'features'
+       AND data_type = 'jsonb'
+  ) THEN
+    RAISE EXCEPTION 'Canonical business_entitlements.features JSONB map is missing';
+  END IF;
+
+  SELECT is_nullable = 'NO'
+    INTO v_feature_required
+    FROM information_schema.columns
+   WHERE table_schema = 'public'
+     AND table_name = 'business_entitlements'
+     AND column_name = 'feature';
+
+  IF coalesce(v_feature_required, false) THEN
+    RAISE EXCEPTION 'Legacy business_entitlements.feature must be nullable; plan access is stored in features JSONB';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1
+      FROM pg_index i
+      JOIN pg_attribute a
+        ON a.attrelid = i.indrelid
+       AND a.attname = 'business_id'
+       AND a.attnum = ANY(i.indkey)
+     WHERE i.indrelid = 'public.business_entitlements'::regclass
+       AND i.indisunique
+       AND i.indnkeyatts = 1
+       AND i.indkey[0] = a.attnum
+  ) THEN
+    RAISE EXCEPTION 'Canonical business_entitlements must enforce one entitlement row per business';
+  END IF;
+END;
+$entitlement_schema_contract$;
+
 DO $seed$
 DECLARE
   r record;
@@ -121,7 +166,7 @@ BEGIN
   v_result := public.settle_provider_payment(
     'paddle', 'ATOMIC-PADDLE-001', 'atomic-test:paddle:001',
     now(), 10500, 10000, 'USD',
-    jsonb_build_object('business_id','f2000000-0000-0000-0000-000000000002','plan_code','starter','paddle_subscription_id','sub_atomic_paddle_001','provider_customer_code','ctm_atomic_paddle_001','source','ci_runtime_test')
+    jsonb_build_object('business_id','f2000000-0000-0000-0000-000000000002','plan_code','starter','paddle_transaction_id','ATOMIC-PADDLE-001','paddle_subscription_id','sub_atomic_paddle_001','provider_customer_code','ctm_atomic_paddle_001','source','ci_runtime_test')
   );
   IF v_result->>'status' <> 'processed' THEN
     RAISE EXCEPTION 'Paddle settlement did not process: %', v_result;
