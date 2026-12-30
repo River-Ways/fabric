@@ -51,7 +51,7 @@ BEGIN
   IF v_catalog_starter IS NULL
      OR (v_catalog_starter->>'monthly_cents')::bigint <> 2850000
      OR (v_catalog_starter->>'usd_monthly_cents')::bigint <> 1900 THEN
-    RAISE EXCEPTION 'Public catalogue is not aligned with canonical price resolver';
+    RAISE EXCEPTION 'Public catalogue is not aligned with canonical price resolver; catalogue=%, starter=%', v_catalog, v_catalog_starter;
   END IF;
 
   -- Force the effective-price branch temporarily; rollback restores the row.
