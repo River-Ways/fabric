@@ -104,16 +104,22 @@ DO $contract$
 DECLARE
   v_leave text;
   v_expense text;
+  v_leave_config text[];
+  v_expense_config text[];
 BEGIN
   SELECT pg_get_functiondef('public.approve_leave_request(uuid,uuid,text)'::regprocedure) INTO v_leave;
   SELECT pg_get_functiondef('public.approve_expense_claim(uuid,uuid,text)'::regprocedure) INTO v_expense;
+  SELECT p.proconfig INTO v_leave_config
+  FROM pg_proc p WHERE p.oid = 'public.approve_leave_request(uuid,uuid,text)'::regprocedure;
+  SELECT p.proconfig INTO v_expense_config
+  FROM pg_proc p WHERE p.oid = 'public.approve_expense_claim(uuid,uuid,text)'::regprocedure;
 
   IF position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_leave)) = 0
      OR position('V_ACTOR_COUNT <> 1' IN upper(v_leave)) = 0
      OR position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_expense)) = 0
      OR position('V_ACTOR_COUNT <> 1' IN upper(v_expense)) = 0
-     OR position('SET SEARCH_PATH = ' || chr(39) || chr(39) IN upper(v_leave)) = 0
-     OR position('SET SEARCH_PATH = ' || chr(39) || chr(39) IN upper(v_expense)) = 0 THEN
+     OR v_leave_config IS NULL OR NOT ('search_path=""' = ANY(v_leave_config))
+     OR v_expense_config IS NULL OR NOT ('search_path=""' = ANY(v_expense_config)) THEN
     RAISE EXCEPTION 'TEST FAIL: approval actor resolution is not target-business scoped';
   END IF;
 END
@@ -221,5 +227,38 @@ BEGIN
   END;
 END
 $negative$;
+
+-- service_role is permitted to invoke the RPC, but a backend call without an
+-- authenticated user subject must not acquire approval authority from that
+-- database role alone. This is the supported fail-closed contract.
+SET LOCAL ROLE service_role;
+DO $service_role_without_user$
+BEGIN
+  PERFORM set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, false);
+
+  BEGIN
+    PERFORM public.approve_leave_request(
+      'e7000000-0000-7000-8000-000000000013',
+      'e7000000-0000-7000-8000-000000000008',
+      'service role without user'
+    );
+    RAISE EXCEPTION 'TEST FAIL: service_role without a user subject approved leave';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    RAISE NOTICE 'PASS: service_role without user subject cannot approve leave';
+  END;
+
+  BEGIN
+    PERFORM public.approve_expense_claim(
+      'e7000000-0000-7000-8000-000000000014',
+      'e7000000-0000-7000-8000-000000000008',
+      'service role without user'
+    );
+    RAISE EXCEPTION 'TEST FAIL: service_role without a user subject approved expense';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    RAISE NOTICE 'PASS: service_role without user subject cannot approve expense';
+  END;
+END
+$service_role_without_user$;
+RESET ROLE;
 
 ROLLBACK;
