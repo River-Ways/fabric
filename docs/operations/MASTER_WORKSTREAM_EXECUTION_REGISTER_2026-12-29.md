@@ -1231,3 +1231,13 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Historical scanner remediation was narrowed to exact known fixture lines, with regression cases for the escaped Tesseract token representation, synthetic scanner payload comparison, and labelled negative-control Paystack key. Latest commits: `086d2f8`, `c4fbda5`, `a67b0a3`.
 - New exact-head Control Plane run `52746305815` is QUEUED on `7e7fee9b30032c433a980b66d34a5467c1a42bd9`. Earlier run `52745909042` is tied to an older head and cannot certify this revision. Await the new run's test and full-history scan results.
 - PR #1206 remains OPEN/DRAFT/UNMERGED. No production migration or deployment.
+
+
+### 2026-12-30 — Targeted exact-head migration replay retry
+
+- The initial exact-head CI run `52742423633` was cancelled before the migration replay job could provide a meaningful result. Retried only the `Migrations Apply Clean` job using GitHub's job rerun action; new job ID `163252596915` is queued under run `52742423633`.
+- The retry is intended to execute the full migration replay and test 18 on the unchanged exact head `753844e4a81f31b1d365c0760c7405d8f85d80c1`. It has not started and therefore provides no pass/fail evidence yet.
+- Reviewed the current MFA provisioning migration and its regression test. The migration explicitly checks the signed JWT role, performs an MFA-required upsert, verifies `RETURNING mfa_required`, and grants EXECUTE only to service_role. The test captures the persisted row plus JWT role/current_user if the assertion fails. The failure's cause remains undiagnosed until a non-cancelled run emits the diagnostic.
+- Reviewed the historical role-immutability migration. It only guarded `role` and `member_kind`, did not protect `business_id`, and is absent from the production migration ledger. A new production closure must cover both privilege escalation and tenant reassignment, while preserving legitimate controlled staff lifecycle operations. Do not replay the old migration wholesale or assume it solves the live gap.
+- No code change made on this evidence alone: the current critical staff policy/trigger and supported transfer workflows must be traced before designing a safe forward-only guard. Do not block legitimate lifecycle RPCs or create a speculative bypass.
+- PR #1164 remains OPEN/DRAFT/UNMERGED; production remains NO-GO. No production mutation, migration, permission, customer-data, payment, DNS, deployment, or paid-plan change.
