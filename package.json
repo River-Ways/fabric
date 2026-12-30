@@ -76,6 +76,8 @@
     "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
     "verify:vercel-build": "node scripts/verify-vercel-build.mjs",
     "verify:vercel-preview": "node scripts/verify-vercel-preview.mjs",
+    "avenize:routes:check": "node scripts/generate-route-access-inventory.mjs --check",
+    "avenize:routes:inventory": "node scripts/generate-route-access-inventory.mjs --write",
     "security:audit:production": "node scripts/check-production-audit.mjs",
     "avenize:discovery:check": "python3 scripts/verify_discovery_contract.py"
   },
