@@ -8,7 +8,7 @@ type RedirectStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 export function isSafePostLoginDestination(redirect: string | null | undefined): redirect is string {
   if (!redirect || redirect.includes('\\')) return false
   if (redirect.startsWith('/app/')) return !redirect.includes('//')
-  return /^\/upgrade(?:\?.*)?$/.test(redirect)
+  return /^\/(?:upgrade(?:\?.*)?|growth(?:\/result)?(?:\?.*)?)$/.test(redirect)
 }
 
 /**
