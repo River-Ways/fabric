@@ -40,6 +40,41 @@ def configured(*names: str) -> bool:
     return all(bool(os.environ.get(name)) for name in names)
 
 
+def opt_in_check(
+    name: str,
+    *,
+    enabled: bool,
+    prerequisites_ready: bool,
+    command: list[str],
+    guidance: str,
+    env: dict[str, str] | None = None,
+) -> dict:
+    """Run privileged production checks only after explicit opt-in.
+
+    Disabled means intentionally skipped, not blocked. Once explicitly enabled,
+    missing prerequisites remain a required BLOCKED result.
+    """
+    if not enabled:
+        return {
+            "name": name,
+            "status": "SKIPPED",
+            "required": False,
+            "exit_code": None,
+            "output_tail": f"Intentionally skipped: explicit production opt-in was not supplied. {guidance}",
+        }
+    if not prerequisites_ready:
+        return {
+            "name": name,
+            "status": "BLOCKED",
+            "required": True,
+            "exit_code": None,
+            "output_tail": f"Explicit production opt-in was supplied, but required prerequisites are missing. {guidance}",
+        }
+    result = run(name, command, required=True, env=env)
+    result["required"] = True
+    return result
+
+
 def main() -> int:
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     checks: list[dict] = []
@@ -71,45 +106,41 @@ def main() -> int:
     checks.append(run("build", ["npm", "run", "build"]))
 
     certification_opt_in = os.environ.get("AVENIZE_ENABLE_PRODUCTION_CERTIFICATION", "").strip().lower() == "true"
-    if certification_opt_in and configured("SUPABASE_URL", "SUPABASE_KEY"):
-        checks.append(run("production-certification", [sys.executable, "scripts/governance/production_certification.py"]))
-    else:
-        checks.append({
-            "name": "production-certification",
-            "status": "BLOCKED",
-            "required": True,
-            "output_tail": (
-                "Production certification is intentionally disabled by default because it may provision a temporary production identity "
-                "and grant it River Ways platform-admin access for governance probes. To run it, explicitly dispatch this workflow with "
-                "run_production_certification=true and ensure the temporary identity/allowlist cleanup is acceptable."
-            ),
-        })
+    checks.append(opt_in_check(
+        "production-certification",
+        enabled=certification_opt_in,
+        prerequisites_ready=configured("SUPABASE_URL", "SUPABASE_KEY"),
+        command=[sys.executable, "scripts/governance/production_certification.py"],
+        guidance=(
+            "Certification can provision a temporary production identity and grant it River Ways platform-admin access; "
+            "only enable it when that controlled mutation and verified cleanup are explicitly authorised."
+        ),
+    ))
 
     app_url = os.environ.get("APP_URL", DEFAULT_APP_URL)
     e2e_opt_in = os.environ.get("AVENIZE_ENABLE_PRODUCTION_E2E", "").strip().lower() == "true"
-    e2e_ready = e2e_opt_in and (
+    e2e_ready = (
         configured("SUPABASE_URL", "SUPABASE_KEY", "SUPABASE_SERVICE_ROLE_KEY")
         or configured("APP_URL", "E2E_EMAIL", "E2E_PASSWORD")
     )
-    if e2e_ready:
-        checks.append(run("production-e2e", ["bash", "scripts/e2e-production.sh"], env={"APP_URL": app_url}))
-    else:
-        checks.append({
-            "name": "production-e2e",
-            "status": "BLOCKED",
-            "required": True,
-            "output_tail": (
-                "Production E2E is intentionally disabled by default because it provisions a disposable production user/business, "
-                "writes CRM/task/calendar records, and initializes a checkout. To run it, explicitly dispatch this workflow with "
-                "run_production_e2e=true and ensure production disposable-account cleanup is acceptable."
-            ),
-        })
+    checks.append(opt_in_check(
+        "production-e2e",
+        enabled=e2e_opt_in,
+        prerequisites_ready=e2e_ready,
+        command=["bash", "scripts/e2e-production.sh"],
+        env={"APP_URL": app_url},
+        guidance=(
+            "Production E2E may provision a disposable user/business, write CRM/task/calendar records, and initialise checkout; "
+            "only enable it with explicit authorisation and verified cleanup prerequisites."
+        ),
+    ))
 
     blocking = [c for c in checks if c["status"] in {"FAIL", "BLOCKED"}]
     failed = [c for c in checks if c["status"] == "FAIL"]
     blocked = [c for c in checks if c["status"] == "BLOCKED"]
+    skipped = [c for c in checks if c["status"] == "SKIPPED"]
     verdict = "FAIL" if failed else ("BLOCKED" if blocked else "PASS")
-    report = {"schema_version": 3, "generated_at_epoch": int(time.time()), "verdict": verdict, "live_verification": "CONFIGURED" if configured("SUPABASE_URL", "SUPABASE_KEY") else "NOT_CONFIGURED", "blocking_checks": [c["name"] for c in blocking], "failed_checks": [c["name"] for c in failed], "blocked_checks": [c["name"] for c in blocked], "checks": checks}
+    report = {"schema_version": 3, "generated_at_epoch": int(time.time()), "verdict": verdict, "live_verification": "CONFIGURED" if configured("SUPABASE_URL", "SUPABASE_KEY") else "NOT_CONFIGURED", "blocking_checks": [c["name"] for c in blocking], "failed_checks": [c["name"] for c in failed], "blocked_checks": [c["name"] for c in blocked], "skipped_checks": [c["name"] for c in skipped], "checks": checks}
     REPORT.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
     return 1 if failed else (2 if blocked else 0)
