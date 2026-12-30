@@ -219,3 +219,17 @@ The first MFA migration fix exposed a required certification-path adjustment. Th
 | P1 | Foundry PR #1220 | Draft, unmerged. Current candidate before this register-only commit: `1d103c5669d706287e3401bc89f2ebf0470ed38a`. | Re-fetch the new head after this commit and use only checks attached to that exact SHA. |
 
 No production database, live identity, payment, secret, DNS, deployment, or paid infrastructure operation was performed.
+
+
+## 14. Exact-head test correction — 2026-12-30
+
+The first CI execution of `tests/security/test_production_certification_mfa.py` found two test defects, not a production-code failure:
+- The RFC 6238 fixture contained a mistyped Base32 secret (`...GYT3...` instead of the RFC vector's `...GY3...`).
+- The challenge/verify unit test asserted a fixed code while the implementation correctly generated a time-dependent code from the live clock.
+
+Corrected both fixtures: use the RFC Appendix B secret exactly and mock the TOTP generator in the API-contract test, while independently checking the RFC vector at the fixed reference timestamp. This preserves a deterministic test without changing the runtime algorithm or relaxing MFA.
+
+- Corrective test commit: `8a4aadde40e14ec73fb5468daa042e261ab76587`.
+- New exact-head CI run: 16717; Schema Drift Check run: 13465; both queued at the time of this update.
+- Earlier run 16693's Python Security job failed only on the two new test assertions described above. The other completed jobs reported success; migration apply and the remaining queued jobs had not yet completed.
+- Current candidate remains draft and unmerged. No pass is claimed for the corrected exact head.
