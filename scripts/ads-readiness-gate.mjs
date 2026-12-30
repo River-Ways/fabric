@@ -89,6 +89,7 @@ if (
   String(vercelSettings?.buildCommand ?? '').includes('verify:vercel-build') &&
   productionDeployGuard?.includes("AVENIZE_PRODUCTION_RELEASE_APPROVED !== '1'") &&
   productionDeployGuard?.includes("AVENIZE_PRODUCTION_EVIDENCE !== 'PASS'") &&
+  productionDeployGuard?.includes("AVENIZE_SECURITY_HEADERS_EVIDENCE !== 'PASS'") &&
   productionDeployGuard?.includes("branch.stdout.trim() !== 'main'") &&
   productionDeployGuard?.includes("'--prod'")
 ) {
