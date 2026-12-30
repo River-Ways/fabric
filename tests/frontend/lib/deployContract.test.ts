@@ -186,6 +186,14 @@ describe('deployment contract', () => {
   })
 
   describe('build-time environment contract', () => {
+    it('production client refuses to compile with a dead placeholder backend', () => {
+      const client = read('src/lib/supabase.ts')
+      expect(client).toContain('!isSupabaseConfigured && import.meta.env.PROD')
+      expect(client).toContain('Refusing to publish an application that cannot connect to its backend')
+      expect(client).not.toContain('placeholder.supabase.co')
+      expect(client).not.toContain('placeholder-anon-key')
+    })
+
     it('a deploy supplies the Supabase configuration to the build', () => {
       for (const wf of [
         '.github/workflows/cloudflare-production.yml',
