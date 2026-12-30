@@ -31,7 +31,8 @@ BEGIN
     ('a6000000-0000-4000-8000-000000000031', 'a6000000-0000-4000-8000-000000000010', 'analytics_rls_probe_a', NULL, 'security_test'),
     ('a6000000-0000-4000-8000-000000000032', 'a6000000-0000-4000-8000-000000000011', 'analytics_rls_probe_b', NULL, 'security_test'),
     ('a6000000-0000-4000-8000-000000000033', 'a6000000-0000-4000-8000-000000000010', 'analytics_inactive_owner_own_event', 'a6000000-0000-4000-8000-000000000002', 'security_test'),
-    ('a6000000-0000-4000-8000-000000000034', 'a6000000-0000-4000-8000-000000000010', 'analytics_active_staff_own_event', 'a6000000-0000-4000-8000-000000000004', 'security_test')
+    ('a6000000-0000-4000-8000-000000000034', 'a6000000-0000-4000-8000-000000000010', 'analytics_active_staff_own_event', 'a6000000-0000-4000-8000-000000000004', 'security_test'),
+    ('a6000000-0000-4000-8000-000000000035', 'a6000000-0000-4000-8000-000000000010', 'analytics_inactive_is_active_own_event', 'a6000000-0000-4000-8000-000000000003', 'security_test')
   ON CONFLICT (id) DO NOTHING;
 END
 $fixtures$;
@@ -58,7 +59,8 @@ BEGIN
   SELECT count(*) INTO v_count FROM public.analytics_events
   WHERE id IN (
     'a6000000-0000-4000-8000-000000000031',
-    'a6000000-0000-4000-8000-000000000033'
+    'a6000000-0000-4000-8000-000000000033',
+    'a6000000-0000-4000-8000-000000000035'
   );
   IF v_count <> 0 THEN RAISE EXCEPTION 'Owner with active=false can read business or own analytics (%)', v_count; END IF;
 END
