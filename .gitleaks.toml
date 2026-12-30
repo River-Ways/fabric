@@ -1,0 +1,204 @@
+# Gitleaks historical false-positive allowlists.
+# Every entry is constrained by BOTH an exact historical commit and an exact
+# file path. No rule-wide, directory-wide, or current-head exemptions exist.
+# The matches were reviewed as scanner fixtures, public anon-key references,
+# placeholders, checksums, analytics identifiers, test values, or docs examples.
+# Any new commit or different path remains subject to the default Gitleaks rules.
+
+[[allowlists]]
+description = "Reviewed historical false positives in .artifacts/release-gate.json"
+commits = ["3a5fafc5d2ff3130d2415a44bd2e1ffccdc4f140"]
+paths = ["^\\.artifacts/release\\-gate\\.json$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in .env.development"
+commits = ["9457f354cb5dcf9d4e830dc6cdda6ebb134997b2"]
+paths = ["^\\.env\\.development$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in .env.example"
+commits = ["342b3df698f8ad5b91a42f084ca55f21422ac876", "be8195722d1f56bb40f62039d065168e8660e235"]
+paths = ["^\\.env\\.example$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in .env.preview"
+commits = ["120ec9643488cb7f90b84d9e47de93b421a78838"]
+paths = ["^\\.env\\.preview$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in .env.production"
+commits = ["0005a68ead472dcbd6094d30b52e85acd2ba7994", "bfd02b2e88dd37e136105b11c345a5c00a33bdd4"]
+paths = ["^\\.env\\.production$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in .github/workflows/cloudflare-preview.yml"
+commits = ["0f157e3b2e24fe2bf14ad8c8eaf72384357e500f", "cf2bfcc4dc47d8e9735f068da33e3a3c91085ea5", "e4c93035edf655b928209afc4f7b06fd69d1086b", "f6bb4ef2726ba236c0091622dc15dff6d58ea878"]
+paths = ["^\\.github/workflows/cloudflare\\-preview\\.yml$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in .github/workflows/cloudflare-production.yml"
+commits = ["25b4413d74c887f9045ca30d716994943f83d671", "4a64c88c679faf80a47427fd11240b6b35543df8", "4f877cc0a368c59f5278bf40cf06e7f63a753841"]
+paths = ["^\\.github/workflows/cloudflare\\-production\\.yml$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in .github/workflows/launch-performance.yml"
+commits = ["36c6feaaa22a03f157f903a9d2abbf3610e3acfa", "7685b88c05df6e2013663b1188ea346de8416d2f"]
+paths = ["^\\.github/workflows/launch\\-performance\\.yml$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in .github/workflows/mobile-native-build.yml"
+commits = ["44780267880336c017d91bbd31e115f7308afd30", "5fd1b0bc1f67b7d2eeeab15fa1cbcf3c3c83701c", "6bfe74a41238464976a9edc954f2478cd875c488", "afcb1b1ecfa1174750e30ff6050b7149f1c97dc6"]
+paths = ["^\\.github/workflows/mobile\\-native\\-build\\.yml$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in .github/workflows/mobile-signed-release.yml"
+commits = ["31798f5ce6db75bd05f30c2e54effcab6c2d9fa1"]
+paths = ["^\\.github/workflows/mobile\\-signed\\-release\\.yml$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in .github/workflows/pr-validation.yml"
+commits = ["e8ef3235070eaa17f2b5f90b42c43d4f0dc283ea"]
+paths = ["^\\.github/workflows/pr\\-validation\\.yml$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in AGENTS.md"
+commits = ["6f6eb58dbccd29802e178f285d27531206c672e1"]
+paths = ["^AGENTS\\.md$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in docs/compliance/TECHNICAL-CONTROL-GAP-BACKLOG.md"
+commits = ["7871873efd6c85e26f59389cfc2bd786601a8a87"]
+paths = ["^docs/compliance/TECHNICAL\\-CONTROL\\-GAP\\-BACKLOG\\.md$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in docs/operations/AVZ-29_RELEASE_EVIDENCE.md"
+commits = ["b00712f750c95de78f935b4e6effdce6cdbba1cd"]
+paths = ["^docs/operations/AVZ\\-29_RELEASE_EVIDENCE\\.md$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in docs/operations/AVZ-29_REVIEWER_PACKAGE.md"
+commits = ["8879956773b64872bf2da8aef8fdf9e2652f47d2"]
+paths = ["^docs/operations/AVZ\\-29_REVIEWER_PACKAGE\\.md$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in docs/operations/AVZ-29_SECURITY_FINDING_RECONCILIATION.md"
+commits = ["d5c8247cdd1c70f2c438742cd3dd8cde0c94d47b"]
+paths = ["^docs/operations/AVZ\\-29_SECURITY_FINDING_RECONCILIATION\\.md$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in docs/operations/CLOSURE_LEDGER_2026-10-16.md"
+commits = ["1a27daf2e8db335d4ad42d7e4736419897bc1ce2"]
+paths = ["^docs/operations/CLOSURE_LEDGER_2026\\-10\\-16\\.md$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in docs/seo/AVENIZE_SEO_IMPLEMENTATION_REGISTER_2026-12-29.md"
+commits = ["79dff05207477914f714fa73e15c51827a526ed4"]
+paths = ["^docs/seo/AVENIZE_SEO_IMPLEMENTATION_REGISTER_2026\\-12\\-29\\.md$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in infra/mail/gateway/tests/test_gateway.py"
+commits = ["99c79ccfea2e679e8781fae77619bee35fbaab9a"]
+paths = ["^infra/mail/gateway/tests/test_gateway\\.py$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in public/marketing/consent.js"
+commits = ["5d79f8dbcac5973d5685141f3b6175e6dfefced0"]
+paths = ["^public/marketing/consent\\.js$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in scripts/security/audit-infrastructure.mjs"
+commits = ["25b9819a7c0bd1e8c3e421a19788aac3c0d092f9"]
+paths = ["^scripts/security/audit\\-infrastructure\\.mjs$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in scripts/security_launch_audit.py"
+commits = ["039c6c26c452de683100c4b19a56d99d98df6355", "1b0814b919576b7d03122284961836ee2fe6f9e4", "1d321bbacdf624c0bbefae99398d0d6da934b01d", "1e0d18a013f0fca4c004cccf7c3dd27a7ee774e0", "206214cfd0b87d9cd4da5f73bc550d61abf785bb", "223dc362165dc68d591bc6c01af65783680cc59c", "3222d44acc6d43cf3835002afa2c0109ce781425", "3d37d9de88a52ebe87c4012662ff3fe4931e9441", "4cb57c3b5933cc75264833ecca68be6af80de246", "57d08e2c1d4001c8cf4009ecf0dcb18d5f3da7c5", "5e421c8d0b4e479a7dcf34c7ad03358824823c86", "7811371a475e8ea5cdfb18200175e52c5a322689", "7c01acf76f94359cc616ab2f6075fce4dc3642bf", "8490765a5f9e911088c6cd01ff9a7363149f99ca", "893988bbc633fdbf4ac96fa183d8ed6b35f7e5dc", "afcffd2326c5e6bd6abf750e248c8b0b5a4cd716", "d031585641ed19d59242f2ad2b8f5fef9f2548da", "d1fabc9129e71bfdefb393063ad30628e352d4e2", "d2c6fbb3e3e35912a30f16ff832dc060057fcb49", "d9cb5e3a6bbc13f6d8f726cba0cabb3bd1b4076a", "da9e39896533566928c94155bc8a552f8e98083b", "df3b08ab8ee6185eede509f67ba92c057a1e2e6a", "f0c6a19c27fa54957ad0d92ae1319c30d9bbfca5"]
+paths = ["^scripts/security_launch_audit\\.py$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in src/components/CookieConsent.tsx"
+commits = ["a4355648c04fc3ba0fada13b085609c28be29314", "b69797f13a7779e276e5a6a79ca4e3ea9fea672c"]
+paths = ["^src/components/CookieConsent\\.tsx$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in supabase/contract/convergence_plan.approved.json"
+commits = ["2c0ad625ad770dccb18d1efc458649f307fc999e", "6109855601802cd9cc2f1668b1a4f53f2fdad3e8", "76d4b76ac9b8dc424c7ef94a167c19a91addb1f5", "a7caa64c5ee9f4cba1c27488081d47e39678e8e3", "c4370df4a3215a5c687c9c3648126fe8070362c8"]
+paths = ["^supabase/contract/convergence_plan\\.approved\\.json$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in supabase/functions/send-sms/README.md"
+commits = ["82caaf805562faaedd98d79aa1491826a4f34398"]
+paths = ["^supabase/functions/send\\-sms/README\\.md$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in tests/e2e/marketing-consent.spec.ts"
+commits = ["0cc7eb313ac3b951bbc1aac50966195232ef7811"]
+paths = ["^tests/e2e/marketing\\-consent\\.spec\\.ts$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in tests/frontend/lib/apiKeyGateway.test.ts"
+commits = ["cc889bc7225829db262e0329ab2030f1da405a5e"]
+paths = ["^tests/frontend/lib/apiKeyGateway\\.test\\.ts$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in tests/frontend/lib/deployContract.test.ts"
+commits = ["3160c5efa57b2e0fed9cbb89e0be89d3a07571a6", "47b6058b856711f137c3515c261cbf85c6dee66b", "7c4901b1f75deb33b2ad1484407d6ac70b150995", "c83cf44cb69a535eda0b281d547a0c9a4263cefe"]
+paths = ["^tests/frontend/lib/deployContract\\.test\\.ts$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in tests/frontend/lib/pendingInvite.test.ts"
+commits = ["fac09b57acec983f3bf69a4a6d21e1b1885ec660"]
+paths = ["^tests/frontend/lib/pendingInvite\\.test\\.ts$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in tests/frontend/lib/productionDomain.test.ts"
+commits = ["023006d38271bdf5f00809cae5d2e69ce7129bbb", "526ee9428e7a619f3769273738eb241613cba1bb"]
+paths = ["^tests/frontend/lib/productionDomain\\.test\\.ts$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in tests/security/test_historical_secret_scan.py"
+commits = ["2a09c76829c17c6a73fd4322e5f65cf0973c5b7e", "2c0005fc658dd3f0641c00eda7dbe7d408d66374", "2ef0fadf413c64a0fbfc45c0f8fc0c105322cfa8", "3630d67662a1b75c54702818c626bcdb24497f19", "56dc5044f12cb367b0712c91610ea02b8fbf3379", "6ee45185520227ca01f00e4048311683df6e9b5d", "7306e164d5995256d034fbc25ba629991aa98fa1", "8688b2ef43354caea9ca824161043c844445db52", "8bde6e99e8eb2671b00ca350caedcfc5db549834", "97263a81b3e5c6a5625448d1eacc19846580a4d8", "d86274332703d01ef0d1653b760ca802d586afd7", "e13b3c656b3598aaebb3aaf153795bf98bee4ed1"]
+paths = ["^tests/security/test_historical_secret_scan\\.py$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in tests/security/webauthn-request.test.ts"
+commits = ["0cac209259d38bf6fff17aeea24794c46f5e671a", "7c4901b1f75deb33b2ad1484407d6ac70b150995"]
+paths = ["^tests/security/webauthn\\-request\\.test\\.ts$"]
+condition = "AND"
+
+[[allowlists]]
+description = "Reviewed historical false positives in tests/unit/secretScannerPrecision.test.ts"
+commits = ["b8edcae5bbeba3df179e9aa0bf285e80a3c5e3e5"]
+paths = ["^tests/unit/secretScannerPrecision\\.test\\.ts$"]
+condition = "AND"
