@@ -194,7 +194,7 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
       url: 'https://app.avenize.com/robots.txt',
       status: 200,
       headers: { 'x-robots-tag': /noindex/i },
-      bodyIncludes: 'User-agent: *\\nDisallow: /\\n',
+      bodyIncludes: 'User-agent: *\nDisallow: /\n',
       bodyMustNotInclude: ['Content-Signal:', 'Allow: /'],
       absentHeaders: ['content-signal'],
       external: true,
