@@ -207,7 +207,10 @@ BEGIN
   FOR v_function IN
     SELECT p.oid,
            p.proname,
-           pg_get_function_identity_arguments(p.oid) AS identity_args
+           pg_get_function_identity_arguments(p.oid) AS identity_args,
+           has_function_privilege('anon', p.oid, 'EXECUTE') AS had_anon,
+           has_function_privilege('authenticated', p.oid, 'EXECUTE') AS had_authenticated,
+           has_function_privilege('service_role', p.oid, 'EXECUTE') AS had_service_role
     FROM pg_proc p
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public'
@@ -218,9 +221,16 @@ BEGIN
     ELSIF v_function.oid = to_regprocedure('public.verify_api_key(text,inet)') THEN
       EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', v_function.oid::regprocedure);
       EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', v_function.oid::regprocedure);
-    ELSE
+    ELSIF v_function.had_anon THEN
+      -- Preserve only the effective authenticated/service-role grants that
+      -- existed before removing PUBLIC/anon. Do not broaden private RPC ACLs.
       EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon', v_function.oid::regprocedure);
-      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated, service_role', v_function.oid::regprocedure);
+      IF v_function.had_authenticated THEN
+        EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated', v_function.oid::regprocedure);
+      END IF;
+      IF v_function.had_service_role THEN
+        EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', v_function.oid::regprocedure);
+      END IF;
     END IF;
   END LOOP;
 END;
