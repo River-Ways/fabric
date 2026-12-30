@@ -7,7 +7,7 @@ if (!/parseStrictJsonObject\(req\)/.test(source)) failures.push('campaign send m
 if (!/rejectUnknownFields\(body,\s*\['campaignId'\]\)/.test(source)) failures.push('campaign send must reject unknown request fields')
 if (!/select\(['"]id,business_id,is_active,active,role['"]\)/.test(source)) failures.push('campaign send must resolve the caller role server-side')
 const roleGuard = source.indexOf('const authorizedStaffRows = Array.from(rolesByBusiness.entries()).flatMap')
-const campaignReadMatch = source.match(/\\.from\\('email_campaigns'\\)\\s*\\.select\\('\\*'\\)/)
+const campaignReadMatch = source.match(/\.from\('email_campaigns'\)\s*\.select\('\*'\)/)
 const campaignRead = campaignReadMatch?.index ?? -1
 if (roleGuard < 0 || campaignRead < 0 || roleGuard > campaignRead) failures.push('campaign send must resolve elevated roles before reading or mutating campaigns')
 if (!/\.in\('business_id',\s*authorizedBusinessIds\)/.test(source)) failures.push('campaign reads must be scoped only to businesses where the caller has an unambiguous owner/admin/manager role')
