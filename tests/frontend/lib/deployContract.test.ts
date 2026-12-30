@@ -115,6 +115,10 @@ describe('deployment contract', () => {
       expect(read('package.json')).toContain('verify:vercel-preview')
       expect(read('scripts/verify-vercel-build.mjs')).toContain('connect.facebook.net')
     })
+
+    it('keeps Meta Pixel permitted in the legacy Cloudflare rollback CSP', () => {
+      expect(read('cloudflare/worker.ts')).toContain('https://connect.facebook.net')
+    })
   })
 
   describe('the deploy artifact is verified before it is published', () => {
