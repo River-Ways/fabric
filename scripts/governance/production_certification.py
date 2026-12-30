@@ -63,6 +63,88 @@ def cleanup_e2e_identity(base: str) -> None:
     if TEMP_USER_ID and SERVICE_KEY:
         http_probe(base, SERVICE_KEY, f"/auth/v1/admin/users/{TEMP_USER_ID}", "DELETE", None, SERVICE_KEY)
 
+def _totp_code(secret: str) -> str:
+    """Generate the current RFC 6238 TOTP without logging or persisting the secret."""
+    import base64, hashlib, hmac, struct
+    normalized = secret.replace(" ", "").upper()
+    normalized += "=" * ((8 - len(normalized) % 8) % 8)
+    key = base64.b32decode(normalized, casefold=True)
+    counter = int(time.time()) // 30
+    digest = hmac.new(key, struct.pack(">Q", counter), hashlib.sha1).digest()
+    offset = digest[-1] & 0x0F
+    binary = struct.unpack(">I", digest[offset:offset + 4])[0] & 0x7FFFFFFF
+    return f"{binary % 1_000_000:06d}"
+
+def _elevate_to_aal2(base: str, key: str, access_token: str) -> tuple[str, str]:
+    """Verify a native Supabase TOTP factor and return the AAL2 access token."""
+    global TEMP_USER_ID
+    headers_token = access_token
+    factor_id = ""
+    secret = ""
+
+    if TEMP_USER_ID:
+        # Disposable identities are enrolled for this run and deleted during cleanup.
+        enroll_code, enroll_body = http_probe(
+            base, key, "/auth/v1/factors", "POST",
+            json.dumps({"factor_type": "totp", "friendly_name": "Avenize certification"}).encode(),
+            headers_token
+        )
+        if enroll_code not in (200, 201):
+            return "", f"native TOTP enrollment failed (HTTP {enroll_code})"
+        try:
+            enrolled = json.loads(enroll_body)
+            factor_id = enrolled.get("id", "")
+            secret = (enrolled.get("totp") or {}).get("secret", "")
+        except (json.JSONDecodeError, AttributeError):
+            return "", "native TOTP enrollment returned an invalid response"
+        if not factor_id or not secret:
+            return "", "native TOTP enrollment omitted factor id or secret"
+    else:
+        # A persistent E2E identity must have a verified factor and a CI-held secret.
+        secret = os.environ.get("E2E_TOTP_SECRET", "")
+        if not secret:
+            return "", "dedicated E2E identity requires E2E_TOTP_SECRET; refusing AAL1 fallback"
+        factors_code, factors_body = http_probe(
+            base, key, "/auth/v1/factors", "GET", None, headers_token
+        )
+        if factors_code != 200:
+            return "", f"could not inspect dedicated E2E MFA factors (HTTP {factors_code})"
+        try:
+            factors = json.loads(factors_body)
+            verified = [f for f in factors.get("totp", []) if f.get("status") == "verified"]
+            factor_id = verified[0].get("id", "") if verified else ""
+        except (json.JSONDecodeError, AttributeError, TypeError):
+            return "", "dedicated E2E MFA factor response was invalid"
+        if not factor_id:
+            return "", "dedicated E2E identity has no verified TOTP factor"
+
+    challenge_code, challenge_body = http_probe(
+        base, key, f"/auth/v1/factors/{factor_id}/challenge", "POST", b"{}", headers_token
+    )
+    if challenge_code not in (200, 201):
+        return "", f"native TOTP challenge failed (HTTP {challenge_code})"
+    try:
+        challenge_id = json.loads(challenge_body).get("id", "")
+    except (json.JSONDecodeError, AttributeError):
+        challenge_id = ""
+    if not challenge_id:
+        return "", "native TOTP challenge returned no challenge id"
+
+    verify_code, verify_body = http_probe(
+        base, key, f"/auth/v1/factors/{factor_id}/verify", "POST",
+        json.dumps({"challenge_id": challenge_id, "code": _totp_code(secret)}).encode(),
+        headers_token
+    )
+    if verify_code != 200:
+        return "", f"native TOTP verification failed (HTTP {verify_code})"
+    try:
+        elevated_token = json.loads(verify_body).get("access_token", "")
+    except (json.JSONDecodeError, AttributeError):
+        elevated_token = ""
+    if not elevated_token:
+        return "", "native TOTP verification returned no elevated access token"
+    return elevated_token, "native Supabase TOTP verified (AAL2)"
+
 def authenticate_admin(base: str, key: str) -> tuple[str, str]:
     email, password, source = ensure_e2e_identity(base)
     if not email or not password: return "", source
@@ -71,7 +153,10 @@ def authenticate_admin(base: str, key: str) -> tuple[str, str]:
     if code != 200: return "", f"authentication failed (HTTP {code})"
     try: token = json.loads(body).get("access_token", "")
     except json.JSONDecodeError: token = ""
-    return token, "authenticated (" + source + ")" if token else "authentication returned no access token"
+    if not token: return "", "authentication returned no access token"
+    elevated, assurance = _elevate_to_aal2(base, key, token)
+    if not elevated: return "", assurance
+    return elevated, "authenticated (" + source + "); " + assurance
 
 def self_calibrate() -> tuple[str, str]:
     if ENV_URL and ENV_KEY: return ENV_URL, ENV_KEY
