@@ -7,24 +7,28 @@ import { describe, it, expect } from 'vitest'
 
 // Mirrors the builder_dashboard RPC gate: is_platform_admin() checks the
 // active platform.riverways_admins user-id roster — NOT the business staff.role.
-function platformAdminGate(isInActiveRoster: boolean): boolean {
-  return isInActiveRoster
+function platformAdminGate(isInActiveRoster: boolean, aal: 'aal1' | 'aal2' | null): boolean {
+  return isInActiveRoster && aal === 'aal2'
 }
 
 // Mirrors the role confusion the gate MUST prevent: a business owner/admin
 // is NOT a platform admin. They get authorized=false (empty payload).
 function businessRoleIsPlatformAdmin(role: string | undefined): boolean {
-  // The RPC does NOT check staff.role at all — it checks the email allowlist.
+  // The RPC checks the active platform user-id roster and native MFA AAL2; it does not check staff.role.
   // A business owner passing their own role must NOT gain platform access.
   return false
 }
 
 describe('Builder Dashboard — platform-admin gate (#19, NOT a business role)', () => {
-  it('authorizes an active River Ways platform-roster member', () => {
-    expect(platformAdminGate(true)).toBe(true)
+  it('authorizes an active River Ways platform-roster member with AAL2', () => {
+    expect(platformAdminGate(true, 'aal2')).toBe(true)
   })
-  it('denies an email NOT in the allowlist', () => {
-    expect(platformAdminGate(false)).toBe(false)
+  it('denies an active roster member without MFA assurance', () => {
+    expect(platformAdminGate(true, 'aal1')).toBe(false)
+    expect(platformAdminGate(true, null)).toBe(false)
+  })
+  it('denies a user absent from the active platform roster, even with AAL2', () => {
+    expect(platformAdminGate(false, 'aal2')).toBe(false)
   })
   it('a business owner is NOT a platform admin (role is irrelevant)', () => {
     expect(businessRoleIsPlatformAdmin('owner')).toBe(false)
