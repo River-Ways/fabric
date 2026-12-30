@@ -192,6 +192,10 @@ BEGIN
      OR has_function_privilege('anon', 'public.is_platform_admin()', 'EXECUTE') THEN
     RAISE EXCEPTION 'anonymous role must not execute the platform-admin authority helper';
   END IF;
+  IF NOT has_function_privilege('service_role', 'public.is_riverways_admin()', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.is_platform_admin()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'service_role lost platform-admin helper execution access';
+  END IF;
 END;
 $test$;
 
