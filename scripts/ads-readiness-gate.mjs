@@ -18,7 +18,7 @@ async function verifyExactHeadCiEvidence() {
   const repository = process.env.GITHUB_REPOSITORY || ''
   const commitSha = process.env.AVENIZE_COMMIT_SHA || process.env.GITHUB_SHA || ''
   const token = process.env.GITHUB_TOKEN || ''
-  const apiBase = (process.env.GITHUB_API_URL || 'https://api.github.com').replace(/\\/$/, '')
+  const apiBase = (process.env.GITHUB_API_URL || 'https://api.github.com').replace(/\/+$/, '')
   const required = ['CI', 'Avenize Chain Verification']
   if (!repository || !/^[a-f0-9]{40}$/i.test(commitSha) || !token) {
     return { status: 'BLOCKED', evidence: 'Exact-head CI verification requires the repository, full commit SHA and read-only GitHub Actions token.' }
