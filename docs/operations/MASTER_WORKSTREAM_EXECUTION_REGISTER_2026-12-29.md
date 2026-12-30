@@ -1151,3 +1151,13 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Security correction still present: protected platform roster `platform.riverways_admins` is authoritative, MFA-required entries need JWT AAL2, anonymous/PUBLIC helper execution is revoked, service_role helper access retained, and customer email allowlist entries cannot confer River Ways platform-admin access. CI database fixtures cover active/inactive roster, AAL1/AAL2, legacy customer email and grants.
 - The 20-point static audit also reports 0 current-tree secret hits; Gitleaks and TruffleHog completed successfully at this head. Historical secret exposure/rotation evidence remains a separate control and is not inferred from current-tree scan success.
 - No production change, real payment, customer-data mutation, DNS update, production deployment or paid Vercel plan action occurred. Production remains NO-GO.
+
+
+### 2026-12-30 — new operator provisioning now requires MFA
+
+- Added forward-only migration `supabase/migrations/20261230210000_platform_operator_mfa_provisioning.sql` (commit `63d7510bb0875c7d9d0f6d367f775c5e5ec22707`). The service-role-only control-plane bridge now provisions/reactivates new River Ways platform operators with `mfa_required = true`; the authority helper already requires JWT AAL2 for those roster entries.
+- The migration deliberately does NOT bulk-change existing platform roster rows: doing so without verifying operator MFA enrollment/recovery could lock out authorized River Ways personnel. Existing rows require a separate controlled enrollment/reconciliation step before tightening.
+- Updated `tests/database/18_service_role_rpc_claim_guards.sql` (commit `55904cf522c20f0daf7a7e585fc151e58b99c2dd`) to assert the service-role provisioning bridge sets `active=true` and `mfa_required=true`, then can deactivate the operator. Existing tests also verify AAL1 denial, AAL2 acceptance, inactive denial, customer denial, anon denial, and service_role grants.
+- New authoritative integration head: `55904cf522c20f0daf7a7e585fc151e58b99c2dd`. Fresh workflow runs for this exact head have not yet appeared in the GitHub run index; no prior-head pass is inherited.
+- Previous head `f392accb59a90dbb2402ad540f58da8236478522`: CI core jobs passed except UX Gate still running at last poll; Schema Drift 8/8 passed. Launch Security static audit, ASAL-5 production probe, MobSF, and Free Adversarial Security remain failed/blocked as detailed above. Acquisition Readiness was still waiting for exact-head CI.
+- No production changes or existing-operator bulk MFA changes were made. Production remains NO-GO.
