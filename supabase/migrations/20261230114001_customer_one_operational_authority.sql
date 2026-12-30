@@ -95,8 +95,9 @@ BEGIN
      )
      AND current_user NOT IN ('postgres', 'service_role') THEN
     v_caller_role := public.current_business_role(OLD.business_id);
-    IF v_caller_role NOT IN ('owner', 'admin') THEN
-      RAISE EXCEPTION 'Only a business owner or admin may change staff activation state.'
+    IF v_caller_role NOT IN ('owner', 'admin')
+       AND NOT public.is_platform_admin() THEN
+      RAISE EXCEPTION 'Only a business owner/admin or authorized River Ways platform operator may change staff activation state.'
         USING ERRCODE = '42501';
     END IF;
   END IF;
