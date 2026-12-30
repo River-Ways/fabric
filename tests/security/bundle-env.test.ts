@@ -57,6 +57,7 @@ describe('Supabase deploy environment preflight', () => {
   it('accepts the legacy anon key as a migration fallback', () => {
     const result = runDeployPreflight({
       VITE_SUPABASE_URL: 'https://abcdefghijklmnop.supabase.co',
+      VITE_SUPABASE_PUBLISHABLE_KEY: '',
       VITE_SUPABASE_ANON_KEY: jwt('anon'),
     })
     expect(result.status).toBe(0)
