@@ -78,9 +78,12 @@ BEGIN
 
   IF p_active THEN
     INSERT INTO platform.riverways_admins (user_id, active, mfa_required)
-    VALUES (p_user_id, true, false)
+    VALUES (p_user_id, true, true)
     ON CONFLICT (user_id)
-    DO UPDATE SET active = true, updated_at = now();
+    DO UPDATE SET
+      active = true,
+      mfa_required = true,
+      updated_at = now();
   ELSE
     UPDATE platform.riverways_admins
        SET active = false,
@@ -122,6 +125,11 @@ BEGIN
   IF position('request.jwt.claims' IN v_definition) = 0
      OR position('current_user <> ''service_role''' IN v_definition) > 0 THEN
     RAISE EXCEPTION 'control_plane_set_riverways_admin does not authorize the caller JWT role';
+  END IF;
+  IF position('values (p_user_id, true, true)' IN lower(v_definition)) = 0
+     OR position('mfa_required = true' IN lower(v_definition)) = 0
+     OR position('values (p_user_id, true, false)' IN lower(v_definition)) > 0 THEN
+    RAISE EXCEPTION 'control_plane_set_riverways_admin must require MFA on activation and reactivation';
   END IF;
 
   IF has_function_privilege('anon', 'public.claim_account_deletion_requests(integer)', 'EXECUTE')
