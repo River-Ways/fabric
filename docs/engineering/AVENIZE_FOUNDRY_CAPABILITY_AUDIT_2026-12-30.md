@@ -1,0 +1,113 @@
+# Avenize Foundry Capability Audit — 2026-12-30
+
+**Workstream:** FND-002 / FND-003  
+**Repository ref inspected:** `integration/avenize-master-workstream-20261228`  
+**Audit type:** Source/configuration and environment-metadata inspection  
+**Status:** Partial; runtime/CI and live Preview verification still required
+
+## Executive finding
+
+Avenize already has substantial engineering machinery: a canonical GitHub Actions CI workflow, an evidence-first agent harness, a fail-closed governance engine, database migration/RLS tests, Vercel Preview controls, and a separate optional Cloudflare Preview workflow.
+
+Foundry should orchestrate and strengthen these existing controls rather than create duplicate pipelines.
+
+One important Preview assurance gap was identified: the Vercel build command required a real Supabase URL and publishable key and verified the built artifact, but did not activate the existing project-reference isolation check. The same repository already had a reusable `REQUIRE_PREVIEW_ISOLATION` mode, but its explicit workflow wiring was in the optional Cloudflare Preview lane, which is disabled by default. The active Vercel Preview lane therefore needed its own enforced check.
+
+## 1. Existing CI and test capabilities
+
+Inspected `.github/workflows/ci.yml` and `package.json` on the integration branch.
+
+The canonical CI workflow:
+- Runs on pull requests targeting `main` and `integration/**`, plus selected pushes and manual dispatch.
+- Uses read-only `contents: read` permissions.
+- Uses per-ref concurrency with cancellation to avoid stale parallel runs.
+- Includes Agent Harness, Type Check, Lint, Schema Drift, Python Security and Manifest Tests, Session Lifecycle Contract, Design Constitution, Anti-Slop, UI/UX Constitution, UI Contract, Localization Catalog, Unit Tests, and a Postgres 15 migration/RLS test job.
+- The database job applies the migration chain to an isolated Postgres 15 service and runs cross-tenant RLS, relationship graph authorization, money-table lockdown, service-role RPC, public RPC, quote portal, passkey rate-limit, platform error-ingest, payment settlement, and other database regressions.
+
+These are workflow definitions, not proof that a current candidate's jobs have run or passed. Exact-head CI evidence remains mandatory.
+
+## 2. Existing agent harness
+
+Inspected `scripts/agent-harness-gate.mjs`.
+
+The harness checks:
+- Required engineering-harness and capability-registry files.
+- Required deterministic package scripts.
+- CI read-only permissions and expected CI jobs.
+- Manual-only/read-only production browser certification.
+- Evidence vocabulary and the rule that model output is not proof of success.
+
+It emits structured JSON evidence and fails on required-control omissions. Foundry should extend this harness only where a real gap is proven; do not create a competing agent-control framework.
+
+## 3. Existing governance engine
+
+Inspected `scripts/governance/avenize_governance.py`.
+
+The governance engine:
+- Runs constitutional validators and computes a deterministic report.
+- Treats blocking `UNKNOWN` results as release-blocking, not healthy.
+- Exposes focused drift, contract, security, E2E and reconciliation modes.
+- Emits `RELEASE APPROVED` or `RELEASE BLOCKED` with reasons.
+
+This is a strong foundation for Foundry certification. Its individual validators, report freshness, and CI wiring still need separate validation before any release status is trusted.
+
+## 4. Existing deployment and environment controls
+
+Inspected `vercel.json`, `scripts/vercel-ignore-command.mjs`, `scripts/verify-deploy-env.mjs`, `scripts/verify-vercel-build.mjs`, and the integration branch's Cloudflare Preview workflow.
+
+Confirmed source-level behavior:
+- Vercel production deployment from `main` is disabled.
+- Automatic Vercel aliases are disabled.
+- The Vercel ignore command skips documentation-, test-, and workflow-only changes to conserve the Free/Hobby build allowance; it builds non-main code-bearing branches.
+- Vercel build preflight requires a valid Supabase URL and publishable/anon key, then builds and verifies the resulting JavaScript artifact, including placeholder rejection and Meta Pixel configuration.
+- The Cloudflare PR Preview workflow is disabled by default. If explicitly enabled, it validates preview/production Supabase project-ref inequality and uses dedicated Preview Supabase URL/key secrets; it does not fall back to production credentials.
+- The Vercel project metadata shows the Supabase URL and publishable key are separately scoped to Preview and Production. Preview comments identify the staging backend; production comments identify the production backend. Values were not decrypted or copied.
+
+### Gap and corrective implementation
+
+Before this change, Vercel's `buildCommand` activated `REQUIRE_DEPLOY_ENV=1` but not `REQUIRE_PREVIEW_ISOLATION=1`. Therefore the Vercel preflight did not itself require the preview and production project refs to be present and different, even though the verifier already supported that mode.
+
+Implemented on this Foundry branch:
+1. Vercel's Preview build command now sets both `REQUIRE_DEPLOY_ENV=1` and `REQUIRE_PREVIEW_ISOLATION=1` before running `verify:deploy-env`.
+2. Added Preview-only, non-secret `PREVIEW_SUPABASE_PROJECT_REF` and `PRODUCTION_SUPABASE_PROJECT_REF` variables to the `fabric` Vercel project. The values are project identifiers only; the production ref is supplied to Preview builds solely for inequality checking.
+3. Updated the deployment contract test to require the isolation flag.
+4. Added positive and negative runtime-test cases: the isolated Preview URL passes; a production URL or a Preview ref equal to production fails.
+
+No Supabase database or project setting was changed. No Vercel deployment was started. No production environment variable was changed. No paid plan was requested.
+
+## 5. Verification state
+
+| Check | Result | Evidence / limitation |
+|---|---|---|
+| Repository source inspection | PASS | Exact integration-branch files fetched and inspected |
+| Vercel environment metadata | PASS | Names, targets and comments inspected with values withheld |
+| Preview project identities | PASS | Supabase project inventory identifies one active staging project and one active production project |
+| Vercel isolation build guard | IMPLEMENTED | `vercel.json` updated on Foundry branch |
+| Deployment contract assertions | IMPLEMENTED | `tests/frontend/lib/deployContract.test.ts` updated |
+| Positive/negative preflight tests | IMPLEMENTED, NOT RUN | Added to Vitest; exact-head CI pending |
+| Fresh Vercel Preview build | NOT RUN | Free/Hobby daily deployment quota constraint; no upgrade attempted |
+| Production deployment | NOT RUN | Explicitly out of scope |
+| Independent certification | NOT COMPLETE | Requires exact-head CI and a successful isolated Preview artifact |
+
+## 6. Remaining FND-002 audit work
+
+1. Inventory all active workflows, their triggers, permissions, concurrency, required status checks and artifact retention.
+2. Map branch protection and integration/release policy to the actual active base branch.
+3. Inspect test fixtures for production side effects, reusable-account mutation, and unsafe cleanup.
+4. Map existing local verification scripts to CI jobs and identify gates that exist but are not wired.
+5. Verify the freshness and provenance of evidence artifacts and ensure every result is tied to an exact commit.
+6. Map release, rollback and monitoring procedures without initiating a production operation.
+
+## 7. Next ordered actions
+
+| Priority | ID | Action | Required evidence |
+|---:|---|---|---|
+| P0 | FND-003 | Run exact-head deployment contract tests and canonical CI | Passing checks on the Foundry PR head; failures fixed, not waived |
+| P1 | FND-002 | Complete workflow, branch-protection and test-fixture audit | Workflow/control matrix and evidence-linked gap list |
+| P1 | FND-003 | Obtain a fresh Vercel Preview when Free/Hobby quota permits | READY deployment for exact head, artifact integrity pass, staging backend confirmed |
+| P2 | FND-004 | Define reusable feature branch and PR templates | Reviewed template and branch policy |
+| P2 | FND-005 | Map risk-based test gates to existing CI | No duplicate pipelines; negative controls retained |
+
+---
+
+**Conclusion:** Foundry has begun by reusing existing Avenize engineering infrastructure and closing a specific Preview isolation assurance gap. This is partial implementation, not a declaration that Foundry, the Ads Gate, or Avenize is certified or released.
