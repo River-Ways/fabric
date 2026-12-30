@@ -51,6 +51,9 @@ async function runCode(command, args, env) {
 const pkg = await read('package.json')
 const wrangler = await read('wrangler.jsonc')
 const cloudflareGate = await read('scripts/verify-cloudflare-production.mjs')
+const vercelConfig = await read('vercel.json')
+const vercelPreviewWorkflow = await read('.github/workflows/cloudflare-preview.yml')
+const deploymentDocs = await read('DEPLOY.md')
 const passwordSecurity = await read('src/lib/passwordSecurity.ts')
 const passwordSecurityTest = await read('tests/frontend/lib/passwordSecurity.test.ts')
 const productionEvidenceWorkflow = await read('.github/workflows/production-evidence.yml')
@@ -58,11 +61,38 @@ const paymentProof = await read('scripts/payment-production-proof.mjs')
 const authFunnel = await read('scripts/run-production-auth-funnel.mjs')
 const runnerSmoke = await read('.github/workflows/runner-smoke.yml')
 
-if (pkg?.includes('"deploy": "npm run deploy:cloudflare"')) pass('Authoritative deploy path is Cloudflare')
-else fail('Authoritative deploy path is Cloudflare')
+const currentCloudflareRoutes = wrangler?.includes('"pattern": "avenize.com"')
+  && wrangler?.includes('"pattern": "app.avenize.com"')
+  && wrangler?.includes('"custom_domain": true')
+const deployStillCloudflare = pkg?.includes('"deploy": "npm run deploy:cloudflare"')
 
-if (wrangler?.includes('"pattern": "app.avenize.com"') && wrangler?.includes('"custom_domain": true')) pass('app.avenize.com is declared as a Cloudflare custom domain')
-else fail('app.avenize.com Cloudflare route declaration')
+if (currentCloudflareRoutes && deployStillCloudflare) {
+  pass('Current custom-domain serving path is explicitly Cloudflare; no Vercel cutover is implied')
+} else {
+  fail('Current production serving path and default deploy command are not aligned')
+}
+
+if (currentCloudflareRoutes) pass('Cloudflare custom-domain routes for marketing and app hosts are declared')
+else fail('Cloudflare custom-domain route declaration')
+
+if (
+  vercelConfig?.includes('"deploymentEnabled": false')
+  && vercelPreviewWorkflow?.includes('scripts/vercel/deploy-preview.mjs')
+  && vercelPreviewWorkflow?.includes('AVENIZE_COMMIT_SHA')
+) {
+  pass('Vercel is isolated to exact-SHA PR Preview deployments')
+} else {
+  fail('Vercel PR Preview must be exact-SHA and isolated from Production')
+}
+
+if (
+  deploymentDocs?.includes('Vercel is the selected target')
+  && deploymentDocs?.includes('The cutover is not complete')
+) {
+  block('Vercel Production cutover is pending; Cloudflare still owns custom-domain routes, so a READY Vercel deployment is not live-route proof')
+} else {
+  fail('Hosting source-of-truth and cutover state must be documented explicitly')
+}
 
 note('Native Android/iOS store readiness and signed mobile releases are deferred and are not web paid-acquisition blockers')
 
