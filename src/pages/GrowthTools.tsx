@@ -163,7 +163,7 @@ function Result({ label, value, note, toolId, toolTitle, authenticated }: { labe
     }
     const saved = saveAnonymousGrowthResult({ toolId, toolTitle, label, value, note })
     if (saved) navigate('/signup?redirect=/growth/result')
-    else setHandoffError('We could not safely preserve this result in your browser. Please enable session storage or try another browser.')
+    else setHandoffError('We could not safely preserve this result in your browser. Please enable browser storage or try another browser.')
   }
 
   return (
