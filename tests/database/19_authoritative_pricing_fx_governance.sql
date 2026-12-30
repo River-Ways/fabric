@@ -49,6 +49,25 @@ BEGIN
     RAISE EXCEPTION 'Starter NGN founding prices do not match the approved USD conversion';
   END IF;
 
+  -- NULL must not fall through SQL three-valued logic into monthly pricing.
+  BEGIN
+    PERFORM public.avenize_plan_price_minor_units('starter', NULL, 'NGN');
+    RAISE EXCEPTION 'Expected NULL billing cycle to be rejected';
+  EXCEPTION WHEN invalid_parameter_value THEN
+    NULL;
+  END;
+
+  IF has_function_privilege('anon', 'public.audit_pricing_fx_policy_change()', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.audit_pricing_fx_policy_change()', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.reject_pricing_fx_event_mutation()', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'public.reject_pricing_fx_event_mutation()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Trigger-only pricing functions must not be executable by API roles';
+  END IF;
+
+  IF NOT has_function_privilege('anon', 'public.get_pricing_tiers()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Anonymous public pricing catalogue access must remain available';
+  END IF;
+
   IF NOT has_function_privilege(
     'service_role',
     'public.avenize_plan_price_minor_units(text,text,text)',
