@@ -28,10 +28,6 @@ const REQUIRED = {
     test: (v) => /^https:\/\/[a-z0-9]{15,}\.supabase\.co$/.test(v),
     why: 'the client cannot reach the database without it; the build falls back to placeholder.supabase.co',
   },
-  VITE_SUPABASE_ANON_KEY: {
-    test: (v) => isPublishableAnonKey(v) && !isServiceRoleKey(v),
-    why: 'no request can be authorized without it',
-  },
 }
 
 const problems = []
@@ -51,14 +47,28 @@ for (const [name, rule] of Object.entries(REQUIRED)) {
   }
 }
 
+// Prefer the modern publishable key. Keep the legacy anon variable as a
+// backwards-compatible fallback while existing deployment environments migrate.
+const publishableKey = (process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.VITE_SUPABASE_ANON_KEY ?? '').trim()
+const publishableKeyName = process.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
+  ? 'VITE_SUPABASE_PUBLISHABLE_KEY'
+  : 'VITE_SUPABASE_ANON_KEY'
+if (!publishableKey) {
+  problems.push('VITE_SUPABASE_PUBLISHABLE_KEY (or legacy VITE_SUPABASE_ANON_KEY) is not set — no request can be authorized without it')
+} else if (/^YOUR_|REPLACE_|_HERE$|^changeme$/i.test(publishableKey)) {
+  problems.push(`${publishableKeyName} is still a placeholder value — no request can be authorized without it`)
+} else if (!isPublishableAnonKey(publishableKey) || isServiceRoleKey(publishableKey)) {
+  problems.push(`${publishableKeyName} is malformed or server-only — provide a Supabase publishable/anon client key, never a secret/service-role key`)
+}
+
 // A non-empty URL that is not the production project is a real hazard: the app
 // would run against the wrong database and still look healthy.
 const url = (process.env.VITE_SUPABASE_URL ?? '').trim()
-const anonKey = (process.env.VITE_SUPABASE_ANON_KEY ?? '').trim()
+const anonKey = publishableKey
 const urlProjectRef = (() => { try { return new URL(url).hostname.split('.')[0] } catch { return '' } })()
 const anonKeyProjectRef = legacyJwtProjectRef(anonKey)
 if (urlProjectRef && anonKeyProjectRef && urlProjectRef !== anonKeyProjectRef) {
-  problems.push('VITE_SUPABASE_ANON_KEY belongs to a different Supabase project than VITE_SUPABASE_URL')
+  problems.push(`${publishableKeyName} belongs to a different Supabase project than VITE_SUPABASE_URL`)
 }
 if (url && /localhost|127\.0\.0\.1|example\.supabase\.co/.test(url)) {
   problems.push(`VITE_SUPABASE_URL points at ${url} — not a hosted Supabase project`)
@@ -80,7 +90,7 @@ if (process.env.REQUIRE_PREVIEW_ISOLATION === '1') {
 }
 
 if (problems.length === 0) {
-  console.log('Deploy environment preflight passed (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY).')
+  console.log('Deploy environment preflight passed (VITE_SUPABASE_URL and Supabase publishable client key).')
   process.exit(0)
 }
 
