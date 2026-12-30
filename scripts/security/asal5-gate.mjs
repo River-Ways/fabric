@@ -43,6 +43,7 @@ const csp = globalHeaders.get('content-security-policy') ?? ''
 for (const origin of ['https://connect.facebook.net', 'https://www.googletagmanager.com']) {
   if (!csp.includes(origin)) failures.push(`vercel.json: CSP missing required trusted origin ${origin}`)
 }
+if (/script-src[^;]*unsafe-inline/.test(csp)) failures.push('vercel.json: CSP script-src must not permit unsafe-inline')
 const appRule = headerRules.find(rule => rule.has?.some(condition => condition.type === 'host' && condition.value === 'app.avenize.com'))
 const appHeaders = new Map((appRule?.headers ?? []).map(header => [header.key.toLowerCase(), header.value]))
 if (!appHeaders.get('x-robots-tag')?.toLowerCase().includes('noindex')) failures.push('vercel.json: app host must remain noindex')
