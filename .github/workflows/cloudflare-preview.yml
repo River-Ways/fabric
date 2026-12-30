@@ -7,6 +7,9 @@ on:
       - 'src/**'
       - 'public/**'
       - 'cloudflare/**'
+      - 'scripts/**'
+      - 'tests/cloudflare/**'
+      - 'tests/scripts/**'
       - 'index.html'
       - 'package.json'
       - 'package-lock.json'
@@ -26,6 +29,7 @@ jobs:
   preview:
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
+    environment: Preview
     timeout-minutes: 20
     steps:
       - name: Checkout PR
@@ -61,8 +65,8 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          # Same build-time contract as production. A preview built without these
-          # is a dead artifact, so fail here rather than publishing one.
+          # These values come only from the isolated Preview environment.
+          # A preview built without them is a dead artifact, so fail before deployment.
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_SITE_URL: https://avenize.com
@@ -87,6 +91,7 @@ jobs:
   cleanup:
     if: github.event.action == 'closed'
     runs-on: ubuntu-latest
+    environment: Preview
     steps:
       - name: Delete Cloudflare preview worker
         run: npx --yes wrangler@4.133.0 delete --name "avenize-pr-${{ github.event.pull_request.number }}" --force --config wrangler.preview.jsonc

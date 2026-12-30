@@ -22,7 +22,13 @@ def verify_page(url):
 def main():
     sitemap=read(PUBLIC/'sitemap.xml'); robots=read(PUBLIC/'robots.txt'); llms=read(PUBLIC/'llms.txt'); full=read(PUBLIC/'llms-full.txt'); worker=read(ROOT/'cloudflare/worker.ts'); wrangler=read(ROOT/'wrangler.jsonc'); route_meta=read(ROOT/'src/components/RouteMeta.tsx')
     if ORIGIN not in sitemap or ORIGIN not in robots: fail('canonical origin mismatch')
+    for agent in ('*', 'OAI-SearchBot', 'GPTBot', 'ClaudeBot', 'PerplexityBot', 'Google-Extended'):
+        group=robots.split(f'User-agent: {agent}',1)[1].split('User-agent:',1)[0]
+        if 'Content-Signal: search=yes, ai-input=yes, ai-train=no' not in group:
+            fail(f'robots missing Content Signals policy for {agent}')
     if "app.avenize.com" not in worker or "avenize.com" not in worker: fail('Cloudflare Worker host routing contract missing')
+    if "host === APP_HOST && url.pathname === '/robots.txt'" not in worker or "'User-agent: *\\nDisallow: /\\n'" not in worker:
+        fail('authenticated app hostname must serve a disallow-all robots policy, not the marketing policy')
     if "STATIC_MARKETING_PAGES" not in worker or "fetchStaticMarketingPage" not in worker: fail('Cloudflare Worker marketing route contract missing')
     static_manifest = worker.split('const STATIC_MARKETING_PAGES = new Set([', 1)[1].split('])', 1)[0]
     if "STATIC_MARKETING_PREFIXES" not in worker or "STATIC_MARKETING_PREFIXES.some" not in worker: fail('Cloudflare Worker must map nested SEO routes to their static HTML artifacts')
@@ -74,6 +80,14 @@ def main():
     if '"operatingSystem":"Web, Android, iOS"' in marketing: fail('SoftwareApplication schema claims unverified mobile platforms')
     if 'Platforms: Web, Android, iOS' in llms: fail('llms platform claim includes unverified mobile apps')
     if 'Disallow: /sign\n' in robots: fail('robots broad /sign rule also blocks the public /signup route; use /sign/')
+    if "export function isDiscoveryContentPath(pathname: string)" not in worker: fail('Worker missing public discovery-content classifier')
+    if "headers.set('Content-Signal', 'search=yes, ai-input=yes, ai-train=no')" not in worker: fail('public discovery responses must signal search/AI-input allowed and AI-training disallowed')
+    if "MARKETING_HOSTS.has(host) && isDiscoveryContentPath(pathname)" not in worker: fail('Content Signals must be guarded by the marketing host and public discovery classifier')
+    classifier=worker.split('export function isDiscoveryContentPath(pathname: string)',1)[1].split('export function withSecurityHeaders',1)[0]
+    if 'return STATIC_MARKETING_PAGES.has(normalized)' not in classifier: fail('Content Signals must use the exact static marketing route allowlist')
+    if 'startsWith(' in classifier or 'STATIC_MARKETING_PREFIXES' in classifier: fail('Content Signals must not classify arbitrary route prefixes')
+
+    if "MARKETING_HOSTS.has(host) && isDiscoveryContentPath(pathname)" not in worker: fail('Content Signals must be limited to public marketing discovery content')
     if 'User-agent: OAI-SearchBot' not in robots: fail('robots missing explicit OAI-SearchBot policy')
     oai_group=robots.split('User-agent: OAI-SearchBot',1)[1].split('User-agent:',1)[0]
     for private_path in ('Disallow: /app','Disallow: /onboarding','Disallow: /join','Disallow: /sign','Disallow: /platform-ops','Disallow: /builder','Disallow: /riverways-admin','Disallow: /api/'):

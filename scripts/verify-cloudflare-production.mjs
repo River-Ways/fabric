@@ -53,6 +53,7 @@ requireText('App host canonicalization', worker, /APP_HOST = 'app\.avenize\.com'
 requireText('Marketing auth routing', worker, /isAppPath\(url\.pathname\)/)
 requireText('Legacy host redirect', worker, /LEGACY_HOST = 'avenize\.riverwayse\.com'/)
 requireText('App noindex policy', worker, /X-Robots-Tag/)
+requireText('Content Signals limited to public marketing discovery content', worker, /MARKETING_HOSTS\\.has\\(host\\) && isDiscoveryContentPath\\(pathname\\)/)
 requireText('Vercel Git deployments disabled', vercel, /"deploymentEnabled":\s*false/)
 requireText('Vercel ignore hook is fail-closed', vercel, /"ignoreCommand":\s*"node scripts\/vercel-ignore-command\.mjs"/)
 requireText('Deploy script targets Cloudflare', pkg, /"deploy":\s*"npm run deploy:cloudflare"/)
@@ -95,6 +96,13 @@ requireText('Production deploy verifies its artifact', cfProduction, /deploy:clo
 requireText('robots.txt declares the sitemap', robots, /^Sitemap:\s*https:\/\/avenize\.com\/sitemap\.xml$/m)
 requireText('robots.txt keeps public pages crawlable', robots, /^Allow:\s*\/$/m)
 requireText('robots.txt excludes private surfaces', robots, /^Disallow:\s*\/app$/m)
+for (const agent of ['*', 'OAI-SearchBot', 'GPTBot', 'ClaudeBot', 'PerplexityBot', 'Google-Extended']) {
+  const group = robots.split(`User-agent: ${agent}`)[1]?.split('User-agent:', 1)[0] || ''
+  requireText(`robots.txt declares Content Signals for ${agent}`, group, /^Content-Signal:\s*search=yes, ai-input=yes, ai-train=no$/m)
+}
+requireText('Worker isolates app-host robots.txt', worker, /host === APP_HOST && url\.pathname === '\/robots\.txt'/)
+requireText('Worker app-host robots policy disallows all', worker, /new Response\('User-agent: \*\\nDisallow: \/\\n'/)
+requireText('Worker Content Signals use exact public route allowlist', worker, /return STATIC_MARKETING_PAGES\.has\(normalized\)/)
 requireText('sitemap lists public pages', sitemap, /<loc>https:\/\/avenize\.com\/pricing<\/loc>/)
 
 // One mobile application, one distribution path. The Capacitor shell in
@@ -124,7 +132,7 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
       label: 'Marketing home returns 200',
       url: 'https://avenize.com/',
       status: 200,
-      headers: {},
+      headers: { 'content-signal': /search=yes,\s*ai-input=yes,\s*ai-train=no/i },
     },
     {
       label: 'App root redirects to /app',
@@ -156,6 +164,14 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
       headers: { 'content-type': /javascript/ },
     },
     {
+      label: 'Markdown for Agents negotiates a public answer page',
+      url: 'https://avenize.com/answers/what-is-avenize',
+      status: 200,
+      requestHeaders: { accept: 'text/markdown' },
+      headers: { 'content-type': /text\/markdown/i, vary: /accept/i, 'content-signal': /search=yes,\s*ai-input=yes,\s*ai-train=no/i },
+      external: true,
+    },
+    {
       label: 'Public sitemap is reachable',
       url: 'https://avenize.com/sitemap.xml',
       status: 200,
@@ -170,13 +186,24 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
       // The repository file excludes private surfaces. A Cloudflare-managed
       // robots.txt does not, and it also drops the Sitemap directive.
       bodyIncludes: 'Disallow: /app',
+      bodyIncludesAll: ['Content-Signal: search=yes, ai-input=yes, ai-train=no'],
+      external: true,
+    },
+    {
+      label: 'Authenticated app hostname serves a disallow-all robots policy',
+      url: 'https://app.avenize.com/robots.txt',
+      status: 200,
+      headers: { 'x-robots-tag': /noindex/i },
+      bodyIncludes: 'User-agent: *\nDisallow: /\n',
+      bodyMustNotInclude: ['Content-Signal:', 'Allow: /'],
+      absentHeaders: ['content-signal'],
       external: true,
     },
   ]
 
   for (const check of liveChecks) {
     try {
-      const response = await fetch(check.url, { redirect: 'manual' })
+      const response = await fetch(check.url, { redirect: 'manual', headers: check.requestHeaders })
       if (response.status !== check.status) {
         const mitigation = response.headers.get('cf-mitigated')
         const ray = response.headers.get('cf-ray')
@@ -189,12 +216,22 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
         const actual = response.headers.get(header)
         if (!actual || !expected.test(actual)) ok = false
       }
-      if (ok && check.bodyIncludes) {
-        const body = await response.text()
-        if (!body.includes(check.bodyIncludes)) ok = false
+      let responseBody
+      if (ok && (check.bodyIncludes || check.bodyIncludesAll?.length || check.bodyMustNotInclude?.length)) {
+        responseBody = await response.text()
+        if (check.bodyIncludes && !responseBody.includes(check.bodyIncludes)) ok = false
+        for (const token of check.bodyIncludesAll || []) {
+          if (!responseBody.includes(token)) ok = false
+        }
+        for (const token of check.bodyMustNotInclude || []) {
+          if (responseBody.includes(token)) ok = false
+        }
+      }
+      for (const header of check.absentHeaders || []) {
+        if (response.headers.has(header)) ok = false
       }
       if (ok) pass(check.label)
-      else if (check.bodyIncludes) failCheck(check, `${check.label} (served content does not match the repository file)`)
+      else if (check.bodyIncludes || check.bodyIncludesAll?.length || check.bodyMustNotInclude?.length || check.absentHeaders?.length) failCheck(check, `${check.label} (served content or host boundary does not match the expected policy)`)
       else failCheck(check, `${check.label} (required response headers missing or incorrect)`)
     } catch (error) {
       failCheck(check, `${check.label} (${error instanceof Error ? error.message : 'request failed'})`)

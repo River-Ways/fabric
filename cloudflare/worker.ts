@@ -97,7 +97,13 @@ async function fetchStaticMarketingPage(request: Request, url: URL, env: Env): P
   return env.ASSETS.fetch(new Request(assetUrl.toString(), request))
 }
 
-function withSecurityHeaders(response: Response, host: string, pathname: string): Response {
+export function isDiscoveryContentPath(pathname: string): boolean {
+  const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : '/'
+  // Exact route allowlist only: normalize trailing slashes, never match unknown prefixes or token-bearing SPA routes.
+  return STATIC_MARKETING_PAGES.has(normalized)
+}
+
+export function withSecurityHeaders(response: Response, host: string, pathname: string): Response {
   const headers = new Headers(response.headers)
   headers.set('Strict-Transport-Security', 'max-age=63072000; includeSubDomains')
   headers.set('X-Content-Type-Options', 'nosniff')
@@ -110,6 +116,13 @@ function withSecurityHeaders(response: Response, host: string, pathname: string)
   headers.set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self), payment=(self)')
   headers.set('Content-Security-Policy', "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data: https:; connect-src 'self' https: wss:; script-src 'self' https://www.googletagmanager.com; style-src 'self' https:; style-src-attr 'unsafe-inline'; font-src 'self' data: https:; worker-src 'self' blob: https:; media-src 'self' blob: https:; form-action 'self' https:")
   headers.set('Cross-Origin-Resource-Policy', host === APP_HOST ? 'same-origin' : 'same-site')
+
+  // Content Signals apply only to public discovery content on the marketing
+  // host. Never emit them for the authenticated app or token-bearing routes.
+  // Search and live AI answers are welcome; model training is not.
+  if (MARKETING_HOSTS.has(host) && isDiscoveryContentPath(pathname)) {
+    headers.set('Content-Signal', 'search=yes, ai-input=yes, ai-train=no')
+  }
 
   // X-Robots-Tag is a host-level policy and is independent of caching.
   if (host === APP_HOST) headers.set('X-Robots-Tag', 'noindex, nofollow')
@@ -160,6 +173,15 @@ export default {
     }
     if (host === 'avenize.com' && isAppPath(url.pathname)) return redirect(url, `https://${APP_HOST}${url.pathname}`)
     if (host === APP_HOST && url.pathname === '/') return redirect(url, `https://${APP_HOST}/app`, 307)
+
+    // The app hostname is an authenticated SPA, not a discovery surface.
+    // robots.txt is host-scoped, so never serve the marketing crawler policy here.
+    if (host === APP_HOST && url.pathname === '/robots.txt') {
+      const appRobots = new Response('User-agent: *\nDisallow: /\n', {
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      })
+      return withSecurityHeaders(appRobots, host, url.pathname)
+    }
 
     const staticPage = await fetchStaticMarketingPage(request, url, env)
     // A designated static route must never fall through to the SPA shell: a
