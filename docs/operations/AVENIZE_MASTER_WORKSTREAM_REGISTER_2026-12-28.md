@@ -541,3 +541,22 @@ No production DDL, ACL, data, auth-setting, payment, or deployment change was ma
 7. Retry Vercel Preview only after the Hobby rate limit clears, then complete human session validation and provider-backed transaction proof.
 
 **Release posture remains NO-GO.** The exact-head clean migration and security-invariant checks are strong source-level evidence, not production certification. No production migration, customer-data change, payment operation, secret disclosure/rotation, DNS/Worker/WAF change, paid upgrade, or production release was performed.
+
+
+### MobSF exact-head findings and manifest correction — 2026-12-30
+
+**Current integration head:** `b128ffca49d916e48b8c885a7e5cae651b85b30d`; PR #1164 remains open/draft/unmerged.
+
+- Exact-head `fcdc42c9` Chain Verification passed both Security invariants and Fresh database migration chain. ASAL-5 passed. Python Security and Manifest Tests passed. These results are limited to that exact SHA and do not certify the newer head.
+- MobSFscan was correctly restored to blocking and exposed two ERROR findings on `android/app/src/main/AndroidManifest.xml`: its static analysis treated the absent manifest `targetSdkVersion` as an old default, despite Gradle declaring target SDK 36 and min SDK 24. The findings were the StrandHogg singleTask / exported activity rules. It also retained WARNING findings for client-side role guards in `AdminAnalytics`, `Announcements`, `AuditLog`, `ExpenseClaims`, and `LeaveManagement`; these remain advisory evidence requiring server-side authorization proof, not clean findings.
+- Follow-up `b128ffca` declares `targetSdkVersion="36"` in the source manifest while leaving `minSdkVersion = 24` in Gradle. This aligns the static manifest view with the actual target SDK without dropping Android 7–9 support or changing launch mode. This is a source correction awaiting fresh Mobile Native Build and MobSF validation.
+- Exact-head run set for `b128ffca` is pending/queued: CI `52823627628`; Schema Drift `52823627667`; Launch Security `52823627670`; Operationalization `52823627680`; Chain Verification `52823627618`; Acquisition Readiness `52823627615`; Free Security Certification `52823627734`; ASAL-5 `52823627737`; Mobile Native Build `52823627860`. Do not transfer the `fcdc42c9` passes to this new head.
+
+#### Next actions
+
+1. Verify the `b128ffca` Android build and MobSF results. If the static scanner still flags StrandHogg, inspect the merged manifest and choose a compatibility-safe remediation; do not suppress the ERROR or raise min SDK without a product decision.
+2. Review all five MobSF client-side role warnings against server-side route/RPC enforcement and adversarial tenant tests; do not assume the UI checks are security boundaries.
+3. Complete current-head migration, CI, Schema Drift, Launch Security, Operationalization, Chain Verification and acquisition checks.
+4. Keep production release NO-GO until all security warnings and deployment/session evidence are resolved.
+
+**Release posture remains NO-GO.** No production migration, customer-data change, payment operation, secret disclosure/rotation, DNS/Worker/WAF change, paid upgrade, or production release was performed.
