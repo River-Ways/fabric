@@ -188,7 +188,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         legacy_paystack_env_reference = (
             "paystack_env_reference = " + chr(39) + chr(34)
             + "PAYSTACK_SECRET_KEY=" + "import.meta.env.PAYSTACK_SECRET_KEY"
-            + chr(34) + chr(39) + ","
+            + chr(34) + "," + chr(39)
         )
         if line_text.strip() == legacy_paystack_env_reference:
             return True
