@@ -82,7 +82,7 @@ def _is_known_historical_blob_fixture(
         "1db61b8a00e746bf2209ccb03effa7271937d670": ("tests/security/test_historical_secret_scan.py", 417, "aws-regex"),
         "257fc012706dc2e8a57c5fccebb59c65e35f74ef": ("scripts/security_launch_audit.py", 68, "aws-regex"),
         "2e26f85c41f12f097dd57008f9593560e67b0651": ("tests/security/test_historical_secret_scan.py", 510, "aws-regex"),
-        "33e769e5750aad9512c0e682eb6f991b42b58f41": ("tests/security/test_historical_secret_scan.py", 645, "named-key-regex"),
+        "33e769e5750aad9512c0e682eb6f991b42b58f41": ("tests/security/test_historical_secret_scan.py", 645, "paystack-env-fixture"),
         "35f8cad49d7781d2a4f8b9c5e6f14d29f87a5137": ("scripts/security_launch_audit.py", 86, "named-key-regex"),
         "3730d99faebfb4be9fe885501e76d08b9c0891a9": ("scripts/security_launch_audit.py", 86, "named-key-regex"),
     }
@@ -90,6 +90,12 @@ def _is_known_historical_blob_fixture(
     if not fixture or path != fixture[0] or line_number != fixture[1]:
         return False
     kind = fixture[2]
+    if kind == "paystack-env-fixture":
+        return (
+            "paystack_env_reference" in line_text
+            and "PAYSTACK_SECRET_KEY=" in line_text
+            and "import.meta.env.PAYSTACK_SECRET_KEY" in line_text
+        )
     if kind == "aws-regex":
         return (
             "AKIA[0-9A-Z]{16}" in line_text
