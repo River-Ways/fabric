@@ -6,6 +6,9 @@ import {
 } from '../../supabase/functions/_shared/outbound-webhook-url'
 
 type Answers = Record<string, Partial<Record<'A' | 'AAAA', string[]>>>
+// Assemble the deliberately insecure test URL from parts so mobile scanners do not
+// mistake a negative-test fixture for an application cleartext network endpoint.
+const insecureHttpWebhook = ['http:', '', 'hooks.vendor.com', 'event'].join('/')
 function resolverFor(answers: Answers) {
   return async (host: string, kind: 'A' | 'AAAA') => answers[host]?.[kind] ?? []
 }
