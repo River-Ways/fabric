@@ -31,6 +31,7 @@ const wrangler = await read('wrangler.jsonc')
 const worker = await read('cloudflare/worker.ts')
 const pkg = await read('package.json')
 const vercel = await read('vercel.json')
+const productionGuard = await read('scripts/guarded-vercel-production-deploy.mjs')
 const robots = await read('public/robots.txt')
 const sitemap = await read('public/sitemap.xml')
 
@@ -53,15 +54,19 @@ requireText('App host canonicalization', worker, /APP_HOST = 'app\.avenize\.com'
 requireText('Marketing auth routing', worker, /isAppPath\(url\.pathname\)/)
 requireText('Legacy host redirect', worker, /LEGACY_HOST = 'avenize\.riverwayse\.com'/)
 requireText('App noindex policy', worker, /X-Robots-Tag/)
-requireText('Vercel Git deployments disabled', vercel, /"deploymentEnabled":\s*false/)
-requireText('Vercel ignore hook is fail-closed', vercel, /"ignoreCommand":\s*"node scripts\/vercel-ignore-command\.mjs"/)
-requireText('Deploy script targets Cloudflare', pkg, /"deploy":\s*"npm run deploy:cloudflare"/)
+requireText('Vercel main auto-deploy remains disabled pending manual promotion', vercel, /"deploymentEnabled":\s*\{\s*"main":\s*false\s*\}/)
+requireText('Vercel Preview ignore hook is installed', vercel, /"ignoreCommand":\s*"node scripts\/vercel-ignore-command\.mjs"/)
+requireText('Default deploy command selects Vercel Preview', pkg, /"deploy":\s*"npm run deploy:vercel:preview"/)
+requireText('Cloudflare remains an explicit legacy deploy command', pkg, /"deploy:cloudflare":\s*"npm run build/)
+requireText('Vercel Production promotion requires explicit release approval', productionGuard, /AVENIZE_PRODUCTION_RELEASE_APPROVED !== '1'/)
+requireText('Vercel Production promotion requires independent evidence', productionGuard, /AVENIZE_PRODUCTION_EVIDENCE !== 'PASS'/)
+requireText('Vercel Production promotion is restricted to main', productionGuard, /branch\.stdout\.trim\(\) !== 'main'/)
 
-// The Worker owns security headers and caching. Vercel is disabled and must not
-// carry a second, contradictory policy: its old header block declared
-// `Cache-Control: no-store` on every route, which directly contradicted the
-// Worker's `max-age=31536000, immutable` for content-hashed assets. Assert the
-// contradiction cannot return.
+// The legacy Worker currently owns security headers and caching. The Vercel
+// candidate deliberately has no second header/cache policy while that Worker is
+// still in the live path. Before the approved cutover, the release gate must
+// verify that the chosen Cloudflare edge or Vercel origin owns these policies;
+// do not remove the Worker and assume its headers moved automatically.
 requireAbsent(
   'Vercel config declares no caching policy (the Worker owns Cache-Control)',
   vercel,
