@@ -58,6 +58,17 @@ BEGIN
     NULL;
   END;
 
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.proname = 'audit_pricing_fx_policy_change'
+      AND p.proconfig @> ARRAY['search_path=""']
+  ) THEN
+    RAISE EXCEPTION 'FX audit SECURITY DEFINER function must use an empty search_path';
+  END IF;
+
   IF has_function_privilege('anon', 'public.audit_pricing_fx_policy_change()', 'EXECUTE')
      OR has_function_privilege('authenticated', 'public.audit_pricing_fx_policy_change()', 'EXECUTE')
      OR has_function_privilege('anon', 'public.reject_pricing_fx_event_mutation()', 'EXECUTE')
