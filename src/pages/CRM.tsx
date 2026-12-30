@@ -60,7 +60,7 @@ export default function CRM() {
   // Role-aware permissions (UX only — RLS is the authority). A staff member
   // sees the pipeline but can't create/delete deals; a salesperson sees their
   // own deals emphasized. owner/admin/manager get the full CRM.
-  const role = staff?.active_role ?? staff?.role ?? 'staff'
+  const role = staff?.effective_role ?? staff?.role ?? 'staff'
   const canCreateDeal = canCreate(role, 'deals')
   const canDeleteDeal = canDelete(role, 'deals')
   
@@ -131,6 +131,10 @@ export default function CRM() {
   }
 
   const addDeal = async () => {
+    if (!canCreateDeal) {
+      showToast('Your role does not have permission to create deals. Ask your business owner to update your access.', 'error')
+      return
+    }
     if (!newDealForm.title || !newDealForm.contact_id || !bid) {
       showToast('Choose a contact before creating the deal.', 'error')
       return
@@ -201,6 +205,10 @@ export default function CRM() {
   }
 
   const addContact = async () => {
+    if (!canCreateContact) {
+      showToast('Your role does not have permission to create contacts. Ask your business owner to update your access.', 'error')
+      return
+    }
     if (!newContactForm.full_name.trim() || !bid) {
       showToast('Enter the contact name before saving.', 'error')
       return
