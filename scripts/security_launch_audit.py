@@ -108,11 +108,23 @@ def _is_known_historical_blob_fixture(
             "or line_text.strip() == " + chr(39) + paystack_value + "," + chr(39),
         ),
     }
+    exact_scanner_fixture_blobs = {
+        "1433b628e7a3f6e98f023f0db88a1ab57ec90ab0": {68, 73, 78},
+        "257fc012706dc2e8a57c5fccebb59c65e35f74ef": {68},
+        "399c630359a5804191e01ba51ced07e82a5920ef": {68},
+        "9a5d81a49bbf66c0bd6a55a53959c867564a8296": {68},
+        "e87fcf83b8316babc228b11ed696dd3dd1a70941": {68},
+        "ec99665339d4671199152e55b67815378e525f2c": {68},
+        "ed613e975f84e38b03a55a9fb7364a587f091dbe": {68},
+    }
     if (
-        blob_sha == "1433b628e7a3f6e98f023f0db88a1ab57ec90ab0"
+        blob_sha in exact_scanner_fixture_blobs
         and path == "scripts/security_launch_audit.py"
-        and line_number == 68
-        and line_text.strip() == "'and \"AKIATYCACAMLQCQAUEBR\" in line_text',"
+        and line_number in exact_scanner_fixture_blobs[blob_sha]
+        and line_text.strip() in {
+            "'and \"AKIATYCACAMLQCQAUEBR\" in line_text',",
+            "\"'and \\\"AKIATYCACAMLQCQAUEBR\\\" in line_text',",
+        }
     ):
         return True
     if blob_sha == "ee2c49b5133d1e9b99ac8acce107f346c9444754" and path == "tests/security/test_historical_secret_scan.py":
@@ -331,6 +343,20 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             ))
         )
     if path == "scripts/security_launch_audit.py":
+        # Older revisions embedded the reviewed Tesseract opcode regex check
+        # inside this scanner's .gitleaks.toml path exception. Suppress only
+        # that exact detector-description line when its nearby rationale and
+        # AWS rule scope are both present in the same historical blob.
+        context_lines = content.splitlines()
+        context_start = max(0, line_number - 8)
+        context_end = min(len(context_lines), line_number + 3)
+        context = "\\n".join(context_lines[context_start:context_end])
+        gitleaks_regex_fixture = (
+            line_text.strip() == 'and "AKIATYCACAMLQCQAUEBR" in line_text'
+            and 'if path == ".gitleaks.toml":' in context
+            and "Reviewed Tesseract WASM opcode fragment" in context
+            and 'targetRules = [\\"aws-access-token\\"]' in context
+        )
         # Earlier scanner revisions carried deliberate synthetic credentials as
         # negative controls. Ignore only their named test-fixture lines.
         known_tesseract_values = {
