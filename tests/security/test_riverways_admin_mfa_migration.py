@@ -46,5 +46,23 @@ class RiverwaysAdminMfaMigrationTests(unittest.TestCase):
         self.assertIn("to service_role", self.final_sql)
 
 
+    def test_database_jwt_claim_fixtures_are_transaction_local(self):
+        sql_path = ROOT / "tests" / "database" / "18_service_role_rpc_claim_guards.sql"
+        sql = sql_path.read_text(encoding="utf-8")
+        import re
+        fixtures = re.findall(
+            r"PERFORM set_config\\(\\s*'request\\.jwt\\.claims'[\\s\\S]*?\\);",
+            sql,
+            flags=re.IGNORECASE,
+        )
+        self.assertTrue(fixtures, "expected JWT claim fixtures in the database regression test")
+        for fixture in fixtures:
+            self.assertRegex(
+                fixture,
+                r",\\s*true\\s*\\)\\s*;$",
+                "JWT claims must be transaction-local so they cannot leak across pooled sessions",
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
