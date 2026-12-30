@@ -9,6 +9,7 @@ DECLARE
   v_oid oid;
   v_definition text;
   v_function pg_catalog.pg_proc%ROWTYPE;
+  v_has_privilege boolean;
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
     RAISE EXCEPTION 'anon role is required for public booking security test';
@@ -60,6 +61,45 @@ BEGIN
      OR NOT has_table_privilege('authenticated', 'public.user_xp', 'UPDATE')
      OR NOT has_table_privilege('authenticated', 'public.user_xp', 'DELETE') THEN
     RAISE EXCEPTION 'authenticated gamification access was not preserved';
+  END IF;
+
+  FOREACH v_table IN ARRAY ARRAY['business_branding', 'businesses', 'staff', 'user_xp'] LOOP
+    IF has_table_privilege('authenticated', format('public.%I', v_table), 'TRUNCATE')
+       OR has_table_privilege('authenticated', format('public.%I', v_table), 'REFERENCES')
+       OR has_table_privilege('authenticated', format('public.%I', v_table), 'TRIGGER') THEN
+      RAISE EXCEPTION 'authenticated retains non-CRUD table privileges on public.%', v_table;
+    END IF;
+  END LOOP;
+
+  -- PostgreSQL 17 adds MAINTAIN; PostgreSQL 15 CI must remain compatible.
+  IF current_setting('server_version_num')::integer >= 170000 THEN
+    FOREACH v_table IN ARRAY ARRAY['appointments', 'businesses', 'clients', 'services', 'staff', 'user_xp'] LOOP
+      EXECUTE format('SELECT has_table_privilege(%L, %L, %L)',
+        'anon', format('public.%I', v_table), 'MAINTAIN') INTO v_has_privilege;
+      IF v_has_privilege THEN
+        RAISE EXCEPTION 'anon retains MAINTAIN on public.%', v_table;
+      END IF;
+    END LOOP;
+
+    FOREACH v_table IN ARRAY ARRAY['business_branding', 'businesses', 'staff', 'user_xp'] LOOP
+      EXECUTE format('SELECT has_table_privilege(%L, %L, %L)',
+        'authenticated', format('public.%I', v_table), 'MAINTAIN') INTO v_has_privilege;
+      IF v_has_privilege THEN
+        RAISE EXCEPTION 'authenticated retains MAINTAIN on public.%', v_table;
+      END IF;
+    END LOOP;
+  END IF;
+
+  -- PostgreSQL 17 adds MAINTAIN to table ACLs. REVOKE ALL on the
+  -- anonymous surface must remove it too, without making the PG15 test parse fail.
+  IF current_setting('server_version_num')::integer >= 170000 THEN
+    FOREACH v_table IN ARRAY ARRAY['appointments', 'businesses', 'clients', 'services', 'staff', 'user_xp'] LOOP
+      EXECUTE format('SELECT has_table_privilege(%L, %L, %L)',
+        'anon', format('public.%I', v_table), 'MAINTAIN') INTO v_has_privilege;
+      IF v_has_privilege THEN
+        RAISE EXCEPTION 'anon retains MAINTAIN on public.%', v_table;
+      END IF;
+    END LOOP;
   END IF;
 
   IF NOT EXISTS (
@@ -166,4 +206,4 @@ BEGIN
 END;
 $$;
 
-SELECT 'PASS: public booking is RPC-scoped; anonymous tenant/XP table access and public currency RPC execution are closed; helper grants and search paths are verified.' AS result;
+SELECT 'PASS: public booking is RPC-scoped; anonymous table access and excess authenticated structural privileges are closed; authenticated XP CRUD, helper grants and search paths are preserved.' AS result;
