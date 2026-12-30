@@ -831,10 +831,10 @@ class HistoricalSecretScanTests(unittest.TestCase):
     def test_tesseract_regex_fixture_requires_exact_scanner_context(self) -> None:
         synthetic_key = "AKIA" + "TYCACAMLQCQAUEBR"
         line = '            and "' + synthetic_key + '" in line_text'
-        content = "\\n".join((
+        content = "\n".join((
             'if path == ".gitleaks.toml":',
             "    # Reviewed Tesseract WASM opcode fragment",
-            '    targetRules = ["aws-access-token"]',
+            '    targetRules = [\\"aws-access-token\\"]',
             "    return (",
             '        "regexes" in line_text',
             line,
