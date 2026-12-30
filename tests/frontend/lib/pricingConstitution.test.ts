@@ -54,6 +54,13 @@ describe('One Pricing Constitution', () => {
     expect(keyed.business[0]).toBe(22_350_000)
   })
 
+  it('rounds NGN VAT in kobo before converting for display', () => {
+    const baseKobo = MIGRATION_FOUNDING.starter[0]
+    const vatKobo = Math.round(baseKobo * 0.075)
+    expect(vatKobo).toBe(213_750)
+    expect(baseKobo + vatKobo).toBe(3_063_750)
+  })
+
   it('billing cycles are canonical monthly/yearly only', () => {
     expect(CANONICAL_CYCLES).toEqual(['monthly', 'yearly'])
     const coerced = (c: string) => (c === 'yearly' ? 'yearly' : 'monthly')
