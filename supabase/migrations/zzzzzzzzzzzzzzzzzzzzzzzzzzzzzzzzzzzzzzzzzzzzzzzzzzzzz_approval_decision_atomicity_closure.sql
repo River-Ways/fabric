@@ -288,16 +288,28 @@ BEGIN
 
   -- Resolve the actor against the commission's own tenant. A user may
   -- belong to more than one business; never choose an arbitrary staff row.
-  SELECT pc, cs.id, cs.business_id
-    INTO v_commission, v_staff_id, v_business_id
+  SELECT pc
+    INTO v_commission
   FROM public.property_commissions pc
   JOIN public.get_current_staff() cs
     ON cs.business_id = pc.business_id
   WHERE pc.id = p_commission_id
   FOR UPDATE OF pc;
 
-  IF NOT FOUND OR v_staff_id IS NULL OR v_business_id IS NULL THEN
+  IF NOT FOUND THEN
     RAISE EXCEPTION 'Commission not found or caller is not a member of its business'
+      USING ERRCODE = '42501';
+  END IF;
+
+  SELECT cs.id, cs.business_id
+    INTO v_staff_id, v_business_id
+  FROM public.get_current_staff() cs
+  WHERE cs.business_id = v_commission.business_id
+  ORDER BY cs.id
+  LIMIT 1;
+
+  IF v_staff_id IS NULL OR v_business_id IS NULL THEN
+    RAISE EXCEPTION 'An active business membership is required'
       USING ERRCODE = '42501';
   END IF;
 
