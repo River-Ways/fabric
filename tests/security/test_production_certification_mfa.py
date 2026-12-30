@@ -268,5 +268,18 @@ class ProductionCertificationMfaTests(unittest.TestCase):
             self.assertEqual(report["disposable_identity_cleanup"]["errors"], ["operator roster deactivation not confirmed"])
 
 
+    def test_malformed_dedicated_totp_factor_collections_fail_closed(self):
+        original_token = auth_token(sub="user-1", aal="aal1")
+        for factors_payload in ({"totp": None}, {"totp": 42}, {"totp": {}}, []):
+            with self.subTest(factors_payload=factors_payload), patch.object(CERT, "ensure_e2e_identity", return_value=("operator@example.com", "password", "dedicated")), patch.object(CERT, "http_probe", side_effect=[
+                (200, json.dumps({"access_token": original_token})),
+                (200, json.dumps(factors_payload)),
+            ]) as probe, patch.dict(CERT.os.environ, {"E2E_TOTP_SECRET": "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"}):
+                token, status = CERT.authenticate_admin("https://project.supabase.co", "publishable-key")
+                self.assertEqual(token, "")
+                self.assertEqual(status, "dedicated certification identity has no verified TOTP factor")
+                self.assertEqual(probe.call_count, 2)
+
+
 if __name__ == "__main__":
     unittest.main()
