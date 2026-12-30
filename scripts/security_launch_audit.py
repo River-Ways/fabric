@@ -83,8 +83,9 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         # This exact fixture embeds an AWS-key-shaped regex in a test input;
         # it is not a credential. Keep the exception limited to this source line.
         if (
-            'self.commit_file("detector = r\\'AKIA[0-9A-Z]{16}\\'' in line_text
-            and "\\\\\\\\n")" in line_text
+            "self.commit_file(" in line_text
+            and "detector = r" in line_text
+            and "AKIA[0-9A-Z]{16}" in line_text
         ):
             return True
         # Historical negative-control cases exercise environment indirection;
