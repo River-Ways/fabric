@@ -46,7 +46,7 @@ BEGIN
 
   v_catalog := public.get_pricing_tiers();
   SELECT item INTO v_catalog_starter
-  FROM jsonb_array_elements(v_catalog) AS item
+  FROM jsonb_array_elements(v_catalog) AS t(item)
   WHERE item->>'plan_code' = 'starter';
   IF v_catalog_starter IS NULL
      OR (v_catalog_starter->>'monthly_cents')::bigint <> 2850000
