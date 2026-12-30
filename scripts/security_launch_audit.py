@@ -108,6 +108,18 @@ def _is_known_historical_blob_fixture(
             "or line_text.strip() == " + chr(39) + paystack_value + "," + chr(39),
         ),
     }
+    if (
+        blob_sha == "1433b628e7a3f6e98f023f0db88a1ab57ec90ab0"
+        and path == "scripts/security_launch_audit.py"
+        and line_number == 68
+        and line_text.strip() == "'and \"AKIATYCACAMLQCQAUEBR\" in line_text',"
+    ):
+        return True
+    if blob_sha == "ee2c49b5133d1e9b99ac8acce107f346c9444754" and path == "tests/security/test_historical_secret_scan.py":
+        if line_number == 521 and line_text.strip() == "exact_line = '            and \"AKIATYCACAMLQCQAUEBR\" in line_text'":
+            return True
+        if line_number == 543 and line_text.strip() == 'exact_line.replace("AKIATYCACAMLQCQAUEBR", "AKIATYCACAMLQCQAUEBRX"),':
+            return True
     fixture = fixtures.get(blob_sha)
     return bool(
         fixture
