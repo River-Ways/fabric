@@ -65,7 +65,7 @@ def _is_known_historical_blob_fixture(
         "1433b628e7a3f6e98f023f0db88a1ab57ec90ab0": (
             "scripts/security_launch_audit.py",
             73,
-            "'and \"AKIATYCACAMLQCQAUEBR\" in line_text',",
+            "\"'and \\\"AKIATYCACAMLQCQAUEBR\\\" in line_text',\",",
         ),
         "3d781e662302deb7807ed18306d4a4499ad9627c": (
             "scripts/security_launch_audit.py",
