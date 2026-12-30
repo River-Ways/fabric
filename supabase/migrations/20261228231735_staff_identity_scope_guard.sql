@@ -306,6 +306,32 @@ BEGIN
 END;
 $verify$;
 
+-- Canonical platform-operator authority: the protected user-ID roster.
+-- The older public.riverways_admins email allowlist is legacy compatibility
+-- data only and must never grant platform access. MFA-required roster members
+-- must present an AAL2 JWT before either platform-admin helper returns true.
+CREATE OR REPLACE FUNCTION public.is_riverways_admin()
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT EXISTS (
+    SELECT 1
+      FROM platform.riverways_admins AS roster
+     WHERE roster.user_id = auth.uid()
+       AND roster.active IS TRUE
+       AND (
+         roster.mfa_required IS FALSE
+         OR auth.jwt()->>'aal' = 'aal2'
+       )
+  );
+$function$;
+
+REVOKE EXECUTE ON FUNCTION public.is_riverways_admin() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_riverways_admin() TO authenticated, service_role;
+
 CREATE OR REPLACE FUNCTION public.is_platform_admin()
 RETURNS boolean
 LANGUAGE sql
@@ -313,8 +339,6 @@ STABLE
 SECURITY DEFINER
 SET search_path = ''
 AS $function$
-  -- One platform-operator authority source: the active River Ways roster.
-  -- The legacy platform_admins email table is not an authorization source.
   SELECT COALESCE(public.is_riverways_admin(), false);
 $function$;
 
