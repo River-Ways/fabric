@@ -2213,3 +2213,25 @@ A review of the asynchronous Pixel bootstrap found a withdrawal race. If a visit
 10. **P2 — PR #1178 remains draft, unmerged and unreleased until every required release gate passes.**
 
 **Safety boundary:** no production deployment, DNS/Worker route change, Preview enablement, production database write, customer-data mutation, live payment, secret disclosure/rotation, paid-plan upgrade or release action.
+
+
+## 74. Clarify accessibility negative-control output and security battery result — 30 December 2026
+
+A correction to the interpretation recorded in section 73:
+
+- The `FAIL: accessible-name debt GREW` line in Operationalization's unit-test log is emitted by the intentional negative-control test that temporarily injects an unnamed icon-only button and asserts that the checker rejects it. The test then removes the probe. The full Operationalization unit suite passed **1,432/1,432 tests**; the normal CI Unit Tests and UX Tests also passed. This line is not evidence of a production accessibility regression. Remove accessibility from the immediate P0 blockers; continue to require the existing zero-violation test and negative control.
+- The missing optional baseline file is not currently causing a false failure because the current source inventory has zero unnamed buttons. Do not create a baseline solely to silence the expected negative-control output.
+- The Free Adversarial Security Battery's Semgrep invocation itself completed with zero findings (1,138 warnings, zero errors). The job failed in the subsequent deterministic Avenize 20-control audit because full-history Gitleaks evidence is BLOCKED and several controls remain WARN. Keep the security gate blocked; do not attribute this to Semgrep findings.
+- Android manifest fix commit f39b8d169b6180f078a1ccbae52b5c35aa8def9c is being retried via the Android job. The original full workflow attempt was cancelled when a newer commit arrived; the Android job retry has been accepted and must be observed before claiming the native build is green.
+
+### Ordered workstream — corrected
+
+1. **P0 — Verify Android manifest correction** with the retried Android build; require manifest processing and assembleDebug success.
+2. **P0 — Reconcile Supabase manifest generation** and operationalization outputs, with semantic review of source-of-truth changes before commit.
+3. **P0 — Complete exact-head CI E2E** and retain passing evidence.
+4. **P0 — Security certification**: classify redacted historical Gitleaks/TruffleHog findings; verify effective production RLS, route-level authorization and strict input controls; preserve fail-closed status.
+5. **P0 — Production/acquisition verification**: resolve Cloudflare challenge inspection and obtain independent payment/password evidence without live unapproved transactions.
+6. **P0 — Isolated Preview**: verify separate non-production Supabase resources and safe credentials before enabling Preview.
+7. **P0 — Consent/telemetry certification**: exact-head grant/restore/withdrawal, verified payment telemetry and deployed vendor behavior.
+8. **P1 — Native Android/iOS acceptance** after successful Android build and real-device checks.
+9. **P2 — PR #1178 remains draft, unmerged and unreleased until every required release gate passes.**
