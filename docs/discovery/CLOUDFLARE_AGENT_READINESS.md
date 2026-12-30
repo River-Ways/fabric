@@ -36,7 +36,7 @@ Do not enable Cloudflare's managed `robots.txt` / Bot Preference Sync as a short
 
 ### Markdown for Agents
 
-Enable Cloudflare's **Serve Markdown to AI agents** setting for the `avenize.com` zone (Agent Readiness → Markdown for Agents) only if the existing zone plan supports it. Cloudflare's current documentation lists Pro, Business and Enterprise plans (and SSL for SaaS) as eligible; Free is not listed. The zone API currently reports `content_converter=off` and `editable=false`, so the feature cannot currently be enabled through the inspected API. Do not upgrade the Cloudflare plan or incur cost without explicit approval. If eligible access is confirmed, enable the setting and verify with an HTTP request using `Accept: text/markdown` and confirm:
+Enable Cloudflare's **Serve Markdown to AI agents** setting for the `avenize.com` zone (Agent Readiness → Markdown for Agents) only if the existing zone plan supports it. The live zone details API confirms `avenize.com` is on **Free Website** (`price: 0`, legacy plan `free`). Cloudflare's current documentation lists Pro, Business and Enterprise plans (and SSL for SaaS) as eligible; Free is not listed. The zone API also reports `content_converter=off` and `editable=false`. Markdown for Agents is therefore not available on the current plan. Keep it deferred; do not upgrade the Cloudflare plan or incur cost without explicit approval. If eligible access is confirmed, enable the setting and verify with an HTTP request using `Accept: text/markdown` and confirm:
 
 - a public discovery URL returns `200` and `Content-Type: text/markdown`;
 - the response includes `Vary: Accept`;
@@ -80,7 +80,7 @@ Keep optional and deferred. Only implement commerce-agent discovery when the pro
 |---:|---|---|
 | 1 | Reuse and audit robots, sitemap, llms files and public/private boundaries | Existing assets identified; source contract already runs in local CI |
 | 2 | Add Content Signals to repository robots policy and origin responses | Implemented on integration branch; existing crawler groups retained; app host gets disallow-all robots; exact route allowlist and focused tests added; CI execution pending |
-| 3 | Enable Markdown for Agents for `avenize.com` | Plan-gated: Cloudflare documents Pro/Business/Enterprise/SSL for SaaS; current API says off and non-editable; no plan upgrade authorized |
+| 3 | Enable Markdown for Agents for `avenize.com` | Deferred: zone verified Free Website; Markdown for Agents is not listed as Free-eligible; no paid upgrade authorized |
 | 4 | Validate sitemap and crawler reachability in Cloudflare | Live production check pending; never infer from dashboard score |
 | 5 | Inspect AI Crawl Control analytics and scoped bot rules | Pending; no blanket allow/block change |
 | 6 | Define supported external API and threat model | Deferred until API contract is approved and stable |
