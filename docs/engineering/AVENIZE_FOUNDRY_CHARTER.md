@@ -392,3 +392,12 @@ This is source-contract coverage; it does not replace live PostgreSQL role/negat
 - The canonical CI workflow's push trigger is restricted to `main`, `develop`, and two explicit diagnostic branch families; the Foundry feature branch is not in that push allowlist. Pull-request event runs for recent Foundry commits were not visible through the connected Actions status surface.
 - Created a temporary validation branch from the exact Foundry tree using the existing `security/staff-tenant-identity-guard-*` push trigger family. This is a CI trigger bridge only; it does not bypass checks, alter runtime code, or authorize deployment.
 - The same fast-forward commit is carried back to the Foundry PR head so the tested tree remains the proposed tree. Do not treat a diagnostic-branch result as a substitute for checking the resulting PR head's run and statuses.
+
+
+## 23. Malformed Auth provisioning response hardening — 2026-12-30
+
+- Disposable user provisioning now requires an object response with a non-empty string user ID. Password authentication requires an object response with a non-empty string access token.
+- TOTP enrollment now requires object-shaped factor and TOTP details plus non-empty string factor ID and secret. Dedicated verified-factor selection ignores malformed entries and accepts only non-empty string IDs.
+- Added regression coverage for array-shaped provisioning, authentication, and enrollment responses. These provider-response failures now return explicit blocked statuses rather than escaping as attribute errors.
+- Commits: `d1a86794b05135b067a76e4a63355ca32ed407c5` (fail-closed response parsing), `4ae8631f3ae50dd722a93d4c4c82715a74f0df61` (regressions).
+- Exact-head test execution remains pending. Do not mark P0 certified until CI, database role controls, and isolated live AAL2 certification all pass.
