@@ -53,8 +53,9 @@ COMMENT ON FUNCTION public.is_platform_admin() IS
   'Authorizes only authenticated AAL2 users present as active user_id entries in the externally managed platform.riverways_admins roster. Missing roster, missing membership, inactive membership, anonymous-auth, subject-only, service-role and AAL1 contexts fail closed. Legacy public.platform_admins email allowlist is not authoritative.';
 
 -- Preserve the historical UUID-taking signature and its default argument for
--- existing callers. The explicit no-argument overload above is an exact match;
--- the UUID overload itself may only check the caller's own platform status.
+-- existing callers. No separate zero-argument overload is created; existing
+-- no-argument RPC calls continue through this default, and only the caller's
+-- own platform status may be checked.
 CREATE OR REPLACE FUNCTION public.is_riverways_admin(p_user_id uuid DEFAULT auth.uid())
 RETURNS boolean
 LANGUAGE plpgsql
