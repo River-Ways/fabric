@@ -453,3 +453,39 @@ This is a stronger automated browser contract, but it is not yet a pass: the cur
 - Cloudflare PR-preview bot reports the Worker previews as **Skipped / Not deployed**; this is expected to be distinct from the Vercel Preview path and is not Vercel evidence.
 
 **Status:** CI environment source fix implemented; regression test implemented; all exact-head verification remains pending. No production credentials, deploys, DNS, data, payment or customer state changed.
+
+
+## 2026-12-30 12:50 WAT — hosted runner allocation failure confirmed; quota attribution corrected
+
+### ACCR-22 — exact no-runner evidence
+
+For SEO candidate commit `b336b19c7c82e9ec61c8d4df0835145c5e109f03`, these independent mandatory workflows were created and then cancelled before any step executed:
+
+| Workflow | Run ID | Job ID(s) | Observed state |
+|---|---:|---|---|
+| CI | 52742499823 | 163238981832, 163238981973, 163238982019, 163238982086, 163238982157, 163238982162, 163238982174, 163238982181, 163238982269, 163238982355, 163238982359, 163238982373, 163238982432, 163238982577, 163238982766 | cancelled; runner_id 0; zero steps |
+| Launch Performance | 52742499881 | 163238977304 | cancelled; runner_id 0; zero steps |
+| CodeQL | 52742499744 | 163238976568 | cancelled; runner_id 0; zero steps |
+| Launch Security | 52742499768 | 163238976810 | cancelled; runner_id 0; zero steps |
+| Schema Drift | 52742499624 | 163238978327, 163238978628, 163238978726, 163238978775, 163238978792, 163238978815, 163238978829, 163238978942 | cancelled; runner_id 0; zero steps |
+| Operationalization | 52742499686 | 163238976728 | cancelled; runner_id 0; zero steps |
+
+Job-log retrieval for CI Lint, Launch Performance and CodeQL returned `BlobNotFound`. This confirms no runner log was produced; it is not evidence that tests executed and failed.
+
+A targeted rerun of Launch Performance created attempt 2, run `52742499881`, job `163241112882`; it again ended cancelled with `runner_id=0` and zero steps. This rules out a one-off stale first attempt but does not identify the root cause.
+
+### Important correction to historical diagnosis
+
+- The 2026-10-08 outage report accurately records a **historical** private-repository quota exhaustion at that time.
+- The repository API now reports `private=false`. GitHub's current documentation says standard GitHub-hosted runners are free for public repositories; therefore the old 2,000-minute private-repo quota must not be used as the automatic explanation for today's failures. The guard script and CI comments have been corrected: the 60 runner-minute/day estimate is an internal scheduled-workload/concurrency budget, not a billing quota.
+- GitHub Status showed no declared incident for 30 December at the time checked. This does not rule out a repo/account-specific restriction or hosted-runner provisioning fault.
+- Current root cause is **UNRESOLVED — hosted runner not allocated before job execution**. The available repository-scoped token cannot inspect Actions permissions, billing or check-run annotations. Do not pay to upgrade, change repository visibility, or alter workflow runner labels on this evidence alone.
+
+### Required next verification
+
+1. Inspect run Summary annotations for the exact runner-allocation message.
+2. Owner checks repository and account Settings → Actions (allowed actions, approval requirements and account restrictions) and billing/usage only as a diagnostic; public standard runners do not incur minutes.
+3. Run the existing manual-only `.github/workflows/runner-probe.yml` (single `ubuntu-latest` job, no `uses`, no secrets) after settings are checked. If it also has `runner_id=0`, escalate the run/job IDs and UTC timestamps to GitHub Support.
+4. Once one runner is actually allocated, rerun the exact latest candidate workflows. Do not treat cancelled/zero-step jobs as green or red source-test evidence.
+
+**Status:** ACCR-22 remains BLOCKED by hosted runner allocation. Source changes for SEO coverage, CI test-only Supabase config and the stale billing explanation are implemented; exact-head test evidence remains unavailable. The 2026-10-08 historical report is preserved and now has a dated current-state addendum.
