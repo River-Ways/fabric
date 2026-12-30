@@ -151,16 +151,17 @@ ACCR-21, complete remaining Ads Gate evidence, then ACCR-26. ACCR-25 must be clo
 
 | Sequence | Item | First action | Stop condition |
 |---:|---|---|---|
-| 1 | ACCR-01 / ACCR-22 | Poll and reconcile latest exact-head integration workflow state; list every required workflow and current result. | A single current SHA and trustworthy run inventory exist. |
-| 2 | ACCR-02 / ACCR-03 | Reconcile current migration chain, production ledger snapshot and generated manifest outputs. | Every mismatch is classified; no unsafe replay or generated drift is hidden. |
-| 3 | ACCR-04 / ACCR-05 | Reconcile already-integrated authorization migrations and run focused negative/positive tests. | No unresolved known tenant/privilege bypass in the candidate; exact-head proof exists. |
-| 4 | ACCR-11 / ACCR-10 / ACCR-12 | Verify selective #1209 entitlement correction and atomic settlement integration; inspect payment/plan path end-to-end. | Fresh migration and runtime settlement matrix pass. |
-| 5 | ACCR-07 / ACCR-08 / ACCR-09 | Inspect existing approvals/event bus and tests; identify the next unverified transaction boundary. | Workflow, retry/replay and audit behavior pass focused tests. |
-| 6 | ACCR-18 | Generate a current route inventory from the actual route tree and access guards. | Every route has owner, access class and evidence target. |
-| 7 | ACCR-16 / ACCR-17 | Reconcile 50-URL architecture, current static page set, rendered audit and live sitemap. | Every page meets section/content contract and public indexability is correct. |
-| 8 | ACCR-13 / ACCR-14 / ACCR-15 | Verify consent/attribution, support ownership and legal operating gaps. | Realistic end-to-end evidence and qualified legal review are recorded. |
-| 9 | ACCR-19 / ACCR-20 / ACCR-21 | Exact-head brand/native/browser QA and isolated Vercel Preview when quota allows. | Responsive/native and host-parity evidence passes. |
-| 10 | ACCR-26 | Independent review of the integrated candidate and explicit release decision. | Every mandatory pre-Ads gate has evidence; no unresolved P0. |
+| 1 | ACCR-01 / ACCR-22 | Let the latest exact-head integration workflow set finish; do not push another integration commit while required checks are running. | One current SHA and trustworthy run inventory exist, with no mandatory job cancelled or skipped. |
+| 2 | ACCR-02 / ACCR-03 | Reconcile current migration chain, production ledger snapshot and generated manifest outputs. | Every mismatch is classified; clean migration replay and generator no-op checks pass. |
+| 3 | ACCR-04 | Review effective RLS, grants and the authenticated SECURITY DEFINER risk surface; run negative/positive tenant tests. | No unresolved known tenant/privilege bypass in the candidate; exact-head proof exists. |
+| 4 | ACCR-27 | Validate public booking migration #20261227000100 on the complete clean chain using tests #45/#46; independently review its security and transaction invariants. | Clean replay and tests pass; rollback rehearsal is documented; explicit live-migration approval is obtained before any production application. |
+| 5 | ACCR-11 / ACCR-10 / ACCR-12 | Verify selective #1209 entitlement correction and atomic settlement integration; inspect payment/plan path end-to-end. | Fresh migration and runtime settlement matrix pass. |
+| 6 | ACCR-07 / ACCR-08 / ACCR-09 | Inspect existing approvals/event bus and tests; identify the next unverified transaction boundary. | Workflow, retry/replay and audit behavior pass focused tests. |
+| 7 | ACCR-18 | Generate a current route inventory from the actual route tree and access guards. | Every route has owner, access class and evidence target. |
+| 8 | ACCR-16 / ACCR-17 | Reconcile 50-URL architecture, current static page set, rendered audit and live sitemap. | Every page meets section/content contract and public indexability is correct. |
+| 9 | ACCR-13 / ACCR-14 / ACCR-15 | Verify consent/attribution, support ownership and legal operating gaps. | Realistic end-to-end evidence and qualified legal review are recorded. |
+| 10 | ACCR-19 / ACCR-20 / ACCR-21 | Exact-head brand/native/browser QA and isolated Vercel Preview when quota allows. | Responsive/native and host-parity evidence passes. |
+| 11 | ACCR-26 | Independent review of the integrated candidate and explicit release decision. | Every mandatory pre-Ads gate has evidence; no unresolved P0. |
 
 ## 9. Evidence record required for every item
 
