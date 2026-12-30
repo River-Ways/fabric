@@ -86,3 +86,12 @@ Deno.test("signed webhook parser rejects oversized, malformed, and non-object bo
     error: "Request body must be a JSON object",
   });
 });
+
+Deno.test("signed webhook reader preserves a UTF-8 BOM byte-for-byte for signature verification", async () => {
+  const raw = "\uFEFF{}";
+  const result = await readBoundedRawBody(new Request("https://example.test", {
+    method: "POST",
+    body: raw,
+  }), 16);
+  assertEquals(result, { ok: true, value: raw });
+});
