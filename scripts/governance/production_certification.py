@@ -45,9 +45,14 @@ def ensure_e2e_identity(base: str) -> tuple[str, str, str]:
     payload = json.dumps({"email": email, "password": password, "email_confirm": True, "user_metadata": {"source": "production_certification"}}).encode()
     code, body = http_probe(base, SERVICE_KEY, "/auth/v1/admin/users", "POST", payload, SERVICE_KEY)
     if code not in (200, 201): return "", "", f"disposable E2E provisioning failed (HTTP {code})"
-    try: TEMP_USER_ID = json.loads(body).get("id", "")
-    except json.JSONDecodeError: TEMP_USER_ID = ""
-    if not TEMP_USER_ID: return "", "", "disposable E2E provisioning returned no user id"
+    try:
+        provisioned = json.loads(body)
+        TEMP_USER_ID = provisioned.get("id", "") if isinstance(provisioned, dict) else ""
+    except (json.JSONDecodeError, TypeError):
+        TEMP_USER_ID = ""
+    if not isinstance(TEMP_USER_ID, str) or not TEMP_USER_ID:
+        TEMP_USER_ID = ""
+        return "", "", "disposable E2E provisioning returned no user id"
     TEMP_EMAIL = email
     # Mark the roster entry as potentially active before the network call:
     # a timeout can occur after the server committed the activation.
@@ -186,9 +191,12 @@ def authenticate_admin(base: str, key: str) -> tuple[str, str]:
     payload = json.dumps({"email": email, "password": password}).encode()
     code, body = http_probe(base, key, "/auth/v1/token?grant_type=password", "POST", payload)
     if code != 200: return "", f"authentication failed (HTTP {code})"
-    try: token = json.loads(body).get("access_token", "")
-    except json.JSONDecodeError: token = ""
-    if not token:
+    try:
+        auth_response = json.loads(body)
+        token = auth_response.get("access_token", "") if isinstance(auth_response, dict) else ""
+    except (json.JSONDecodeError, TypeError):
+        token = ""
+    if not isinstance(token, str) or not token:
         return "", "authentication returned no access token"
 
     if source == "disposable-admin":
@@ -205,11 +213,12 @@ def authenticate_admin(base: str, key: str) -> tuple[str, str]:
             return "", f"disposable MFA enrollment failed (HTTP {enroll_code})"
         try:
             enrollment = json.loads(enroll_body)
-            factor_id = enrollment.get("id", "")
-            secret = enrollment.get("totp", {}).get("secret", "")
-        except (json.JSONDecodeError, AttributeError):
+            totp_details = enrollment.get("totp", {}) if isinstance(enrollment, dict) else {}
+            factor_id = enrollment.get("id", "") if isinstance(enrollment, dict) else ""
+            secret = totp_details.get("secret", "") if isinstance(totp_details, dict) else ""
+        except (json.JSONDecodeError, TypeError):
             factor_id, secret = "", ""
-        if not factor_id or not secret:
+        if not isinstance(factor_id, str) or not factor_id or not isinstance(secret, str) or not secret:
             return "", "disposable MFA enrollment returned incomplete factor data"
         elevated, status = verify_totp_factor(base, key, token, factor_id, secret)
         return elevated, status if elevated else status
@@ -226,7 +235,8 @@ def authenticate_admin(base: str, key: str) -> tuple[str, str]:
         factors = json.loads(factors_body)
         available = factors.get("totp", []) if isinstance(factors, dict) else []
         factor_id = next((factor.get("id", "") for factor in available
-                          if factor.get("status") == "verified"), "")
+                          if isinstance(factor, dict) and factor.get("status") == "verified"
+                          and isinstance(factor.get("id"), str) and factor.get("id")), "")
     except (json.JSONDecodeError, AttributeError):
         factor_id = ""
     if not factor_id:
