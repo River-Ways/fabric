@@ -240,12 +240,34 @@ BEGIN
   WHERE a.id = p_approval_id
   RETURNING a.* INTO v_approval;
 
+  -- This legacy helper has no safe authenticated caller guard of its own.
+  -- Invoke it only from this validated decision transaction, using the actor
+  -- and business read from the locked approval row. A protocol failure is
+  -- isolated and cannot undo or misreport the approval decision.
+  IF v_action = 'approve' THEN
+    BEGIN
+      PERFORM public.start_approval_protocol(
+        v_approval.business_id, v_approval.id, v_actor_id
+      );
+    EXCEPTION WHEN OTHERS THEN
+      RAISE NOTICE 'Approval % committed without protocol initialization: %',
+        v_approval.id, SQLERRM;
+    END;
+  END IF;
+
   RETURN QUERY
   SELECT v_approval.id, v_approval.status, v_approval.current_step, v_approval.total_steps;
 END;
 $function$;
 
+-- The protocol helper has no authenticated caller guard; keep it internal.
+REVOKE ALL ON FUNCTION public.start_approval_protocol(uuid, uuid, uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.start_approval_protocol(uuid, uuid, uuid) TO service_role;
+
 REVOKE ALL ON FUNCTION public.decide_approval(uuid, text, text) FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.decide_approval(uuid, text, text) TO authenticated;
+
+COMMENT ON FUNCTION public.decide_approval(uuid, text, text) IS
+  'Atomic, tenant-scoped approval decision. Derives actor from auth.uid(), locks the approval, enforces authority and separation of duties, writes approval_actions, and advances status in one transaction.';
 
 COMMIT;
