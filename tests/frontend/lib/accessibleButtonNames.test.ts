@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { execFileSync } from 'node:child_process'
-import { writeFileSync, readFileSync, mkdirSync } from 'node:fs'
-import { resolve, dirname, join } from 'node:path'
+import { writeFileSync, readFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { resolve, dirname, join, relative } from 'node:path'
+import { tmpdir } from 'node:os'
 import { fileURLToPath } from 'node:url'
 
 // Locks the accessible-name gate: it must PASS on the current tree (all 23
@@ -11,9 +12,9 @@ import { fileURLToPath } from 'node:url'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 const script = resolve(root, 'scripts/check-accessible-button-names.mjs')
 
-function run(args: string[] = []): { code: number; out: string } {
+function run(args: string[] = [], extraEnv: Record<string, string> = {}): { code: number; out: string } {
   try {
-    const out = execFileSync('node', [script, ...args], { cwd: root, encoding: 'utf8' })
+    const out = execFileSync('node', [script, ...args], { cwd: root, encoding: 'utf8', env: { ...process.env, ...extraEnv } })
     return { code: 0, out }
   } catch (e: unknown) {
     const err = e as { status?: number; stdout?: string }
@@ -51,26 +52,19 @@ describe('accessible button name gate', () => {
   })
 
   it('negative control: an unnamed icon button fails the gate', () => {
-    // Reproduce the defect the gate exists for, in a file the scanner reads,
-    // then restore it. Injected into a throwaway tsx under src so the walker
-    // picks it up.
-    const dir = join(root, 'src', '__a11y_gate_probe__')
-    const probe = join(dir, 'Probe.tsx')
+    // Scan an isolated temporary tree. Never inject fixtures into src: other
+    // Vitest workers run the same scanner and must not observe transient files.
+    const dir = mkdtempSync(join(tmpdir(), 'avenize-a11y-probe-'))
     try {
-      mkdirSync(dir, { recursive: true })
       writeFileSync(
-        probe,
-        'export function Probe() { return <button onClick={() => {}}><X className="w-4 h-4" /></button> }\n',
+        join(dir, 'Probe.tsx'),
+        'export function Probe() { return <button onClick={() => {}}><X className="w-4 h-4" /></button> }\\n',
       )
-      const { code, out } = run()
+      const { code, out } = run([], { AVENIZE_ACCESSIBLE_SCAN_ROOT: relative(root, dir) })
       expect(code).toBe(1)
       expect(out).toMatch(/GROWTH|accessible name|buttons without/)
     } finally {
-      try {
-        execFileSync('rm', ['-rf', dir])
-      } catch {
-        /* best effort */
-      }
+      rmSync(dir, { recursive: true, force: true })
     }
   })
 })
