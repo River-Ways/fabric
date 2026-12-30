@@ -1,18 +1,16 @@
 # Deploying Avenize
 
-## Production deployment standard
+## Hosting status — verified 30 December 2026
 
-Avenize production serving is Cloudflare-first. The application is built as a React/Vite SPA and deployed to Cloudflare Workers Static Assets. Vercel is not a production serving path.
+Avenize has a split hosting state. A Vercel Production deployment exists, but the custom-domain serving path has not been cut over and independently certified.
 
-The authoritative flow is:
+- **Current custom-domain route:** Cloudflare Worker `avenize` owns `avenize.com/*` and `app.avenize.com/*`, with its static-assets binding and host-aware routing. The active 100% Worker deployment was created on 3 December 2026 (deployment `697a1cde-4a00-4694-bebe-f31b7da4645e`, version `e3a2c267-de0b-47aa-b393-89bf5c53d5e7`).
+- **Vercel target:** project `fabric` has a READY Production deployment (`dpl_4xGWs2KoFsSDCkPWydZWrRsnAMSi`) for commit `2fd226ffe05d0c6a578eda8a07c74a8982887d16`; Vercel reports both `avenize.com` and `app.avenize.com` as verified project domains.
+- **Important distinction:** Vercel having a READY deployment and verified domain assignments does not prove that visitor traffic reaches it while Cloudflare still owns the custom-domain routes.
 
-1. Push/merge the approved code to `main`.
-2. CI validates typecheck, tests, schema/contract checks, migrations, Edge Functions, design, performance and build gates.
-3. Cloudflare Workers Builds (or an explicitly controlled Wrangler deployment) builds the exact approved SHA.
-4. Cloudflare serves `avenize.com` and `app.avenize.com` through the Avenize Worker with SPA routing and host-aware redirects.
-5. Live verification validates the deployed contract and real production journeys.
+Vercel is the selected target for the next production hosting path. The cutover is not complete. Until it is explicitly approved and verified, do not remove Cloudflare routes, change DNS, change Vercel aliases, or deploy a new production version. No such production changes were made in this workstream.
 
-The standard remains **CODE ≠ LOCAL ≠ LIVE ≠ REAL JOURNEY** until these layers agree.
+The standard remains **CODE ≠ LOCAL ≠ PREVIEW ≠ LIVE ≠ REAL JOURNEY** until these layers agree.
 
 ---
 
@@ -20,10 +18,10 @@ The standard remains **CODE ≠ LOCAL ≠ LIVE ≠ REAL JOURNEY** until these la
 
 - `avenize.com` — public marketing website
 - `app.avenize.com` — authenticated Avenize application
-- Cloudflare Workers — production web origin and edge delivery
+- Cloudflare Worker `avenize` — current custom-domain serving path, static assets, redirects and security headers
+- Vercel project `fabric` — selected target for the next production hosting path; PR Preview is already used, but custom-domain cutover is not certified
 - `assets.avenize.com` — Cloudflare R2 assets, including self-hosted OCR resources
 - Supabase — database, authentication, Edge Functions, Storage and Realtime
-- Vercel — disabled for production deployments
 
 Cloudflare's current Workers Static Assets model supports React/Vite SPAs and `single-page-application` routing directly from the Worker configuration.
 
@@ -73,15 +71,18 @@ For a live repair, create a new forward migration, apply it to the production Su
 
 ## Step 4: Deployment
 
-Preferred production flow:
+**Vercel PR Preview** is the validation path for pull requests. It deploys the exact PR SHA to the Vercel Preview target and must never alias a Preview to Production.
 
-```bash
-npm run deploy:cloudflare
-```
+The repository's current `npm run deploy` still delegates to Cloudflare because the Cloudflare Worker currently owns the custom-domain routes. That is a legacy/current-serving path, not proof that the requested Vercel cutover has happened. Do not run either provider's Production deployment from this PR.
 
-For repository-driven production releases, connect the repository to Cloudflare Workers Builds and configure the production branch as `main`. Cloudflare's current GitHub integration can build and deploy a Worker automatically from the connected repository.
+Before Vercel becomes the Production path, a separate release plan must:
+1. Build and verify the exact approved SHA on Vercel.
+2. Verify Production-only environment variables and Supabase project binding without exposing values.
+3. Decide and document whether Cloudflare remains in front as WAF/proxy or whether the custom domains route directly to Vercel.
+4. Change DNS/Worker routes only under explicit production cutover approval.
+5. Verify both domains, redirects, authentication callbacks, service-worker/assets, security headers, robots/sitemap, payments and rollback.
 
-Do not use `npm run deploy` with Vercel. The repository's `deploy` script now delegates to Cloudflare.
+Until that cutover is approved and independently verified, preserve the existing Cloudflare routes and do not describe the Vercel deployment as the live custom-domain origin.
 
 ---
 
@@ -108,15 +109,14 @@ A deployment is not considered complete until all of the following are evidenced
 
 ## Custom domains
 
-Cloudflare Custom Domains are the production origin for the Avenize Worker. The Worker handles:
+Cloudflare currently has active Worker routes for:
 
-- `avenize.com` public marketing traffic
-- `app.avenize.com` application traffic
-- root-to-`/app` application redirect
-- application-route redirects from the marketing hostname
-- legacy `www.avenize.com` and `avenize.riverwayse.com` redirects
+- `avenize.com/*` public marketing traffic
+- `app.avenize.com/*` application traffic
 
-Do not recreate these routes in Vercel.
+The Worker currently handles host-aware SPA routing, redirects and response security headers. Vercel also lists both hostnames as verified project domains, but that alone does not establish which provider receives visitor traffic.
+
+Do not remove, duplicate or reassign these routes as part of an ordinary code change. During a future cutover, choose one documented serving path and verify the actual DNS/edge/origin chain before changing anything.
 
 ---
 
@@ -141,4 +141,5 @@ Do not recreate these routes in Vercel.
 ### Release discipline
 - Never promote an older deployment simply because it is available.
 - Production must point to the exact SHA that passed the current release gates.
-- Vercel production deployments remain disabled.
+- A READY Vercel deployment is not sufficient proof of custom-domain cutover while the Cloudflare Worker still owns those routes.
+- DNS, Worker custom-domain routes and Vercel Production aliases are protected release actions; change them only with explicit cutover approval and a tested rollback plan.
