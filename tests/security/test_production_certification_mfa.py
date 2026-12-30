@@ -1,4 +1,4 @@
-"""Regression tests for the AAL2 path used by live governance certification."""
+""""Regression tests for the AAL2 path used by live governance certification."""
 import importlib.util
 import json
 import unittest
@@ -20,7 +20,8 @@ class ProductionCertificationMfaTests(unittest.TestCase):
         self.assertEqual(CERT.totp_code(secret, at=59), "287082")
 
     def test_totp_secret_whitespace_is_normalized(self):
-        secret = "GEZD GNBV GYT3 QOJQ GEZD GNBV GYT3 QOJQ"
+        # Same RFC test secret, deliberately split with whitespace.
+        secret = "GEZD GNBV GY3T QOJQ GEZD GNBV GY3T QOJQ"
         self.assertEqual(CERT.totp_code(secret, at=59), "287082")
 
     @patch.object(CERT, "totp_code", return_value="287082")
