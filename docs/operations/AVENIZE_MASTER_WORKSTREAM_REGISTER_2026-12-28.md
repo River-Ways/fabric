@@ -438,3 +438,11 @@ This is the single ordered control register for the Avenize master workstream. I
 - Retained exact operation-name security classification instead of the base's broad generic operation substrings; all-migration SECURITY DEFINER overload and exact grant/search_path analysis remains in the branch. This is an intentional conservative classification decision, pending deterministic manifest generation and review.
 - Source reconciliation is not ancestry synchronization: branch remains 210 ahead / 46 behind, GitHub mergeable=false. No synthetic merge commit, CI pass or certification claimed.
 - Next: finish diff audit, controlled ancestry sync, regenerate/review manifests, execute clean migrations and SQL/frontend/security suites, then independent review and current-head Preview. Production remains **NO-GO**.
+
+
+### Lessons 2 — KPI fixture collision safety — 2026-12-30
+
+- Hardened `tests/database/18_service_role_rpc_claim_guards.sql` with a transaction-scoped advisory lock and fail-closed preflight for the fixed organization, business, auth-user, and staff identifiers/email.
+- Replaced the staff fixture's `ON CONFLICT DO UPDATE` with insert-only conflict handling. The test now refuses to reuse an existing fixture rather than temporarily mutating a pre-existing row. Its existing transaction rollback remains in place.
+- Exact source readback confirms the advisory lock, collision preflight, refusal message, insert-only handling and rollback. This is source-level verification only; SQL execution and collision-sentinel validation have not run.
+- Latest branch comparison remains 215 ahead / 46 behind the integration base; GitHub still reports mergeable=false. No ancestry sync or merge is claimed. PR #1203 remains draft/open/unmerged. Production remains **NO-GO**.
