@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { UserRole } from '../../lib/AuthContext'
-import { resolveStaffRoleState } from '../../lib/roleResolution'
+import { resolveStaffRoleState } from '../../../src/lib/roleResolution'
 
 // Mirrors the Multi-Role Switching (20260818250000). A user can hold secondary
 // business roles beyond their primary staff.role, and switch the active persona.
