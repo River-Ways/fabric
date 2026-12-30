@@ -44,8 +44,27 @@ BEGIN
   END;
 
   BEGIN
-    PERFORM public.control_plane_set_riverways_admin(v_random_user, false);
+    PERFORM public.control_plane_set_riverways_admin(v_random_user, true);
+  IF NOT EXISTS (
+    SELECT 1 FROM platform.riverways_admins
+     WHERE user_id = v_random_user AND active IS TRUE AND mfa_required IS TRUE
+  ) THEN
+    RAISE EXCEPTION 'service-role bridge did not provision an active MFA-required roster entry';
+  END IF;
     RAISE EXCEPTION 'anonymous caller reached River Ways platform-admin bridge';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    NULL;
+  END;
+
+  -- An authenticated business session must not provision platform operators.
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('role', 'authenticated', 'sub', v_random_user)::text,
+    false
+  );
+  BEGIN
+    PERFORM public.control_plane_set_riverways_admin(v_random_user, true);
+    RAISE EXCEPTION 'authenticated caller reached River Ways platform-admin bridge';
   EXCEPTION WHEN SQLSTATE '42501' THEN
     NULL;
   END;
