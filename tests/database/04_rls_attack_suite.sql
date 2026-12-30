@@ -962,10 +962,14 @@ SELECT tests.assert_results_eq(
   $q$SELECT COALESCE(current_setting('app.avenize_platform_beta_update_verified', true), '') <> 'true'::text$q$,
   ARRAY['true'], 'Beta cohort RPC clears its scoped trigger context after the update'
 );
+-- The platform operator is intentionally not a member of the target tenant;
+-- verify persisted state as the test owner so this read does not weaken RLS.
+RESET ROLE;
 SELECT tests.assert_results_eq(
   $q$SELECT is_beta_tester::text FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000003'$q$,
   ARRAY['true'], 'Beta cohort RPC updates the intended staff record'
 );
+SET LOCAL ROLE authenticated;
 SELECT tests.assert_results_eq(
   $q$SELECT public.set_staff_beta_tester('aa000000-0000-0000-0000-000000000003', false)::text$q$,
   ARRAY['true'], 'AAL2 River Ways operator can revoke beta cohort status'
