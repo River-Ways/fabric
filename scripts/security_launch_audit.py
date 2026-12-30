@@ -226,7 +226,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             "regexes" in line_text
             and "AKIATYCACAMLQCQAUEBR" in line_text
             and "Reviewed Tesseract WASM opcode fragment" in context
-            and "targetRules = [\\"aws-access-token\\"]" in context
+            and "targetRules = [\"aws-access-token\"]" in context
         )
     if path == "scripts/security_launch_audit.py":
         # Historical scanner revisions stored detector regexes as re.compile
