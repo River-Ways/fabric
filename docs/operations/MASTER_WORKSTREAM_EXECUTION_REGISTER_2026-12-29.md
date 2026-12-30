@@ -963,3 +963,18 @@ A source-level reconciliation found that pricing PR #1219 and FX-governance PR #
 - No production migration, auth-setting change, RLS/grant change, customer-data mutation, payment, DNS/secret action, deployment, merge/release, or paid infrastructure upgrade occurred. PR #1164 remains draft/unmerged and production remains NO-GO.
 
 **Next:** obtain an exact-head clean replay for `06bb287...`; verify test 47 and the new test 48; then continue targeted classification of the 323 authenticated SECURITY DEFINER functions, native Auth configuration evidence, and the remaining launch-security controls. Preserve the Avenize Foundry as a permanent parallel workstream.
+
+
+### 2026-12-30 — live platform-admin authority reconciliation
+
+- A fresh read-only catalog inspection of Avenize production (`kgsgqvatyleetyquffya`) found the live definitions are still older than the integration MFA closure:
+  - `public.is_riverways_admin(uuid)` checks only `platform.riverways_admins.active`; it ignores `mfa_required` and JWT AAL.
+  - `public.is_platform_admin()` still checks the legacy `public.platform_admins` email allowlist.
+  - `public.control_plane_set_riverways_admin(uuid,boolean)` still provisions `mfa_required=false` and uses the older `current_user <> 'service_role'` body.
+  - The production protected roster has one active row and that row is marked MFA-required; there is also one legacy `public.platform_admins` row. No PII or roster identities were copied into this register.
+- This confirms the integration MFA work is not live in production. The 2026-12-30 final-order integration migration already replaces the zero-argument authority helper and `is_platform_admin()`, but review found a further gap: the older UUID-argument overload remains callable and is explicitly used by `riverways_admin_list_accounts` and `riverways_assign_account_type` with `auth.uid()`. That overload could bypass the AAL2 condition until it is hardened too.
+- Closed that integration-source gap in the existing final-order forward migration (130-z-prefix) in commit `11b82643c952c6d399096bd2c19620c09f5e01a3`: the UUID overload now rejects any subject other than the caller and delegates to the zero-argument roster/MFA authority helper; it uses an empty search_path and grants only authenticated/service_role. Expanded `tests/database/18_service_role_rpc_claim_guards.sql` in commit `3e2658c12f2ef49f5f315e8a0a6d67560ace6440` to assert AAL1 denial, AAL2 admission, UUID-overload behavior, and anonymous execute denial.
+- This is source-level implementation only. No exact-head CI run exists for the current PR head `3e2658c...`; combined status still shows only the Vercel Hobby build-rate-limit failure. The new UUID-overload regression and public RPC search-path regression are not certified until clean replay runs on the exact head.
+- Production remains unchanged: no migration, auth config, function, privilege, or roster mutation was applied. Do not manually hotfix production or bulk-change existing operator enrollment until the full forward migration chain, independent validation, and production rollout safeguards are ready.
+
+**Next:** get a genuine exact-head CI execution for `3e2658c...`; verify test 18, test 47, and test 48; continue classifying the 323 authenticated SECURITY DEFINER functions by caller checks and tenant scope. Treat the live legacy platform-admin helper definitions as a critical production release blocker.
