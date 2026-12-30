@@ -93,6 +93,11 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             and "` still fails." in line_text
         ):
             return True
+        if (
+            "line = \\'example = " in line_text
+            and ("AKIA" + "1234567890ABCDEF") in line_text
+        ):
+            return True
         # These exact lines construct synthetic credentials as scanner test
         # inputs. Keep the exception line-scoped: a real key elsewhere in the
         # same test file/blob must still be reported.
