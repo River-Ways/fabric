@@ -848,3 +848,15 @@ A source-level reconciliation found that pricing PR #1219 and FX-governance PR #
 - New exact-commit workflow runs were created for `c101912...`; CI run `52763917296` is QUEUED at the latest poll. ASAL-5, CodeQL, Free Adversarial Security Battery, Store Readiness, Brand Constitution, Dependency Review, Chain Verification, Schema Drift and other checks are queued or in progress. No exact-head migration replay pass is yet claimed.
 - Prior run `52751198904` is superseded and remains a failure on `81d58e7...`; do not use it to assess the corrective commit.
 - PR #1164 remains OPEN/DRAFT/UNMERGED at `c101912...`. Production remains NO-GO. No production migration, operator roster mutation, customer-data change, payment, deployment, DNS/secret change or paid infrastructure change occurred.
+
+
+### 2026-12-30 — latest pricing candidate and MFA migration-order regression
+
+- Pricing PR #1226 remains DRAFT / OPEN / UNMERGED. Latest head: `f4db687ef12ec19c77226f320e413518c5e18fd3`.
+- Exact-head CI at prior head `1bc4dc812a63f1ea4dc80221116a0bf4822eb05f` failed in `Migrations Apply Clean` and Schema Drift `migration-test`. The failing assertion was the pre-existing control-plane MFA persistence regression: the effective `control_plane_set_riverways_admin(uuid,boolean)` still provisioned `mfa_required=false`. Root cause: the pricing branch was based on integration SHA `81d58e7...`, before PR #1164's lexicographically final MFA closure.
+- Copied the exact final-order migration from integration PR #1164 (source blob `bbc5519462ed402918d8a66dbe419be7ffc7763d`) into the pricing candidate. Commit `09666791b4200c478998e60e573ccea45cae0ad7`.
+- The next exact-head run identified one generated-artifact drift: `supabase/contract/production_contract.json` still attributed the RPC to the former last migration. Updated that generated source attribution to the actual final-order migration. Commit `f4db687ef12ec19c77226f320e413518c5e18fd3`.
+- Latest-head runs for `f4db687...`: CI `52764770948`, Schema Drift `52764771078`, Brand Constitution `52764771154`. Brand Constitution passed. At latest poll CI and Schema Drift were queued/in progress; no latest-head migration pass or contract-manifest pass is yet certified.
+- Cloudflare read-only check: Bot Fight Mode `fight_mode=false`; JavaScript detections remain enabled. Worker routes remain active on both `avenize.com/*` and `app.avenize.com/*`, with `request_limit_fail_open=false`. Worker observability usage API returned zero events for the six-hour window; this is not proof of zero incoming HTTP requests or successful public reachability. No route/DNS/security setting was changed.
+- Direct public-page retrieval through the available web reader was inaccessible for `avenize.com/`, `/security`, `/signup` and `app.avenize.com/login`; this reader limitation is not itself evidence that the sites are down. A human browser/origin probe remains required.
+- Safety: no production migration, customer-data change, operator-roster mutation, payment, DNS/Worker route change, secret action, production deploy, paid-plan upgrade, merge or release occurred.
