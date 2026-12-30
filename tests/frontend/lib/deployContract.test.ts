@@ -108,7 +108,7 @@ describe('deployment contract', () => {
       const lib = read('scripts/lib/bundle-env.mjs')
       expect(lib).toContain('placeholder.supabase.co')
       expect(lib).toMatch(/VITE_SUPABASE_URL was not set at build time/)
-      expect(lib).toMatch(/VITE_SUPABASE_ANON_KEY was not set at build time/)
+      expect(lib).toMatch(/VITE_SUPABASE_PUBLISHABLE_KEY.*legacy VITE_SUPABASE_ANON_KEY.*was not set at build time/)
     })
 
     it('web and native share one implementation of that check', () => {
@@ -130,7 +130,8 @@ describe('deployment contract', () => {
       ]) {
         const yml = read(wf)
         expect(yml, wf).toContain('VITE_SUPABASE_URL:')
-        expect(yml, wf).toContain('VITE_SUPABASE_ANON_KEY:')
+        expect(yml, wf).toContain('VITE_SUPABASE_PUBLISHABLE_KEY:')
+        expect(yml, wf).toContain('VITE_SUPABASE_ANON_KEY:') // legacy fallback during migration
         // Preflight fails before the build is paid for.
         expect(yml, wf).toContain('verify:deploy-env')
         expect(yml, wf).toContain("REQUIRE_DEPLOY_ENV: '1'")
@@ -146,7 +147,7 @@ describe('deployment contract', () => {
 
     it('the client env example assigns no server-only secret', () => {
       const example = read('.env.example')
-      expect(example).toMatch(/VITE_SUPABASE_ANON_KEY=/)
+      expect(example).toMatch(/VITE_SUPABASE_PUBLISHABLE_KEY=/)
       // The file legitimately *warns* about the service-role key in a comment,
       // so assert on assignments rather than on the word appearing.
       const assignments = example
