@@ -133,7 +133,7 @@ This first sequence establishes Foundry without destabilising Avenize or duplica
 | 2 | FND-002 | Inventory existing CI, governance, branch, Preview, test and release capabilities | Capability map with reuse/gap decisions | Partially audited; see AVENIZE_FOUNDRY_CAPABILITY_AUDIT_2026-12-30.md |
 | 3 | FND-003 | Define and verify isolated Preview/test environment contract | Automated fail-closed checks; no production credential leakage | Vercel preflight hardened and Preview-only project-ref variables configured; exact-head CI and fresh Preview build pending |
 | 4 | FND-004 | Establish feature workspace and branch template | Reusable branch/PR checklist and ownership/evidence template | Implemented: shared PR template extended and feature work-item template added; validation pending |
-| 5 | FND-005 | Establish test laboratory entry/exit criteria | Risk-based test matrix wired to existing workflows | Not started |
+| 5 | FND-005 | Establish test laboratory entry/exit criteria | Risk-based test matrix mapped to existing workflows; independent review and machine-readable wiring pending | Implemented: initial risk-based test strategy documented; validation pending |
 | 6 | FND-006 | Establish controlled integration and certification record | Exact-head evidence, review and release/rollback checklist | Not started |
 | 7 | FND-007 | Establish Engineering Control Room reporting | Ordered register and evidence-linked status view | Not started |
 
@@ -166,7 +166,7 @@ The existence of a script is not proof that it is reliable, correctly scoped, sa
 | P1 | FND-001 Foundry charter | Charter committed on the Foundry feature branch; not yet reviewed or merged. | Review and merge through a draft PR only after repository/path and governance checks. |
 | P1 | FND-002 Existing engineering capability inventory | Partial source audit completed for package scripts, canonical CI, agent harness, governance engine, Vercel config and Preview environment metadata. See capability audit report. | Complete workflow inventory and branch protection; review the broader E2E suite's write/cascade/cleanup paths and exact-head CI evidence. |
 | P1 | FND-003 Environment isolation | Vercel Preview-only Supabase URL/key metadata confirmed; build preflight now requires distinct preview and production project refs. New ref variables are Preview-scoped. No values decrypted. | Verify exact-head CI and a fresh Vercel Preview build when Hobby quota permits; do not upgrade the plan. |
-| P2 | FND-004 Feature workspace and work-item templates | Shared PR template now includes Foundry-specific evidence, isolation, compatibility, recovery and state-transition gates; reusable feature work-item template added. | Validate template completeness and then proceed to FND-005. |
+| P2 | FND-004 Feature workspace and work-item templates | Shared PR template now includes Foundry-specific evidence, isolation, compatibility, recovery and state-transition gates; reusable feature work-item template added. | Validate templates on exact-head CI and independent review. |
 
 ### Explicit non-actions
 
