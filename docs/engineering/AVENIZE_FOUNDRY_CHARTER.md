@@ -425,3 +425,12 @@ This is source-contract coverage; it does not replace live PostgreSQL role/negat
 - Test file now contains 21 `test_*` cases spanning RFC TOTP, JWT claim parsing, AAL2/same-subject enforcement, malformed provider responses, ambiguous provisioning, cleanup retries, and cleanup-failure exit behavior.
 - Commit: `7aa277f7a8b9ca973ff84c16cfabc3caf906692e`.
 - Verification boundary: file content and insertion were inspected. This is not a test pass; exact-head Actions execution and isolated live certification remain required.
+
+
+## 27. Malformed dedicated MFA-factor collection hardening — 2026-12-30
+
+- Source review found that a malformed but successful Auth response with `totp: null` or a non-list factor collection could raise an uncaught `TypeError` while selecting the dedicated certification identity's verified factor.
+- Updated `authenticate_admin` to accept only a list of TOTP factors and fail closed for malformed collection shapes.
+- Added regression coverage for null, numeric, object, and top-level non-object factor collections; each must return the explicit “no verified TOTP factor” blocked status without an uncaught exception.
+- Commits: `<pending>` and `e22ab0f85e347e69c60b240d76d3ebb00a0db85c`.
+- Verification boundary: source patch and test content inspected; no test run yet. Exact-head CI and isolated Auth certification remain required.
