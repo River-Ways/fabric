@@ -283,6 +283,31 @@ CREATE POLICY "user_xp_own"
   USING (user_id = (SELECT auth.uid()))
   WITH CHECK (user_id = (SELECT auth.uid()));
 
+-- The legacy blanket table grant also left non-DML privileges on several
+-- permissive, authenticated business tables. RLS does not govern TRUNCATE,
+-- and REFERENCES/TRIGGER/MAINTAIN are not required by the browser CRUD paths.
+-- Keep existing SELECT/INSERT/UPDATE/DELETE behavior and remove only these
+-- unnecessary structural/maintenance privileges.
+DO $
+DECLARE
+  v_table text;
+BEGIN
+  FOREACH v_table IN ARRAY ARRAY['business_branding','businesses','staff','user_xp'] LOOP
+    IF to_regclass(format('public.%I', v_table)) IS NOT NULL THEN
+      EXECUTE format(
+        'REVOKE TRUNCATE, REFERENCES, TRIGGER ON TABLE public.%I FROM authenticated',
+        v_table
+      );
+      -- MAINTAIN was introduced in PostgreSQL 17. Keep this migration
+      -- compatible with the PostgreSQL 15 CI service while closing it on the
+      -- PostgreSQL 17 production project.
+      IF current_setting('server_version_num')::integer >= 170000 THEN
+        EXECUTE format('REVOKE MAINTAIN ON TABLE public.%I FROM authenticated', v_table);
+      END IF;
+    END IF;
+  END LOOP;
+END $;
+
 -- Currency conversion is used by authenticated application flows, not public
 -- visitors. Remove inherited PUBLIC EXECUTE from these SECURITY DEFINER helpers.
 ALTER FUNCTION public.convert_currency(numeric, text, text) SET search_path = '';
