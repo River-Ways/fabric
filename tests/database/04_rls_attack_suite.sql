@@ -600,6 +600,8 @@ $customer_one_staff_privilege$;
 -- manager is the least-privilege core role that can create contacts, deals
 -- and invoices. Base staff is view-only for these actions. RLS/RPC must
 -- enforce this independently of the UI.
+-- Seed the cross-tenant contact as the table owner, then return to the API role.
+RESET ROLE;
 INSERT INTO public.contacts (id, business_id, full_name, email)
 VALUES (
   'cc000000-0000-0000-0000-000000000002',
@@ -608,6 +610,7 @@ VALUES (
   'private-contact@biz-b.test'
 )
 ON CONFLICT (id) DO NOTHING;
+SET LOCAL ROLE authenticated;
 
 SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
 SELECT tests.attempt_write($q$
