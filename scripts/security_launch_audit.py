@@ -79,7 +79,8 @@ def main() -> int:
     trusted_passkey_throttle = all((
         'cf-connecting-ip' in passkey_limiter,
         'crypto.subtle.digest' in passkey_limiter,
-        'consume_auth_rate_limit' in passkey_handler,
+        'consumePasskeyRateLimit' in passkey_handler,
+        'consume_auth_rate_limit' in passkey_limiter,
         'REVOKE ALL ON FUNCTION' in passkey_migration,
         'TO service_role' in passkey_migration,
         'has_function_privilege' in passkey_test,
