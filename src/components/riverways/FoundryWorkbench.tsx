@@ -1,6 +1,7 @@
+import type { ReactNode } from 'react'
 import {
-  Activity, ArrowUpRight, BookOpen, Boxes, ClipboardCheck, Code2,
-  GitPullRequest, Hammer, Layers3, ShieldCheck, TestTube2, Wrench,
+  Activity, ArrowUpRight, BookOpen, Boxes, ClipboardCheck,
+  Hammer, Layers3, ShieldCheck, TestTube2, Wrench,
 } from 'lucide-react'
 
 const ROOT = 'https://github.com/River-Ways/fabric'
@@ -51,7 +52,7 @@ const LIFECYCLE = [
   'INDEPENDENTLY VALIDATED', 'INTEGRATED', 'CERTIFIED', 'RELEASED', 'MONITORED',
 ]
 
-function ResourceLink({ href, children }: { href: string; children: React.ReactNode }) {
+function ResourceLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <a href={href} target="_blank" rel="noreferrer"
       className="inline-flex items-center gap-1 text-sm font-medium text-emerald-300 hover:text-emerald-200 underline underline-offset-4">
