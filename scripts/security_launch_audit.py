@@ -201,10 +201,13 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         # covered by the negative controls below.
         if (
             "AKIA[0-9A-Z]{16}" in line_text
-            and any(marker in line_text for marker in (
-                "detector = r'AKIA", "line = 'const detector = r",
-                "benign = ",
-            ))
+            and (
+                any(marker in line_text for marker in (
+                    "detector = r'AKIA", "line = 'const detector = r",
+                    "benign = ",
+                ))
+                or ("(?<![A-Za-z0-9])" in line_text and "(?![A-Za-z0-9])" in line_text)
+            )
         ):
             return True
     if path == ".gitleaks.toml":
