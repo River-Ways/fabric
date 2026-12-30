@@ -68,6 +68,15 @@ describe('checkout price validation fails closed', () => {
     expect(migration).toContain('FROM PUBLIC, anon, authenticated')
   })
 
+  it('uses the existing zero-argument River Ways admin guard in every governance RPC', () => {
+    const migration = readFileSync(
+      resolve(process.cwd(), 'supabase/migrations/20261230130000_pricing_change_approval_workflow.sql'),
+      'utf8',
+    )
+    expect(migration).toContain('public.is_riverways_admin()')
+    expect(migration).not.toContain('public.is_riverways_admin(v_actor)')
+  })
+
   it('locks the catalogue before the proposal row to keep a consistent lock order', () => {
     const migration = readFileSync(
       resolve(process.cwd(), 'supabase/migrations/20261230130000_pricing_change_approval_workflow.sql'),
