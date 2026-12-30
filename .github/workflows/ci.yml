@@ -42,8 +42,8 @@ jobs:
       # Fails when a schedule is added that would exhaust the GitHub Free
       # allowance again. Exhaustion blocks runner allocation for every workflow
       # (runner_id=0, zero steps), so this guard protects the whole pipeline.
-      # Scheduled runs only: narrowing a push/pull_request trigger could leave a
-      # required status check permanently "Expected" and block every PR.
+      # The script estimates cron workload only; this step runs during normal CI
+      # so the current schedule is checked before more code verification starts.
       - name: Scheduled CI burn budget
         run: node scripts/check-ci-burn-budget.mjs
       - name: Upload harness evidence
