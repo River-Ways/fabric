@@ -1121,3 +1121,19 @@ A source-level reconciliation found that pricing PR #1219 and FX-governance PR #
 - The seven substantive launch-security WARN controls remain open. The owner/admin staff identity closure migration is also awaiting exact-head clean replay and test 16 verification.
 
 **Next:** trigger or obtain exact-head CI and security evidence for `7dca596...`; confirm historical secret scan control 2 passes while negative controls still catch altered fixtures. Continue with the seven substantive controls only after this baseline is stable.
+
+
+### 2026-12-30 — current-tree scanner fixture no longer embeds an AWS-shaped token
+
+- The exact-head infrastructure audit on `7dca596b83599079c5985d12f2be5804780ddc68` failed because the new regression test itself embedded the synthetic AWS-shaped string contiguously. This was a test-fixture hygiene issue, not an application credential, but the current-tree scanner correctly flagged it.
+- Reworked the regression fixture to construct the synthetic value from separate string fragments, preserving the exact historical-line assertion while ensuring the tracked test source does not contain an AWS-key-shaped literal. Repaired and re-read the negative-control assertion after the edit.
+- Final correction commit: `69cce19c70f74f0150c9ea64d4863b6be579d788`. Current PR #1164 head is `69cce19...`; exact-head workflow runs have started:
+  - CI `52790726702`
+  - Schema Drift `52790726739`
+  - Chain Verification `52790726745`
+  - Launch Security `52790726879`
+  - Adversarial Security `52790726798`
+  - ASAL-5 `52790726805`
+  - Operationalization `52790726768`
+- These runs are queued/in progress at the time of this entry. No pass is claimed yet. The earlier failure on `7dca596...` is not evidence for the corrected head.
+- The forward migration that closes owner/admin staff identity reassignment remains in the exact-head migration chain; its verification depends on clean replay and the existing test 16 negative cases.
