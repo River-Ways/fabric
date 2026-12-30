@@ -39,11 +39,11 @@ jobs:
         env:
           HARNESS_EVIDENCE_FILE: .artifacts/agent-harness-evidence.json
         run: node scripts/agent-harness-gate.mjs
-      # Fails when a schedule is added that would exhaust the GitHub Free
-      # allowance again. Exhaustion blocks runner allocation for every workflow
-      # (runner_id=0, zero steps), so this guard protects the whole pipeline.
-      # The script estimates cron workload only; this step runs during normal CI
-      # so the current schedule is checked before more code verification starts.
+      # This is an operational workload guard, not a billing-quota check:
+      # this repository is public and standard hosted runners are free.
+      # runner_id=0 / zero steps means no runner was assigned; inspect the run
+      # annotations, Actions settings and GitHub Status before inferring why.
+      # The script estimates cron workload only and runs here during normal CI.
       - name: Scheduled CI burn budget
         run: node scripts/check-ci-burn-budget.mjs
       - name: Upload harness evidence
