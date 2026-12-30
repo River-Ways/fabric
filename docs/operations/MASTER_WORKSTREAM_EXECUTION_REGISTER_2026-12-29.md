@@ -1188,3 +1188,13 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - The Vercel public-key hydration step succeeded without using a service-role key. Production certification and production E2E remain disabled by default; no production writes are authorized or evidenced in this run.
 - Workflow logs/artifacts are not yet published while the job is in progress. The diagnostic-output regression test and expanded 12,000-character output capture await exact-head CI execution.
 - Do not inherit the previous-head FAIL as the new-head verdict, and do not report a pass until run `52740953107` reaches a terminal conclusion and its report is inspected. Vercel Free/Hobby rate-limit failure remains separate; no upgrade.
+
+
+### 2026-12-30 — MFA provisioning test diagnostics (PR #1164)
+
+- New integration branch head: `753844e4a81f31b1d365c0760c7405d8f85d80c1`. This is a diagnostic test-only change; it does not claim to fix the provisioning defect.
+- The previous exact-head run on `55904cf522c20f0daf7a7e585fc151e58b99c2dd` replayed migrations successfully but failed test 18 at the post-provisioning read-back: no row satisfying `active=true AND mfa_required=true` was observed. The provisioning function itself returned without raising, so the exact persisted row state is not yet explained.
+- Added failure diagnostics to `tests/database/18_service_role_rpc_claim_guards.sql` (commit `753844e4a81f31b1d365c0760c7405d8f85d80c1`) to report the actual roster row, signed JWT role, and effective SQL user when the assertion fails. This preserves the assertion and MFA policy.
+- PR #1164 remains OPEN/DRAFT/UNMERGED. Fresh Actions evidence for `753844e...` has not yet appeared; do not inherit previous-head results.
+- Launch Security still fails on unresolved WARN controls 4, 6, 7, 8, 11, 12 and 14. ASAL-5 production probing is BLOCKED by Cloudflare Managed Challenge (403); MobSF reports minimum Android SDK and client-side admin UI branch findings. None are waived.
+- No production changes, production deployment, DNS changes, live payments, customer-data changes, secret disclosure, or paid infrastructure upgrades. Production remains NO-GO.
