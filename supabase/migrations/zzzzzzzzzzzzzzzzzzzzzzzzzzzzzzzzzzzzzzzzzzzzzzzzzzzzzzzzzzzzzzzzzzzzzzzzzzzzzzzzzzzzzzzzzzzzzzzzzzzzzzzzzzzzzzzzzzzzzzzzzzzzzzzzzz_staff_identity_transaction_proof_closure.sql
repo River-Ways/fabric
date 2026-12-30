@@ -119,7 +119,7 @@ BEGIN
   -- Trusted SQL maintenance and direct service_role statements remain available.
   -- SECURITY DEFINER RPCs do not inherit this bypass: they must pass the
   -- verified staff-actor checks below or the canonical invite-proof path above.
-  IF current_user IN ('postgres', 'supabase_admin')
+  IF session_user IN ('postgres', 'supabase_admin')
      OR current_user = 'service_role' THEN
     IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
     RETURN NEW;
@@ -432,7 +432,7 @@ BEGIN
   END IF;
   IF position('app.avenize_staff_invite_verified' IN v_guard) > 0
      OR position('auth.jwt()' IN v_guard) > 0
-     OR position('current_user IN' IN v_guard) = 0
+     OR position('session_user IN' IN v_guard) = 0
      OR position('set_config' IN v_accept) > 0
      OR position('staff_invite_insert_proofs' IN v_accept) = 0
      OR position('FOR SHARE' IN v_accept) = 0 THEN
