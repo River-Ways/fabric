@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Mirror the Gradle SDK contract for source scanners; Gradle remains authoritative at build time. -->
+    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36" />
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
