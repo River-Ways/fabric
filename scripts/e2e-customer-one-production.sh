@@ -72,8 +72,12 @@ rest_get() {
 }
 
 service_delete() {
-  local path="$1"
-  request DELETE "$BASE/rest/v1/$path" "$SERVICE_KEY" "" "$SERVICE_KEY" >/dev/null
+  local path="$1" response
+  response="$(request DELETE "$BASE/rest/v1/$path" "$SERVICE_KEY" "" "$SERVICE_KEY")"
+  split_response "$response"
+  if [[ "$HTTP_STATUS" != "204" && "$HTTP_STATUS" != "200" && "$HTTP_STATUS" != "404" ]]; then
+    printf 'CLEANUP WARNING: could not delete %s (HTTP %s)\n' "$path" "$HTTP_STATUS"
+  fi
 }
 
 register_user() {
@@ -102,7 +106,6 @@ login_user() {
   split_response "$response"
   [[ "$HTTP_STATUS" == "200" ]] || die "Login failed for disposable test identity (HTTP $HTTP_STATUS)"
   ACCESS_TOKEN="$(json_field "$HTTP_BODY" access_token)"
-  AUTH_USER_ID="$(json_field "$HTTP_BODY" user_id)"
   [[ -n "$ACCESS_TOKEN" ]] || die "Login returned no access token"
 }
 
@@ -119,7 +122,7 @@ create_business() {
 }
 
 create_invite() {
-  local token="$1" email="$2" role="$3" full_name="$4" business_id="$5" response
+  local token="$1" email="$2" role="$3" business_id="$4" response
   response="$(rpc create_invite "$token" \
     "{\"p_email\":\"$email\",\"p_role\":\"$role\",\"p_member_kind\":\"staff\",\"p_business_id\":\"$business_id\",\"p_expires_days\":7}")"
   split_response "$response"
@@ -193,7 +196,7 @@ BUSINESS_ID="$CREATED_BUSINESS_ID"
 OWNER_STAFF_ID="$CREATED_STAFF_ID"
 pass "Owner signs in and creates a fresh business"
 
-create_invite "$OWNER_TOKEN" "$MANAGER_EMAIL" "manager" "Customer One E2E Manager" "$BUSINESS_ID"
+create_invite "$OWNER_TOKEN" "$MANAGER_EMAIL" "manager" "$BUSINESS_ID"
 MANAGER_INVITE_TOKEN="$INVITE_TOKEN"
 create_auth_user "$MANAGER_EMAIL" "$MANAGER_PASSWORD" "Customer One E2E Manager"
 login_user "$MANAGER_EMAIL" "$MANAGER_PASSWORD"
@@ -233,7 +236,7 @@ split_response "$INVOICE_READ"
 pass "Manager raises an invoice linked to the deal"
 
 # Base staff is intentionally view-only for contact/deal/invoice creation.
-create_invite "$MANAGER_TOKEN" "$STAFF_EMAIL" "staff" "Customer One E2E Staff" "$BUSINESS_ID"
+create_invite "$MANAGER_TOKEN" "$STAFF_EMAIL" "staff" "$BUSINESS_ID"
 STAFF_INVITE_TOKEN="$INVITE_TOKEN"
 create_auth_user "$STAFF_EMAIL" "$STAFF_PASSWORD" "Customer One E2E Staff"
 login_user "$STAFF_EMAIL" "$STAFF_PASSWORD"
