@@ -1,7 +1,7 @@
 # Avenize Marketing Section-Count Audit — 2026-12-30
 
 **Audit ID:** ACCR-SEO-01  
-**Candidate inspected:** PR #1178, `seo/public-page-purpose-architecture-2026-12-29`, commit `de5e85e573dfacab972b699eb6fb3fa00185516c`  
+**Candidate inspected:** PR #1178, `seo/public-page-purpose-architecture-2026-12-29`, commit `145a155f415bdc04fd5ccb32b55a599fa267799e`  
 **Specification:** `docs/seo/AVENIZE_PUBLIC_PAGE_PURPOSE_AND_CONTENT_ARCHITECTURE.md`  
 **Audit type:** Source-level structural audit; not browser/rendered certification.
 
