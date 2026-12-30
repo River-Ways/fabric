@@ -26,6 +26,7 @@ REPORT_PATH = ROOT / "governance" / "reports" / "production-certification.json"
 TEMP_USER_ID = ""
 TEMP_EMAIL = ""
 TEMP_ADMIN = False
+TEMP_PROVISIONING_UNCERTAIN = False
 
 def http_probe(base: str, key: str, endpoint: str, method: str = "GET", body: bytes | None = None, bearer: str | None = None):
     import urllib.error
@@ -38,13 +39,19 @@ def http_probe(base: str, key: str, endpoint: str, method: str = "GET", body: by
     except Exception as e: return None, str(e)
 
 def ensure_e2e_identity(base: str) -> tuple[str, str, str]:
-    global TEMP_USER_ID, TEMP_EMAIL, TEMP_ADMIN
+    global TEMP_USER_ID, TEMP_EMAIL, TEMP_ADMIN, TEMP_PROVISIONING_UNCERTAIN
     if E2E_EMAIL and E2E_PASSWORD: return E2E_EMAIL, E2E_PASSWORD, "dedicated"
     if not SERVICE_KEY: return "", "", "E2E credentials unavailable and no service key is configured"
     stamp = str(int(time.time())); email = f"avenize-cert-{stamp}@example.com"; password = f"Cert!{stamp}aZ#x"
     payload = json.dumps({"email": email, "password": password, "email_confirm": True, "user_metadata": {"source": "production_certification"}}).encode()
+    # A timeout or server error can occur after Auth created the user. Until a
+    # recoverable user ID is received, cleanup cannot safely target that identity.
+    TEMP_PROVISIONING_UNCERTAIN = True
     code, body = http_probe(base, SERVICE_KEY, "/auth/v1/admin/users", "POST", payload, SERVICE_KEY)
-    if code not in (200, 201): return "", "", f"disposable E2E provisioning failed (HTTP {code})"
+    if code not in (200, 201):
+        if isinstance(code, int) and 400 <= code < 500:
+            TEMP_PROVISIONING_UNCERTAIN = False
+        return "", "", f"disposable E2E provisioning failed (HTTP {code})"
     try:
         provisioned = json.loads(body)
         TEMP_USER_ID = provisioned.get("id", "") if isinstance(provisioned, dict) else ""
@@ -52,7 +59,8 @@ def ensure_e2e_identity(base: str) -> tuple[str, str, str]:
         TEMP_USER_ID = ""
     if not isinstance(TEMP_USER_ID, str) or not TEMP_USER_ID:
         TEMP_USER_ID = ""
-        return "", "", "disposable E2E provisioning returned no user id"
+        return "", "", "disposable E2E provisioning returned no user id; outcome uncertain, manual reconciliation required"
+    TEMP_PROVISIONING_UNCERTAIN = False
     TEMP_EMAIL = email
     # Mark the roster entry as potentially active before the network call:
     # a timeout can occur after the server committed the activation.
@@ -68,8 +76,10 @@ def ensure_e2e_identity(base: str) -> tuple[str, str, str]:
 
 def cleanup_e2e_identity(base: str) -> list[str]:
     """Deactivate and delete a disposable probe identity; report failed cleanup actions."""
-    global TEMP_USER_ID, TEMP_EMAIL, TEMP_ADMIN
+    global TEMP_USER_ID, TEMP_EMAIL, TEMP_ADMIN, TEMP_PROVISIONING_UNCERTAIN
     if not TEMP_USER_ID:
+        if TEMP_PROVISIONING_UNCERTAIN:
+            return ["disposable Auth provisioning may have succeeded but returned no recoverable user ID; manual reconciliation required"]
         return []
     if not SERVICE_KEY:
         return ["service-role credential unavailable; disposable certification identity could not be cleaned up"]
@@ -102,6 +112,7 @@ def cleanup_e2e_identity(base: str) -> list[str]:
         if not TEMP_ADMIN:
             TEMP_USER_ID = ""
             TEMP_EMAIL = ""
+            TEMP_PROVISIONING_UNCERTAIN = False
     else:
         errors.append(f"disposable Auth user deletion failed (HTTP {delete_code}); operator was {'deactivated' if not TEMP_ADMIN else 'not confirmed deactivated'}")
     return errors
