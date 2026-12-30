@@ -111,11 +111,26 @@ BEGIN
   IF position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_leave)) = 0
      OR position('V_ACTOR_COUNT <> 1' IN upper(v_leave)) = 0
      OR position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_expense)) = 0
-     OR position('V_ACTOR_COUNT <> 1' IN upper(v_expense)) = 0 THEN
+     OR position('V_ACTOR_COUNT <> 1' IN upper(v_expense)) = 0
+     OR position('SET SEARCH_PATH = ' || chr(39) || chr(39) IN upper(v_leave)) = 0
+     OR position('SET SEARCH_PATH = ' || chr(39) || chr(39) IN upper(v_expense)) = 0 THEN
     RAISE EXCEPTION 'TEST FAIL: approval actor resolution is not target-business scoped';
   END IF;
 END
 $contract$;
+
+DO $privileges$
+BEGIN
+  IF NOT has_function_privilege('authenticated', 'public.approve_leave_request(uuid,uuid,text)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.approve_expense_claim(uuid,uuid,text)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.approve_leave_request(uuid,uuid,text)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.approve_expense_claim(uuid,uuid,text)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.approve_leave_request(uuid,uuid,text)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.approve_expense_claim(uuid,uuid,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: approval RPC grants must preserve authenticated and service_role while denying anon';
+  END IF;
+END
+$privileges$;
 
 -- Positive: manager in B can approve B's leave and expense even though the
 -- same identity is ordinary staff in A.

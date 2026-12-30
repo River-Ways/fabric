@@ -4588,7 +4588,7 @@
     {
       "kind": "function",
       "name": "approve_expense_claim",
-      "defined_in": "20260914170149_security_harden_authenticated_finance_and_assignment_boundaries_v1.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -4599,7 +4599,7 @@
     {
       "kind": "function",
       "name": "approve_leave_request",
-      "defined_in": "20260914174507_security_harden_untrusted_internal_sinks_v1.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_approval_business_scope_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
