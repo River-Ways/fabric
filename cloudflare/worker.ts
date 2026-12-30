@@ -98,7 +98,7 @@ async function fetchStaticMarketingPage(request: Request, url: URL, env: Env): P
 }
 
 function isDiscoveryContentPath(pathname: string): boolean {
-  const normalized = pathname.length > 1 ? pathname.replace(/\\/+$/, '') : '/'
+  const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : '/'
   return STATIC_MARKETING_PAGES.has(normalized) ||
     ['/features/', '/answers/', '/alternatives/', '/compare/', '/resources/', '/industry/']
       .some((prefix) => normalized.startsWith(prefix))
