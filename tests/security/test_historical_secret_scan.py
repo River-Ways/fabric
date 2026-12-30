@@ -550,8 +550,19 @@ class HistoricalSecretScanTests(unittest.TestCase):
         self.assertTrue(AUDIT._is_known_historical_blob_fixture(
             "1433b628e7a3f6e98f023f0db88a1ab57ec90ab0",
             "scripts/security_launch_audit.py",
-            68,
+            73,
             scanner_line,
+        ))
+        scanner_escaped_line = (
+            "            " + chr(34) + chr(39) + "and "
+            + chr(92) + chr(34) + synthetic_key + chr(92) + chr(34)
+            + " in line_text'," + chr(34)
+        )
+        self.assertTrue(AUDIT._is_known_historical_blob_fixture(
+            "3d781e662302deb7807ed18306d4a4499ad9627c",
+            "scripts/security_launch_audit.py",
+            68,
+            scanner_escaped_line,
         ))
         test_line = "        exact_line = '            and \"" + synthetic_key + "\" in line_text'"
         self.assertTrue(AUDIT._is_known_historical_blob_fixture(
@@ -750,7 +761,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
         legacy_script_source_line = (
             "or line_text.strip() == " + chr(39) + chr(34)
             + "PAYSTACK_SECRET_KEY=" + "import.meta.env.PAYSTACK_SECRET_KEY"
-            + chr(34) + chr(39) + ","
+            + chr(34) + "," + chr(39)
         )
         self.assertTrue(AUDIT._is_known_historical_false_positive(
             "scripts/security_launch_audit.py", legacy_script_source_line,
@@ -759,7 +770,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
         legacy_test_source_line = (
             "paystack_env_reference = " + chr(39) + chr(34)
             + "PAYSTACK_SECRET_KEY=" + "import.meta.env.PAYSTACK_SECRET_KEY"
-            + chr(34) + chr(39) + ","
+            + chr(34) + "," + chr(39)
         )
         self.assertTrue(AUDIT._is_known_historical_false_positive(
             "tests/security/test_historical_secret_scan.py", legacy_test_source_line,
