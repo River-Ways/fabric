@@ -145,7 +145,6 @@ SELECT tests.assert_true(
   'RLS is enabled on all four tables');
 
 -- ---------------------------------------------------------------------------
--- ---------------------------------------------------------------------------
 -- GROUP 2: authorized approvers see their queue and decide atomically. The
 -- decision RPC inserts the audit row and updates status in one transaction.
 -- ---------------------------------------------------------------------------
@@ -207,6 +206,19 @@ SELECT tests.assert_denied(
   $q$UPDATE public.approvals SET status = 'approved'
      WHERE id = 'e4444444-4444-4444-4444-444444444444'$q$,
   'authenticated clients cannot update the approval base table directly');
+
+SELECT tests.assert_true(
+  NOT has_function_privilege(
+    'authenticated', 'public.start_approval_protocol(uuid,uuid,uuid)', 'EXECUTE'
+  ),
+  'the unguarded approval protocol helper is not executable by authenticated clients');
+
+SELECT tests.assert_denied(
+  $q$SELECT public.start_approval_protocol(
+       'e1111111-1111-1111-1111-111111111111',
+       'e4444444-4444-4444-4444-444444444444',
+       'e1000000-0000-0000-0000-000000000001')$q$,
+  'authenticated clients cannot invoke the internal approval protocol helper');
 
 SELECT tests.set_user('e1000000-0000-0000-0000-000000000003');
 
