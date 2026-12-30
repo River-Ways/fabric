@@ -209,7 +209,7 @@ def main() -> int:
         fail("app.avenize.com must send X-Robots-Tag: noindex", failures)
     if not any(item.get("key") == "Cache-Control" and "no-store" in item.get("value", "") for item in app_host_headers):
         fail("app.avenize.com must be private and non-cacheable", failures)
-    preview_host_headers = next((rule.get("headers", []) for rule in headers if any(item.get("type") == "host" and ".vercel.app" in str(item.get("value", "")) for item in rule.get("has", []))), [])
+    preview_host_headers = next((rule.get("headers", []) for rule in headers if any(item.get("type") == "host" and ".vercel.app" in str(item.get("value", "")) for item in rule.get("has", [])) and any(item.get("key") == "X-Robots-Tag" and "noindex" in item.get("value", "") for item in rule.get("headers", []))), [])
     if not any(item.get("key") == "X-Robots-Tag" and "noindex" in item.get("value", "") for item in preview_host_headers):
         fail("Vercel Preview hosts must send X-Robots-Tag: noindex", failures)
 
