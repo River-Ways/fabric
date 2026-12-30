@@ -29,8 +29,8 @@ if (process.env.AVENIZE_PRODUCTION_RELEASE_APPROVED !== '1') {
   refuse('AVENIZE_PRODUCTION_RELEASE_APPROVED=1 is required after explicit release approval.')
 } else if (process.env.AVENIZE_VERCEL_PREVIEW_EVIDENCE !== 'PASS') {
   refuse('AVENIZE_VERCEL_PREVIEW_EVIDENCE=PASS is required for the exact candidate Preview.')
-} else if (process.env.AVENIZE_PRODUCTION_EVIDENCE !== 'PASS') {
-  refuse('AVENIZE_PRODUCTION_EVIDENCE=PASS is required after independent release certification.')
+} else if (process.env.AVENIZE_RELEASE_CERTIFICATION !== 'PASS') {
+  refuse('AVENIZE_RELEASE_CERTIFICATION=PASS is required after independent pre-deployment release certification.')
 } else if (process.env.AVENIZE_SECURITY_HEADERS_EVIDENCE !== 'PASS') {
   refuse('AVENIZE_SECURITY_HEADERS_EVIDENCE=PASS is required after Vercel/edge security-header ownership and live parity are verified.')
 } else if (!/^[0-9a-f]{40}$/i.test(approvedSha)) {
