@@ -894,3 +894,12 @@ A source-level reconciliation found that pricing PR #1219 and FX-governance PR #
 - No production migration, operator roster mutation, customer-data change, payment, DNS/secret action, production deployment, paid-plan upgrade, merge or release occurred. Ads Gate remains NO-GO / NOT CERTIFIED.
 
 **Next ordered actions:** (1) finish exact-head CI, Schema Drift governance, UX, Launch Security, Acquisition Readiness and Free Security Certification; (2) resolve native Supabase Auth throttling evidence/configuration and Android minSdk support decision; (3) trace every flagged admin UI data path to effective RLS/RPC authorization; (4) continue forward-only production staff identity/tenant-boundary reconciliation only after effective live policies and schema are evidenced; (5) continue Preview/browser and provider-backed Ads Gate proof when Free/Hobby quota permits. Keep PR #1164 draft and production untouched.
+
+
+### 2026-12-30 — historical scanner fixture reconciliation continues
+
+- `dd2499da3406d056b1aca91295318d5ca0975dd5` added exact path/content exceptions and negative tests for the historical synthetic AWS comparison, the Paystack negative-control fixture and the register's fixture reference. Python Security and Manifest Tests passed (49 tests), but Launch Security exposed additional older revisions of the same scanner-test fixture.
+- `b302a21d799e1cbeb11781b695781544553479ec` added the legacy Tesseract assertion and scanner-source comparison exceptions. Its Python suite passed, but the Launch Security history scan still found a second historical test-fixture form.
+- Current integration head `69d486a47f7bb5886ea14305d82647761f83bc41` adds a final narrowly scoped exception for that exact raw-quoted comparison and negative tests for wrong paths/altered tokens. Exact-head Launch Security and CI are running; no pass is claimed yet. ASAL-5 passed on this head.
+- Vercel check is failing with the Hobby build-rate-limit/upgrade prompt. Do not upgrade or retry paid deployment. Cloudflare PR Preview succeeded; it is not a Vercel production cutover.
+- Production remains NO-GO; PR #1164 remains draft/unmerged. No production migrations, customer-data changes, operator roster changes, payments, DNS changes, secrets or release actions occurred.
