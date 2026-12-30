@@ -1111,3 +1111,9 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 
 - Workflow inspection showed the Gitleaks container mounted the repository at `/repo` but did not set its working directory. To remove ambiguity about default config discovery, updated `.github/workflows/free-security-certification.yml` to pass `--config=/repo/.gitleaks.toml` explicitly.
 - Workflow change commit: `c70874664425a0a95553fa4a9f885dd642f83da2`. Latest integration head is `c70874664425a0a95553fa4a9f885dd642f83da2`; the new run set was not yet visible at the time of this entry. The prior Gitleaks run was cancelled when the branch advanced and is not evidence.
+
+
+### 2026-12-30 — privacy controls no-organization state preserved
+
+- Final UI review found the new role gate would hide the existing “business not attached to a global organization” guidance because the unauthorized return preceded the missing-organization return. Reordered the render guards so the setup guidance remains visible when `organization_id` is absent, while unauthorized organization members still see no controls.
+- Component correction commit: `f392accb59a90dbb2402ad540f58da8236478522`. Latest PR #1164 head is `f392accb59a90dbb2402ad540f58da8236478522`; exact-head CI, security certification and Gitleaks-config validation must be taken from the next run set only. Earlier run sets were superseded by subsequent commits.
