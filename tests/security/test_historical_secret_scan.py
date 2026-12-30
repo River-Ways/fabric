@@ -527,7 +527,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
         ):
             self.assertTrue(AUDIT._is_known_historical_blob_fixture(
                 blob_sha,
-                "tests/security/test_historical_secret_scan.py",
+                "scripts/security_launch_audit.py",
                 227,
                 exact_line,
             ))
@@ -543,6 +543,35 @@ class HistoricalSecretScanTests(unittest.TestCase):
                 227,
                 exact_line.replace(synthetic_key, synthetic_key + "X"),
             ))
+
+    def test_exact_historical_aws_scanner_fixtures_are_blob_scoped(self) -> None:
+        synthetic_key = "AKIA" + "TYCACAMLQCQAUEBR"
+        scanner_line = "            'and \"" + synthetic_key + "\" in line_text',"
+        self.assertTrue(AUDIT._is_known_historical_blob_fixture(
+            "1433b628e7a3f6e98f023f0db88a1ab57ec90ab0",
+            "scripts/security_launch_audit.py",
+            68,
+            scanner_line,
+        ))
+        test_line = "        exact_line = '            and \"" + synthetic_key + "\" in line_text'"
+        self.assertTrue(AUDIT._is_known_historical_blob_fixture(
+            "ee2c49b5133d1e9b99ac8acce107f346c9444754",
+            "tests/security/test_historical_secret_scan.py",
+            521,
+            test_line,
+        ))
+        self.assertFalse(AUDIT._is_known_historical_blob_fixture(
+            "1433b628e7a3f6e98f023f0db88a1ab57ec90ab0",
+            "tests/security/test_historical_secret_scan.py",
+            68,
+            scanner_line,
+        ))
+        self.assertFalse(AUDIT._is_known_historical_blob_fixture(
+            "ee2c49b5133d1e9b99ac8acce107f346c9444754",
+            "tests/security/test_historical_secret_scan.py",
+            522,
+            test_line,
+        ))
 
     def test_exact_historical_paystack_scanner_definition_is_blob_scoped(self) -> None:
         paystack_value = chr(34) + "PAYSTACK_SECRET_KEY=" + "import.meta.env.PAYSTACK_SECRET_KEY" + chr(34)
