@@ -91,11 +91,17 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         ):
             return True
         if (
-            line_text.lstrip().startswith("r'''")
+            line_text.lstrip().startswith(("r'''", "'"))
             and (
                 "and " + chr(34) + "AKIA" + "IOSFODNN7REALKEY"
                 + chr(34) + " in line_text"
             ) in line_text
+            and line_text.rstrip().endswith(("''',", "',"))
+        ):
+            return True
+        if (
+            line_text.lstrip().startswith("r'''")
+            and ("AKIA" + "SIDBEADQCADKAIAI") in line_text
             and line_text.rstrip().endswith("''',")
         ):
             return True

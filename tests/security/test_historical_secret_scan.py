@@ -543,6 +543,37 @@ class HistoricalSecretScanTests(unittest.TestCase):
         self.assertFalse(AUDIT._is_known_historical_false_positive(
             "src/lib/auth.ts", legacy_scanner_comparison, 379, legacy_scanner_comparison
         ))
+
+        legacy_single_quoted_comparison = (
+            "            '                and " + chr(34) + "AKIA"
+            + "IOSFODNN7REALKEY" + chr(34) + " in line_text',"
+        )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "tests/security/test_historical_secret_scan.py",
+            legacy_single_quoted_comparison, 379, legacy_single_quoted_comparison
+        ))
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "src/lib/auth.ts", legacy_single_quoted_comparison, 379, legacy_single_quoted_comparison
+        ))
+
+        legacy_scanner_case_literal = (
+            "            r'''                " + chr(34) + chr(39) + "AKIA"
+            + "SIDBEADQCADKAIAI" + chr(39) + "," + chr(34) + ",''',"
+        )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "tests/security/test_historical_secret_scan.py",
+            legacy_scanner_case_literal, 380, legacy_scanner_case_literal
+        ))
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "src/lib/auth.ts", legacy_scanner_case_literal, 380, legacy_scanner_case_literal
+        ))
+        unrelated_scanner_case = legacy_scanner_case_literal.replace(
+            "SIDBEADQCADKAIAI", "AAAAAAAAAAAAAAAA"
+        )
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "tests/security/test_historical_secret_scan.py",
+            unrelated_scanner_case, 380, unrelated_scanner_case
+        ))
         unrelated_scanner_comparison = legacy_scanner_comparison.replace(
             "IOSFODNN7REALKEY", "AAAAAAAAAAAAAAAA"
         )
