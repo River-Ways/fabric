@@ -11,6 +11,7 @@ describe('Cloudflare public discovery Content Signals', () => {
     '/alternatives/odoo',
     '/compare/avenize-vs-zoho',
     '/resources/business-operating-system',
+    '/answers/what-is-avenize/',
   ])('recognises an explicitly published marketing route: %s', (pathname) => {
     expect(isDiscoveryContentPath(pathname)).toBe(true)
   })
@@ -52,7 +53,7 @@ describe('host-specific crawler policy', () => {
     const response = await worker.fetch(
       new Request('https://app.avenize.com/robots.txt'),
       { ASSETS: { fetch: async () => new Response('unexpected shared robots file') } },
-      {} as ExecutionContext,
+      {} as never,
     )
     expect(response.status).toBe(200)
     expect(await response.text()).toContain('User-agent: *\\nDisallow: /')
