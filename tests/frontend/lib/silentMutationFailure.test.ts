@@ -112,6 +112,13 @@ describe('no mutation reports success it did not verify', () => {
     expect(src.match(/if \(decisionError\) throw decisionError/g)?.length).toBe(3)
   })
 
+  it('approvalWorkflow: rule and rejection-request lookup failures propagate', () => {
+    const src = read('src/lib/approvalWorkflow.ts')
+    expect(src).toMatch(/const \\{ data: rules, error: rulesError \\} = await supabase/)
+    expect(src).toMatch(/if \\(rulesError\\) throw rulesError/)
+    expect(src).toMatch(/const \\{ data: request, error: reqError \\} = await supabase/)
+    expect(src).toMatch(/if \\(reqError\\) throw reqError[\\s\\S]{0,80}if \\(!request\\) throw new Error\\('Request not found'\\)/)
+  })
   it('approvalWorkflow: the post-approval entity transition propagates its error', () => {
     const src = read('src/lib/approvalWorkflow.ts')
     // Expenses and leave use authoritative server RPCs; purchase orders and
