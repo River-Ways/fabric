@@ -12,6 +12,10 @@ CREATE TABLE IF NOT EXISTS platform.riverways_admins (
   mfa_required boolean NOT NULL DEFAULT false,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+REVOKE ALL ON SCHEMA platform FROM PUBLIC, anon, authenticated;
+GRANT USAGE ON SCHEMA platform TO service_role;
+REVOKE ALL ON TABLE platform.riverways_admins FROM PUBLIC, anon, authenticated;
+GRANT ALL ON TABLE platform.riverways_admins TO service_role;
 
 DO $test$
 DECLARE
@@ -101,6 +105,11 @@ BEGIN
      OR NOT has_function_privilege(
       'service_role', 'public.control_plane_set_riverways_admin(uuid,boolean)', 'EXECUTE') THEN
     RAISE EXCEPTION 'service_role lost EXECUTE access to its internal RPCs';
+  END IF;
+
+  IF has_table_privilege('authenticated', 'platform.riverways_admins', 'SELECT')
+     OR has_table_privilege('anon', 'platform.riverways_admins', 'SELECT') THEN
+    RAISE EXCEPTION 'browser roles must not read the River Ways platform roster directly';
   END IF;
 
   -- Browser roles may use canonical onboarding/subsidiary RPCs, but must not
