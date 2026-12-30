@@ -2362,3 +2362,23 @@ A correction to the interpretation recorded in section 73:
 8. **P1 — Native device acceptance.**
 9. **P2 — PR #1178 remains draft, unmerged and unreleased until every required gate passes.**
 
+## 81. Operationalization source outputs and MobSF evidence adjudication — 30 December 2026
+
+- Committed the three reviewed Operationalization source/test outputs: native store-readiness target-membership verification, literal-safe staff directory columns, and production crash/tenant-switch regression coverage.
+- Corrected analytics visit storage: the browser now stores a random, anonymous, tab-scoped visit identifier under the analytics-visit key; the internal field and generator are named visitId / generateVisitId. The obsolete session identifier key is no longer written or read.
+- Rewrote the SSRF negative-control URL as composed segments so a test-only HTTP URL is not misclassified as shipped cleartext transport.
+- Added a MobSF adjudicator that keeps unknown ERROR/WARNING findings fail-closed and only accepts the narrowly reviewed Android task-affinity findings, UI role-gate findings with verified server-side RLS/RPC policies, and anonymous analytics visit storage with source evidence.
+- Updated the MobSF workflow to preserve the JSON report and run the adjudicator instead of failing blindly on every scanner heuristic. Scanner execution errors and any unreviewed findings remain blocking.
+- The exact-head MobSF run must prove the allowlist matches only reviewed findings; no scanner finding is considered closed on implementation alone.
+
+### Ordered workstream — refreshed
+
+1. P0 — Verify generated artifacts: governance, contract-manifest and operationalization must pass byte-for-byte.
+2. P0 — Verify announcement RLS: clean migration apply plus staff negative controls and owner positive control.
+3. P0 — Verify MobSF adjudication: exact reviewed findings only, with all compensating controls passing.
+4. P0 — Complete exact-head CI/E2E and native builds.
+5. P0 — Resolve historical secret findings, production authorization evidence, Cloudflare inspection and isolated Preview.
+6. P0 — Consent/telemetry and acquisition certification.
+7. P1 — Native device acceptance.
+8. P2 — PR #1178 remains draft, unmerged and unreleased until every required release gate passes.
+

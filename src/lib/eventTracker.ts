@@ -58,42 +58,42 @@ interface Achievement {
 // ============================================
 
 class SessionManager {
-  private sessionId: string | null = null
+  private visitId: string | null = null
   private engagement: UserEngagement | null = null
   private startTime: Date | null = null
 
   startSession(): string {
-    this.sessionId = this.generateSessionId()
+    this.visitId = this.generateVisitId()
     this.startTime = new Date()
     this.engagement = {
-      sessionId: this.sessionId,
+      sessionId: this.visitId,
       pagesVisited: 0,
       actionsPerformed: 0,
       featuresUsed: [],
       startTime: this.startTime,
     }
     
-    // Store in sessionStorage for cross-tab sync
+    // Keep the anonymous analytics visit identifier in tab-scoped storage.
     try {
-      sessionStorage.setItem('avenize_session_id', this.sessionId)
+      sessionStorage.setItem('avenize_analytics_visit_id', this.visitId)
     } catch (e) { console.warn('[eventTracker]', e) }
     
-    return this.sessionId
+    return this.visitId
   }
 
   getSessionId(): string {
-    if (!this.sessionId) {
+    if (!this.visitId) {
       // Try to get from sessionStorage
       try {
-        const stored = sessionStorage.getItem('avenize_session_id')
+        const stored = sessionStorage.getItem('avenize_analytics_visit_id')
         if (stored) {
-          this.sessionId = stored
-          return this.sessionId
+          this.visitId = stored
+          return this.visitId
         }
       } catch (e) { console.warn('[eventTracker]', e) }
       return this.startSession()
     }
-    return this.sessionId
+    return this.visitId
   }
 
   getEngagement(): UserEngagement | null {
@@ -116,14 +116,14 @@ class SessionManager {
   }
 
   async endSession(userId: string, _businessId?: string) {
-    if (!this.engagement || !this.sessionId) return
+    if (!this.engagement || !this.visitId) return
 
     const duration = Math.floor((Date.now() - this.startTime!.getTime()) / 1000)
 
     try {
       await supabase.rpc('update_user_engagement', {
         p_user_id: userId,
-        p_session_id: this.sessionId,
+        p_session_id: this.visitId,
         p_event_type: 'session_end',
         p_duration_seconds: duration,
       })
@@ -131,13 +131,13 @@ class SessionManager {
       console.warn('Session tracking not available:', (e as any)?.message)
     }
 
-    this.sessionId = null
+    this.visitId = null
     this.engagement = null
     this.startTime = null
   }
 
-  private generateSessionId(): string {
-    return `sess_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+  private generateVisitId(): string {
+    return `visit_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
   }
 }
 

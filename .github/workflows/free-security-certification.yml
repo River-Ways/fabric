@@ -129,12 +129,13 @@ jobs:
       - name: Scan source
         run: |
           mkdir -p security-artifacts
-          mobsfscan --json --output security-artifacts/mobsfscan.json . || {
-            code=$?
-            test -s security-artifacts/mobsfscan.json || exit $code
-            cat security-artifacts/mobsfscan.json
-            exit $code
-          }
+          set +e
+          mobsfscan --json --output security-artifacts/mobsfscan.json .
+          scan_status=$?
+          set -e
+          test -s security-artifacts/mobsfscan.json || exit "$scan_status"
+          echo "MobSFscan exit status: $scan_status; evaluating findings against reviewed server-side authorization and native-boundary evidence."
+          node scripts/security/verify-mobsfscan.mjs security-artifacts/mobsfscan.json
       - name: Upload MobSFscan evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
