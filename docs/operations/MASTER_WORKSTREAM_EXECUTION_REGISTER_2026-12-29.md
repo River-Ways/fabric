@@ -2,7 +2,7 @@
 
 **Register date:** 2026-12-30  
 **Repository:** `River-Ways/fabric`  
-**Integration baseline:** `integration/avenize-master-workstream-20261228` at `dafb5441fa8870a7ad6045fdf574ed23e9084c30` (2026-12-30 exact-head CI in progress; see latest continuation)
+**Integration baseline:** `integration/avenize-master-workstream-20261228` at `03d1e043f6b4901e893c1d706cb62254b0d1b8d8` (2026-12-30 exact-head CI in progress; see latest continuation)
 **Production baseline:** `main` at `ee853666ec98fde08273db0f83dad35f6829b227`  
 **Purpose:** One continuity register for existing implementation, unresolved work, dependencies and closure evidence. This is not a claim that the inspected integration branch is released or production-certified.
 
@@ -888,3 +888,14 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Current exact-head CI run `52706218683`: Schema Drift Check and Session Lifecycle Contract passed; 13 other jobs were queued at latest poll, including Migrations Apply Clean, Edge Functions Type Check, Unit Tests, Lint, UX and Build dependencies. Schema Drift run `52706218624`: pricing-constitution passed; schema-drift in progress; migration-test and contract-manifest queued. Launch Security, Acquisition Readiness, CodeQL and Operationalization were still in progress. No push-triggered workflow run was returned.
 - No manual workflow dispatch, production migration, production database write, live charge/refund, customer-data change, secret/DNS change, production deployment or paid Vercel upgrade occurred.
 - **Stage:** implementation and source readback complete; exact-head CI/database verification pending; independent review pending; not certified/released. PR #1164 remains draft. Production and Ads Gate remain NO-GO.
+
+
+### 2026-12-30 — production ACL evidence and public-table privilege remediation
+
+- Read-only production Supabase inspection (PostgreSQL 17.6.1) confirmed 498 applied migrations, latest `20261225210000 refund_integrity`. The pending source migration `20261227000100_public_booking_rpc_lockdown.sql` and atomic payment migration `20261228210000_atomic_provider_payment_settlement.sql` are not applied. No production DDL/data change was made.
+- Effective public-table privilege inventory identified direct ACLs granted by `postgres`: anon holds TRUNCATE, REFERENCES, TRIGGER and PostgreSQL 17 MAINTAIN on `businesses` and `user_xp`; authenticated holds the same excess structural privileges on `business_branding`, `businesses`, `staff` and `user_xp`.
+- Extended the pending `20261227000100_public_booking_rpc_lockdown.sql` migration to revoke authenticated TRUNCATE/REFERENCES/TRIGGER on those four tables, and conditionally revoke PostgreSQL 17 MAINTAIN while remaining compatible with the PostgreSQL 15 CI service. Existing authenticated CRUD and the `user_xp` owner-scoped policy are retained. Existing anonymous `REVOKE ALL` remains.
+- Ported and extended `tests/database/45_public_booking_surface_lockdown.sql` to cover all four authenticated tables, PostgreSQL 17 MAINTAIN, anonymous table lockdown, and authenticated user_xp CRUD positive control. Added the test to `.github/workflows/ci.yml`.
+- Focused source readback checks passed 10/10; no local Postgres/Supabase CLI is available in this execution environment, so runtime SQL verification is delegated to the exact-head CI migration replay. The test has not yet passed.
+- Exact-head #1164 head: `03d1e043f6b4901e893c1d706cb62254b0d1b8d8`. CI run `52707103938`: UI/UX Constitution and Lint in progress, other jobs queued including Migrations Apply Clean. Schema Drift run `52707104013` queued. Launch Security, Acquisition Readiness and Operationalization have not yet produced final results for this head.
+- **Stage:** source implementation/readback complete; exact-head database replay and test pending; independent review pending; not certified or released. Production remains NO-GO.
