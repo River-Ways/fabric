@@ -6,6 +6,7 @@ import { formatCurrency as formatCurrencyLocale, formatDate } from '../lib/forma
 
 import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '../lib/AuthContext'
+import { canCreate } from '../lib/permissions'
 import { supabase } from '../lib/supabase'
 import { AvenizeActionFooter, AvenizeOverlay } from '../components/ui'
 import { useToast } from '../components/Toast'
@@ -93,6 +94,8 @@ const formatCurrency = (amount: number) => formatCurrencyLocale(amount,'NGN')
 
 export default function FinanceNigeria() {
   const { staff } = useAuth()
+  const effectiveRole = staff?.effective_role ?? staff?.role ?? 'staff'
+  const canCreateInvoice = canCreate(effectiveRole, 'invoices')
   const { showToast } = useToast()
   
   const [invoices, setInvoices] = useState<Invoice[]>([])
@@ -171,6 +174,10 @@ export default function FinanceNigeria() {
   }
 
   const createInvoice = async () => {
+    if (!canCreateInvoice) {
+      showToast('Your role does not have permission to create invoices. Ask your business owner to update your access.', 'error')
+      return
+    }
     if (!staff?.business_id || !staff?.id) return
     if (!newInvoice.client_name || newInvoice.items.length === 0) {
       showToast('Client and items required', 'error')
@@ -334,13 +341,13 @@ export default function FinanceNigeria() {
           <h1 className="text-xl font-medium">Finance & Invoicing</h1>
           <p className="text-sm text-black">Track invoices, payments, and cash flow</p>
         </div>
-        <button
+        {canCreateInvoice && <button
           onClick={() => setShowNewInvoice(true)}
           className="flex items-center gap-2 px-4 py-2 rounded-lg avenize-gradient text-white text-sm font-medium"
         >
           <Plus size={16} />
           New Invoice
-        </button>
+        </button>}
       </div>
 
       {/* Stats */}
