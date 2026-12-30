@@ -141,6 +141,62 @@ class HistoricalSecretScanTests(unittest.TestCase):
         )
 
 
+    def test_old_environment_and_allowlist_examples_are_path_scoped(self) -> None:
+        placeholder_line = (
+            '(AUDIT.SECRET_PATTERNS[5], "PAYSTACK_SECRET_KEY=process.env.PAYSTACK_SECRET_KEY"),'
+        )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "tests/security/test_historical_secret_scan.py",
+            placeholder_line, 192, placeholder_line
+        ))
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "src/config.ts", placeholder_line, 192, placeholder_line
+        ))
+
+        negative_fixture = (
+            'test_fixture = \'                "Negative control: `sk_live_'
+            + "ABCDEFGHIJKLMNOPQRSTUVWX"
+            + '` still fails.",\''
+        )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "tests/security/test_historical_secret_scan.py",
+            negative_fixture, 390, negative_fixture
+        ))
+
+        wasm_token = "AKIA" + "TYCACAMLQCQAUEBR"
+        gitleaks_lines = [
+            '[[allowlists]]',
+            'description = "Reviewed AWS-token-shaped Tesseract WASM matcher"',
+            'regexes = ["' + wasm_token + '"]',
+        ]
+        gitleaks_line = gitleaks_lines[2]
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            ".gitleaks.toml", "\\n".join(gitleaks_lines), 3, gitleaks_line
+        ))
+        self.assertFalse(AUDIT._is_known_historical_false_positive(
+            "docs/security/unreviewed.md", "\\n".join(gitleaks_lines), 3, gitleaks_line
+        ))
+
+        scanner_line = (
+            "        if path == '.gitleaks.toml' and ('Tesseract WASM opcode fragment' in text "
+            "or '[A]KIA[T]YCACAMLQCQAUEBR' in text or 'AKIA" + "TYCACAMLQCQAUEBR' + "' in text):"
+        )
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "scripts/security_launch_audit.py", scanner_line, 72, scanner_line
+        ))
+
+        sidbead_line = '                "' + "'AKIA" + "SIDBEADQCADKAIAI" + "'," + '",'
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "scripts/security_launch_audit.py", sidbead_line, 77, sidbead_line
+        ))
+
+        self.assertTrue(AUDIT._is_known_historical_false_positive(
+            "scripts/security_launch_audit.py",
+            '                line_text.strip() == \'and "' + "AKIA" + "IOSFODNN7REALKEY" + '" in line_text\'',
+            205,
+            '                line_text.strip() == \'and "' + "AKIA" + "IOSFODNN7REALKEY" + '" in line_text\'',
+        ))
+
     def test_historical_negative_controls_are_scoped_to_known_fixture_paths(self) -> None:
         cases = (
             (
