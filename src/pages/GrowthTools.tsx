@@ -28,7 +28,7 @@ export default function GrowthTools() {
   useEffect(() => {
     captureAttribution()
     document.title = 'Free Business Tools & Calculators | Avenize'
-    setMeta('description', 'Free business calculators for profit margin, break-even, ROI, cash runway, sales conversion, customer lifetime value and business health.')
+    setMeta('description', 'Free business calculators and practical growth-planning prompts for profit margin, break-even, ROI, cash runway, sales conversion, customer lifetime value and business health.')
     setCanonical(window.location.origin + window.location.pathname)
   }, [])
 
@@ -84,6 +84,40 @@ export default function GrowthTools() {
             </div>
             <ToolBody id={active} />
           </div>
+        </div>
+      </section>
+
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
+        <div className="max-w-3xl">
+          <p className="text-sm font-semibold uppercase tracking-[.14em] text-[var(--av-primary)]">Make a plan</p>
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mt-3">Turn one calculation into a focused growth experiment.</h2>
+          <p className="mt-3 leading-7 text-[var(--av-text-secondary)]">A number is useful when it changes a decision. Choose one constraint, decide what you will test and set a date to review the result. Keep the experiment small enough that your team can learn without losing sight of daily operations.</p>
+          <div className="grid md:grid-cols-3 gap-4 mt-6">
+            <article className="av-card p-5"><h3 className="font-semibold">1. Name the constraint</h3><p className="text-sm leading-6 mt-2 text-[var(--av-text-secondary)]">Is the pressure coming from cash, margin, conversion, repeat customers or delivery capacity?</p></article>
+            <article className="av-card p-5"><h3 className="font-semibold">2. Choose one measure</h3><p className="text-sm leading-6 mt-2 text-[var(--av-text-secondary)]">Record the current baseline and define the one change that would count as progress.</p></article>
+            <article className="av-card p-5"><h3 className="font-semibold">3. Review the result</h3><p className="text-sm leading-6 mt-2 text-[var(--av-text-secondary)]">Set an owner and review date. Keep the assumptions visible so the team can learn from the outcome.</p></article>
+          </div>
+        </div>
+      </section>
+
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 border-t border-[var(--av-border)]">
+        <div className="max-w-3xl">
+          <p className="text-sm font-semibold uppercase tracking-[.14em] text-[var(--av-primary)]">Market questions</p>
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mt-3">Ask the market before you scale spend.</h2>
+          <div className="grid md:grid-cols-3 gap-4 mt-6">
+            <article className="av-card p-5"><h3 className="font-semibold">Customer</h3><p className="text-sm leading-6 mt-2 text-[var(--av-text-secondary)]">Who has the problem, how often does it occur and what do they do today?</p></article>
+            <article className="av-card p-5"><h3 className="font-semibold">Offer</h3><p className="text-sm leading-6 mt-2 text-[var(--av-text-secondary)]">What outcome are you promising, what does it cost to deliver and what evidence supports the price?</p></article>
+            <article className="av-card p-5"><h3 className="font-semibold">Channel</h3><p className="text-sm leading-6 mt-2 text-[var(--av-text-secondary)]">Where can the right customer discover the offer, and how will you distinguish attention from qualified demand?</p></article>
+          </div>
+        </div>
+      </section>
+
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 py-14 border-t border-[var(--av-border)]">
+        <div className="max-w-3xl">
+          <p className="text-sm font-semibold uppercase tracking-[.14em] text-[var(--av-primary)]">Assumptions and limits</p>
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight mt-3">Understand what the calculator can—and cannot—tell you.</h2>
+          <p className="mt-3 leading-7 text-[var(--av-text-secondary)]">Each result is a simple estimate based on the values and definitions you enter. The tools do not supply industry benchmarks, verify your source figures or forecast future performance. Use consistent periods and accounting definitions when comparing results.</p>
+          <p className="mt-3 leading-7 text-[var(--av-text-secondary)]">The figures are used for the calculation in this page and are not saved as business records. Avoid entering confidential customer or employee information. For tax, investment, lending or other high-stakes decisions, verify the inputs and seek qualified professional guidance.</p>
         </div>
       </section>
 
