@@ -135,7 +135,7 @@ This first sequence establishes Foundry without destabilising Avenize or duplica
 | 4 | FND-004 | Establish feature workspace and branch template | Reusable branch/PR checklist and ownership/evidence template | Implemented: shared PR template extended and feature work-item template added; validation pending |
 | 5 | FND-005 | Establish test laboratory entry/exit criteria | Risk-based test matrix mapped to existing workflows; independent review and machine-readable wiring pending | Implemented: initial risk-based test strategy documented; validation pending |
 | 6 | FND-006 | Establish controlled integration and certification record | Exact-head evidence, review and release/rollback checklist | Implemented: release certification record template added; validation and workflow integration pending |
-| 7 | FND-007 | Establish Engineering Control Room reporting | Ordered register and evidence-linked status view | Not started |
+| 7 | FND-007 | Establish Engineering Control Room reporting | Ordered register and evidence-linked status view | Initial internal workbench shell implemented inside Riverways Admin; live evidence ingestion and workflow actions pending |
 
 ## 10. Current repository capabilities to reuse
 
