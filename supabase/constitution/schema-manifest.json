@@ -2267,16 +2267,16 @@
       "name": "positions"
     },
     {
-      "name": "pricing_fx_policy",
-      "kind": "table",
       "defined_in": "20261230220000_authoritative_pricing_fx_governance.sql",
-      "frontend_referenced": false
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "pricing_fx_policy"
     },
     {
-      "name": "pricing_fx_policy_events",
-      "kind": "table",
       "defined_in": "20261230220000_authoritative_pricing_fx_governance.sql",
-      "frontend_referenced": false
+      "frontend_referenced": false,
+      "kind": "table",
+      "name": "pricing_fx_policy_events"
     },
     {
       "defined_in": "20260818200000_pricing_engine.sql",
