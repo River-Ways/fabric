@@ -347,3 +347,13 @@ This is source-contract coverage; it does not replace live PostgreSQL role/negat
 | P1 | FND-005 — risk-based testing | Strategy documented; independent review/workflow mapping open. | Tie each risk class to executable, mandatory evidence. |
 | P1 | FND-006 — release certification | MFA-aware script/template implemented; isolated certification and workflow integration open. | Validate AAL2 and cleanup against disposable isolated identities. |
 | P1 | FND-007 — Engineering Control Room | Initial read-only navigation surface implemented; live evidence ingestion open. | Design evidence freshness, source, SHA, and status contract before implementation. |
+
+
+## 18. MFA certification session assurance — 2026-12-30
+
+- Hardened `scripts/governance/production_certification.py` so successful TOTP verification is not treated as AAL2 solely because the Auth endpoint returned HTTP 200.
+- The certification probe now reads the Auth-issued access-token claims and requires `aal=aal2`, a non-empty pre-MFA subject, and an unchanged subject in the elevated token. This is a claim assertion only; it does not locally validate JWT signatures. Supabase Auth remains responsible for validating the token on protected requests.
+- Changes: `900e3536f080f6153685de317a9ee2b24ee9f0ef` and `75ee284e90cad7b4457bdb2637aa0c1259d4cbb7`.
+- Verification boundary: commit diffs were inspected. No live Supabase authentication, disposable identity creation, production certification, or isolated database test was run. Current-head GitHub Actions runs are not visible for either `pull_request` or `push`; Vercel Free/Hobby remains blocked by its build-rate limit. This code change is implemented, not yet CI-verified or certified.
+- **P0 remains open:** obtain exact-head CI evidence, run the isolated database positive/negative controls, and validate real Supabase AAL1→AAL2 behavior with disposable identities under controlled cleanup.
+
