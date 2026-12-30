@@ -34,7 +34,7 @@ Deno.serve(async req=>{
  const client=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${jwt}`}}})
  try{
   const {data:userData}=await client.auth.getUser();const user=userData?.user;if(!user)return reply({error:'Unauthorized'},401)
-  const {data:staff}=await client.from('staff').select('id,business_id').eq('user_id',user.id).eq('is_active',true).limit(1).maybeSingle();if(!staff?.business_id)return reply({error:'No active business membership.'},403)
+  const {data:staff}=await client.from('staff').select('id,business_id').eq('user_id',user.id).eq('active',true).eq('is_active',true).limit(1).maybeSingle();if(!staff?.business_id)return reply({error:'No active business membership.'},403)
   const parsed=await parseStrictJsonObject(req);if(!parsed.ok)return reply({error:parsed.error},parsed.status)
   const body=parsed.value;if(rejectUnknownFields(body,['question']).length)return reply({error:'Unknown request fields'},400)
   if(typeof body.question!=='string')return reply({error:'Ask Sarah what you want to accomplish.'},400)
