@@ -2,6 +2,7 @@
 -- canonical active flags. Keep analytics reads tied to an active membership.
 DROP POLICY IF EXISTS "Admins can view all analytics" ON public.analytics_events;
 DROP POLICY IF EXISTS "Active admins can view all analytics" ON public.analytics_events;
+DROP POLICY IF EXISTS "Admins can view business analytics" ON public.analytics_events;
 
 CREATE POLICY "Active admins can view all analytics"
 ON public.analytics_events
