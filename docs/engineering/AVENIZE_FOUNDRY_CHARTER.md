@@ -1,0 +1,177 @@
+# Avenize Foundry — Permanent Engineering System
+
+**Owner:** River Ways Enterprise  
+**Repository:** `River-Ways/fabric`  
+**Status:** Standing workstream; initial governance foundation  
+**Effective date:** 2026-12-30  
+**Lifecycle:** Continuous — no planned completion date
+
+## 1. Purpose
+
+Avenize Foundry is River Ways Enterprise's private engineering environment and operating system for continuously designing, constructing, testing, upgrading, integrating, certifying, and monitoring Avenize.
+
+Foundry is not a customer-facing Avenize module and is not a one-off project. It operates in parallel with product delivery throughout Avenize's lifecycle.
+
+Its central promise is:
+
+> Build and prove changes away from production; integrate only changes whose compatibility, security, and release readiness have been demonstrated.
+
+## 2. Permanent operating principles
+
+1. **Production protection:** unfinished work never runs against or writes to production customer data.
+2. **Independent construction:** each material feature or upgrade has an isolated branch and an appropriate development/preview environment.
+3. **Environment separation:** development, test, preview/staging, and production have distinct credentials and data boundaries. Preview builds must never receive production Supabase credentials.
+4. **Evidence before status:** implemented, tested, independently validated, integrated, certified, released, and monitored are different states.
+5. **Forward-only data evolution:** database changes are additive/forward-only where possible; never rewrite applied migration history or replay an old migration chain blindly against production.
+6. **Compatibility before integration:** verify contracts, APIs/RPCs, permissions, schemas, events, navigation, and dependent modules.
+7. **Progressive exposure:** use feature flags or equivalent controls when a change can be safely gated; flags do not replace authorization or server-side security.
+8. **Reversibility:** every release plan identifies rollback or a safe forward-recovery path, including database implications.
+9. **Independent review:** high-risk security, authorization, payment, data, and migration changes require independent validation.
+10. **Cost discipline:** remain within the approved Vercel Free/Hobby allowance; do not upgrade or incur paid infrastructure commitments without explicit approval.
+11. **Preserve provenance:** do not delete or blindly merge existing branches and PRs. Reconcile work onto a controlled integration path with exact commit evidence.
+12. **Least privilege:** Foundry access is restricted to River Ways Enterprise authorised engineering personnel. A customer business owner, subscription, or signup never confers platform-administrator access.
+
+## 3. Foundry work areas
+
+| Work area | Responsibility | Exit evidence |
+|---|---|---|
+| Architecture Studio | Requirements, impact analysis, contracts, dependencies, design | Reviewed technical plan and affected-surface map |
+| Construction Yard | Isolated feature and upgrade implementation | Branch, scoped diff, implementation notes |
+| Testing Laboratory | Unit, integration, browser, accessibility, security, performance, regression tests | Reproducible test results and failure coverage |
+| Integration Workshop | Cross-module, schema, API/RPC, role and data compatibility | Exact-head integration checks |
+| Upgrade Centre | Replacement, refactoring, dependency and platform upgrades | Before/after behavior and regression evidence |
+| Security & Reliability Lab | Threat modelling, RLS, authorization, secrets, resilience and observability | Security review and negative-control evidence |
+| Certification & Release | Release criteria, staged rollout, rollback and sign-off | Certification record and release decision |
+| Engineering Control Room | Portfolio, blockers, CI, preview, incidents and evidence | Current ordered workstream register |
+
+These are logical work areas first. They should not become eight disconnected applications or duplicate existing CI/governance systems.
+
+## 4. Environment model
+
+| Environment | Purpose | Data and credentials |
+|---|---|---|
+| Local development | Individual implementation | Local or synthetic data; developer-scoped credentials |
+| Automated test | Repeatable unit, contract, migration and E2E tests | Ephemeral fixtures and isolated test services |
+| Preview / staging | Integrated browser and product validation | Dedicated non-production Supabase project and preview-only secrets |
+| Production | Customer service | Production secrets and customer data; protected release path only |
+
+Rules:
+- Never copy production customer data into development or preview. Use synthetic fixtures or formally sanitised datasets.
+- Never expose service-role keys or privileged secrets to browser bundles, PR previews, logs, or source control.
+- A test that can create, update, charge, email, invite, or delete must use disposable fixtures and prove cleanup boundaries. Reusable configured customer/E2E accounts are read-only.
+- Database migration rehearsals run against isolated databases before any production proposal.
+- Production changes to customer data, payments, secrets, DNS/domain, or hosting traffic remain protected operations with their existing approval requirements.
+
+## 5. Feature lifecycle and release gates
+
+A feature moves through the following states in order:
+
+1. **Proposed** — user/customer outcome and acceptance criteria are clear.
+2. **Designed** — existing capabilities, affected modules, contracts, schema, permissions, dependencies, and rollback implications are mapped.
+3. **Constructing** — implementation occurs on an isolated branch.
+4. **Locally verified** — targeted type, lint, unit, and static checks pass.
+5. **Tested** — relevant integration, migration, browser, accessibility, security, performance, and regression tests pass.
+6. **Independently validated** — a separate review verifies the result and test quality; critical negative controls are exercised.
+7. **Integrated** — exact candidate commit passes cross-module and shared CI checks.
+8. **Certified** — release criteria, operational readiness, monitoring, and rollback are documented and accepted.
+9. **Released** — approved deployment is completed and independently observed.
+10. **Monitored** — production signals and customer impact are checked; regressions reopen the work item.
+
+A later state must never be inferred from an earlier one. A green check on an earlier commit does not certify a newer head. A Preview deployment is not a production release.
+
+## 6. Integration and upgrade rules
+
+- Keep changes small, scoped, reviewable, and attributable to a work item.
+- Identify every module, route, RPC, table, policy, event, job, entitlement, and external integration that may be affected.
+- Preserve existing behavior unless a documented product decision explicitly changes it.
+- For replacements, run old and new behavior against the same synthetic cases and compare outputs before switching.
+- Prefer expand/migrate/contract for schema changes: add compatible structures, migrate safely, verify consumers, then remove obsolete structures in a separately gated change.
+- Feature flags must default to the safe state and be enforceable server-side where access or data security is involved.
+- Keep unrelated feature branches and draft PRs intact; reconcile by exact ancestry and tree/diff review.
+
+## 7. Minimum test strategy
+
+Select tests based on actual risk and affected surfaces; do not run a superficial universal checklist and call it certification.
+
+- Unit tests for deterministic business logic.
+- Contract tests for TypeScript/API/RPC/schema expectations.
+- Migration tests on a clean isolated database and, where relevant, a representative upgrade path.
+- RLS and authorization attack tests, including cross-tenant and unauthorised-role negative controls.
+- Integration tests across affected modules and external providers.
+- Browser and mobile journey tests for changed user flows.
+- Accessibility and responsive-layout checks for UI changes.
+- Performance and resilience checks where behavior or load characteristics change.
+- Regression tests for the original defect and neighboring critical paths.
+
+Test failures must be fixed or explicitly classified with evidence. Do not weaken a gate, delete a negative control, or relabel an untested condition to obtain a pass.
+
+## 8. Control Room register format
+
+Maintain one ordered register for the active Foundry portfolio. Each item records:
+
+- Priority and workstream ID
+- User/business outcome
+- Scope and affected surfaces
+- Current state and next action
+- Owner
+- Branch, PR, and exact candidate commit
+- Checks run, exact results, and timestamps
+- Open blockers and dependencies
+- Risk classification
+- Rollback/recovery approach
+- Release decision and post-release monitoring evidence
+
+The register must distinguish **implemented / verified / independently validated / integrated / certified / released / monitored**. Never mark an item closed while required evidence or blockers remain.
+
+## 9. Initial implementation sequence
+
+This first sequence establishes Foundry without destabilising Avenize or duplicating the existing delivery machinery.
+
+| Order | ID | Work item | Completion evidence | Initial status |
+|---:|---|---|---|---|
+| 1 | FND-001 | Establish Foundry charter, boundaries and lifecycle | This charter reviewed and merged through controlled PR | Implemented in branch; review pending |
+| 2 | FND-002 | Inventory existing CI, governance, branch, Preview, test and release capabilities | Capability map with reuse/gap decisions | Not started |
+| 3 | FND-003 | Define and verify isolated Preview/test environment contract | Automated fail-closed checks; no production credential leakage | Existing partial controls; independent audit pending |
+| 4 | FND-004 | Establish feature workspace and branch template | Reusable branch/PR checklist and ownership/evidence template | Not started |
+| 5 | FND-005 | Establish test laboratory entry/exit criteria | Risk-based test matrix wired to existing workflows | Not started |
+| 6 | FND-006 | Establish controlled integration and certification record | Exact-head evidence, review and release/rollback checklist | Not started |
+| 7 | FND-007 | Establish Engineering Control Room reporting | Ordered register and evidence-linked status view | Not started |
+
+## 10. Current repository capabilities to reuse
+
+The repository already exposes scripts for several engineering controls. Foundry must inventory and reuse them before adding parallel tooling:
+
+- `npm run typecheck`
+- `npm run lint`
+- `npm run test:unit`
+- `npm run test:e2e`
+- `npm run test:ui-contract`
+- `npm run avenize:control-plane`
+- `npm run avenize:governance:check`
+- `npm run avenize:governance:drift`
+- `npm run avenize:governance:contracts`
+- `npm run avenize:governance:security`
+- `npm run avenize:harness`
+- `npm run avenize:codebase-closure`
+- `npm run verify:deploy-env`
+- `npm run avenize:ads-readiness`
+
+The existence of a script is not proof that it is reliable, correctly scoped, safe, or passing. FND-002 must inspect implementation, workflow wiring, fixtures, permissions, and exact recent results.
+
+## 11. Initial register and known boundaries (2026-12-30)
+
+| Priority | Workstream | Current evidence/status | Next action |
+|---:|---|---|---|
+| P0 | Active Avenize integration and security | Draft integration PRs and exact-head checks remain distinct; PR #1164 is a controlled integration candidate, PR #1206 records a newer authorization correction candidate. Neither is certified by this charter. | Reconcile exact ancestry and CI; preserve branches; close tenant/RLS/migration blockers before release. |
+| P1 | FND-001 Foundry charter | Charter committed on the Foundry feature branch; not yet reviewed or merged. | Review and merge through a draft PR only after repository/path and governance checks. |
+| P1 | FND-002 Existing engineering capability inventory | Package scripts identified; workflows and implementation not yet audited. | Map what exists, what is reliable, what is duplicated, and what is missing. |
+| P1 | FND-003 Environment isolation | PR #1164 documents Preview-only Vercel controls and dedicated non-production Supabase requirement; latest combined Preview is constrained by Free/Hobby build quota. | Independently verify environment variables, deployment policy and preview data isolation without exposing secrets or upgrading the plan. |
+| P2 | FND-004 to FND-007 | Not started. | Sequence after the capability inventory and isolation audit. |
+
+### Explicit non-actions
+
+This charter does not authorise or perform a production deployment, production database migration, customer-data mutation, payment action, secret disclosure/rotation, DNS/domain change, Cloudflare traffic change, or paid infrastructure upgrade. Those remain separately gated.
+
+---
+
+**Standing decision:** Avenize Foundry remains active for as long as Avenize exists. Its scope and priorities evolve continuously; it has no final completion date.
