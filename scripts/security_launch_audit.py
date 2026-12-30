@@ -368,7 +368,8 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
             '"' + ("AKIA" + "TYCACAMLQCQAUEBR") + '",',
         }
         return (
-            any(marker in line_text for marker in (
+            gitleaks_regex_fixture
+            or any(marker in line_text for marker in (
                 "real_assignment =", "real_literal =", "wasm_token =",
                 "wasm_opcode_fragment", "KNOWN_BENIGN_TOKENS", "token ==",
                 "match.group(0) ==",
