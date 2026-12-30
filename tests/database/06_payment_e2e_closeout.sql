@@ -16,6 +16,18 @@
 -- it, keeping this suite focused on the payment closeout contract.
 alter table public.staff add column if not exists is_active boolean default true;
 
+-- The control-plane roster is external to the public migration chain; create
+-- an isolated CI fixture with the same authority columns for this test.
+create schema if not exists platform;
+create table if not exists platform.riverways_admins (
+  user_id uuid primary key,
+  active boolean not null default true,
+  mfa_required boolean not null default false,
+  updated_at timestamptz not null default now()
+);
+revoke all on schema platform from public, anon, authenticated;
+revoke all on table platform.riverways_admins from public, anon, authenticated;
+
 -- ---------------------------------------------------------------- fixtures
 -- Fixed identities so the script is re-runnable.
 \set genuine_business 'aaaa0000-0000-4000-8000-00000000aa01'
@@ -41,8 +53,8 @@ on conflict do nothing;
 insert into auth.users (id, email) values
   (:'admin_user'::uuid, 'closeout-admin@riverways.test')
 on conflict (id) do nothing;
-insert into public.riverways_admins (email) values ('closeout-admin@riverways.test')
-on conflict (email) do nothing;
+insert into platform.riverways_admins (user_id, active) values (:'admin_user'::uuid, true)
+on conflict (user_id) do update set active = true;
 
 -- Production customer: fully reconciled (ledger = base+tax = requested, evidence present).
 insert into public.payment_transactions
@@ -86,7 +98,7 @@ begin
 end $$;
 
 -- ------------------------------------------- separated closeout totals
-select set_config('request.jwt.claims', json_build_object('sub', :'admin_user')::text, false);
+select set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', :'admin_user')::text, false);
 do $$
 declare
   j jsonb;
