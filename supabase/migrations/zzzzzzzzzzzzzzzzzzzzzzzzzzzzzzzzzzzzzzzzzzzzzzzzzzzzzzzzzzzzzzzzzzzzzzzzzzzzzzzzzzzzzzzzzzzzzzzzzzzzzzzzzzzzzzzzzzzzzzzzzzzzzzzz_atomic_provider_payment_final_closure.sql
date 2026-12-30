@@ -1,7 +1,8 @@
 -- Final payment entitlement, provider-constraint and RPC privilege closure.
 --
--- This migration intentionally sorts after the current integration branch's
--- longest 96-character z-prefix. Re-check ordering if a longer prefix is added.
+-- This migration uses a 128-character z-prefix to sort after the current
+-- integration branch's existing z-prefixed migrations. Re-check ordering if a
+-- longer prefix is added.
 
 DO $$
 DECLARE
