@@ -7,7 +7,7 @@ type RouteSeo = {
 }
 
 const PUBLIC_ROUTES = new Set([
-  '/', '/pricing', '/signup', '/leads', '/lead', '/resources', '/growth',
+  '/', '/pricing', '/leads', '/lead', '/resources', '/growth',
   '/privacy', '/terms', '/cookies', '/contact',
   '/alternatives', '/answers', '/compare',
 ])
@@ -21,10 +21,6 @@ const SEO: Record<string, RouteSeo> = {
   '/pricing': {
     title: 'Avenize Pricing — Business Operating System Plans',
     description: 'Compare Avenize plans for CRM, sales, finance, people, projects and connected business operations.',
-  },
-  '/signup': {
-    title: 'Create Your Avenize Account',
-    description: 'Create your Avenize workspace and bring your customer, people, money and work into one connected business system.',
   },
   '/alternatives': {
     title: 'Avenize Alternatives — Business Software Comparisons',
