@@ -82,6 +82,9 @@ DECLARE
   h record;
   v_err text;
 BEGIN
+  -- Preserve the established per-event transaction lock and retry contract.
+  PERFORM pg_advisory_xact_lock(hashtext('business_event'), hashtext(p_event_id::text));
+
   SELECT e.* INTO ev
   FROM public.business_events AS e
   WHERE e.id = p_event_id;
@@ -89,8 +92,13 @@ BEGIN
     RETURN;
   END IF;
 
+  IF ev.processed IS TRUE AND coalesce(ev.processing_error, '') = '' THEN
+    RETURN;
+  END IF;
+
   UPDATE public.business_events
-     SET processed = false
+     SET processed = false,
+         processing_error = NULL
    WHERE id = p_event_id;
 
   FOR h IN
@@ -106,10 +114,20 @@ BEGIN
       v_err := SQLERRM;
       UPDATE public.business_events
          SET processing_error = coalesce(processing_error, '') ||
-             h.handler_fn || ': ' || v_err || E'\n'
+             h.handler_fn || ': ' || v_err || E'\\n'
        WHERE id = p_event_id;
     END;
   END LOOP;
+
+  BEGIN
+    PERFORM public.run_workflows_for_business_event(p_event_id);
+  EXCEPTION WHEN OTHERS THEN
+    v_err := SQLERRM;
+    UPDATE public.business_events
+       SET processing_error = coalesce(processing_error, '') ||
+           'workflow_bridge: ' || v_err || E'\\n'
+     WHERE id = p_event_id;
+  END;
 
   UPDATE public.business_events
      SET processed = true,
