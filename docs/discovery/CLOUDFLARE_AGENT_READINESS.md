@@ -20,7 +20,7 @@ Cloudflare's dashboard score is a diagnostic, not a replacement source of truth.
 
 ### Content Signals
 
-Cloudflare's Agent Readiness diagnostics and AI Crawl Control inspect `robots.txt` for Content Signals. The existing repository-owned `public/robots.txt` therefore now declares the policy in each existing crawler group, preserving all current route-specific `Allow` and `Disallow` rules. The Worker serves a separate disallow-all `robots.txt` on `app.avenize.com`, so the marketing policy is never applied to the authenticated app hostname. This is an origin-managed file change, not Cloudflare Bot Preference Sync; do not enable managed robots and overwrite the existing policy.
+Cloudflare's Agent Readiness diagnostics and AI Crawl Control inspect `robots.txt` for Content Signals. The existing repository-owned `public/robots.txt` therefore now declares the policy in each existing crawler group, preserving all current route-specific `Allow` and `Disallow` rules. The Worker serves a separate disallow-all `robots.txt` on `app.avenize.com`, so the marketing policy is never applied to the authenticated app hostname. This is an origin-managed file change, not Cloudflare Bot Preference Sync. Cloudflare documents that Bot Preference Sync prepends managed directives and its Content Signals policy to the existing `robots.txt` when the relevant bot policies are configured; it is available on all plans. It can also enable edge blocking for AI-training crawlers when Training is set to Disallow. It is not needed for the current explicit repository policy.
 
 The Worker also emits this origin response header only for exact public marketing routes:
 
@@ -32,7 +32,7 @@ This expresses the current policy: permit search indexing and real-time AI-assis
 
 The response header is restricted to the marketing host and the exact `STATIC_MARKETING_PAGES` route allowlist. Prefix-wide matching is deliberately prohibited: unknown `/features/*` or `/answers/*` paths must not inherit the signal. The focused test `tests/cloudflare/discovery-content-signal.test.ts` covers known public routes, unknown routes, the authenticated app host, and token-bearing paths. It is not emitted for `app.avenize.com` or routes outside the exact allowlist.
 
-Do not enable Cloudflare's managed `robots.txt` / Bot Preference Sync as a shortcut without first proving it preserves the complete repository policy. Cloudflare-managed robots content can replace the origin file and silently remove private-route exclusions or the sitemap declaration. The origin header above supplies Content Signals without surrendering the existing robots contract.
+Bot Preference Sync is optional, not required for this implementation. If it is considered later, first review the Search, Agent and Training policies, understand whether edge blocking will be activated, then verify the effective served `robots.txt` still contains every repository-owned private-route exclusion and the sitemap declaration. Cloudflare documents managed directives as being prepended to an existing file, but the served result—not an assumption about dashboard behavior—must be tested. `robots.txt` and Content Signals are crawler preferences; they do not technically prevent access. Keep route authorization and Supabase RLS as the security boundary.
 
 ### Share site and page insights
 
