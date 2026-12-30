@@ -121,7 +121,7 @@ BEGIN
   v_result := public.settle_provider_payment(
     'paddle', 'ATOMIC-PADDLE-001', 'atomic-test:paddle:001',
     now(), 10500, 10000, 'USD',
-    jsonb_build_object('business_id','f2000000-0000-0000-0000-000000000002','plan_code','starter','paddle_subscription_id','sub_atomic_paddle_001','provider_customer_code','ctm_atomic_paddle_001','source','ci_runtime_test')
+    jsonb_build_object('business_id','f2000000-0000-0000-0000-000000000002','plan_code','starter','paddle_transaction_id','ATOMIC-PADDLE-001','paddle_subscription_id','sub_atomic_paddle_001','provider_customer_code','ctm_atomic_paddle_001','source','ci_runtime_test')
   );
   IF v_result->>'status' <> 'processed' THEN
     RAISE EXCEPTION 'Paddle settlement did not process: %', v_result;
