@@ -20,10 +20,13 @@ def verify_page(url):
     for token in ('application/ld+json','og:title','og:description','og:url'):
         if token not in c: fail(f'{path} missing {token}')
 def main():
-    sitemap=read(PUBLIC/'sitemap.xml'); robots=read(PUBLIC/'robots.txt'); llms=read(PUBLIC/'llms.txt'); full=read(PUBLIC/'llms-full.txt'); worker=read(ROOT/'cloudflare/worker.ts'); wrangler=read(ROOT/'wrangler.jsonc'); route_meta=read(ROOT/'src/components/RouteMeta.tsx')
+    sitemap=read(PUBLIC/'sitemap.xml'); robots=read(PUBLIC/'robots.txt'); llms=read(PUBLIC/'llms.txt'); full=read(PUBLIC/'llms-full.txt'); worker=read(ROOT/'cloudflare/worker.ts'); wrangler=read(ROOT/'wrangler.jsonc'); vercel=read(ROOT/'vercel.json'); route_meta=read(ROOT/'src/components/RouteMeta.tsx')
     if ORIGIN not in sitemap or ORIGIN not in robots: fail('canonical origin mismatch')
     if "app.avenize.com" not in worker or "avenize.com" not in worker: fail('Cloudflare Worker host routing contract missing')
     if "STATIC_MARKETING_PAGES" not in worker or "fetchStaticMarketingPage" not in worker: fail('Cloudflare Worker marketing route contract missing')
+    if "'/security'" in worker.split('const STATIC_MARKETING_PAGES = new Set([',1)[1].split('])',1)[0]: fail('legacy /security artifact must not remain in the Worker static manifest')
+    if "url.pathname === '/security'" not in worker or 'https://avenize.com/answers/avenize-security' not in worker: fail('Cloudflare Worker must redirect /security to the canonical security answer')
+    if '"source": "/security"' not in vercel or '"destination": "/answers/avenize-security"' not in vercel or '"value": "avenize.com"' not in vercel: fail('Vercel marketing host must redirect /security to the canonical security answer')
     static_manifest = worker.split('const STATIC_MARKETING_PAGES = new Set([', 1)[1].split('])', 1)[0]
     if "STATIC_MARKETING_PREFIXES" not in worker or "STATIC_MARKETING_PREFIXES.some" not in worker: fail('Cloudflare Worker must map nested SEO routes to their static HTML artifacts')
     if "if (isStaticPrefix && !isKnownStaticPage) return new Response('Not Found', { status: 404 })" not in worker: fail('unknown nested SEO routes must return 404 rather than the SPA shell')
