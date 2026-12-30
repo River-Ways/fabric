@@ -71,6 +71,9 @@ WHEN (
 )
 EXECUTE FUNCTION public.audit_pricing_fx_policy_change();
 
+-- Trigger-only functions must not become callable Data API endpoints.
+REVOKE ALL ON FUNCTION public.audit_pricing_fx_policy_change() FROM PUBLIC, anon, authenticated, service_role;
+
 CREATE OR REPLACE FUNCTION public.reject_pricing_fx_event_mutation()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -85,6 +88,7 @@ DROP TRIGGER IF EXISTS pricing_fx_events_no_update ON public.pricing_fx_policy_e
 CREATE TRIGGER pricing_fx_events_no_update
 BEFORE UPDATE OR DELETE ON public.pricing_fx_policy_events
 FOR EACH ROW EXECUTE FUNCTION public.reject_pricing_fx_event_mutation();
+REVOKE ALL ON FUNCTION public.reject_pricing_fx_event_mutation() FROM PUBLIC, anon, authenticated, service_role;
 
 -- Canonical price resolver. Returns minor units (NGN kobo or USD cents).
 CREATE OR REPLACE FUNCTION public.avenize_plan_price_minor_units(
@@ -103,7 +107,7 @@ DECLARE
   v_rate numeric(12,4);
   v_currency text := upper(coalesce(p_currency, ''));
 BEGIN
-  IF p_billing_cycle NOT IN ('monthly', 'yearly') THEN
+  IF p_billing_cycle IS NULL OR p_billing_cycle NOT IN ('monthly', 'yearly') THEN
     RAISE EXCEPTION 'Invalid billing cycle' USING ERRCODE = '22023';
   END IF;
   IF v_currency NOT IN ('NGN', 'USD') THEN
