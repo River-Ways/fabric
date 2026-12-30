@@ -2475,3 +2475,14 @@ A correction to the interpretation recorded in section 73:
 - Next: obtain fresh exact-head Preview/CI runs for `2fb0cf0`; inspect any next failure rather than assuming the single assertion was the only blocker. Continue security, schema, operationalization and external evidence gates independently.
 - Acquisition remains `12 PASS / 0 FAIL / 3 BLOCKED / 5 notes`; its Cloudflare live HTTP challenge, production payment/revenue attribution, and observed successful Actions execution remain genuine external blockers.
 - PR #1178 remains draft/open/unmerged/unreleased. No production, DNS, Worker route, customer-data, payment, secret or paid-plan changes.
+
+
+## 86. Cloudflare Workers Builds status adjudication — 30 December 2026
+
+- Read-only Cloudflare API inspection of the two failing GitHub check IDs shows both are `build_outcome: skipped`, `status: stopped`, with no build log lines or events. They did not execute a source build and must not be described as code compilation failures.
+- `fabric` trigger is configured with `VITE_SUPABASE_URL=https://example.supabase.co` and `VITE_SUPABASE_ANON_KEY=ci-test-key`; this is a placeholder-only pipeline and is not a deployable Preview configuration. Do not publish or promote its artifact.
+- `avenize` trigger has the isolated staging project URL and a publishable client key, but its configured command only runs `npm run build` after a temporary Wrangler preview config edit; the Cloudflare Build result still reports skipped, so no successful build or Preview URL is evidenced.
+- Cloudflare build log endpoints returned empty `lines` and `events` for both IDs. No source-level cause can responsibly be inferred from empty logs.
+- No Cloudflare build trigger, environment variable, deployment or route was modified. The external integration configuration remains a separate investigation item.
+- Next exact-head verification for `2fb0cf0` and register commit `3b2130e` must complete. Preview unit tests previously had one stale assertion; that assertion was corrected in `2fb0cf0`. The latest run has not yet produced final results.
+- Preserve PR #1178 as draft/unmerged/unreleased. No production deployment, DNS/Worker route change, customer-data mutation, payment, secret disclosure/rotation or paid upgrade.
