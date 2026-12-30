@@ -114,6 +114,10 @@ describe('strict edge request validation', () => {
 
     expect(campaign).toContain('parseStrictJsonObject(req)')
     expect(campaign).toContain("rejectUnknownFields(body, ['campaignId'])")
+    expect(campaign).toContain(".eq('id', campaignId)")
+    expect(campaign).toContain(".in('business_id', memberBusinessIds)")
+    expect(campaign).toContain("activeStaffRows.find((row: { business_id: string }) => row.business_id === campaign.business_id)")
+    expect(campaign).toContain("['owner', 'admin', 'manager'].includes(staff.role)")
     expect(campaign).toContain(".eq('id', campaignId).eq('business_id', staff.business_id)")
     expect(campaign).toContain(".eq('business_id', staff.business_id).eq('status', 'active')")
 

@@ -36,12 +36,6 @@ serve(async (req) => {
   const { data: userData, error: userError } = await userClient.auth.getUser()
   if (userError || !userData.user) return json({ error: 'Unauthorized' }, 401, corsHeaders)
 
-  const { data: staffRows, error: staffError } = await admin.from('staff').select('id,business_id,is_active,active,role').eq('user_id', userData.user.id).limit(1)
-  if (staffError) return json({ error: 'Unable to resolve membership' }, 500, corsHeaders)
-  const staff = staffRows?.[0]
-  if (!staff || staff.is_active === false || staff.active === false) return json({ error: 'Active business membership required' }, 403, corsHeaders)
-  if (!['owner', 'admin', 'manager'].includes(staff.role)) return json({ error: 'Only an owner, admin, or manager can send campaigns' }, 403, corsHeaders)
-
   const parsedBody = await parseStrictJsonObject(req)
   if (!parsedBody.ok) return json({ error: parsedBody.error }, parsedBody.status, corsHeaders)
   const body = parsedBody.value
@@ -49,9 +43,30 @@ serve(async (req) => {
   const campaignId = typeof body.campaignId === 'string' ? body.campaignId.trim() : ''
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(campaignId)) return json({ error: 'campaignId is invalid' }, 400, corsHeaders)
 
-  const { data: campaign, error: campaignError } = await admin.from('email_campaigns').select('*').eq('id', campaignId).eq('business_id', staff.business_id).maybeSingle()
+  // A user can belong to several businesses. Never select an arbitrary first
+  // staff row: resolve the campaign only inside the caller's active tenants,
+  // then authorize the matching membership before reading or mutating it.
+  const { data: staffRows, error: staffError } = await admin.from('staff')
+    .select('id,business_id,is_active,active,role')
+    .eq('user_id', userData.user.id)
+  if (staffError) return json({ error: 'Unable to resolve membership' }, 500, corsHeaders)
+  const activeStaffRows = (staffRows || []).filter((row: { is_active?: boolean | null; active?: boolean | null }) =>
+    row.is_active !== false && row.active !== false
+  )
+  const memberBusinessIds = [...new Set(activeStaffRows.map((row: { business_id: string }) => row.business_id).filter(Boolean))]
+  if (!memberBusinessIds.length) return json({ error: 'Active business membership required' }, 403, corsHeaders)
+
+  const { data: campaign, error: campaignError } = await admin.from('email_campaigns')
+    .select('*')
+    .eq('id', campaignId)
+    .in('business_id', memberBusinessIds)
+    .maybeSingle()
   if (campaignError) return json({ error: 'Failed to load campaign' }, 500, corsHeaders)
   if (!campaign) return json({ error: 'Campaign not found' }, 404, corsHeaders)
+
+  const staff = activeStaffRows.find((row: { business_id: string }) => row.business_id === campaign.business_id)
+  if (!staff) return json({ error: 'Not authorized for this campaign business' }, 403, corsHeaders)
+  if (!['owner', 'admin', 'manager'].includes(staff.role)) return json({ error: 'Only an owner, admin, or manager can send campaigns' }, 403, corsHeaders)
   if (!['draft', 'scheduled'].includes(campaign.status)) return json({ error: `Campaign cannot be sent from ${campaign.status} status` }, 409, corsHeaders)
 
   const { data: contacts, error: contactsError } = await admin.from('email_contacts').select('id,email,first_name,last_name,status').eq('business_id', staff.business_id).eq('status', 'active').not('email', 'is', null)
