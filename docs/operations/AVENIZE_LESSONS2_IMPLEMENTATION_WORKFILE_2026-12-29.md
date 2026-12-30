@@ -386,3 +386,18 @@ Corrected in commits:
 - `ac0755428deb2bc8df77fed50ae3eee0719116bb` — cleanup now runs only after fixture creation successfully commits. A failed preflight cannot trigger deletion of pre-existing rows.
 
 Exact branch readback confirms the preflight, advisory lock, single setup transaction, and cleanup gate. This is source-level verification only; shell syntax, PostgreSQL execution and the two-session race remain untested. No workflow run was returned for exact head `ac0755428deb2bc8df77fed50ae3eee0719116bb`. Do not claim a pass. PR #1203 remains draft/open; production remains **NO-GO**.
+
+
+## Controlled reconciliation of latest integration delta — 2026-12-30
+
+Compared the integration branch at `4eb62a804007fccdcf871f44bdde6ddc921dfff2` with the last shared ancestor `8afc3f49a6e59b70988ef42d00ab5301ef2ab452`. The 46-commit delta touched 12 paths. Reconciled source changes into this branch:
+
+- Subsidiary creation now passes the active parent business ID from both `SubsidiarySwitcher` and `Subsidiaries` to the canonical `create_subsidiary` RPC.
+- Reconciled the newer active-membership selection, multi-business ambiguity rejection, role/member-kind normalization and bounded invite expiry into `20261228231735_staff_identity_scope_guard.sql` and the final role-authorization closure.
+- Added the three integration migrations for immutable staff/auth identity, verified staff-creation contexts and normalized bounded invites. Their filename ordering is 94/95/96 leading `z` characters respectively; the verified-context helper follows the identity guard and precedes invite normalization.
+- Extended test16 with the integration's owner identity immutability, canonical onboarding, subsidiary-owner creation and invite normalization/expiry journeys while retaining this branch's retry/backoff/dead-letter coverage.
+- Extended test18 with canonical onboarding/subsidiary/invite RPC privilege assertions while retaining the subject-only KPI same-business positive/negative controls.
+- Reconciled the expanded historical-secret scanner fixture handling and regression cases. Retained the branch's quote-wrapper normalization as an additional narrow case.
+- Deliberately retained the branch's exact operation-name security classifier rather than adopting the integration delta's broad generic substrings (e.g. `payment`, `notification`, `automation`). The branch already inspects all migration history for SECURITY DEFINER overloads and exact grants/search_path anchors; generic substrings would overclassify unrelated functions. Review this classification decision alongside generated manifest diffs.
+
+Source reconciliation is complete for the identified 12-path delta, but Git ancestry remains diverged: PR branch is 210 commits ahead / 46 behind the current base, and GitHub reports mergeable=false. No merge commit was fabricated. The next step is a controlled ancestry sync after a final diff review, then deterministic contract/RPC manifest generation and exact-head execution. All newly reconciled tests and migrations are source-readback only, not runtime-verified. Production remains **NO-GO**.
