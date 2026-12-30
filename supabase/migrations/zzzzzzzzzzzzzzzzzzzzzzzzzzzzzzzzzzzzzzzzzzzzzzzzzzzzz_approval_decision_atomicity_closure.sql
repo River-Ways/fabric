@@ -203,11 +203,11 @@ BEGIN
     SELECT 1
     FROM public.approval_actions aa
     WHERE aa.approval_id = p_approval_id
-      AND aa.step = v_current_step
       AND aa.approver_id = v_actor_id
+      AND aa.action IN ('approve', 'reject')
   ) THEN
-    RAISE EXCEPTION 'This approver has already acted on the current approval step'
-      USING ERRCODE = '23505';
+    RAISE EXCEPTION 'An approver cannot decide multiple steps of the same approval'
+      USING ERRCODE = '42501';
   END IF;
 
   v_final_approval := v_action = 'approve' AND v_current_step >= v_total_steps;
