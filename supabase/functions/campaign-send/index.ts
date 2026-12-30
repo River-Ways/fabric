@@ -51,7 +51,7 @@ serve(async (req) => {
     .eq('user_id', userData.user.id)
   if (staffError) return json({ error: 'Unable to resolve membership' }, 500, corsHeaders)
   const activeStaffRows = (staffRows || []).filter((row: { is_active?: boolean | null; active?: boolean | null }) =>
-    row.is_active !== false && row.active !== false
+    row.active === true && row.is_active !== false
   )
   const memberBusinessIds = [...new Set(activeStaffRows.map((row: { business_id: string }) => row.business_id).filter(Boolean))]
   if (!memberBusinessIds.length) return json({ error: 'Active business membership required' }, 403, corsHeaders)
