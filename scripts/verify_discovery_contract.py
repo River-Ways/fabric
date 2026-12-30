@@ -59,8 +59,27 @@ def main():
         fail('Vercel /security must redirect to the public Security overview')
     if any('resources' in r.get('source','') and r.get('destination') == '/index.html' and any(h.get('type') == 'host' and h.get('value') == 'avenize.com' for h in r.get('has', [])) for r in rewrites):
         fail('Vercel marketing host must serve the static resources hub and articles, not the SPA shell')
-    if 'headers' in vercel:
-        fail('Vercel must not declare security headers; the Cloudflare Worker owns them')
+    # Vercel Preview is an independent serving plane from the current
+    # Cloudflare production Worker. Each plane must enforce its own security
+    # and cache policy; the Preview policy must not be omitted just because
+    # the Worker remains the production rollback origin.
+    header_rules=vercel.get('headers', [])
+    global_rule=next((r for r in header_rules if r.get('source')=='/(.*)' and not r.get('has')), None)
+    global_headers={h.get('key','').lower():h.get('value','') for h in (global_rule or {}).get('headers', [])}
+    for key in ('strict-transport-security','x-content-type-options','x-frame-options','referrer-policy','cross-origin-opener-policy','cross-origin-resource-policy','permissions-policy','content-security-policy'):
+        if not global_headers.get(key): fail(f'Vercel global response policy missing {key}')
+    csp=global_headers.get('content-security-policy','')
+    for origin in ('https://connect.facebook.net','https://www.googletagmanager.com'):
+        if origin not in csp: fail(f'Vercel CSP missing required trusted origin: {origin}')
+    app_header_rule=next((r for r in header_rules if any(h.get('type')=='host' and h.get('value')=='app.avenize.com' for h in r.get('has', []))), None)
+    app_headers={h.get('key','').lower():h.get('value','') for h in (app_header_rule or {}).get('headers', [])}
+    if 'noindex' not in app_headers.get('x-robots-tag','').lower(): fail('Vercel app host must remain noindex')
+    if 'no-store' not in app_headers.get('cache-control','').lower(): fail('Vercel app host must remain private and non-cacheable')
+    preview_header_rule=next((r for r in header_rules if any(h.get('type')=='host' and 'vercel' in str(h.get('value','')) for h in r.get('has', [])) and any(h.get('key','').lower()=='x-robots-tag' and 'noindex' in h.get('value','').lower() for h in r.get('headers', []))), None)
+    if not preview_header_rule: fail('Vercel Preview hosts must remain noindex')
+    asset_header_rule=next((r for r in header_rules if r.get('source')=='/assets/(.*)'), None)
+    asset_headers={h.get('key','').lower():h.get('value','') for h in (asset_header_rule or {}).get('headers', [])}
+    if 'immutable' not in asset_headers.get('cache-control','').lower(): fail('Vercel hashed assets must retain immutable caching')
     if 'noindex, nofollow' not in route_meta:
         fail('RouteMeta must mark authenticated app and non-public routes noindex')
     for static_prefix in PREFIXES:
