@@ -4,14 +4,33 @@
 set -u
 APP_URL="${APP_URL:-https://app.avenize.com/app}"
 BASE="${SUPABASE_URL:-}"; KEY="${SUPABASE_KEY:-}"; SERVICE_KEY="${SUPABASE_SERVICE_ROLE_KEY:-}"
-EMAIL="${E2E_EMAIL:-}"; PASSWORD="${E2E_PASSWORD:-}"; DISPOSABLE_USER=""; BUSINESS_ID=""; PASS=0; FAIL=0
+EMAIL="${E2E_EMAIL:-}"; PASSWORD="${E2E_PASSWORD:-}"; DISPOSABLE_USER=""; BUSINESS_ID=""; ONBOARD_ATTEMPTED=0; PASS=0; FAIL=0
 cleanup(){
-  if [ -n "$DISPOSABLE_USER" ] && [ -n "$BUSINESS_ID" ] && [ -n "$SERVICE_KEY" ]; then
-    curl -sS -X DELETE "$BASE/rest/v1/businesses?id=eq.${BUSINESS_ID}" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
+  local original_status=$?
+  local cleanup_failed=0
+  local http_status=""
+  trap - EXIT
+  if [ -n "$DISPOSABLE_USER" ]; then
+    if [ -z "$SERVICE_KEY" ] || [ -z "$BASE" ]; then
+      printf 'CLEANUP FAIL: disposable E2E identity exists but admin cleanup credentials are unavailable.\n' >&2
+      cleanup_failed=1
+    else
+      if [ -n "$BUSINESS_ID" ]; then
+        http_status=$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE "$BASE/rest/v1/businesses?id=eq.${BUSINESS_ID}" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" || true)
+        case "$http_status" in 200|204|404) ;; *) printf 'CLEANUP FAIL: disposable business deletion returned HTTP %s.\n' "${http_status:-none}" >&2; cleanup_failed=1 ;; esac
+      elif [ "$ONBOARD_ATTEMPTED" = "1" ]; then
+        printf 'CLEANUP FAIL: onboarding was attempted but the disposable business ID could not be confirmed; manual orphan check required.\n' >&2
+        cleanup_failed=1
+      fi
+      http_status=$(curl -sS -o /dev/null -w '%{http_code}' -X DELETE "$BASE/auth/v1/admin/users/$DISPOSABLE_USER" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" || true)
+      case "$http_status" in 200|204|404) ;; *) printf 'CLEANUP FAIL: disposable user deletion returned HTTP %s.\n' "${http_status:-none}" >&2; cleanup_failed=1 ;; esac
+    fi
   fi
-  if [ -n "$DISPOSABLE_USER" ] && [ -n "$SERVICE_KEY" ]; then
-    curl -sS -X DELETE "$BASE/auth/v1/admin/users/$DISPOSABLE_USER" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
+  if [ "$cleanup_failed" -ne 0 ]; then
+    printf 'RESULT: CLEANUP NOT VERIFIED; production E2E must remain blocked.\n' >&2
+    exit 1
   fi
+  exit "$original_status"
 }
 trap cleanup EXIT
 pass(){ PASS=$((PASS+1)); printf '%-30s PASS  %s\n' "$1" "$2"; }
@@ -55,6 +74,7 @@ USER_ID=$(printf '%s' "$LOGIN" | python3 -c "import sys,json; print(json.load(sy
 [ -n "$TOKEN" ] && pass "auth/login" "E2E account authenticated" || fail "auth/login" "E2E account could not authenticate"
 if [ -n "$TOKEN" ]; then
   if [ -n "$DISPOSABLE_USER" ]; then
+    ONBOARD_ATTEMPTED=1
     NAME="Avenize E2E ${STAMP}"; ONBOARD=$(rpc create_business_and_owner "$TOKEN" "{\"p_business_name\":\"$NAME\",\"p_industry\":\"testing\",\"p_staff_name\":\"E2E Bot\",\"p_job_title\":\"Owner\"}")
     if printf '%s' "$ONBOARD" | grep -qiE 'business_id|success|created'; then pass "auth/onboarding" "new account can complete onboarding"; else fail "auth/onboarding" "onboarding failed: $(printf '%s' "$ONBOARD" | head -c 180)"; fi
   fi
