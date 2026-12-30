@@ -14,67 +14,6 @@ async function exists(path) {
   try { await access(path); return true } catch { return false }
 }
 
-async function verifyExactHeadCiEvidence() {
-  const repository = process.env.GITHUB_REPOSITORY || ''
-  const commitSha = process.env.AVENIZE_COMMIT_SHA || process.env.GITHUB_SHA || ''
-  const token = process.env.GITHUB_TOKEN || ''
-  const apiBase = (process.env.GITHUB_API_URL || 'https://api.github.com').replace(/\/+$/, '')
-  const required = ['CI', 'Avenize Chain Verification']
-  if (!repository || !/^[a-f0-9]{40}$/i.test(commitSha) || !token) {
-    return { status: 'BLOCKED', evidence: 'Exact-head CI verification requires the repository, full commit SHA and read-only GitHub Actions token.' }
-  }
-
-  const deadline = Date.now() + 30 * 60 * 1000
-  let latest = []
-  while (Date.now() < deadline) {
-    const endpoint = new URL(apiBase + '/repos/' + repository + '/actions/runs')
-    endpoint.searchParams.set('head_sha', commitSha)
-    endpoint.searchParams.set('event', 'pull_request')
-    endpoint.searchParams.set('per_page', '100')
-    let response
-    try {
-      response = await fetch(endpoint, {
-        headers: {
-          Authorization: 'Bearer ' + token,
-          Accept: 'application/vnd.github+json',
-          'X-GitHub-Api-Version': '2022-11-28',
-        },
-      })
-    } catch {
-      return { status: 'BLOCKED', evidence: 'GitHub Actions status could not be reached; exact-head CI evidence remains unverified.' }
-    }
-    if (!response.ok) {
-      return { status: 'BLOCKED', evidence: 'GitHub Actions status API returned HTTP ' + response.status + '; exact-head CI evidence remains unverified.' }
-    }
-
-    const payload = await response.json()
-    const runs = Array.isArray(payload.workflow_runs) ? payload.workflow_runs : []
-    latest = required.map((name) => {
-      const run = runs.find((candidate) => candidate.name === name && candidate.head_sha === commitSha)
-      return run ? { name, status: run.status, conclusion: run.conclusion, id: run.id } : { name, status: 'not_found', conclusion: null }
-    })
-
-    const completedFailures = latest.filter((run) => run.status === 'completed' && run.conclusion !== 'success')
-    if (completedFailures.length) {
-      return {
-        status: 'FAIL',
-        evidence: 'Exact-head required workflow failure: ' + completedFailures.map((run) => run.name + '=' + run.conclusion).join(', '),
-      }
-    }
-    if (latest.length === required.length && latest.every((run) => run.status === 'completed' && run.conclusion === 'success')) {
-      return {
-        status: 'PASS',
-        evidence: 'Exact-head GitHub Actions CI and fresh database Chain Verification both completed successfully for ' + commitSha + '.',
-      }
-    }
-    await new Promise((resolve) => setTimeout(resolve, 15000))
-  }
-
-  return {
-    status: 'BLOCKED',
-    evidence: 'Timed out waiting for exact-head CI and Chain Verification: ' + latest.map((run) => run.name + '=' + run.status + (run.conclusion ? '/' + run.conclusion : '')).join(', '),
-  }
-}
 
 async function read(path) {
   try { return await readFile(path, 'utf8') } catch { return null }
@@ -220,10 +159,7 @@ const freeRunnerIsDedicatedWindows = ['self-hosted', 'windows', 'x64', 'avenize-
 if (freeRunnerIsDedicatedWindows && freeRunnerIsManualOnly) pass('Full free self-hosted certification workflow targets the dedicated Windows x64 avenize-free runner (manual only)')
 else fail('Full free self-hosted certification workflow wiring')
 note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
-const ciEvidence = await verifyExactHeadCiEvidence()
-if (ciEvidence.status === 'PASS') pass(ciEvidence.evidence)
-else if (ciEvidence.status === 'FAIL') fail(ciEvidence.evidence)
-else block(ciEvidence.evidence)
+note('Exact-head CI and fresh database-chain results are reported by their dedicated required workflows; this source-readiness gate does not duplicate or wait on CI execution.')
 
 for (const [path, label] of [
   ['.github/workflows/free-security-certification.yml', 'Free security certification workflow'],
