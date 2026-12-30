@@ -50,4 +50,9 @@ describe('growth tool signup gate', () => {
   it('returns a member to the protected result after authentication', () => {
     expect(resolvePostLoginDestination('/growth/result', 'member')).toBe('/growth/result')
   })
+
+  it('preserves the result destination through new-user onboarding', () => {
+    expect(resolvePostLoginDestination('/growth/result', 'onboarding_required'))
+      .toBe('/onboarding?returnTo=%2Fgrowth%2Fresult')
+  })
 })
