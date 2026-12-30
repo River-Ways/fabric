@@ -139,7 +139,10 @@ serve(async (req) => {
       return json({ status: 'already settled' })
     }
 
-    const paidAt = event.occurred_at || new Date().toISOString()
+    const occurredAt = event.occurred_at
+    const paidAt = typeof occurredAt === 'string' && Number.isFinite(Date.parse(occurredAt))
+      ? new Date(occurredAt).toISOString()
+      : new Date().toISOString()
     const subscriptionId = data.subscription_id || null
     const nextBilling = data.billing_period?.ends_at || null
 
