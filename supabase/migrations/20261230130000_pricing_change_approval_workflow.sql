@@ -58,7 +58,7 @@ BEGIN
   IF v_actor IS NULL OR NOT public.is_riverways_admin(v_actor) THEN
     RAISE EXCEPTION 'unauthorized' USING ERRCODE = '42501';
   END IF;
-  IF p_currency NOT IN ('NGN', 'USD') OR p_billing_cycle NOT IN ('monthly', 'yearly') THEN
+  IF p_currency IS NULL OR p_currency NOT IN ('NGN', 'USD') OR p_billing_cycle IS NULL OR p_billing_cycle NOT IN ('monthly', 'yearly') THEN
     RAISE EXCEPTION 'unsupported currency or billing cycle' USING ERRCODE = '22023';
   END IF;
   IF p_proposed_amount_cents IS NULL OR p_proposed_amount_cents <= 0 THEN
@@ -68,24 +68,24 @@ BEGIN
     RAISE EXCEPTION 'a rationale of at least 10 characters is required' USING ERRCODE = '22023';
   END IF;
 
-  -- Snapshot the exact runtime price source. NGN follows the existing founding/
-  -- future-period resolver; USD follows plan_price_usd_cents()'s current columns.
-  SELECT CASE
-    WHEN p_currency = 'NGN' AND p_billing_cycle = 'monthly' THEN
-      CASE WHEN t.founding_period_ends_at IS NOT NULL AND t.founding_period_ends_at < now()
-        AND t.future_monthly_cents IS NOT NULL THEN t.future_monthly_cents ELSE t.founding_monthly_cents END
-    WHEN p_currency = 'NGN' AND p_billing_cycle = 'yearly' THEN
-      CASE WHEN t.founding_period_ends_at IS NOT NULL AND t.founding_period_ends_at < now()
-        AND t.future_yearly_cents IS NOT NULL THEN t.future_yearly_cents ELSE t.founding_yearly_cents END
-    WHEN p_currency = 'USD' AND p_billing_cycle = 'monthly' THEN t.usd_monthly_cents
-    WHEN p_currency = 'USD' AND p_billing_cycle = 'yearly' THEN t.usd_yearly_cents
-  END
-  INTO v_current
+  -- Lock the catalogue row, then use the same canonical resolvers as checkout.
+  -- This avoids duplicating fallback and future-price behavior in governance.
+  PERFORM 1
   FROM public.pricing_tiers t
   WHERE t.plan_code = p_plan_code AND t.is_sellable = true
   FOR UPDATE;
 
-  IF NOT FOUND OR v_current IS NULL OR v_current <= 0 THEN
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'sellable plan not found' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_currency = 'NGN' THEN
+    v_current := public.plan_price_cents(p_plan_code, p_billing_cycle)::bigint;
+  ELSE
+    v_current := public.plan_price_usd_cents(p_plan_code, p_billing_cycle);
+  END IF;
+
+  IF v_current IS NULL OR v_current <= 0 THEN
     RAISE EXCEPTION 'sellable plan or active price not found' USING ERRCODE = '22023';
   END IF;
   IF v_current = p_proposed_amount_cents THEN
@@ -129,7 +129,7 @@ BEGIN
   IF v_actor IS NULL OR NOT public.is_riverways_admin(v_actor) THEN
     RAISE EXCEPTION 'unauthorized' USING ERRCODE = '42501';
   END IF;
-  IF p_decision NOT IN ('approved', 'rejected') THEN
+  IF p_decision IS NULL OR p_decision NOT IN ('approved', 'rejected') THEN
     RAISE EXCEPTION 'decision must be approved or rejected' USING ERRCODE = '22023';
   END IF;
   IF p_decision_reason IS NULL OR char_length(btrim(p_decision_reason)) < 10 THEN
@@ -152,22 +152,23 @@ BEGIN
   END IF;
 
   IF p_decision = 'approved' THEN
-    SELECT CASE
-      WHEN v_proposal.currency = 'NGN' AND v_proposal.billing_cycle = 'monthly' THEN
-        CASE WHEN t.founding_period_ends_at IS NOT NULL AND t.founding_period_ends_at < now()
-          AND t.future_monthly_cents IS NOT NULL THEN t.future_monthly_cents ELSE t.founding_monthly_cents END
-      WHEN v_proposal.currency = 'NGN' AND v_proposal.billing_cycle = 'yearly' THEN
-        CASE WHEN t.founding_period_ends_at IS NOT NULL AND t.founding_period_ends_at < now()
-          AND t.future_yearly_cents IS NOT NULL THEN t.future_yearly_cents ELSE t.founding_yearly_cents END
-      WHEN v_proposal.currency = 'USD' AND v_proposal.billing_cycle = 'monthly' THEN t.usd_monthly_cents
-      WHEN v_proposal.currency = 'USD' AND v_proposal.billing_cycle = 'yearly' THEN t.usd_yearly_cents
-    END
-    INTO v_current
+    -- Re-lock and resolve through the same functions used by checkout.
+    PERFORM 1
     FROM public.pricing_tiers t
     WHERE t.plan_code = v_proposal.plan_code AND t.is_sellable = true
     FOR UPDATE;
 
-    IF NOT FOUND OR v_current IS DISTINCT FROM v_proposal.current_amount_cents THEN
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'proposal is stale; sellable plan is no longer available' USING ERRCODE = '40001';
+    END IF;
+
+    IF v_proposal.currency = 'NGN' THEN
+      v_current := public.plan_price_cents(v_proposal.plan_code, v_proposal.billing_cycle)::bigint;
+    ELSE
+      v_current := public.plan_price_usd_cents(v_proposal.plan_code, v_proposal.billing_cycle);
+    END IF;
+
+    IF v_current IS DISTINCT FROM v_proposal.current_amount_cents THEN
       RAISE EXCEPTION 'proposal is stale; current catalogue price has changed' USING ERRCODE = '40001';
     END IF;
   END IF;
