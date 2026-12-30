@@ -42,7 +42,7 @@ export async function parseStrictJsonObject(
       bytes.set(chunk, offset);
       offset += chunk.byteLength;
     }
-    const raw = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    const raw = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
     value = JSON.parse(raw);
   } catch {
     return { ok: false, status: 400, error: "Request body must be valid JSON" };
