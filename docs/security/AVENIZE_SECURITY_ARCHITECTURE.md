@@ -73,8 +73,7 @@ different flags.
 
 - `platform.riverways_admins` is the active user-id roster for `is_platform_admin`; it is
   provisioned only through the service-role control-plane bridge and is not client-readable.
-  The legacy `platform_admins` email allowlist is not authoritative for platform access.
-  The separate `public.riverways_admins` email allowlist remains a distinct legacy gate pending reconciliation.
+  Neither the legacy `public.platform_admins` nor `public.riverways_admins` email allowlist is authoritative for platform access; both `is_platform_admin()` and `is_riverways_admin()` delegate to the active roster.
   Platform gates return `{authorized:false}` with no payload to non-admins.
 - Tenant drill-down from the ops console is an explicit, audit-logged action
   (`platform_incident_investigations`).
