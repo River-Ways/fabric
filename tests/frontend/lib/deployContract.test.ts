@@ -148,7 +148,7 @@ describe('deployment contract', () => {
       expect(cloudflareDeploy).toContain('REQUIRE_DEPLOY_ENV: ' + "'1'")
       expect(cloudflareDeploy).toContain('verify:deploy-env')
       const preflight = read('scripts/verify-deploy-env.mjs')
-      expect(preflight).toContain('example.supabase.co')
+      expect(preflight).toContain('placeholder.supabase.co')
       expect(preflight).toContain('isPublishableAnonKey')
     })
 
