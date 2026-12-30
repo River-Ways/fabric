@@ -48,8 +48,8 @@ if (!appHostHeaders.some((header) => header.key === "X-Robots-Tag" && header.val
 if (!appHostHeaders.some((header) => header.key === "Cache-Control" && header.value.includes("no-store"))) {
   problems.push("app.avenize.com responses must be private and non-cacheable.");
 }
-const previewHostRule = headerRules.find((rule) => rule.has?.some((condition) => condition.type === "host" && typeof condition.value === "string" && condition.value.includes("vercel")));
-if (!previewHostRule?.headers?.some((header) => header.key === "X-Robots-Tag" && header.value.includes("noindex"))) {
+const previewHostRule = headerRules.find((rule) => rule.has?.some((condition) => condition.type === "host" && typeof condition.value === "string" && condition.value.includes("vercel")) && rule.headers?.some((header) => header.key === "X-Robots-Tag" && header.value.includes("noindex")));
+if (!previewHostRule) {
   problems.push("Vercel Preview hosts must send X-Robots-Tag: noindex.");
 }
 const rewriteMatches = (source, hostValue, destination) => vercelConfig.rewrites?.some((rule) =>
