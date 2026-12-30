@@ -102,9 +102,8 @@ BEGIN
   END IF;
 
   IF NEW.is_beta_tester IS DISTINCT FROM OLD.is_beta_tester
-     AND current_user NOT IN ('postgres', 'service_role')
-     AND NOT public.is_platform_admin() THEN
-    RAISE EXCEPTION 'Only an authorized River Ways platform operator may change beta access.'
+     AND current_user NOT IN ('postgres', 'service_role') THEN
+    RAISE EXCEPTION 'Only a trusted server-side operator may change beta access.'
       USING ERRCODE = '42501';
   END IF;
 
@@ -464,7 +463,10 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'error', 'CLIENT_REQUIRED');
   END IF;
 
-  IF p_items IS NULL OR jsonb_typeof(p_items) <> 'array' OR jsonb_array_length(p_items) = 0 THEN
+  IF p_items IS NULL OR jsonb_typeof(p_items) <> 'array' THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'ITEMS_REQUIRED');
+  END IF;
+  IF jsonb_array_length(p_items) = 0 THEN
     RETURN jsonb_build_object('ok', false, 'error', 'ITEMS_REQUIRED');
   END IF;
 
