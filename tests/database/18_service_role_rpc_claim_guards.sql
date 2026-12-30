@@ -58,6 +58,13 @@ BEGIN
     )::text,
     true
   );
+  BEGIN
+    PERFORM public.control_plane_set_riverways_admin(v_random_user, true);
+    RAISE EXCEPTION 'authenticated customer caller reached River Ways platform-admin bridge';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    NULL;
+  END;
+
   SELECT count(*) INTO v_rows
   FROM public.refresh_business_metrics('00000000-0000-0000-0000-000000000098');
   IF v_rows <> 0 THEN
@@ -72,6 +79,13 @@ BEGIN
     json_build_object('sub', '00000000-0000-0000-0000-000000000096')::text,
     true
   );
+  BEGIN
+    PERFORM public.control_plane_set_riverways_admin(v_random_user, true);
+    RAISE EXCEPTION 'subject-only caller reached River Ways platform-admin bridge';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    NULL;
+  END;
+
   SELECT count(*) INTO v_rows
   FROM public.refresh_business_metrics('00000000-0000-0000-0000-000000000098');
   IF v_rows <> 0 THEN
@@ -183,7 +197,7 @@ BEGIN
     RAISE EXCEPTION 'active MFA-verified protected River Ways roster member was not recognized';
   END IF;
   IF public.is_platform_admin() IS NOT TRUE THEN
-    RAISE EXCEPTION 'active MFA-verified River Ways roster member was not recognized as platform admin';
+    RAISE EXCEPTION 'active MFA-verified protected River Ways roster member was not recognized as platform admin';
   END IF;
 
   UPDATE platform.riverways_admins SET active = false WHERE user_id = v_random_user;
