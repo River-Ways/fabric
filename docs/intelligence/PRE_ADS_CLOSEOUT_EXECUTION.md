@@ -1,3 +1,5 @@
+> **Deployment-policy update — 30 December 2026:** Vercel is the selected application hosting target. The default `npm run deploy` command creates a Vercel Preview; automatic Git deployment from `main` remains disabled; Production promotion requires the guarded manual script, explicit approval and independent evidence. The existing Cloudflare Worker remains the current production-serving path and rollback option until that cutover is independently verified and explicitly approved. Older references in this historical closeout record that call Cloudflare the authoritative long-term deployment target are historical and superseded by this policy; they remain evidence of the earlier architecture, not current target selection.
+
 # Avenize Pre-Ads Closeout Execution Board
 
 ## Current evidence update — 2026-10-13
