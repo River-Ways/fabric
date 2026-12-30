@@ -435,3 +435,12 @@ Current PR compare: 220 ahead / 138 behind, 42 changed PR files, merge base `8af
 Commit `77a3bffd0d31a3a4df6f472ec2f8a60b30920c98` removes the four `ON CONFLICT (id) DO NOTHING` clauses from the fixed-ID KPI fixture inserts in `tests/database/18_service_role_rpc_claim_guards.sql`. The transaction-scoped advisory lock and collision preflight remain. If a conflicting row appears after preflight, the insert now fails and the enclosing transaction rolls back; the test cannot silently continue with an unexpected row. This is a source-level safety correction, not a PostgreSQL test pass.
 
 A source comparison of `tests/database/16_cross_module_journeys.sql` confirms the Lessons 2 branch includes both the integration-side staff identity-immutability assertions and Lessons 2's expanded approval-event retry/backoff/recovery/dead-letter coverage. Do not mark test16 reconciled until the full diff is reviewed for any target-only service-role/event assertions and cleanup/fixture safety. No SQL execution or CI run is claimed.
+
+
+## Latest evidence refresh — 2026-12-30 14:21 UTC
+
+- PR #1203 live readback: open, draft, unmerged, `mergeable=false`; 225 commits ahead, 144 behind the current integration branch, 42 changed PR files. The divergence is larger than the earlier 138-commit target delta; refresh the full compare and path inventory before any ancestry operation.
+- Candidate code head `6e3a1a00c1c07eb8b96cfb6b417dbc145b00b57b`: exact-head GitHub Actions lookup returned zero pull-request workflow runs. Combined status includes Vercel Free/Hobby daily deployment quota failure (`api-deployments-free-per-day`, more than 100 deployments); do not upgrade the plan. Cloudflare reported both `avenize` and `fabric` as **Skipped / Not deployed** for this head. The previously observed Vercel Ready Preview belongs to an earlier commit and is not current-head validation.
+- Source readback of `tests/database/18_service_role_rpc_claim_guards.sql`: platform MFA and KPI membership controls both present; collision preflight present; no `ON CONFLICT (id) DO NOTHING` fixture clauses remain.
+- Source readback of `tests/database/16_cross_module_journeys.sql`: staff identity-immutability and retry/backoff/dead-letter assertions are both present. Full target-side semantic diff and PostgreSQL execution remain outstanding.
+- No CI, SQL execution, clean migration replay, Preview/browser validation, independent review, certification, ancestry sync, merge, or production release is claimed. PR remains draft/open; production remains **NO-GO**.
