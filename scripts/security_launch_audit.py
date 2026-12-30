@@ -64,8 +64,18 @@ def _is_known_historical_blob_fixture(
     fixtures = {
         "1433b628e7a3f6e98f023f0db88a1ab57ec90ab0": (
             "scripts/security_launch_audit.py",
+            73,
+            "'and \"AKIATYCACAMLQCQAUEBR\" in line_text',",
+        ),
+        "3d781e662302deb7807ed18306d4a4499ad9627c": (
+            "scripts/security_launch_audit.py",
             68,
             "'and \"AKIATYCACAMLQCQAUEBR\" in line_text',",
+        ),
+        "ee2c49b5133d1e9b99ac8acce107f346c9444754": (
+            "tests/security/test_historical_secret_scan.py",
+            543,
+            '                exact_line.replace("AKIATYCACAMLQCQAUEBR", "AKIATYCACAMLQCQAUEBRX"),',
         ),
         "ee2c49b5133d1e9b99ac8acce107f346c9444754": (
             "tests/security/test_historical_secret_scan.py",
