@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parseStrictJsonObject, rejectUnknownFields } from '../../supabase/functions/_shared/strictJsonObject'
+import { parseSingleBoundedIntegerQueryParam } from '../../supabase/functions/_shared/strictQueryParams'
 
 const request = (value: unknown, contentType = 'application/json') =>
   new Request('https://avenize.test/edge', {
@@ -11,6 +12,16 @@ const request = (value: unknown, contentType = 'application/json') =>
   })
 
 describe('strict edge request validation', () => {
+  it('accepts only one bounded decimal integer query value', () => {
+    const url = (query = '') => new URL(`https://avenize.test/edge${query}`)
+    expect(parseSingleBoundedIntegerQueryParam(url(''), 'limit', 50, 1, 200)).toEqual({ ok: true, value: 50 })
+    expect(parseSingleBoundedIntegerQueryParam(url('?limit=1'), 'limit', 50, 1, 200)).toEqual({ ok: true, value: 1 })
+    expect(parseSingleBoundedIntegerQueryParam(url('?limit=200'), 'limit', 50, 1, 200)).toEqual({ ok: true, value: 200 })
+    for (const query of ['?limit=0', '?limit=-1', '?limit=201', '?limit=1.5', '?limit=1e2', '?limit=NaN', '?limit=%20', '?limit=1&limit=2']) {
+      expect(parseSingleBoundedIntegerQueryParam(url(query), 'limit', 50, 1, 200)).toMatchObject({ ok: false })
+    }
+  })
+
   it('accepts only bounded JSON objects', async () => {
     const parsed = await parseStrictJsonObject(request({ capture_id: 'valid' }))
     expect(parsed).toEqual({ ok: true, value: { capture_id: 'valid' } })
@@ -47,6 +58,7 @@ describe('strict edge request validation', () => {
     const intentGateway = readFileSync(resolve(root, 'supabase/functions/parse-intent/index.ts'), 'utf8')
     const specialistRun = readFileSync(resolve(root, 'supabase/functions/sarah-specialist-run/index.ts'), 'utf8')
     const emailService = readFileSync(resolve(root, 'supabase/functions/email-service/index.ts'), 'utf8')
+    const apiGateway = readFileSync(resolve(root, 'supabase/functions/api-gateway/index.ts'), 'utf8')
 
     expect(paystack).toContain('parseStrictJsonObject(req)')
     expect(paystack).toContain("rejectUnknownFields(body,['reference','planCode','billingCycle','currency','testReference'])")
@@ -99,6 +111,10 @@ describe('strict edge request validation', () => {
     expect(emailService).toContain("const allowedFields = action === 'send' ? ['action','emailEventId'] : ['action','limit']")
     expect(emailService).toContain('rejectUnknownFields(body, allowedFields)')
     expect(emailService).toContain('emailEventId is invalid')
+    expect(apiGateway).toContain('parseSingleBoundedIntegerQueryParam(url, \'limit\', 50, 1, 200)')
+    expect(apiGateway).toContain('unsupportedQueryParams')
+    expect(apiGateway).not.toContain('parseInt(url.searchParams.get(\'limit\')')
+    expect(apiGateway).not.toContain('detail: error.message')
   })
   it('validates Sarah state-changing actions with action-specific allowlists', async () => {
     const { parseSarahExecutionAction } = await import('../../supabase/functions/_shared/sarah-execution')
