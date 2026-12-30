@@ -63,12 +63,27 @@ def main() -> int:
 
     sql = '\n'.join(read(p) for p in files if p.suffix.lower()=='.sql')
     rls_evidence = 'security_launch_hardening' in sql and 'ENABLE ROW LEVEL SECURITY' in sql
-    results.append({'id':4,'name':'Enable row-level security','status':'WARN','evidence':'A hardening migration exists, but a migration marker does not prove effective RLS and grants for every exposed table/view/function. The full live schema and effective-policy inventory must be verified.'})
+    chain_workflow = read(ROOT / '.github/workflows/avenize-chain-verification.yml')
+    scoped_rls_tests = {
+        '45_ai_agent_control_plane.sql': read(ROOT / 'tests/database/45_ai_agent_control_plane.sql'),
+        '49_privacy_retention_access.sql': read(ROOT / 'tests/database/49_privacy_retention_access.sql'),
+        '50_audit_log_active_membership_rls.sql': read(ROOT / 'tests/database/50_audit_log_active_membership_rls.sql'),
+        '51_analytics_admin_active_membership_rls.sql': read(ROOT / 'tests/database/51_analytics_admin_active_membership_rls.sql'),
+    }
+    scoped_rls_verified = all(scoped_rls_tests.values()) and all(
+        test_name in chain_workflow for test_name in scoped_rls_tests
+    )
+    scoped_rls_evidence = (
+        'Targeted authorization coverage is wired into fresh-chain verification: tests 45 (AI control-plane tenant/role isolation), 49 (organization retention membership), 50 (audit-log active-admin and cross-business isolation), and 51 (analytics active-membership and own-event isolation). This is not a complete live inventory of all exposed tables, views, functions, grants, and policies.'
+        if scoped_rls_verified else
+        'Targeted RLS evidence could not be fully located in the fresh-chain workflow. A complete live schema and effective-policy inventory remains required.'
+    )
+    results.append({'id':4,'name':'Enable row-level security','status':'WARN','evidence':scoped_rls_evidence + ' Full live schema, grants, and effective-policy inventory remain unverified.'})
     results.append({'id':5,'name':'Encrypt sensitive data','status':'PASS','evidence':'Supabase provides TLS in transit and encrypted-at-rest database/storage infrastructure; API keys are stored as key_hash/key_prefix rather than recoverable plaintext.'})
 
     auth_rpc = 'auth.uid()' in sql and 'get_current_staff' in sql
-    results.append({'id':6,'name':'Enforce server-side auth','status':'WARN','evidence':'Server-side auth primitives exist, but their presence does not prove every route/RPC enforces caller identity and action-specific authorization. Require a route-by-route matrix and negative tests.'})
-    results.append({'id':7,'name':'Lock record access','status':'WARN','evidence':'Tenant-scoping patterns exist, but generic business_id/auth markers cannot prove every object, nested relationship, export, and storage path is isolated. Require two-tenant adversarial tests across each access path.'})
+    results.append({'id':6,'name':'Enforce server-side auth','status':'WARN','evidence':scoped_rls_evidence + ' An exhaustive route-by-route RPC authorization matrix and negative tests for every action remain required.'})
+    results.append({'id':7,'name':'Lock record access','status':'WARN','evidence':scoped_rls_evidence + ' Storage objects, exports, nested relationships, and all tenant access paths still require a complete two-tenant adversarial matrix.'})
     results.append({'id':8,'name':'Block field tampering','status':'WARN','evidence':'RLS WITH CHECK is necessary but not sufficient to prove strict request schemas and safe update allowlists across all routes. The per-route mass-assignment audit remains required.'})
     results.append({'id':9,'name':'Secure session cookies','status':'N/A','evidence':'Avenize is a Vite SPA using Supabase Auth client sessions rather than a custom password/session-cookie implementation.'})
     results.append({'id':10,'name':'Hash passwords','status':'PASS','evidence':'Password authentication is delegated to Supabase Auth; Avenize does not store application passwords.'})
