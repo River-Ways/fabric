@@ -12,7 +12,7 @@ import { describe, it, expect } from 'vitest';
 // Mirror of the logic in src/components/RouteMeta.tsx (pure function copy —
 // kept in lockstep so the boundary is test-covered without a DOM).
 const PUBLIC_ROUTES = new Set([
-  '/', '/pricing', '/signup', '/leads', '/lead',
+  '/', '/pricing', '/leads', '/lead',
   '/privacy', '/terms', '/cookies', '/contact',
 ]);
 const PUBLIC_PREFIXES = ['/book/'];
@@ -20,8 +20,8 @@ const isPublic = (pathname: string): boolean =>
   PUBLIC_ROUTES.has(pathname) || PUBLIC_PREFIXES.some((p) => pathname.startsWith(p));
 
 describe('RouteMeta public/private boundary', () => {
-  it('marketing + signup + legal routes are indexable', () => {
-    for (const p of ['/', '/pricing', '/signup', '/privacy', '/terms', '/cookies', '/contact']) {
+  it('marketing + legal routes are indexable', () => {
+    for (const p of ['/', '/pricing', '/privacy', '/terms', '/cookies', '/contact']) {
       expect(isPublic(p)).toBe(true);
     }
   });
@@ -34,7 +34,7 @@ describe('RouteMeta public/private boundary', () => {
   });
 
   it('auth utility routes are never indexable', () => {
-    for (const p of ['/login', '/v1', '/forgot-password', '/update-password']) {
+    for (const p of ['/signup', '/login', '/v1', '/forgot-password', '/update-password']) {
       expect(isPublic(p)).toBe(false);
     }
   });
@@ -75,7 +75,9 @@ describe('public discovery and route boundary source contract', () => {
     expect(app).toContain('<Route path="/book/:slug" element={guarded(<PublicAppointments />)} />')
   })
 
-  it('keeps unverified help content and Vercel Preview hosts out of indexing', () => {
+  it('keeps signup, unverified help content and Vercel Preview hosts out of indexing', () => {
+    expect(isPublic('/signup')).toBe(false)
+    expect(routeMeta).not.toContain("'/signup'")
     expect(isPublic('/knowledge')).toBe(false)
     expect(routeMeta).toContain("hostname.endsWith('.vercel.app')")
   })
