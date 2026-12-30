@@ -288,7 +288,7 @@ BEGIN
 
   -- Resolve the actor against the commission's own tenant. A user may
   -- belong to more than one business; never choose an arbitrary staff row.
-  SELECT pc.*, cs.id, cs.business_id
+  SELECT pc, cs.id, cs.business_id
     INTO v_commission, v_staff_id, v_business_id
   FROM public.property_commissions pc
   JOIN public.get_current_staff() cs
