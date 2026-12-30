@@ -31,6 +31,7 @@ export type Staff = {
   member_kind?: MemberKind
   active_role?: UserRole | null
   effective_role?: UserRole
+  held_roles?: UserRole[]
   job_title: string | null
   department?: string
   avatar_url?: string
