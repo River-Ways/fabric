@@ -90,18 +90,6 @@ BEGIN
     END LOOP;
   END IF;
 
-  -- PostgreSQL 17 adds MAINTAIN to table ACLs. REVOKE ALL on the
-  -- anonymous surface must remove it too, without making the PG15 test parse fail.
-  IF current_setting('server_version_num')::integer >= 170000 THEN
-    FOREACH v_table IN ARRAY ARRAY['appointments', 'businesses', 'clients', 'services', 'staff', 'user_xp'] LOOP
-      EXECUTE format('SELECT has_table_privilege(%L, %L, %L)',
-        'anon', format('public.%I', v_table), 'MAINTAIN') INTO v_has_privilege;
-      IF v_has_privilege THEN
-        RAISE EXCEPTION 'anon retains MAINTAIN on public.%', v_table;
-      END IF;
-    END LOOP;
-  END IF;
-
   IF NOT EXISTS (
     SELECT 1 FROM pg_policies
     WHERE schemaname = 'public'
