@@ -66,10 +66,11 @@ The product is one organism: a Brain coordinating a body of modules.
 ## 4. Platform vs Business Surfaces
 
 - `/app/*` — tenant surfaces, business-scoped, RLS-bounded.
-- `/builder` and `/platform-ops` — platform-operator surfaces gated by
-  `is_platform_admin()`, which resolves the authenticated user against the active
-  `platform.riverways_admins` user-id roster. `/riverways-admin` retains its separate
-  `is_riverways_admin()` boundary. The roster is not client-readable or client-managed.
+- `/builder`, `/platform-ops` and `/riverways-admin` — platform-operator surfaces
+  gated by `is_platform_admin()` / `is_riverways_admin()`, both resolving the
+  authenticated user against the same active `platform.riverways_admins` user-id
+  roster. Legacy email allowlists do not grant platform access. The roster is not
+  client-readable or client-managed.
   These return `{authorized:false}` with NO payload to non-admins. A business owner is NOT a platform admin.
 - Public surfaces: `/`, `/pricing`, `/signup`, `/book`, `/quote/:token`, `/sign/:token`.
   Everything else is private (robots + RouteMeta enforce the boundary for crawlers).
