@@ -100,7 +100,7 @@ def _is_known_historical_blob_fixture(
         "33e769e5750aad9512c0e682eb6f991b42b58f41": (
             "tests/security/test_historical_secret_scan.py",
             645,
-            "paystack_env_reference = " + chr(39) + paystack_value + "," + chr(39),
+            "paystack_env_reference = " + chr(39) + paystack_value + chr(39) + ",",
         ),
         "abe3e17ee0920dbbd7d182e6969a975bffd43cf9": (
             "scripts/security_launch_audit.py",
