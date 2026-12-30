@@ -1078,3 +1078,15 @@ No PR was merged, no production migration or ACL change was applied, no real pro
   - Semgrep scanned 1,572 files / 412 rules with zero findings; its workflow wrapper still fails because the separate 20-point audit returns exit 2 on unresolved WARNs. No Semgrep finding is being suppressed.
 - Current exact-head CI run `52734948828`: Type Check, Unit Tests, Lint, Migrations Apply Clean, Python Security/Manifest, UI/UX Constitution, Schema Drift, Session Lifecycle, Localization, Agent Harness, UI Contract, Edge Functions Type Check and Anti-Slop all PASS. UX Gate visual regression and Auth Launch Matrix were still running at last poll. Acquisition source gate was still waiting for exact-head evidence.
 - No production mutation, Android release, deployment, or production certification action was performed.
+
+
+### 2026-12-30 — exact-head CI and acquisition decision finalized
+
+- PR #1164 head remains `081ce2dd6efaefc110b58bf8ae9cbcb73bf64ca9`. Exact-head CI run `52734948828` completed SUCCESS: typecheck, build, lint, unit tests, Playwright E2E, UX Gate (accessibility, keyboard, error messages, tap targets, empty states, visual regression, gap-fill modules, module gate and auth launch matrix), migration apply-clean, Python security/manifest, schema drift, UI/UX constitution, session lifecycle, localization, agent harness, UI contract and Edge Functions typecheck all pass.
+- Exact-head Chain Verification `52734949566` PASS (fresh database migration chain + security invariants); Schema Drift `52734948988` PASS (all jobs); Operationalization `52734948898` PASS (clean-tree guard included). Performance, Store Readiness, Capability Foundation, Standalone Feature Completeness, Agent Harness, Brand Constitution, Cloudflare PR Preview, CodeQL and Dependency Review also pass.
+- Acquisition Readiness run `52734948876` completed with decision `NO-GO: EXTERNAL EVIDENCE REQUIRED`, 12 PASS / 0 FAIL / 2 BLOCKED / 6 NOTE:
+  1. Live Cloudflare HTTP verification is blocked by Cloudflare account challenge settings (Managed Challenge 403).
+  2. A real production payment lifecycle and revenue attribution must be completed and independently verified.
+  The gate itself works and correctly fails closed; no production transaction or Cloudflare challenge change was attempted.
+- Other exact-head blockers: Launch Security `52734949334` and Adversarial Security Battery `52734949367` fail only because the 20-point audit returns exit 2 on unresolved WARNs; Semgrep itself scanned 1,572 files / 412 rules with zero findings. ASAL-5 `52734949421` is externally blocked by Cloudflare 403. Free Security Certification `52734948897` has Gitleaks historical false-positive findings and MobSF minSdk 24 ERROR. Mobile Native Build `52734949528` was cancelled; no signed mobile artifact is certified.
+- Readiness distinction: engineering integration and web UX CI are now green at this head; product/customer acquisition and production release remain NO-GO until the external HTTP and real payment evidence are completed and security WARNs/minSdk decision are resolved. No production migration, payment, domain, deployment, secret, or customer-data change was made.
