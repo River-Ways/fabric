@@ -19,7 +19,7 @@ CREATE OR REPLACE FUNCTION public.emit_business_event(
 RETURNS uuid
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, extensions, auth, storage, pg_temp
+SET search_path = ''
 AS $function$
 DECLARE
   v_id uuid;
@@ -75,7 +75,7 @@ CREATE OR REPLACE FUNCTION public.process_business_event(p_event_id uuid)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, extensions, auth, storage, pg_temp
+SET search_path = ''
 AS $function$
 DECLARE
   ev record;
@@ -101,7 +101,7 @@ BEGIN
     ORDER BY handler.run_order
   LOOP
     BEGIN
-      EXECUTE format('SELECT %I(%L)', h.handler_fn, p_event_id);
+      EXECUTE format('SELECT public.%I(%L)', h.handler_fn, p_event_id);
     EXCEPTION WHEN OTHERS THEN
       v_err := SQLERRM;
       UPDATE public.business_events
@@ -122,7 +122,7 @@ CREATE OR REPLACE FUNCTION public.handler_update_entity_freshness(p_event_id uui
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, extensions, auth, storage, pg_temp
+SET search_path = ''
 AS $function$
 DECLARE
   ev record;
