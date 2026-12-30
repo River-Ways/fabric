@@ -97,7 +97,10 @@ serve(async (req) => {
 
   const providerAmount = Number(paddlePrice?.unit_price?.amount)
   const providerCurrency = String(paddlePrice?.unit_price?.currency_code || '').toUpperCase()
-  if (!Number.isFinite(providerAmount) || providerCurrency !== 'USD' || providerAmount !== catalogCents) {
+  // Paddle represents USD in major units (for example "19.00"); the
+  // canonical Avenize catalogue and ledger store USD cents (1900).
+  const providerAmountCents = Math.round(providerAmount * 100)
+  if (!Number.isFinite(providerAmount) || providerCurrency !== 'USD' || providerAmountCents !== catalogCents) {
     return json({ error: 'Configured Paddle price does not match the Avenize USD catalog' }, 409)
   }
 
