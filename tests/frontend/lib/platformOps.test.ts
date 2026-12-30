@@ -19,9 +19,10 @@ import { describe, it, expect } from 'vitest'
 //     not hardcoded),
 // (6) the audit-logged tenant drill-down boundary.
 
-// Mirrors is_platform_admin(): email allowlist via auth.uid(), NOT staff.role.
-function platformAdminGate(isInAllowlist: boolean): boolean {
-  return isInAllowlist
+// Mirrors is_platform_admin(): active platform.riverways_admins user-id roster,
+// NOT a business staff role or legacy email allowlist.
+function platformAdminGate(isInActiveRoster: boolean): boolean {
+  return isInActiveRoster
 }
 
 // Mirrors the platform_ops() aggregator privacy contract: the default payload
@@ -128,7 +129,7 @@ function nextFailureCount(prev: number, status: string): number {
 }
 
 describe('Platform Ops — platform-admin gate (NOT a business role)', () => {
-  it('authorizes an email in the platform_admins allowlist', () => {
+  it('authorizes an active River Ways platform-roster member', () => {
     expect(platformAdminGate(true)).toBe(true)
   })
   it('denies an email NOT in the allowlist', () => {

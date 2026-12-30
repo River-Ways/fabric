@@ -2377,14 +2377,14 @@
       "signature": ""
     },
     {
-      "defined_in": "20261228231735_staff_identity_scope_guard.sql",
+      "defined_in": "20261230110000_platform_admin_active_roster_authority.sql",
       "frontend_referenced": false,
       "name": "is_platform_admin",
       "security_sensitive": true,
       "signature": ""
     },
     {
-      "defined_in": "20260821000000_riverways_admin.sql",
+      "defined_in": "20261230110000_platform_admin_active_roster_authority.sql",
       "frontend_referenced": true,
       "name": "is_riverways_admin",
       "security_sensitive": true,

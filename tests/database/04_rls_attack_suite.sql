@@ -33,6 +33,16 @@
 
 BEGIN;
 
+-- CI-only fixture for the externally managed River Ways control-plane roster.
+-- Production provisioning remains service-role controlled outside public migrations.
+CREATE SCHEMA IF NOT EXISTS platform;
+CREATE TABLE IF NOT EXISTS platform.riverways_admins (
+  user_id uuid PRIMARY KEY,
+  active boolean NOT NULL DEFAULT true,
+  mfa_required boolean NOT NULL DEFAULT false,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE SCHEMA IF NOT EXISTS tests;
 
 -- ------------------------------------------------------------------
@@ -126,12 +136,18 @@ BEGIN
     ('44444444-4444-4444-4444-444444444444', 'manager-a@biz-a.test'),
     ('55555555-5555-5555-5555-555555555555', 'new-staff@biz-a.test'),
     ('77777777-7777-7777-7777-777777777777', 'demoted-inviter-test@biz-a.test'),
-    ('99999999-9999-9999-9999-999999999999', 'river-ways-admin@avenize.test')
+    ('99999999-9999-9999-9999-999999999999', 'river-ways-admin@avenize.test'),
+    ('88888888-8888-8888-8888-888888888888', 'legacy-riverways-admin@avenize.test')
   ON CONFLICT (id) DO NOTHING;
 
-  -- The River Ways operator is seeded only in the authoritative allowlist.
+  -- The River Ways operator is seeded only in the authoritative user-id roster.
+  INSERT INTO platform.riverways_admins (user_id, active)
+  VALUES ('99999999-9999-9999-9999-999999999999', true)
+  ON CONFLICT (user_id) DO UPDATE SET active = true;
+
+  -- Legacy email allowlists are deliberately insufficient for platform access.
   INSERT INTO public.riverways_admins (email, added_by)
-  VALUES ('river-ways-admin@avenize.test', 'rls-attack-suite')
+  VALUES ('legacy-riverways-admin@avenize.test', 'legacy-only regression fixture')
   ON CONFLICT (email) DO NOTHING;
 
   -- Deliberately seed a customer into the retired email allowlist. The
@@ -857,7 +873,7 @@ UPDATE public.staff
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 
--- The River Ways allowlist is the sole platform-admin authority.
+-- The active River Ways user-id roster is the sole platform-admin authority.
 SELECT tests.set_user('99999999-9999-9999-9999-999999999999');
 SELECT tests.assert_results_eq(
   $q$SELECT public.is_riverways_admin()::text$q$,
@@ -866,6 +882,38 @@ SELECT tests.assert_results_eq(
 SELECT tests.assert_results_eq(
   $q$SELECT public.is_platform_admin()::text$q$,
   ARRAY['true'], 'Legacy platform-admin gate delegates to the River Ways authority'
+);
+
+-- Email-only legacy allowlists must not independently grant platform access.
+SELECT tests.set_user('88888888-8888-8888-8888-888888888888');
+SELECT tests.assert_results_eq(
+  $q$SELECT public.is_riverways_admin()::text$q$,
+  ARRAY['false'], 'Legacy River Ways email allowlist does not grant platform access'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT public.is_platform_admin()::text$q$,
+  ARRAY['false'], 'Legacy platform email allowlist does not grant platform access'
+);
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+SELECT tests.assert_results_eq(
+  $q$SELECT public.is_platform_admin()::text$q$,
+  ARRAY['false'], 'Business owner in legacy platform allowlist is not a platform admin'
+);
+
+-- Email-only legacy River Ways and platform allowlists must not grant authority.
+SELECT tests.set_user('88888888-8888-8888-8888-888888888888');
+SELECT tests.assert_results_eq(
+  $q$SELECT public.is_riverways_admin()::text$q$,
+  ARRAY['false'], 'Legacy River Ways email allowlist does not grant platform access'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT public.is_platform_admin()::text$q$,
+  ARRAY['false'], 'Legacy platform email allowlist does not grant platform access'
+);
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+SELECT tests.assert_results_eq(
+  $q$SELECT public.is_platform_admin()::text$q$,
+  ARRAY['false'], 'Business owner in legacy platform allowlist is not a platform admin'
 );
 
 -- Even a valid platform operator cannot mutate the legacy email allowlist

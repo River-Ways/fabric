@@ -19,7 +19,7 @@ Source of truth for object existence/signatures: `supabase/contract/production_c
 | Current staff resolver | `get_current_staff()` → returns the staff row(s) for `auth.uid()`; base of nearly all RLS |
 | Accessible businesses | `get_current_accessible_businesses()` (staff rows + org memberships) |
 | Tenant isolation | every business-scoped policy: `business_id IN (SELECT business_id FROM get_current_staff())` |
-| Platform operator | `is_platform_admin()` (email allowlist `platform_admins`; service-role managed) |
+| Platform operator | `is_platform_admin()` / `is_riverways_admin()` (shared active `platform.riverways_admins` user-id roster; service-role managed; fails closed when unavailable) |
 | Riverways operator | `is_riverways_admin()` (email allowlist; RLS-denied to all clients) |
 
 ## Canonical entities

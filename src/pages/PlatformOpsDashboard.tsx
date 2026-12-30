@@ -5,8 +5,8 @@
 // working, right now, for everyone" across all tenants.
 //
 // Audience: Riverwayse on-call, NOT business owners. Sits behind the
-// is_platform_admin() boundary (migration 20260101000012) — the platform-owner
-// authorization boundary is the prerequisite the scope flagged, and it exists.
+// is_platform_admin() checks the active platform.riverways_admins user-id roster.
+// It is independent of tenant roles and fails closed if the roster is unavailable.
 // A business owner/admin is NOT a platform admin and gets an "unauthorized"
 // screen. The RPC gate is the real boundary; the client check is UX-only.
 //
@@ -215,8 +215,8 @@ export default function PlatformOpsDashboardPage() {
         </h1>
         <p style={{ color: 'var(--av-text-secondary)', lineHeight: 1.6 }}>
           This is the Riverwayse platform operations surface. It is not a business-owner
-          feature. Access is granted via the platform-admin email allowlist
-          (server-side), not a business role.
+          feature. Access is granted via the active River Ways platform roster
+          (server-side), not a business role or legacy email allowlist.
         </p>
         {userEmail && (
           <p style={{ marginTop: 16, fontSize: 13, color: 'var(--av-text-disabled)' }}>

@@ -5,7 +5,7 @@ organizations, AI, billing, security, errors, self-healing, analytics — useful
 WITHOUT raw Supabase logs for routine diagnosis. Privacy rule: "everything necessary
 to operate and secure the platform, not unrestricted access to private user content."
 
-**Entities:** riverways_admins (allowlist, client-denied), riverways_account_types,
+**Entities:** `platform.riverways_admins` (active user-id roster, service-role managed and client-denied), legacy `public.riverways_admins` (not an authorization source), riverways_account_types,
 platform_activity_events, platform_error_events, platform_incidents,
 platform_integration_status, platform_incident_investigations.
 
@@ -21,8 +21,9 @@ platform analytics (DAU/WAU/MAU, signups, module adoption).
 global search + health strip + privacy-boundary copy); non-admins get the restricted
 screen (fails closed).
 
-**Permissions:** every reader RPC gated by is_riverways_admin() returning
-{authorized:false} with NO payload otherwise; allowlist service-role managed.
+**Permissions:** every reader RPC gated by `is_riverways_admin()` against the active
+`platform.riverways_admins` roster, returning `{authorized:false}` with NO payload
+otherwise. Legacy email allowlists do not grant platform access.
 
 **Database:** 20260821000000 (riverways admin), 20260821150000 (activity ops),
 20260821160000 (account management), platform-ops migrations (20260818120000+).

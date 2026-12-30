@@ -12,6 +12,10 @@ CREATE TABLE IF NOT EXISTS platform.riverways_admins (
   mfa_required boolean NOT NULL DEFAULT false,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+REVOKE ALL ON SCHEMA platform FROM PUBLIC, anon, authenticated;
+GRANT USAGE ON SCHEMA platform TO service_role;
+REVOKE ALL ON TABLE platform.riverways_admins FROM PUBLIC, anon, authenticated;
+GRANT ALL ON TABLE platform.riverways_admins TO service_role;
 
 DO $test$
 DECLARE
@@ -20,6 +24,9 @@ DECLARE
 BEGIN
   -- Anonymous JWT must be denied by the function body, not merely by grants.
   PERFORM set_config('request.jwt.claims', json_build_object('role', 'anon')::text, false);
+  IF public.is_platform_admin() IS NOT FALSE OR public.is_riverways_admin() IS NOT FALSE THEN
+    RAISE EXCEPTION 'anonymous caller was recognized as platform admin';
+  END IF;
 
   BEGIN
     PERFORM * FROM public.claim_account_deletion_requests(1);
@@ -72,6 +79,9 @@ BEGIN
     json_build_object('sub', '00000000-0000-0000-0000-000000000096')::text,
     false
   );
+  IF public.is_platform_admin() IS NOT FALSE OR public.is_riverways_admin() IS NOT FALSE THEN
+    RAISE EXCEPTION 'subject-only JWT was recognized as platform admin';
+  END IF;
   SELECT count(*) INTO v_rows
   FROM public.refresh_business_metrics('00000000-0000-0000-0000-000000000098');
   IF v_rows <> 0 THEN
@@ -95,6 +105,11 @@ BEGIN
      OR NOT has_function_privilege(
       'service_role', 'public.control_plane_set_riverways_admin(uuid,boolean)', 'EXECUTE') THEN
     RAISE EXCEPTION 'service_role lost EXECUTE access to its internal RPCs';
+  END IF;
+
+  IF has_table_privilege('authenticated', 'platform.riverways_admins', 'SELECT')
+     OR has_table_privilege('anon', 'platform.riverways_admins', 'SELECT') THEN
+    RAISE EXCEPTION 'browser roles must not read the River Ways platform roster directly';
   END IF;
 
   -- Browser roles may use canonical onboarding/subsidiary RPCs, but must not
@@ -146,14 +161,21 @@ BEGIN
     json_build_object('role', 'authenticated', 'sub', v_random_user)::text,
     false
   );
-  IF public.is_platform_admin() IS NOT TRUE THEN
-    RAISE EXCEPTION 'active River Ways roster member was not recognized as platform admin';
+  IF public.is_platform_admin() IS NOT TRUE OR public.is_riverways_admin() IS NOT TRUE THEN
+    RAISE EXCEPTION 'active River Ways roster member was not recognized by both platform-admin gates';
   END IF;
 
   UPDATE platform.riverways_admins SET active = false WHERE user_id = v_random_user;
-  IF public.is_platform_admin() IS NOT FALSE THEN
+  IF public.is_platform_admin() IS NOT FALSE OR public.is_riverways_admin() IS NOT FALSE THEN
     RAISE EXCEPTION 'inactive River Ways roster member retained platform-admin access';
   END IF;
+
+  INSERT INTO auth.users (id, email)
+  VALUES ('00000000-0000-0000-0000-000000000095', 'legacy-platform-admin@riverways.test')
+  ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email;
+  INSERT INTO public.platform_admins (email)
+  VALUES ('legacy-platform-admin@riverways.test')
+  ON CONFLICT (email) DO NOTHING;
 
   PERFORM set_config(
     'request.jwt.claims',
@@ -163,12 +185,13 @@ BEGIN
     )::text,
     false
   );
-  IF public.is_platform_admin() IS NOT FALSE THEN
-    RAISE EXCEPTION 'ordinary customer was recognized as platform admin';
+  IF public.is_platform_admin() IS NOT FALSE OR public.is_riverways_admin() IS NOT FALSE THEN
+    RAISE EXCEPTION 'legacy email allowlist must not grant platform-admin access';
   END IF;
 
-  IF has_function_privilege('anon', 'public.is_platform_admin()', 'EXECUTE') THEN
-    RAISE EXCEPTION 'anonymous role must not execute the platform-admin authority helper';
+  IF has_function_privilege('anon', 'public.is_platform_admin()', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.is_riverways_admin()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'anonymous role must not execute either platform-admin authority helper';
   END IF;
 END;
 $test$;
