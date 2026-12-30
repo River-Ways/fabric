@@ -193,3 +193,58 @@ ACCR-21, complete remaining Ads Gate evidence, then ACCR-26. ACCR-25 must be clo
 This file is the active issue-level control register. Update the existing row as work progresses; do not create duplicate entries for the same root cause. Add a new row only when a distinct defect or acceptance obligation is discovered. Every update records the exact SHA and evidence. The portfolio master register and Operational Readiness Workfile must link back to this file.
 
 **Initial decision:** Production / Ads release remains **NO-GO** until the required P0/P1 closure evidence and independent certification are complete.
+
+
+---
+
+## 2026-12-30 08:10 UTC — exact-head workflow and route-inventory baseline
+
+**Current integration candidate:** PR #1164, head `a1515e959dcb54e4d7258c7110ff831b89c7e49a`.  
+**Register PR:** #1210, documentation branch.  
+**Application route source:** `src/App.tsx`, blob `26279ea4144d386c3379478e7fc5c11f48899354`.
+
+### Exact-head workflow evidence
+
+The following Actions runs were observed for integration head `a1515e9`:
+
+| Workflow / run | Result at inspection | Interpretation |
+|---|---|---|
+| CI #52707712850 | Running/queued; Session Lifecycle, Schema Drift, Python Security/Manifest, Design Constitution, Lint and UI/UX Constitution passed; UX Gate, Unit Tests and UI Contract were still running; remaining jobs queued | Partial pass only; not full CI |
+| Schema Drift #52707712845 | migration-test, schema-drift, pricing-constitution and shadowed-columns passed; design-constitution, contract-manifest and dead-ui queued | Partial pass only |
+| Chain Verification #52707712985 | PASS | Exact-head chain check |
+| Operationalization #52707712781 | PASS | Exact-head operationalization check |
+| Brand Constitution #52707712820 | PASS | Exact-head brand check |
+| Launch Performance #52707713110 | PASS | Exact-head performance check |
+| Store Readiness #52707713176 | PASS | Exact-head store-readiness check |
+| Capability Foundation #52707712912 | PASS | Exact-head capability check |
+| Agent Harness #52707712884 | PASS | Exact-head agent-harness check |
+| Dependency Review #52707713111 | PASS | Exact-head dependency review |
+| CodeQL #52707713221 | PASS | Exact-head CodeQL |
+| Launch Security #52707713192 | FAIL (exit 2) | 20-point audit remains WARN on effective RLS/grants, route/RPC authorization proof, record-level tenant isolation, mass-assignment, native Auth throttling, mandatory bot protection and strict per-route input validation. No current-tree secret pattern was reported; the failure is not evidence of a confirmed exploit. |
+| Free Adversarial Security Battery #52707712817 | FAIL (exit 2) | Semgrep itself reported 0 findings across 1,571 files / 412 rules. Deterministic security audit returned WARN/exit 2; ZAP and Nuclei jobs were skipped, not passed. |
+| ASAL-5 #52707713239 | FAIL / externally blocked | Production probes of `avenize.com`, `avenize.com/security` and `app.avenize.com/app` returned Cloudflare Managed Challenge HTTP 403; origin headers could not be inspected. |
+| Acquisition Readiness #52707713141 | In progress | Do not infer result |
+| UX Tests #52707713080 | In progress | Do not infer result |
+| Mobile Native Build #52707713042 | Cancelled | Not a pass; requires a controlled current-head rerun |
+
+**Immediate interpretation:** the candidate has useful exact-head green checks, but it is not release-certified. The static security warnings are actionable proof gaps; ASAL-5 is externally blocked by the current Cloudflare challenge. Keep those distinct.
+
+### Application route source audit
+
+- Current integration `src/App.tsx` blob: `26279ea4144d386c3379478e7fc5c11f48899354`.
+- Source inventory: 43 root-level route declarations (including the `/app` parent), 138 nested `/app` child declarations, one index route and 34 generated legacy aliases — 216 route definitions represented.
+- The historical 139-route count is stale relative to this source snapshot. The 215 count includes aliases and route definitions and must not be presented as 215 unique destinations.
+- Detailed initial path inventory and access-class caveats are in `docs/operations/AVENIZE_APPLICATION_ROUTE_ACCESS_MAP_2026-12-30.md`.
+- Confirmed source discrepancy: master integration still declares generic `/book` as `PublicAppointments`; SEO PR #1178 intends generic `/book` to redirect to `/contact` and keep only `/book/:slug` as business-specific booking. Selectively reconcile and test; do not assume PR #1178 is integrated.
+- Important guard distinction: App.tsx `guarded()` is an error boundary, not an auth guard. Nested `/app/*` routes inherit parent `RequireAuth`; `mg(module)` adds `RequireModule`; top-level component and token routes require separate inspection.
+
+### Next actions from this evidence
+
+1. Inspect Launch Security audit output and classify each WARN as source gap, missing live configuration or evidence gap. Do not convert warnings to passes by changing thresholds.
+2. Obtain a permitted origin inspection path or Cloudflare configuration evidence for ASAL-5; do not weaken Managed Challenge.
+3. Let the current CI, Schema Drift, UX and Acquisition runs finish before triggering redundant suites.
+4. Build the AST-backed application route/access map from App.tsx and nested components; then execute the direct-URL and server authorization matrix.
+5. Reconcile generic `/book` behavior from PR #1178 into the integration candidate after source comparison and targeted tests.
+6. Recount and rendered-audit every public marketing URL against the authoritative 50-URL architecture and six-section minimum/seven preferred requirement.
+
+No production migration, customer data, payment, secrets, DNS, Cloudflare Worker or production deployment was changed. Production / Ads remains NO-GO.
