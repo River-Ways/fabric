@@ -83,3 +83,65 @@ GRANT EXECUTE ON FUNCTION public.is_riverways_admin(uuid) TO authenticated, serv
 
 COMMENT ON FUNCTION public.is_riverways_admin(uuid) IS
   'Compatibility overload restricted to the current caller; delegates to the canonical protected-roster and MFA/AAL2 authority check.';
+
+-- Regional pricing had two unqualified table references. Qualify both before
+-- clearing search_path so the public pricing endpoint remains functional.
+CREATE OR REPLACE FUNCTION public.get_public_regional_pricing(
+  p_country_code text DEFAULT 'NG',
+  p_billing_cycle text DEFAULT 'yearly'
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_country text := upper(nullif(trim(p_country_code), ''));
+  v_cycle text := lower(coalesce(p_billing_cycle, 'yearly'));
+  v_currency text;
+  v_pricing_region text;
+  v_plans jsonb;
+BEGIN
+  IF v_cycle NOT IN ('monthly', 'yearly') THEN
+    RAISE EXCEPTION 'Invalid billing cycle';
+  END IF;
+
+  IF v_country IS NULL OR NOT EXISTS (
+    SELECT 1
+    FROM public.avenize_country_localizations
+    WHERE country_code = v_country AND is_active = true
+  ) THEN
+    v_country := 'NG';
+  END IF;
+
+  SELECT coalesce(max(p.currency_code), 'USD'),
+         coalesce(max(c.pricing_region), 'INTL')
+    INTO v_currency, v_pricing_region
+  FROM public.platform_country_pricing AS p
+  LEFT JOIN public.avenize_country_localizations AS c
+    ON c.country_code = p.country_code
+  WHERE p.country_code = v_country
+    AND p.billing_cycle = v_cycle
+    AND p.active = true;
+
+  SELECT coalesce(jsonb_agg(jsonb_build_object(
+    'plan_code', p.plan_code,
+    'currency_code', p.currency_code,
+    'amount_minor', p.amount_minor,
+    'tax_inclusive', p.tax_inclusive
+  ) ORDER BY p.plan_code), '[]'::jsonb)
+    INTO v_plans
+  FROM public.platform_country_pricing AS p
+  WHERE p.country_code = v_country
+    AND p.billing_cycle = v_cycle
+    AND p.active = true;
+
+  RETURN jsonb_build_object(
+    'country_code', v_country,
+    'pricing_region', v_pricing_region,
+    'currency_code', v_currency,
+    'billing_cycle', v_cycle,
+    'plans', v_plans
+  );
+END;
+$function$;
