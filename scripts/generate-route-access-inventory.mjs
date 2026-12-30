@@ -9,6 +9,7 @@
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 
 const SOURCE_PATH = 'src/App.tsx'
@@ -278,7 +279,7 @@ export function buildInventory(source) {
     summary: {
       staticRouteDefinitions: staticRoutes.length,
       rootLevelStaticRoutes: staticRoutes.filter((route) => !route.inheritsAuthenticationFrom).length,
-      nestedRoutes: staticRoutes.filter((route) => route.inheritsAuthenticationFrom === '/app').length,
+      nestedRoutes: staticRoutes.filter((route) => route.inheritsAuthenticationFrom === '/app' && !route.index).length,
       indexRoutes: staticRoutes.filter((route) => route.index).length,
       generatedLegacyAliases: generatedRoutes.length,
       totalRouteDefinitions: routes.length,
@@ -299,8 +300,8 @@ function checkInventory(inventory) {
       failures.push(`${key}: expected ${expected}, found ${inventory.summary[key]}`)
     }
   }
-  if (inventory.routeConflicts.length) {
-    failures.push(`conflicting route patterns: ${inventory.routeConflicts.map((item) => item.pathPattern).join(', ')}`)
+  if (inventory.duplicatePaths.length) {
+    failures.push(`duplicate route patterns: ${inventory.duplicatePaths.map((item) => item.pathPattern).join(', ')}`)
   }
   const byPath = (path) => inventory.routes.filter((route) => route.pathPattern === path && !route.index)
   const knowledge = byPath('/knowledge')
@@ -354,6 +355,6 @@ function main() {
   console.log(`[route-inventory] Wrote ${output}`)
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.url.replace(/^file:\/\//, ''))) {
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main()
 }
