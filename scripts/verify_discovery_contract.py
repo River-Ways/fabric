@@ -74,6 +74,10 @@ def main():
     if '"operatingSystem":"Web, Android, iOS"' in marketing: fail('SoftwareApplication schema claims unverified mobile platforms')
     if 'Platforms: Web, Android, iOS' in llms: fail('llms platform claim includes unverified mobile apps')
     if 'Disallow: /sign\n' in robots: fail('robots broad /sign rule also blocks the public /signup route; use /sign/')
+    if "function isDiscoveryContentPath(pathname: string)" not in worker: fail('Worker missing public discovery-content classifier')
+    if "headers.set('Content-Signal', 'search=yes, ai-input=yes, ai-train=no')" not in worker: fail('public discovery responses must signal search/AI-input allowed and AI-training disallowed')
+    if "MARKETING_HOSTS.has(host) && isDiscoveryContentPath(pathname)" not in worker: fail('Content Signals must be limited to public marketing discovery content')
+    if 'app.avenize.com' in worker.split("headers.set('Content-Signal'",1)[0].split('function withSecurityHeaders',1)[1]: fail('Content Signals must not be applied to the authenticated app host')
     if 'User-agent: OAI-SearchBot' not in robots: fail('robots missing explicit OAI-SearchBot policy')
     oai_group=robots.split('User-agent: OAI-SearchBot',1)[1].split('User-agent:',1)[0]
     for private_path in ('Disallow: /app','Disallow: /onboarding','Disallow: /join','Disallow: /sign','Disallow: /platform-ops','Disallow: /builder','Disallow: /riverways-admin','Disallow: /api/'):
