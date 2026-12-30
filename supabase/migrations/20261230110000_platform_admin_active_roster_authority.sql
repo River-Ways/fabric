@@ -5,6 +5,7 @@
 --
 -- Dynamic SQL keeps fresh local migration replay valid when the externally
 -- managed platform schema is not present. Missing roster => deny, not fallback.
+-- Native Supabase MFA AAL2 is required for every privileged browser caller.
 
 BEGIN;
 
@@ -28,6 +29,12 @@ BEGIN
     RETURN false;
   END IF;
 
+  -- A valid session is not sufficient for platform administration.
+  -- Require Supabase's server-verified second-factor assurance claim.
+  IF COALESCE(auth.jwt() ->> 'aal', '') <> 'aal2' THEN
+    RETURN false;
+  END IF;
+
   IF to_regclass('platform.riverways_admins') IS NULL THEN
     RETURN false;
   END IF;
@@ -42,7 +49,7 @@ END;
 $function$;
 
 COMMENT ON FUNCTION public.is_platform_admin() IS
-  'Authorizes only authenticated users present as active user_id entries in the externally managed platform.riverways_admins roster. Missing roster, missing membership, inactive membership, anonymous and subject-only JWTs fail closed. Legacy public.platform_admins email allowlist is not authoritative.';
+  'Authorizes only authenticated AAL2 users present as active user_id entries in the externally managed platform.riverways_admins roster. Missing roster, missing membership, inactive membership, anonymous, subject-only, service-role and AAL1 contexts fail closed. Legacy public.platform_admins email allowlist is not authoritative.';
 
 CREATE OR REPLACE FUNCTION public.is_riverways_admin()
 RETURNS boolean
@@ -55,7 +62,7 @@ AS $function$
 $function$;
 
 COMMENT ON FUNCTION public.is_riverways_admin() IS
-  'Compatibility alias for the canonical active platform.riverways_admins user-id roster check. It does not authorize through the legacy public.riverways_admins email allowlist.';
+  'Compatibility alias for the canonical active platform.riverways_admins user-id roster check, including the native AAL2 requirement. It does not authorize through the legacy public.riverways_admins email allowlist.';
 
 REVOKE ALL ON FUNCTION public.is_riverways_admin() FROM PUBLIC, anon, service_role;
 GRANT EXECUTE ON FUNCTION public.is_riverways_admin() TO authenticated;
@@ -64,6 +71,6 @@ REVOKE ALL ON FUNCTION public.is_platform_admin() FROM PUBLIC, anon, service_rol
 GRANT EXECUTE ON FUNCTION public.is_platform_admin() TO authenticated;
 
 COMMENT ON FUNCTION public.builder_dashboard() IS
-  'Platform-operator dashboard. Gated by is_platform_admin(), which resolves the authenticated user against the active platform.riverways_admins user-id roster (not a legacy email allowlist and not a business role). Aggregates cross-business metrics only; never returns business names, owner emails, customer data or walled content.';
+  'Platform-operator dashboard. Gated by is_platform_admin(), which requires native AAL2 and resolves the authenticated user against the active platform.riverways_admins user-id roster (not a legacy email allowlist and not a business role). Aggregates cross-business metrics only; never returns business names, owner emails, customer data or walled content.';
 
 COMMIT;
