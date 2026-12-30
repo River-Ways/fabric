@@ -22,6 +22,29 @@ SECRET_PATTERNS = [
 ]
 
 
+# These exact, reviewed vendor-generated WASM loader bundles contain base64
+# payload bytes. Random byte sequences can resemble an AWS access-key prefix;
+# pin the reviewed Git blob IDs so changed assets automatically re-enter scans.
+KNOWN_GENERATED_WASM_ASSETS = {
+    'public/tesseract/tesseract-core-lstm.wasm.js': '57d52b25a1438b086ba0ae8c49e9105957f306b3',
+    'public/tesseract/tesseract-core-relaxedsimd-lstm.wasm.js': 'dbc88c372a923875187d611d527774f169d47561',
+}
+
+
+def is_verified_generated_wasm_asset(path: Path) -> bool:
+    relative = path.relative_to(ROOT).as_posix()
+    expected_blob = KNOWN_GENERATED_WASM_ASSETS.get(relative)
+    if not expected_blob:
+        return False
+    try:
+        actual_blob = subprocess.check_output(
+            ['git', 'rev-parse', f'HEAD:{relative}'], cwd=ROOT, text=True,
+        ).strip()
+        return actual_blob == expected_blob
+    except (subprocess.CalledProcessError, OSError):
+        return False
+
+
 def tracked_files() -> list[Path]:
     out = subprocess.check_output(['git','ls-files','-co','--exclude-standard'], cwd=ROOT, text=True)
     return [ROOT / p for p in out.splitlines() if p and Path(p).suffix.lower() in TEXT_EXTS and p not in SELF_EXCLUDE and not any(x in Path(p).parts for x in EXCLUDE)]
@@ -56,7 +79,7 @@ def main() -> int:
         all_text,
         re.I,
     )
-    hits = [p.relative_to(ROOT).as_posix() for p in files if any(rx.search(read(p)) for rx in SECRET_PATTERNS)]
+    hits = [p.relative_to(ROOT).as_posix() for p in files if not is_verified_generated_wasm_asset(p) and any(rx.search(read(p)) for rx in SECRET_PATTERNS)]
     results.append({'id':1,'name':'Hide API keys','status':'PASS' if not client_secret else 'FAIL','evidence':'No privileged secret exposed through VITE_* client configuration.' if not client_secret else 'Privileged secret-like VITE variable is assigned in tracked content.'})
     results.append({'id':2,'name':'Purge Git secrets','status':'BLOCKED','evidence':'Current tracked tree scanned; historical Git secret purge/rotation requires repository-history access. Current-tree hits: '+(', '.join(hits) if hits else 'none')})
     results.append({'id':3,'name':'Use public DB key','status':'PASS' if 'VITE_SUPABASE_ANON_KEY' in all_text and not client_secret else 'FAIL','evidence':'Frontend uses the publishable/anon Supabase key pattern; service-role key is not a client variable.'})
