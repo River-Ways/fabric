@@ -1,8 +1,8 @@
 {
   "counts": {
-    "tables": 544,
+    "tables": 546,
     "views": 6,
-    "functions": 648,
+    "functions": 651,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -3025,6 +3025,22 @@
     },
     {
       "kind": "table",
+      "name": "pricing_fx_policy",
+      "defined_in": "20261230220000_authoritative_pricing_fx_governance.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
+      "name": "pricing_fx_policy_events",
+      "defined_in": "20261230220000_authoritative_pricing_fx_governance.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": false
+    },
+    {
+      "kind": "table",
       "name": "pricing_tiers",
       "defined_in": "20260818200000_pricing_engine.sql",
       "repairable": true,
@@ -4697,6 +4713,17 @@
     },
     {
       "kind": "function",
+      "name": "audit_pricing_fx_policy_change",
+      "defined_in": "20261230220000_authoritative_pricing_fx_governance.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
+      ]
+    },
+    {
+      "kind": "function",
       "name": "audit_procurement_event",
       "defined_in": "045_purchase_vendor_workflow.sql",
       "repairable": false,
@@ -4825,6 +4852,17 @@
       "frontend_referenced": false,
       "signatures": [
         "p_business_id uuid, p_source_type text, p_source_id uuid, p_target_type text, p_target_id uuid, p_relation text"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "avenize_plan_price_minor_units",
+      "defined_in": "20261230220000_authoritative_pricing_fx_governance.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_plan_code text, p_billing_cycle text, p_currency text"
       ]
     },
     {
@@ -7516,7 +7554,7 @@
     {
       "kind": "function",
       "name": "get_pricing_tiers",
-      "defined_in": "20260924215000_align_usd_pricing_catalog_rpc.sql",
+      "defined_in": "20261230220000_authoritative_pricing_fx_governance.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -8895,7 +8933,7 @@
     {
       "kind": "function",
       "name": "plan_price_cents",
-      "defined_in": "20260822125000_manual_payment_flow.sql",
+      "defined_in": "20261230220000_authoritative_pricing_fx_governance.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8906,7 +8944,7 @@
     {
       "kind": "function",
       "name": "plan_price_usd_cents",
-      "defined_in": "20260915000000_international_usd_pricing.sql",
+      "defined_in": "20261230220000_authoritative_pricing_fx_governance.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -9488,6 +9526,17 @@
       "frontend_referenced": true,
       "signatures": [
         "p_event_id uuid, p_email text, p_full_name text, p_phone text, p_company text, p_custom_answers jsonb"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "reject_pricing_fx_event_mutation",
+      "defined_in": "20261230220000_authoritative_pricing_fx_governance.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        ""
       ]
     },
     {
@@ -13614,6 +13663,15 @@
     ],
     "workflow_funnel": [
       "p_business_id uuid"
+    ],
+    "audit_pricing_fx_policy_change": [
+      ""
+    ],
+    "avenize_plan_price_minor_units": [
+      "p_plan_code text, p_billing_cycle text, p_currency text"
+    ],
+    "reject_pricing_fx_event_mutation": [
+      ""
     ]
   },
   "edge_functions": [
