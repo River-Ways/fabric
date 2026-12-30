@@ -227,3 +227,34 @@ BEGIN
   END LOOP;
 END;
 $public_definer_acl$;
+
+-- Give every remaining public SECURITY DEFINER function an explicit, fixed
+-- search_path. The reviewed token/pricing RPCs above retain their stricter
+-- empty path; legacy functions use only trusted schemas. Public CREATE is
+-- denied to anon/authenticated, so untrusted roles cannot shadow these names.
+DO $public_definer_search_path$
+DECLARE
+  v_function record;
+BEGIN
+  FOR v_function IN
+    SELECT p.oid::regprocedure AS signature
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+    WHERE n.nspname = 'public'
+      AND p.prosecdef
+      AND NOT EXISTS (
+        SELECT 1
+        FROM unnest(COALESCE(p.proconfig, ARRAY[]::text[])) AS setting
+        WHERE setting LIKE 'search_path=%'
+      )
+    ORDER BY p.oid::regprocedure::text
+  LOOP
+    EXECUTE format(
+      'ALTER FUNCTION %s SET search_path TO %L',
+      v_function.signature,
+      'public, extensions, auth, storage, pg_temp'
+    );
+  END LOOP;
+END
+$public_definer_search_path$;
+
