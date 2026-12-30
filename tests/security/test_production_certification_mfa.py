@@ -146,5 +146,43 @@ class ProductionCertificationMfaTests(unittest.TestCase):
         self.assertEqual(probe.call_count, 2)
 
 
+    @patch.object(CERT, "http_probe")
+    @patch.object(CERT, "SERVICE_KEY", "service-role-key")
+    @patch.object(CERT, "TEMP_USER_ID", "disposable-user")
+    @patch.object(CERT, "TEMP_EMAIL", "avenize-cert@example.com")
+    @patch.object(CERT, "TEMP_ADMIN", True)
+    def test_cleanup_deactivates_operator_and_deletes_disposable_user(self, probe):
+        probe.side_effect = [(200, ""), (200, "")]
+        errors = CERT.cleanup_e2e_identity("https://project.supabase.co")
+        self.assertEqual(errors, [])
+        self.assertEqual(probe.call_count, 2)
+        self.assertIn("control_plane_set_riverways_admin", probe.call_args_list[0].args[2])
+        self.assertIn("/auth/v1/admin/users/disposable-user", probe.call_args_list[1].args[2])
+
+    @patch.object(CERT, "http_probe")
+    @patch.object(CERT, "SERVICE_KEY", "service-role-key")
+    @patch.object(CERT, "TEMP_USER_ID", "disposable-user")
+    @patch.object(CERT, "TEMP_EMAIL", "avenize-cert@example.com")
+    @patch.object(CERT, "TEMP_ADMIN", True)
+    def test_cleanup_retries_roster_deactivation_after_user_delete(self, probe):
+        probe.side_effect = [(500, "temporary failure"), (200, "deleted"), (200, "")]
+        errors = CERT.cleanup_e2e_identity("https://project.supabase.co")
+        self.assertEqual(errors, [])
+        self.assertEqual(probe.call_count, 3)
+        self.assertIn("/auth/v1/admin/users/disposable-user", probe.call_args_list[1].args[2])
+        self.assertIn("control_plane_set_riverways_admin", probe.call_args_list[2].args[2])
+
+    @patch.object(CERT, "http_probe")
+    @patch.object(CERT, "SERVICE_KEY", "service-role-key")
+    @patch.object(CERT, "TEMP_USER_ID", "disposable-user")
+    @patch.object(CERT, "TEMP_EMAIL", "avenize-cert@example.com")
+    @patch.object(CERT, "TEMP_ADMIN", True)
+    def test_cleanup_failure_is_reported_instead_of_silently_ignored(self, probe):
+        probe.side_effect = [(500, "failure"), (500, "failure"), (500, "failure")]
+        errors = CERT.cleanup_e2e_identity("https://project.supabase.co")
+        self.assertEqual(len(errors), 1)
+        self.assertIn("not confirmed deactivated", errors[0])
+
+
 if __name__ == "__main__":
     unittest.main()
