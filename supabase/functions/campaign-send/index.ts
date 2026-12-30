@@ -53,18 +53,35 @@ serve(async (req) => {
   const activeStaffRows = (staffRows || []).filter((row: { is_active?: boolean | null; active?: boolean | null }) =>
     row.active === true && row.is_active !== false
   )
-  const memberBusinessIds = [...new Set(activeStaffRows.map((row: { business_id: string }) => row.business_id).filter(Boolean))]
-  if (!memberBusinessIds.length) return json({ error: 'Active business membership required' }, 403, corsHeaders)
+
+  // Resolve one unambiguous role per business before touching campaign data.
+  // Conflicting duplicate memberships are excluded rather than selecting an
+  // arbitrary row; only elevated roles contribute to the campaign query scope.
+  const rolesByBusiness = new Map<string, Set<string>>()
+  for (const row of activeStaffRows as Array<{ business_id?: string | null; role?: string | null }>) {
+    if (typeof row.business_id !== 'string' || !row.business_id) continue
+    const roles = rolesByBusiness.get(row.business_id) || new Set<string>()
+    roles.add(typeof row.role === 'string' ? row.role : '')
+    rolesByBusiness.set(row.business_id, roles)
+  }
+  const authorizedStaffRows = Array.from(rolesByBusiness.entries()).flatMap(([businessId, roles]) => {
+    if (roles.size !== 1) return []
+    const role = [...roles][0]
+    if (!['owner', 'admin', 'manager'].includes(role)) return []
+    return [{ business_id: businessId, role }]
+  })
+  const authorizedBusinessIds = authorizedStaffRows.map((row) => row.business_id)
+  if (!authorizedBusinessIds.length) return json({ error: 'Owner, admin, or manager membership required' }, 403, corsHeaders)
 
   const { data: campaign, error: campaignError } = await admin.from('email_campaigns')
     .select('*')
     .eq('id', campaignId)
-    .in('business_id', memberBusinessIds)
+    .in('business_id', authorizedBusinessIds)
     .maybeSingle()
   if (campaignError) return json({ error: 'Failed to load campaign' }, 500, corsHeaders)
   if (!campaign) return json({ error: 'Campaign not found' }, 404, corsHeaders)
 
-  const staff = activeStaffRows.find((row: { business_id: string }) => row.business_id === campaign.business_id)
+  const staff = authorizedStaffRows.find((row) => row.business_id === campaign.business_id)
   if (!staff) return json({ error: 'Not authorized for this campaign business' }, 403, corsHeaders)
   if (!['owner', 'admin', 'manager'].includes(staff.role)) return json({ error: 'Only an owner, admin, or manager can send campaigns' }, 403, corsHeaders)
   if (!['draft', 'scheduled'].includes(campaign.status)) return json({ error: `Campaign cannot be sent from ${campaign.status} status` }, 409, corsHeaders)
