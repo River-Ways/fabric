@@ -10,7 +10,7 @@ role hierarchy; module gating; member kinds (identity, not grants); functional r
 **Entities:** staff.role (5 DB-valid: owner/admin/manager/team_lead/staff),
 staff.member_kind (identity/UX: owner/staff/consultant/vendor/expert/partner),
 functional_roles, module_plan_tiers/module_status, business_approval_config,
-`platform.riverways_admins` (active user-id roster shared by `is_platform_admin` and `is_riverways_admin`; native MFA AAL2 required). Legacy `platform_admins` / `riverways_admins` email allowlists are not authorization sources.
+`platform.riverways_admins` (active user-id roster shared by `is_platform_admin` and `is_riverways_admin`; native MFA AAL2 and a permanent authenticated-user JWT (`is_anonymous=false`) required). Supabase anonymous Auth users are denied. Legacy `platform_admins` / `riverways_admins` email allowlists are not authorization sources.
 
 **States:** permission = role × module-entitlement × module-readiness × membership.
 Selection (workspace tools) is a removal-only UX filter — it can never grant.
