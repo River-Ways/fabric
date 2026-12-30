@@ -15,8 +15,7 @@ Deno.serve(async req=>{
   const client=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${jwt}`}}})
   try{
     const {data:u}=await client.auth.getUser();if(!u?.user) return reply({error:'Unauthorized'},401)
-    const {data:staff}=await client.from('staff').select('business_id').eq('user_id',u.user.id).eq('is_active',true).limit(1).maybeSingle()
-    if(!staff?.business_id) return reply({error:'No active business membership.'},403)
+    const {data:staffRows,error:staffError}=await client.from('staff').select('id,business_id').eq('user_id',u.user.id).eq('is_active',true);if(staffError)return reply({error:'Unable to resolve business membership.'},500);const memberBusinessIds=[...new Set((staffRows||[]).map((row:{business_id:string})=>row.business_id).filter(Boolean))];if(!memberBusinessIds.length)return reply({error:'No active business membership.'},403);if(memberBusinessIds.length!==1)return reply({error:'Multiple active business memberships found. Select a business first.'},409);const staff=(staffRows||[]).find((row:{business_id:string})=>row.business_id===memberBusinessIds[0]);if(!staff?.business_id)return reply({error:'No active business membership.'},403)
     const parsed=await parseStrictJsonObject(req);if(!parsed.ok)return reply({error:parsed.error},parsed.status)
     const body=parsed.value;if(rejectUnknownFields(body,['question']).length)return reply({error:'Unknown request fields'},400)
     if(typeof body.question!=='string')return reply({error:'Question is required.'},400)
