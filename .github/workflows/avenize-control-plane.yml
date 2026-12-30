@@ -161,7 +161,7 @@ jobs:
                           candidate
                       )
                       queue.extend(urllib.parse.urljoin(bundle, ref) for ref in imports)
-                  js = "\\n".join(chunks)
+                  js = "\n".join(chunks)
                   deployed_urls = set(re.findall(r"https://[0-9a-z]+\.supabase\.co", js))
                   key_present = public_key in js
                   target_matches = deployed_urls == {canonical_url} and key_present
@@ -186,9 +186,9 @@ jobs:
               print("Static and backend contract checks will still run; the production app/backend target remains BLOCKED.")
 
           with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as out:
-              out.write(f"SUPABASE_URL={canonical_url}\\n")
-              out.write(f"SUPABASE_KEY={public_key}\\n")
-              out.write(f"AVENIZE_PRODUCTION_BUNDLE_TARGET_MATCH={str(target_matches).lower()}\\n")
+              out.write(f"SUPABASE_URL={canonical_url}\n")
+              out.write(f"SUPABASE_KEY={public_key}\n")
+              out.write(f"AVENIZE_PRODUCTION_BUNDLE_TARGET_MATCH={str(target_matches).lower()}\n")
           print("Canonical production Supabase URL and validated public client key hydrated from Vercel Production.")
           PY
       - name: Run Avenize Control Plane
