@@ -357,3 +357,13 @@ This is source-contract coverage; it does not replace live PostgreSQL role/negat
 - Verification boundary: commit diffs were inspected. No live Supabase authentication, disposable identity creation, production certification, or isolated database test was run. Current-head GitHub Actions runs are not visible for either `pull_request` or `push`; Vercel Free/Hobby remains blocked by its build-rate limit. This code change is implemented, not yet CI-verified or certified.
 - **P0 remains open:** obtain exact-head CI evidence, run the isolated database positive/negative controls, and validate real Supabase AAL1→AAL2 behavior with disposable identities under controlled cleanup.
 
+
+
+## 19. MFA response parsing hardening — 2026-12-30
+
+- Hardened `verify_totp_factor` against malformed challenge/verification JSON, non-object response bodies, missing/non-string challenge IDs, missing/non-string elevated tokens, and invalid TOTP secrets.
+- These malformed provider responses now return explicit fail-closed status strings rather than raising uncaught attribute/type errors or proceeding with an invalid challenge payload.
+- Change: `342c360ee0298b93044b15c1fb1e147bad72c5e5`.
+- Verification boundary: source diff inspected. No Python test execution or live Auth call has been performed; exact-head Actions evidence remains outstanding. This is implemented, not yet verified/certified.
+- P0 remains open pending exact-head CI, isolated PostgreSQL role tests, and real isolated Supabase AAL1→AAL2 validation.
+
