@@ -22,8 +22,8 @@ global search + health strip + privacy-boundary copy); non-admins get the restri
 screen (fails closed).
 
 **Permissions:** every reader RPC gated by `is_riverways_admin()` against the active
-`platform.riverways_admins` roster, returning `{authorized:false}` with NO payload
-otherwise. Legacy email allowlists do not grant platform access.
+`platform.riverways_admins` roster and native MFA AAL2, returning `{authorized:false}`
+with NO payload otherwise. AAL1 sessions and legacy email allowlists do not grant access.
 
 **Database:** 20260821000000 (riverways admin), 20260821150000 (activity ops),
 20260821160000 (account management), platform-ops migrations (20260818120000+).
