@@ -1,6 +1,6 @@
--- Public SECURITY DEFINER RPCs are intentionally callable by anonymous
--- customers or pricing visitors. Keep that contract while requiring an empty
--- search_path so caller-controlled schemas cannot shadow referenced objects.
+-- Reviewed public/pre-auth SECURITY DEFINER RPCs retain anonymous execution.
+-- Currency conversion is authenticated-only and stays outside the public allowlist.
+-- Every function requires an empty search_path to prevent schema shadowing.
 DO $$
 DECLARE
   v_signature text;
@@ -9,7 +9,6 @@ DECLARE
 BEGIN
   FOREACH v_signature IN ARRAY ARRAY[
     'public.accept_portal_invitation(text)',
-    'public.convert_currency(numeric,text,text)',
     'public.decline_signature(text)',
     'public.get_enabled_sso_providers(text)',
     'public.get_exchange_rate(text,text)',
@@ -56,6 +55,11 @@ BEGIN
   IF to_regprocedure('public.get_public_country_options()') IS NOT NULL
      AND jsonb_typeof(public.get_public_country_options()) IS DISTINCT FROM 'array' THEN
     RAISE EXCEPTION 'Public country options RPC returned an invalid shape';
+  END IF;
+  IF has_function_privilege('anon', 'public.convert_currency(numeric,text,text)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.convert_currency(numeric,text,text)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.convert_currency(numeric,text,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Currency conversion must remain authenticated/service-role only';
   END IF;
   IF public.convert_currency(12, 'USD', 'USD') IS DISTINCT FROM 12 THEN
     RAISE EXCEPTION 'Currency conversion no-op control failed';
