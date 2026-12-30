@@ -108,6 +108,10 @@ describe('strict edge request validation', () => {
     const sarahDelegate = readFileSync(resolve(root, 'supabase/functions/sarah-delegate/index.ts'), 'utf8')
     const sarahApproval = readFileSync(resolve(root, 'supabase/functions/sarah-approval/index.ts'), 'utf8')
     const sarahAdjudicate = readFileSync(resolve(root, 'supabase/functions/sarah-adjudicate/index.ts'), 'utf8')
+    const sarahDecision = readFileSync(resolve(root, 'supabase/functions/sarah-decision/index.ts'), 'utf8')
+    const sarahSpecialist = readFileSync(resolve(root, 'supabase/functions/sarah-specialist-run/index.ts'), 'utf8')
+    const sarahExecute = readFileSync(resolve(root, 'supabase/functions/sarah-execute/index.ts'), 'utf8')
+    const executeAutomation = readFileSync(resolve(root, 'supabase/functions/execute-automation/index.ts'), 'utf8')
 
     expect(exportData).toContain('parseStrictJsonObject(req, 16_384)')
     expect(exportData).toContain('rejectUnknownFields(body, ["businessId", "entityType", "format"])')
@@ -158,6 +162,12 @@ describe('strict edge request validation', () => {
       expect(endpoint).toContain("Multiple active business memberships found")
       expect(endpoint).not.toContain(".limit(1)")
     }
+    for (const endpoint of [sarahDecision, sarahSpecialist, sarahExecute]) {
+      expect(endpoint).toContain("Multiple active business memberships found")
+      expect(endpoint).not.toContain(".limit(1)")
+    }
+    expect(executeAutomation).toContain("memberBusinessIds.length !== 1")
+    expect(executeAutomation).toContain("Multiple active business memberships found")
   })
 
   it('validates Sarah state-changing actions with action-specific allowlists', async () => {

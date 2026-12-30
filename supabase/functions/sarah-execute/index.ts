@@ -32,14 +32,13 @@ Deno.serve(async req => {
     const { data: u } = await db.auth.getUser()
     if (!u?.user) return reply({ error: 'Unauthorized' }, 401, cors)
 
-    const { data: staff } = await db
-      .from('staff')
-      .select('id,business_id')
-      .eq('user_id', u.user.id)
-      .eq('is_active', true)
-      .limit(1)
-      .maybeSingle()
-
+    const { data: staffRows, error: staffError } = await db
+      .from('staff').select('id,business_id').eq('user_id', u.user.id).eq('is_active', true)
+    if (staffError) return reply({ error: 'Unable to resolve business membership.' }, 500, cors)
+    const memberBusinessIds = [...new Set((staffRows || []).map((row: { business_id: string }) => row.business_id).filter(Boolean))]
+    if (!memberBusinessIds.length) return reply({ error: 'No active business membership.' }, 403, cors)
+    if (memberBusinessIds.length !== 1) return reply({ error: 'Multiple active business memberships found. Select a business first.' }, 409, cors)
+    const staff = (staffRows || []).find((row: { business_id: string }) => row.business_id === memberBusinessIds[0])
     if (!staff?.business_id) return reply({ error: 'No active business membership.' }, 403, cors)
 
     const parsedBody = await parseStrictJsonObject(req)

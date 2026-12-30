@@ -77,11 +77,12 @@ serve(async (req) => {
       if (userError || !user) {
         return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
       }
-      const { data: membership } = await supabase.from('staff').select('business_id').eq('user_id', user.id).eq('is_active', true).limit(1)
-      callerBusinessId = membership?.[0]?.business_id || null
-      if (!callerBusinessId) {
-        return new Response(JSON.stringify({ error: 'No active business membership' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
-      }
+      const { data: memberships, error: membershipError } = await supabase.from('staff').select('business_id').eq('user_id', user.id).eq('is_active', true)
+      if (membershipError) return new Response(JSON.stringify({ error: 'Unable to resolve business membership' }), { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+      const memberBusinessIds = [...new Set((memberships || []).map((row: { business_id: string }) => row.business_id).filter(Boolean))]
+      if (!memberBusinessIds.length) return new Response(JSON.stringify({ error: 'No active business membership' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+      if (memberBusinessIds.length !== 1) return new Response(JSON.stringify({ error: 'Multiple active business memberships found. Select a business first.' }), { status: 409, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+      callerBusinessId = memberBusinessIds[0]
     }
 
     if (req.method !== 'POST') return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
