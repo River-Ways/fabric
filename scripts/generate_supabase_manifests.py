@@ -29,16 +29,32 @@ OUT_DIR = ROOT / "supabase" / "constitution"
 FUNCTIONS_DIR = ROOT / "supabase" / "functions"
 
 RE_POLICY = re.compile(
-    r"\bcreate\s+policy\s+(\w+)\s+on\s+(?:public\.)?(\w+)", re.IGNORECASE)
+    r'\bcreate\s+policy\s+(?:"([^"]+)"|(\w+))\s+on\s+(?:public\.)?(?:"([^"]+)"|(\w+))',
+    re.IGNORECASE,
+)
 RE_DROP_POLICY = re.compile(
-    r"\bdrop\s+policy\s+if\s+exists\s+(\w+)\s+on\s+(?:public\.)?(\w+)", re.IGNORECASE)
+    r'\bdrop\s+policy\s+if\s+exists\s+(?:"([^"]+)"|(\w+))\s+on\s+(?:public\.)?(?:"([^"]+)"|(\w+))',
+    re.IGNORECASE,
+)
 RE_TRIGGER = re.compile(
-    r"\bcreate\s+(?:or\s+replace\s+)?trigger\s+(\w+)\s+(?:before|after)\s+"
-    r"(?:insert|update|delete)(?:\s+or\s+(?:insert|update|delete))*?\s+on\s+(?:public\.)?(\w+)",
-    re.IGNORECASE)
+    r'\bcreate\s+(?:or\s+replace\s+)?trigger\s+(?:"([^"]+)"|(\w+))\s+'
+    r'(?:before|after|instead\s+of)\s+(?:insert|update|delete|truncate)'
+    r'(?:\s+or\s+(?:insert|update|delete|truncate))*?\s+on\s+(?:public\.)?(?:"([^"]+)"|(\w+))',
+    re.IGNORECASE,
+)
+RE_DROP_TRIGGER = re.compile(
+    r'\bdrop\s+trigger\s+(?:if\s+exists\s+)?(?:"([^"]+)"|(\w+))\s+on\s+(?:public\.)?(?:"([^"]+)"|(\w+))',
+    re.IGNORECASE,
+)
 RE_INDEX = re.compile(
-    r"\bcreate\s+(?:unique\s+)?index\s+(?:if\s+not\s+exists\s+)?(\w+)\s+on\s+"
-    r"(?:public\.)?(\w+)", re.IGNORECASE)
+    r'\bcreate\s+(?:unique\s+)?index\s+(if\s+not\s+exists\s+)?(?:"([^"]+)"|(\w+))\s+on\s+'
+    r'(?:public\.)?(?:"([^"]+)"|(\w+))',
+    re.IGNORECASE,
+)
+RE_DROP_INDEX = re.compile(
+    r'\bdrop\s+index\s+(?:concurrently\s+)?(?:if\s+exists\s+)?(?:public\.)?(?:"([^"]+)"|(\w+))',
+    re.IGNORECASE,
+)
 
 
 def strip_comments(text: str) -> str:
@@ -104,16 +120,54 @@ def scan_migration_patterns() -> dict:
     for path in sorted(MIGRATIONS.glob("*.sql")):
         text = strip_comments(path.read_text(encoding="utf-8"))
         rel = path.name
-        for name, table in RE_POLICY.findall(text):
-            policies[(table, name)] = {"table": table, "policy": name, "defined_in": rel}
-        for name, table in RE_TRIGGER.findall(text):
-            triggers[(table, name)] = {"table": table, "trigger": name, "defined_in": rel}
-        for name, table in RE_INDEX.findall(text):
-            indexes[(table, name)] = {"table": table, "index": name, "defined_in": rel}
+        events = []
 
-    # DROP POLICY IF EXISTS is the canonical pre-create cleanup, not a
-    # removal — policies stay tracked. DROP TABLE/FUNCTION purges happen at
-    # the contract level (tables/functions), and their policies cascade.
+        for match in RE_POLICY.finditer(text):
+            name = match.group(1) or match.group(2)
+            table = match.group(3) or match.group(4)
+            events.append((match.start(), "create_policy", table, name, None))
+        for match in RE_DROP_POLICY.finditer(text):
+            name = match.group(1) or match.group(2)
+            table = match.group(3) or match.group(4)
+            events.append((match.start(), "drop_policy", table, name, None))
+
+        for match in RE_TRIGGER.finditer(text):
+            name = match.group(1) or match.group(2)
+            table = match.group(3) or match.group(4)
+            events.append((match.start(), "create_trigger", table, name, None))
+        for match in RE_DROP_TRIGGER.finditer(text):
+            name = match.group(1) or match.group(2)
+            table = match.group(3) or match.group(4)
+            events.append((match.start(), "drop_trigger", table, name, None))
+
+        for match in RE_INDEX.finditer(text):
+            if_not_exists = match.group(1)
+            name = match.group(2) or match.group(3)
+            table = match.group(4) or match.group(5)
+            events.append((match.start(), "create_index", table, name, bool(if_not_exists)))
+        for match in RE_DROP_INDEX.finditer(text):
+            name = match.group(1) or match.group(2)
+            events.append((match.start(), "drop_index", None, name, None))
+
+        for _position, operation, table, name, flag in sorted(events, key=lambda event: event[0]):
+            if operation == "drop_policy":
+                policies.pop((table, name), None)
+            elif operation == "create_policy":
+                policies[(table, name)] = {"table": table, "policy": name, "defined_in": rel}
+            elif operation == "drop_trigger":
+                triggers.pop((table, name), None)
+            elif operation == "create_trigger":
+                triggers[(table, name)] = {"table": table, "trigger": name, "defined_in": rel}
+            elif operation == "drop_index":
+                indexes = {key: value for key, value in indexes.items() if value["index"] != name}
+            else:
+                key = (table, name)
+                entry = {"table": table, "index": name, "defined_in": rel}
+                if flag:
+                    indexes.setdefault(key, entry)
+                else:
+                    indexes[key] = entry
+
     return {
         "policies": [policies[k] for k in sorted(policies)],
         "triggers": [triggers[k] for k in sorted(triggers)],

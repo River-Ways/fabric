@@ -53,3 +53,36 @@ export function getCanonicalAuthRedirect(path = '/auth/callback'): string {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`
   return `${getCanonicalProductionOrigin()}${normalizedPath}`
 }
+
+
+/**
+ * Carry an invitation bearer token through the canonical same-origin auth
+ * callback without accepting an arbitrary redirect or forwarding other query
+ * parameters. The token is intentionally kept in the callback URL only; callers
+ * must consume it once and must not persist it in browser storage.
+ */
+export function preserveValidatedInviteToken(
+  canonicalRedirect: string,
+  requestedRedirect: string | undefined,
+  currentOrigin: string,
+): string {
+  if (!requestedRedirect) return canonicalRedirect
+
+  try {
+    const canonical = new URL(canonicalRedirect)
+    const requested = new URL(requestedRedirect, currentOrigin)
+    const isWebCallback = canonical.pathname === '/auth/callback'
+    const isNativeCallback = canonical.protocol === 'com.avenize.app:' && canonical.hostname === 'auth' && canonical.pathname === '/callback'
+    if (!isWebCallback && !isNativeCallback) return canonicalRedirect
+    if (requested.origin !== currentOrigin || requested.pathname !== '/auth/callback') return canonicalRedirect
+
+    const token = requested.searchParams.get('token')
+    if (!token || token.length > 256 || !/^[A-Za-z0-9_-]+$/.test(token)) return canonicalRedirect
+
+    canonical.search = ''
+    canonical.searchParams.set('token', token)
+    return canonical.toString()
+  } catch {
+    return canonicalRedirect
+  }
+}

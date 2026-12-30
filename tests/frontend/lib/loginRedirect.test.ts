@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { consumePendingPostLoginDestination, persistPendingPostLoginDestination, resolvePostLoginDestination } from '../../../src/lib/loginRedirect'
+import { consumePendingPostLoginDestination, getInviteTokenFromPostLoginDestination, isSafePostLoginDestination, persistPendingPostLoginDestination, resolvePostLoginDestination } from '../../../src/lib/loginRedirect'
 
 describe('post-login destination', () => {
   it('guards navigation against double effect execution after consuming a one-time redirect', () => {
@@ -19,6 +19,24 @@ describe('post-login destination', () => {
   it('preserves a safe in-app destination', () => {
     expect(resolvePostLoginDestination('/app/finance?tab=reports', 'member'))
       .toBe('/app/finance?tab=reports')
+  })
+
+  it('preserves a validated invitation route through member and onboarding-required sign-in', () => {
+    const invite = `/join/${'a'.repeat(64)}`
+    expect(isSafePostLoginDestination(invite)).toBe(true)
+    expect(resolvePostLoginDestination(invite, 'member')).toBe(invite)
+    expect(resolvePostLoginDestination(invite, 'onboarding_required')).toBe(invite)
+  })
+
+  it('rejects malformed invitation return paths', () => {
+    expect(isSafePostLoginDestination('/join/not-a-token')).toBe(false)
+    expect(isSafePostLoginDestination('/join/' + 'a'.repeat(257))).toBe(false)
+  })
+
+  it('extracts only a valid invite token for the callback URL', () => {
+    expect(getInviteTokenFromPostLoginDestination('/join/' + 'a'.repeat(64))).toBe('a'.repeat(64))
+    expect(getInviteTokenFromPostLoginDestination('/join/not-a-token')).toBeNull()
+    expect(getInviteTokenFromPostLoginDestination('/app/finance')).toBeNull()
   })
 
   it('does not return to checkout when membership resolution failed', () => {

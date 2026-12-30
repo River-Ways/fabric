@@ -147,20 +147,54 @@ export default function AuthCallback() {
       return
     }
 
+    const inviteToken = searchParams.get('token')
     if (activeSession) {
       const mfa = await getUserMfa(activeSession)
       if (mfaRequired(mfa) && !isMfaVerified(activeSession.user.id)) {
-        navigate('/login?mfa=1', { replace: true })
+        const inviteReturn = inviteToken && /^[A-Za-z0-9_-]{32,256}$/.test(inviteToken)
+          ? `&redirect=${encodeURIComponent(`/join/${inviteToken}`)}`
+          : ''
+        navigate(`/login?mfa=1${inviteReturn}`, { replace: true })
         return
       }
+    }
+
+    // Invitation tokens are one-time bearer credentials. They arrive only on
+    // the validated same-origin email callback URL and are consumed server-side
+    // after confirmation and the MFA gate; never copy them into browser storage.
+    if (inviteToken) {
+      if (!activeSession) {
+        setError('This invitation could not be completed because the confirmed sign-in session is unavailable. Please request a new invitation email.')
+        return
+      }
+
+      const inviteName = String(
+        activeSession.user.user_metadata?.full_name ??
+        activeSession.user.user_metadata?.name ??
+        '',
+      )
+      const { error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: inviteToken,
+        p_staff_name: inviteName,
+      })
+      if (inviteError) {
+        setError(inviteError.message || 'We could not accept this invitation. Please ask the business owner to send a new invitation.')
+        return
+      }
+
+      const acceptedMembership = await refreshStaff()
+      if (!acceptedMembership) {
+        setError('Your invitation was accepted, but we could not refresh your workspace access. Please sign in again.')
+        return
+      }
+      navigate('/app', { replace: true })
+      return
     }
 
     // Consume only after the MFA gate so the selected destination survives a
     // required second factor and is then removed from tab storage exactly once.
     const pendingRedirect = consumePendingPostLoginDestination()
-    const onboardingDestination = pendingRedirect
-      ? `/onboarding?returnTo=${encodeURIComponent(pendingRedirect)}`
-      : '/onboarding'
+    const onboardingDestination = resolvePostLoginDestination(pendingRedirect, 'onboarding_required')
 
     if (membership === 'member' || membership === 'deactivated') {
       if (exchangedSession) {

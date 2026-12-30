@@ -19,11 +19,16 @@ import json
 import pathlib
 import re
 import sys
-import urllib.error
-import urllib.request
+import urllib.parse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+import sys
+import pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent if pathlib.Path(__file__).resolve().parent.name == "governance" else pathlib.Path(__file__).resolve().parent))
+from https_transport import Request, urlopen, HTTPStatusError
 CONTRACT = ROOT / "supabase" / "contract" / "production_contract.json"
+
 
 # A function whose parameter list is known but whose name never appears here is
 # a manifest gap, not proof of absence — report UNKNOWN so the gate can say so.
@@ -49,8 +54,8 @@ def load_signatures(name: str):
 
 
 def probe(base: str, key: str, name: str, payload: dict) -> tuple[int, str]:
-    req = urllib.request.Request(
-        f"{base}/rest/v1/rpc/{name}",
+    req = Request(
+        (f"{base}/rest/v1/rpc/{name}"),
         data=json.dumps(payload).encode("utf-8"),
         method="POST",
         headers={
@@ -60,9 +65,9 @@ def probe(base: str, key: str, name: str, payload: dict) -> tuple[int, str]:
         },
     )
     try:
-        with urllib.request.urlopen(req, timeout=20) as res:
+        with urlopen(req, timeout=20) as res:
             return res.status, res.read().decode("utf-8", errors="replace")
-    except urllib.error.HTTPError as exc:
+    except HTTPStatusError as exc:
         return exc.code, exc.read().decode("utf-8", errors="replace")
     except Exception:
         return 0, ""

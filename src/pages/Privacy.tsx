@@ -3,47 +3,47 @@ import { ArrowLeft, Shield, Lock, Eye, FileText } from 'lucide-react'
 
 export default function Privacy() {
   return (
-    <div className="min-h-screen bg-[#F8F9FA]">
+    <div className="min-h-screen bg-[var(--av-color-parchment)]">
       {/* Header */}
-      <header className="bg-white border-b border-black/5 sticky top-0 z-10">
+      <header className="bg-[var(--av-color-parchment)] border-b border-[var(--av-color-slate)]/20 sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 text-black hover:text-[var(--av-primary)] transition">
+          <Link to="/" className="flex items-center gap-2 text-[var(--av-color-obsidian)] hover:text-[var(--av-color-forest)] transition">
             <ArrowLeft size={20} />
             <span className="font-medium">Back</span>
           </Link>
-          <h1 className="text-lg font-semibold text-black">Privacy Policy</h1>
+          <span className="text-lg font-semibold text-[var(--av-color-obsidian)]">Privacy Policy</span>
           <div className="w-20"></div>
         </div>
       </header>
 
       {/* Content */}
-      <main className="max-w-4xl mx-auto px-4 py-12">
-        <div className="bg-white rounded-2xl border border-black/5 p-8 md:p-12">
+      <main id="privacy-content" aria-labelledby="privacy-title" className="max-w-4xl mx-auto px-4 py-12">
+        <div className="bg-[var(--av-color-parchment)] rounded-2xl border border-[var(--av-color-slate)]/20 p-8 md:p-12">
           {/* Title */}
           <div className="text-center mb-12">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-[var(--av-primary)]/10 rounded-full mb-4">
-              <Shield className="w-8 h-8 text-[var(--av-primary)]" />
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-[var(--av-color-forest)]/10 rounded-full mb-4">
+              <Shield className="w-8 h-8 text-[var(--av-color-forest)]" />
             </div>
-            <h1 className="text-3xl font-bold text-black mb-2">Privacy Policy</h1>
-            <p className="text-black">Last updated: August 3, 2026</p>
+            <h1 id="privacy-title" className="text-3xl font-[var(--av-font-display)] font-semibold text-[var(--av-color-obsidian)] mb-2">Privacy Policy</h1>
+            <p className="text-[var(--av-color-obsidian)]">Last updated: December 29, 2026</p>
           </div>
 
           {/* Quick Summary */}
           <div className="grid md:grid-cols-3 gap-4 mb-12">
-            <div className="bg-[var(--av-success-soft)] rounded-xl p-4 text-center">
-              <Lock className="w-6 h-6 text-[var(--av-success)] mx-auto mb-2" />
-              <h3 className="font-semibold text-green-800">Security Measures</h3>
-              <p className="text-sm text-[var(--av-success)] mt-1">Safeguards are designed to protect information</p>
+            <div className="bg-[var(--av-color-electric-emerald)]/10 rounded-xl p-4 text-center">
+              <Lock className="w-6 h-6 text-[var(--av-color-electric-emerald)] mx-auto mb-2" />
+              <p className="font-semibold text-[var(--av-color-electric-emerald)]">Security Measures</p>
+              <p className="text-sm text-[var(--av-color-electric-emerald)] mt-1">Safeguards are designed to protect information</p>
             </div>
             <div className="bg-[var(--av-primary-soft)] rounded-xl p-4 text-center">
-              <Eye className="w-6 h-6 text-[var(--av-primary)] mx-auto mb-2" />
-              <h3 className="font-semibold text-[var(--av-primary)]">Information Sharing</h3>
-              <p className="text-sm text-[var(--av-primary)] mt-1">See how service providers may be involved</p>
+              <Eye className="w-6 h-6 text-[var(--av-color-forest)] mx-auto mb-2" />
+              <p className="font-semibold text-[var(--av-color-forest)]">Information Sharing</p>
+              <p className="text-sm text-[var(--av-color-forest)] mt-1">See how service providers may be involved</p>
             </div>
             <div className="bg-[var(--av-primary-soft)] rounded-xl p-4 text-center">
-              <FileText className="w-6 h-6 text-[var(--av-primary)] mx-auto mb-2" />
-              <h3 className="font-semibold text-[var(--av-primary)]">Privacy Rights</h3>
-              <p className="text-sm text-[var(--av-primary)] mt-1">Rights depend on your location and applicable law</p>
+              <FileText className="w-6 h-6 text-[var(--av-color-forest)] mx-auto mb-2" />
+              <p className="font-semibold text-[var(--av-color-forest)]">Privacy Rights</p>
+              <p className="text-sm text-[var(--av-color-forest)] mt-1">Rights depend on your location and applicable law</p>
             </div>
           </div>
 
@@ -51,6 +51,9 @@ export default function Privacy() {
           <div className="prose prose-slate max-w-none space-y-8">
             <section>
               <h2>1. Information We Collect</h2>
+              <p>
+                This Service is operated by RIVER WAY'S ENTERPRISE, a Business Name registered in Nigeria, trading as Avenize. Avenize is the product and service name, not a separate incorporated company. The role of RIVER WAY'S ENTERPRISE for a particular processing activity depends on the purpose and the applicable customer arrangement.
+              </p>
               <p>
                 We collect information you provide directly to us, including:
               </p>
@@ -98,16 +101,19 @@ export default function Privacy() {
             <section>
               <h2>5. Cookies and Tracking</h2>
               <p>
-                We use cookies and similar tracking technologies to:
+                Essential storage supports the operation and security of the Service.
+                Optional analytics and marketing technologies are controlled through the
+                cookie preference panel and are not enabled merely because you visit the
+                site. Analytics technologies are loaded only after analytics consent.
+                The Meta Pixel is used only when a pixel is configured for the deployment
+                and marketing consent is recorded. The specific technologies available can
+                vary by deployment.
               </p>
-              <ul>
-                <li>Remember your preferences and settings</li>
-                <li>Understand how you use our platform</li>
-                <li>Deliver personalized content and advertisements</li>
-                <li>Improve our services</li>
-              </ul>
               <p>
-                You can control cookies through your browser settings. Disabling cookies may affect functionality.
+                You can change or withdraw optional consent at any time using the
+                <Link to="/cookies" className="underline"> Cookie Policy and preference controls</Link>.
+                You can also clear site data through your browser settings; doing so may
+                reset your preferences or sign you out.
               </p>
             </section>
 
@@ -125,7 +131,7 @@ export default function Privacy() {
                 <li><strong>Restrict:</strong> Request restricted processing</li>
               </ul>
               <p>
-                A monitored privacy-request channel has not yet been verified. Do not send personal, confidential, or security-sensitive information to an unverified address. Avenize must publish and test an official privacy contact and request-handling process before paid subscriptions are enabled.
+                A monitored privacy-request channel has not yet been verified. Do not send personal, confidential, or security-sensitive information to an unverified address. RIVER WAY'S ENTERPRISE, trading as Avenize, must publish and test an official privacy contact and request-handling process before paid subscriptions are enabled.
               </p>
             </section>
 
@@ -168,10 +174,10 @@ export default function Privacy() {
 
         {/* Footer Links */}
         <div className="mt-8 flex flex-wrap justify-center gap-6 text-sm">
-          <Link to="/terms" className="text-black hover:text-black">Terms of Service</Link>
-          <Link to="/cookies" className="text-black hover:text-black">Cookie Policy</Link>
-          <Link to="/contact" className="text-black hover:text-black">Contact Us</Link>
-          <Link to="/signup" className="text-black hover:text-black">Sign Up</Link>
+          <Link to="/terms" className="text-[var(--av-color-obsidian)] hover:text-[var(--av-color-obsidian)]">Terms of Service</Link>
+          <Link to="/cookies" className="text-[var(--av-color-obsidian)] hover:text-[var(--av-color-obsidian)]">Cookie Policy</Link>
+          <Link to="/contact" className="text-[var(--av-color-obsidian)] hover:text-[var(--av-color-obsidian)]">Contact Us</Link>
+          <Link to="/signup" className="text-[var(--av-color-obsidian)] hover:text-[var(--av-color-obsidian)]">Sign Up</Link>
         </div>
       </main>
     </div>

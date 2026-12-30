@@ -22,7 +22,7 @@ describe('deployment contract', () => {
 
     it('serves nested pre-rendered SEO pages instead of falling back to the SPA shell', () => {
       const worker = read('cloudflare/worker.ts')
-      expect(worker).toContain("const STATIC_MARKETING_PREFIXES = ['/answers/', '/alternatives/', '/compare/']")
+      expect(worker).toContain("const STATIC_MARKETING_PREFIXES = ['/answers/', '/alternatives/', '/compare/', '/resources/']")
       expect(worker).toContain('STATIC_MARKETING_PREFIXES.some')
       expect(worker).toContain("if (isStaticPrefix && !isKnownStaticPage) return new Response('Not Found', { status: 404 })")
       expect(worker).toContain("'/alternatives/salesforce'")
@@ -31,6 +31,7 @@ describe('deployment contract', () => {
       expect(worker).toContain('if (staticPage) return withSecurityHeaders(staticPage, host, url.pathname)')
       expect(worker).not.toContain('if (staticPage?.ok)')
       for (const path of [
+        'public/resources/index.html',
         'public/alternatives/zoho/index.html',
         'public/answers/what-is-avenize/index.html',
         'public/compare/avenize-vs-zoho/index.html',
@@ -49,7 +50,8 @@ describe('deployment contract', () => {
     const vercel = JSON.parse(read('vercel.json'))
 
     it('git deployments stay disabled and the ignore hook skips', () => {
-      expect(vercel.git.deploymentEnabled).toBe(false)
+      expect(vercel.git.deploymentEnabled).toEqual({ main: false })
+      expect(vercel.git.deploymentEnabled.main).toBe(false)
       expect(vercel.ignoreCommand).toContain('vercel-ignore-command.mjs')
     })
 
@@ -106,7 +108,7 @@ describe('deployment contract', () => {
       const lib = read('scripts/lib/bundle-env.mjs')
       expect(lib).toContain('placeholder.supabase.co')
       expect(lib).toMatch(/VITE_SUPABASE_URL was not set at build time/)
-      expect(lib).toMatch(/VITE_SUPABASE_ANON_KEY was not set at build time/)
+      expect(lib).toMatch(/VITE_SUPABASE_PUBLISHABLE_KEY.*legacy VITE_SUPABASE_ANON_KEY.*was not set at build time/)
     })
 
     it('web and native share one implementation of that check', () => {
@@ -128,11 +130,29 @@ describe('deployment contract', () => {
       ]) {
         const yml = read(wf)
         expect(yml, wf).toContain('VITE_SUPABASE_URL:')
-        expect(yml, wf).toContain('VITE_SUPABASE_ANON_KEY:')
+        // Either the current publishable key or the legacy public anon key is
+        // valid during the migration; the deploy preflight rejects missing keys.
+        expect(yml, wf).toMatch(/VITE_SUPABASE_PUBLISHABLE_KEY:|VITE_SUPABASE_ANON_KEY:/)
+        const buildStep = yml.split('- name: Build')[1]?.split('- name: Verify')[0] ?? ''
+        expect(buildStep, wf).toMatch(/VITE_SUPABASE_PUBLISHABLE_KEY:|VITE_SUPABASE_ANON_KEY:/)
         // Preflight fails before the build is paid for.
         expect(yml, wf).toContain('verify:deploy-env')
         expect(yml, wf).toContain("REQUIRE_DEPLOY_ENV: '1'")
       }
+    })
+
+    it('browser-only CI builds use non-production Supabase sentinels, never deploy credentials', () => {
+      for (const wf of ['.github/workflows/ci.yml', '.github/workflows/launch-performance.yml']) {
+        const yml = read(wf)
+        expect(yml, wf).toContain('VITE_SUPABASE_URL: https://example.supabase.co')
+        expect(yml, wf).toContain('VITE_SUPABASE_ANON_KEY: ci-test-key')
+      }
+      const cloudflareDeploy = read('.github/workflows/cloudflare-production.yml')
+      expect(cloudflareDeploy).toContain('REQUIRE_DEPLOY_ENV: ' + "'1'")
+      expect(cloudflareDeploy).toContain('verify:deploy-env')
+      const preflight = read('scripts/verify-deploy-env.mjs')
+      expect(preflight).toContain('placeholder.supabase.co')
+      expect(preflight).toContain('isPublishableAnonKey')
     })
 
     it('the env preflight fails on missing and on placeholder values', () => {
@@ -144,7 +164,7 @@ describe('deployment contract', () => {
 
     it('the client env example assigns no server-only secret', () => {
       const example = read('.env.example')
-      expect(example).toMatch(/VITE_SUPABASE_ANON_KEY=/)
+      expect(example).toMatch(/VITE_SUPABASE_PUBLISHABLE_KEY=/)
       // The file legitimately *warns* about the service-role key in a comment,
       // so assert on assignments rather than on the word appearing.
       const assignments = example

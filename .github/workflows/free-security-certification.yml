@@ -32,16 +32,16 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@107d1bed955603d0450c957e04541fd3660ec063
         with:
           languages: javascript,actions
           queries: security-and-quality
       - name: Analyze
-        uses: github/codeql-action/analyze@v3
+        uses: github/codeql-action/analyze@107d1bed955603d0450c957e04541fd3660ec063
         with:
           category: /language:javascript-actions
 
@@ -49,31 +49,64 @@ jobs:
     name: Gitleaks secret scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Run Gitleaks
+      - name: Run Gitleaks and write a redacted history report
+        shell: bash
         run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gitleaks"
+          set +e
           docker run --rm \
             -v "$PWD:/repo:ro" \
-            zricethezav/gitleaks:latest \
-            detect --source=/repo --no-banner --redact --exit-code 1
+            -v "$RUNNER_TEMP/gitleaks:/out" \
+            zricethezav/gitleaks:v8.30.1 \
+            detect --source=/repo --no-banner --redact --report-format json --report-path=/out/gitleaks-history-redacted.json --exit-code 1
+          scan_status=$?
+          set -e
+          if [[ ! -f "$RUNNER_TEMP/gitleaks/gitleaks-history-redacted.json" ]]; then
+            echo "Gitleaks did not produce the redacted findings report."
+            exit 2
+          fi
+          exit "$scan_status"
+      - name: Upload redacted Gitleaks findings
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gitleaks-history-redacted-${{ github.run_id }}
+          path: ${{ runner.temp }}/gitleaks/gitleaks-history-redacted.json
+          if-no-files-found: warn
+          retention-days: 14
 
   trufflehog:
     name: TruffleHog verified/unknown secret scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Scan Git history
+      - name: Scan Git history and write redacted finding metadata
+        shell: bash
         run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/trufflehog"
           docker run --rm \
             -v "$PWD:/repo:ro" \
-            trufflesecurity/trufflehog:latest \
-            git file:///repo --results=verified,unknown --fail
+            ghcr.io/trufflesecurity/trufflehog:3.101.0 \
+            git file:///repo --results=verified,unknown --fail --json \
+            | jq -c '{DetectorName,DetectorType,Verified,SourceName,SourceType,SourceMetadata}' \
+            > "$RUNNER_TEMP/trufflehog/trufflehog-history-metadata.jsonl"
+      - name: Upload redacted TruffleHog finding metadata
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: trufflehog-history-metadata-${{ github.run_id }}
+          path: ${{ runner.temp }}/trufflehog/trufflehog-history-metadata.jsonl
+          if-no-files-found: warn
+          retention-days: 14
 
   dependency-review:
     name: Dependency Review
@@ -82,10 +115,10 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - uses: actions/dependency-review-action@v4
+      - uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48
 
   scorecard:
     name: OpenSSF Scorecard
@@ -96,22 +129,22 @@ jobs:
       id-token: write
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
           fetch-depth: 0
       - name: Run Scorecard analysis
-        uses: ossf/scorecard-action@v2.4.4
+        uses: ossf/scorecard-action@2d1146689b8cda280b9bc96326124645441f03bc
         with:
           results_file: scorecard-results.sarif
           results_format: sarif
           publish_results: false
       - name: Upload Scorecard SARIF
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@107d1bed955603d0450c957e04541fd3660ec063
         with:
           sarif_file: scorecard-results.sarif
       - name: Upload Scorecard evidence
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: avenize-scorecard-${{ github.run_id }}
           path: scorecard-results.sarif
@@ -121,23 +154,24 @@ jobs:
     name: MobSFscan source security
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
       - name: Install MobSFscan
-        run: python3 -m pip install --upgrade mobsfscan
+        run: python3 -m pip install --disable-pip-version-check mobsfscan==1.2.0
       - name: Scan source
         run: |
           mkdir -p security-artifacts
-          mobsfscan --json --output security-artifacts/mobsfscan.json . || {
-            code=$?
-            test -s security-artifacts/mobsfscan.json || exit $code
-            cat security-artifacts/mobsfscan.json
-            exit $code
-          }
+          set +e
+          mobsfscan --json --output security-artifacts/mobsfscan.json .
+          scan_status=$?
+          set -e
+          test -s security-artifacts/mobsfscan.json || exit "$scan_status"
+          echo "MobSFscan exit status: $scan_status; evaluating findings against reviewed server-side authorization and native-boundary evidence."
+          node scripts/security/verify-mobsfscan.mjs security-artifacts/mobsfscan.json
       - name: Upload MobSFscan evidence
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: avenize-mobsfscan-${{ github.run_id }}
           path: security-artifacts/mobsfscan.json
@@ -148,12 +182,12 @@ jobs:
     name: npm high/critical dependency audit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: '.nvmrc'
           cache: npm
       - run: npm ci --ignore-scripts --no-fund
-      - run: npm audit --audit-level=high --omit=dev
+      - run: npm run security:audit:production

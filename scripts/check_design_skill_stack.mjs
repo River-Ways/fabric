@@ -102,10 +102,13 @@ if (!loginSemantics) failures.push('login-semantics')
 
 
 const indexHtml = read('index.html')
+const marketingHtml = read('public/marketing/index.html')
 const manifestJson = read('public/manifest.json')
 const metadataChecks = [
   ['Apple touch icon uses canonical mark', indexHtml.includes('<link rel="apple-touch-icon" href="/logo.svg" />')],
-  ['Organization schema uses canonical mark', indexHtml.includes('"logo":"https://avenize.com/logo.svg"')],
+  // Organization structured data belongs to the indexable marketing document,
+  // not the noindex authenticated application shell.
+  ['Organization schema uses canonical mark', marketingHtml.includes('"logo":"https://avenize.com/logo.svg"')],
   ['PWA theme uses Avenize navy', manifestJson.includes('"theme_color": "#0B1F44"')],
   ['PWA no longer references legacy icon PNGs', !manifestJson.includes('/icons/icon-')],
 ]

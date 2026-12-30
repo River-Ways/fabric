@@ -7,16 +7,16 @@ type RouteSeo = {
 }
 
 const PUBLIC_ROUTES = new Set([
-  '/', '/pricing', '/signup', '/book', '/leads', '/lead', '/resources', '/growth',
-  '/privacy', '/terms', '/cookies', '/contact', '/knowledge',
+  '/', '/pricing', '/signup', '/leads', '/lead', '/resources', '/growth',
+  '/privacy', '/terms', '/cookies', '/contact',
   '/alternatives', '/answers', '/compare',
 ])
 const PUBLIC_PREFIXES = ['/book/', '/lead/', '/alternatives/', '/answers/', '/compare/', '/industry/']
 
 const SEO: Record<string, RouteSeo> = {
   '/': {
-    title: 'Avenize — The Business Operating System',
-    description: 'Avenize is the Business Operating System. See what matters, understand what is connected, and move the business forward.',
+    title: 'Avenize — Your business, in clear view',
+    description: 'Your business, in clear view. See what is happening and know what to do next. Avenize connects people, customers, money and work.'
   },
   '/pricing': {
     title: 'Avenize Pricing — Business Operating System Plans',
@@ -25,10 +25,6 @@ const SEO: Record<string, RouteSeo> = {
   '/signup': {
     title: 'Create Your Avenize Account',
     description: 'Create your Avenize workspace and bring your customer, people, money and work into one connected business system.',
-  },
-  '/book': {
-    title: 'Book an Avenize Business Consultation',
-    description: 'Talk with Avenize about bringing your business operations, customers, money and work into one connected system.',
   },
   '/alternatives': {
     title: 'Avenize Alternatives — Business Software Comparisons',
@@ -43,9 +39,9 @@ const SEO: Record<string, RouteSeo> = {
     description: 'Compare Avenize with popular CRM, work management and business software platforms using factual evaluation criteria.',
   },
   '/privacy': { title: 'Avenize Privacy Policy', description: 'Read the Avenize privacy policy and understand how information is handled.' },
-  '/terms': { title: 'Avenize Terms of Service', description: 'Read the Avenize terms of service governing use of the platform.' },
-  '/cookies': { title: 'Avenize Cookie Policy', description: 'Read the Avenize cookie policy and manage your cookie preferences.' },
-  '/contact': { title: 'Contact Avenize', description: 'Contact Avenize for product, support and business enquiries.' },
+  '/terms': { title: 'Avenize Terms of Service', description: 'Review the terms governing Avenize workspace access, account responsibilities, subscriptions, payments, acceptable use and service limitations.' },
+  '/cookies': { title: 'Avenize Cookie Policy', description: 'Understand the cookies and similar technologies used by Avenize, how consent works and how to change or withdraw your preferences.' },
+  '/contact': { title: 'Contact Avenize', description: 'Find the right Avenize route for product questions, existing workspace guidance, business enquiries, privacy and security information.' },
   '/knowledge': { title: 'Avenize Knowledge', description: 'Explore Avenize guidance and practical business operating information.' },
 }
 
@@ -62,7 +58,25 @@ function routeSeo(pathname: string): RouteSeo {
       const slug = pathname.slice(prefix.length).split('/')[0]
       const label = slug.split('-').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
       if (section === 'industry' && label) {
-        return { title: `Avenize for ${label} Businesses — Business Operating System`, description: `Connect customers, people, money and work for ${label.toLowerCase()} businesses with Avenize.` }
+        const industrySeo: Record<string, RouteSeo> = {
+          'professional-services': {
+            title: 'Avenize for Professional Services',
+            description: 'Explore how professional services firms can connect client relationships, project delivery, team responsibilities and financial context with Avenize.',
+          },
+          construction: {
+            title: 'Avenize for Construction Businesses',
+            description: 'See how construction and contracting businesses can connect project ownership, procurement activity, people, approvals and financial context.',
+          },
+          retail: {
+            title: 'Avenize for Retail Businesses',
+            description: 'Explore how retail and distribution teams can connect customer activity, stock decisions, purchasing, finance and operational follow-through.',
+          },
+          education: {
+            title: 'Avenize for Education Businesses',
+            description: 'See how education and training organizations can connect enquiries, programme operations, staff responsibilities, finance and follow-up.',
+          },
+        }
+        if (industrySeo[slug]) return industrySeo[slug]
       }
       if (section === 'answers' && label) {
         return { title: `Avenize Answers: ${label}`, description: `Clear guidance on ${label.toLowerCase()} and connected business operations with Avenize.` }
@@ -99,7 +113,8 @@ export function RouteMeta() {
   const location = useLocation()
 
   useEffect(() => {
-    const isAppHost = window.location.hostname === 'app.avenize.com'
+    const hostname = window.location.hostname
+    const isAppHost = hostname === 'app.avenize.com' || hostname.endsWith('.vercel.app')
     const seo = routeSeo(location.pathname)
     const appUrl = `https://app.avenize.com${location.pathname}`
     const marketingUrl = `https://avenize.com${location.pathname}`

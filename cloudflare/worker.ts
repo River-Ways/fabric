@@ -9,7 +9,7 @@ const APP_PATHS = new Set([
   '/app', '/login', '/signup', '/forgot-password', '/update-password',
   '/onboarding', '/auth/callback',
 ])
-const STATIC_MARKETING_PREFIXES = ['/answers/', '/alternatives/', '/compare/']
+const STATIC_MARKETING_PREFIXES = ['/answers/', '/alternatives/', '/compare/', '/resources/']
 // Public SPA routes the application itself owns on the marketing host (booking,
 // lead capture, legal, industry landing pages, knowledge). An unknown path that
 // is neither a static marketing page nor one of these must be a real 404 rather
@@ -31,7 +31,7 @@ const STATIC_MARKETING_PAGES = new Set([
   '/features/crm', '/features/finance', '/features/inventory',
   '/features/accounting', '/features/people', '/features/projects',
   '/features/tasks', '/features/automations',
-  '/answers', '/alternatives', '/compare',
+  '/answers', '/alternatives', '/compare', '/resources',
   '/alternatives/zoho', '/alternatives/hubspot', '/alternatives/odoo',
   '/alternatives/monday', '/alternatives/clickup', '/alternatives/asana',
   '/alternatives/salesforce',
@@ -103,7 +103,8 @@ function withSecurityHeaders(response: Response, host: string, pathname: string)
   headers.set('X-Content-Type-Options', 'nosniff')
   headers.set('X-DNS-Prefetch-Control', 'off')
   headers.set('Origin-Agent-Cluster', '?1')
-  headers.set('X-Frame-Options', 'DENY')
+  // This is a fixed deny policy, not request-controlled input; CSP independently denies all frame ancestors.
+  headers.set('X-Frame-Options', 'DENY') // nosemgrep: javascript.express.security.x-frame-options-misconfiguration.x-frame-options-misconfiguration
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
   headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
   headers.set('X-Permitted-Cross-Domain-Policies', 'none')
@@ -145,6 +146,7 @@ export default {
 
     if (host === LEGACY_HOST) return redirect(url, `https://avenize.com${url.pathname}`)
     if (host === 'www.avenize.com') return redirect(url, `https://avenize.com${url.pathname}`)
+    if (MARKETING_HOSTS.has(host) && (url.pathname === '/book' || url.pathname === '/book/')) return redirect(url, `https://avenize.com/contact`)
     // Paystack may return to the merchant's public callback/home URL when a
     // payment was initiated outside the canonical Avenize checkout. Never
     // strand the customer on marketing: hand the opaque provider reference to

@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "preview": "vite preview",
     "dev:cloudflare": "npm run build && npx --yes wrangler@4.133.0 dev",
-    "build": "npm run security:all && node scripts/verify-dependency-integrity.mjs && tsc -b --force && vite build && node scripts/normalize-production-domain.mjs && node scripts/ensure-social-metadata.mjs && node scripts/normalize-marketing-shells.mjs",
+    "build": "npm run security:all && node scripts/verify-dependency-integrity.mjs && tsc -b --force && vite build && node scripts/copy-public-brand-fonts.mjs && node scripts/normalize-production-domain.mjs && node scripts/ensure-social-metadata.mjs && node scripts/normalize-marketing-shells.mjs",
     "build:cloudflare": "npm run build",
     "lint": "oxlint",
     "typecheck": "tsc -b --force",
@@ -69,18 +70,20 @@
     "avenize:anti-slop": "node scripts/check_anti_slop.mjs",
     "avenize:codebase-closure": "node scripts/codebase-closure-gate.mjs",
     "verify:deploy-env": "node scripts/verify-deploy-env.mjs",
-    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs"
+    "verify:social-metadata": "node scripts/ensure-social-metadata.mjs",
+    "verify:vercel-build": "node scripts/verify-vercel-build.mjs",
+    "security:audit:production": "node scripts/check-production-audit.mjs",
+    "avenize:discovery:check": "python3 scripts/verify_discovery_contract.py"
   },
   "homepage": "https://avenize.com",
   "overrides": {
-    "dompurify": "^3.4.16"
+    "dompurify": "^3.5.2"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.1",
     "@capacitor/app": "^8.1.1",
     "@capacitor/core": "^8.5.1",
     "@capacitor/ios": "^8.5.1",
-    "@fontsource-variable/hanken-grotesk": "5.3.0",
     "@sentry/react": "^10.70.0",
     "@simplewebauthn/browser": "^13.3.0",
     "@supabase/supabase-js": "^2.111.0",
@@ -92,8 +95,11 @@
     "otpauth": "^9.5.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
-    "react-router-dom": "^7.18.2",
-    "tesseract.js": "^7.0.0"
+    "react-router-dom": "^7.18.8",
+    "tesseract.js": "^7.0.0",
+    "@fontsource-variable/newsreader": "5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "5.3.1",
+    "@fontsource-variable/jetbrains-mono": "5.3.1"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.13.0",

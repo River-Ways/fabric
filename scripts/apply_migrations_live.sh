@@ -11,7 +11,7 @@
 # (CREATE OR REPLACE / IF NOT EXISTS), so re-running is safe.
 #
 # Usage:
-#   export SUPABASE_DB_URL='postgresql://postgres:<password>@db.kgsgqvatyleetyquffya.supabase.co:5432/postgres'
+#   # Inject SUPABASE_DB_URL from an approved secret manager or protected shell environment.
 #   scripts/apply_migrations_live.sh
 #
 # Get SUPABASE_DB_URL from: Supabase Dashboard → Project Settings → Database →

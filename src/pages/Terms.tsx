@@ -3,36 +3,36 @@ import { ArrowLeft, AlertTriangle, Scale } from 'lucide-react'
 
 export default function Terms() {
   return (
-    <div className="min-h-screen bg-[#F8F9FA]">
+    <div className="min-h-screen bg-[var(--av-color-parchment)]">
       {/* Header */}
-      <header className="bg-white border-b border-black/5 sticky top-0 z-10">
+      <header className="bg-[var(--av-color-parchment)] border-b border-[var(--av-color-slate)]/20 sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 text-black hover:text-[var(--av-primary)] transition">
+          <Link to="/" className="flex items-center gap-2 text-[var(--av-color-obsidian)] hover:text-[var(--av-color-forest)] transition">
             <ArrowLeft size={20} />
             <span className="font-medium">Back</span>
           </Link>
-          <h1 className="text-lg font-semibold text-black">Terms of Service</h1>
+          <span className="text-lg font-semibold text-[var(--av-color-obsidian)]">Terms of Service</span>
           <div className="w-20"></div>
         </div>
       </header>
 
       {/* Content */}
-      <main className="max-w-4xl mx-auto px-4 py-12">
-        <div className="bg-white rounded-2xl border border-black/5 p-8 md:p-12">
+      <main id="terms-content" aria-labelledby="terms-title" className="max-w-4xl mx-auto px-4 py-12">
+        <div className="bg-[var(--av-color-parchment)] rounded-2xl border border-[var(--av-color-slate)]/20 p-8 md:p-12">
           {/* Title */}
           <div className="text-center mb-12">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-[var(--av-primary)]/10 rounded-full mb-4">
-              <Scale className="w-8 h-8 text-[var(--av-primary)]" />
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-[var(--av-color-forest)]/10 rounded-full mb-4">
+              <Scale className="w-8 h-8 text-[var(--av-color-forest)]" />
             </div>
-            <h1 className="text-3xl font-bold text-black mb-2">Terms of Service</h1>
-            <p className="text-black">Last updated: August 3, 2026</p>
+            <h1 id="terms-title" className="text-3xl font-[var(--av-font-display)] font-semibold text-[var(--av-color-obsidian)] mb-2">Terms of Service</h1>
+            <p className="text-[var(--av-color-obsidian)]">Last updated: December 29, 2026</p>
           </div>
 
           {/* Important Notice */}
-          <div className="bg-[var(--av-warning-soft)] border border-[var(--av-warning)]/30 rounded-xl p-4 mb-8 flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-[var(--av-warning)] shrink-0 mt-0.5" />
-            <p className="text-sm text-amber-800">
-              <strong>Legal review pending:</strong> This notice is not final. Avenize must confirm its contracting entity, governing law, and verified legal contact channel before enabling paid subscriptions. Do not rely on this page as a final statement of those details.
+          <div className="bg-[var(--av-warning-soft)] border border-[var(--av-color-solar-gold)]/30 rounded-xl p-4 mb-8 flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-[var(--av-color-solar-gold)] shrink-0 mt-0.5" />
+            <p className="text-sm text-[var(--av-color-slate)]">
+              <strong>Legal publication notice:</strong> Avenize is the product and trading name of RIVER WAY'S ENTERPRISE, a Business Name registered in Nigeria; it is not a separate incorporated company. The governing law, dispute venue and monitored legal contact channel still require qualified legal review and confirmation. Paid subscriptions must not be enabled until those details are complete.
             </p>
           </div>
 
@@ -42,6 +42,9 @@ export default function Terms() {
               <h2>1. Acceptance of Terms</h2>
               <p>
                 By accessing and using Avenize ("the Service"), you accept and agree to be bound by the terms and conditions of this agreement. If you do not agree to these terms, you may not use the Service.
+              </p>
+              <p>
+                Avenize is the product and service name used by RIVER WAY'S ENTERPRISE, a Business Name registered in Nigeria, trading as Avenize. RIVER WAY'S ENTERPRISE is the contracting party for these Terms. Avenize is not a separate incorporated entity.
               </p>
               <p>
                 These Terms of Service ("Terms") apply to all users of Avenize, including but not limited to browsers, customers, merchants, and contributors of content.
@@ -116,7 +119,7 @@ export default function Terms() {
             <section>
               <h2>6. Intellectual Property</h2>
               <p>
-                The Service and its original content, features, and functionality are owned by Avenize and are protected by international copyright, trademark, patent, and other intellectual property laws.
+                The Service and its original content, features, and functionality are owned by RIVER WAY'S ENTERPRISE, trading as Avenize, and are protected by applicable intellectual property laws.
               </p>
               <p>
                 You may not copy, modify, distribute, sell, or lease any part of the Service without our written permission.
@@ -135,7 +138,7 @@ export default function Terms() {
                 <strong>Billing:</strong> Subscriptions automatically renew unless cancelled before the renewal date. You authorize us to charge the applicable fees to your designated payment method.
               </p>
               <p>
-                <strong>Price Changes:</strong> We may change pricing with 30 days notice before the next billing cycle.
+                <strong>Price Changes:</strong> We may change catalog pricing with at least 30 days' notice before the next billing cycle. A price-lock commitment expressly included in a subscription contract will be honoured for the period and conditions stated in that contract; a general catalog price change does not silently alter a locked renewal price.
               </p>
             </section>
 
@@ -172,7 +175,7 @@ export default function Terms() {
             <section>
               <h2>10. Limitation of Liability</h2>
               <p>
-                To the maximum extent permitted by law, Avenize shall not be liable for any indirect, incidental, special, consequential, or punitive damages resulting from:
+                To the maximum extent permitted by law, RIVER WAY'S ENTERPRISE, trading as Avenize, shall not be liable for any indirect, incidental, special, consequential, or punitive damages resulting from:
               </p>
               <ul>
                 <li>Your use or inability to use the Service</li>
@@ -188,7 +191,7 @@ export default function Terms() {
             <section>
               <h2>11. Indemnification</h2>
               <p>
-                You agree to indemnify, defend, and hold harmless Avenize and its affiliates, officers, directors, employees, and agents from any claims, damages, losses, or expenses (including legal fees) arising from:
+                You agree to indemnify, defend, and hold harmless RIVER WAY'S ENTERPRISE, trading as Avenize, and its officers, employees, and agents from any claims, damages, losses, or expenses (including legal fees) arising from:
               </p>
               <ul>
                 <li>Your use of the Service</li>
@@ -208,7 +211,7 @@ export default function Terms() {
             <section>
               <h2>13. Governing Law</h2>
               <p>
-                The contracting entity and applicable governing law and dispute venue have not yet been confirmed for publication. This section must be completed following confirmation of Avenize's legal entity and qualified legal review. Paid subscriptions must not be enabled while this notice remains incomplete.
+                The contracting party is RIVER WAY'S ENTERPRISE, a Business Name registered in Nigeria, trading as Avenize. The applicable governing law and dispute venue have not yet been confirmed for publication and must be completed following qualified legal review. Paid subscriptions must not be enabled while these details remain incomplete.
               </p>
             </section>
 
@@ -222,7 +225,7 @@ export default function Terms() {
             <section>
               <h2>15. General Information</h2>
               <p>
-                <strong>Entire Agreement:</strong> These Terms constitute the entire agreement between you and Avenize regarding your use of the Service.
+                <strong>Entire Agreement:</strong> These Terms constitute the entire agreement between you and RIVER WAY'S ENTERPRISE, trading as Avenize, regarding your use of the Service.
               </p>
               <p>
                 <strong>Severability:</strong> If any provision is found unenforceable, the remaining provisions shall remain in effect.
@@ -246,10 +249,10 @@ export default function Terms() {
 
         {/* Footer Links */}
         <div className="mt-8 flex flex-wrap justify-center gap-6 text-sm">
-          <Link to="/privacy" className="text-black hover:text-black">Privacy Policy</Link>
-          <Link to="/cookies" className="text-black hover:text-black">Cookie Policy</Link>
-          <Link to="/contact" className="text-black hover:text-black">Contact Us</Link>
-          <Link to="/signup" className="text-black hover:text-black">Sign Up</Link>
+          <Link to="/privacy" className="text-[var(--av-color-obsidian)] hover:text-[var(--av-color-obsidian)]">Privacy Policy</Link>
+          <Link to="/cookies" className="text-[var(--av-color-obsidian)] hover:text-[var(--av-color-obsidian)]">Cookie Policy</Link>
+          <Link to="/contact" className="text-[var(--av-color-obsidian)] hover:text-[var(--av-color-obsidian)]">Contact Us</Link>
+          <Link to="/signup" className="text-[var(--av-color-obsidian)] hover:text-[var(--av-color-obsidian)]">Sign Up</Link>
         </div>
       </main>
     </div>

@@ -165,7 +165,7 @@ export default function Pricing() {
   }, [])
   const setCurrency = (next: 'NGN' | 'USD') => setParams({ currency: next })
   const faqs = [
-    ['How do I pay?', 'Nigerian businesses use Paystack for NGN checkout. International customers use Paddle for USD checkout, including localized tax handling where applicable.'],
+    ['How do I pay?', 'Nigerian businesses use Paystack for NGN checkout. International USD checkout is routed through Paddle when the live provider configuration and matching plan price are available; Avenize verifies the Paddle price against its commercial catalog before creating a transaction.'],
     ['Is VAT included?', 'Nigerian prices are before 7.5% VAT and the checkout shows the gross amount. International USD checkout does not add Nigerian VAT.'],
     ['When does my subscription become active?', 'Your subscription activates only after the payment provider webhook is verified server-side by Avenize.'],
     ['Can I change plans later?', 'Yes. You can upgrade or downgrade according to the subscription rules shown in your account.'],

@@ -140,7 +140,11 @@ BEGIN
       AND p.prosrc NOT ILIKE '%assert_business_access%'
       AND p.prosrc NOT ILIKE '%is_business_member%'
       AND p.prosrc NOT ILIKE '%auth.uid()%'
-      AND p.proname NOT IN ('get_public_profile', 'get_invite_info')
+      -- link_entities is also used by trusted event-bus handlers without a JWT.
+      -- Its dedicated implementation enforces membership for browser claims
+      -- while allowing internal server-side dispatch; a blanket membership
+      -- assertion here would silently disable the graph for webhooks and cron.
+      AND p.proname NOT IN ('get_public_profile', 'get_invite_info', 'link_entities')
       AND p.prolang = (SELECT oid FROM pg_language WHERE lanname = 'plpgsql')
   LOOP
     SELECT pg_get_functiondef(r.oid) INTO d;

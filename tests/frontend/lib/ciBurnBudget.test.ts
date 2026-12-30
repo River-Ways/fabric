@@ -7,12 +7,11 @@ const read = (p: string) => readFileSync(resolve(p), 'utf8')
 /**
  * CI burn budget.
  *
- * The account is GitHub Free (2,000 included minutes/month, private repo, $0
- * spending limit). Once the allowance is consumed, GitHub blocks usage and
- * allocates no runner: every workflow fails with runner_id=0 and zero steps.
- * That is not a code failure and cannot be fixed in code — so the guard here
- * is on the *cause*: high-frequency schedules that silently consume the
- * allowance.
+ * The repository is public, so standard GitHub-hosted runner usage is free.
+ * This guard is an internal workload/concurrency budget, not a billing quota.
+ * A runner_id=0 / zero-step job proves no runner was assigned; it does not
+ * establish why. Inspect annotations, Actions permissions and GitHub Status
+ * before attributing runner allocation to quota exhaustion.
  *
  * Scope note: only scheduled runs are constrained. A cron-triggered run is
  * never a required status check, so reducing it cannot deadlock a pull
@@ -20,7 +19,7 @@ const read = (p: string) => readFileSync(resolve(p), 'utf8')
  * without branch-protection visibility, narrowing one could leave a required
  * check permanently "Expected" and block every PR.
  */
-describe('scheduled CI burn stays inside the free allowance', () => {
+describe('scheduled CI workload stays inside the operational budget', () => {
   const dir = '.github/workflows'
   const files = readdirSync(dir).filter((f) => f.endsWith('.yml'))
 
@@ -87,11 +86,12 @@ describe('scheduled CI burn stays inside the free allowance', () => {
     }
   })
 
-  it('keeps the default daily budget below the monthly free allowance', () => {
+  it('keeps an explicit daily operational budget without claiming a billing quota', () => {
     const script = read('scripts/check-ci-burn-budget.mjs')
     expect(script).toContain('[--budget 60]')
     expect(script).toContain(': 60')
-    expect(script).toContain('60 × 30 = 1,800 minutes')
+    expect(script).toContain('operational budget')
+    expect(script).toContain('not a billing quota')
   })
 
   it('estimates scheduled cost per workflow job instead of per workflow run', () => {
@@ -101,12 +101,11 @@ describe('scheduled CI burn stays inside the free allowance', () => {
     expect(script).toContain('estimatedMinutesPerDay += perDay * jobCount * MINUTES_PER_JOB')
   })
 
-  it('the burn-budget script exists and is wired as a gate input', () => {
+  it('the burn-budget script exists and distinguishes runner evidence from cause', () => {
     expect(existsSync(resolve('scripts/check-ci-burn-budget.mjs'))).toBe(true)
     const script = read('scripts/check-ci-burn-budget.mjs')
-    // It must explain the account-level consequence, not just the number.
-    expect(script).toContain('usage is blocked')
     expect(script).toContain('runner_id=0')
+    expect(script).toContain('does not by itself prove quota exhaustion')
   })
 
   it('the burn-budget script only constrains schedules, not PR gates', () => {

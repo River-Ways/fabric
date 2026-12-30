@@ -26,6 +26,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import CookieConsent from '../../../src/components/CookieConsent'
+import { trackPageView } from '../../../src/lib/metaPixel'
 
 type ConsentCall = { kind: 'update' | 'default'; payload: Record<string, unknown> }
 
@@ -52,6 +53,15 @@ function renderConsentAndShowBanner() {
   vi.useRealTimers()
   return result
 }
+
+describe('consent — accurate visitor-facing copy', () => {
+  it('explains that analytics and marketing are optional before a visitor chooses', () => {
+    renderConsentAndShowBanner()
+    expect(screen.getAllByText(/Essential storage supports the service/)).toHaveLength(2)
+    expect(screen.getByText(/Optional analytics and marketing technologies are used only if you enable them/)).toBeTruthy()
+    expect(screen.queryByText(/serve personalized content/i)).toBeNull()
+  })
+})
 
 describe('consent — observed gtag behaviour', () => {
   beforeEach(() => {
@@ -144,6 +154,12 @@ describe('consent — withdrawal must be reachable (D3)', () => {
 
   afterEach(() => {
     vi.useRealTimers()
+    // @ts-expect-error test cleanup
+    delete window.fbq
+    // @ts-expect-error test cleanup
+    delete window._fbq
+    document.head.querySelectorAll('script[src*="fbevents"]').forEach((s) => s.remove())
+    vi.unstubAllEnvs()
   })
 
   /** The exact event the Cookie Policy "Manage cookie preferences" button dispatches. */
@@ -223,6 +239,28 @@ describe('consent — withdrawal must be reachable (D3)', () => {
       ad_user_data: 'denied',
       ad_personalization: 'denied',
     })
+  })
+
+  it('withdrawal sends Meta an explicit revoke signal from the real preference panel', () => {
+    vi.stubEnv('VITE_META_PIXEL_ID', 'px_123')
+    const fbq = vi.fn()
+    // @ts-expect-error test stub
+    window.fbq = fbq
+    renderStored({ analytics: true, marketing: true, functional: true })
+
+    expect(fbq).toHaveBeenCalledWith('consent', 'grant')
+    openPreferences()
+    fireEvent.click(screen.getByRole('switch', { name: /marketing cookies/i }))
+    fireEvent.click(screen.getByRole('button', { name: /save preferences/i }))
+
+    expect(fbq).toHaveBeenCalledWith('consent', 'revoke')
+    fbq.mockClear()
+    trackPageView()
+    expect(fbq).not.toHaveBeenCalled()
+
+    // @ts-expect-error test cleanup
+    delete window.fbq
+    vi.unstubAllEnvs()
   })
 
   it('D3b: malformed stored consent makes the UI reachable again', () => {

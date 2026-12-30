@@ -3,12 +3,12 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
+import { getUserMfa, isMfaVerified, mfaRequired } from '../lib/mfa'
 
 type InviteInfo = {
   business_id: string
   business_name: string
   role: string
-  email: string
   invited_by_name?: string
   valid: boolean
   expires_at?: string
@@ -17,10 +17,11 @@ type InviteInfo = {
 export default function Join() {
   const { inviteId } = useParams()
   const navigate = useNavigate()
-  const { refreshStaff } = useAuth()
+  const { refreshStaff, session } = useAuth()
   const [info, setInfo] = useState<InviteInfo | null>(null)
   const [loadingInfo, setLoadingInfo] = useState(true)
   const [fullName, setFullName] = useState('')
+  const [inviteEmail, setInviteEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -29,6 +30,7 @@ export default function Join() {
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [step, setStep] = useState<'review' | 'account' | 'success'>('review')
+  const signInHref = inviteId ? `/login?redirect=${encodeURIComponent(`/join/${inviteId}`)}` : '/login'
 
   const validatePassword = () => {
     if (password.length < 8) {
@@ -46,7 +48,7 @@ export default function Join() {
   useEffect(() => {
     if (!inviteId) return
     
-    supabase.rpc('get_invite_info', { invite_id: inviteId }).then(({ data, error: rpcError }) => {
+    supabase.rpc('get_invite_public_info', { invite_token: inviteId }).then(({ data, error: rpcError }) => {
       if (rpcError || !data || data.length === 0) {
         setInfo(null)
       } else {
@@ -62,6 +64,42 @@ export default function Join() {
     })
   }, [inviteId])
 
+  const handleAcceptInvite = async () => {
+    if (!inviteId || !session) return
+    setSubmitting(true)
+    setError(null)
+    try {
+      const mfa = await getUserMfa(session)
+      if (mfaRequired(mfa) && !isMfaVerified(session.user.id)) {
+        navigate(`/login?mfa=1&redirect=${encodeURIComponent(`/join/${inviteId}`)}`, { replace: true })
+        return
+      }
+      const staffName = String(
+        session.user.user_metadata?.full_name ??
+        session.user.user_metadata?.name ??
+        '',
+      )
+      const { error: rpcError } = await supabase.rpc('accept_invite', {
+        p_token: inviteId,
+        p_staff_name: staffName,
+      })
+      if (rpcError) {
+        setError(rpcError.message || 'We could not accept this invitation. Check that you are signed in with the invited email address.')
+        return
+      }
+      const acceptedMembership = await refreshStaff()
+      if (!acceptedMembership) {
+        setError('Your invitation was accepted, but we could not refresh your workspace access. Please sign in again.')
+        return
+      }
+      navigate('/app', { replace: true })
+    } catch {
+      setError('We could not complete this invitation. Please try again.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   const handleSignUp = async (e: FormEvent) => {
     e.preventDefault()
     if (!inviteId || !info) return
@@ -76,7 +114,7 @@ export default function Join() {
 
     // Sign up new user
     const { data: authData, error: signUpError } = await supabase.auth.signUp({
-      email: info.email,
+      email: inviteEmail.trim().toLowerCase(),
       password,
       options: {
         data: { full_name: fullName },
@@ -91,12 +129,8 @@ export default function Join() {
     }
 
     if (!authData.session) {
-      // Email confirmation required - store invite token
-      localStorage.setItem('avenize_pending_invite', JSON.stringify({
-        token: inviteId,
-        businessName: info.business_name,
-        role: info.role,
-      }))
+      // The validated invitation token is carried only by the email callback URL.
+      // AuthCallback consumes it after confirmation and MFA; never persist it.
       setStep('success')
       setSubmitting(false)
       return
@@ -156,7 +190,7 @@ export default function Join() {
             >
               Sign up for a new account
             </Link>
-            <Link to="/login" className="block text-sm text-[var(--av-primary, #4285F4)] hover:underline">
+            <Link to={signInHref} className="block text-sm text-[var(--av-primary, #4285F4)] hover:underline">
               Already have an account? Sign in
             </Link>
           </div>
@@ -179,7 +213,7 @@ export default function Join() {
             <p className="text-black/60 mt-2">
               We sent a confirmation link to
             </p>
-            <p className="font-semibold text-[var(--av-primary, #4285F4)] mt-1">{info.email}</p>
+            <p className="font-semibold text-[var(--av-primary, #4285F4)] mt-1">{inviteEmail.trim().toLowerCase()}</p>
           </div>
           
           <div className="bg-[var(--av-primary-subtle)] rounded-2xl p-5 text-left">
@@ -199,7 +233,7 @@ export default function Join() {
           </div>
 
           <div className="pt-4 border-t border-black/5">
-            <Link to="/login" className="text-sm text-[var(--av-primary, #4285F4)] hover:underline font-medium">
+            <Link to={signInHref} className="text-sm text-[var(--av-primary, #4285F4)] hover:underline font-medium">
               ← Back to sign in
             </Link>
           </div>
@@ -243,10 +277,14 @@ export default function Join() {
               <label className="block text-sm font-medium text-black/70 mb-1.5">Email</label>
               <input
                 type="email"
-                value={info.email}
-                disabled
-                className="w-full rounded-xl border border-black/10 px-4 py-3 text-sm bg-white text-black"
+                required
+                autoComplete="email"
+                placeholder="you@example.com"
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+                className="w-full rounded-xl border border-black/10 px-4 py-3 text-sm bg-white text-black focus:outline-none focus:ring-2 focus:ring-[var(--av-primary, #4285F4)]/30"
               />
+              <p className="text-xs text-black/50 mt-1">Use the email address this invitation was sent to.</p>
             </div>
             <div>
               <label className="block text-sm font-medium text-black/70 mb-1.5">Password *</label>
@@ -311,7 +349,7 @@ export default function Join() {
             </div>
             <button
               type="submit"
-              disabled={submitting || !fullName || !password || !confirmPassword}
+              disabled={submitting || !fullName.trim() || !inviteEmail.trim() || !password || !confirmPassword}
               className="w-full rounded-xl avenize-gradient text-white py-3.5 text-sm font-semibold disabled:opacity-50"
             >
               {submitting ? (
@@ -338,7 +376,7 @@ export default function Join() {
           <div className="pt-4 border-t border-black/5 text-center">
             <p className="text-sm text-black">
               Already have an account?{' '}
-              <Link to="/login" className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
+              <Link to={signInHref} className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
                 Sign in
               </Link>
             </p>
@@ -398,16 +436,17 @@ export default function Join() {
         {/* Actions */}
         <div className="space-y-3">
           <button
-            onClick={() => setStep('account')}
-            className="w-full rounded-xl avenize-gradient text-white py-3.5 text-sm font-semibold"
+            onClick={() => session ? void handleAcceptInvite() : setStep('account')}
+            disabled={submitting}
+            className="w-full rounded-xl avenize-gradient text-white py-3.5 text-sm font-semibold disabled:opacity-50"
           >
-            Accept Invitation
+            {submitting ? 'Accepting invitation…' : session ? 'Accept invitation' : 'Accept Invitation'}
           </button>
           
           <div className="text-center">
             <p className="text-sm text-black">
               Already have an account?{' '}
-              <Link to="/login" className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
+              <Link to={signInHref} className="text-[var(--av-primary, #4285F4)] font-medium hover:underline">
                 Sign in
               </Link>
             </p>

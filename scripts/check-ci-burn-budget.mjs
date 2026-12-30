@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 /**
- * Keep scheduled GitHub Actions burn inside the free allowance.
+ * Keep scheduled GitHub Actions workload inside an operational budget.
  *
- * The account is GitHub Free: 2,000 included minutes/month on a private repo,
- * with a $0 spending limit. GitHub documents that once the quota is used up
- * and no payment method is on file, "usage is blocked" — no runner is
- * allocated and every workflow fails with runner_id=0 and zero steps. That is
- * exactly the outage this guard exists to prevent recurring.
+ * The repository is currently public. GitHub documents that standard hosted
+ * runners are free and unlimited for public repositories, so this estimate is
+ * NOT a billing-quota check. It is a conservative guard against excessive
+ * background workflow volume and concurrency. A runner_id=0 / zero-step job
+ * proves no runner was assigned; it does not by itself prove quota exhaustion.
+ * Inspect run annotations, repository/account Actions permissions and GitHub
+ * Status before attributing a runner-allocation failure to billing.
  *
  * Only SCHEDULED runs are budgeted here. A cron-triggered run is never a
  * required status check, so reducing its frequency cannot deadlock a pull
@@ -27,12 +29,9 @@ import { join } from 'node:path'
 
 const WORKFLOW_DIR = '.github/workflows'
 
-// The default budget is 60 minutes/day: 60 × 30 = 1,800 minutes/month,
-// leaving 200 minutes of headroom below the 2,000-minute private-repo allowance.
-// Estimate billed minutes per job, not per workflow. GitHub rounds each job
-// up to the nearest whole minute; multi-job workflows run jobs in parallel but
-// each job still consumes its own allowance. Two minutes/job is a deliberately
-// conservative planning estimate, not a claim about actual historical usage.
+// The default budget is 60 estimated runner-minutes/day. This is an internal
+// workload/concurrency guard, not a GitHub billing allowance. Two minutes/job
+// is a deliberately conservative planning estimate, not measured usage.
 const MINUTES_PER_JOB = 2
 
 function scheduledJobCount(workflowText) {
@@ -119,16 +118,16 @@ function main() {
   const monthlyEstimate = estimatedMinutes * 30
 
   console.log(
-    `[ci-burn] scheduled runs/day: ${totalPerDay.toFixed(1)} ` +
-      `(~${estimatedMinutes.toFixed(0)} billed min/day, ~${monthlyEstimate.toFixed(0)} billed min/month)`,
+    `[ci-workload] scheduled runs/day: ${totalPerDay.toFixed(1)} ` +
+      `(~${estimatedMinutes.toFixed(0)} estimated runner-min/day, ~${monthlyEstimate.toFixed(0)} estimated runner-min/month)`,
   )
-  console.log(`[ci-burn] budget: ${BUDGET} min/day (2000 min/month allowance)`)
+  console.log(`[ci-workload] operational budget: ${BUDGET} estimated runner-min/day (not a billing quota)`)
 
   let failed = false
 
   if (offenders.length > 0) {
     console.error('')
-    console.error('[ci-burn] FAIL: schedule fires more than 8x/day:')
+    console.error('[ci-workload] FAIL: schedule fires more than 8x/day:')
     for (const o of offenders) {
       console.error(
         `  ${o.file}  '${o.cron}'  ~${o.perDay.toFixed(1)} runs/day`,
@@ -136,13 +135,10 @@ function main() {
     }
     console.error('')
     console.error(
-      'High-frequency cron on a private repo exhausted the free Actions',
+      'High-frequency cron creates avoidable background runner demand. Use a',
     )
     console.error(
-      'allowance and blocked runner allocation for every workflow. Use a',
-    )
-    console.error(
-      'coarser cadence, or run the check in-database via pg_cron (no minutes).',
+      'coarser cadence, or run suitable recurring checks in-database via pg_cron.',
     )
     failed = true
   }
@@ -150,7 +146,7 @@ function main() {
   if (estimatedMinutes > BUDGET) {
     console.error('')
     console.error(
-      `[ci-burn] FAIL: estimated ${estimatedMinutes.toFixed(0)} min/day exceeds the ${BUDGET} min/day budget.`,
+      `[ci-workload] FAIL: estimated ${estimatedMinutes.toFixed(0)} runner-min/day exceeds the ${BUDGET} runner-min/day operational budget.`,
     )
     failed = true
   }
@@ -163,7 +159,7 @@ function main() {
     return 1
   }
 
-  console.log('[ci-burn] OK: scheduled burn is within budget.')
+  console.log('[ci-workload] OK: scheduled workflow workload is within budget.')
   return 0
 }
 

@@ -1,24 +1,24 @@
 import { Capacitor } from '@capacitor/core'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { getCanonicalAuthRedirect } from './productionDomain'
+import { getCanonicalAuthRedirect, preserveValidatedInviteToken } from './productionDomain'
 import { trackSignUp } from './ga4'
 import { checkPasswordCompromised, passwordSecurityMessage } from './passwordSecurity'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
+const supabasePublishableKey = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY) as string
 
-export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey)
+export const isSupabaseConfigured = Boolean(supabaseUrl && supabasePublishableKey)
 if (!isSupabaseConfigured) {
   // eslint-disable-next-line no-console
   console.error(
-    '[Avenize] Missing VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY. ' +
+    '[Avenize] Missing VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY (or legacy VITE_SUPABASE_ANON_KEY). ' +
       'The app will not connect. Copy .env.example to .env and fill it in.'
   )
 }
 
 export const supabase: SupabaseClient = createClient(
   supabaseUrl || 'https://placeholder.supabase.co',
-  supabaseAnonKey || 'placeholder-anon-key',
+  supabasePublishableKey || 'placeholder-publishable-key',
   {
     auth: {
       flowType: 'pkce',
@@ -31,16 +31,22 @@ export const supabase: SupabaseClient = createClient(
   }
 )
 
-export function getAvenizeAuthRedirect(): string {
-  if (Capacitor.isNativePlatform()) return 'com.avenize.app://auth/callback'
-  return getCanonicalAuthRedirect('/auth/callback')
+export function getAvenizeAuthRedirect(requestedRedirect?: string): string {
+  if (Capacitor.isNativePlatform()) {
+    const nativeCallback = 'com.avenize.app://auth/callback'
+    if (typeof window === 'undefined') return nativeCallback
+    return preserveValidatedInviteToken(nativeCallback, requestedRedirect, window.location.origin)
+  }
+  const canonical = getCanonicalAuthRedirect('/auth/callback')
+  if (typeof window === 'undefined') return canonical
+  return preserveValidatedInviteToken(canonical, requestedRedirect, window.location.origin)
 }
 
 const originalSignInWithOAuth = supabase.auth.signInWithOAuth.bind(supabase.auth)
 supabase.auth.signInWithOAuth = (credentials) =>
   originalSignInWithOAuth({
     ...credentials,
-    options: { ...credentials.options, redirectTo: getAvenizeAuthRedirect() },
+    options: { ...credentials.options, redirectTo: getAvenizeAuthRedirect(credentials.options?.redirectTo) },
   })
 
 const originalSignUp = supabase.auth.signUp.bind(supabase.auth)
@@ -64,7 +70,7 @@ supabase.auth.signUp = async (credentials) => {
 
   const result = await originalSignUp({
     ...credentials,
-    options: { ...credentials.options, emailRedirectTo: getAvenizeAuthRedirect() },
+    options: { ...credentials.options, emailRedirectTo: getAvenizeAuthRedirect(credentials.options?.emailRedirectTo) },
   })
   if (!result.error && result.data.user) {
     const metadata = credentials.options?.data as Record<string, unknown> | undefined

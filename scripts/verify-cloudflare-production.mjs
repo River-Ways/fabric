@@ -53,7 +53,17 @@ requireText('App host canonicalization', worker, /APP_HOST = 'app\.avenize\.com'
 requireText('Marketing auth routing', worker, /isAppPath\(url\.pathname\)/)
 requireText('Legacy host redirect', worker, /LEGACY_HOST = 'avenize\.riverwayse\.com'/)
 requireText('App noindex policy', worker, /X-Robots-Tag/)
-requireText('Vercel Git deployments disabled', vercel, /"deploymentEnabled":\s*false/)
+let vercelConfig = null
+try {
+  vercelConfig = vercel ? JSON.parse(vercel) : null
+} catch {
+  // A malformed deployment config must fail closed below.
+}
+if (vercelConfig?.git?.deploymentEnabled?.main === false) {
+  pass('Vercel main-branch Git deployments are disabled')
+} else {
+  fail('Vercel main-branch Git deployments must remain disabled until production ownership is reconciled')
+}
 requireText('Vercel ignore hook is fail-closed', vercel, /"ignoreCommand":\s*"node scripts\/vercel-ignore-command\.mjs"/)
 requireText('Deploy script targets Cloudflare', pkg, /"deploy":\s*"npm run deploy:cloudflare"/)
 

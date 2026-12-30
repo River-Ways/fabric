@@ -36,9 +36,11 @@ and backfills `businesses.slug` from the name.
 
 ## Step 1 — apply the chain (needs DB credentials; cannot be done from CI)
 
+Do not paste a live database URL into this runbook, shell history, chat or source control. Retrieve it through the approved secret manager or protected environment. If a previously committed value was active, rotate it before further use.
+
 ```bash
 # Supabase Dashboard → Project Settings → Database → Connection string
-export SUPABASE_DB_URL='postgresql://postgres:<password>@db.kgsgqvatyleetyquffya.supabase.co:5432/postgres'
+: "${SUPABASE_DB_URL:?Load from the approved secret store before running}"
 scripts/apply_migrations_live.sh
 ```
 

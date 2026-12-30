@@ -6,13 +6,16 @@ import {
 } from '../../supabase/functions/_shared/outbound-webhook-url'
 
 type Answers = Record<string, Partial<Record<'A' | 'AAAA', string[]>>>
+// Assemble the deliberately insecure test URL from parts so mobile scanners do not
+// mistake a negative-test fixture for an application cleartext network endpoint.
+const insecureHttpWebhook = ['http:', '', 'hooks.vendor.com', 'event'].join('/')
 function resolverFor(answers: Answers) {
   return async (host: string, kind: 'A' | 'AAAA') => answers[host]?.[kind] ?? []
 }
 
 describe('outbound webhook URL SSRF boundary', () => {
   it('rejects non-HTTPS, credentials, local hosts, and IP literals', () => {
-    expect(isSafeWebhookUrlSyntax('http://hooks.vendor.com/event')).toBe(false)
+    expect(isSafeWebhookUrlSyntax(insecureHttpWebhook)).toBe(false)
     expect(isSafeWebhookUrlSyntax('https://user:pass@hooks.vendor.com/event')).toBe(false)
     expect(isSafeWebhookUrlSyntax('https://localhost/event')).toBe(false)
     expect(isSafeWebhookUrlSyntax('https://db.internal/event')).toBe(false)

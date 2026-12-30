@@ -5,12 +5,43 @@ describe('ga4 funnel telemetry', () => {
 
   beforeEach(() => {
     vi.resetModules()
+    localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: true, marketing: false, functional: false }))
     window.gtag = vi.fn()
   })
 
   afterEach(() => {
     window.gtag = originalGtag
+    localStorage.clear()
     vi.restoreAllMocks()
+  })
+
+  it('does not queue events before analytics consent, even when the gtag stub exists', async () => {
+    localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: false, marketing: false, functional: false }))
+    const mod = await import('../../../src/lib/ga4')
+
+    expect(mod.isGa4Available()).toBe(false)
+    mod.trackPaymentVerified({ transactionId: 'ref_preconsent', provider: 'paystack' })
+
+    expect(window.gtag).not.toHaveBeenCalled()
+  })
+
+  it('stops emitting immediately when analytics consent is withdrawn', async () => {
+    const mod = await import('../../../src/lib/ga4')
+    mod.trackSignupStarted()
+    expect(window.gtag).toHaveBeenCalledTimes(1)
+
+    vi.mocked(window.gtag).mockClear()
+    localStorage.setItem('cookie_consent', JSON.stringify({ essential: true, analytics: false, marketing: false, functional: false }))
+    expect(mod.isGa4Available()).toBe(false)
+    mod.trackSignupStarted()
+    mod.trackPurchase({ transactionId: 'ref_after_withdrawal', value: 1, currency: 'NGN' })
+
+    expect(window.gtag).not.toHaveBeenCalled()
+  })
+
+  it('targets the connected Avenize Marketing GA4 web stream', async () => {
+    const mod = await import('../../../src/lib/ga4')
+    expect(mod.MEASUREMENT_ID).toBe('G-2P8RL1T60E')
   })
 
   it('emits signup and business milestones without PII', async () => {

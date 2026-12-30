@@ -23,11 +23,16 @@ import json
 import os
 import re
 import sys
-import urllib.error
-import urllib.request
+import urllib.parse
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+
+import sys
+import pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent if pathlib.Path(__file__).resolve().parent.name == "governance" else pathlib.Path(__file__).resolve().parent))
+from https_transport import Request, urlopen, HTTPStatusError
+
 SRC = ROOT / "src"
 
 # `.from('table')` then, within a bounded window, `.select('a,b,c')`. The window
@@ -88,11 +93,11 @@ def extract_frontend_columns() -> dict[str, set[str]]:
 
 
 def request(url: str, key: str, timeout: int = 20):
-    req = urllib.request.Request(url, headers={"apikey": key, "Authorization": f"Bearer {key}"})
+    req = Request((url), headers={"apikey": key, "Authorization": f"Bearer {key}"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with urlopen(req, timeout=timeout) as r:
             return r.status, r.read().decode("utf-8", "replace")
-    except urllib.error.HTTPError as e:
+    except HTTPStatusError as e:
         return e.code, e.read().decode("utf-8", "replace")
     except Exception:
         return 0, ""

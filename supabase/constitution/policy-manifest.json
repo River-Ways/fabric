@@ -1,70 +1,110 @@
 {
   "counts": {
-    "policies": 341
+    "policies": 1053
   },
   "policies": [
+    {
+      "defined_in": "010_accounting.sql",
+      "policy": "Balances view",
+      "table": "account_balances"
+    },
     {
       "defined_in": "20260917090000_account_deletion_requests.sql",
       "policy": "account_deletion_requests_select_own",
       "table": "account_deletion_requests"
     },
     {
-      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
+      "defined_in": "010_accounting.sql",
+      "policy": "Accounts create",
+      "table": "accounts"
+    },
+    {
+      "defined_in": "010_accounting.sql",
+      "policy": "Accounts update",
+      "table": "accounts"
+    },
+    {
+      "defined_in": "010_accounting.sql",
+      "policy": "Accounts view",
+      "table": "accounts"
+    },
+    {
+      "defined_in": "011_gamification.sql",
+      "policy": "Achievements view",
+      "table": "achievements"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "action_runs_managing",
       "table": "action_protocol_runs"
     },
     {
-      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "action_runs_viewable",
       "table": "action_protocol_runs"
     },
     {
-      "defined_in": "069_four_reality_persona_intelligence.sql",
+      "defined_in": "078_enable_rls_unprotected_tables.sql",
+      "policy": "action_reversals_business",
+      "table": "action_reversals"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "activity_timeline_insert",
+      "table": "activity_timeline"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "activity_timeline_read",
+      "table": "activity_timeline"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "adaptive_managing",
       "table": "adaptive_experience_overrides"
     },
     {
-      "defined_in": "069_four_reality_persona_intelligence.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "adaptive_viewable",
       "table": "adaptive_experience_overrides"
     },
     {
-      "defined_in": "067_ai_guardrails_drift_config_impact.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "guardrail_managing",
       "table": "agent_guardrail_checks"
     },
     {
-      "defined_in": "067_ai_guardrails_drift_config_impact.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "guardrail_viewable",
       "table": "agent_guardrail_checks"
     },
     {
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "ai_agent_logs_managing",
       "table": "ai_agent_logs"
     },
     {
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "ai_agent_logs_viewable",
       "table": "ai_agent_logs"
     },
     {
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "ai_agents_managing",
       "table": "ai_agents"
     },
     {
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "ai_agents_viewable",
       "table": "ai_agents"
     },
     {
-      "defined_in": "067_ai_guardrails_drift_config_impact.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "aicap_managing",
       "table": "ai_capability_authorities"
     },
     {
-      "defined_in": "067_ai_guardrails_drift_config_impact.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "aicap_viewable",
       "table": "ai_capability_authorities"
     },
@@ -99,14 +139,124 @@
       "table": "ai_skill_definitions"
     },
     {
-      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
+      "defined_in": "20260818150000_proactive_digest_alerts.sql",
+      "policy": "alert_action_map_business_all",
+      "table": "alert_action_map"
+    },
+    {
+      "defined_in": "20260902103000_security_remediation_portal_and_mutable_policies.sql",
+      "policy": "Alert history update",
+      "table": "alert_history"
+    },
+    {
+      "defined_in": "021_monitoring.sql",
+      "policy": "Alert history view",
+      "table": "alert_history"
+    },
+    {
+      "defined_in": "021_monitoring.sql",
+      "policy": "Alert rules manage",
+      "table": "alert_rules"
+    },
+    {
+      "defined_in": "021_monitoring.sql",
+      "policy": "Alert rules view",
+      "table": "alert_rules"
+    },
+    {
+      "defined_in": "037_analytics_events_system.sql",
+      "policy": "Admins can view all analytics",
+      "table": "analytics_events"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Admins can view business analytics",
+      "table": "analytics_events"
+    },
+    {
+      "defined_in": "019_reports_analytics.sql",
+      "policy": "Analytics events append",
+      "table": "analytics_events"
+    },
+    {
+      "defined_in": "019_reports_analytics.sql",
+      "policy": "Analytics events view",
+      "table": "analytics_events"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Service can insert analytics",
+      "table": "analytics_events"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Users can view own analytics",
+      "table": "analytics_events"
+    },
+    {
+      "defined_in": "111_analytics_events_reconciliation.sql",
+      "policy": "Users insert own analytics",
+      "table": "analytics_events"
+    },
+    {
+      "defined_in": "20261119220000_harden_beta_feedback_analytics_tenant_scope.sql",
+      "policy": "analytics_events_insert_own_staff_business",
+      "table": "analytics_events"
+    },
+    {
+      "defined_in": "20261119220000_harden_beta_feedback_analytics_tenant_scope.sql",
+      "policy": "analytics_events_select_same_business_admin",
+      "table": "analytics_events"
+    },
+    {
+      "defined_in": "037_analytics_events_system.sql",
+      "policy": "Admins can view summary",
+      "table": "analytics_summary"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Staff can manage own views",
+      "table": "announcement_views"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Staff can view announcements",
+      "table": "announcements"
+    },
+    {
+      "defined_in": "20261230120000_announcement_admin_write_boundary.sql",
+      "policy": "announcements_owner_admin_delete",
+      "table": "announcements"
+    },
+    {
+      "defined_in": "20261230120000_announcement_admin_write_boundary.sql",
+      "policy": "announcements_owner_admin_insert",
+      "table": "announcements"
+    },
+    {
+      "defined_in": "20261230120000_announcement_admin_write_boundary.sql",
+      "policy": "announcements_owner_admin_update",
+      "table": "announcements"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "anomaly_managing",
       "table": "anomaly_events"
     },
     {
-      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "anomaly_viewable",
       "table": "anomaly_events"
+    },
+    {
+      "defined_in": "015_api_webhooks.sql",
+      "policy": "API Keys manage",
+      "table": "api_keys"
+    },
+    {
+      "defined_in": "015_api_webhooks.sql",
+      "policy": "API Keys view",
+      "table": "api_keys"
     },
     {
       "defined_in": "20260914232954_security_partial_schema_reconciliation.sql",
@@ -114,14 +264,144 @@
       "table": "api_keys"
     },
     {
-      "defined_in": "070_enforcement_gate.sql",
+      "defined_in": "015_api_webhooks.sql",
+      "policy": "API Logs view",
+      "table": "api_request_logs"
+    },
+    {
+      "defined_in": "038_critical_infrastructure.sql",
+      "policy": "Users can view own usage",
+      "table": "api_usage"
+    },
+    {
+      "defined_in": "043_signatures_appointments_schema.sql",
+      "policy": "appointments_business_modify",
+      "table": "appointments"
+    },
+    {
+      "defined_in": "043_signatures_appointments_schema.sql",
+      "policy": "appointments_business_select",
+      "table": "appointments"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzz_rls_policy_closure.sql",
+      "policy": "approval_actions_insert_own",
+      "table": "approval_actions"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzz_rls_policy_closure.sql",
+      "policy": "approval_actions_select_visible",
+      "table": "approval_actions"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzz_rls_policy_closure.sql",
+      "policy": "approval_actions_update_own",
+      "table": "approval_actions"
+    },
+    {
+      "defined_in": "017_requisitions_approvals.sql",
+      "policy": "Decisions create",
+      "table": "approval_decisions"
+    },
+    {
+      "defined_in": "017_requisitions_approvals.sql",
+      "policy": "Decisions view",
+      "table": "approval_decisions"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "enforcement_log_managing",
       "table": "approval_enforcement_logs"
     },
     {
-      "defined_in": "070_enforcement_gate.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "enforcement_log_viewable",
       "table": "approval_enforcement_logs"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzz_rls_policy_closure.sql",
+      "policy": "approval_levels_manage_admin",
+      "table": "approval_levels"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzz_rls_policy_closure.sql",
+      "policy": "approval_levels_select_member",
+      "table": "approval_levels"
+    },
+    {
+      "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
+      "policy": "approval_rules business read",
+      "table": "approval_rules"
+    },
+    {
+      "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
+      "policy": "approval_rules business write",
+      "table": "approval_rules"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Admins can manage templates",
+      "table": "approval_templates"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Business staff can view approval templates",
+      "table": "approval_templates"
+    },
+    {
+      "defined_in": "017_requisitions_approvals.sql",
+      "policy": "Workflow log create",
+      "table": "approval_workflow_log"
+    },
+    {
+      "defined_in": "017_requisitions_approvals.sql",
+      "policy": "Workflow log view",
+      "table": "approval_workflow_log"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Staff can create approvals",
+      "table": "approvals"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Staff can update approvals they're involved in",
+      "table": "approvals"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Staff can view approvals they're involved in",
+      "table": "approvals"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
+      "policy": "asset_categories_manage",
+      "table": "asset_categories"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
+      "policy": "asset_categories_view",
+      "table": "asset_categories"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Admins can manage assets",
+      "table": "assets"
+    },
+    {
+      "defined_in": "031_business_infrastructure.sql",
+      "policy": "Assets are viewable by business staff",
+      "table": "assets"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Business staff can view assets",
+      "table": "assets"
+    },
+    {
+      "defined_in": "031_business_infrastructure.sql",
+      "policy": "Staff can access assets",
+      "table": "assets"
     },
     {
       "defined_in": "20260817110000_presence_field_schema.sql",
@@ -139,39 +419,139 @@
       "table": "attendance_policies"
     },
     {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Admins can manage all attendance",
+      "table": "attendance_records"
+    },
+    {
+      "defined_in": "032_fix_plan_pricing.sql",
+      "policy": "Staff access own attendance",
+      "table": "attendance_records"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Staff can check in/out",
+      "table": "attendance_records"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Staff can update own records",
+      "table": "attendance_records"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Staff can view own attendance",
+      "table": "attendance_records"
+    },
+    {
       "defined_in": "20260817110000_presence_field_schema.sql",
       "policy": "attendance_records_select",
       "table": "attendance_records"
     },
     {
-      "defined_in": "061_observer_exceptions_indexes.sql",
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Admins can manage settings",
+      "table": "attendance_settings"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Staff can view attendance settings",
+      "table": "attendance_settings"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Admins can view all summaries",
+      "table": "attendance_summary"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Staff can view own summary",
+      "table": "attendance_summary"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "attention_managing",
       "table": "attention_exceptions"
     },
     {
-      "defined_in": "061_observer_exceptions_indexes.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "attention_viewable",
       "table": "attention_exceptions"
     },
     {
-      "defined_in": "064_org_memory_authority_multicompany.sql",
+      "defined_in": "038_critical_infrastructure.sql",
+      "policy": "Admins can view audit logs",
+      "table": "audit_logs"
+    },
+    {
+      "defined_in": "012_custom_branding.sql",
+      "policy": "Audit insert",
+      "table": "audit_logs"
+    },
+    {
+      "defined_in": "012_custom_branding.sql",
+      "policy": "Audit view",
+      "table": "audit_logs"
+    },
+    {
+      "defined_in": "038_critical_infrastructure.sql",
+      "policy": "Service can insert audit logs",
+      "table": "audit_logs"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "authority_managing",
       "table": "authority_graph"
     },
     {
-      "defined_in": "064_org_memory_authority_multicompany.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "authority_viewable",
       "table": "authority_graph"
     },
     {
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "007_automations.sql",
+      "policy": "Logs view",
+      "table": "automation_logs"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "automation_proposals_managing",
       "table": "automation_proposals"
     },
     {
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "automation_proposals_viewable",
       "table": "automation_proposals"
+    },
+    {
+      "defined_in": "007_automations.sql",
+      "policy": "Runs create",
+      "table": "automation_runs"
+    },
+    {
+      "defined_in": "007_automations.sql",
+      "policy": "Runs view",
+      "table": "automation_runs"
+    },
+    {
+      "defined_in": "007_automations.sql",
+      "policy": "Automations create",
+      "table": "automations"
+    },
+    {
+      "defined_in": "007_automations.sql",
+      "policy": "Automations delete",
+      "table": "automations"
+    },
+    {
+      "defined_in": "007_automations.sql",
+      "policy": "Automations update",
+      "table": "automations"
+    },
+    {
+      "defined_in": "007_automations.sql",
+      "policy": "Automations view",
+      "table": "automations"
     },
     {
       "defined_in": "20260909235950_thick_core_transaction_integrity.sql",
@@ -249,14 +629,29 @@
       "table": "avenize_stock_reconciliations"
     },
     {
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "backup_managing",
       "table": "backup_runs"
     },
     {
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "backup_viewable",
       "table": "backup_runs"
+    },
+    {
+      "defined_in": "010_accounting.sql",
+      "policy": "Banks create",
+      "table": "bank_accounts"
+    },
+    {
+      "defined_in": "010_accounting.sql",
+      "policy": "Banks view",
+      "table": "bank_accounts"
+    },
+    {
+      "defined_in": "034_sales_tax_banking.sql",
+      "policy": "Staff access bank_accounts",
+      "table": "bank_accounts"
     },
     {
       "defined_in": "20260912223927_security_launch_hardening_v3.sql",
@@ -264,9 +659,24 @@
       "table": "bank_accounts"
     },
     {
+      "defined_in": "034_sales_tax_banking.sql",
+      "policy": "Staff access bank_transactions",
+      "table": "bank_transactions"
+    },
+    {
       "defined_in": "20260914232954_security_partial_schema_reconciliation.sql",
       "policy": "bank_transactions_member_manage",
       "table": "bank_transactions"
+    },
+    {
+      "defined_in": "20261119220000_harden_beta_feedback_analytics_tenant_scope.sql",
+      "policy": "beta_feedback_insert_own_staff_business",
+      "table": "beta_feedback"
+    },
+    {
+      "defined_in": "20261119220000_harden_beta_feedback_analytics_tenant_scope.sql",
+      "policy": "beta_feedback_select_same_business_admin",
+      "table": "beta_feedback"
     },
     {
       "defined_in": "20260822120000_governance_layer.sql",
@@ -329,6 +739,41 @@
       "table": "board_resolutions"
     },
     {
+      "defined_in": "031_business_infrastructure.sql",
+      "policy": "Branches are viewable by business staff",
+      "table": "branches"
+    },
+    {
+      "defined_in": "031_business_infrastructure.sql",
+      "policy": "Staff can access their business branches",
+      "table": "branches"
+    },
+    {
+      "defined_in": "022_business_branding.sql",
+      "policy": "Brand assets manage",
+      "table": "brand_assets"
+    },
+    {
+      "defined_in": "003_social_media.sql",
+      "policy": "Brand assets same business",
+      "table": "brand_assets"
+    },
+    {
+      "defined_in": "022_business_branding.sql",
+      "policy": "Brand assets view",
+      "table": "brand_assets"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Admins can manage budgets",
+      "table": "budgets"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Business staff can view budgets",
+      "table": "budgets"
+    },
+    {
       "defined_in": "20260825180000_live_gaps_repair.sql",
       "policy": "budgets_tenant_delete",
       "table": "budgets"
@@ -359,6 +804,36 @@
       "table": "business_approval_config"
     },
     {
+      "defined_in": "022_business_branding.sql",
+      "policy": "Branding manage",
+      "table": "business_branding"
+    },
+    {
+      "defined_in": "012_custom_branding.sql",
+      "policy": "Branding update",
+      "table": "business_branding"
+    },
+    {
+      "defined_in": "022_business_branding.sql",
+      "policy": "Branding view",
+      "table": "business_branding"
+    },
+    {
+      "defined_in": "074_critical_rls_fix.sql",
+      "policy": "branding_business_insert",
+      "table": "business_branding"
+    },
+    {
+      "defined_in": "074_critical_rls_fix.sql",
+      "policy": "branding_business_select",
+      "table": "business_branding"
+    },
+    {
+      "defined_in": "074_critical_rls_fix.sql",
+      "policy": "branding_business_update",
+      "table": "business_branding"
+    },
+    {
       "defined_in": "20260912223927_security_launch_hardening_v3.sql",
       "policy": "business_branding_member_read",
       "table": "business_branding"
@@ -367,6 +842,11 @@
       "defined_in": "20260912223927_security_launch_hardening_v3.sql",
       "policy": "business_branding_owner_manager_write",
       "table": "business_branding"
+    },
+    {
+      "defined_in": "20260818150000_proactive_digest_alerts.sql",
+      "policy": "business_digest_log_business_all",
+      "table": "business_digest_log"
     },
     {
       "defined_in": "20260822170000_resend_email_subsystem.sql",
@@ -379,6 +859,26 @@
       "table": "business_email_domains"
     },
     {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Admins can manage business entitlements",
+      "table": "business_entitlements"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can update entitlements",
+      "table": "business_entitlements"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can view entitlements",
+      "table": "business_entitlements"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Staff can read own business entitlements",
+      "table": "business_entitlements"
+    },
+    {
       "defined_in": "20260914232954_security_partial_schema_reconciliation.sql",
       "policy": "business_entitlements_member_manage",
       "table": "business_entitlements"
@@ -389,14 +889,29 @@
       "table": "business_entitlements"
     },
     {
-      "defined_in": "058_business_event_bus.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "business_events_inserting",
       "table": "business_events"
     },
     {
-      "defined_in": "058_business_event_bus.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "business_events_viewable",
       "table": "business_events"
+    },
+    {
+      "defined_in": "029_beta_testing_infrastructure.sql",
+      "policy": "Business overrides admin only",
+      "table": "business_feature_overrides"
+    },
+    {
+      "defined_in": "029_beta_testing_infrastructure.sql",
+      "policy": "Business overrides same business",
+      "table": "business_feature_overrides"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzz_cross_tenant_rls_closure.sql",
+      "policy": "business_health_scores business read",
+      "table": "business_health_scores"
     },
     {
       "defined_in": "20260817110000_presence_field_schema.sql",
@@ -419,12 +934,52 @@
       "table": "business_market_exposures"
     },
     {
-      "defined_in": "060_context_graph_ontology_trust.sql",
+      "defined_in": "20261007120000_twenty_structural_crm_primitives.sql",
+      "policy": "Business admins can manage object fields",
+      "table": "business_object_fields"
+    },
+    {
+      "defined_in": "20261007120000_twenty_structural_crm_primitives.sql",
+      "policy": "Business staff can view object fields",
+      "table": "business_object_fields"
+    },
+    {
+      "defined_in": "20261007120000_twenty_structural_crm_primitives.sql",
+      "policy": "Business admins can manage object relations",
+      "table": "business_object_relations"
+    },
+    {
+      "defined_in": "20261007120000_twenty_structural_crm_primitives.sql",
+      "policy": "Business staff can view object relations",
+      "table": "business_object_relations"
+    },
+    {
+      "defined_in": "20261007120000_twenty_structural_crm_primitives.sql",
+      "policy": "Users can manage own object views",
+      "table": "business_object_views"
+    },
+    {
+      "defined_in": "20261007120000_twenty_structural_crm_primitives.sql",
+      "policy": "Users can view permitted object views",
+      "table": "business_object_views"
+    },
+    {
+      "defined_in": "20261007120000_twenty_structural_crm_primitives.sql",
+      "policy": "Business admins can manage object metadata",
+      "table": "business_objects"
+    },
+    {
+      "defined_in": "20261007120000_twenty_structural_crm_primitives.sql",
+      "policy": "Business staff can view object metadata",
+      "table": "business_objects"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "business_ontology_managing",
       "table": "business_ontology"
     },
     {
-      "defined_in": "060_context_graph_ontology_trust.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "business_ontology_viewable",
       "table": "business_ontology"
     },
@@ -459,6 +1014,31 @@
       "table": "business_risks"
     },
     {
+      "defined_in": "042_push_subscriptions.sql",
+      "policy": "Service role can manage subscriptions",
+      "table": "business_subscriptions"
+    },
+    {
+      "defined_in": "042_push_subscriptions.sql",
+      "policy": "Staff can read own business subscriptions",
+      "table": "business_subscriptions"
+    },
+    {
+      "defined_in": "074_critical_rls_fix.sql",
+      "policy": "businesses_own_select",
+      "table": "businesses"
+    },
+    {
+      "defined_in": "074_critical_rls_fix.sql",
+      "policy": "businesses_own_update",
+      "table": "businesses"
+    },
+    {
+      "defined_in": "034_sales_tax_banking.sql",
+      "policy": "Staff access calibration_records",
+      "table": "calibration_records"
+    },
+    {
       "defined_in": "20260819050000_quick_capture_multimodal.sql",
       "policy": "capture_attachments_delete",
       "table": "capture_attachments"
@@ -479,9 +1059,84 @@
       "table": "capture_attachments"
     },
     {
+      "defined_in": "046_missing_table_backfill.sql",
+      "policy": "cashflow_business_all",
+      "table": "cashflow"
+    },
+    {
+      "defined_in": "004_tasks_merit_cashflow.sql",
+      "policy": "Cashflow entries same business",
+      "table": "cashflow_entries"
+    },
+    {
+      "defined_in": "011_gamification.sql",
+      "policy": "Completions own",
+      "table": "challenge_completions"
+    },
+    {
+      "defined_in": "20260924233000_processes_document_sharing.sql",
+      "policy": "Channel creators can add members",
+      "table": "channel_members"
+    },
+    {
+      "defined_in": "20260924233000_processes_document_sharing.sql",
+      "policy": "Members can join as themselves",
+      "table": "channel_members"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "policy": "channel_members_select",
+      "table": "channel_members"
+    },
+    {
+      "defined_in": "005_chat.sql",
+      "policy": "Channel reads own",
+      "table": "channel_reads"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Admins can manage channels",
+      "table": "channels"
+    },
+    {
+      "defined_in": "005_chat.sql",
+      "policy": "Channels create",
+      "table": "channels"
+    },
+    {
+      "defined_in": "005_chat.sql",
+      "policy": "Channels update",
+      "table": "channels"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "policy": "channels_select",
+      "table": "channels"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzz_live_chat_read_closure.sql",
+      "policy": "chat_conversations_select",
+      "table": "chat_conversations"
+    },
+    {
       "defined_in": "20260927051301_live_chat_management_boundary.sql",
       "policy": "chat_conversations_update_manager",
       "table": "chat_conversations"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzz_live_chat_read_closure.sql",
+      "policy": "chat_messages_delete",
+      "table": "chat_messages"
+    },
+    {
+      "defined_in": "20260927051007_conversation_security_and_meeting_chat_reconciliation.sql",
+      "policy": "chat_messages_insert_business",
+      "table": "chat_messages"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzz_live_chat_read_closure.sql",
+      "policy": "chat_messages_select",
+      "table": "chat_messages"
     },
     {
       "defined_in": "20260927051326_live_chat_message_edit_boundary.sql",
@@ -489,24 +1144,74 @@
       "table": "chat_messages"
     },
     {
-      "defined_in": "067_ai_guardrails_drift_config_impact.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "circuit_breaker_managing",
       "table": "circuit_breaker_events"
     },
     {
-      "defined_in": "067_ai_guardrails_drift_config_impact.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "circuit_breaker_viewable",
       "table": "circuit_breaker_events"
     },
     {
-      "defined_in": "060_context_graph_ontology_trust.sql",
-      "policy": "claims_managing",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
+      "policy": "claims_viewable",
       "table": "claims"
     },
     {
-      "defined_in": "060_context_graph_ontology_trust.sql",
-      "policy": "claims_viewable",
-      "table": "claims"
+      "defined_in": "20260916181000_security_redteam_closure.sql",
+      "policy": "clients_business_modify",
+      "table": "clients"
+    },
+    {
+      "defined_in": "20260916181000_security_redteam_closure.sql",
+      "policy": "clients_business_select",
+      "table": "clients"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "comment_attachments_delete",
+      "table": "comment_attachments"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "comment_attachments_insert",
+      "table": "comment_attachments"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "comment_attachments_read",
+      "table": "comment_attachments"
+    },
+    {
+      "defined_in": "zzzzzzz_live_schema_reconcile_docs_comments.sql",
+      "policy": "Business staff can manage own comments",
+      "table": "comments"
+    },
+    {
+      "defined_in": "zzzzzzz_live_schema_reconcile_docs_comments.sql",
+      "policy": "Business staff can view comments",
+      "table": "comments"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "comments_delete",
+      "table": "comments"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "comments_insert",
+      "table": "comments"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "comments_read",
+      "table": "comments"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "comments_update",
+      "table": "comments"
     },
     {
       "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
@@ -519,49 +1224,114 @@
       "table": "commercial_products"
     },
     {
-      "defined_in": "064_org_memory_authority_multicompany.sql",
+      "defined_in": "078_enable_rls_unprotected_tables.sql",
+      "policy": "commission_plans_business",
+      "table": "commission_plans"
+    },
+    {
+      "defined_in": "034_sales_tax_banking.sql",
+      "policy": "Staff access commission_rules",
+      "table": "commission_rules"
+    },
+    {
+      "defined_in": "031_business_infrastructure.sql",
+      "policy": "Staff can access commissions",
+      "table": "commissions"
+    },
+    {
+      "defined_in": "033_process_workflow_hr.sql",
+      "policy": "Staff access company_documents",
+      "table": "company_documents"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "company_entities_managing",
       "table": "company_entities"
     },
     {
-      "defined_in": "064_org_memory_authority_multicompany.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "company_entities_viewable",
       "table": "company_entities"
     },
     {
-      "defined_in": "067_ai_guardrails_drift_config_impact.sql",
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "Create blocks",
+      "table": "company_home_blocks"
+    },
+    {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "Delete blocks",
+      "table": "company_home_blocks"
+    },
+    {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "Update blocks",
+      "table": "company_home_blocks"
+    },
+    {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "View all blocks for editors",
+      "table": "company_home_blocks"
+    },
+    {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "View published blocks",
+      "table": "company_home_blocks"
+    },
+    {
+      "defined_in": "033_process_workflow_hr.sql",
+      "policy": "Staff access compliance_items",
+      "table": "compliance_items"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "config_managing",
       "table": "configuration_changes"
     },
     {
-      "defined_in": "067_ai_guardrails_drift_config_impact.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "config_viewable",
       "table": "configuration_changes"
     },
     {
-      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "config_versions_managing",
       "table": "configuration_versions"
     },
     {
-      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "config_versions_viewable",
       "table": "configuration_versions"
     },
     {
-      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
+      "defined_in": "001_initial_schema.sql",
+      "policy": "Contacts same business",
+      "table": "contacts"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "control_plane_managing",
       "table": "control_plane_objects"
     },
     {
-      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "control_plane_viewable",
       "table": "control_plane_objects"
     },
     {
-      "defined_in": "20260819040000_copilot_governance.sql",
-      "policy": "copilot_messages_business_select",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_copilot_message_read_confidentiality.sql",
+      "policy": "copilot_messages_recipient_select",
       "table": "copilot_messages"
+    },
+    {
+      "defined_in": "031_business_infrastructure.sql",
+      "policy": "Staff can access cost allocations",
+      "table": "cost_allocations"
+    },
+    {
+      "defined_in": "031_business_infrastructure.sql",
+      "policy": "Staff can access cost centers",
+      "table": "cost_centers"
     },
     {
       "defined_in": "20260824170000_cost_governor.sql",
@@ -584,14 +1354,59 @@
       "table": "country_market_profiles"
     },
     {
+      "defined_in": "034_sales_tax_banking.sql",
+      "policy": "Staff access creditors",
+      "table": "creditors"
+    },
+    {
+      "defined_in": "20260818310000_subsidiary_crm_architecture.sql",
+      "policy": "Users access own CRM configuration",
+      "table": "crm_configurations"
+    },
+    {
+      "defined_in": "20260818310000_subsidiary_crm_architecture.sql",
+      "policy": "Users access own CRM stages",
+      "table": "crm_pipeline_stages"
+    },
+    {
+      "defined_in": "038_critical_infrastructure.sql",
+      "policy": "Admins can manage balances",
+      "table": "currency_balances"
+    },
+    {
+      "defined_in": "038_critical_infrastructure.sql",
+      "policy": "Business staff can view balances",
+      "table": "currency_balances"
+    },
+    {
       "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
       "policy": "currency_catalog_authenticated_read",
       "table": "currency_catalog"
     },
     {
+      "defined_in": "022_business_branding.sql",
+      "policy": "Custom domains manage",
+      "table": "custom_domains"
+    },
+    {
+      "defined_in": "012_custom_branding.sql",
+      "policy": "Domains manage",
+      "table": "custom_domains"
+    },
+    {
+      "defined_in": "012_custom_branding.sql",
+      "policy": "Domains view",
+      "table": "custom_domains"
+    },
+    {
       "defined_in": "20260824170000_cost_governor.sql",
       "policy": "customer_cost_ledger_read",
       "table": "customer_cost_ledger"
+    },
+    {
+      "defined_in": "078_enable_rls_unprotected_tables.sql",
+      "policy": "customer_risk_scores_business",
+      "table": "customer_risk_scores"
     },
     {
       "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
@@ -604,24 +1419,89 @@
       "table": "customer_success_actions"
     },
     {
-      "defined_in": "060_context_graph_ontology_trust.sql",
+      "defined_in": "011_gamification.sql",
+      "policy": "Challenges business",
+      "table": "daily_challenges"
+    },
+    {
+      "defined_in": "011_gamification.sql",
+      "policy": "Challenges create",
+      "table": "daily_challenges"
+    },
+    {
+      "defined_in": "018_time_tracking.sql",
+      "policy": "Daily summaries view",
+      "table": "daily_time_summaries"
+    },
+    {
+      "defined_in": "019_reports_analytics.sql",
+      "policy": "Widgets manage",
+      "table": "dashboard_widgets"
+    },
+    {
+      "defined_in": "019_reports_analytics.sql",
+      "policy": "Widgets view",
+      "table": "dashboard_widgets"
+    },
+    {
+      "defined_in": "019_reports_analytics.sql",
+      "policy": "Dashboards manage",
+      "table": "dashboards"
+    },
+    {
+      "defined_in": "019_reports_analytics.sql",
+      "policy": "Dashboards view",
+      "table": "dashboards"
+    },
+    {
+      "defined_in": "038_critical_infrastructure.sql",
+      "policy": "Users can view own exports",
+      "table": "data_exports"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "policy": "data_exports_insert",
+      "table": "data_exports"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzz_export_authorization_closure.sql",
+      "policy": "data_exports_update",
+      "table": "data_exports"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "dq_managing",
       "table": "data_quality_checks"
     },
     {
-      "defined_in": "060_context_graph_ontology_trust.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "dq_viewable",
       "table": "data_quality_checks"
     },
     {
-      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "dead_wf_managing",
       "table": "dead_workflow_findings"
     },
     {
-      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "dead_wf_viewable",
       "table": "dead_workflow_findings"
+    },
+    {
+      "defined_in": "034_sales_tax_banking.sql",
+      "policy": "Staff access deal_analytics",
+      "table": "deal_analytics"
+    },
+    {
+      "defined_in": "001_initial_schema.sql",
+      "policy": "Deals same business",
+      "table": "deals"
+    },
+    {
+      "defined_in": "034_sales_tax_banking.sql",
+      "policy": "Staff access debtors",
+      "table": "debtors"
     },
     {
       "defined_in": "20261003150600_native_decision_audit_log.sql",
@@ -639,24 +1519,39 @@
       "table": "decision_audit_log"
     },
     {
-      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
+      "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
+      "policy": "decision_log business read",
+      "table": "decision_log"
+    },
+    {
+      "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
+      "policy": "decision_log business write",
+      "table": "decision_log"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "decision_records_managing",
       "table": "decision_records"
     },
     {
-      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "decision_records_viewable",
       "table": "decision_records"
     },
     {
-      "defined_in": "064_org_memory_authority_multicompany.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "decisions_managing",
       "table": "decisions"
     },
     {
-      "defined_in": "064_org_memory_authority_multicompany.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "decisions_viewable",
       "table": "decisions"
+    },
+    {
+      "defined_in": "034_sales_tax_banking.sql",
+      "policy": "Staff access delivery_orders",
+      "table": "delivery_orders"
     },
     {
       "defined_in": "zzzaaa_demand_capture.sql",
@@ -669,24 +1564,199 @@
       "table": "demand_activity"
     },
     {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "Dept members manage",
+      "table": "department_members"
+    },
+    {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "Dept members view",
+      "table": "department_members"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Admins can manage departments",
+      "table": "departments"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Business staff can view departments",
+      "table": "departments"
+    },
+    {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "Departments manage",
+      "table": "departments"
+    },
+    {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "Departments view",
+      "table": "departments"
+    },
+    {
+      "defined_in": "033_process_workflow_hr.sql",
+      "policy": "Staff access departments",
+      "table": "departments"
+    },
+    {
       "defined_in": "20260818220000_business_brain.sql",
       "policy": "diagnosis_rules_read",
       "table": "diagnosis_rules"
     },
     {
-      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
+      "defined_in": "038_critical_infrastructure.sql",
+      "policy": "Business staff can view folders",
+      "table": "document_folders"
+    },
+    {
+      "defined_in": "038_critical_infrastructure.sql",
+      "policy": "Business staff can manage documents",
+      "table": "documents"
+    },
+    {
+      "defined_in": "038_critical_infrastructure.sql",
+      "policy": "Business staff can view documents",
+      "table": "documents"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "dup_auto_managing",
       "table": "duplicate_automation_findings"
     },
     {
-      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "dup_auto_viewable",
       "table": "duplicate_automation_findings"
+    },
+    {
+      "defined_in": "046_missing_table_backfill.sql",
+      "policy": "e_invoices_business_all",
+      "table": "e_invoices"
+    },
+    {
+      "defined_in": "009_email_campaigns.sql",
+      "policy": "Campaigns create",
+      "table": "email_campaigns"
+    },
+    {
+      "defined_in": "009_email_campaigns.sql",
+      "policy": "Campaigns update",
+      "table": "email_campaigns"
+    },
+    {
+      "defined_in": "009_email_campaigns.sql",
+      "policy": "Campaigns view",
+      "table": "email_campaigns"
+    },
+    {
+      "defined_in": "20260902103000_security_remediation_portal_and_mutable_policies.sql",
+      "policy": "Business staff can view email clicks",
+      "table": "email_clicks"
+    },
+    {
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "policy": "Public can insert email clicks",
+      "table": "email_clicks"
+    },
+    {
+      "defined_in": "009_email_campaigns.sql",
+      "policy": "Contacts create",
+      "table": "email_contacts"
+    },
+    {
+      "defined_in": "009_email_campaigns.sql",
+      "policy": "Contacts update",
+      "table": "email_contacts"
+    },
+    {
+      "defined_in": "009_email_campaigns.sql",
+      "policy": "Contacts view",
+      "table": "email_contacts"
     },
     {
       "defined_in": "20260822170000_resend_email_subsystem.sql",
       "policy": "email_events_member_read",
       "table": "email_events"
+    },
+    {
+      "defined_in": "009_email_campaigns.sql",
+      "policy": "Clicks view",
+      "table": "email_link_clicks"
+    },
+    {
+      "defined_in": "009_email_campaigns.sql",
+      "policy": "Sends view",
+      "table": "email_sends"
+    },
+    {
+      "defined_in": "009_email_campaigns.sql",
+      "policy": "Enrollments view",
+      "table": "email_sequence_enrollments"
+    },
+    {
+      "defined_in": "009_email_campaigns.sql",
+      "policy": "Steps view",
+      "table": "email_sequence_steps"
+    },
+    {
+      "defined_in": "009_email_campaigns.sql",
+      "policy": "Sequences create",
+      "table": "email_sequences"
+    },
+    {
+      "defined_in": "009_email_campaigns.sql",
+      "policy": "Sequences view",
+      "table": "email_sequences"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Admins can manage templates",
+      "table": "email_templates"
+    },
+    {
+      "defined_in": "20260101000001_email_templates.sql",
+      "policy": "Anyone can read default templates",
+      "table": "email_templates"
+    },
+    {
+      "defined_in": "20260101000001_email_templates.sql",
+      "policy": "Business owners can manage email templates",
+      "table": "email_templates"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Business staff can view templates",
+      "table": "email_templates"
+    },
+    {
+      "defined_in": "009_email_campaigns.sql",
+      "policy": "Templates create",
+      "table": "email_templates"
+    },
+    {
+      "defined_in": "009_email_campaigns.sql",
+      "policy": "Templates update",
+      "table": "email_templates"
+    },
+    {
+      "defined_in": "009_email_campaigns.sql",
+      "policy": "Templates view",
+      "table": "email_templates"
+    },
+    {
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "policy": "Business staff can view emails",
+      "table": "emails"
+    },
+    {
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "policy": "System can insert emails",
+      "table": "emails"
+    },
+    {
+      "defined_in": "20260902103000_security_remediation_portal_and_mutable_policies.sql",
+      "policy": "System can update emails",
+      "table": "emails"
     },
     {
       "defined_in": "20260825180000_live_gaps_repair.sql",
@@ -704,34 +1774,234 @@
       "table": "entity_freshness"
     },
     {
-      "defined_in": "060_context_graph_ontology_trust.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "entity_relationships_managing",
       "table": "entity_relationships"
     },
     {
-      "defined_in": "060_context_graph_ontology_trust.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "entity_relationships_viewable",
       "table": "entity_relationships"
     },
     {
-      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
+      "defined_in": "034_sales_tax_banking.sql",
+      "policy": "Staff access equipment",
+      "table": "equipment"
+    },
+    {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "Escalation manage",
+      "table": "escalation_paths"
+    },
+    {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "Escalation view",
+      "table": "escalation_paths"
+    },
+    {
+      "defined_in": "017_requisitions_approvals.sql",
+      "policy": "Escalation manage",
+      "table": "escalation_rules"
+    },
+    {
+      "defined_in": "017_requisitions_approvals.sql",
+      "policy": "Escalation view",
+      "table": "escalation_rules"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "escalation_managing",
       "table": "escalation_rules"
     },
     {
-      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
-      "policy": "escalation_viewable",
-      "table": "escalation_rules"
+      "defined_in": "020_events.sql",
+      "policy": "Event analytics manage",
+      "table": "event_analytics"
     },
     {
-      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
+      "defined_in": "020_events.sql",
+      "policy": "Event analytics view",
+      "table": "event_analytics"
+    },
+    {
+      "defined_in": "020_events.sql",
+      "policy": "Emails manage",
+      "table": "event_emails"
+    },
+    {
+      "defined_in": "020_events.sql",
+      "policy": "Emails view",
+      "table": "event_emails"
+    },
+    {
+      "defined_in": "013_notifications_calendar.sql",
+      "policy": "Participants create",
+      "table": "event_participants"
+    },
+    {
+      "defined_in": "013_notifications_calendar.sql",
+      "policy": "Participants view",
+      "table": "event_participants"
+    },
+    {
+      "defined_in": "020_events.sql",
+      "policy": "Registrations create",
+      "table": "event_registrations"
+    },
+    {
+      "defined_in": "020_events.sql",
+      "policy": "Registrations update",
+      "table": "event_registrations"
+    },
+    {
+      "defined_in": "020_events.sql",
+      "policy": "Registrations view",
+      "table": "event_registrations"
+    },
+    {
+      "defined_in": "020_events.sql",
+      "policy": "Sessions manage",
+      "table": "event_sessions"
+    },
+    {
+      "defined_in": "020_events.sql",
+      "policy": "Sessions view",
+      "table": "event_sessions"
+    },
+    {
+      "defined_in": "020_events.sql",
+      "policy": "Event types manage",
+      "table": "event_types"
+    },
+    {
+      "defined_in": "020_events.sql",
+      "policy": "Event types view",
+      "table": "event_types"
+    },
+    {
+      "defined_in": "020_events.sql",
+      "policy": "Waitlist manage",
+      "table": "event_waitlist"
+    },
+    {
+      "defined_in": "020_events.sql",
+      "policy": "Waitlist view",
+      "table": "event_waitlist"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can delete events",
+      "table": "events"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can insert events",
+      "table": "events"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can update events",
+      "table": "events"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can view events",
+      "table": "events"
+    },
+    {
+      "defined_in": "020_events.sql",
+      "policy": "Events create",
+      "table": "events"
+    },
+    {
+      "defined_in": "013_notifications_calendar.sql",
+      "policy": "Events delete",
+      "table": "events"
+    },
+    {
+      "defined_in": "020_events.sql",
+      "policy": "Events read",
+      "table": "events"
+    },
+    {
+      "defined_in": "020_events.sql",
+      "policy": "Events update",
+      "table": "events"
+    },
+    {
+      "defined_in": "013_notifications_calendar.sql",
+      "policy": "Events view",
+      "table": "events"
+    },
+    {
+      "defined_in": "038_critical_infrastructure.sql",
+      "policy": "Admins can manage rates",
+      "table": "exchange_rates"
+    },
+    {
+      "defined_in": "038_critical_infrastructure.sql",
+      "policy": "Authenticated users can view rates",
+      "table": "exchange_rates"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
+      "policy": "expense_categories_manage",
+      "table": "expense_categories"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
+      "policy": "expense_categories_view",
+      "table": "expense_categories"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Admins can manage all expenses",
+      "table": "expense_claims"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Staff can create own expenses",
+      "table": "expense_claims"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Staff can update own pending expenses",
+      "table": "expense_claims"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Staff can view own expenses",
+      "table": "expense_claims"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzz_rls_policy_closure.sql",
+      "policy": "feature_adoption_select_admin",
+      "table": "feature_adoption"
+    },
+    {
+      "defined_in": "029_beta_testing_infrastructure.sql",
+      "policy": "Feature flags admin only",
+      "table": "feature_flags"
+    },
+    {
+      "defined_in": "029_beta_testing_infrastructure.sql",
+      "policy": "Feature flags readable",
+      "table": "feature_flags"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "flags_managing",
       "table": "feature_flags"
     },
     {
-      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "flags_viewable",
       "table": "feature_flags"
+    },
+    {
+      "defined_in": "011_gamification.sql",
+      "policy": "Tips own",
+      "table": "feature_tips"
     },
     {
       "defined_in": "20260817110000_presence_field_schema.sql",
@@ -744,44 +2014,204 @@
       "table": "field_visits"
     },
     {
-      "defined_in": "069_four_reality_persona_intelligence.sql",
+      "defined_in": "013_notifications_calendar.sql",
+      "policy": "Access create",
+      "table": "file_access"
+    },
+    {
+      "defined_in": "013_notifications_calendar.sql",
+      "policy": "Access view",
+      "table": "file_access"
+    },
+    {
+      "defined_in": "013_notifications_calendar.sql",
+      "policy": "Files update",
+      "table": "file_attachments"
+    },
+    {
+      "defined_in": "013_notifications_calendar.sql",
+      "policy": "Files upload",
+      "table": "file_attachments"
+    },
+    {
+      "defined_in": "013_notifications_calendar.sql",
+      "policy": "Files view",
+      "table": "file_attachments"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "four_reality_managing",
       "table": "four_reality_assessments"
     },
     {
-      "defined_in": "069_four_reality_persona_intelligence.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "four_reality_viewable",
       "table": "four_reality_assessments"
     },
     {
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "friction_managing",
       "table": "friction_metrics"
     },
     {
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "friction_viewable",
       "table": "friction_metrics"
     },
     {
-      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
-      "policy": "handoffs_managing",
+      "defined_in": "027_functional_roles.sql",
+      "policy": "Admins can manage role tools",
+      "table": "functional_role_tools"
+    },
+    {
+      "defined_in": "027_functional_roles.sql",
+      "policy": "Users can view role tools",
+      "table": "functional_role_tools"
+    },
+    {
+      "defined_in": "027_functional_roles.sql",
+      "policy": "Admins can manage own business functional roles",
+      "table": "functional_roles"
+    },
+    {
+      "defined_in": "027_functional_roles.sql",
+      "policy": "Users can view own business functional roles",
+      "table": "functional_roles"
+    },
+    {
+      "defined_in": "045_purchase_vendor_workflow.sql",
+      "policy": "grl_business_all",
+      "table": "goods_receipt_lines"
+    },
+    {
+      "defined_in": "045_purchase_vendor_workflow.sql",
+      "policy": "gr_business_all",
+      "table": "goods_receipts"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
+      "policy": "handoffs_delete",
       "table": "handoffs"
     },
     {
-      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
+      "policy": "handoffs_insert",
+      "table": "handoffs"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
+      "policy": "handoffs_update",
+      "table": "handoffs"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzz_handoff_authorization_closure.sql",
       "policy": "handoffs_viewable",
       "table": "handoffs"
     },
     {
-      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
+      "defined_in": "021_monitoring.sql",
+      "policy": "Heartbeat logs insert",
+      "table": "heartbeat_logs"
+    },
+    {
+      "defined_in": "021_monitoring.sql",
+      "policy": "Heartbeats manage",
+      "table": "heartbeats"
+    },
+    {
+      "defined_in": "021_monitoring.sql",
+      "policy": "Heartbeats view",
+      "table": "heartbeats"
+    },
+    {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "Create comments",
+      "table": "home_block_comments"
+    },
+    {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "Delete own comments",
+      "table": "home_block_comments"
+    },
+    {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "Update own comments",
+      "table": "home_block_comments"
+    },
+    {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "View comments",
+      "table": "home_block_comments"
+    },
+    {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "Add reactions",
+      "table": "home_block_reactions"
+    },
+    {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "Remove own reactions",
+      "table": "home_block_reactions"
+    },
+    {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "Update own reactions",
+      "table": "home_block_reactions"
+    },
+    {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "View reactions",
+      "table": "home_block_reactions"
+    },
+    {
+      "defined_in": "021_monitoring.sql",
+      "policy": "Timeline create",
+      "table": "incident_timeline"
+    },
+    {
+      "defined_in": "021_monitoring.sql",
+      "policy": "Timeline view",
+      "table": "incident_timeline"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can manage incidents",
+      "table": "incidents"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can view incidents",
+      "table": "incidents"
+    },
+    {
+      "defined_in": "021_monitoring.sql",
+      "policy": "Incidents manage",
+      "table": "incidents"
+    },
+    {
+      "defined_in": "021_monitoring.sql",
+      "policy": "Incidents view",
+      "table": "incidents"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "incidents_managing",
       "table": "incidents"
     },
     {
-      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
-      "policy": "incidents_viewable",
-      "table": "incidents"
+      "defined_in": "015_api_webhooks.sql",
+      "policy": "Sync Logs view",
+      "table": "integration_sync_logs"
+    },
+    {
+      "defined_in": "015_api_webhooks.sql",
+      "policy": "Integrations manage",
+      "table": "integrations"
+    },
+    {
+      "defined_in": "015_api_webhooks.sql",
+      "policy": "Integrations view",
+      "table": "integrations"
     },
     {
       "defined_in": "20260821140000_restore_meeting_analytics_and_self_healing_engine.sql",
@@ -799,14 +2229,209 @@
       "table": "integrity_rules"
     },
     {
-      "defined_in": "064_org_memory_authority_multicompany.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "intercompany_managing",
       "table": "intercompany_transactions"
     },
     {
-      "defined_in": "064_org_memory_authority_multicompany.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "intercompany_viewable",
       "table": "intercompany_transactions"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can manage inventory",
+      "table": "inventory"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can view inventory",
+      "table": "inventory"
+    },
+    {
+      "defined_in": "001_initial_schema.sql",
+      "policy": "Invites viewable by token or business",
+      "table": "invites"
+    },
+    {
+      "defined_in": "001_initial_schema.sql",
+      "policy": "Owners/managers manage invites",
+      "table": "invites"
+    },
+    {
+      "defined_in": "001_initial_schema.sql",
+      "policy": "Invoice items via invoice",
+      "table": "invoice_items"
+    },
+    {
+      "defined_in": "001_initial_schema.sql",
+      "policy": "Invoices same business",
+      "table": "invoices"
+    },
+    {
+      "defined_in": "033_process_workflow_hr.sql",
+      "policy": "Staff access issues",
+      "table": "issues"
+    },
+    {
+      "defined_in": "032_fix_plan_pricing.sql",
+      "policy": "Staff access job_applications",
+      "table": "job_applications"
+    },
+    {
+      "defined_in": "032_fix_plan_pricing.sql",
+      "policy": "Staff access job_postings",
+      "table": "job_postings"
+    },
+    {
+      "defined_in": "033_process_workflow_hr.sql",
+      "policy": "Staff access job_titles",
+      "table": "job_titles"
+    },
+    {
+      "defined_in": "026_job_types.sql",
+      "policy": "Admins can manage own business job types",
+      "table": "job_types"
+    },
+    {
+      "defined_in": "026_job_types.sql",
+      "policy": "Users can view own business job types",
+      "table": "job_types"
+    },
+    {
+      "defined_in": "046_missing_table_backfill.sql",
+      "policy": "jobs_business_all",
+      "table": "jobs"
+    },
+    {
+      "defined_in": "010_accounting.sql",
+      "policy": "Entries create",
+      "table": "journal_entries"
+    },
+    {
+      "defined_in": "010_accounting.sql",
+      "policy": "Entries update",
+      "table": "journal_entries"
+    },
+    {
+      "defined_in": "010_accounting.sql",
+      "policy": "Entries view",
+      "table": "journal_entries"
+    },
+    {
+      "defined_in": "010_accounting.sql",
+      "policy": "Lines create",
+      "table": "journal_lines"
+    },
+    {
+      "defined_in": "010_accounting.sql",
+      "policy": "Lines view",
+      "table": "journal_lines"
+    },
+    {
+      "defined_in": "006_knowledge_base.sql",
+      "policy": "Comments create",
+      "table": "kb_page_comments"
+    },
+    {
+      "defined_in": "006_knowledge_base.sql",
+      "policy": "Comments update",
+      "table": "kb_page_comments"
+    },
+    {
+      "defined_in": "006_knowledge_base.sql",
+      "policy": "Comments visible",
+      "table": "kb_page_comments"
+    },
+    {
+      "defined_in": "006_knowledge_base.sql",
+      "policy": "Permissions manage",
+      "table": "kb_page_permissions"
+    },
+    {
+      "defined_in": "006_knowledge_base.sql",
+      "policy": "Permissions view",
+      "table": "kb_page_permissions"
+    },
+    {
+      "defined_in": "006_knowledge_base.sql",
+      "policy": "Versions create",
+      "table": "kb_page_versions"
+    },
+    {
+      "defined_in": "006_knowledge_base.sql",
+      "policy": "Versions visible",
+      "table": "kb_page_versions"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can delete KB pages",
+      "table": "kb_pages"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can insert KB pages",
+      "table": "kb_pages"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can update KB pages",
+      "table": "kb_pages"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can view KB pages",
+      "table": "kb_pages"
+    },
+    {
+      "defined_in": "006_knowledge_base.sql",
+      "policy": "Pages create",
+      "table": "kb_pages"
+    },
+    {
+      "defined_in": "006_knowledge_base.sql",
+      "policy": "Pages update",
+      "table": "kb_pages"
+    },
+    {
+      "defined_in": "006_knowledge_base.sql",
+      "policy": "Pages visible",
+      "table": "kb_pages"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can manage KB",
+      "table": "kb_spaces"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can view KB",
+      "table": "kb_spaces"
+    },
+    {
+      "defined_in": "006_knowledge_base.sql",
+      "policy": "Spaces create",
+      "table": "kb_spaces"
+    },
+    {
+      "defined_in": "006_knowledge_base.sql",
+      "policy": "Spaces update",
+      "table": "kb_spaces"
+    },
+    {
+      "defined_in": "006_knowledge_base.sql",
+      "policy": "Spaces visible to business",
+      "table": "kb_spaces"
+    },
+    {
+      "defined_in": "006_knowledge_base.sql",
+      "policy": "Templates create",
+      "table": "kb_templates"
+    },
+    {
+      "defined_in": "006_knowledge_base.sql",
+      "policy": "Templates visible",
+      "table": "kb_templates"
     },
     {
       "defined_in": "094_okr_engine.sql",
@@ -829,9 +2454,139 @@
       "table": "key_results"
     },
     {
+      "defined_in": "019_reports_analytics.sql",
+      "policy": "KPI manage",
+      "table": "kpi_metrics"
+    },
+    {
+      "defined_in": "019_reports_analytics.sql",
+      "policy": "KPI view",
+      "table": "kpi_metrics"
+    },
+    {
+      "defined_in": "034_sales_tax_banking.sql",
+      "policy": "Staff access lab_samples",
+      "table": "lab_samples"
+    },
+    {
+      "defined_in": "034_sales_tax_banking.sql",
+      "policy": "Staff access lab_tests",
+      "table": "lab_tests"
+    },
+    {
       "defined_in": "zzzaaa_demand_capture.sql",
       "policy": "lead_requests_business_all",
       "table": "lead_requests"
+    },
+    {
+      "defined_in": "075_leads_business_id_and_rls.sql",
+      "policy": "leads_business_delete",
+      "table": "leads"
+    },
+    {
+      "defined_in": "075_leads_business_id_and_rls.sql",
+      "policy": "leads_business_select",
+      "table": "leads"
+    },
+    {
+      "defined_in": "075_leads_business_id_and_rls.sql",
+      "policy": "leads_business_update",
+      "table": "leads"
+    },
+    {
+      "defined_in": "075_leads_business_id_and_rls.sql",
+      "policy": "leads_public_insert",
+      "table": "leads"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Leases manageable by business",
+      "table": "lease_agreements"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Leases viewable by business",
+      "table": "lease_agreements"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Admins can manage balances",
+      "table": "leave_balances"
+    },
+    {
+      "defined_in": "032_fix_plan_pricing.sql",
+      "policy": "Staff access own leave_balances",
+      "table": "leave_balances"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Staff can view own balances",
+      "table": "leave_balances"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Admins can manage all leave requests",
+      "table": "leave_requests"
+    },
+    {
+      "defined_in": "002_frontend_compat.sql",
+      "policy": "Leave requests same business",
+      "table": "leave_requests"
+    },
+    {
+      "defined_in": "032_fix_plan_pricing.sql",
+      "policy": "Staff access own leave_requests",
+      "table": "leave_requests"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Staff can create leave requests",
+      "table": "leave_requests"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Staff can update own pending requests",
+      "table": "leave_requests"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Staff can view own leave requests",
+      "table": "leave_requests"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Admins can manage leave types",
+      "table": "leave_types"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Business staff can view leave types",
+      "table": "leave_types"
+    },
+    {
+      "defined_in": "032_fix_plan_pricing.sql",
+      "policy": "Staff access leave_types",
+      "table": "leave_types"
+    },
+    {
+      "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
+      "policy": "legal_cases business read",
+      "table": "legal_cases"
+    },
+    {
+      "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
+      "policy": "legal_cases business write",
+      "table": "legal_cases"
+    },
+    {
+      "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
+      "policy": "legal_contracts business read",
+      "table": "legal_contracts"
+    },
+    {
+      "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
+      "policy": "legal_contracts business write",
+      "table": "legal_contracts"
     },
     {
       "defined_in": "20260926224005_global_business_structure_v1.sql",
@@ -844,24 +2599,99 @@
       "table": "legal_entities"
     },
     {
-      "defined_in": "054_maintenance_unification.sql",
+      "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
+      "policy": "legal_obligations business read",
+      "table": "legal_obligations"
+    },
+    {
+      "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
+      "policy": "legal_obligations business write",
+      "table": "legal_obligations"
+    },
+    {
+      "defined_in": "031_business_infrastructure.sql",
+      "policy": "Staff can access liabilities",
+      "table": "liabilities"
+    },
+    {
+      "defined_in": "031_business_infrastructure.sql",
+      "policy": "Staff can access loan repayments",
+      "table": "loan_repayments"
+    },
+    {
+      "defined_in": "031_business_infrastructure.sql",
+      "policy": "Loans are viewable by business staff",
+      "table": "loans"
+    },
+    {
+      "defined_in": "031_business_infrastructure.sql",
+      "policy": "Staff can access loans",
+      "table": "loans"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Admins can manage maintenance",
+      "table": "maintenance_records"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Business staff can view maintenance",
+      "table": "maintenance_records"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "maintenance_property_managing_by_business",
       "table": "maintenance_records"
     },
     {
-      "defined_in": "054_maintenance_unification.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "maintenance_property_viewable_by_business",
       "table": "maintenance_records"
     },
     {
-      "defined_in": "063_intelligence_domains.sql",
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Maintenance manageable by business",
+      "table": "maintenance_requests"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Maintenance viewable by business",
+      "table": "maintenance_requests"
+    },
+    {
+      "defined_in": "034_sales_tax_banking.sql",
+      "policy": "Staff access maintenance_schedules",
+      "table": "maintenance_schedules"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "benchmarks_managing",
       "table": "market_benchmarks"
     },
     {
-      "defined_in": "063_intelligence_domains.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "benchmarks_viewable",
       "table": "market_benchmarks"
+    },
+    {
+      "defined_in": "20260818000000_create_market_intelligence_signals.sql",
+      "policy": "market signals visible to authorized users",
+      "table": "market_intelligence_signals"
+    },
+    {
+      "defined_in": "20260818000000_create_market_intelligence_signals.sql",
+      "policy": "market signals writable by authorized users",
+      "table": "market_intelligence_signals"
+    },
+    {
+      "defined_in": "20260928210000_market_voice_intelligence_closeout.sql",
+      "policy": "market voice observations visible to authorized users",
+      "table": "market_voice_observations"
+    },
+    {
+      "defined_in": "20260928210000_market_voice_intelligence_closeout.sql",
+      "policy": "market voice observations writable by authorized users",
+      "table": "market_voice_observations"
     },
     {
       "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
@@ -934,11 +2764,6 @@
       "table": "meeting_chat_messages"
     },
     {
-      "defined_in": "20260824200000_meeting_lifecycle_compliance.sql",
-      "policy": "meeting_chat_insert_member",
-      "table": "meeting_chat_messages"
-    },
-    {
       "defined_in": "20260927051007_conversation_security_and_meeting_chat_reconciliation.sql",
       "policy": "meeting_chat_member_delete",
       "table": "meeting_chat_messages"
@@ -956,11 +2781,6 @@
     {
       "defined_in": "20260927051007_conversation_security_and_meeting_chat_reconciliation.sql",
       "policy": "meeting_chat_member_update",
-      "table": "meeting_chat_messages"
-    },
-    {
-      "defined_in": "20260824200000_meeting_lifecycle_compliance.sql",
-      "policy": "meeting_chat_select_participant",
       "table": "meeting_chat_messages"
     },
     {
@@ -1084,6 +2904,26 @@
       "table": "meeting_transcripts"
     },
     {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can delete meetings",
+      "table": "meetings"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can insert meetings",
+      "table": "meetings"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can update meetings",
+      "table": "meetings"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can view meetings",
+      "table": "meetings"
+    },
+    {
       "defined_in": "20260820210000_native_meetings.sql",
       "policy": "meetings_delete_member",
       "table": "meetings"
@@ -1104,19 +2944,64 @@
       "table": "meetings"
     },
     {
+      "defined_in": "004_tasks_merit_cashflow.sql",
+      "policy": "Merit entries same business",
+      "table": "merit_entries"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "policy": "message_reactions_insert",
+      "table": "message_reactions"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "policy": "message_reactions_select",
+      "table": "message_reactions"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "policy": "messages_delete",
+      "table": "messages"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "policy": "messages_insert",
+      "table": "messages"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "policy": "messages_select",
+      "table": "messages"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzz_channel_messaging_authorization_closure.sql",
+      "policy": "messages_update_own",
+      "table": "messages"
+    },
+    {
       "defined_in": "086_metric_registry_and_engine.sql",
       "policy": "metric_definitions_read",
       "table": "metric_definitions"
     },
     {
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "migration_managing",
       "table": "migration_jobs"
     },
     {
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "migration_viewable",
       "table": "migration_jobs"
+    },
+    {
+      "defined_in": "20260101000005_two_flag_module_gate.sql",
+      "policy": "Authenticated read module_plan_tiers",
+      "table": "module_plan_tiers"
+    },
+    {
+      "defined_in": "20260101000005_two_flag_module_gate.sql",
+      "policy": "Authenticated read module_status",
+      "table": "module_status"
     },
     {
       "defined_in": "20260818190000_feature_discovery.sql",
@@ -1124,9 +3009,139 @@
       "table": "module_value_propositions"
     },
     {
-      "defined_in": "20260912223927_security_launch_hardening_v3.sql",
-      "policy": "notifications_member_manage",
+      "defined_in": "021_monitoring.sql",
+      "policy": "Checks insert",
+      "table": "monitor_checks"
+    },
+    {
+      "defined_in": "021_monitoring.sql",
+      "policy": "Checks view",
+      "table": "monitor_checks"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can manage monitors",
+      "table": "monitors"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can view monitors",
+      "table": "monitors"
+    },
+    {
+      "defined_in": "021_monitoring.sql",
+      "policy": "Monitors manage",
+      "table": "monitors"
+    },
+    {
+      "defined_in": "021_monitoring.sql",
+      "policy": "Monitors view",
+      "table": "monitors"
+    },
+    {
+      "defined_in": "013_notifications_calendar.sql",
+      "policy": "Preferences own",
+      "table": "notification_preferences"
+    },
+    {
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "policy": "Users can view own preferences",
+      "table": "notification_preferences"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "notification_preferences_own",
+      "table": "notification_preferences"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "notification_preferences_own_insert",
+      "table": "notification_preferences"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "notification_preferences_own_update",
+      "table": "notification_preferences"
+    },
+    {
+      "defined_in": "036_notifications_system.sql",
+      "policy": "Authenticated users can view templates",
+      "table": "notification_templates"
+    },
+    {
+      "defined_in": "007_automations.sql",
+      "policy": "Templates create",
+      "table": "notification_templates"
+    },
+    {
+      "defined_in": "007_automations.sql",
+      "policy": "Templates delete",
+      "table": "notification_templates"
+    },
+    {
+      "defined_in": "007_automations.sql",
+      "policy": "Templates update",
+      "table": "notification_templates"
+    },
+    {
+      "defined_in": "007_automations.sql",
+      "policy": "Templates view",
+      "table": "notification_templates"
+    },
+    {
+      "defined_in": "013_notifications_calendar.sql",
+      "policy": "Notifications own",
       "table": "notifications"
+    },
+    {
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "policy": "System can insert notifications",
+      "table": "notifications"
+    },
+    {
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "policy": "Users can update own notifications",
+      "table": "notifications"
+    },
+    {
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "policy": "Users can view own notifications",
+      "table": "notifications"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_notification_read_confidentiality.sql",
+      "policy": "notifications_business_insert",
+      "table": "notifications"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_notification_read_confidentiality.sql",
+      "policy": "notifications_recipient_delete",
+      "table": "notifications"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_notification_read_confidentiality.sql",
+      "policy": "notifications_recipient_read",
+      "table": "notifications"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzz_notification_read_confidentiality.sql",
+      "policy": "notifications_recipient_update",
+      "table": "notifications"
+    },
+    {
+      "defined_in": "047_notifications_schema_fix.sql",
+      "policy": "notifications_staff_select",
+      "table": "notifications"
+    },
+    {
+      "defined_in": "047_notifications_schema_fix.sql",
+      "policy": "notifications_staff_update",
+      "table": "notifications"
+    },
+    {
+      "defined_in": "011_gamification.sql",
+      "policy": "Onboarding own",
+      "table": "onboarding_progress"
     },
     {
       "defined_in": "20260926224005_global_business_structure_v1.sql",
@@ -1229,17 +3244,52 @@
       "table": "organization_memberships"
     },
     {
+      "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
+      "policy": "organizational_memory business read",
+      "table": "organizational_memory"
+    },
+    {
+      "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
+      "policy": "organizational_memory business write",
+      "table": "organizational_memory"
+    },
+    {
       "defined_in": "20260818100000_fix_org_hierarchy_is_active.sql",
       "policy": "organizations_select_member",
       "table": "organizations"
     },
     {
-      "defined_in": "057_multi_currency_and_payment_rails.sql",
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "Organogram manage",
+      "table": "organogram_nodes"
+    },
+    {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "Organogram view",
+      "table": "organogram_nodes"
+    },
+    {
+      "defined_in": "20260101000003_sms_tables.sql",
+      "policy": "Business members can view OTP requests",
+      "table": "otp_requests"
+    },
+    {
+      "defined_in": "20260101000003_sms_tables.sql",
+      "policy": "Service role can manage OTP requests",
+      "table": "otp_requests"
+    },
+    {
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "policy": "Admins can manage payment gateways",
+      "table": "payment_gateways"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "payment_providers_managing",
       "table": "payment_providers"
     },
     {
-      "defined_in": "057_multi_currency_and_payment_rails.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "payment_providers_viewable",
       "table": "payment_providers"
     },
@@ -1254,6 +3304,31 @@
       "table": "payment_transactions"
     },
     {
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "policy": "Admins can update payments",
+      "table": "payments"
+    },
+    {
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "policy": "Business staff can view payments",
+      "table": "payments"
+    },
+    {
+      "defined_in": "010_accounting.sql",
+      "policy": "Payments create",
+      "table": "payments"
+    },
+    {
+      "defined_in": "010_accounting.sql",
+      "policy": "Payments view",
+      "table": "payments"
+    },
+    {
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "policy": "System can insert payments",
+      "table": "payments"
+    },
+    {
       "defined_in": "20260914232954_security_partial_schema_reconciliation.sql",
       "policy": "payments_member_manage",
       "table": "payments"
@@ -1264,44 +3339,104 @@
       "table": "payments"
     },
     {
-      "defined_in": "069_four_reality_persona_intelligence.sql",
+      "defined_in": "031_business_infrastructure.sql",
+      "policy": "Staff can access payroll entries",
+      "table": "payroll_entries"
+    },
+    {
+      "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
+      "policy": "payroll_items business read",
+      "table": "payroll_items"
+    },
+    {
+      "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
+      "policy": "payroll_items business write",
+      "table": "payroll_items"
+    },
+    {
+      "defined_in": "046_missing_table_backfill.sql",
+      "policy": "payroll_business_all",
+      "table": "payroll_records"
+    },
+    {
+      "defined_in": "031_business_infrastructure.sql",
+      "policy": "Payroll viewable by owners",
+      "table": "payroll_runs"
+    },
+    {
+      "defined_in": "031_business_infrastructure.sql",
+      "policy": "Staff can access payroll",
+      "table": "payroll_runs"
+    },
+    {
+      "defined_in": "20260930232854_asal5_security_surface.sql",
+      "policy": "asal5_deny_direct_paystack_plan_mapping",
+      "table": "paystack_plan_mappings"
+    },
+    {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "Reviews manage",
+      "table": "performance_reviews"
+    },
+    {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "Reviews view",
+      "table": "performance_reviews"
+    },
+    {
+      "defined_in": "032_fix_plan_pricing.sql",
+      "policy": "Staff access own performance",
+      "table": "performance_reviews"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "discovery_managing",
       "table": "persona_discovery_iterations"
     },
     {
-      "defined_in": "069_four_reality_persona_intelligence.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "discovery_viewable",
       "table": "persona_discovery_iterations"
     },
     {
-      "defined_in": "069_four_reality_persona_intelligence.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "journeys_managing",
       "table": "persona_journeys"
     },
     {
-      "defined_in": "069_four_reality_persona_intelligence.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "journeys_viewable",
       "table": "persona_journeys"
     },
     {
-      "defined_in": "069_four_reality_persona_intelligence.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "need_signals_managing",
       "table": "persona_need_signals"
     },
     {
-      "defined_in": "069_four_reality_persona_intelligence.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "need_signals_viewable",
       "table": "persona_need_signals"
     },
     {
-      "defined_in": "069_four_reality_persona_intelligence.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "persona_managing",
       "table": "persona_profiles"
     },
     {
-      "defined_in": "069_four_reality_persona_intelligence.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "persona_viewable",
       "table": "persona_profiles"
+    },
+    {
+      "defined_in": "026_job_types.sql",
+      "policy": "Admins can manage own business pipeline stages",
+      "table": "pipeline_stages"
+    },
+    {
+      "defined_in": "026_job_types.sql",
+      "policy": "Users can view own business pipeline stages",
+      "table": "pipeline_stages"
     },
     {
       "defined_in": "20260821150000_riverways_activity_ops.sql",
@@ -1309,14 +3444,114 @@
       "table": "platform_activity_events"
     },
     {
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "20261003134400_commercial_marketplace_pricing.sql",
+      "policy": "platform_feature_catalog_read",
+      "table": "platform_feature_catalog"
+    },
+    {
+      "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
+      "policy": "poll_votes business read",
+      "table": "poll_votes"
+    },
+    {
+      "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
+      "policy": "poll_votes business write",
+      "table": "poll_votes"
+    },
+    {
+      "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
+      "policy": "polls business read",
+      "table": "polls"
+    },
+    {
+      "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
+      "policy": "polls business write",
+      "table": "polls"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "portal_accounts_managing",
       "table": "portal_accounts"
     },
     {
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "portal_accounts_viewable",
       "table": "portal_accounts"
+    },
+    {
+      "defined_in": "016_customer_portal.sql",
+      "policy": "Comments create portal",
+      "table": "portal_comments"
+    },
+    {
+      "defined_in": "016_customer_portal.sql",
+      "policy": "Comments view portal",
+      "table": "portal_comments"
+    },
+    {
+      "defined_in": "016_customer_portal.sql",
+      "policy": "Invitations manage",
+      "table": "portal_invitations"
+    },
+    {
+      "defined_in": "20260902103000_security_remediation_portal_and_mutable_policies.sql",
+      "policy": "invitations_staff_own_business",
+      "table": "portal_invitations"
+    },
+    {
+      "defined_in": "016_customer_portal.sql",
+      "policy": "Tickets create portal",
+      "table": "portal_tickets"
+    },
+    {
+      "defined_in": "016_customer_portal.sql",
+      "policy": "Tickets update portal",
+      "table": "portal_tickets"
+    },
+    {
+      "defined_in": "016_customer_portal.sql",
+      "policy": "Tickets view portal",
+      "table": "portal_tickets"
+    },
+    {
+      "defined_in": "022_business_branding.sql",
+      "policy": "Portfolio items manage",
+      "table": "portfolio_items"
+    },
+    {
+      "defined_in": "022_business_branding.sql",
+      "policy": "Portfolio items view",
+      "table": "portfolio_items"
+    },
+    {
+      "defined_in": "022_business_branding.sql",
+      "policy": "Portfolio sections manage",
+      "table": "portfolio_sections"
+    },
+    {
+      "defined_in": "022_business_branding.sql",
+      "policy": "Portfolio sections view",
+      "table": "portfolio_sections"
+    },
+    {
+      "defined_in": "022_business_branding.sql",
+      "policy": "Team manage",
+      "table": "portfolio_team"
+    },
+    {
+      "defined_in": "022_business_branding.sql",
+      "policy": "Team view",
+      "table": "portfolio_team"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Admins can manage positions",
+      "table": "positions"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Business staff can view positions",
+      "table": "positions"
     },
     {
       "defined_in": "20260818200000_pricing_engine.sql",
@@ -1339,14 +3574,84 @@
       "table": "privacy_processing_runs"
     },
     {
-      "defined_in": "067_ai_guardrails_drift_config_impact.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "drift_managing",
       "table": "process_drift_findings"
     },
     {
-      "defined_in": "067_ai_guardrails_drift_config_impact.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "drift_viewable",
       "table": "process_drift_findings"
+    },
+    {
+      "defined_in": "033_process_workflow_hr.sql",
+      "policy": "Staff access process_workflows",
+      "table": "process_workflows"
+    },
+    {
+      "defined_in": "001_initial_schema.sql",
+      "policy": "Products same business",
+      "table": "products"
+    },
+    {
+      "defined_in": "20260928230100_project_templates_closeout.sql",
+      "policy": "Project templates same business",
+      "table": "project_templates"
+    },
+    {
+      "defined_in": "002_frontend_compat.sql",
+      "policy": "Projects same business",
+      "table": "projects"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Properties are manageable by business",
+      "table": "properties"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Properties are viewable by business",
+      "table": "properties"
+    },
+    {
+      "defined_in": "044_property_vertical_completion.sql",
+      "policy": "commissions_business_all",
+      "table": "property_commissions"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Enquiries manageable by business",
+      "table": "property_enquiries"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Enquiries viewable by business",
+      "table": "property_enquiries"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Inspections manageable by business",
+      "table": "property_inspections"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Inspections viewable by business",
+      "table": "property_inspections"
+    },
+    {
+      "defined_in": "044_property_vertical_completion.sql",
+      "policy": "owners_business_all",
+      "table": "property_owners"
+    },
+    {
+      "defined_in": "044_property_vertical_completion.sql",
+      "policy": "owners_self_select",
+      "table": "property_owners"
+    },
+    {
+      "defined_in": "044_property_vertical_completion.sql",
+      "policy": "sales_business_all",
+      "table": "property_sales"
     },
     {
       "defined_in": "20260824170000_cost_governor.sql",
@@ -1359,9 +3664,99 @@
       "table": "provider_module_map"
     },
     {
+      "defined_in": "20260924225836_close_rls_policyless_tables.sql",
+      "policy": "deny_public_direct_access",
+      "table": "public"
+    },
+    {
+      "defined_in": "022_business_branding.sql",
+      "policy": "Public pages manage",
+      "table": "public_pages"
+    },
+    {
+      "defined_in": "022_business_branding.sql",
+      "policy": "Public pages view",
+      "table": "public_pages"
+    },
+    {
+      "defined_in": "045_purchase_vendor_workflow.sql",
+      "policy": "po_items_business_all",
+      "table": "purchase_order_items"
+    },
+    {
+      "defined_in": "045_purchase_vendor_workflow.sql",
+      "policy": "po_business_all",
+      "table": "purchase_orders"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzz_unprotected_table_rls_closure.sql",
+      "policy": "purchase_request_items_business",
+      "table": "purchase_request_items"
+    },
+    {
+      "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
+      "policy": "purchase_requests business read",
+      "table": "purchase_requests"
+    },
+    {
+      "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
+      "policy": "purchase_requests business write",
+      "table": "purchase_requests"
+    },
+    {
+      "defined_in": "042_push_subscriptions.sql",
+      "policy": "Users can manage own subscriptions",
+      "table": "push_subscriptions"
+    },
+    {
+      "defined_in": "034_sales_tax_banking.sql",
+      "policy": "Staff access qc_reports",
+      "table": "qc_reports"
+    },
+    {
+      "defined_in": "033_process_workflow_hr.sql",
+      "policy": "Staff access quality_checks",
+      "table": "quality_checks"
+    },
+    {
+      "defined_in": "048_quotes_table.sql",
+      "policy": "Staff can delete own business quotes",
+      "table": "quotes"
+    },
+    {
+      "defined_in": "048_quotes_table.sql",
+      "policy": "Staff can insert own business quotes",
+      "table": "quotes"
+    },
+    {
+      "defined_in": "048_quotes_table.sql",
+      "policy": "Staff can update own business quotes",
+      "table": "quotes"
+    },
+    {
+      "defined_in": "048_quotes_table.sql",
+      "policy": "Staff can view own business quotes",
+      "table": "quotes"
+    },
+    {
       "defined_in": "20260912223927_security_launch_hardening_v3.sql",
       "policy": "quotes_member_manage",
       "table": "quotes"
+    },
+    {
+      "defined_in": "038_critical_infrastructure.sql",
+      "policy": "Business staff can view limits",
+      "table": "rate_limits"
+    },
+    {
+      "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
+      "policy": "reality_gaps business read",
+      "table": "reality_gaps"
+    },
+    {
+      "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
+      "policy": "reality_gaps business write",
+      "table": "reality_gaps"
     },
     {
       "defined_in": "20260820210000_native_meetings.sql",
@@ -1379,14 +3774,139 @@
       "table": "receipt_documents"
     },
     {
-      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
+      "defined_in": "zzzzzzzzzzzzzzz_cross_tenant_rls_closure.sql",
+      "policy": "recognition business read",
+      "table": "recognition"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzz_cross_tenant_rls_closure.sql",
+      "policy": "recognition business write",
+      "table": "recognition"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "recon_managing",
       "table": "reconciliation_runs"
     },
     {
-      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "recon_viewable",
       "table": "reconciliation_runs"
+    },
+    {
+      "defined_in": "032_fix_plan_pricing.sql",
+      "policy": "Staff access recruitment_stages",
+      "table": "recruitment_stages"
+    },
+    {
+      "defined_in": "031_business_infrastructure.sql",
+      "policy": "Recurring costs viewable by business staff",
+      "table": "recurring_costs"
+    },
+    {
+      "defined_in": "031_business_infrastructure.sql",
+      "policy": "Staff can access recurring expenses",
+      "table": "recurring_expenses"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Rent payments manageable by business",
+      "table": "rent_payments"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Rent payments viewable by business",
+      "table": "rent_payments"
+    },
+    {
+      "defined_in": "019_reports_analytics.sql",
+      "policy": "Reports manage",
+      "table": "report_definitions"
+    },
+    {
+      "defined_in": "019_reports_analytics.sql",
+      "policy": "Reports view",
+      "table": "report_definitions"
+    },
+    {
+      "defined_in": "019_reports_analytics.sql",
+      "policy": "Report runs view",
+      "table": "report_runs"
+    },
+    {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "Channels manage",
+      "table": "reporting_channels"
+    },
+    {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "Channels view",
+      "table": "reporting_channels"
+    },
+    {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "Reporting structure manage",
+      "table": "reporting_structure"
+    },
+    {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "Reporting structure view",
+      "table": "reporting_structure"
+    },
+    {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "Updates manage",
+      "table": "reporting_updates"
+    },
+    {
+      "defined_in": "023_company_home_blocks.sql",
+      "policy": "Updates view",
+      "table": "reporting_updates"
+    },
+    {
+      "defined_in": "017_requisitions_approvals.sql",
+      "policy": "Categories manage",
+      "table": "requisition_categories"
+    },
+    {
+      "defined_in": "017_requisitions_approvals.sql",
+      "policy": "Categories view",
+      "table": "requisition_categories"
+    },
+    {
+      "defined_in": "017_requisitions_approvals.sql",
+      "policy": "Followups view",
+      "table": "requisition_follow_ups"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can insert requisitions",
+      "table": "requisitions"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can update requisitions",
+      "table": "requisitions"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can view requisitions",
+      "table": "requisitions"
+    },
+    {
+      "defined_in": "017_requisitions_approvals.sql",
+      "policy": "Requisitions create",
+      "table": "requisitions"
+    },
+    {
+      "defined_in": "017_requisitions_approvals.sql",
+      "policy": "Requisitions update",
+      "table": "requisitions"
+    },
+    {
+      "defined_in": "017_requisitions_approvals.sql",
+      "policy": "Requisitions view",
+      "table": "requisitions"
     },
     {
       "defined_in": "20260912223927_security_launch_hardening_v3.sql",
@@ -1399,19 +3919,64 @@
       "table": "resource_allocations"
     },
     {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Admins can manage all bookings",
+      "table": "resource_bookings"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Staff can create bookings",
+      "table": "resource_bookings"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Staff can manage own bookings",
+      "table": "resource_bookings"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Staff can view own bookings",
+      "table": "resource_bookings"
+    },
+    {
       "defined_in": "20260914222000_complete_business_os_customer_success_capacity.sql",
       "policy": "resource_capacity_profiles_tenant",
       "table": "resource_capacity_profiles"
     },
     {
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Admins can manage resources",
+      "table": "resources"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Business staff can view resources",
+      "table": "resources"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "retention_managing",
       "table": "retention_policies"
     },
     {
-      "defined_in": "065_ai_roles_automation_convenience_veneer_continuity.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "retention_viewable",
       "table": "retention_policies"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzz_unprotected_table_rls_closure.sql",
+      "policy": "rfq_line_items_business",
+      "table": "rfq_line_items"
+    },
+    {
+      "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
+      "policy": "rfqs business read",
+      "table": "rfqs"
+    },
+    {
+      "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
+      "policy": "rfqs business write",
+      "table": "rfqs"
     },
     {
       "defined_in": "20260821160000_riverways_account_management.sql",
@@ -1429,6 +3994,16 @@
       "table": "sales_orders"
     },
     {
+      "defined_in": "034_sales_tax_banking.sql",
+      "policy": "Staff access sales_targets",
+      "table": "sales_targets"
+    },
+    {
+      "defined_in": "014_sso_auth.sql",
+      "policy": "Metadata view",
+      "table": "saml_metadata_cache"
+    },
+    {
       "defined_in": "20260913030000_sarah_action_approval_layer.sql",
       "policy": "sarah_action_approvals_read",
       "table": "sarah_action_approvals"
@@ -1444,24 +4019,84 @@
       "table": "sarah_specialist_runs"
     },
     {
-      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
+      "defined_in": "038_critical_infrastructure.sql",
+      "policy": "Users can manage own saved searches",
+      "table": "saved_searches"
+    },
+    {
+      "defined_in": "019_reports_analytics.sql",
+      "policy": "Scheduled reports manage",
+      "table": "scheduled_reports"
+    },
+    {
+      "defined_in": "019_reports_analytics.sql",
+      "policy": "Scheduled reports view",
+      "table": "scheduled_reports"
+    },
+    {
+      "defined_in": "038_critical_infrastructure.sql",
+      "policy": "Business staff can search",
+      "table": "search_indexes"
+    },
+    {
+      "defined_in": "038_critical_infrastructure.sql",
+      "policy": "Service can manage search indexes",
+      "table": "search_indexes"
+    },
+    {
+      "defined_in": "078_enable_rls_unprotected_tables.sql",
+      "policy": "security_audit_log_business_read",
+      "table": "security_audit_log"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "audit_managing",
       "table": "self_audit_findings"
     },
     {
-      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "audit_viewable",
       "table": "self_audit_findings"
     },
     {
-      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "sod_managing",
       "table": "separation_of_duties_rules"
     },
     {
-      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "sod_viewable",
       "table": "separation_of_duties_rules"
+    },
+    {
+      "defined_in": "043_signatures_appointments_schema.sql",
+      "policy": "services_business_modify",
+      "table": "services"
+    },
+    {
+      "defined_in": "20261229130000_public_booking_privilege_closure.sql",
+      "policy": "services_business_select",
+      "table": "services"
+    },
+    {
+      "defined_in": "020_events.sql",
+      "policy": "Session regs manage",
+      "table": "session_registrations"
+    },
+    {
+      "defined_in": "020_events.sql",
+      "policy": "Session regs view",
+      "table": "session_registrations"
+    },
+    {
+      "defined_in": "079_settings_type_and_secret_rls.sql",
+      "policy": "settings_delete",
+      "table": "settings"
+    },
+    {
+      "defined_in": "079_settings_type_and_secret_rls.sql",
+      "policy": "settings_insert",
+      "table": "settings"
     },
     {
       "defined_in": "20260912223927_security_launch_hardening_v3.sql",
@@ -1474,34 +4109,204 @@
       "table": "settings"
     },
     {
-      "defined_in": "062_simulation_compensation_affordability.sql",
+      "defined_in": "079_settings_type_and_secret_rls.sql",
+      "policy": "settings_select_non_secret",
+      "table": "settings"
+    },
+    {
+      "defined_in": "079_settings_type_and_secret_rls.sql",
+      "policy": "settings_select_secret_admin",
+      "table": "settings"
+    },
+    {
+      "defined_in": "079_settings_type_and_secret_rls.sql",
+      "policy": "settings_update",
+      "table": "settings"
+    },
+    {
+      "defined_in": "043_signatures_appointments_schema.sql",
+      "policy": "sigreq_business_modify",
+      "table": "signature_requests"
+    },
+    {
+      "defined_in": "043_signatures_appointments_schema.sql",
+      "policy": "sigreq_business_select",
+      "table": "signature_requests"
+    },
+    {
+      "defined_in": "043_signatures_appointments_schema.sql",
+      "policy": "sigsig_business_modify",
+      "table": "signature_signers"
+    },
+    {
+      "defined_in": "043_signatures_appointments_schema.sql",
+      "policy": "sigsig_business_select",
+      "table": "signature_signers"
+    },
+    {
+      "defined_in": "043_signatures_appointments_schema.sql",
+      "policy": "sigsig_signer_select_by_token",
+      "table": "signature_signers"
+    },
+    {
+      "defined_in": "043_signatures_appointments_schema.sql",
+      "policy": "sigsig_signer_update_by_token",
+      "table": "signature_signers"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "simulations_managing",
       "table": "simulations"
     },
     {
-      "defined_in": "062_simulation_compensation_affordability.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "simulations_viewable",
       "table": "simulations"
     },
     {
-      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "sla_managing",
       "table": "sla_definitions"
     },
     {
-      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "sla_viewable",
       "table": "sla_definitions"
     },
     {
-      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
+      "defined_in": "033_process_workflow_hr.sql",
+      "policy": "Staff access sla_policies",
+      "table": "sla_policies"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "sla_track_managing",
       "table": "sla_trackers"
     },
     {
-      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "sla_track_viewable",
       "table": "sla_trackers"
+    },
+    {
+      "defined_in": "034_sales_tax_banking.sql",
+      "policy": "Staff access sms_campaigns",
+      "table": "sms_campaigns"
+    },
+    {
+      "defined_in": "034_sales_tax_banking.sql",
+      "policy": "Staff access sms_contacts",
+      "table": "sms_contacts"
+    },
+    {
+      "defined_in": "025_integrations.sql",
+      "policy": "Users can manage own business SMS integrations",
+      "table": "sms_integrations"
+    },
+    {
+      "defined_in": "025_integrations.sql",
+      "policy": "Users can view own business SMS integrations",
+      "table": "sms_integrations"
+    },
+    {
+      "defined_in": "20260101000003_sms_tables.sql",
+      "policy": "Business members can view SMS logs",
+      "table": "sms_logs"
+    },
+    {
+      "defined_in": "20260101000003_sms_tables.sql",
+      "policy": "Service role can manage SMS logs",
+      "table": "sms_logs"
+    },
+    {
+      "defined_in": "025_integrations.sql",
+      "policy": "Users can insert own business SMS messages",
+      "table": "sms_messages"
+    },
+    {
+      "defined_in": "025_integrations.sql",
+      "policy": "Users can view own business SMS messages",
+      "table": "sms_messages"
+    },
+    {
+      "defined_in": "046_missing_table_backfill.sql",
+      "policy": "sms_templates_business_all",
+      "table": "sms_templates"
+    },
+    {
+      "defined_in": "025_integrations.sql",
+      "policy": "Users can manage own business social integrations",
+      "table": "social_integrations"
+    },
+    {
+      "defined_in": "025_integrations.sql",
+      "policy": "Users can view own business social integrations",
+      "table": "social_integrations"
+    },
+    {
+      "defined_in": "003_social_media.sql",
+      "policy": "Social metrics same business",
+      "table": "social_metrics"
+    },
+    {
+      "defined_in": "003_social_media.sql",
+      "policy": "Social posts same business",
+      "table": "social_posts"
+    },
+    {
+      "defined_in": "014_sso_auth.sql",
+      "policy": "SSO Audit view",
+      "table": "sso_audit_log"
+    },
+    {
+      "defined_in": "014_sso_auth.sql",
+      "policy": "Connections create",
+      "table": "sso_connections"
+    },
+    {
+      "defined_in": "014_sso_auth.sql",
+      "policy": "Connections delete",
+      "table": "sso_connections"
+    },
+    {
+      "defined_in": "014_sso_auth.sql",
+      "policy": "Connections update",
+      "table": "sso_connections"
+    },
+    {
+      "defined_in": "014_sso_auth.sql",
+      "policy": "Connections view",
+      "table": "sso_connections"
+    },
+    {
+      "defined_in": "014_sso_auth.sql",
+      "policy": "SSO Providers view",
+      "table": "sso_providers"
+    },
+    {
+      "defined_in": "053_sso_providers.sql",
+      "policy": "sso_business_modify",
+      "table": "sso_providers"
+    },
+    {
+      "defined_in": "053_sso_providers.sql",
+      "policy": "sso_business_select",
+      "table": "sso_providers"
+    },
+    {
+      "defined_in": "014_sso_auth.sql",
+      "policy": "Sessions own",
+      "table": "sso_sessions"
+    },
+    {
+      "defined_in": "074_critical_rls_fix.sql",
+      "policy": "staff_admin_manage",
+      "table": "staff"
+    },
+    {
+      "defined_in": "074_critical_rls_fix.sql",
+      "policy": "staff_business_select",
+      "table": "staff"
     },
     {
       "defined_in": "20260912223927_security_launch_hardening_v3.sql",
@@ -1519,6 +4324,56 @@
       "table": "staff"
     },
     {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Admins can manage assignments",
+      "table": "staff_assignments"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Business staff can view own assignments",
+      "table": "staff_assignments"
+    },
+    {
+      "defined_in": "032_fix_plan_pricing.sql",
+      "policy": "Staff access own benefits",
+      "table": "staff_benefits"
+    },
+    {
+      "defined_in": "031_business_infrastructure.sql",
+      "policy": "Staff can access branch assignments",
+      "table": "staff_branch_assignments"
+    },
+    {
+      "defined_in": "034_sales_tax_banking.sql",
+      "policy": "Staff access staff_commissions",
+      "table": "staff_commissions"
+    },
+    {
+      "defined_in": "031_business_infrastructure.sql",
+      "policy": "Staff can view own commissions",
+      "table": "staff_commissions"
+    },
+    {
+      "defined_in": "032_fix_plan_pricing.sql",
+      "policy": "Staff access own contracts",
+      "table": "staff_contracts"
+    },
+    {
+      "defined_in": "032_fix_plan_pricing.sql",
+      "policy": "Staff access own documents",
+      "table": "staff_documents"
+    },
+    {
+      "defined_in": "027_functional_roles.sql",
+      "policy": "Admins can manage staff functional roles",
+      "table": "staff_functional_roles"
+    },
+    {
+      "defined_in": "027_functional_roles.sql",
+      "policy": "Users can view own functional roles",
+      "table": "staff_functional_roles"
+    },
+    {
       "defined_in": "20260924230200_staff_offboarding_data_continuity.sql",
       "policy": "staff_offboarding_cases_business",
       "table": "staff_offboarding_cases"
@@ -1529,8 +4384,148 @@
       "table": "staff_offboarding_items"
     },
     {
+      "defined_in": "20260818250000_multi_role_switching.sql",
+      "policy": "staff_secondary_roles_business_admin",
+      "table": "staff_secondary_roles"
+    },
+    {
+      "defined_in": "20260818250000_multi_role_switching.sql",
+      "policy": "staff_secondary_roles_self",
+      "table": "staff_secondary_roles"
+    },
+    {
+      "defined_in": "033_process_workflow_hr.sql",
+      "policy": "Staff access standard_procedures",
+      "table": "standard_procedures"
+    },
+    {
+      "defined_in": "021_monitoring.sql",
+      "policy": "Status incidents view",
+      "table": "status_page_incidents"
+    },
+    {
+      "defined_in": "021_monitoring.sql",
+      "policy": "Subscribers create",
+      "table": "status_page_subscribers"
+    },
+    {
+      "defined_in": "021_monitoring.sql",
+      "policy": "Subscribers view",
+      "table": "status_page_subscribers"
+    },
+    {
+      "defined_in": "021_monitoring.sql",
+      "policy": "Status pages manage",
+      "table": "status_pages"
+    },
+    {
+      "defined_in": "021_monitoring.sql",
+      "policy": "Status pages public view",
+      "table": "status_pages"
+    },
+    {
+      "defined_in": "002_frontend_compat.sql",
+      "policy": "Stock movements same business",
+      "table": "stock_movements"
+    },
+    {
+      "defined_in": "030_fix_staff_profile_and_storage.sql",
+      "policy": "Public avatar access",
+      "table": "storage"
+    },
+    {
+      "defined_in": "20260929080000_full_data_export_closeout.sql",
+      "policy": "Users can read own data exports",
+      "table": "storage"
+    },
+    {
+      "defined_in": "20260929080000_full_data_export_closeout.sql",
+      "policy": "Users can upload own data exports",
+      "table": "storage"
+    },
+    {
+      "defined_in": "20260914175438_20260914190000_harden_storage_object_boundaries.sql",
+      "policy": "avatars_delete_own",
+      "table": "storage"
+    },
+    {
+      "defined_in": "20260914175438_20260914190000_harden_storage_object_boundaries.sql",
+      "policy": "avatars_insert_own",
+      "table": "storage"
+    },
+    {
+      "defined_in": "046_missing_table_backfill.sql",
+      "policy": "avatars_read_public",
+      "table": "storage"
+    },
+    {
+      "defined_in": "20260914175438_20260914190000_harden_storage_object_boundaries.sql",
+      "policy": "avatars_update_own",
+      "table": "storage"
+    },
+    {
       "defined_in": "20260822135000_brand_assets_bucket.sql",
       "policy": "brand_assets_member_write",
+      "table": "storage"
+    },
+    {
+      "defined_in": "20260819050000_quick_capture_multimodal.sql",
+      "policy": "capture_attachments_business_delete",
+      "table": "storage"
+    },
+    {
+      "defined_in": "20260819050000_quick_capture_multimodal.sql",
+      "policy": "capture_attachments_business_read",
+      "table": "storage"
+    },
+    {
+      "defined_in": "20260819050000_quick_capture_multimodal.sql",
+      "policy": "capture_attachments_business_update",
+      "table": "storage"
+    },
+    {
+      "defined_in": "20260819050000_quick_capture_multimodal.sql",
+      "policy": "capture_attachments_business_write",
+      "table": "storage"
+    },
+    {
+      "defined_in": "20260914175438_20260914190000_harden_storage_object_boundaries.sql",
+      "policy": "documents_business_delete",
+      "table": "storage"
+    },
+    {
+      "defined_in": "20260918090000_harden_documents_storage_type_size.sql",
+      "policy": "documents_business_insert",
+      "table": "storage"
+    },
+    {
+      "defined_in": "20260914175438_20260914190000_harden_storage_object_boundaries.sql",
+      "policy": "documents_business_read",
+      "table": "storage"
+    },
+    {
+      "defined_in": "20260918090000_harden_documents_storage_type_size.sql",
+      "policy": "documents_business_update",
+      "table": "storage"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "files_comment_delete",
+      "table": "storage"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "files_comment_insert",
+      "table": "storage"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "files_comment_read",
+      "table": "storage"
+    },
+    {
+      "defined_in": "20261008200000_shadowed_schema_column_repair.sql",
+      "policy": "files_comment_update",
       "table": "storage"
     },
     {
@@ -1549,14 +4544,44 @@
       "table": "storage"
     },
     {
-      "defined_in": "063_intelligence_domains.sql",
-      "policy": "objectives_managing",
-      "table": "strategic_objectives"
+      "defined_in": "20260818400000_meeting_lifecycle_phase_a.sql",
+      "policy": "meeting_recordings_business_delete",
+      "table": "storage"
     },
     {
-      "defined_in": "063_intelligence_domains.sql",
-      "policy": "objectives_viewable",
-      "table": "strategic_objectives"
+      "defined_in": "20260818400000_meeting_lifecycle_phase_a.sql",
+      "policy": "meeting_recordings_business_read",
+      "table": "storage"
+    },
+    {
+      "defined_in": "20260818400000_meeting_lifecycle_phase_a.sql",
+      "policy": "meeting_recordings_business_update",
+      "table": "storage"
+    },
+    {
+      "defined_in": "20260818400000_meeting_lifecycle_phase_a.sql",
+      "policy": "meeting_recordings_business_write",
+      "table": "storage"
+    },
+    {
+      "defined_in": "20260819025000_receipt_ocr.sql",
+      "policy": "receipts_business_delete",
+      "table": "storage"
+    },
+    {
+      "defined_in": "20260819025000_receipt_ocr.sql",
+      "policy": "receipts_business_insert",
+      "table": "storage"
+    },
+    {
+      "defined_in": "20260819025000_receipt_ocr.sql",
+      "policy": "receipts_business_select",
+      "table": "storage"
+    },
+    {
+      "defined_in": "20260819025000_receipt_ocr.sql",
+      "policy": "receipts_business_update",
+      "table": "storage"
     },
     {
       "defined_in": "094_okr_engine.sql",
@@ -1579,19 +4604,109 @@
       "table": "strategic_objectives"
     },
     {
+      "defined_in": "042_push_subscriptions.sql",
+      "policy": "Service role can manage invoices",
+      "table": "subscription_invoices"
+    },
+    {
+      "defined_in": "042_push_subscriptions.sql",
+      "policy": "Staff can read own invoices",
+      "table": "subscription_invoices"
+    },
+    {
+      "defined_in": "042_push_subscriptions.sql",
+      "policy": "Service role can manage payments",
+      "table": "subscription_payments"
+    },
+    {
+      "defined_in": "042_push_subscriptions.sql",
+      "policy": "Staff can read own subscription payments",
+      "table": "subscription_payments"
+    },
+    {
       "defined_in": "20260821170000_payment_entitlement_sync.sql",
       "policy": "subscription_provider_attempts_no_client",
       "table": "subscription_provider_attempts"
     },
     {
-      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
+      "defined_in": "20260818310000_subsidiary_crm_architecture.sql",
+      "policy": "Users access own subsidiary profile",
+      "table": "subsidiary_profiles"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "sys_deps_managing",
       "table": "system_dependencies"
     },
     {
-      "defined_in": "068_self_audit_reconciliation_incidents_flags.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "sys_deps_viewable",
       "table": "system_dependencies"
+    },
+    {
+      "defined_in": "084_task_management_enhancements.sql",
+      "policy": "task_comments same business read",
+      "table": "task_comments"
+    },
+    {
+      "defined_in": "084_task_management_enhancements.sql",
+      "policy": "task_comments same business write",
+      "table": "task_comments"
+    },
+    {
+      "defined_in": "084_task_management_enhancements.sql",
+      "policy": "task_time_logs same business read",
+      "table": "task_time_logs"
+    },
+    {
+      "defined_in": "084_task_management_enhancements.sql",
+      "policy": "task_time_logs same business write",
+      "table": "task_time_logs"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can delete tasks",
+      "table": "tasks"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can insert tasks",
+      "table": "tasks"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can update tasks",
+      "table": "tasks"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can view tasks",
+      "table": "tasks"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Staff can create tasks",
+      "table": "tasks"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Staff can update business tasks",
+      "table": "tasks"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Staff can view business tasks",
+      "table": "tasks"
+    },
+    {
+      "defined_in": "004_tasks_merit_cashflow.sql",
+      "policy": "Tasks same business",
+      "table": "tasks"
+    },
+    {
+      "defined_in": "034_sales_tax_banking.sql",
+      "policy": "Staff access tax_configurations",
+      "table": "tax_configurations"
     },
     {
       "defined_in": "20260927032027_global_money_tax_currency_foundation_v1.sql",
@@ -1599,7 +4714,167 @@
       "table": "tax_rules"
     },
     {
-      "defined_in": "055_timesheets_approval_cycle.sql",
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Admins can manage teams",
+      "table": "teams"
+    },
+    {
+      "defined_in": "039_operations_backbone.sql",
+      "policy": "Business staff can view teams",
+      "table": "teams"
+    },
+    {
+      "defined_in": "044_property_vertical_completion.sql",
+      "policy": "tenants_business_all",
+      "table": "tenants"
+    },
+    {
+      "defined_in": "044_property_vertical_completion.sql",
+      "policy": "tenants_self_select",
+      "table": "tenants"
+    },
+    {
+      "defined_in": "022_business_branding.sql",
+      "policy": "Testimonials manage",
+      "table": "testimonials"
+    },
+    {
+      "defined_in": "022_business_branding.sql",
+      "policy": "Testimonials view",
+      "table": "testimonials"
+    },
+    {
+      "defined_in": "008_support_tickets.sql",
+      "policy": "Activity create",
+      "table": "ticket_activity"
+    },
+    {
+      "defined_in": "008_support_tickets.sql",
+      "policy": "Activity visible",
+      "table": "ticket_activity"
+    },
+    {
+      "defined_in": "008_support_tickets.sql",
+      "policy": "Attachments create",
+      "table": "ticket_attachments"
+    },
+    {
+      "defined_in": "008_support_tickets.sql",
+      "policy": "Attachments visible",
+      "table": "ticket_attachments"
+    },
+    {
+      "defined_in": "008_support_tickets.sql",
+      "policy": "Replies create",
+      "table": "ticket_replies"
+    },
+    {
+      "defined_in": "008_support_tickets.sql",
+      "policy": "Replies visible",
+      "table": "ticket_replies"
+    },
+    {
+      "defined_in": "008_support_tickets.sql",
+      "policy": "Tags manage",
+      "table": "ticket_tags"
+    },
+    {
+      "defined_in": "008_support_tickets.sql",
+      "policy": "Tags visible",
+      "table": "ticket_tags"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can manage tickets",
+      "table": "tickets"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can view tickets",
+      "table": "tickets"
+    },
+    {
+      "defined_in": "008_support_tickets.sql",
+      "policy": "Tickets create",
+      "table": "tickets"
+    },
+    {
+      "defined_in": "008_support_tickets.sql",
+      "policy": "Tickets update",
+      "table": "tickets"
+    },
+    {
+      "defined_in": "008_support_tickets.sql",
+      "policy": "Tickets visible",
+      "table": "tickets"
+    },
+    {
+      "defined_in": "018_time_tracking.sql",
+      "policy": "Time blocks manage",
+      "table": "time_blocks"
+    },
+    {
+      "defined_in": "018_time_tracking.sql",
+      "policy": "Time blocks view",
+      "table": "time_blocks"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can insert time entries",
+      "table": "time_entries"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can update time entries",
+      "table": "time_entries"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Business members can view time entries",
+      "table": "time_entries"
+    },
+    {
+      "defined_in": "031_business_infrastructure.sql",
+      "policy": "Staff can access time entries",
+      "table": "time_entries"
+    },
+    {
+      "defined_in": "018_time_tracking.sql",
+      "policy": "Time entries manage",
+      "table": "time_entries"
+    },
+    {
+      "defined_in": "018_time_tracking.sql",
+      "policy": "Time entries view business",
+      "table": "time_entries"
+    },
+    {
+      "defined_in": "018_time_tracking.sql",
+      "policy": "Time entries view own",
+      "table": "time_entries"
+    },
+    {
+      "defined_in": "018_time_tracking.sql",
+      "policy": "Time off create",
+      "table": "time_off_requests"
+    },
+    {
+      "defined_in": "018_time_tracking.sql",
+      "policy": "Time off update",
+      "table": "time_off_requests"
+    },
+    {
+      "defined_in": "018_time_tracking.sql",
+      "policy": "Time off view business",
+      "table": "time_off_requests"
+    },
+    {
+      "defined_in": "018_time_tracking.sql",
+      "policy": "Time off view own",
+      "table": "time_off_requests"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "timesheets_manageable_by_business",
       "table": "timesheets"
     },
@@ -1614,14 +4889,29 @@
       "table": "timesheets"
     },
     {
-      "defined_in": "055_timesheets_approval_cycle.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "timesheets_viewable_by_business",
       "table": "timesheets"
+    },
+    {
+      "defined_in": "046_missing_table_backfill.sql",
+      "policy": "training_business_all",
+      "table": "training_records"
+    },
+    {
+      "defined_in": "001_initial_schema.sql",
+      "policy": "Transaction items via transaction",
+      "table": "transaction_items"
     },
     {
       "defined_in": "20260822170000_resend_email_subsystem.sql",
       "policy": "transactional_email_templates_read",
       "table": "transactional_email_templates"
+    },
+    {
+      "defined_in": "001_initial_schema.sql",
+      "policy": "Transactions same business",
+      "table": "transactions"
     },
     {
       "defined_in": "20260818600000_meeting_transcript_decisions_phase_c.sql",
@@ -1639,6 +4929,11 @@
       "table": "transcript_segments"
     },
     {
+      "defined_in": "021_monitoring.sql",
+      "policy": "Uptime view",
+      "table": "uptime_records"
+    },
+    {
       "defined_in": "zz_live_console_drift_reconciliation.sql",
       "policy": "usage_events_insert_own",
       "table": "usage_events"
@@ -1654,14 +4949,79 @@
       "table": "usage_meter_monthly"
     },
     {
+      "defined_in": "011_gamification.sql",
+      "policy": "User achievements own",
+      "table": "user_achievements"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Users can insert own achievements",
+      "table": "user_achievements"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Users can update own achievements",
+      "table": "user_achievements"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Users can view own achievements",
+      "table": "user_achievements"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzz_rls_policy_closure.sql",
+      "policy": "user_activity_daily_select_admin",
+      "table": "user_activity_daily"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzz_rls_policy_closure.sql",
+      "policy": "user_activity_daily_select_own",
+      "table": "user_activity_daily"
+    },
+    {
       "defined_in": "20260827000000_personal_experience_layer.sql",
       "policy": "user_ai_memory_self",
       "table": "user_ai_memory"
     },
     {
+      "defined_in": "037_analytics_events_system.sql",
+      "policy": "Service can update engagement",
+      "table": "user_engagement"
+    },
+    {
+      "defined_in": "037_analytics_events_system.sql",
+      "policy": "Users can view own engagement",
+      "table": "user_engagement"
+    },
+    {
       "defined_in": "20260827000000_personal_experience_layer.sql",
       "policy": "user_goals_self",
       "table": "user_goals"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Users can insert own learning",
+      "table": "user_learning"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Users can update own learning",
+      "table": "user_learning"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Users can view own learning",
+      "table": "user_learning"
+    },
+    {
+      "defined_in": "012_custom_branding.sql",
+      "policy": "Locale own",
+      "table": "user_locale"
+    },
+    {
+      "defined_in": "012_custom_branding.sql",
+      "policy": "MFA own",
+      "table": "user_mfa"
     },
     {
       "defined_in": "20260827000000_personal_experience_layer.sql",
@@ -1672,6 +5032,76 @@
       "defined_in": "zz_live_console_drift_reconciliation.sql",
       "policy": "user_workspace_selections_self_select",
       "table": "user_workspace_selections"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Users can insert own XP",
+      "table": "user_xp"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Users can insert their own XP",
+      "table": "user_xp"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Users can update own XP",
+      "table": "user_xp"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Users can update their own XP",
+      "table": "user_xp"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Users can view own XP",
+      "table": "user_xp"
+    },
+    {
+      "defined_in": "998_create_all_missing_tables.sql",
+      "policy": "Users can view their own XP",
+      "table": "user_xp"
+    },
+    {
+      "defined_in": "074_critical_rls_fix.sql",
+      "policy": "user_xp_own_delete",
+      "table": "user_xp"
+    },
+    {
+      "defined_in": "074_critical_rls_fix.sql",
+      "policy": "user_xp_own_insert",
+      "table": "user_xp"
+    },
+    {
+      "defined_in": "074_critical_rls_fix.sql",
+      "policy": "user_xp_own_select",
+      "table": "user_xp"
+    },
+    {
+      "defined_in": "074_critical_rls_fix.sql",
+      "policy": "user_xp_own_update",
+      "table": "user_xp"
+    },
+    {
+      "defined_in": "038_critical_infrastructure.sql",
+      "policy": "Admins can manage rules",
+      "table": "validation_rules"
+    },
+    {
+      "defined_in": "034_sales_tax_banking.sql",
+      "policy": "Staff access vat_records",
+      "table": "vat_records"
+    },
+    {
+      "defined_in": "045_purchase_vendor_workflow.sql",
+      "policy": "vi_business_all",
+      "table": "vendor_invoices"
+    },
+    {
+      "defined_in": "045_purchase_vendor_workflow.sql",
+      "policy": "vendors_business_all",
+      "table": "vendors"
     },
     {
       "defined_in": "20260819030000_webauthn_passkeys.sql",
@@ -1689,24 +5119,154 @@
       "table": "webauthn_credentials"
     },
     {
-      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
+      "defined_in": "038_critical_infrastructure.sql",
+      "policy": "Admins can view webhook logs",
+      "table": "webhook_deliveries"
+    },
+    {
+      "defined_in": "015_api_webhooks.sql",
+      "policy": "Deliveries view",
+      "table": "webhook_deliveries"
+    },
+    {
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzz_unprotected_table_rls_closure.sql",
+      "policy": "webhook_logs_business",
+      "table": "webhook_logs"
+    },
+    {
+      "defined_in": "015_api_webhooks.sql",
+      "policy": "Webhooks manage",
+      "table": "webhooks"
+    },
+    {
+      "defined_in": "015_api_webhooks.sql",
+      "policy": "Webhooks view",
+      "table": "webhooks"
+    },
+    {
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "policy": "Business staff can update WhatsApp messages",
+      "table": "whatsapp_messages"
+    },
+    {
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "policy": "Business staff can view WhatsApp messages",
+      "table": "whatsapp_messages"
+    },
+    {
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "policy": "System can insert WhatsApp messages",
+      "table": "whatsapp_messages"
+    },
+    {
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "policy": "Business staff can view opt-ins",
+      "table": "whatsapp_optins"
+    },
+    {
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "policy": "System can insert opt-ins",
+      "table": "whatsapp_optins"
+    },
+    {
+      "defined_in": "20260902103000_security_remediation_portal_and_mutable_policies.sql",
+      "policy": "System can update opt-ins",
+      "table": "whatsapp_optins"
+    },
+    {
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "policy": "Admins can manage WhatsApp templates",
+      "table": "whatsapp_templates"
+    },
+    {
+      "defined_in": "040_payments_email_whatsapp.sql",
+      "policy": "Business staff can view WhatsApp templates",
+      "table": "whatsapp_templates"
+    },
+    {
+      "defined_in": "034_sales_tax_banking.sql",
+      "policy": "Staff access wht_records",
+      "table": "wht_records"
+    },
+    {
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "work_deps_managing",
       "table": "work_dependencies"
     },
     {
-      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "work_deps_viewable",
       "table": "work_dependencies"
     },
     {
-      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "work_routes_managing",
       "table": "work_routes"
     },
     {
-      "defined_in": "066_control_plane_work_routing_action_protocol.sql",
+      "defined_in": "080_fix_cross_tenant_rls_subquery.sql",
       "policy": "work_routes_viewable",
       "table": "work_routes"
+    },
+    {
+      "defined_in": "033_process_workflow_hr.sql",
+      "policy": "Staff access workflow_instances",
+      "table": "workflow_instances"
+    },
+    {
+      "defined_in": "038_critical_infrastructure.sql",
+      "policy": "Admins can view workflow runs",
+      "table": "workflow_runs"
+    },
+    {
+      "defined_in": "20260924233000_processes_document_sharing.sql",
+      "policy": "Business members can create workflow runs",
+      "table": "workflow_runs"
+    },
+    {
+      "defined_in": "20260924233000_processes_document_sharing.sql",
+      "policy": "Business members can update workflow runs",
+      "table": "workflow_runs"
+    },
+    {
+      "defined_in": "20260924233000_processes_document_sharing.sql",
+      "policy": "Business members can view workflow runs",
+      "table": "workflow_runs"
+    },
+    {
+      "defined_in": "20260924233000_processes_document_sharing.sql",
+      "policy": "Business members can view workflows",
+      "table": "workflows"
+    },
+    {
+      "defined_in": "20260924233000_processes_document_sharing.sql",
+      "policy": "Members can create workflows",
+      "table": "workflows"
+    },
+    {
+      "defined_in": "20260924233000_processes_document_sharing.sql",
+      "policy": "Owners can delete their workflows",
+      "table": "workflows"
+    },
+    {
+      "defined_in": "20260924233000_processes_document_sharing.sql",
+      "policy": "Owners can update their workflows",
+      "table": "workflows"
+    },
+    {
+      "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
+      "policy": "xp_history own user insert",
+      "table": "xp_history"
+    },
+    {
+      "defined_in": "072_rls_backfill_cross_tenant_tables.sql",
+      "policy": "xp_history own user read",
+      "table": "xp_history"
+    },
+    {
+      "defined_in": "011_gamification.sql",
+      "policy": "XP transactions own",
+      "table": "xp_transactions"
     }
   ]
 }

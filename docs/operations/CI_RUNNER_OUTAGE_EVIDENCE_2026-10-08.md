@@ -236,3 +236,16 @@ The repository cannot resolve this. In the GitHub UI:
 Do not treat a red CI badge as a code signal while allocation is failing. Every
 job in the window reports `runner_id=0` and `steps=0` — the workflow never
 executed.
+
+
+## 2026-12-30 follow-up — historical quota cause is not sufficient for current failures
+
+The 2026-10-08 root cause above remains a valid historical finding for the repository's then-private state. Do not reuse it as the automatic explanation for a new runner-allocation failure:
+
+- The repository is now public (`private=false` in the repository API response). GitHub's current billing documentation states standard GitHub-hosted runners are free for public repositories; see https://docs.github.com/en/billing/concepts/product-billing/github-actions and https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax.
+- On 2026-12-30, the current SEO candidate's CI, Launch Performance, CodeQL, Launch Security, Schema Drift and Operationalization jobs ended `cancelled` with `runner_id=0`, empty runner name and zero steps. The job-log endpoint returned `BlobNotFound`, confirming no runner log was created. This is a no-allocation event, but does not identify its cause.
+- A targeted rerun of the Launch Performance job (attempt 2) also ended cancelled with `runner_id=0` and zero steps. Changing workflow code or runner labels is not supported by this evidence as a fix.
+- GitHub Status showed no reported incident for 2026-12-30 when checked. That does not rule out account/repository-specific policy or provisioning restrictions.
+- The historical private-repository 2,000-minute exhaustion must therefore **not** be asserted as the current cause. Current root cause remains **UNRESOLVED — hosted runner not allocated**. The Actions settings/billing view and check-run annotations are not accessible to the current repository-scoped token; owner-level verification or GitHub Support may be required.
+
+**Current safe response:** do not pay to upgrade or change the repository's visibility for this. Preserve the failed run IDs and timestamps; inspect repository/account Settings → Actions and the run Summary annotations; if the minimal `runner-probe.yml` also receives no runner, escalate to GitHub Support with the run/job IDs. Re-run the exact-head suite only after a runner is allocated. A green status page and public-repository billing eligibility do not prove this repository's individual runner allocation is healthy.

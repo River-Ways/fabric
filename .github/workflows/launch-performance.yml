@@ -11,6 +11,10 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'scripts/marketing-smoke.mjs'
+      - 'scripts/verify_discovery_contract.py'
+      - 'vercel.json'
+      - 'wrangler.jsonc'
+      - 'cloudflare/worker.ts'
       - '.github/workflows/launch-performance.yml'
   workflow_dispatch:
 
@@ -22,6 +26,13 @@ jobs:
   performance:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # This workflow renders public routes from the SPA bundle. Use the same
+    # deliberately non-production sentinels as CI's UX suite so the browser
+    # does not emit a missing-config error. These values are invalid for a real
+    # deployment and are never sourced from production secrets.
+    env:
+      VITE_SUPABASE_URL: https://example.supabase.co
+      VITE_SUPABASE_ANON_KEY: ci-test-key
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -36,12 +47,17 @@ jobs:
         run: npm install --no-save rollup-plugin-visualizer@7.0.1
       - name: Typecheck
         run: npm run typecheck
+      - name: Verify public SEO, booking and crawler contract
+        run: npm run avenize:discovery:check
       - name: Lint
         run: npm run lint
-      - name: Production build
-        run: npm run build
+      # The flamegraph config writes to the normal dist directory. Run it
+      # before the production build so the latter's font-copy and static-shell
+      # normalization remain the final artifact served by vite preview.
       - name: Build flamegraph
         run: npx vite build --config vite.flamegraph.config.mjs
+      - name: Production build
+        run: npm run build
       - name: Start preview server
         run: |
           mkdir -p artifacts/perf
@@ -52,13 +68,13 @@ jobs:
           done
           cat /tmp/avenize-preview.log
           exit 1
-      - name: Marketing smoke test
+      - name: Public marketing and 35-page SEO smoke test
         env:
-          MARKETING_URL: http://127.0.0.1:4173/
+          MARKETING_URL: http://127.0.0.1:4173/marketing/
           PLAYWRIGHT_BROWSERS_PATH: 0
         run: npx playwright install --with-deps chromium && node scripts/marketing-smoke.mjs
       - name: Lighthouse smoke
-        run: npx lhci collect --url=http://127.0.0.1:4173/ --numberOfRuns=2
+        run: npx lhci collect --url=http://127.0.0.1:4173/marketing/ --numberOfRuns=2
       - name: Upload performance artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

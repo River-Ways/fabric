@@ -23,7 +23,7 @@ jobs:
         with:
           ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 0
-          persist-credentials: true
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: '.nvmrc'
@@ -31,7 +31,6 @@ jobs:
       - run: npm ci
       - name: Restore generated assets before source-only hardening
         run: |
-          git fetch origin main --depth=1
           git checkout origin/main -- public/tesseract || true
       - name: Apply operational hardening codemods in verification workspace
         run: node scripts/operational-hardening-codemod.mjs
@@ -42,15 +41,43 @@ jobs:
           python3 scripts/generate_supabase_manifests.py
       - name: Apply safe source lint fixes in verification workspace
         run: npx oxlint --fix src supabase mobile scripts tests
-      - name: Reject uncommitted automated changes
+      - name: Preserve generated operationalization outputs for review
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: avenize-operationalization-generated-${{ github.sha }}
+          path: |
+            governance/enforcement-registry.json
+            scripts/store-readiness.mjs
+            src/lib/staffColumns.ts
+            supabase/constitution/*.json
+            supabase/contract/production_contract.json
+            supabase/migrations/20260822160000_contract_integrity_seed.sql
+            tests/frontend/lib/productionCrashRegression.test.ts
+          if-no-files-found: error
+          retention-days: 7
+      - name: Record uncommitted automated changes
+        id: generated
+        shell: bash
         run: |
           if [[ -n "$(git status --porcelain)" ]]; then
-            echo 'Operationalization produced repository changes. Regenerate/commit them in the source branch; CI never writes to contributor branches.'
+            echo "generated_changes=true" >> "$GITHUB_OUTPUT"
+            echo 'Operationalization produced repository changes; preserving the evidence and running verification before failing closed.'
             git status --short
             git diff --stat
-            exit 1
+          else
+            echo "generated_changes=false" >> "$GITHUB_OUTPUT"
           fi
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm run build
-      - run: npm run test:unit
+      - name: Type check
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Production build
+        run: npm run build
+      - name: Unit tests
+        run: npm run test:unit
+      - name: Fail if generated operationalization outputs are uncommitted
+        if: steps.generated.outputs.generated_changes == 'true'
+        run: |
+          echo 'Operationalization generated uncommitted source/contract artifacts. Review and commit the exact outputs; CI never writes to contributor branches.'
+          exit 1

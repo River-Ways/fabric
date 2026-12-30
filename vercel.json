@@ -1,28 +1,113 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "//": [
-    "LEGACY / DISABLED. Vercel is not Avenize's production host.",
-    "Production is GitHub -> Cloudflare Worker -> avenize.com / app.avenize.com",
-    "-> Supabase (see wrangler.jsonc, cloudflare/worker.ts,",
-    "docs/operations/CLOUDFLARE_PRODUCTION.md).",
-    "",
-    "This file exists only to keep the connection fail-closed. deploymentEnabled is",
-    "false and ignoreCommand always exits 0 (skip), so a stale Vercel project can",
-    "never publish a competing production surface.",
-    "",
-    "The previous header block was removed deliberately. It declared",
-    "Cache-Control: no-store on every route, plus a second copy of the security",
-    "headers. Neither is served in production, and the no-store rule directly",
-    "contradicted the Worker, which deliberately serves content-hashed assets as",
-    "max-age=31536000, immutable. A second, contradictory policy here is how an",
-    "operator ends up debugging a cache problem that does not exist.",
-    "Security headers and caching are owned by cloudflare/worker.ts."
-  ],
+  "framework": "vite",
+  "outputDirectory": "dist",
+  "installCommand": "npm ci",
   "git": {
-    "deploymentEnabled": false
+    "deploymentEnabled": {
+      "main": false
+    }
   },
   "github": {
     "autoAlias": false
   },
-  "ignoreCommand": "node scripts/vercel-ignore-command.mjs"
+  "ignoreCommand": "node scripts/vercel-ignore-command.mjs",
+  "buildCommand": "REQUIRE_DEPLOY_ENV=1 npm run verify:deploy-env && npm run build && npm run verify:vercel-build",
+  "redirects": [
+    {
+      "source": "/metrics",
+      "destination": "/metrics/",
+      "permanent": true
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.avenize.com"
+        }
+      ],
+      "destination": "https://avenize.com/$1",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "app.avenize.com"
+        }
+      ],
+      "destination": "/app",
+      "permanent": false
+    },
+    {
+      "source": "/(app|login|signup|forgot-password|update-password|onboarding|auth/callback)(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "avenize.com"
+        }
+      ],
+      "destination": "https://app.avenize.com/$1$2",
+      "permanent": true
+    },
+    {
+      "source": "/security",
+      "has": [
+        {
+          "type": "host",
+          "value": "avenize.com"
+        }
+      ],
+      "destination": "/answers/avenize-security",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/metrics/(.*)",
+      "destination": "/api/metrics?path=/metrics/$1"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "avenize.com"
+        }
+      ],
+      "destination": "/marketing/index.html"
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "app.avenize.com"
+        }
+      ],
+      "destination": "/index.html"
+    },
+    {
+      "source": "/(book|leads|lead|growth|knowledge|contact|privacy|terms|cookies|download)(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "avenize.com"
+        }
+      ],
+      "destination": "/index.html"
+    },
+    {
+      "source": "/(book|lead|industry|knowledge|sign|join|portal|quote)/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "avenize.com"
+        }
+      ],
+      "destination": "/index.html"
+    }
+  ]
 }

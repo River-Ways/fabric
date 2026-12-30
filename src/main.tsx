@@ -1,4 +1,6 @@
-import '@fontsource-variable/hanken-grotesk/wght.css'
+import '@fontsource-variable/newsreader/wght.css'
+import '@fontsource-variable/plus-jakarta-sans/wght.css'
+import '@fontsource-variable/jetbrains-mono/wght.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
@@ -10,7 +12,7 @@ import { initErrorCapture } from './lib/errorCapture'
 import { initSentry } from './lib/sentry'
 import GlobalOrganismRuntime from './components/GlobalOrganismRuntime'
 import PremiumMotion from './components/PremiumMotion'
-import { isNativeHandoffReturn, nativeCheckoutReturnUrl } from './lib/nativeCheckoutReturn'
+import { getNativeHandoffProvider, getNativeHandoffReference, nativeCheckoutReturnPath, nativeCheckoutReturnUrl } from './lib/nativeCheckoutReturn'
 
 // Mark the authenticated browser surface so the app-only visual system never
 // changes the public Avenize marketing site.
@@ -46,15 +48,20 @@ window.addEventListener('unhandledrejection', (event) => { if (recoverableRuntim
 if (Capacitor.isNativePlatform()) {
   void App.addListener('appUrlOpen', ({ url }: { url: string }) => {
     try {
+      const checkoutPath = nativeCheckoutReturnPath(url)
+      if (checkoutPath) {
+        window.location.assign(checkoutPath)
+        return
+      }
       const parsed = new URL(url)
       if (parsed.protocol !== 'com.avenize.app:' || parsed.host !== 'auth' || parsed.pathname !== '/callback') return
       window.location.assign(`/auth/callback${parsed.search}${parsed.hash}`)
     } catch { /* Ignore unrelated or malformed native URLs. */ }
   })
-} else if (isNativeHandoffReturn(window.location.search)) {
-  const params = new URLSearchParams(window.location.search)
-  const reference = params.get('reference')
-  if (reference) window.location.replace(nativeCheckoutReturnUrl(reference))
+} else {
+  const reference = getNativeHandoffReference(window.location.search)
+  const provider = getNativeHandoffProvider(window.location.search)
+  if (reference && provider) window.location.replace(nativeCheckoutReturnUrl(reference, provider))
 }
 
 createRoot(document.getElementById('root')!).render(

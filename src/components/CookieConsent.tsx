@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Cookie, X, Settings } from 'lucide-react'
+import { setMetaPixelConsent } from '../lib/metaPixel'
 
 type CookiePreferences = {
   essential: boolean
@@ -89,6 +90,7 @@ export default function CookieConsent() {
       setPreferences(restored)
       applyConsentToGtag(restored)
       pushGtmConsentState(restored)
+      setMetaPixelConsent(restored.marketing)
       ensureGtmLoaded(restored)
     } catch {
       // Malformed stored value: fall back to ASKING. Consent Mode stays at its
@@ -157,6 +159,7 @@ export default function CookieConsent() {
     // preference is always reflected in Consent Mode.
     applyConsentToGtag(prefs)
     pushGtmConsentState(prefs)
+    setMetaPixelConsent(prefs.marketing)
     ensureGtmLoaded(prefs)
   }
 
@@ -296,8 +299,8 @@ export default function CookieConsent() {
                     We value your privacy
                   </h3>
                   <p className="text-sm text-black mb-3 sm:mb-4">
-                    <span className="sm:hidden">We use cookies to improve your experience and analyze traffic. </span>
-                    <span className="hidden sm:inline">We use cookies to enhance your browsing experience, serve personalized content, and analyze our traffic. By clicking "Accept All", you consent to our use of cookies. </span>
+                    <span className="sm:hidden">Essential storage supports the service. Optional analytics and marketing technologies are used only if you enable them. </span>
+                    <span className="hidden sm:inline">Essential storage supports the service. Optional analytics and marketing technologies are enabled only if you choose them. </span>
                     <Link to="/cookies" className="text-[#155BB4] underline hover:no-underline">
                       Learn more
                     </Link>

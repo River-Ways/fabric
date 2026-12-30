@@ -44,6 +44,9 @@ for (const file of pages) {
   if (!/<link[^>]+href=["']\/discovery\.css["']/i.test(html)) {
     html = html.replace(/<\/head>/i, '<link rel="stylesheet" href="/discovery.css"></head>')
   }
+  if (!/<link[^>]+href=["']\/avenize-fonts\.css["']/i.test(html)) {
+    html = html.replace(/<\/head>/i, '<link rel="stylesheet" href="/avenize-fonts.css"></head>')
+  }
   if (/<header\b[\s\S]*?<\/header>/i.test(html)) {
     html = html.replace(/<header\b[\s\S]*?<\/header>/i, header)
   } else if (/<nav\b[\s\S]*?<\/nav>/i.test(html)) {
@@ -62,7 +65,7 @@ for (const file of pages) {
     failures.push(`${file}: missing body close for shared footer`)
     continue
   }
-  if (!/<header class="nav site-header">/.test(html) || !/<footer class="site-footer">/.test(html) || !/href=["']\/discovery\.css["']/.test(html)) {
+  if (!/<header class="nav site-header">/.test(html) || !/<footer class="site-footer">/.test(html) || !/href=["']\/discovery\.css["']/.test(html) || !/href=["']\/avenize-fonts\.css["']/.test(html)) {
     failures.push(`${file}: shared shell contract was not satisfied`)
     continue
   }

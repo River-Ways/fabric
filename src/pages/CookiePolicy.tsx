@@ -3,37 +3,41 @@ import { ArrowLeft, Cookie, Settings } from 'lucide-react'
 
 export default function CookiePolicy() {
   return (
-    <div className="min-h-screen bg-[var(--av-surface-2)]">
+    <div className="min-h-screen bg-[var(--av-color-parchment)]">
       {/* Header */}
-      <header className="bg-white border-b border-black/5 sticky top-0 z-10">
+      <header className="bg-[var(--av-color-parchment)] border-b border-[var(--av-color-slate)]/20 sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 text-[var(--av-text)] hover:text-[var(--av-primary)] transition">
+          <Link to="/" className="flex items-center gap-2 text-[var(--av-color-obsidian)] hover:text-[var(--av-color-forest)] transition">
             <ArrowLeft size={20} />
             <span className="font-medium">Back</span>
           </Link>
-          <h1 className="text-lg font-semibold text-black">Cookie Policy</h1>
+          <span className="text-lg font-semibold text-[var(--av-color-obsidian)]">Cookie Policy</span>
           <div className="w-20"></div>
         </div>
       </header>
 
       {/* Content */}
-      <main className="max-w-4xl mx-auto px-4 py-12">
-        <div className="bg-white rounded-2xl border border-black/5 p-8 md:p-12">
+      <main id="cookie-policy-content" aria-labelledby="cookie-policy-title" className="max-w-4xl mx-auto px-4 py-12">
+        <div className="bg-[var(--av-color-parchment)] rounded-2xl border border-[var(--av-color-slate)]/20 p-8 md:p-12">
           {/* Title */}
           <div className="text-center mb-12">
-            <div className="inline-flex items-center justify-center w-16 h-16 bg-amber-100 rounded-full mb-4">
-              <Cookie className="w-8 h-8 text-[var(--av-warning)]" />
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-[var(--av-color-solar-gold)]/15 rounded-full mb-4">
+              <Cookie className="w-8 h-8 text-[var(--av-color-solar-gold)]" />
             </div>
-            <h1 className="text-3xl font-bold text-black mb-2">Cookie Policy</h1>
-            <p className="text-black">Last updated: September 24, 2026</p>
+            <h1 id="cookie-policy-title" className="text-3xl font-[var(--av-font-display)] font-semibold text-[var(--av-color-obsidian)] mb-2">Cookie Policy</h1>
+            <p className="text-[var(--av-color-obsidian)]">Last updated: December 29, 2026</p>
           </div>
 
           {/* Quick Summary */}
           <div className="bg-[var(--av-primary-soft)] rounded-xl p-4 mb-8">
-            <p className="text-blue-800 text-sm">
+            <p className="text-[var(--av-color-slate)] text-sm">
               <strong>TL;DR:</strong> We use essential storage for the service and, when you consent, analytics and marketing technologies. You can manage your preferences below.
             </p>
           </div>
+
+          <p className="text-sm text-[var(--av-color-slate)] mb-8">
+            This Cookie Policy applies to the Avenize website and service operated by RIVER WAY'S ENTERPRISE, a Business Name registered in Nigeria, trading as Avenize. Avenize is not a separate incorporated company.
+          </p>
 
           {/* Sections */}
           <div className="prose prose-slate max-w-none space-y-8">
@@ -45,39 +49,26 @@ export default function CookiePolicy() {
             </section>
 
             <section>
-              <h2>2. Types of Cookies We Use</h2>
-              
-              <h3>Essential Cookies</h3>
-              <p>Required for the website to function. Cannot be disabled.</p>
+              <h2>2. Consent Categories and Technologies</h2>
+              <p>
+                The Avenize preference panel separates essential, analytics, marketing and
+                functional choices. Essential storage is always enabled. Analytics and
+                marketing are off by default and are enabled only when you make the
+                corresponding choice. The functional preference is recorded by the panel;
+                this statement does not mean that a separate optional functional-cookie
+                provider is currently active.
+              </p>
               <ul>
-                <li><strong>Session cookies:</strong> Remember your login status and preferences</li>
-                <li><strong>Security cookies:</strong> Protect against fraud and unauthorized access</li>
-                <li><strong>Load balancing:</strong> Ensure website performance</li>
+                <li><strong>Essential:</strong> Required service storage and security-related operation. This category cannot be switched off in the preference panel.</li>
+                <li><strong>Analytics:</strong> Allows the configured Google Tag Manager container and analytics tags to load after analytics consent.</li>
+                <li><strong>Marketing:</strong> Controls advertising-consent signals. Marketing tags, including Meta Pixel where configured for a deployment, must also respect this choice.</li>
+                <li><strong>Functional:</strong> A preference recorded by the consent panel. The specific optional technologies, if any, must be identified before being described as active.</li>
               </ul>
-
-              <h3>Performance Cookies</h3>
-              <p>Help us understand how visitors interact with our website.</p>
-              <ul>
-                <li><strong>Analytics:</strong> Track page views, bounce rates, and user journeys</li>
-                <li><strong>Error tracking:</strong> Identify and fix technical issues</li>
-                <li><strong>A/B testing:</strong> Test different website versions</li>
-              </ul>
-
-              <h3>Functionality Cookies</h3>
-              <p>Remember your preferences and settings.</p>
-              <ul>
-                <li><strong>Language preferences:</strong> Remember your language selection</li>
-                <li><strong>Theme settings:</strong> Remember dark/light mode preference</li>
-                <li><strong>Form data:</strong> Auto-fill form information</li>
-              </ul>
-
-              <h3>Marketing Cookies</h3>
-              <p>Used to deliver relevant advertisements.</p>
-              <ul>
-                <li><strong>Advertising:</strong> Show relevant ads based on your interests</li>
-                <li><strong>Conversion tracking:</strong> Measure ad effectiveness</li>
-                <li><strong>Retargeting:</strong> Reach you on other platforms</li>
-              </ul>
+              <p>
+                A consent category is not a complete inventory of individual cookies or
+                browser-storage keys. The technologies actually used can vary by deployment
+                and by the services a visitor uses.
+              </p>
             </section>
 
             <section>
@@ -99,12 +90,15 @@ export default function CookiePolicy() {
             </section>
 
             <section>
-              <h2>4. How Long Do Cookies Last?</h2>
-              <ul>
-                <li><strong>Session cookies:</strong> Deleted when you close your browser</li>
-                <li><strong>Persistent cookies:</strong> Remain until they expire or you delete them</li>
-                <li><strong>Typical expiration:</strong> 30 days to 2 years</li>
-              </ul>
+              <h2>4. Cookie and Storage Duration</h2>
+              <p>
+                We do not state one retention period for all cookies or browser storage.
+                Duration depends on the specific technology, its configuration and the
+                provider's expiry settings. You can clear site data through your browser;
+                doing so may reset preferences or sign you out. Provider-specific durations
+                should be confirmed against the actual deployed tags and storage inventory
+                before a fixed period is published.
+              </p>
             </section>
 
             <section>
@@ -124,7 +118,7 @@ export default function CookiePolicy() {
                 <li>Block third-party cookies</li>
                 <li>Clear all cookies when you close the browser</li>
               </ul>
-              <p className="text-sm text-black">
+              <p className="text-sm text-[var(--av-color-obsidian)]">
                 Note: Blocking essential cookies may affect website functionality.
               </p>
 
@@ -141,7 +135,7 @@ export default function CookiePolicy() {
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent('avenize:open-cookie-preferences'))}
-                className="mt-3 rounded-lg bg-[var(--av-primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--av-primary-hover)]"
+                className="mt-3 rounded-lg bg-[var(--av-color-forest)] px-4 py-2 text-sm font-medium text-[var(--av-color-parchment)] hover:bg-[var(--av-primary-hover)]"
               >
                 Manage cookie preferences
               </button>
@@ -157,7 +151,7 @@ export default function CookiePolicy() {
             <section>
               <h2>7. Contact Us</h2>
               <p>
-                The official privacy contact channel has not yet been verified. Do not send personal or sensitive information to an unverified address. You can manage or withdraw cookie preferences using the control above; privacy-contact readiness remains open until a monitored channel is published and tested.
+                The official privacy contact channel for RIVER WAY'S ENTERPRISE, trading as Avenize, has not yet been verified. Do not send personal or sensitive information to an unverified address. You can manage or withdraw cookie preferences using the control above; privacy-contact readiness remains open until a monitored channel is published and tested.
               </p>
             </section>
           </div>
@@ -167,14 +161,14 @@ export default function CookiePolicy() {
         <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
           <Link
             to="/privacy"
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-white border border-black/10 text-black rounded-xl font-medium hover:bg-black/10 transition"
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[var(--av-color-parchment)] border border-[var(--av-color-slate)]/20 text-[var(--av-color-obsidian)] rounded-xl font-medium hover:bg-black/10 transition"
           >
             <Settings size={18} />
             Privacy Policy
           </Link>
           <Link
             to="/contact"
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[var(--av-text)] text-white rounded-xl font-medium hover:bg-black/90 transition"
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[var(--av-color-obsidian)] text-[var(--av-color-parchment)] rounded-xl font-medium hover:bg-black/90 transition"
           >
             Contact Us
           </Link>
@@ -182,9 +176,9 @@ export default function CookiePolicy() {
 
         {/* Footer Links */}
         <div className="mt-8 flex flex-wrap justify-center gap-6 text-sm">
-          <Link to="/terms" className="text-black hover:text-black">Terms of Service</Link>
-          <Link to="/privacy" className="text-black hover:text-black">Privacy Policy</Link>
-          <Link to="/contact" className="text-black hover:text-black">Contact Us</Link>
+          <Link to="/terms" className="text-[var(--av-color-obsidian)] hover:text-[var(--av-color-obsidian)]">Terms of Service</Link>
+          <Link to="/privacy" className="text-[var(--av-color-obsidian)] hover:text-[var(--av-color-obsidian)]">Privacy Policy</Link>
+          <Link to="/contact" className="text-[var(--av-color-obsidian)] hover:text-[var(--av-color-obsidian)]">Contact Us</Link>
         </div>
       </main>
     </div>

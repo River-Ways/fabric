@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
 
 // Mirrors the P0 #14 pricing-engine logic (migration 20260818200000 +
 // subscription-management edge function). The rules:
@@ -89,5 +90,30 @@ describe('pricing engine — P0 #14 founding pricing + price-lock + future incre
     const yearlyCents = STARTER.founding_yearly_cents
     expect(yearlyCents).toBe(15000000)
     expect(yearlyCents).toBeLessThan(STARTER.founding_monthly_cents * 12) // discount
+  })
+})
+
+
+describe('public static pricing page contract', () => {
+  const page = readFileSync('public/pricing/index.html', 'utf8')
+
+  it('publishes every current NGN and USD monthly and yearly catalog price', () => {
+    for (const amount of [
+      '₦15,000/month', '₦150,000/year', '$19/month', '$190/year',
+      '₦48,000/month', '₦480,000/year', '$59/month', '$590/year',
+      '₦112,000/month', '₦1,120,000/year', '$149/month', '$1,490/year',
+      '₦186,000/month', '₦1,860,000/year', '$299/month', '$2,990/year',
+      '₦380,000/month', '₦3,800,000/year', '$699/month', '$6,990/year',
+    ]) expect(page).toContain(amount)
+  })
+
+  it('does not promise immediate checkout from a signup-only link', () => {
+    expect(page).toContain('Create your account')
+    expect(page).not.toContain('Continue to checkout')
+  })
+
+  it('qualifies Paddle checkout on live provider and price configuration', () => {
+    expect(page).toContain('when the live provider configuration and matching plan price are available')
+    expect(page).toContain('verifies the Paddle price against its commercial catalog')
   })
 })

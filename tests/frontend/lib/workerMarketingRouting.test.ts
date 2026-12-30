@@ -31,18 +31,22 @@ describe('cloudflare worker marketing-host routing (executed)', () => {
     expect(await status('/answers/nope')).toBe(404)
     expect(await status('/alternatives/nope')).toBe(404)
     expect(await status('/compare/nope')).toBe(404)
+    expect(await status('/resources/nope')).toBe(404)
   })
 
   it('still serves the root and known static marketing pages', async () => {
     expect(await status('/')).toBe(200)
     expect(await status('/pricing')).toBe(200)
+    expect(await status('/resources')).toBe(200)
     expect(await status('/features/crm')).toBe(200)
     expect(await status('/answers/what-is-avenize')).toBe(200)
     expect(await status('/compare/avenize-vs-zoho')).toBe(200)
+    expect(await status('/resources/business-operating-system')).toBe(200)
+    expect(await status('/resources/odoo-alternative-african-smes')).toBe(200)
   })
 
   it('keeps legitimate public SPA routes reachable on the marketing host', async () => {
-    for (const path of ['/book', '/leads', '/growth', '/resources', '/knowledge', '/contact', '/privacy', '/terms', '/cookies', '/download']) {
+    for (const path of ['/leads', '/growth', '/knowledge', '/contact', '/privacy', '/terms', '/cookies', '/download']) {
       expect(await status(path), path).toBe(200)
     }
   })
@@ -52,6 +56,7 @@ describe('cloudflare worker marketing-host routing (executed)', () => {
     expect(await status('/join/invite1')).toBe(200)
     expect(await status('/portal/invite/tok')).toBe(200)
     expect(await status('/quote/tok')).toBe(200)
+    expect(await status('/book')).toBe(308)
     expect(await status('/book/my-slug')).toBe(200)
     expect(await status('/industry/retail')).toBe(200)
   })
@@ -70,6 +75,13 @@ describe('cloudflare worker marketing-host routing (executed)', () => {
     const res = await (worker as any).fetch(new Request('https://avenize.com/signup'), env)
     expect([307, 308]).toContain(res.status)
     expect(res.headers.get('location')).toContain('app.avenize.com')
+  })
+
+  it('enforces fixed anti-framing headers on public responses', async () => {
+    const request = new Request('https://avenize.com/', { headers: { 'x-frame-options': 'ALLOWALL' } })
+    const response = await (worker as any).fetch(request, env)
+    expect(response.headers.get('x-frame-options')).toBe('DENY')
+    expect(response.headers.get('content-security-policy')).toContain("frame-ancestors 'none'")
   })
 
   it('does not apply the marketing 404 guard on the app host', async () => {

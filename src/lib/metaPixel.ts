@@ -78,6 +78,30 @@ function ensureInit(): boolean {
   inject(); window.fbq('init', id); initDone = true; return true
 }
 
+/**
+ * Synchronize Meta's own consent state with the visitor's current choice.
+ * This is necessary when the Pixel was initialized during an earlier grant:
+ * suppressing our wrapper events alone does not explicitly revoke consent
+ * from the already-loaded third-party library.
+ */
+export function setMetaPixelConsent(granted: boolean): void {
+  if (typeof window === 'undefined') return
+
+  if (!granted) {
+    // Discard application events queued while the Pixel script was loading.
+    // A withdrawal must not flush previously queued events before the revoke.
+    queue = []
+    // Never bootstrap or load the Pixel just to communicate a denial.
+    if (typeof window.fbq === 'function') window.fbq('consent', 'revoke')
+    return
+  }
+
+  if (!pixelId() || !hasMarketingConsent()) return
+  if (ensureInit() && typeof window.fbq === 'function') {
+    window.fbq('consent', 'grant')
+  }
+}
+
 function track(event: string, params?: Record<string, unknown>): void {
   if (!ensureInit()) return
   window.fbq!('track', event, params)
@@ -93,16 +117,14 @@ export function trackInitiateCheckout(value: number, currency: string): void { t
 
 /** Purchase — only with a server-verified successful payment verdict. */
 export function trackPurchase(value: number, currency: string, dedupeKey: string): void {
-  // Do not consume the purchase dedupe key before consent. A payment can be
-  // verified before the visitor grants marketing consent; recording the key
-  // then would suppress the first permitted Purchase event.
-  if (!hasMarketingConsent()) return
-  if (typeof window !== 'undefined') {
-    try {
-      const key = `avz_px_purchase_${dedupeKey}`
-      if (window.sessionStorage.getItem(key)) return
-      window.sessionStorage.setItem(key, '1')
-    } catch { /* storage unavailable — fire anyway */ }
-  }
-  track('Purchase', { value, currency })
+  // Do not consume the purchase dedupe key until consent, a configured Pixel,
+  // and an initialized tracking function are all available. A verified payment
+  // may precede Pixel configuration or marketing consent in this session.
+  if (!hasMarketingConsent() || !pixelId() || !ensureInit()) return
+  try {
+    const key = `avz_px_purchase_${dedupeKey}`
+    if (window.sessionStorage.getItem(key)) return
+    window.sessionStorage.setItem(key, '1')
+  } catch { /* storage unavailable — fire anyway */ }
+  window.fbq!('track', 'Purchase', { value, currency })
 }
