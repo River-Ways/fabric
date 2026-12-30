@@ -270,6 +270,7 @@ SET LOCAL ROLE authenticated;
 -- TEST GROUP 1: cross-tenant READ on core business tables.
 -- Acting as Owner A, every row scoped to Business B must be invisible.
 SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+SELECT set_config('request.jwt.claims', json_build_object('sub', '11111111-1111-1111-1111-111111111111', 'role', 'authenticated', 'aal', 'aal2')::text, false);
 
 SELECT tests.assert_results_eq(
   'SELECT count(*) FROM public.deals WHERE business_id = ''bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb''',
@@ -915,22 +916,6 @@ SELECT tests.assert_results_eq(
 -- Email-only legacy allowlists must not independently grant platform access.
 SELECT tests.set_user('88888888-8888-8888-8888-888888888888');
 SELECT set_config('request.jwt.claims', json_build_object('sub', '88888888-8888-8888-8888-888888888888', 'role', 'authenticated', 'aal', 'aal2')::text, false);
-SELECT tests.assert_results_eq(
-  $q$SELECT public.is_riverways_admin()::text$q$,
-  ARRAY['false'], 'Legacy River Ways email allowlist does not grant platform access'
-);
-SELECT tests.assert_results_eq(
-  $q$SELECT public.is_platform_admin()::text$q$,
-  ARRAY['false'], 'Legacy platform email allowlist does not grant platform access'
-);
-SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
-SELECT tests.assert_results_eq(
-  $q$SELECT public.is_platform_admin()::text$q$,
-  ARRAY['false'], 'Business owner in legacy platform allowlist is not a platform admin'
-);
-
--- Email-only legacy River Ways and platform allowlists must not grant authority.
-SELECT tests.set_user('88888888-8888-8888-8888-888888888888');
 SELECT tests.assert_results_eq(
   $q$SELECT public.is_riverways_admin()::text$q$,
   ARRAY['false'], 'Legacy River Ways email allowlist does not grant platform access'
