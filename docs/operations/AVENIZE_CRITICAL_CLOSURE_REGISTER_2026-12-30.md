@@ -560,3 +560,25 @@ This section records newly observed exact-head evidence. It supplements the orde
 2. Ensure PR #1212 receives exact-head CI; if no run is created, investigate workflow trigger/branch policy rather than asserting validation.
 3. Complete independent review of the platform roster + AAL2 migration, especially external roster availability, function ACLs and service-role provisioning continuity.
 4. Keep all three PRs draft and unmerged until required evidence is complete. No production release, DNS change, live payment or production data mutation is authorized by this execution delta.
+
+## 11. Execution delta — 2026-12-30, 13:25 WAT
+
+### ACCR-17 — PR #1211 exact-head workflow outcomes
+- Exact head remains `004615ac9a9e2abaa03045fe53b22889cdefb4a4`.
+- Schema Drift: `shadowed-columns`, `schema-drift`, `dead-ui`, `design-constitution`, `pricing-constitution`, `contract-manifest` and `governance` completed successfully; `migration-test` failed.
+- CI: Type Check, Schema Drift Check, Edge Functions Type Check, Python Security/Manifest, Session Lifecycle Contract, Agent Harness, Lint, UX Gate, Anti-Slop, Design Constitution, Localization and UI Contract passed. `Migrations Apply Clean` failed. UI/UX Constitution passed. Unit Tests were still in progress at last poll. Do not call the workflow green while migration apply failed and unit tests remain incomplete.
+- Launch Performance completed successfully. Cloudflare PR Preview remains disabled/skipped; this is not a Preview deployment.
+- Both database failures are the same root cause: the pre-existing service-role bridge `control_plane_set_riverways_admin` inserts newly activated roster members with `mfa_required=false` and reactivates existing rows without setting it true. The database regression correctly rejects that bypass.
+
+### ACCR-04 — platform-admin bridge root-cause correction
+- Inspected source migration `20260913000000_control_plane_certification_admin_bridge.sql`: the control-plane bridge provisioned `mfa_required=false`, contradicting the newly adopted AAL2-required operator policy.
+- Corrected PR #1212 migration `20261230110000_platform_admin_active_roster_authority.sql` to replace the bridge: activation now inserts `mfa_required=true`, and reactivation explicitly sets `mfa_required=true`; deactivation remains fail-closed and unchanged. Service-role-only EXECUTE grants are preserved; anon/authenticated grants remain revoked.
+- Fix commit: `fb4d7016e833617dddb955c44cdb828bf96daa99`. This is an implemented source correction, not yet verified. No PR Actions run was returned for the new head at the time of this update. Fresh migration replay and the exact database suites remain required.
+- Do not weaken the AAL2 requirement or simply change the test expectation. The provisioning bridge itself had to be brought into alignment with the policy.
+- PR #1212 remains draft/unmerged. External production roster provisioning and continuity remain separate release prerequisites.
+
+### ACCR-01 — current blocking evidence and next actions
+1. Wait for PR #1211 Unit Tests to finish; retain its migration-test and migrations-apply failures as open until the dependent bridge fix is validated on the exact integration head.
+2. Obtain exact-head workflow execution for PR #1212 commit `fb4d7016e833617dddb955c44cdb828bf96daa99`; no PR or push run was returned immediately after the commit.
+3. Verify the bridge fix through clean full migration replay and the database suites that exercise activation, reactivation, AAL1 denial and AAL2 access; then independently inspect effective function ownership and ACLs.
+4. Keep PR #1210, #1211 and #1212 draft/unmerged. No production migration, roster mutation, release, DNS, payments, secrets or paid Vercel plan change.
