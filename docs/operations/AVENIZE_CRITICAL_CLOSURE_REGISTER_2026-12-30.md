@@ -348,3 +348,20 @@ The Schema Drift generator ran on PR #1212 head `12db812f87aced0806e22b25ee8d8e2
 - PR #1211 remains blocked by the same inherited integration-base migration-test failure until the canonical admin fix is integrated and revalidated. Its own route/sitemap checks still require exact-head CI and rendered verification.
 
 **Next action:** wait for the current #1212 Schema Drift and CI runs. If migration-test and contract-manifest pass, reconcile #1212 into the integration candidate, then rerun the full exact-head integration suite before updating #1211's base and certifying its route/sitemap changes.
+
+
+## 2026-12-30 09:25 UTC — marketing section floor closed at source level
+
+PR #1178 SEO branch now has a complete content pass for the three pages that were below the section minimum, plus the audience-readiness and Business Operating System guide refinements:
+
+- `/resources`: 6 section wrappers, H1+H2 score 7, 409 words.
+- `/resources/odoo-alternative-african-smes`: 7 section wrappers, H1+H2 score 8, 559 words. Vendor-specific claims remain date-qualified and Avenize feature parity is explicitly not implied.
+- `/growth`: 7 section wrappers; adds a growth experiment, market questions and calculator assumptions/privacy/limitations.
+- `/answers/who-is-avenize-for`: readiness section added; 5 section wrappers, H1+H2 score 8.
+- `/resources/business-operating-system`: expanded and split into 7 semantic sections, 456 words.
+
+The corrected source audit now records **38/38 static HTML pages meeting the six-section structural minimum**, with all indexable component-driven marketing pages also meeting the minimum. The three conversion/noindex routes (`/signup`, generic `/book`, `/knowledge`) remain workflow/noindex exceptions, not content pages to pad with SEO copy. The old `/security` artifact is structurally adequate but remains a route-parity issue until PR #1211's Worker/Vercel redirects are verified.
+
+The structural rule is now automated in `scripts/verify_discovery_contract.py`, invoked by the Launch Performance workflow through `npm run avenize:discovery:check`: static indexable pages require exactly one H1 and at least six H1+H2 content blocks; the marketing homepage and public marketing React components require at least six section regions and one H1. H3s are not counted as top-level sections.
+
+**Current SEO candidate head:** `145a155f415bdc04fd5ccb32b55a599fa267799e`. Exact-head workflow runs have been triggered; at last poll no runs had yet been returned for this final head. Source-level completion is not rendered/browser certification. Remaining SEO acceptance includes rendered 50-URL validation, content-claim review, mobile/CTA review, Search Console indexing and live Vercel/Cloudflare route parity.
