@@ -51,7 +51,7 @@ class RiverwaysAdminMfaMigrationTests(unittest.TestCase):
         sql = sql_path.read_text(encoding="utf-8")
         import re
         fixtures = re.findall(
-            r"PERFORM set_config\\(\\s*'request\\.jwt\\.claims'[\\s\\S]*?\\);",
+            r"PERFORM set_config\(\s*'request\.jwt\.claims'[\s\S]*?\);",
             sql,
             flags=re.IGNORECASE,
         )
@@ -59,7 +59,7 @@ class RiverwaysAdminMfaMigrationTests(unittest.TestCase):
         for fixture in fixtures:
             self.assertRegex(
                 fixture,
-                r",\\s*true\\s*\\)\\s*;$",
+                r",\s*true\s*\)\s*;$",
                 "JWT claims must be transaction-local so they cannot leak across pooled sessions",
             )
 
