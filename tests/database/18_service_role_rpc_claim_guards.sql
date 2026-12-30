@@ -156,9 +156,20 @@ BEGIN
   VALUES (v_random_user, true)
   ON CONFLICT (user_id) DO UPDATE SET active = true;
 
+  -- An active roster row is insufficient without server-verified AAL2.
   PERFORM set_config(
     'request.jwt.claims',
-    json_build_object('role', 'authenticated', 'sub', v_random_user)::text,
+    json_build_object('role', 'authenticated', 'sub', v_random_user, 'aal', 'aal1')::text,
+    false
+  );
+  IF public.is_platform_admin() IS NOT FALSE OR public.is_riverways_admin() IS NOT FALSE THEN
+    RAISE EXCEPTION 'AAL1 caller with active roster membership was recognized as platform admin';
+  END IF;
+
+  -- The same active roster member is authorized only after native MFA assurance.
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('role', 'authenticated', 'sub', v_random_user, 'aal', 'aal2')::text,
     false
   );
   IF public.is_platform_admin() IS NOT TRUE OR public.is_riverways_admin() IS NOT TRUE THEN
