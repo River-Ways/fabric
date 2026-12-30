@@ -268,7 +268,7 @@ SECURITY DEFINER
 SET search_path = public, extensions, auth, storage, pg_temp
 AS $function$
 BEGIN
-  IF auth.uid() IS NULL OR NOT public.is_riverways_admin(auth.uid()) THEN
+  IF auth.uid() IS NULL OR NOT public.is_riverways_admin() THEN
     RAISE EXCEPTION 'unauthorized' USING ERRCODE = '42501';
   END IF;
   RETURN QUERY
