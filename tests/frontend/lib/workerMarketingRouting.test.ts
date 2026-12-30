@@ -42,9 +42,21 @@ describe('cloudflare worker marketing-host routing (executed)', () => {
   })
 
   it('keeps legitimate public SPA routes reachable on the marketing host', async () => {
-    for (const path of ['/book', '/leads', '/growth', '/resources', '/knowledge', '/contact', '/privacy', '/terms', '/cookies', '/download']) {
+    for (const path of ['/leads', '/growth', '/resources', '/knowledge', '/contact', '/privacy', '/terms', '/cookies', '/download']) {
       expect(await status(path), path).toBe(200)
     }
+  })
+
+  it('redirects the generic booking route to the public contact page', async () => {
+    const res = await (worker as any).fetch(new Request('https://avenize.com/book'), env)
+    expect(res.status).toBe(308)
+    expect(res.headers.get('location')).toBe('https://avenize.com/contact')
+  })
+
+  it('redirects the retired security alias to the canonical security answer', async () => {
+    const res = await (worker as any).fetch(new Request('https://avenize.com/security'), env)
+    expect(res.status).toBe(308)
+    expect(res.headers.get('location')).toBe('https://avenize.com/answers/avenize-security')
   })
 
   it('keeps token-bearing customer links reachable', async () => {
