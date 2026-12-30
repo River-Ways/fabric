@@ -75,7 +75,7 @@ describe('checkout price validation fails closed', () => {
     )
     const decision = migration.slice(migration.indexOf('CREATE OR REPLACE FUNCTION public.decide_pricing_change'))
     const catalogueLock = decision.indexOf('FROM public.pricing_tiers t')
-    const proposalRowLock = decision.indexOf('WHERE id = p_proposal_id\\n  FOR UPDATE')
+    const proposalRowLock = decision.indexOf('WHERE id = p_proposal_id\n  FOR UPDATE')
     expect(catalogueLock).toBeGreaterThanOrEqual(0)
     expect(proposalRowLock).toBeGreaterThan(catalogueLock)
     expect(decision).toContain('FOR UPDATE')
