@@ -175,14 +175,14 @@ export default function Pricing() {
     <div data-avenize-surface="public" data-avenize-perspective="see-understand-decide-act-learn-improve" className="av-pricing-page min-h-screen bg-[var(--av-surface-muted)] text-[var(--av-text)]">
       <PricingNavbar />
       <main>
-        <section className="relative overflow-hidden border-b border-black/5 bg-white px-4 pb-10 pt-28 sm:pb-14 sm:pt-32">
+        <section data-content-section="pricing-intro" aria-labelledby="pricing-intro-title" className="relative overflow-hidden border-b border-black/5 bg-white px-4 pb-10 pt-28 sm:pb-14 sm:pt-32">
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
             <div className="absolute -right-24 -top-36 h-96 w-96 rounded-full bg-[var(--av-primary)]/8 blur-3xl"/>
             <div className="absolute -left-32 top-24 h-72 w-72 rounded-full bg-sky-400/5 blur-3xl"/>
           </div>
           <div className="relative mx-auto max-w-4xl text-center">
             <span className="inline-flex items-center gap-2 rounded-full border border-black/8 bg-white px-3.5 py-1.5 text-xs font-semibold text-black/60 shadow-sm"><span className="h-1.5 w-1.5 rounded-full bg-[var(--av-primary)]"/> Straightforward plans. No surprises.</span>
-            <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-semibold tracking-[-0.045em] text-[var(--av-text)] sm:text-5xl lg:text-6xl">One business. <span className="text-[var(--av-primary)]">Everything in sync.</span></h1>
+            <h1 id="pricing-intro-title" className="mx-auto mt-6 max-w-3xl text-4xl font-semibold tracking-[-0.045em] text-[var(--av-text)] sm:text-5xl lg:text-6xl">One business. <span className="text-[var(--av-primary)]">Everything in sync.</span></h1>
             <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-black/60 sm:text-lg sm:leading-8">Choose the level of support your business needs today. Bring customers, projects, people and finances into one clear place as you grow.</p>
             <div className="mt-8 flex flex-col items-center gap-4">
               <div className="inline-flex flex-wrap items-center justify-center gap-1 rounded-2xl border border-black/8 bg-[var(--av-surface-muted)] p-1.5">
@@ -198,10 +198,10 @@ export default function Pricing() {
             </div>
           </div>
         </section>
-        <section className="px-4 py-10 sm:py-14">
+        <section data-content-section="pricing-plans" aria-labelledby="pricing-plans-title" className="px-4 py-10 sm:py-14">
           <div className="mx-auto max-w-6xl">
             <div className="mb-7 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-              <div><h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Find your fit</h2><p className="mt-2 max-w-xl text-sm leading-6 text-black/55">Every plan gives your team one connected workspace. Choose based on the size and complexity of your operation.</p></div>
+              <div><h2 id="pricing-plans-title" className="text-2xl font-semibold tracking-tight sm:text-3xl">Find your fit</h2><p className="mt-2 max-w-xl text-sm leading-6 text-black/55">Every plan gives your team one connected workspace. Choose based on the size and complexity of your operation.</p></div>
               <p className="text-xs text-black/45">Secure checkout · No free trial</p>
             </div>
             {loadFailed && <div role="alert" className="mb-6 flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between"><span>We couldn’t refresh current pricing. The last published prices are shown.</span><button onClick={() => window.location.reload()} className="font-semibold underline underline-offset-4">Try again</button></div>}
@@ -214,9 +214,61 @@ export default function Pricing() {
             </div>
           </div>
         </section>
-        <section className="border-y border-black/5 bg-white px-4 py-14 sm:py-16">
+        <section data-content-section="pricing-fit-guide" aria-labelledby="pricing-fit-guide-title" className="px-4 py-14 sm:py-16">
+          <div className="mx-auto max-w-6xl">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--av-primary)]">Choose with context</p>
+              <h2 id="pricing-fit-guide-title" className="mt-3 text-3xl font-semibold tracking-tight">Choose for the work your team needs to coordinate.</h2>
+              <p className="mt-3 text-sm leading-6 text-black/60">A useful plan decision starts with the shape of the business, not a long feature checklist. Use these three questions alongside the plan details above.</p>
+            </div>
+            <div className="mt-8 grid gap-5 md:grid-cols-3">
+              <article className="rounded-2xl border border-black/8 bg-white p-6">
+                <h3 className="text-lg font-semibold">How many people need access?</h3>
+                <p className="mt-3 text-sm leading-6 text-black/60">Count the people who need their own workspace access. Compare that number with each plan’s stated seat limit before choosing.</p>
+              </article>
+              <article className="rounded-2xl border border-black/8 bg-white p-6">
+                <h3 className="text-lg font-semibold">Which workflows must connect?</h3>
+                <p className="mt-3 text-sm leading-6 text-black/60">Identify the customer, finance, people and work processes your team needs to coordinate now. Check the included capabilities shown on each plan.</p>
+              </article>
+              <article className="rounded-2xl border border-black/8 bg-white p-6">
+                <h3 className="text-lg font-semibold">What level of control is required?</h3>
+                <p className="mt-3 text-sm leading-6 text-black/60">If your organization needs custom roles, single sign-on, multi-subsidiary structure or stronger oversight, compare those requirements with the higher-tier plan details.</p>
+              </article>
+            </div>
+          </div>
+        </section>
+        <section data-content-section="pricing-transparency" aria-labelledby="pricing-transparency-title" className="border-y border-black/5 bg-white px-4 py-14 sm:py-16">
+          <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-[0.8fr_1.2fr] md:items-start">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--av-primary)]">Pricing clarity</p>
+              <h2 id="pricing-transparency-title" className="mt-3 text-3xl font-semibold tracking-tight">Know what the displayed price means.</h2>
+              <p className="mt-3 text-sm leading-6 text-black/60">Review the currency, billing cadence and checkout total before confirming a subscription.</p>
+            </div>
+            <dl className="grid gap-5 sm:grid-cols-2">
+              <div><dt className="font-semibold">Currency</dt><dd className="mt-2 text-sm leading-6 text-black/60">Choose NGN for Nigerian checkout or USD for international checkout. The selected currency is reflected in the plan prices.</dd></div>
+              <div><dt className="font-semibold">Billing cadence</dt><dd className="mt-2 text-sm leading-6 text-black/60">Compare the monthly price with the annual total. The yearly option shows the annual amount and its monthly equivalent.</dd></div>
+              <div><dt className="font-semibold">Nigerian VAT</dt><dd className="mt-2 text-sm leading-6 text-black/60">NGN prices are shown before 7.5% VAT. The page displays the VAT-inclusive monthly equivalent and checkout confirms the payable total.</dd></div>
+              <div><dt className="font-semibold">Founding price</dt><dd className="mt-2 text-sm leading-6 text-black/60">Where a plan is marked with a founding-price label, its displayed price stays locked while the subscription remains active.</dd></div>
+            </dl>
+          </div>
+        </section>
+        <section data-content-section="pricing-payment" aria-labelledby="pricing-payment-title" className="px-4 py-14 sm:py-16">
+          <div className="mx-auto max-w-6xl">
+            <div className="max-w-2xl">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--av-primary)]">From selection to access</p>
+              <h2 id="pricing-payment-title" className="mt-3 text-3xl font-semibold tracking-tight">Your subscription activates after payment is verified.</h2>
+              <p className="mt-3 text-sm leading-6 text-black/60">Avenize does not treat a browser return page as proof of payment. The provider confirmation must be verified by the server before subscription access is activated.</p>
+            </div>
+            <ol className="mt-8 grid gap-5 md:grid-cols-3">
+              <li className="rounded-2xl border border-black/8 bg-white p-6"><span className="text-xs font-semibold text-[var(--av-primary)]">01</span><h3 className="mt-3 font-semibold">Choose your plan</h3><p className="mt-2 text-sm leading-6 text-black/60">Select the plan, currency and monthly or yearly billing option that match your requirements.</p></li>
+              <li className="rounded-2xl border border-black/8 bg-white p-6"><span className="text-xs font-semibold text-[var(--av-primary)]">02</span><h3 className="mt-3 font-semibold">Complete secure checkout</h3><p className="mt-2 text-sm leading-6 text-black/60">Nigerian NGN checkout uses Paystack. International USD checkout uses Paddle.</p></li>
+              <li className="rounded-2xl border border-black/8 bg-white p-6"><span className="text-xs font-semibold text-[var(--av-primary)]">03</span><h3 className="mt-3 font-semibold">Wait for confirmation</h3><p className="mt-2 text-sm leading-6 text-black/60">Your subscription becomes active only after Avenize verifies the payment provider’s server-side confirmation.</p></li>
+            </ol>
+          </div>
+        </section>
+        <section data-content-section="pricing-faq" aria-labelledby="pricing-faq-title" className="border-y border-black/5 bg-white px-4 py-14 sm:py-16">
           <div className="mx-auto max-w-3xl">
-            <div className="text-center"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--av-primary)]">Good to know</p><h2 className="mt-3 text-3xl font-semibold tracking-tight">Clear answers before you commit</h2><p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-black/55">The important details about billing, activation and changing plans.</p></div>
+            <div className="text-center"><p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--av-primary)]">Good to know</p><h2 id="pricing-faq-title" className="mt-3 text-3xl font-semibold tracking-tight">Clear answers before you commit</h2><p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-black/55">The important details about billing, activation and changing plans.</p></div>
             <div className="mt-8 divide-y divide-black/8 border-y border-black/8">
               {faqs.map(([question, answer], i) => <div key={question} className="py-1"><button onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i} className="flex min-h-14 w-full items-center justify-between gap-4 py-3 text-left text-sm font-semibold text-[var(--av-text)]"><span>{question}</span><ChevronDown size={18} className={`shrink-0 text-black/45 transition-transform ${open === i ? 'rotate-180' : ''}`}/></button>{open === i && <p className="max-w-2xl pb-5 pr-8 text-sm leading-6 text-black/60">{answer}</p>}</div>)}
             </div>
