@@ -1213,3 +1213,14 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Exceptions are limited to the exact historical scanner implementation/test fixture paths and known synthetic lines; application-source credentials and the existing same-blob real-secret negative control remain reportable. No secret scanning criteria or gate verdict logic was disabled.
 - New exact-head Avenize Control Plane run `52745909042` is QUEUED on `a67b0a358de27953d92a312ce8f88583475a5f65`. This correction is implemented but not yet CI-verified. Do not close control 2 until that run proves the full-history scan passes.
 - PR #1206 remains OPEN/DRAFT/UNMERGED. No production changes, paid Vercel upgrade, or production opt-ins.
+
+
+### 2026-12-30 — Latest exact-head CI orchestration and ASAL-5 result
+
+- Re-polled commit `753844e4a81f31b1d365c0760c7405d8f85d80c1` using the commit's pull-request workflow runs. CI run `52742423633` and Schema Drift run `52742423806` reached terminal `cancelled` state; their substantive jobs were cancelled by workflow orchestration. Do not treat these as passes or failures of the code under test.
+- Schema Drift's independent `shadowed-columns` job `163238724788` completed SUCCESS. The remaining schema-drift jobs were cancelled, so this is a partial result only.
+- ASAL-5 run `52742423691`, job `163238717414`, completed FAILURE. Its local contract unit tests passed 7/7 and `npm audit --omit=dev --audit-level=high` reported 0 vulnerabilities. The production probe was BLOCKED at `https://avenize.com/`, `https://avenize.com/security`, and `https://app.avenize.com/app`: Cloudflare Managed Challenge returned HTTP 403 on all three, so origin security headers could not be inspected. Gate correctly exited 2; blocked is not pass.
+- This ASAL-5 failure is a production-probe reachability limitation, not evidence that the MFA provisioning regression is fixed. The diagnostic CI attempt was cancelled before its diagnostic assertion could be relied upon; no row/JWT/current_user output was recovered.
+- Current MFA provisioning migration and test were inspected. The migration uses `auth.jwt()->>'role'`, an MFA-required upsert, a `RETURNING mfa_required` assertion, and service_role-only EXECUTE. The focused test reads back the row and reports JSON/JWT role/current_user on failure. Root cause remains unproven; do not make a speculative migration change or weaken the test.
+- Next actions remain: obtain an uninterrupted exact-head run for the diagnostic assertion; establish the precise reason for the missing/incorrect roster row; then correct and re-run fresh replay plus test 18. Separately arrange a safe, authorized ASAL-5 probe path that can inspect the origin without disabling production bot protection. No production security controls were changed.
+- PR #1164 remains OPEN/DRAFT/UNMERGED. No production migration, permissions, data, payment, DNS, deployment, or paid-plan changes were made. Production remains NO-GO.
