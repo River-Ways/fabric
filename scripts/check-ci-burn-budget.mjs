@@ -135,13 +135,10 @@ function main() {
     }
     console.error('')
     console.error(
-      'High-frequency cron on a private repo exhausted the free Actions',
+      'High-frequency cron creates avoidable background runner demand. Use a',
     )
     console.error(
-      'allowance and blocked runner allocation for every workflow. Use a',
-    )
-    console.error(
-      'coarser cadence, or run the check in-database via pg_cron (no minutes).',
+      'coarser cadence, or run suitable recurring checks in-database via pg_cron.',
     )
     failed = true
   }
