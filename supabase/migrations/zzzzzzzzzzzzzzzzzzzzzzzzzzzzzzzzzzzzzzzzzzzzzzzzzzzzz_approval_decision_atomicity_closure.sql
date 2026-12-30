@@ -70,6 +70,32 @@ CREATE POLICY approvals_select_authorized
 DROP POLICY IF EXISTS approval_actions_insert_own ON public.approval_actions;
 DROP POLICY IF EXISTS approval_actions_update_own ON public.approval_actions;
 
+-- The original property-sales policies used scalar subqueries against
+-- get_current_staff(). That function returns every active business membership
+-- for the user, so multi-business members could trigger "more than one row"
+-- errors. Use membership sets, not an arbitrary single business.
+DROP POLICY IF EXISTS sales_business_all ON public.property_sales;
+DROP POLICY IF EXISTS sales_business_member_access ON public.property_sales;
+CREATE POLICY sales_business_member_access
+  ON public.property_sales FOR ALL TO authenticated
+  USING (business_id IN (
+    SELECT cs.business_id FROM public.get_current_staff() cs
+  ))
+  WITH CHECK (business_id IN (
+    SELECT cs.business_id FROM public.get_current_staff() cs
+  ));
+
+DROP POLICY IF EXISTS commissions_business_all ON public.property_commissions;
+DROP POLICY IF EXISTS commissions_business_member_access ON public.property_commissions;
+CREATE POLICY commissions_business_member_access
+  ON public.property_commissions FOR ALL TO authenticated
+  USING (business_id IN (
+    SELECT cs.business_id FROM public.get_current_staff() cs
+  ))
+  WITH CHECK (business_id IN (
+    SELECT cs.business_id FROM public.get_current_staff() cs
+  ));
+
 -- Do not allow clients to bypass the atomic decision RPC with direct writes.
 REVOKE ALL ON TABLE public.approvals FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON TABLE public.approval_actions FROM PUBLIC, anon, authenticated;
