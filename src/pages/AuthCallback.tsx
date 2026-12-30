@@ -13,7 +13,7 @@ import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
 import { getUserMfa, mfaRequired, isMfaVerified } from '../lib/mfa'
 import { trackLogin, trackSignUp } from '../lib/ga4'
-import { consumePendingPostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
+import { consumePendingPostLoginDestination, isSafePostLoginDestination, resolvePostLoginDestination } from '../lib/loginRedirect'
 
 type PreSignupContext = {
   industry?: string | null
@@ -157,7 +157,8 @@ export default function AuthCallback() {
 
     // Consume only after the MFA gate so the selected destination survives a
     // required second factor and is then removed from tab storage exactly once.
-    const pendingRedirect = consumePendingPostLoginDestination()
+    const requestedRedirect = searchParams.get('redirect')
+    const pendingRedirect = consumePendingPostLoginDestination() ?? (isSafePostLoginDestination(requestedRedirect) ? requestedRedirect : null)
     const onboardingDestination = pendingRedirect
       ? `/onboarding?returnTo=${encodeURIComponent(pendingRedirect)}`
       : '/onboarding'
