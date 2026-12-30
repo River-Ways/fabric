@@ -166,6 +166,8 @@ jobs:
       - run: npm ci
       - run: npm run test:ui-contract
         name: Protect Saturday-approved taskbar interface
+      - run: npm run avenize:routes:check
+        name: Verify AST-backed application route inventory
 
   localization-gate:
     name: Localization Catalog Gate
