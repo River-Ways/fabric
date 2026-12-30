@@ -258,3 +258,14 @@ Added `tests/security/test_riverways_admin_mfa_migration.py` (commit `7484e60cae
 - Execute privileges revoked from public/anon/authenticated and granted only to service_role.
 
 This is source-contract coverage; it does not replace live PostgreSQL role/negative-control tests. Exact-head CI and clean migration application remain mandatory before this item can be certified.
+
+
+## 13. Live register update — security regression trace and remediation
+
+- **P0 — River Ways platform-admin MFA enforcement:** the first exact-head CI run exposed that the final-order migration `zzzz…_service_role_rpc_claim_guards.sql` redefined `control_plane_set_riverways_admin` after the timestamped migration and restored `mfa_required=false`. This was the effective runtime definition despite the earlier migration being correct.
+- Corrected the final-order migration so both first activation and reactivation set `mfa_required=true`; its in-migration verification now asserts the effective function definition preserves that invariant. Added a source-contract test specifically for the final-order migration so a future last-definition-wins regression is caught.
+- Corrected the whitespace-normalization TOTP fixture to use the exact RFC 6238 Appendix B secret. The original whitespace fixture had transposed two Base32 characters; runtime TOTP code and the reference-vector expectation were not weakened.
+- Latest remediation commits: `b4742538e66ed31a8abb76489d9dc0c8d7cc27c3` (final-order SQL guard) and `80f1c5534827ee3ec1820c5b611fbf746438ee08` (final-order regression test). TOTP fixture correction: `75e504ad4b89c92ffb44c113e2aec6d2f93ff6dc`.
+- Exact-head reruns were dispatched for head `80f1c5534827ee3ec1820c5b611fbf746438ee08`: CI run `52752111742` and Schema Drift Check run `52752111752`. At register update time, their jobs were queued; no pass is claimed.
+- **Next:** inspect both migration suites and Python security suite on the exact head; then run the service-role positive control plus anon/authenticated/subject-only negative controls. Keep P0 open until all pass. Production migration remains unapplied.
+- Other open Foundry workstreams remain unchanged: FND-001 review; FND-002 branch-protection and full E2E side-effect audit; FND-003 fresh Preview blocked by Vercel Free/Hobby build quota; FND-004 exact-head verification; FND-005 independent review/workflow wiring; FND-006 certification workflow integration; FND-007 read-only live evidence ingestion.
