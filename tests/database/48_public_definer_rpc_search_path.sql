@@ -73,8 +73,17 @@ BEGIN
     RAISE EXCEPTION 'Currency conversion no-op control failed';
   END IF;
 
-  IF jsonb_typeof(public.get_public_regional_pricing('NG', 'yearly')) IS DISTINCT FROM 'object' THEN
-    RAISE EXCEPTION 'Public regional pricing RPC returned an invalid shape';
+  -- The clean migration baseline does not create the production regional
+  -- pricing tables. Exercise the RPC when its backing schema is present;
+  -- otherwise retain the source/search_path/ACL contract checks above without
+  -- making a clean replay depend on production-only relations.
+  IF to_regclass('public.platform_country_pricing') IS NOT NULL
+     AND to_regclass('public.avenize_country_localizations') IS NOT NULL THEN
+    IF jsonb_typeof(public.get_public_regional_pricing('NG', 'yearly')) IS DISTINCT FROM 'object' THEN
+      RAISE EXCEPTION 'Public regional pricing RPC returned an invalid shape';
+    END IF;
+  ELSE
+    RAISE NOTICE 'Regional pricing runtime shape check skipped: backing tables are not part of the clean migration baseline';
   END IF;
 END;
 $$;
