@@ -20,7 +20,9 @@ Cloudflare's dashboard score is a diagnostic, not a replacement source of truth.
 
 ### Content Signals
 
-The Worker emits this origin response header only for public marketing discovery content:
+Cloudflare's Agent Readiness diagnostics and AI Crawl Control inspect `robots.txt` for Content Signals. The existing repository-owned `public/robots.txt` therefore now declares the policy in each existing crawler group, preserving all current route-specific `Allow` and `Disallow` rules. The Worker serves a separate disallow-all `robots.txt` on `app.avenize.com`, so the marketing policy is never applied to the authenticated app hostname. This is an origin-managed file change, not Cloudflare Bot Preference Sync; do not enable managed robots and overwrite the existing policy.
+
+The Worker also emits this origin response header only for exact public marketing routes:
 
 ```http
 Content-Signal: search=yes, ai-input=yes, ai-train=no
@@ -28,18 +30,18 @@ Content-Signal: search=yes, ai-input=yes, ai-train=no
 
 This expresses the current policy: permit search indexing and real-time AI-assisted answers; do not grant permission for model training. It is a preference signal, not an access-control mechanism or a guarantee that every crawler will comply.
 
-The header is restricted to the marketing host and the exact `STATIC_MARKETING_PAGES` route allowlist. Prefix-wide matching is deliberately prohibited: unknown `/features/*` or `/answers/*` paths must not inherit the signal. The focused test `tests/cloudflare/discovery-content-signal.test.ts` covers known public routes, unknown routes, the authenticated app host, and token-bearing paths. It is not emitted for `app.avenize.com` or routes outside the exact allowlist.
+The response header is restricted to the marketing host and the exact `STATIC_MARKETING_PAGES` route allowlist. Prefix-wide matching is deliberately prohibited: unknown `/features/*` or `/answers/*` paths must not inherit the signal. The focused test `tests/cloudflare/discovery-content-signal.test.ts` covers known public routes, unknown routes, the authenticated app host, and token-bearing paths. It is not emitted for `app.avenize.com` or routes outside the exact allowlist.
 
 Do not enable Cloudflare's managed `robots.txt` / Bot Preference Sync as a shortcut without first proving it preserves the complete repository policy. Cloudflare-managed robots content can replace the origin file and silently remove private-route exclusions or the sitemap declaration. The origin header above supplies Content Signals without surrendering the existing robots contract.
 
 ### Markdown for Agents
 
-Enable Cloudflare's **Serve Markdown to AI agents** setting for the `avenize.com` zone (Agent Readiness → Markdown for Agents). This is an account/zone setting, not a source-code toggle. Then verify with an HTTP request using `Accept: text/markdown` and confirm:
+Enable Cloudflare's **Serve Markdown to AI agents** setting for the `avenize.com` zone (Agent Readiness → Markdown for Agents) only if the existing zone plan supports it. Cloudflare's current documentation lists Pro, Business and Enterprise plans (and SSL for SaaS) as eligible; Free is not listed. The zone API currently reports `content_converter=off` and `editable=false`, so the feature cannot currently be enabled through the inspected API. Do not upgrade the Cloudflare plan or incur cost without explicit approval. If eligible access is confirmed, enable the setting and verify with an HTTP request using `Accept: text/markdown` and confirm:
 
 - a public discovery URL returns `200` and `Content-Type: text/markdown`;
 - the response includes `Vary: Accept`;
 - the Markdown retains accurate page content, canonical URLs and JSON-LD;
-- the `Content-Signal` preference remains `search=yes, ai-input=yes, ai-train=no`;
+- the origin `Content-Signal` preference remains `search=yes, ai-input=yes, ai-train=no` (Cloudflare documents that Markdown for Agents preserves an origin-supplied header);
 - ordinary browser requests still receive HTML;
 - app/private/token-bearing paths are not made public or indexable by this feature.
 
@@ -77,8 +79,8 @@ Keep optional and deferred. Only implement commerce-agent discovery when the pro
 | Order | Work item | State / acceptance evidence |
 |---:|---|---|
 | 1 | Reuse and audit robots, sitemap, llms files and public/private boundaries | Existing assets identified; source contract already runs in local CI |
-| 2 | Add public-only Content-Signal header | Implemented on integration branch; exact allowlist enforced; focused Vitest coverage added; CI execution pending |
-| 3 | Enable Markdown for Agents for `avenize.com` | Dashboard action pending; must be verified with HTML + Markdown negotiation |
+| 2 | Add Content Signals to repository robots policy and origin responses | Implemented on integration branch; existing crawler groups retained; app host gets disallow-all robots; exact route allowlist and focused tests added; CI execution pending |
+| 3 | Enable Markdown for Agents for `avenize.com` | Plan-gated: Cloudflare documents Pro/Business/Enterprise/SSL for SaaS; current API says off and non-editable; no plan upgrade authorized |
 | 4 | Validate sitemap and crawler reachability in Cloudflare | Live production check pending; never infer from dashboard score |
 | 5 | Inspect AI Crawl Control analytics and scoped bot rules | Pending; no blanket allow/block change |
 | 6 | Define supported external API and threat model | Deferred until API contract is approved and stable |
@@ -91,7 +93,7 @@ Keep optional and deferred. Only implement commerce-agent discovery when the pro
 
 1. Run `python3 scripts/verify_discovery_contract.py` on the exact candidate SHA.
 2. Run the repository local CI and Cloudflare build verifier; record exact commands, counts and logs.
-3. Run `tests/cloudflare/discovery-content-signal.test.ts` and prove Content-Signal is present on exact public marketing routes and absent on unknown, app-host and token-bearing paths.
+3. Run `tests/cloudflare/discovery-content-signal.test.ts` and prove Content-Signal is present on exact public marketing routes and absent on unknown, app-host and token-bearing paths; verify the app hostname serves a disallow-all robots file.
 4. Verify the exact production response for `robots.txt`, `sitemap.xml`, `llms.txt`, HTML and `Accept: text/markdown`.
 5. Confirm the app host remains `noindex`, private responses remain authenticated/no-store, and no tenant data is exposed.
 6. Deploy only through the existing controlled Cloudflare production promotion lane. This branch does not authorize or perform production deployment.
