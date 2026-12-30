@@ -1,6 +1,6 @@
-# Avenize Cloudflare Production Release
+# Avenize Legacy Cloudflare Worker Maintenance and Rollback
 
-Avenize production web traffic is served from Cloudflare. Vercel Git production deployments are disabled in `vercel.json`.
+Avenize's selected application hosting target is Vercel. The existing Cloudflare Worker remains the current production-serving path until an independently verified Vercel cutover is explicitly approved. This runbook is retained only for legacy Worker maintenance and rollback; it is not the default deployment process.
 
 ## Production hosts
 
@@ -16,7 +16,7 @@ Cloudflare Custom Domains are the production origin for the Worker. The reposito
 
 ## Controlled production deployment
 
-Production promotion uses the controlled GitHub Actions promotion workflow from the approved `main` branch. Cloudflare remains the authoritative runtime and Worker deployment target.
+Production promotion uses the controlled GitHub Actions promotion workflow from the approved `main` branch. Cloudflare remains the legacy current origin and rollback target until the approved Vercel Production cutover.
 
 - Source branch: `main`
 - Node: 24.18 (pinned by `.nvmrc`)
@@ -24,9 +24,9 @@ Production promotion uses the controlled GitHub Actions promotion workflow from 
 - Deploy command: `npx wrangler@4.133.0 deploy --config wrangler.jsonc`
 - Wrangler version is pinned by `package.json`
 
-The repository's authoritative production workflow is `.github/workflows/cloudflare-production.yml`. It requires an explicit `PROMOTE` confirmation, enforces `main`, deploys with the pinned Wrangler version, and then runs the live production verification gate.
+The legacy Cloudflare workflow `.github/workflows/cloudflare-production.yml` remains manual and requires an explicit `PROMOTE` confirmation. Use it only for an approved emergency repair or rollback of the current Worker. Normal application deployment uses Vercel Preview; Production promotion is separately guarded by `scripts/guarded-vercel-production-deploy.mjs`.
 
-Do not add a second production deployment workflow. Production should have one authoritative Cloudflare Workers Builds trigger.
+Do not use this legacy Worker workflow as the normal release path. Vercel is the selected hosting target; automatic Production deployment from `main` remains disabled until a manual, approved promotion.
 
 ## Release gate
 
@@ -62,4 +62,4 @@ Expected routing includes `app.avenize.com/` → `/app`, marketing authenticatio
 
 ## Vercel
 
-Vercel remains available only as a disabled legacy connection. It is not a production serving or automatic deployment target for Avenize.
+Vercel is the selected application hosting target. Its Preview path is the default deploy target; Production promotion is manual, approval-gated and not yet authorized.
