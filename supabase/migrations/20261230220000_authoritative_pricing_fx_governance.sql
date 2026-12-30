@@ -228,7 +228,13 @@ AS $$
     'seats_included', t.seats_included,
     'is_popular', t.is_popular,
     'display_order', t.display_order,
-    'currency_policy_rate', (SELECT p.ngn_per_usd FROM public.pricing_fx_policy p WHERE p.singleton IS TRUE)
+    'currency_policy_rate', (
+      SELECT e.new_ngn_per_usd
+      FROM public.pricing_fx_policy_events AS e
+      WHERE e.effective_at <= now()
+      ORDER BY e.effective_at DESC, e.recorded_at DESC, e.id DESC
+      LIMIT 1
+    )
   ) ORDER BY t.display_order), '[]'::jsonb)
   FROM public.pricing_tiers AS t
   WHERE t.is_sellable IS TRUE;
