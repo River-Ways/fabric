@@ -1,6 +1,6 @@
 // SECURE SHARED SECURITY UTILITIES FOR EDGE FUNCTIONS
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
+import { createClient } from "npm:@supabase/supabase-js@2.112.3"
 
 export interface AuthUser {
   id: string
