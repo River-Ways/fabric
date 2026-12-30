@@ -2,7 +2,7 @@
   "counts": {
     "tables": 544,
     "views": 6,
-    "functions": 648,
+    "functions": 650,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -7559,6 +7559,17 @@
     },
     {
       "kind": "function",
+      "name": "get_public_regional_pricing",
+      "defined_in": "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_definer_rpc_search_path_hardening.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
+        "p_country_code text, p_billing_cycle text"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "get_quote_by_token",
       "defined_in": "zzzzzzzzzzzzzz_quote_portal_contract_closure.sql",
       "repairable": false,
@@ -10627,6 +10638,17 @@
     },
     {
       "kind": "function",
+      "name": "set_staff_beta_tester",
+      "defined_in": "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_staff_column_update_boundary.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": true,
+      "signatures": [
+        "p_staff_id uuid, p_is_beta_tester boolean"
+      ]
+    },
+    {
+      "kind": "function",
       "name": "set_updated_at",
       "defined_in": "20260101000004_gap_fill_modules.sql",
       "repairable": false,
@@ -12515,6 +12537,9 @@
     "get_public_profile": [
       "p_business_id uuid"
     ],
+    "get_public_regional_pricing": [
+      "p_country_code text, p_billing_cycle text"
+    ],
     "get_quote_by_token": [
       "p_token text"
     ],
@@ -13359,6 +13384,9 @@
     "set_reporting_manager": [
       "p_staff_id uuid, p_manager_id uuid, p_position_title text, p_department text"
     ],
+    "set_staff_beta_tester": [
+      "p_staff_id uuid, p_is_beta_tester boolean"
+    ],
     "set_updated_at": [
       ""
     ],
@@ -14164,6 +14192,7 @@
       "set_member_kind",
       "set_metric_target",
       "set_recommendation_decision",
+      "set_staff_beta_tester",
       "staff_hr_sensitive",
       "staff_visible_birthdays",
       "start_approval_protocol",
