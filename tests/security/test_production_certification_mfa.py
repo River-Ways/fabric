@@ -145,6 +145,21 @@ class ProductionCertificationMfaTests(unittest.TestCase):
         self.assertEqual(status, "MFA verification failed (HTTP 401)")
         self.assertEqual(probe.call_count, 2)
 
+    def test_totp_rejects_empty_whitespace_and_non_text_secrets(self):
+        for secret in ("", "   \t\n", None, 123):
+            with self.subTest(secret=secret), self.assertRaises(ValueError):
+                CERT.totp_code(secret, at=59)
+
+    def test_empty_totp_secret_fails_before_verify_request(self):
+        with patch.object(CERT, "http_probe", return_value=(200, json.dumps({"id": "challenge-1"}))) as probe:
+            token, status = CERT.verify_totp_factor(
+                "https://project.supabase.co", "publishable-key",
+                auth_token(sub="user-1", aal="aal1"), "factor-1", "",
+            )
+        self.assertEqual(token, "")
+        self.assertEqual(status, "MFA TOTP secret is invalid")
+        self.assertEqual(probe.call_count, 1)
+
 
     @patch.object(CERT, "http_probe")
     @patch.object(CERT, "SERVICE_KEY", "service-role-key")
