@@ -14,9 +14,9 @@ async function read(path) {
 async function exists(path) {
   try { await read(path); return true } catch { return false }
 }
-async function runCode(command, args) {
+async function runCode(command, args, extraEnv = {}) {
   return await new Promise((resolve) => {
-    const child = spawn(command, args, { stdio: 'pipe', shell: false, env: process.env })
+    const child = spawn(command, args, { stdio: 'pipe', shell: false, env: { ...process.env, ...extraEnv } })
     child.on('close', (code) => resolve(code ?? 1))
     child.on('error', () => resolve(127))
   })
@@ -150,7 +150,7 @@ if (process.env.AVENIZE_PRODUCTION_EVIDENCE === 'PASS') {
 } else if (process.env.ADS_SKIP_LIVE === '1') {
   block('Legacy Cloudflare current-origin verification was skipped (ADS_SKIP_LIVE=1)')
 } else {
-  const liveCode = await runCode('node', ['scripts/verify-cloudflare-production.mjs'])
+  const liveCode = await runCode('node', ['scripts/verify-cloudflare-production.mjs'], { VERIFY_CLOUDFLARE_LIVE: '1' })
   if (liveCode === 0) pass('Legacy Cloudflare current-origin HTTP verification passes before cutover')
   else if (liveCode === 2) block('Legacy Cloudflare current-origin HTTP verification is externally blocked by Cloudflare account settings')
   else fail('Legacy Cloudflare current-origin HTTP verification failed before cutover')
@@ -177,8 +177,8 @@ if ((runnerTargetsHostedFallback && runnerProofTargetsHostedFallback) || (runner
 } else {
   fail('Release-critical CI runner wiring')
 }
-const freeRunnerLabels = freeSelfHostedCertification?.match(/runs-on:\s*\[([^\]]+)\]/)?.[1]
-  .split(',').map((label) => label.trim().toLowerCase()) ?? []
+const freeRunnerLabels = (freeSelfHostedCertification?.match(/runs-on:\s*\[([^\]]+)\]/)?.[1] ?? '')
+  .split(',').map((label) => label.trim().toLowerCase())
 if (freeRunnerLabels.includes('self-hosted') && freeRunnerLabels.includes('avenize-free')) {
   pass('Full free self-hosted certification workflow targets avenize-free')
 } else {
