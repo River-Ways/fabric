@@ -109,7 +109,7 @@
 | `confirm_receipt` | p_receipt_id UUID |  | yes |  | NO | authenticated |  |
 | `continuity_status` | p_business_id UUID | YES | no | yes | NO | default | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
 | `convenience_index` | p_business_id UUID | YES | no | yes | NO | default | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
-| `convert_currency` | p_amount DECIMAL, p_from_currency TEXT, p_to_currency TEXT | YES | no |  | NO | default | NO_CALLER_GUARD, NO_SEARCH_PATH |
+| `convert_currency` | p_amount DECIMAL, p_from_currency TEXT, p_to_currency TEXT | YES | no |  | yes | authenticated, service_role | |
 | `copilot_daily_usage` | p_business_id UUID |  | yes | yes | NO | authenticated |  |
 | `create_action_task` | p_action_id UUID,
   p_title TEXT,
@@ -250,7 +250,7 @@
   p_end_date | YES | no | yes | NO | default | NO_CALLER_GUARD, BIZID_UNGUARDED, NO_SEARCH_PATH |
 | `get_events_in_range` | p_start TIMESTAMPTZ,
   p_end TIMESTAMPTZ | YES | yes |  | NO | default | NO_SEARCH_PATH |
-| `get_exchange_rate` | p_from_currency TEXT, p_to_currency TEXT | YES | no |  | NO | default | NO_CALLER_GUARD, NO_SEARCH_PATH |
+| `get_exchange_rate` | p_from_currency TEXT, p_to_currency TEXT | YES | no |  | yes | authenticated, service_role | |
 | `get_full_team` | p_staff_id UUID | YES | no |  | NO | default | NO_CALLER_GUARD, NO_SEARCH_PATH |
 | `get_invite_info` | invite_id TEXT | YES | yes |  | NO | anon, authenticated | NO_SEARCH_PATH |
 | `get_invite_info` | p_token TEXT | YES | yes |  | NO | anon, authenticated | NO_SEARCH_PATH |

@@ -15,10 +15,42 @@ declare global {
 
 const MEASUREMENT_ID = 'G-Y3Z19CEEP8'
 
-function emit(event: string, params?: Record<string, unknown>): void {
-  if (typeof window === 'undefined' || typeof window.gtag !== 'function') return
+function hasAnalyticsConsent(): boolean {
+  if (typeof window === 'undefined') return false
   try {
-    window.gtag('event', event, params ?? {})
+    const raw = window.localStorage.getItem('cookie_consent')
+    if (!raw) return false
+    const parsed = JSON.parse(raw) as { analytics?: unknown }
+    return parsed.analytics === true
+  } catch {
+    return false
+  }
+}
+
+function emit(event: string, params?: Record<string, unknown>): void {
+  if (typeof window === 'undefined') return
+  const safeParams = params ?? {}
+
+  // Publish the canonical event to GTM independently of GA4 consent. GTM's
+  // Meta tags apply the separate marketing-consent decision; this allows a
+  // marketing-only visitor to receive Meta measurement without GA4 collection.
+  try {
+    window.dataLayer = window.dataLayer || []
+    window.dataLayer.push({
+      event: 'avenizeAnalyticsEvent',
+      avenizeAnalyticsEventName: event,
+      avenizeAnalyticsEventParams: safeParams,
+    })
+  } catch {
+    // A missing/broken tag manager must never affect the product journey.
+  }
+
+  // Enforce the visitor's analytics choice at the source. Consent Mode's
+  // denied state remains the default, but we do not send GA4 event pings until
+  // the visitor has explicitly granted analytics.
+  if (!hasAnalyticsConsent() || typeof window.gtag !== 'function') return
+  try {
+    window.gtag('event', event, safeParams)
   } catch {
     // Analytics must never affect the product journey.
   }

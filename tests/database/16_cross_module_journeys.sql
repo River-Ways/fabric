@@ -39,6 +39,18 @@ declare
   v_other_biz  uuid;
   v_owner      uuid;
   v_user       uuid;
+  v_onboarding_user uuid := gen_random_uuid();
+  v_onboarding_email text := 'journey-onboarding-' || gen_random_uuid()::text || '@journey.test';
+  v_onboarding_business_name text := 'Journey Onboarding Guard Probe ' || gen_random_uuid()::text;
+  v_subsidiary_name text := 'Journey Onboarding Guard Subsidiary ' || gen_random_uuid()::text;
+  v_invite_email text := 'journey-invite-' || gen_random_uuid()::text || '@journey.test';
+  v_onboarding_business uuid;
+  v_onboarding_staff uuid;
+  v_subsidiary_business uuid;
+  v_invite_token text;
+  v_invite_expires_at timestamptz;
+  v_invite_role text;
+  v_invite_kind text;
 
   -- journey 1 (CRM -> relationship graph -> Finance)
   v_contact    uuid;
@@ -81,6 +93,7 @@ declare
   v_graph      jsonb;
 
   v_fail text := '';
+  v_original_search_path text;
 begin
   ---------------------------------------------------------------------------
   -- FIXTURES
@@ -122,9 +135,176 @@ begin
   v_user := 'cc000000-0000-4000-8000-000000000001';
   v_owner := 'dd000000-0000-4000-8000-000000000001';
 
+  -- Audit triggers reference auth.users; seed the actor rather than bypassing
+  -- or weakening the audit foreign key when the staff active flag is changed.
+  INSERT INTO auth.users (id, email)
+  VALUES (v_user, 'journey-owner@journey.test')
+  ON CONFLICT (id) DO NOTHING;
+
   insert into public.staff (id, business_id, user_id, name, email, role, active)
   values (v_owner, v_biz, v_user, 'Journey Owner', 'owner@journey.test', 'owner', true)
   on conflict (id) do nothing;
+
+  -- Owner-level staff administration must not reassign the row or its auth
+  -- identity. These identifiers are the stable link between auth and tenant
+  -- membership and are immutable even for privileged business roles.
+  INSERT INTO auth.users (id, email)
+  VALUES ('cc000000-0000-4000-8000-000000000002', 'replacement-user@journey.test')
+  ON CONFLICT (id) DO NOTHING;
+  PERFORM set_config('request.jwt.claims',
+    json_build_object('role', 'authenticated', 'sub', v_user)::text, false);
+  BEGIN
+    UPDATE public.staff
+       SET user_id = 'cc000000-0000-4000-8000-000000000002'
+     WHERE id = v_owner;
+    RAISE EXCEPTION 'owner reassigned a staff authentication identity';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    NULL;
+  END;
+  BEGIN
+    UPDATE public.staff
+       SET id = 'dd000000-0000-4000-8000-000000000002'
+     WHERE id = v_owner;
+    RAISE EXCEPTION 'owner reassigned a staff row identity';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    NULL;
+  END;
+  -- A non-privileged member may edit profile fields, never self-promote or
+  -- move their membership into another tenant. RLS alone is insufficient:
+  -- the BEFORE trigger must reject both attempted identity/authority changes.
+  INSERT INTO auth.users (id, email)
+  VALUES ('cc000000-0000-4000-8000-000000000003', 'journey-staff@journey.test')
+  ON CONFLICT (id) DO NOTHING;
+  INSERT INTO public.staff (id, business_id, user_id, name, email, role, active)
+  VALUES (
+    'ee000000-0000-4000-8000-000000000001',
+    v_biz,
+    'cc000000-0000-4000-8000-000000000003',
+    'Journey Staff',
+    'journey-staff@journey.test',
+    'staff',
+    true
+  )
+  ON CONFLICT (id) DO NOTHING;
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object(
+      'role', 'authenticated',
+      'sub', 'cc000000-0000-4000-8000-000000000003'
+    )::text,
+    false
+  );
+  BEGIN
+    UPDATE public.staff
+       SET role = 'owner'
+     WHERE id = 'ee000000-0000-4000-8000-000000000001';
+    RAISE EXCEPTION 'staff member self-promoted to owner';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    NULL;
+  END;
+  BEGIN
+    UPDATE public.staff
+       SET business_id = v_other_biz
+     WHERE id = 'ee000000-0000-4000-8000-000000000001';
+    RAISE EXCEPTION 'staff member reassigned their membership to another tenant';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    NULL;
+  END;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.staff
+     WHERE id = 'ee000000-0000-4000-8000-000000000001'
+       AND business_id = v_biz
+       AND role = 'staff'
+  ) THEN
+    RAISE EXCEPTION 'staff identity guard did not preserve the original role and tenant';
+  END IF;
+  PERFORM set_config('request.jwt.claims', '', false);
+
+  ---------------------------------------------------------------------------
+  -- ONBOARDING + SUBSIDIARY STAFF INSERTS
+  -- Both are legitimate SECURITY DEFINER flows. The staff identity guard
+  -- must permit only their scoped verified insert context, not disable the
+  -- trigger or broaden browser-role privileges.
+  ---------------------------------------------------------------------------
+  PERFORM set_config('request.jwt.claim.sub', '', false);
+  PERFORM set_config('request.jwt.claim.role', '', false);
+  PERFORM set_config('request.jwt.claim.email', '', false);
+  PERFORM set_config('request.jwt.claims', '', false);
+
+  INSERT INTO auth.users (id, email)
+  VALUES (v_onboarding_user, v_onboarding_email)
+  ON CONFLICT (id) DO NOTHING;
+  PERFORM set_config('request.jwt.claim.sub', v_onboarding_user::text, false);
+  PERFORM set_config('request.jwt.claim.role', 'authenticated', false);
+  PERFORM set_config('request.jwt.claim.email', v_onboarding_email, false);
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object(
+      'role', 'authenticated',
+      'sub', v_onboarding_user,
+      'email', v_onboarding_email
+    )::text,
+    false
+  );
+
+  SELECT p_business_id, p_staff_id
+    INTO v_onboarding_business, v_onboarding_staff
+  FROM public.create_business_and_owner(
+    v_onboarding_business_name, 'services', 'Journey Onboarding Owner', 'Owner'
+  );
+  IF NOT EXISTS (
+    SELECT 1 FROM public.staff
+     WHERE id = v_onboarding_staff
+       AND business_id = v_onboarding_business
+       AND user_id = v_onboarding_user
+       AND role = 'owner'
+  ) THEN
+    v_fail := v_fail || E'\nONBOARDING: canonical business creation did not persist the authenticated owner staff row';
+  END IF;
+
+  -- Invite inputs are normalized and every invite has a bounded expiry.
+  SELECT p_token INTO v_invite_token
+  FROM public.create_invite(
+    v_invite_email, 'STAFF', 'STAFF', v_onboarding_business, 0
+  );
+  SELECT expires_at, role, member_kind
+    INTO v_invite_expires_at, v_invite_role, v_invite_kind
+  FROM public.invites
+  WHERE token = v_invite_token;
+  IF v_invite_token IS NULL
+     OR v_invite_role IS DISTINCT FROM 'staff'
+     OR v_invite_kind IS DISTINCT FROM 'staff'
+     OR v_invite_expires_at IS NULL
+     OR v_invite_expires_at <= now() + interval '20 hours'
+     OR v_invite_expires_at > now() + interval '26 hours' THEN
+    v_fail := v_fail || E'\nONBOARDING: invite role normalization or 1-day minimum expiry failed';
+  END IF;
+  DELETE FROM public.invites WHERE token = v_invite_token;
+
+  v_subsidiary_business := public.create_subsidiary(
+    v_subsidiary_name,
+    'subsidiary',
+    v_onboarding_business,
+    'services',
+    NULL,
+    NULL
+  );
+  IF NOT EXISTS (
+    SELECT 1 FROM public.staff
+     WHERE business_id = v_subsidiary_business
+       AND user_id = v_onboarding_user
+       AND role = 'owner'
+  ) THEN
+    v_fail := v_fail || E'\nONBOARDING: authorized subsidiary creation did not persist the creator staff row';
+  END IF;
+
+  -- Leave the isolated CI fixtures in the disposable database. Avoid deleting
+  -- business rows here: audit-history foreign keys intentionally retain the
+  -- event trail. Reset every Supabase JWT setting before the remaining journeys.
+  PERFORM set_config('request.jwt.claim.sub', '', false);
+  PERFORM set_config('request.jwt.claim.role', '', false);
+  PERFORM set_config('request.jwt.claim.email', '', false);
+  PERFORM set_config('request.jwt.claims', '', false);
 
   ---------------------------------------------------------------------------
   -- JOURNEY 1: CRM -> relationship graph -> Finance
@@ -364,13 +544,145 @@ begin
   delete from public.entity_relationships where business_id = v_other_biz;
   perform set_config('request.jwt.claims', '', false);
 
-  -- Browser caller with claims for a DIFFERENT business must still be refused.
-  -- A member of v_biz is not a member of v_other_biz, so the write must not land.
+  -- An explicit service_role JWT remains a trusted internal caller.
+  perform set_config(
+    'request.jwt.claims', json_build_object('role', 'service_role')::text, false);
+  if not public.is_business_member(v_other_biz) then
+    v_fail := v_fail || E'\nJOURNEY 8: service_role lost internal membership access';
+  end if;
+  if not public.has_business_role(v_other_biz, ARRAY['owner']::text[]) then
+    v_fail := v_fail || E'\nJOURNEY 8: service_role lost internal role access';
+  end if;
+
+  -- Exercise the graph writer itself under an explicit service_role JWT.
+  select count(*) into v_edges_before
+  from public.entity_relationships
+  where business_id = v_other_biz and source_type = 'authz_probe';
+  perform public.link_entities(
+    v_other_biz, 'authz_probe', v_contact, 'service_role_probe', 'deal', v_deal);
+  select count(*) into v_edges_after
+  from public.entity_relationships
+  where business_id = v_other_biz and source_type = 'authz_probe';
+  if v_edges_after <= v_edges_before then
+    v_fail := v_fail || E'\nJOURNEY 8: explicit service_role could not write to the graph';
+  end if;
+  delete from public.entity_relationships
+  where business_id = v_other_biz and source_type = 'authz_probe';
+
+  -- A real member with a subject-only JWT must retain legitimate write access.
+  perform set_config(
+    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
+  select count(*) into v_edges_before
+  from public.entity_relationships
+  where business_id = v_biz and source_type = 'authz_probe';
+  perform public.link_entities(
+    v_biz, 'authz_probe', v_contact, 'member_probe', 'deal', v_deal);
+  select count(*) into v_edges_after
+  from public.entity_relationships
+  where business_id = v_biz and source_type = 'authz_probe';
+  if v_edges_after <= v_edges_before then
+    v_fail := v_fail || E'\nJOURNEY 8: authenticated target-business member lost graph write access';
+  end if;
+  delete from public.entity_relationships
+  where business_id = v_biz and source_type = 'authz_probe';
+
+  -- Deactivate/reactivate through an explicit trusted service-role context.
+  -- The staff-change trigger emits a business event; using an explicit
+  -- service_role JWT makes the trigger's internal authority unambiguous even
+  -- when the migration-test runner's session_user differs across CI runners.
+  -- The authorization probe itself below must still run as subject-only.
+  perform set_config(
+    'request.jwt.claims', json_build_object('role', 'service_role')::text, false);
+  UPDATE public.staff SET active = false WHERE id = v_owner;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.business_events
+    WHERE business_id = v_biz
+      AND event_type = 'EmployeeExited'
+      AND entity_id = v_owner
+      AND processed IS TRUE
+  ) THEN
+    v_fail := v_fail || E'\\nJOURNEY 8: staff deactivation did not emit and settle EmployeeExited';
+  END IF;
+  perform set_config(
+    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
+  select count(*) into v_edges_before
+  from public.entity_relationships
+  where business_id = v_biz
+    and source_type = 'authz_probe'
+    and relationship = 'inactive_member_probe';
+  BEGIN
+    perform public.link_entities(
+      v_biz, 'authz_probe', v_contact, 'inactive_member_probe', 'deal', v_deal);
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    -- Explicit authorization denial is an acceptable fail-closed outcome.
+    NULL;
+  END;
+  select count(*) into v_edges_after
+  from public.entity_relationships
+  where business_id = v_biz
+    and source_type = 'authz_probe'
+    and relationship = 'inactive_member_probe';
+  if v_edges_after > v_edges_before then
+    v_fail := v_fail || E'\nJOURNEY 8: inactive staff member retained graph-write access';
+  end if;
+  delete from public.entity_relationships
+  where business_id = v_biz
+    and source_type = 'authz_probe'
+    and relationship = 'inactive_member_probe';
+  perform set_config(
+    'request.jwt.claims', json_build_object('role', 'service_role')::text, false);
+  UPDATE public.staff SET active = true WHERE id = v_owner;
   perform set_config(
     'request.jwt.claims', json_build_object('sub', v_user)::text, false);
 
+  -- Anonymous browser JWTs are not internal callers and must not inherit the no-JWT bypass.
+  perform set_config(
+    'request.jwt.claims', json_build_object('role', 'anon')::text, false);
+
+  if auth.role() <> 'anon' then
+    v_fail := v_fail || E'\nJOURNEY 8: CI/Supabase auth.role did not resolve the anonymous JWT role';
+  end if;
+
+  if public.is_business_member(v_other_biz) then
+    v_fail := v_fail || E'\nJOURNEY 8: anonymous JWT was treated as a business member';
+  end if;
+  if public.has_business_role(v_other_biz, ARRAY['owner']::text[]) then
+    v_fail := v_fail || E'\nJOURNEY 8: anonymous JWT was granted a business role';
+  end if;
+
+  -- The graph writer itself must also refuse this anonymous browser context,
+  -- even when the test harness is running as the database owner.
   perform public.link_entities(
     v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+  select count(*) into v_edges_after
+  from public.entity_relationships where business_id = v_other_biz;
+  if coalesce(v_edges_after, 0) <> 0 then
+    v_fail := v_fail || E'\nJOURNEY 8: anonymous browser JWT used the internal graph-writer bypass';
+  end if;
+
+  begin
+    perform public.assert_business_access(v_other_biz);
+    v_fail := v_fail || E'\nJOURNEY 8: anonymous browser JWT passed the internal authorization bypass';
+  exception when insufficient_privilege then
+    null;
+  end;
+
+  -- Browser caller with claims for a DIFFERENT business must still be refused.
+  -- A member of v_biz is not a member of v_other_biz, so the write must not land.
+  -- IMPORTANT REGRESSION: this JWT intentionally has NO role claim. In SQL,
+  -- (claims->>'role' = 'service_role') evaluates to NULL, not FALSE. The graph
+  -- writer must coalesce that result to FALSE so the membership guard executes.
+  perform set_config(
+    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
+
+  -- A rejected browser write is expected to raise SQLSTATE 42501. Catch
+  -- only that authorization denial; all other database errors still fail.
+  BEGIN
+    perform public.link_entities(
+      v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    NULL;
+  END;
 
   select count(*) into v_edges_after
   from public.entity_relationships where business_id = v_other_biz;
@@ -381,6 +693,46 @@ begin
 
   delete from public.entity_relationships where business_id = v_other_biz;
   perform set_config('request.jwt.claims', '', false);
+
+  ---------------------------------------------------------------------------
+  -- JOURNEY 9: SECURITY DEFINER SEARCH_PATH SHADOWING
+  --
+  -- Legacy RLS predicates must never resolve an attacker-controlled temporary
+  -- table named "staff". Force the caller search_path to put pg_temp first,
+  -- plant a fake owner row for another tenant, and prove the helpers still
+  -- consult public.staff.
+  ---------------------------------------------------------------------------
+  DROP TABLE IF EXISTS pg_temp.staff;
+  CREATE TEMP TABLE staff (
+    user_id uuid,
+    business_id uuid,
+    role text
+  ) ON COMMIT DROP;
+
+  INSERT INTO pg_temp.staff (user_id, business_id, role)
+  VALUES (v_user, v_other_biz, 'owner');
+
+  v_original_search_path := current_setting('search_path');
+  perform set_config(
+    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
+  perform set_config('search_path', 'pg_temp, public, auth', false);
+
+  if public.user_in_business(v_other_biz) then
+    v_fail := v_fail || E'\\nJOURNEY 9: user_in_business trusted a temporary-schema staff shadow';
+  end if;
+  if public.user_is_admin(v_other_biz) then
+    v_fail := v_fail || E'\\nJOURNEY 9: user_is_admin trusted a temporary-schema staff shadow';
+  end if;
+  if not public.user_in_business(v_biz) then
+    v_fail := v_fail || E'\\nJOURNEY 9: hardened user_in_business lost the real business membership';
+  end if;
+  if not public.user_is_admin(v_biz) then
+    v_fail := v_fail || E'\\nJOURNEY 9: hardened user_is_admin lost the real owner role';
+  end if;
+
+  DROP TABLE pg_temp.staff;
+  perform set_config('request.jwt.claims', '', false);
+  perform set_config('search_path', v_original_search_path, false);
 
   ---------------------------------------------------------------------------
   -- JOURNEY 7: REPORTING SURFACE reads the consequences

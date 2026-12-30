@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { Cookie, X, Settings } from 'lucide-react'
+import { setMarketingConsent } from '../lib/metaPixel'
 
 type CookiePreferences = {
   essential: boolean
@@ -27,12 +28,12 @@ export default function CookieConsent() {
    * leaves a visitor who previously granted analytics still granted.
    */
   const ensureGtmLoaded = (prefs: CookiePreferences) => {
-    if (!prefs.analytics || typeof document === 'undefined') return
+    if ((!prefs.analytics && !prefs.marketing) || typeof document === 'undefined') return
     const w = window as Window & { __avenizeGtmLoaded?: boolean }
     if (w.__avenizeGtmLoaded || document.querySelector('script[data-avenize-gtm]')) return
     const dataLayerWindow = window as Window & { dataLayer?: unknown[] }
     dataLayerWindow.dataLayer = dataLayerWindow.dataLayer || []
-    dataLayerWindow.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js', avenizeAnalyticsConsent: true })
+    dataLayerWindow.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js', avenizeAnalyticsConsent: prefs.analytics, avenizeMarketingConsent: prefs.marketing })
     const script = document.createElement('script')
     script.async = true
     script.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-P5V9QWQX'
@@ -68,6 +69,7 @@ export default function CookieConsent() {
     // Check if user has already made a choice
     const stored = localStorage.getItem('cookie_consent')
     if (!stored) {
+      setMarketingConsent(false)
       // Show banner after a short delay
       const timer = setTimeout(() => setShowBanner(true), 1000)
       return () => clearTimeout(timer)
@@ -90,7 +92,11 @@ export default function CookieConsent() {
       applyConsentToGtag(restored)
       pushGtmConsentState(restored)
       ensureGtmLoaded(restored)
+      // Restore Meta consent only after GTM has been queued, so its consent
+      // event and first permitted PageView are processed in order.
+      setMarketingConsent(restored.marketing)
     } catch {
+      setMarketingConsent(false)
       // Malformed stored value: fall back to ASKING. Consent Mode stays at its
       // denied default, but suppressing the banner here would strand the
       // visitor with no way to ever make or change a choice.
@@ -153,11 +159,13 @@ export default function CookieConsent() {
       ...prefs,
       timestamp: new Date().toISOString(),
     }))
-    // Apply the full decision — grant AND revoke — so a changed or withdrawn
-    // preference is always reflected in Consent Mode.
+    // Apply the full decision — grant AND revoke — before any downstream
+    // marketing event is queued. GTM is loaded for analytics OR marketing
+    // consent; its tags must separately enforce their own consent category.
     applyConsentToGtag(prefs)
     pushGtmConsentState(prefs)
     ensureGtmLoaded(prefs)
+    setMarketingConsent(prefs.marketing)
   }
 
   if (!showBanner) return null

@@ -1,5 +1,6 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@^2.111.0'
 import { evaluateNativeDecision } from './native.ts'
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 
 const ALLOWED_ORIGINS = new Set(['https://avenize.com','https://www.avenize.com','https://app.avenize.com'])
 const corsHeaders = (origin?: string | null) => ({
@@ -46,12 +47,17 @@ Deno.serve(async req => {
 
     if (!staff?.business_id) return reply({ error: 'No active business membership.' }, 403, cors)
 
-    const body = await req.json().catch(() => null)
-    const question = String(body?.question || '').trim()
+    const parsed = await parseStrictJsonObject(req)
+    if (!parsed.ok) return reply({ error: parsed.error }, parsed.status, cors)
+    const body = parsed.value
+    if (rejectUnknownFields(body, ['question', 'request_kind', 'deterministic_risk']).length) return reply({ error: 'Unknown request fields' }, 400, cors)
+    if (typeof body.question !== 'string') return reply({ error: 'A question between 1 and 2000 characters is required.' }, 400, cors)
+    const question = body.question.trim()
     if (!question || question.length > 2000) return reply({ error: 'A question between 1 and 2000 characters is required.' }, 400, cors)
-
-    const requestKind = String(body?.request_kind || 'general')
-    const deterministicRisk = String(body?.deterministic_risk || 'low')
+    if (body.request_kind !== undefined && (typeof body.request_kind !== 'string' || !['general', 'recommendation', 'planning', 'analysis'].includes(body.request_kind))) return reply({ error: 'Invalid request_kind' }, 400, cors)
+    if (body.deterministic_risk !== undefined && (typeof body.deterministic_risk !== 'string' || !['low', 'medium', 'high', 'critical', 'severe'].includes(body.deterministic_risk))) return reply({ error: 'Invalid deterministic_risk' }, 400, cors)
+    const requestKind = typeof body.request_kind === 'string' ? body.request_kind : 'general'
+    const deterministicRisk = typeof body.deterministic_risk === 'string' ? body.deterministic_risk : 'low'
     const decision = evaluateNativeDecision({
       question,
       request_kind: requestKind,

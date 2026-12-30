@@ -38,7 +38,7 @@ Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant 
 | `compute_business_health` | yes | **NO** | authenticated | BIZID_UNGUARDED | P0 |
 | `continuity_status` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
 | `convenience_index` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
-| `convert_currency` |  | **NO** | default | NO_CALLER_GUARD | P1 |
+| `convert_currency` |  | **NO** | authenticated, service_role | AUTHENTICATED_ONLY | documented |
 | `create_default_notification_preferences` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `create_notification` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
 | `current_business_health` | yes | **NO** | authenticated | BIZID_UNGUARDED | P0 |
@@ -81,7 +81,7 @@ Every sensitive RPC must be adversarially tested with: anonymous / wrong tenant 
 | `get_email_template` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
 | `get_enabled_sso_providers` |  | **NO** | anon, authenticated | NO_CALLER_GUARD | P1 |
 | `get_events_in_range` | yes | **NO** | default | BIZID_UNGUARDED | P0 |
-| `get_exchange_rate` |  | **NO** | default | NO_CALLER_GUARD | P1 |
+| `get_exchange_rate` |  | **NO** | authenticated, service_role | AUTHENTICATED_ONLY | documented |
 | `get_full_team` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `get_my_channels` |  | **NO** | default | NO_CALLER_GUARD | P1 |
 | `get_public_profile` | yes | **NO** | default | BIZID_UNGUARDED | P0 |

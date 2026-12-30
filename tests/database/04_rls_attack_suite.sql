@@ -35,6 +35,16 @@ BEGIN;
 
 CREATE SCHEMA IF NOT EXISTS tests;
 
+-- CI fixture for the protected, control-plane-only River Ways operator roster.
+-- Production provisions this schema outside the public Data API migration set.
+CREATE SCHEMA IF NOT EXISTS platform;
+CREATE TABLE IF NOT EXISTS platform.riverways_admins (
+  user_id uuid PRIMARY KEY,
+  active boolean NOT NULL DEFAULT true,
+  mfa_required boolean NOT NULL DEFAULT false,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
 -- ------------------------------------------------------------------
 -- Helpers
 -- ------------------------------------------------------------------
@@ -121,8 +131,33 @@ BEGIN
 
   INSERT INTO auth.users (id, email) VALUES
     ('11111111-1111-1111-1111-111111111111', 'owner-a@biz-a.test'),
-    ('22222222-2222-2222-2222-222222222222', 'owner-b@biz-b.test')
+    ('22222222-2222-2222-2222-222222222222', 'owner-b@biz-b.test'),
+    ('33333333-3333-3333-3333-333333333333', 'staff-a@biz-a.test'),
+    ('44444444-4444-4444-4444-444444444444', 'manager-a@biz-a.test'),
+    ('55555555-5555-5555-5555-555555555555', 'new-staff@biz-a.test'),
+    ('77777777-7777-7777-7777-777777777777', 'demoted-inviter-test@biz-a.test'),
+    ('99999999-9999-9999-9999-999999999999', 'river-ways-admin@avenize.test')
   ON CONFLICT (id) DO NOTHING;
+
+  -- The River Ways operator is seeded only in the protected user-ID roster.
+  INSERT INTO platform.riverways_admins (user_id, active, mfa_required)
+  VALUES ('99999999-9999-9999-9999-999999999999', true, true)
+  ON CONFLICT (user_id) DO UPDATE
+    SET active = true, mfa_required = true;
+
+  -- Retain the old email row as a compatibility fixture, not an authority.
+  INSERT INTO public.riverways_admins (email, added_by)
+  VALUES ('river-ways-admin@avenize.test', 'rls-attack-suite-legacy')
+  ON CONFLICT (email) DO NOTHING;
+  INSERT INTO public.riverways_admins (email, added_by)
+  VALUES ('owner-a@biz-a.test', 'rls-attack-suite-legacy-customer')
+  ON CONFLICT (email) DO NOTHING;
+
+  -- Deliberately seed a customer into the retired email allowlist. The
+  -- unified platform gate must still deny this business owner.
+  INSERT INTO public.platform_admins (email, label)
+  VALUES ('owner-a@biz-a.test', 'legacy-only regression fixture')
+  ON CONFLICT (email) DO NOTHING;
 
   -- Organizations first (businesses.organization_id is NOT NULL after the
   -- org-hierarchy migration).
@@ -140,7 +175,8 @@ BEGIN
   VALUES
     ('aa000000-0000-0000-0000-000000000001', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '11111111-1111-1111-1111-111111111111', 'Owner A', 'owner-a@biz-a.test', 'owner', 'owner'),
     ('bb000000-0000-0000-0000-000000000001', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '22222222-2222-2222-2222-222222222222', 'Owner B', 'owner-b@biz-b.test', 'owner', 'owner'),
-    ('aa000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '33333333-3333-3333-3333-333333333333', 'Staff A', 'staff-a@biz-a.test', 'staff', 'staff')
+    ('aa000000-0000-0000-0000-000000000003', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '33333333-3333-3333-3333-333333333333', 'Staff A', 'staff-a@biz-a.test', 'staff', 'staff'),
+    ('aa000000-0000-0000-0000-000000000004', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '44444444-4444-4444-4444-444444444444', 'Manager A', 'manager-a@biz-a.test', 'manager', 'staff')
   ON CONFLICT (id) DO NOTHING;
 
   -- Seed rows in both scopes (superuser: bypasses RLS).
@@ -442,6 +478,638 @@ BEGIN IF EXISTS (SELECT 1 FROM public.staff
 END IF; END $$;
 
 -- ------------------------------------------------------------------
+
+-- TEST GROUP 6: staff role and tenant identity escalation.
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+SELECT tests.attempt_write($q$
+  UPDATE public.staff SET role = 'owner', member_kind = 'owner'
+  WHERE id = 'aa000000-0000-0000-0000-000000000003'
+$q$);
+SELECT tests.assert_results_eq(
+  $q$SELECT role FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000003'$q$,
+  ARRAY['staff'], 'Staff cannot self-promote to owner'
+);
+SELECT tests.attempt_write($q$
+  UPDATE public.staff SET business_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+  WHERE id = 'aa000000-0000-0000-0000-000000000003'
+$q$);
+SELECT tests.assert_results_eq(
+  $q$SELECT business_id::text FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000003'$q$,
+  ARRAY['aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'], 'Staff cannot reassign their own business'
+);
+SELECT tests.attempt_write($q$
+  UPDATE public.staff SET user_id = '22222222-2222-2222-2222-222222222222'
+  WHERE id = 'aa000000-0000-0000-0000-000000000003'
+$q$);
+SELECT tests.assert_results_eq(
+  $q$SELECT user_id::text FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000003'$q$,
+  ARRAY['33333333-3333-3333-3333-333333333333'], 'Staff cannot rebind their auth identity'
+);
+UPDATE public.staff SET full_name = 'Staff A Updated'
+WHERE id = 'aa000000-0000-0000-0000-000000000003';
+SELECT tests.assert_results_eq(
+  $q$SELECT full_name FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000003'$q$,
+  ARRAY['Staff A Updated'], 'Staff can update allowed profile fields'
+);
+
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+SELECT tests.attempt_write($q$
+  UPDATE public.staff SET role = 'owner', member_kind = 'owner'
+  WHERE id = 'aa000000-0000-0000-0000-000000000003'
+$q$);
+SELECT tests.assert_results_eq(
+  $q$SELECT role FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000003'$q$,
+  ARRAY['staff'], 'Manager cannot promote staff to owner'
+);
+SELECT tests.attempt_write($q$
+  INSERT INTO public.staff (id, business_id, user_id, name, email, role, member_kind)
+  VALUES ('aa000000-0000-0000-0000-000000000005',
+          'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+          '55555555-5555-5555-5555-555555555555',
+          'Owner Attempt', 'owner-attempt@biz-a.test', 'owner', 'owner')
+$q$);
+SELECT tests.assert_results_eq(
+  $q$SELECT count(*)::text FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000005'$q$,
+  ARRAY['0'], 'Manager cannot create owner staff'
+);
+SELECT tests.attempt_write($q$
+  INSERT INTO public.staff (id, business_id, user_id, name, email, role, member_kind)
+  VALUES ('aa000000-0000-0000-0000-000000000006',
+          'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+          '66666666-6666-6666-6666-666666666666',
+          'Manager Attempt', 'manager-attempt@biz-a.test', 'manager', 'staff')
+$q$);
+SELECT tests.assert_results_eq(
+  $q$SELECT count(*)::text FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000006'$q$,
+  ARRAY['0'], 'Manager cannot create another manager directly'
+);
+
+-- Invite redemption RPC must not be executable by anonymous users.
+SELECT tests.assert_results_eq(
+  $q$SELECT has_function_privilege('anon', 'public.accept_invite(text,text)', 'EXECUTE')::text$q$,
+  ARRAY['false'], 'Anonymous role cannot execute accept_invite'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT has_function_privilege('authenticated', 'public.accept_invite(text,text)', 'EXECUTE')::text$q$,
+  ARRAY['true'], 'Authenticated role can execute accept_invite'
+);
+
+-- Reassert the manager identity immediately before testing the privileged
+-- invitation path, and prove that the resolved staff row is actually manager.
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+SELECT tests.assert_results_eq(
+  $q$SELECT auth.uid()::text$q$,
+  ARRAY['44444444-4444-4444-4444-444444444444'],
+  'Manager invitation test uses manager auth identity'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT role FROM public.staff WHERE user_id = auth.uid() AND business_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$q$,
+  ARRAY['manager'],
+  'Manager invitation test resolves manager staff role'
+);
+
+-- Admin invitations must be rejected at creation by managers, and at
+-- redemption if a legacy/stale invite was created before this guard.
+-- Reassert the actor immediately before the SECURITY DEFINER call and fail
+-- clearly if this fixture is not the active Business A manager.
+SELECT tests.set_user('44444444-4444-4444-4444-444444444444');
+DO $manager_admin_invite$
+DECLARE
+  v_denied boolean := false;
+BEGIN
+  IF auth.uid() IS DISTINCT FROM '44444444-4444-4444-4444-444444444444'::uuid THEN
+    RAISE EXCEPTION 'TEST FIXTURE FAIL: expected manager JWT identity before invite authorization test';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.staff s
+     WHERE s.user_id = auth.uid()
+       AND s.business_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'::uuid
+       AND s.role = 'manager'
+       AND COALESCE(s.is_active, s.active, true)
+  ) THEN
+    RAISE EXCEPTION 'TEST FIXTURE FAIL: active manager staff row is missing for invite authorization test';
+  END IF;
+  BEGIN
+    PERFORM * FROM public.create_invite(
+      'admin-target@biz-a.test', 'admin', 'staff',
+      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 7
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: manager created an admin invitation';
+  END IF;
+
+  v_denied := false;
+  BEGIN
+    PERFORM * FROM public.create_invite(
+      'manager-target@biz-a.test', 'manager', 'staff',
+      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 7
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: manager created a manager invitation';
+  END IF;
+END;
+$manager_admin_invite$;
+
+-- Positive control: a different business owner can issue an admin invitation.
+SELECT tests.set_user('22222222-2222-2222-2222-222222222222');
+DO $owner_admin_invite$
+DECLARE
+  v_seat_available boolean;
+BEGIN
+  SELECT p_seat_available INTO v_seat_available
+    FROM public.create_invite(
+      'new-staff@biz-a.test', 'admin', 'staff',
+      'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 7
+    );
+  IF v_seat_available IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'TEST FAIL: owner admin invitation positive control did not create an available invite';
+  END IF;
+END;
+$owner_admin_invite$;
+
+-- Inactive owners/admins must not create new invitations. Acceptance-time
+-- revalidation is a second line of defense, not a substitute for this check.
+RESET ROLE;
+SELECT set_config('request.jwt.claims',
+  json_build_object('sub','11111111-1111-1111-1111-111111111111','role','authenticated')::text,
+  true);
+-- Fixture-only state transition: suppress application event triggers so
+-- the test can model a previously deactivated owner without emitting an
+-- EmployeeExited event from a row that is already being made inactive.
+SET session_replication_role = replica;
+UPDATE public.staff
+   SET is_active = false, active = false
+ WHERE id = 'aa000000-0000-0000-0000-000000000001';
+SET session_replication_role = origin;
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+DO $inactive_owner_invite$
+DECLARE
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM * FROM public.create_invite(
+      'inactive-owner-target@biz-a.test', 'staff', 'staff',
+      'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 7
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: inactive owner created a staff invitation';
+  END IF;
+END;
+$inactive_owner_invite$;
+RESET ROLE;
+SET session_replication_role = replica;
+UPDATE public.staff
+   SET is_active = true, active = true
+ WHERE id = 'aa000000-0000-0000-0000-000000000001';
+SET session_replication_role = origin;
+
+RESET ROLE;
+INSERT INTO public.invites (
+  business_id, email, role, member_kind, token, created_by, expires_at, used
+) VALUES (
+  'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+  'new-staff@biz-a.test',
+  'admin',
+  'staff',
+  'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+  'aa000000-0000-0000-0000-000000000004',
+  now() + interval '1 day',
+  false
+);
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('55555555-5555-5555-5555-555555555555');
+DO $legacy_manager_admin_invite$
+DECLARE
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM * FROM public.accept_invite(
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'New Staff'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: invitee redeemed an admin invitation created by a manager';
+  END IF;
+END;
+$legacy_manager_admin_invite$;
+
+-- A legacy manager invitation must also be rejected at redemption. This
+-- covers pending invitations created before the final-order role guard.
+RESET ROLE;
+UPDATE public.invites
+   SET role = 'manager'
+ WHERE token = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('55555555-5555-5555-5555-555555555555');
+DO $legacy_manager_manager_invite$
+DECLARE
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM * FROM public.accept_invite(
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+      'New Staff'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: invitee redeemed a manager invitation created by a manager';
+  END IF;
+END;
+$legacy_manager_manager_invite$;
+
+-- A pending privileged invite must stop working if its owner/admin inviter
+-- loses that authority before the invitee redeems it. Promote the fixture
+-- inviter, create the pending invite, then demote them before redemption.
+RESET ROLE;
+-- Clear the prior authenticated impersonation before privileged fixture setup.
+-- The scope trigger intentionally requires a JWT-free trusted DB context.
+SELECT set_config('request.jwt.claims',
+  json_build_object('sub','11111111-1111-1111-1111-111111111111','role','authenticated')::text,
+  true);
+UPDATE public.staff
+   SET role = 'admin'
+ WHERE id = 'aa000000-0000-0000-0000-000000000003';
+INSERT INTO public.invites (
+  business_id, email, role, member_kind, token, created_by, expires_at, used
+) VALUES (
+  'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+  'demoted-inviter-test@biz-a.test',
+  'manager',
+  'staff',
+  'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+  'aa000000-0000-0000-0000-000000000003',
+  now() + interval '1 day',
+  false
+);
+UPDATE public.staff
+   SET role = 'staff'
+ WHERE id = 'aa000000-0000-0000-0000-000000000003';
+SELECT set_config('request.jwt.claims', '', true);
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('77777777-7777-7777-7777-777777777777');
+DO $demoted_inviter_manager_invite$
+DECLARE
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM * FROM public.accept_invite(
+      'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+      'New Staff'
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: invite remained redeemable after inviter lost owner/admin authority';
+  END IF;
+END;
+$demoted_inviter_manager_invite$;
+
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+-- Even a business owner may manage roles inside the tenant, but cannot move
+-- either another member or their own auth identity into a different tenant.
+SELECT tests.attempt_write($q$
+  UPDATE public.staff SET business_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+  WHERE id = 'aa000000-0000-0000-0000-000000000003'
+$q$);
+SELECT tests.assert_results_eq(
+  $q$SELECT business_id::text FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000003'$q$,
+  ARRAY['aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'],
+  'Business owner cannot transfer a staff identity into another tenant'
+);
+-- A client can set a custom GUC, but cannot impersonate the SECURITY DEFINER
+-- owner required by the invite-only mutation context.
+SELECT set_config('app.avenize_staff_invite_verified', 'true', true);
+SELECT tests.attempt_write($q$
+  UPDATE public.staff SET business_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+  WHERE id = 'aa000000-0000-0000-0000-000000000003'
+$q$);
+SELECT set_config('app.avenize_staff_invite_verified', '', true);
+SELECT tests.assert_results_eq(
+  $q$SELECT business_id::text FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000003'$q$,
+  ARRAY['aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'],
+  'Client-set invite context cannot bypass staff tenant guard'
+);
+SELECT tests.attempt_write($q$
+  UPDATE public.staff SET business_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+  WHERE id = 'aa000000-0000-0000-0000-000000000001'
+$q$);
+SELECT tests.assert_results_eq(
+  $q$SELECT business_id::text FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000001'$q$,
+  ARRAY['aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'],
+  'Business owner cannot transfer their own identity into another tenant'
+);
+
+-- A role-only anonymous JWT must not inherit the no-JWT postgres maintenance
+-- bypass even when this fixture is executing with current_user=postgres.
+RESET ROLE;
+SELECT set_config('request.jwt.claims', json_build_object('role','anon')::text, false);
+DO $anonymous_staff_guard$
+DECLARE
+  v_denied boolean := false;
+BEGIN
+  BEGIN
+    UPDATE public.staff
+       SET name = name
+     WHERE id = 'aa000000-0000-0000-0000-000000000001';
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: role-only anonymous JWT inherited the internal staff mutation bypass';
+  END IF;
+END;
+$anonymous_staff_guard$;
+SELECT set_config('request.jwt.claims', '', false);
+SET LOCAL ROLE authenticated;
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+
+UPDATE public.staff SET role = 'manager', member_kind = 'staff'
+WHERE id = 'aa000000-0000-0000-0000-000000000003';
+SELECT tests.assert_results_eq(
+  $q$SELECT role FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000003'$q$,
+  ARRAY['manager'], 'Business owner can assign a business role'
+);
+-- Restore the fixture role before the following staff-self-escalation cases.
+UPDATE public.staff SET role = 'staff', member_kind = 'staff'
+ WHERE id = 'aa000000-0000-0000-0000-000000000003';
+
+-- Trusted River Ways service-role operations retain the controlled ability to
+-- transfer a membership; customer JWTs cannot assume this role.
+RESET ROLE;
+SELECT set_config('request.jwt.claims',
+  json_build_object('sub','99999999-9999-9999-9999-999999999999','role','service_role')::text,
+  false);
+SET LOCAL ROLE service_role;
+UPDATE public.staff
+   SET business_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+ WHERE id = 'aa000000-0000-0000-0000-000000000003';
+DO $service_role_positive$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM public.staff
+     WHERE id = 'aa000000-0000-0000-0000-000000000003'
+       AND business_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+  ) THEN
+    RAISE EXCEPTION 'TEST FAIL: trusted service_role could not transfer a staff membership';
+  END IF;
+END;
+$service_role_positive$;
+UPDATE public.staff
+   SET business_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+ WHERE id = 'aa000000-0000-0000-0000-000000000003';
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+
+-- The protected platform roster is the sole platform-admin authority. This
+-- operator has mfa_required=true and must present AAL2.
+SELECT tests.set_user('99999999-9999-9999-9999-999999999999');
+SELECT set_config('request.jwt.claims',
+  json_build_object('sub','99999999-9999-9999-9999-999999999999','role','authenticated','aal','aal1')::text,
+  false);
+-- A caller-controlled custom GUC is not sufficient to bypass the staff guard:
+-- even with the marker set, an AAL1 operator cannot change a system field.
+RESET ROLE;
+DO $beta_context_aal1_denied$
+DECLARE v_denied boolean := false;
+BEGIN
+  PERFORM set_config('app.avenize_platform_beta_update_verified', 'true', true);
+  BEGIN
+    UPDATE public.staff
+       SET is_beta_tester = true
+     WHERE id = 'aa000000-0000-0000-0000-000000000003';
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  PERFORM set_config('app.avenize_platform_beta_update_verified', '', true);
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: caller-controlled beta context bypassed the AAL2 platform gate';
+  END IF;
+END;
+$beta_context_aal1_denied$;
+SET LOCAL ROLE authenticated;
+DO $beta_cohort_aal1_denied$
+DECLARE v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM public.set_staff_beta_tester('aa000000-0000-0000-0000-000000000003', true);
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: AAL1 platform operator changed beta cohort membership';
+  END IF;
+END;
+$beta_cohort_aal1_denied$;
+SELECT set_config('request.jwt.claims',
+  json_build_object('sub','99999999-9999-9999-9999-999999999999','role','authenticated','aal','aal2')::text,
+  false);
+SELECT tests.assert_results_eq(
+  $q$SELECT public.is_riverways_admin()::text$q$,
+  ARRAY['true'], 'Active River Ways operator passes the authoritative admin gate'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT public.is_platform_admin()::text$q$,
+  ARRAY['true'], 'Legacy platform-admin gate delegates to the River Ways authority'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT has_column_privilege('authenticated', 'public.staff', 'is_beta_tester', 'UPDATE')::text$q$,
+  ARRAY['false'], 'Authenticated platform operators cannot directly update the beta cohort column'
+);
+
+-- Even an AAL2 platform operator cannot reuse the scoped marker for a role or
+-- tenant mutation. The exception is deliberately limited to is_beta_tester.
+RESET ROLE;
+DO $beta_context_role_denied$
+DECLARE v_denied boolean := false;
+BEGIN
+  PERFORM set_config('app.avenize_platform_beta_update_verified', 'true', true);
+  BEGIN
+    UPDATE public.staff
+       SET role = 'admin'
+     WHERE id = 'aa000000-0000-0000-0000-000000000003';
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  PERFORM set_config('app.avenize_platform_beta_update_verified', '', true);
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: scoped beta context bypassed staff role immutability';
+  END IF;
+END;
+$beta_context_role_denied$;
+SET LOCAL ROLE authenticated;
+
+SELECT tests.assert_results_eq(
+  $q$SELECT public.set_staff_beta_tester('aa000000-0000-0000-0000-000000000003', true)::text$q$,
+  ARRAY['true'], 'AAL2 River Ways operator can assign beta cohort status'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT COALESCE(current_setting('app.avenize_platform_beta_update_verified', true), '') <> 'true'::text$q$,
+  ARRAY['true'], 'Beta cohort RPC clears its scoped trigger context after the update'
+);
+-- The platform operator is intentionally not a member of the target tenant;
+-- verify persisted state as the test owner so this read does not weaken RLS.
+RESET ROLE;
+SELECT tests.assert_results_eq(
+  $q$SELECT is_beta_tester::text FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000003'$q$,
+  ARRAY['true'], 'Beta cohort RPC updates the intended staff record'
+);
+SET LOCAL ROLE authenticated;
+SELECT tests.assert_results_eq(
+  $q$SELECT public.set_staff_beta_tester('aa000000-0000-0000-0000-000000000003', false)::text$q$,
+  ARRAY['true'], 'AAL2 River Ways operator can revoke beta cohort status'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT public.set_staff_beta_tester('99999999-9999-9999-9999-999999999998', true)::text$q$,
+  ARRAY['false'], 'Beta cohort RPC reports false when the staff target does not exist'
+);
+
+-- Even a valid platform operator cannot mutate the legacy email allowlist
+-- through the client Data API; provisioning remains service-role only.
+SELECT tests.assert_results_eq(
+  $q$SELECT has_table_privilege('authenticated', 'public.platform_admins', 'SELECT')::text$q$,
+  ARRAY['false'], 'Authenticated operators cannot read the legacy allowlist table'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT has_table_privilege('authenticated', 'public.platform_admins', 'INSERT')::text$q$,
+  ARRAY['false'], 'Authenticated operators cannot add allowlist entries'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT has_table_privilege('authenticated', 'public.platform_admins', 'UPDATE')::text$q$,
+  ARRAY['false'], 'Authenticated operators cannot change allowlist entries'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT has_table_privilege('authenticated', 'public.platform_admins', 'DELETE')::text$q$,
+  ARRAY['false'], 'Authenticated operators cannot delete allowlist entries'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT (
+    NOT has_table_privilege('anon', 'public.platform_admins', 'SELECT')
+    AND NOT has_table_privilege('anon', 'public.platform_admins', 'INSERT')
+    AND NOT has_table_privilege('anon', 'public.platform_admins', 'UPDATE')
+    AND NOT has_table_privilege('anon', 'public.platform_admins', 'DELETE')
+  )::text$q$,
+  ARRAY['true'], 'Anonymous clients have no legacy allowlist table privileges'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT (
+    has_table_privilege('service_role', 'public.platform_admins', 'SELECT')
+    AND has_table_privilege('service_role', 'public.platform_admins', 'INSERT')
+    AND has_table_privilege('service_role', 'public.platform_admins', 'UPDATE')
+    AND has_table_privilege('service_role', 'public.platform_admins', 'DELETE')
+  )::text$q$,
+  ARRAY['true'], 'Service role retains controlled allowlist provisioning access'
+);
+
+SELECT tests.set_user('11111111-1111-1111-1111-111111111111');
+SELECT tests.assert_results_eq(
+  $q$SELECT public.is_riverways_admin()::text$q$,
+  ARRAY['false'], 'Legacy email allowlist cannot grant River Ways operator access to a customer'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT public.is_platform_admin()::text$q$,
+  ARRAY['false'], 'Business owners are not River Ways platform administrators'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT has_function_privilege('anon', 'public.is_riverways_admin()', 'EXECUTE')::text$q$,
+  ARRAY['false'], 'Anonymous users cannot invoke the River Ways roster authority helper'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT has_function_privilege('anon', 'public.is_platform_admin()', 'EXECUTE')::text$q$,
+  ARRAY['false'], 'Anonymous users cannot invoke the platform-admin gate'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT has_function_privilege('authenticated', 'public.is_platform_admin()', 'EXECUTE')::text$q$,
+  ARRAY['true'], 'Authenticated sessions can evaluate their own platform-admin status'
+);
+SELECT tests.attempt_write($q$
+  INSERT INTO public.platform_admins (email, label)
+  VALUES ('attacker@biz-a.test', 'self-promotion attempt')
+$q$);
+
+
+-- Browser UPDATE is column-scoped. Profile and self-HR fields remain editable,
+-- while membership/lifecycle/persona/cohort state is server-controlled.
+SELECT tests.assert_results_eq(
+  $q$SELECT has_table_privilege('authenticated', 'public.staff', 'UPDATE')::text$q$,
+  ARRAY['false'], 'Authenticated clients no longer hold table-wide staff UPDATE'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT (
+    has_column_privilege('authenticated', 'public.staff', 'full_name', 'UPDATE')
+    AND has_column_privilege('authenticated', 'public.staff', 'avatar_url', 'UPDATE')
+    AND has_column_privilege('authenticated', 'public.staff', 'date_of_birth', 'UPDATE')
+    AND has_column_privilege('authenticated', 'public.staff', 'emergency_contact', 'UPDATE')
+    AND has_column_privilege('authenticated', 'public.staff', 'role', 'UPDATE')
+    AND has_column_privilege('authenticated', 'public.staff', 'member_kind', 'UPDATE')
+  )::text$q$,
+  ARRAY['true'], 'Profile, self-HR and owner/admin role fields retain explicit column grants'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT (
+    NOT has_column_privilege('authenticated', 'public.staff', 'business_id', 'UPDATE')
+    AND NOT has_column_privilege('authenticated', 'public.staff', 'user_id', 'UPDATE')
+    AND NOT has_column_privilege('authenticated', 'public.staff', 'is_active', 'UPDATE')
+    AND NOT has_column_privilege('authenticated', 'public.staff', 'active', 'UPDATE')
+    AND NOT has_column_privilege('authenticated', 'public.staff', 'deactivated_at', 'UPDATE')
+    AND NOT has_column_privilege('authenticated', 'public.staff', 'deactivated_by', 'UPDATE')
+    AND NOT has_column_privilege('authenticated', 'public.staff', 'deactivation_reason', 'UPDATE')
+    AND NOT has_column_privilege('authenticated', 'public.staff', 'active_role', 'UPDATE')
+    AND NOT has_column_privilege('authenticated', 'public.staff', 'is_beta_tester', 'UPDATE')
+    AND NOT has_column_privilege('authenticated', 'public.staff', 'onboarding_completed', 'UPDATE')
+  )::text$q$,
+  ARRAY['true'], 'Tenant identity and system-managed staff fields are not directly writable'
+);
+DO $staff_system_field_write_denied$
+DECLARE v_denied boolean := false;
+BEGIN
+  BEGIN
+    UPDATE public.staff
+       SET is_active = false, is_beta_tester = true
+     WHERE id = 'aa000000-0000-0000-0000-000000000001';
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: authenticated business owner directly changed lifecycle/cohort fields';
+  END IF;
+END;
+$staff_system_field_write_denied$;
+-- A non-owner staff member may update their own permitted profile and
+-- self-HR fields; RLS scopes the unqualified UPDATE to that single identity.
+SELECT tests.set_user('33333333-3333-3333-3333-333333333333');
+DO $staff_profile_update_allowed$
+DECLARE
+  v_rows integer;
+BEGIN
+  UPDATE public.staff
+     SET full_name = 'Staff A Profile Test',
+         date_of_birth = DATE '1990-01-01',
+         emergency_contact = 'Emergency Contact: +2348000000000';
+  GET DIAGNOSTICS v_rows = ROW_COUNT;
+  IF v_rows <> 1 THEN
+    RAISE EXCEPTION 'TEST FAIL: staff member could not update permitted own profile/self-HR fields (rows=%)', v_rows;
+  END IF;
+END;
+$staff_profile_update_allowed$;
+
+SELECT 'TEST GROUP 6 PASS: staff identity and River Ways platform-admin boundaries hold' AS result;
+
 -- CLEANUP: back to the owner role, remove test rows, roll the whole
 -- transaction back so the suite is re-runnable and leaves no residue.
 -- ------------------------------------------------------------------

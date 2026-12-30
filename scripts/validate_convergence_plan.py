@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -110,30 +111,22 @@ def _sha256(path: Path) -> str:
 
 
 def _live_converged() -> tuple[bool, str]:
-    """Independent check that the database is already converged.
+    """Independently check live convergence without spawning a shell process.
 
-    Delegated to the production contract probe (read-only, publishable key).
-    Returns (converged, detail). Never raises — a probe that cannot run is NOT
-    convergence.
+    Delegates to the read-only production contract probe in-process. A probe
+    that cannot be loaded or run is NOT convergence.
     """
-    import subprocess
-
-    env = {
-        **{k: v for k, v in __import__("os").environ.items()},
-    }
+    probe_path = ROOT / "scripts" / "probe_convergence_state.py"
     try:
-        proc = subprocess.run(
-            [sys.executable, str(ROOT / "scripts" / "probe_convergence_state.py")],
-            capture_output=True,
-            text=True,
-            timeout=300,
-            env=env,
-        )
-    except Exception as e:  # noqa: BLE001
-        return False, f"live probe could not run: {e}"
-    out = (proc.stdout or "").strip().splitlines()
-    detail = out[-1] if out else (proc.stderr or "").strip()[:200]
-    return proc.returncode == 0, detail
+        spec = importlib.util.spec_from_file_location("avenize_convergence_probe", probe_path)
+        if spec is None or spec.loader is None:
+            return False, "live probe could not be loaded"
+        probe = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(probe)
+        rc, detail = probe.check()
+    except Exception as exc:  # noqa: BLE001
+        return False, f"live probe could not run: {exc}"
+    return rc == 0, detail
 
 
 def main() -> int:

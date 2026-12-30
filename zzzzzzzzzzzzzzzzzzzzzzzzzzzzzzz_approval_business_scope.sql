@@ -17,7 +17,7 @@ CREATE OR REPLACE FUNCTION public.approve_leave_request(
 ) RETURNS public.leave_requests
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path TO 'public','extensions','auth','storage','pg_temp'
+SET search_path = ''
 AS $function$
 DECLARE
   v_request public.leave_requests%ROWTYPE;
@@ -66,6 +66,7 @@ BEGIN
   FOR UPDATE;
 
   IF v_actor.id IS NULL
+     OR v_actor.role IS NULL
      OR v_actor.role NOT IN ('owner','admin','manager')
      OR p_approved_by IS DISTINCT FROM v_actor.id THEN
     RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501';
@@ -115,7 +116,7 @@ CREATE OR REPLACE FUNCTION public.approve_expense_claim(
 ) RETURNS public.expense_claims
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path TO 'public','extensions','auth','storage','pg_temp'
+SET search_path = ''
 AS $function$
 DECLARE
   v_claim public.expense_claims%ROWTYPE;
@@ -164,6 +165,7 @@ BEGIN
   FOR UPDATE;
 
   IF v_actor.id IS NULL
+     OR v_actor.role IS NULL
      OR v_actor.role NOT IN ('owner','admin','manager')
      OR p_approved_by IS DISTINCT FROM v_actor.id THEN
     RAISE EXCEPTION 'Not authorized' USING ERRCODE='42501';
@@ -200,8 +202,10 @@ $function$;
 -- These approval RPCs are authenticated staff actions, not anonymous entry points.
 REVOKE ALL ON FUNCTION public.approve_leave_request(uuid,uuid,text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.approve_leave_request(uuid,uuid,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.approve_leave_request(uuid,uuid,text) TO service_role;
 REVOKE ALL ON FUNCTION public.approve_expense_claim(uuid,uuid,text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.approve_expense_claim(uuid,uuid,text) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.approve_expense_claim(uuid,uuid,text) TO service_role;
 
 DO $verify$
 DECLARE
@@ -216,14 +220,18 @@ BEGIN
   IF position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_leave)) = 0
      OR position('V_ACTOR_COUNT <> 1' IN upper(v_leave)) = 0
      OR position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_expense)) = 0
-     OR position('V_ACTOR_COUNT <> 1' IN upper(v_expense)) = 0 THEN
+     OR position('V_ACTOR_COUNT <> 1' IN upper(v_expense)) = 0
+     OR position('SET SEARCH_PATH = ' || chr(39) || chr(39) IN upper(v_leave)) = 0
+     OR position('SET SEARCH_PATH = ' || chr(39) || chr(39) IN upper(v_expense)) = 0 THEN
     RAISE EXCEPTION 'approval actor resolution is not target-business scoped';
   END IF;
 
   IF NOT has_function_privilege('authenticated', 'public.approve_leave_request(uuid,uuid,text)', 'EXECUTE')
      OR NOT has_function_privilege('authenticated', 'public.approve_expense_claim(uuid,uuid,text)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.approve_leave_request(uuid,uuid,text)', 'EXECUTE')
-     OR has_function_privilege('anon', 'public.approve_expense_claim(uuid,uuid,text)', 'EXECUTE') THEN
+     OR has_function_privilege('anon', 'public.approve_expense_claim(uuid,uuid,text)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.approve_leave_request(uuid,uuid,text)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.approve_expense_claim(uuid,uuid,text)', 'EXECUTE') THEN
     RAISE EXCEPTION 'approval RPC execute grants do not match authenticated-only access';
   END IF;
 END

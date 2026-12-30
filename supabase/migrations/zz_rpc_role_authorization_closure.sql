@@ -2178,81 +2178,94 @@ BEGIN
 END;
 $function$;
 
-CREATE OR REPLACE FUNCTION public.create_invite(p_email text, p_role text DEFAULT 'staff'::text, p_member_kind text DEFAULT 'staff'::text, p_business_id uuid DEFAULT NULL::uuid, p_expires_days integer DEFAULT 7)
- RETURNS TABLE(p_token text, p_join_url text, p_business_name text, p_seat_available boolean)
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public', 'pg_temp'
+CREATE OR REPLACE FUNCTION public.create_invite(
+  p_email text,
+  p_role text DEFAULT 'staff'::text,
+  p_member_kind text DEFAULT 'staff'::text,
+  p_business_id uuid DEFAULT NULL::uuid,
+  p_expires_days integer DEFAULT 7
+)
+RETURNS TABLE(p_token text, p_join_url text, p_business_name text, p_seat_available boolean)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
 AS $function$
 DECLARE
-  v_business_id UUID;
-  v_inviter staff%ROWTYPE;
-  v_seat_ok BOOLEAN;
-  v_token TEXT;
+  v_business_id uuid;
+  v_inviter public.staff%ROWTYPE;
+  v_seat_ok boolean;
+  v_token text;
+  v_role text;
+  v_kind text;
+  v_days integer;
+  v_active_staff_count integer;
 BEGIN
-    -- Role authorization (zz closure): owner/admin/manager
-  IF NOT public.has_business_role(COALESCE(p_business_id, (SELECT business_id FROM public.get_current_staff() LIMIT 1)), ARRAY['owner','admin','manager']) THEN
-    RAISE EXCEPTION 'Unauthorized: owner, admin or manager role required';
+  SELECT count(*) INTO v_active_staff_count FROM public.get_current_staff();
+  IF p_business_id IS NULL AND v_active_staff_count > 1 THEN
+    RAISE EXCEPTION 'Business id must be specified when the caller belongs to multiple businesses.'
+      USING ERRCODE = '22023';
   END IF;
 
-    -- Role authorization (zz closure): owner/admin/manager
-  IF NOT public.has_business_role(COALESCE(p_business_id, (SELECT business_id FROM public.get_current_staff() LIMIT 1)), ARRAY['owner','admin','manager']) THEN
-    RAISE EXCEPTION 'Unauthorized: owner, admin or manager role required';
-  END IF;
-
-  SELECT * INTO v_inviter FROM public.staff s WHERE s.user_id = auth.uid() LIMIT 1;
+  SELECT * INTO v_inviter
+    FROM public.staff s
+   WHERE s.user_id = auth.uid()
+     AND COALESCE(s.is_active, true)
+     AND COALESCE(s.active, true)
+     AND (p_business_id IS NULL OR s.business_id = p_business_id)
+   ORDER BY s.business_id
+   LIMIT 1;
   IF NOT FOUND THEN
-    RAISE EXCEPTION 'Only business members can send invites.' USING ERRCODE = '42501';
+    RAISE EXCEPTION 'Only active business members can send invites.' USING ERRCODE = '42501';
   END IF;
 
   v_business_id := COALESCE(p_business_id, v_inviter.business_id);
+  v_role := lower(btrim(p_role));
+  v_kind := lower(btrim(p_member_kind));
+  v_days := LEAST(GREATEST(COALESCE(p_expires_days, 7), 1), 30);
 
-  IF v_inviter.business_id != v_business_id
-     OR v_inviter.role NOT IN ('owner', 'admin', 'manager') THEN
+  IF v_inviter.business_id IS DISTINCT FROM v_business_id
+     OR v_inviter.role NOT IN ('owner','admin','manager') THEN
     RAISE EXCEPTION 'Not authorized to invite to this business.' USING ERRCODE = '42501';
   END IF;
-
   IF p_email IS NULL OR btrim(p_email) = '' THEN
     RAISE EXCEPTION 'Invitee email is required' USING ERRCODE = '23502';
   END IF;
-
-  IF p_role NOT IN ('admin', 'manager', 'team_lead', 'staff') THEN
-    RAISE EXCEPTION 'Invalid role. Allowed: admin, manager, team_lead, staff.' USING ERRCODE = '23514';
+  IF v_role IS NULL OR v_role NOT IN ('admin','manager','team_lead','staff') THEN
+    RAISE EXCEPTION 'Invalid or non-invitable staff role.' USING ERRCODE = '23514';
   END IF;
-
-  -- 'owner' is never invitable; other kinds are.
-  IF p_member_kind NOT IN ('staff', 'consultant', 'vendor', 'expert', 'partner') THEN
-    RAISE EXCEPTION 'Invalid member kind. Allowed: staff, consultant, vendor, expert, partner.' USING ERRCODE = '23514';
+  IF v_role IN ('admin','manager') AND v_inviter.role NOT IN ('owner','admin') THEN
+    RAISE EXCEPTION 'Only an owner or admin may issue an admin or manager invitation.' USING ERRCODE = '42501';
+  END IF;
+  IF v_kind IS NULL OR v_kind NOT IN ('staff','consultant','vendor','expert','partner') THEN
+    RAISE EXCEPTION 'Invalid or non-invitable member kind.' USING ERRCODE = '23514';
   END IF;
 
   SELECT public.can_add_team_member(v_business_id) INTO v_seat_ok;
   IF v_seat_ok IS NOT TRUE THEN
-    RETURN QUERY SELECT NULL::TEXT, NULL::TEXT, NULL::TEXT, FALSE;
+    RETURN QUERY SELECT NULL::text, NULL::text, NULL::text, FALSE;
     RETURN;
   END IF;
 
   IF EXISTS (
-    SELECT 1 FROM public.invites
-    WHERE business_id = v_business_id
-      AND email = lower(btrim(p_email))
-      AND used = FALSE
-      AND (expires_at IS NULL OR expires_at > now())
+    SELECT 1 FROM public.invites i
+     WHERE i.business_id = v_business_id
+       AND i.email = lower(btrim(p_email))
+       AND i.used = FALSE
+       AND (i.expires_at IS NULL OR i.expires_at > now())
   ) THEN
     RAISE EXCEPTION 'A pending invite already exists for this email.' USING ERRCODE = '23505';
   END IF;
 
   v_token := encode(gen_random_bytes(32), 'hex');
-
   INSERT INTO public.invites (business_id, email, role, member_kind, token, created_by, expires_at)
-  VALUES (v_business_id, lower(btrim(p_email)), p_role, p_member_kind, v_token, v_inviter.id,
-          CASE WHEN p_expires_days > 0 THEN now() + (p_expires_days || ' days')::INTERVAL ELSE NULL END);
+  VALUES (
+    v_business_id, lower(btrim(p_email)), v_role, v_kind, v_token, v_inviter.id,
+    now() + (v_days || ' days')::interval
+  );
 
   RETURN QUERY
-    SELECT
-      v_token,
-      '/join/' || v_token,
-      (SELECT name FROM public.businesses WHERE id = v_business_id),
-      TRUE;
+    SELECT v_token, '/join/' || v_token,
+      (SELECT name FROM public.businesses WHERE id = v_business_id), TRUE;
 END
 $function$;
 

@@ -1,4 +1,4 @@
-/* Avenize Brand v3 — The Avenue for Business
+/* Avenize Brand v4 — Your business, in clear view.
  * Final runtime layer. Imported after legacy compatibility CSS so the
  * constitutional identity wins without a risky broad component rewrite.
  */
@@ -7,52 +7,53 @@
   --av-font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --av-font-numeric: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
 
-  --av-primary: #111111;
-  --av-primary-hover: #000000;
-  --av-primary-active: #000000;
-  --av-primary-soft: rgba(17, 17, 17, 0.08);
-  --av-primary-subtle: rgba(17, 17, 17, 0.04);
+  --av-primary: #12372A;
+  --av-primary-hover: #0D2B20;
+  --av-primary-active: #0A241B;
+  --av-primary-soft: rgba(18, 55, 42, 0.08);
+  --av-primary-subtle: rgba(18, 55, 42, 0.04);
 
-  --av-surface: #FFFFFF;
-  --av-surface-2: #F5F5F5;
-  --av-surface-3: #E7E7E7;
-  --av-surface-muted: #FAFAFA;
-  --av-surface-elevated: #FFFFFF;
-  --av-home-bg: #F5F5F5;
+  --av-surface: #F5F1E6;
+  --av-surface-2: #EEE8D9;
+  --av-surface-3: #E5DDCB;
+  --av-surface-muted: #FAF8F1;
+  --av-surface-elevated: #F9F6ED;
+  --av-home-bg: #F5F1E6;
 
-  --av-text: #111111;
-  --av-text-secondary: #3F3F46;
-  --av-text-muted: #71717A;
-  --av-text-disabled: #A1A1AA;
+  --av-text: #101614;
+  --av-text-secondary: #55615C;
+  --av-text-muted: #738078;
+  --av-text-disabled: #A1AAA4;
 
-  --av-border: #E7E7E7;
-  --av-border-strong: #D4D4D8;
+  --av-border: #DDD8CA;
+  --av-border-strong: #C9C2B2;
 
-  --av-success: #157342;
+  --av-success: #0F7A55;
   --av-success-soft: rgba(21, 115, 66, 0.08);
-  --av-warning: #845400;
+  --av-warning: #A87500;
   --av-warning-soft: rgba(132, 84, 0, 0.08);
   --av-danger: #B3261E;
   --av-danger-soft: rgba(179, 38, 30, 0.08);
   --av-info: #3F3F46;
   --av-info-soft: rgba(63, 63, 70, 0.08);
 
-  --av-accent: #52525B;
-  --av-accent-soft: rgba(82, 82, 91, 0.08);
+  --av-accent: #0F7A55;
+  --av-accent-soft: rgba(15, 122, 85, 0.08);
   --av-gradient: none;
+  --av-highlight: #D9A21B;
   --av-atmosphere: none;
 
-  --av-glass-bg: rgba(255, 255, 255, 0.98);
-  --av-glass-bg-strong: #FFFFFF;
-  --av-glass-border: rgba(17, 17, 17, 0.08);
+  --av-glass-bg: rgba(249, 246, 237, 0.98);
+  --av-glass-bg-strong: #F9F6ED;
+  --av-glass-border: rgba(18, 55, 42, 0.08);
   --av-glass-blur: 0px;
 
-  --av-shadow-float: 0 8px 28px rgba(17, 17, 17, 0.06), 0 2px 8px rgba(17, 17, 17, 0.04);
-  --av-shadow-sm: 0 1px 2px rgba(17, 17, 17, 0.05), 0 1px 3px rgba(17, 17, 17, 0.03);
-  --av-shadow-md: 0 4px 12px rgba(17, 17, 17, 0.06);
-  --av-shadow-lg: 0 10px 28px rgba(17, 17, 17, 0.08);
+  --av-shadow-float: 0 8px 28px rgba(18, 55, 42, 0.06), 0 2px 8px rgba(18, 55, 42, 0.04);
+  --av-shadow-sm: 0 1px 2px rgba(18, 55, 42, 0.05), 0 1px 3px rgba(18, 55, 42, 0.03);
+  --av-shadow-md: 0 4px 12px rgba(18, 55, 42, 0.06);
+  --av-shadow-lg: 0 10px 28px rgba(18, 55, 42, 0.08);
 
-  --av-primary-soft: rgba(17, 17, 17, 0.08);
+  --av-primary-soft: rgba(18, 55, 42, 0.08);
 }
 
 html,
@@ -114,18 +115,19 @@ body {
 /* App-specific identity reinforcement. */
 [data-avenize-surface="app"] {
   --av-gradient: none;
-  --av-glass-bg: #FFFFFF;
-  --av-glass-bg-strong: #FFFFFF;
+  --av-highlight: #D9A21B;
+  --av-glass-bg: #F9F6ED;
+  --av-glass-bg-strong: #F9F6ED;
   --av-glass-blur: 0px;
   --av-atmosphere: none;
-  --av-primary: #111111;
-  --av-primary-hover: #000000;
-  --av-primary-active: #000000;
-  --av-text: #111111;
-  --av-text-secondary: #3F3F46;
-  --av-text-muted: #71717A;
-  --av-border: #E7E7E7;
-  --av-home-bg: #F5F5F5;
+  --av-primary: #12372A;
+  --av-primary-hover: #0D2B20;
+  --av-primary-active: #0A241B;
+  --av-text: #101614;
+  --av-text-secondary: #55615C;
+  --av-text-muted: #738078;
+  --av-border: #DDD8CA;
+  --av-home-bg: #F5F1E6;
 }
 
 [data-avenize-surface="app"] .av-card,
@@ -141,14 +143,14 @@ body {
 
 [data-avenize-surface="app"] .glass-card,
 [data-avenize-surface="app"] .av-glass-card {
-  background: #FFFFFF !important;
+  background: #F9F6ED !important;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
 ::selection {
-  background: rgba(17, 17, 17, 0.12);
-  color: #111111;
+  background: rgba(18, 55, 42, 0.12);
+  color: #101614;
 }
 
 @media (prefers-reduced-motion: reduce) {

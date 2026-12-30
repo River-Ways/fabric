@@ -19,7 +19,8 @@
 //   Authorization: Bearer avenize_<key>
 //   → returns the business's contacts (read-only)
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
+import { createClient } from "npm:@supabase/supabase-js@^2.111.0"
+import { parseSingleBoundedIntegerQueryParam } from "../_shared/strictQueryParams.ts"
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -85,7 +86,7 @@ Deno.serve(async (req) => {
     return json({ error: 'Missing or malformed Authorization header. Use: Bearer avenize_<key>' }, 401)
   }
   const rawKey = authHeader.substring(7).trim()
-  if (!rawKey.startsWith('avenize_')) {
+  if (rawKey.length > 256 || !rawKey.startsWith('avenize_')) {
     return json({ error: 'Invalid API key format.' }, 401)
   }
 
@@ -111,6 +112,10 @@ Deno.serve(async (req) => {
   const gatewayIdx = pathParts.findIndex((p) => p === 'api-gateway')
   const resource = pathParts[gatewayIdx + 1]
 
+  if (gatewayIdx < 0 || pathParts.length !== gatewayIdx + 2) {
+    return json({ error: 'Unknown resource path.' }, 404)
+  }
+
   if (!resource || !RESOURCES[resource]) {
     return json({
       error: `Unknown resource: "${resource || '(none)'}".`,
@@ -125,7 +130,13 @@ Deno.serve(async (req) => {
   const supabase = createClient(supabaseUrl, anonKey)
 
   const cfg = RESOURCES[resource]
-  const limit = Math.min(parseInt(url.searchParams.get('limit') || '50', 10), 200)
+  const unsupportedQueryParams = [...url.searchParams.keys()].filter((key) => key !== 'limit')
+  if (unsupportedQueryParams.length) {
+    return json({ error: 'Unsupported query parameter.' }, 400)
+  }
+  const parsedLimit = parseSingleBoundedIntegerQueryParam(url, 'limit', 50, 1, 200)
+  if (!parsedLimit.ok) return json({ error: parsedLimit.error }, 400)
+  const limit = parsedLimit.value
 
   const { data, error } = await supabase
     .from(cfg.table)
@@ -135,7 +146,7 @@ Deno.serve(async (req) => {
     .limit(limit)
 
   if (error) {
-    return json({ error: 'Failed to fetch resource.', detail: error.message }, 500)
+    return json({ error: 'Failed to fetch resource.' }, 500)
   }
 
   return json({

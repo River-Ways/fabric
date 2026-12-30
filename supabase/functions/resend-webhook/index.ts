@@ -3,7 +3,8 @@
 // Signature is the authentication — no JWT.
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@^2.111.0'
+import { readBoundedRawBody, parseJsonObjectText } from '../_shared/strictJsonObject.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -102,7 +103,9 @@ serve(async (req) => {
   const webhookSecret = Deno.env.get('RESEND_WEBHOOK_SECRET')
   if (!webhookSecret) return json({ error: 'Not configured' }, 503)
 
-  const rawBody = await req.text()
+  const bounded = await readBoundedRawBody(req, 128 * 1024)
+  if (!bounded.ok) return json({ error: bounded.error }, bounded.status)
+  const rawBody = bounded.raw
   const valid = await verifySvixSignature(
     rawBody,
     webhookSecret,
@@ -112,16 +115,19 @@ serve(async (req) => {
   )
   if (!valid) return json({ error: 'Invalid signature' }, 401)
 
-  let event: any
-  try {
-    event = JSON.parse(rawBody)
-  } catch {
-    return json({ error: 'Invalid JSON' }, 400)
+  const parsed = parseJsonObjectText(rawBody)
+  if (!parsed.ok) return json({ error: parsed.error }, parsed.status)
+  const event = parsed.value
+  const eventData = event.data
+  if (!eventData || typeof eventData !== 'object' || Array.isArray(eventData)) {
+    return json({ error: 'Invalid event data' }, 400)
   }
 
-  const nextStatus = mapResendEventType(event?.type)
-  const messageId = event?.data?.email_id
-  if (!nextStatus || !messageId) return json({ status: 'ignored' })
+  const nextStatus = mapResendEventType(event.type)
+  const messageId = (eventData as Record<string, unknown>).email_id
+  if (!nextStatus || typeof messageId !== 'string' || !messageId.trim() || messageId.length > 255) {
+    return json({ status: 'ignored' })
+  }
 
   const admin = createClient(supabaseUrl, serviceKey)
   const { data: rows } = await admin

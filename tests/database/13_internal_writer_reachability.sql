@@ -125,6 +125,10 @@ BEGIN
   END IF;
 
   -- ------------------------------------------------------------------ teardown
+  -- The member request JWT is still present after RESET ROLE. Clear the
+  -- impersonated identity before trusted fixture cleanup across both tenants.
+  RESET ROLE;
+  PERFORM set_config('request.jwt.claims', '', false);
   DELETE FROM public.meeting_decisions WHERE meeting_id = v_meeting;
   DELETE FROM public.meetings WHERE id = v_meeting;
   DELETE FROM public.staff WHERE id IN (v_a_staff, v_b_staff);

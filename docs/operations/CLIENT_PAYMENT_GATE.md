@@ -32,7 +32,8 @@ Green only when **every** line below is true, verified against **production** (n
 ## The P0 execution sequence (frozen)
 
 ```bash
-export SUPABASE_DB_URL='postgresql://postgres:****@db.<ref>.supabase.co:5432/postgres'
+# Set SUPABASE_DB_URL from the provider's connection settings; never store the URL here.
+: "${SUPABASE_DB_URL:?Set SUPABASE_DB_URL before running the payment gate}"
 export SUPABASE_ACCESS_TOKEN='sbp_****'
 export PAYSTACK_SECRET_KEY='sk_live_****'
 export RESEND_API_KEY='re_****'

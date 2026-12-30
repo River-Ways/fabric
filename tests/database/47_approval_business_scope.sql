@@ -50,10 +50,10 @@ BEGIN
      'e7000000-0000-7000-8000-000000000006', 'Foreign A', 'Foreign A', 'foreign.a@probe.test', 'manager', 'staff', true, true)
   ON CONFLICT (id) DO NOTHING;
 
-  INSERT INTO public.leave_types (id, business_id, name, days_per_year, is_paid, is_active)
+  INSERT INTO public.leave_types (id, business_id, name, code, days_per_year, is_paid, is_active)
   VALUES ('e7000000-0000-7000-8000-000000000011',
           'e7000000-0000-7000-8000-000000000003',
-          'Annual Leave', 20, true, true)
+          'Annual Leave', 'annual', 20, true, true)
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO public.leave_balances (id, staff_id, leave_type_id, year, total_days, used_days, pending_days)
@@ -104,18 +104,39 @@ DO $contract$
 DECLARE
   v_leave text;
   v_expense text;
+  v_leave_config text[];
+  v_expense_config text[];
 BEGIN
   SELECT pg_get_functiondef('public.approve_leave_request(uuid,uuid,text)'::regprocedure) INTO v_leave;
   SELECT pg_get_functiondef('public.approve_expense_claim(uuid,uuid,text)'::regprocedure) INTO v_expense;
+  SELECT p.proconfig INTO v_leave_config
+  FROM pg_proc p WHERE p.oid = 'public.approve_leave_request(uuid,uuid,text)'::regprocedure;
+  SELECT p.proconfig INTO v_expense_config
+  FROM pg_proc p WHERE p.oid = 'public.approve_expense_claim(uuid,uuid,text)'::regprocedure;
 
   IF position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_leave)) = 0
      OR position('V_ACTOR_COUNT <> 1' IN upper(v_leave)) = 0
      OR position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_expense)) = 0
-     OR position('V_ACTOR_COUNT <> 1' IN upper(v_expense)) = 0 THEN
+     OR position('V_ACTOR_COUNT <> 1' IN upper(v_expense)) = 0
+     OR v_leave_config IS NULL OR NOT ('search_path=""' = ANY(v_leave_config))
+     OR v_expense_config IS NULL OR NOT ('search_path=""' = ANY(v_expense_config)) THEN
     RAISE EXCEPTION 'TEST FAIL: approval actor resolution is not target-business scoped';
   END IF;
 END
 $contract$;
+
+DO $privileges$
+BEGIN
+  IF NOT has_function_privilege('authenticated', 'public.approve_leave_request(uuid,uuid,text)', 'EXECUTE')
+     OR NOT has_function_privilege('authenticated', 'public.approve_expense_claim(uuid,uuid,text)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.approve_leave_request(uuid,uuid,text)', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.approve_expense_claim(uuid,uuid,text)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.approve_leave_request(uuid,uuid,text)', 'EXECUTE')
+     OR NOT has_function_privilege('service_role', 'public.approve_expense_claim(uuid,uuid,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'TEST FAIL: approval RPC grants must preserve authenticated and service_role while denying anon';
+  END IF;
+END
+$privileges$;
 
 -- Positive: manager in B can approve B's leave and expense even though the
 -- same identity is ordinary staff in A.
@@ -206,5 +227,38 @@ BEGIN
   END;
 END
 $negative$;
+
+-- service_role is permitted to invoke the RPC, but a backend call without an
+-- authenticated user subject must not acquire approval authority from that
+-- database role alone. This is the supported fail-closed contract.
+SET LOCAL ROLE service_role;
+DO $service_role_without_user$
+BEGIN
+  PERFORM set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, false);
+
+  BEGIN
+    PERFORM public.approve_leave_request(
+      'e7000000-0000-7000-8000-000000000013',
+      'e7000000-0000-7000-8000-000000000008',
+      'service role without user'
+    );
+    RAISE EXCEPTION 'TEST FAIL: service_role without a user subject approved leave';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    RAISE NOTICE 'PASS: service_role without user subject cannot approve leave';
+  END;
+
+  BEGIN
+    PERFORM public.approve_expense_claim(
+      'e7000000-0000-7000-8000-000000000014',
+      'e7000000-0000-7000-8000-000000000008',
+      'service role without user'
+    );
+    RAISE EXCEPTION 'TEST FAIL: service_role without a user subject approved expense';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    RAISE NOTICE 'PASS: service_role without user subject cannot approve expense';
+  END;
+END
+$service_role_without_user$;
+RESET ROLE;
 
 ROLLBACK;

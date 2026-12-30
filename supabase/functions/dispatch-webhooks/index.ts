@@ -13,8 +13,9 @@
  */
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@^2.111.0'
 import { isPublicWebhookTarget } from '../_shared/outbound-webhook-url.ts'
+import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 
 const MAX_BODY_BYTES = 256 * 1024
 const MAX_PAYLOAD_KEYS = 100
@@ -26,13 +27,6 @@ const WEBHOOK_REQUESTS_PER_MINUTE = 60
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-}
-
-interface DispatchRequest {
-  event: string
-  payload: Record<string, unknown>
-  business_id?: string
-  secret?: string
 }
 
 function buildOutboundHeaders(webhook: { auth_type: string; auth_header: string | null; auth_value: string | null }, event: string, timestamp: string): Record<string, string> {
@@ -68,21 +62,17 @@ serve(async (req) => {
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
-    const contentLength = Number(req.headers.get('content-length') || 0)
-    if (Number.isFinite(contentLength) && contentLength > MAX_BODY_BYTES) {
-      return new Response(JSON.stringify({ error: 'Request body is too large' }), { status: 413, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    const parsedBody = await parseStrictJsonObject(req, MAX_BODY_BYTES)
+    if (!parsedBody.ok) {
+      return new Response(JSON.stringify({ error: parsedBody.error }), { status: parsedBody.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     }
-    const rawBody = await req.text()
-    if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) {
-      return new Response(JSON.stringify({ error: 'Request body is too large' }), { status: 413, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
-    }
-    let parsed: DispatchRequest
-    try { parsed = JSON.parse(rawBody) as DispatchRequest } catch {
-      return new Response(JSON.stringify({ error: 'Invalid JSON body' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    const parsed = parsedBody.value
+    if (rejectUnknownFields(parsed, ['event', 'payload', 'business_id', 'secret']).length) {
+      return new Response(JSON.stringify({ error: 'Unknown request fields' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     }
     const { event, payload, business_id, secret } = parsed
 
-    if (!event || event.length > MAX_EVENT_LENGTH) {
+    if (typeof event !== 'string' || !event.trim() || event.length > MAX_EVENT_LENGTH || !/^[a-z0-9_.-]+$/i.test(event)) {
       return new Response(
         JSON.stringify({ error: 'Missing event parameter' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -93,11 +83,11 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: 'payload is invalid or too large' }), { status: 413, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     }
 
-    if (!business_id || !secret) {
-      return new Response(
-        JSON.stringify({ error: 'business_id and secret are required' }),
-        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      )
+    if (typeof business_id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(business_id)) {
+      return new Response(JSON.stringify({ error: 'Invalid business_id' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
+    }
+    if (typeof secret !== 'string' || !secret.trim() || secret.length > 512) {
+      return new Response(JSON.stringify({ error: 'business_id and secret are required' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     }
 
     // SECURITY: Verify the caller knows a valid webhook secret for this business.

@@ -1,4 +1,4 @@
-import { assertEquals, assert } from 'https://deno.land/std@0.224.0/assert/mod.ts'
+import { assertEquals, assert } from './test-assert.ts'
 import { createSarahPlan, hasBlockingFailure, isPlanComplete, nextRunnableNodes } from './sarah-orchestrator.ts'
 
 Deno.test('Sarah creates a bounded investigation graph', () => {
@@ -31,6 +31,24 @@ Deno.test('Sarah marks consequential actions for approval', () => {
   assertEquals(plan.mode, 'execute')
   assertEquals(plan.approvalRequired, true)
   assert(plan.nodes.some(node => node.id === 'act' && node.requiresApproval))
+})
+
+Deno.test('Sarah requires approval for externally visible and irreversible requests', () => {
+  const external = createSarahPlan({
+    businessId: 'b1',
+    userId: 'u1',
+    question: 'Send this update to the customer',
+    hasLiveData: true,
+  })
+  const irreversible = createSarahPlan({
+    businessId: 'b1',
+    userId: 'u1',
+    question: 'Delete this record permanently',
+    hasLiveData: true,
+  })
+  assertEquals(external.approvalRequired, true)
+  assertEquals(external.nodes.find(node => node.id === 'act')?.risk, 'high')
+  assertEquals(irreversible.nodes.find(node => node.id === 'act')?.risk, 'critical')
 })
 
 Deno.test('Sarah only exposes nodes whose dependencies are verified', () => {

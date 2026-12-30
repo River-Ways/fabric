@@ -9,9 +9,15 @@ on:
   # job here is read-only verification — none deploys or writes — so running
   # them pre-merge is safe.
   pull_request:
-    branches: [main]
+    branches: [main, 'integration/**']
     paths:
       - 'src/**'
+      - 'supabase/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - '.github/workflows/**'
+      - 'package.json'
+      - 'package-lock.json'
       - 'supabase/migrations/**'
       - 'supabase/contract/**'
       - 'supabase/constitution/**'
@@ -87,12 +93,33 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          persist-credentials: false
       - name: Verify production contract coverage
-        run: python3 scripts/generate_contract_manifest.py
+        run: |
+          python3 scripts/generate_contract_manifest.py
+          python3 scripts/generate_supabase_manifests.py
+      - name: Upload generated contract artifacts for review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: generated-contract-artifacts
+          path: |
+            supabase/contract/production_contract.json
+            supabase/constitution/schema-manifest.json
+            supabase/constitution/rpc-manifest.json
+            supabase/constitution/policy-manifest.json
+            supabase/constitution/trigger-manifest.json
+            supabase/constitution/index-manifest.json
+            supabase/constitution/edge-function-manifest.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Verify generated contract artifacts are committed
         run: |
-          if ! git diff --exit-code -- supabase/contract/production_contract.json supabase/migrations/20260822160000_contract_integrity_seed.sql; then
-            echo "::error::Contract artifacts are stale. Run: python3 scripts/generate_contract_manifest.py and commit the result."
+          if ! git diff --exit-code -- supabase/contract/production_contract.json supabase/constitution/; then
+            echo "::error::Contract artifacts are stale. Run the contract and Supabase manifest generators, review the output, and commit the artifacts."
             exit 1
           fi
 
@@ -114,7 +141,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
@@ -147,9 +174,14 @@ jobs:
         run: python3 scripts/check_shadowed_repair_coverage.py
 
   governance:
+    needs: contract-manifest
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          persist-credentials: false
       - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
         with:
           deno-version: v2.x
@@ -264,9 +296,24 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/16_cross_module_journeys.sql
+      - name: Service-only RPC JWT-role guards
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/18_service_role_rpc_claim_guards.sql
       - name: RPC authorization audit
         env:
           AVENIZE_AUDIT_DB_URL: postgresql://postgres:postgres@localhost:5432/test_avenize
         run: |
           pip install --quiet psycopg2-binary
           python3 scripts/check_rpc_authorization.py
+      - name: Public booking surface lockdown regression
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/45_public_booking_surface_lockdown.sql
+      - name: Public SECURITY DEFINER and exposed-schema inventory
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/46_public_security_definer_inventory.sql

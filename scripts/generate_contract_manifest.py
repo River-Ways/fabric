@@ -14,10 +14,14 @@ contain, derived from the canonical sources:
      FAILS (this is the generalized schema-drift gate).
 
 Outputs:
-  supabase/contract/production_contract.json   - the machine-readable contract
-  supabase/migrations/20260822160000_contract_integrity_seed.sql
-      - seeds integrity_rules rows (one per contract object) so the DB-side
-        scanner (run_integrity_scan) checks the SAME contract server-side.
+  supabase/contract/production_contract.json - the machine-readable contract
+  supabase/contract/integrity_rules_seed.sql - optional reviewable SQL snapshot,
+      emitted only when --emit-integrity-seed is explicitly supplied.
+
+The initial integrity seed migration is historical/applied migration history.
+Normal contract generation must never rewrite an existing migration. To create
+a production change, generate the optional SQL snapshot, review it, then use the
+Supabase CLI to create a new migration; do not edit the historical seed file.
 
 Classification (used by the verifier + the DB scanner):
   repairable=True            -> missing object may be restored by applying the
@@ -39,7 +43,8 @@ MIGRATIONS = ROOT / "supabase" / "migrations"
 FUNCTIONS_DIR = ROOT / "supabase" / "functions"
 SRC = ROOT / "src"
 CONTRACT_DIR = ROOT / "supabase" / "contract"
-SEED_MIGRATION = MIGRATIONS / "20260822160000_contract_integrity_seed.sql"
+CONTRACT_PATH = CONTRACT_DIR / "production_contract.json"
+SEED_OUTPUT = CONTRACT_DIR / "integrity_rules_seed.sql"
 
 RE_TABLE = re.compile(
     r"create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
@@ -128,14 +133,34 @@ RE_FE_EDGE_URL = re.compile(r"/functions/v1/([a-zA-Z0-9_-]+)\b")
 
 # Objects whose absence/mutation is a SECURITY event, never a silent repair.
 SECURITY_NAME_PATTERNS = re.compile(
-    r"auth|security|rate_limit|password|webauthn|mfa|totp|api_key|secret|"
-    r"platform_admin|riverways|get_current_staff|get_current_accessible|"
-    r"is_platform_admin|is_riverways_admin|rls|permission|tenant_guard|"
-    r"member_kind|role_immutability|structural_immutability|audit",
+    r"(?:^|_)(?:auth(?:entication|orized|orization)?|security|rate_limit|password|"
+    r"webauthn|mfa|totp|api_key|secret|platform_admin|riverways|"
+    r"get_current_staff|get_current_accessible|is_platform_admin|is_riverways_admin|"
+    r"rls|permission|tenant_guard|member_kind|role_immutability|"
+    r"structural_immutability|business_member|business_role|accessible_business|"
+    r"assert_business_access|membership|audit|sso|invite|portal|entitlement|"
+    r"session|otp|domain|admin|active_role|user_in_business|can_access_module|api_keys|rate_limits|capability_authorities|authority_graph|staff_identity_scope|can_add_team_member|payment_transaction_transition|staff_active|"
+    r"approval|approve|deny|reject|time_off|time_entry|time_tracking|automation|notification|webhook|payment|subscription|account_balance|financial|ledger|bank|invoice|expense|leave|payroll|loan|rent)(?:_|$)",
     re.IGNORECASE,
 )
-SECURITY_MIGRATION_HINTS = re.compile(
-    r"revoke|create\s+policy|drop\s+policy|security\s+definer", re.IGNORECASE
+SECURITY_FUNCTION_DEFINER = re.compile(r"\bsecurity\s+definer\b", re.IGNORECASE)
+
+# Table names need a narrower classifier than RPC names. Broad terms such as
+# "session", "portal", "sso", or "admin" describe many ordinary product tables;
+# they must not silently convert every such table into a protected object.
+SECURITY_TABLE_NAME_PATTERNS = re.compile(
+    r"(?:^|_)(?:auth|security|rate_limits?|password|webauthn|mfa|totp|"
+    r"api_keys?|secrets?|platform_admins?|riverways_admins?|riverways_account_types|"
+    r"rls|permissions?|roles?|invites?|memberships?|tenant_guard|member_kind|"
+    r"business_member|business_role|businesses|audit|staff|"
+    r"account_balances|account_deletion_requests|customer_success_accounts|"
+    r"business_entitlements?|business_product_entitlements|business_subscriptions|business_feature_overrides|"
+    r"payment|payments|subscription|subscriptions|"
+    r"financial|ledger|bank|invoice|invoices|expense|expenses|leave|payroll|"
+    r"organization_data_retention_policies|organization_legal_holds|retention_policies|legal_holds|"
+    r"loan_repayments|rent_payments|functional_roles|"
+    r"ai_capability_authorities|authority_graph|staff_hr_sensitive|staff_visible_birthdays)(?:_|$)",
+    re.IGNORECASE,
 )
 
 SKIP_TABLE_PREFIXES = ("pg_", "sql_")
@@ -271,14 +296,156 @@ def parse_edge_functions():
     return out
 
 
-def is_security_sensitive(name, kind, defining_migration_text):
-    if SECURITY_NAME_PATTERNS.search(name):
+def extract_sql_statement(text, start):
+    """Extract one SQL statement, respecting quoted strings and dollar bodies."""
+    i = start
+    single_quote = False
+    double_quote = False
+    line_comment = False
+    block_depth = 0
+    dollar_tag = None
+
+    while i < len(text):
+        if line_comment:
+            if text[i] == "\n":
+                line_comment = False
+            i += 1
+            continue
+        if block_depth:
+            if text.startswith("/*", i):
+                block_depth += 1
+                i += 2
+            elif text.startswith("*/", i):
+                block_depth -= 1
+                i += 2
+            else:
+                i += 1
+            continue
+        if dollar_tag:
+            if text.startswith(dollar_tag, i):
+                i += len(dollar_tag)
+                dollar_tag = None
+            else:
+                i += 1
+            continue
+        if single_quote:
+            if text[i] == "'" and i + 1 < len(text) and text[i + 1] == "'":
+                i += 2
+            elif text[i] == "'":
+                single_quote = False
+                i += 1
+            else:
+                i += 1
+            continue
+        if double_quote:
+            if text[i] == '"' and i + 1 < len(text) and text[i + 1] == '"':
+                i += 2
+            elif text[i] == '"':
+                double_quote = False
+                i += 1
+            else:
+                i += 1
+            continue
+        if text.startswith("--", i):
+            line_comment = True
+            i += 2
+        elif text.startswith("/*", i):
+            block_depth = 1
+            i += 2
+        elif text[i] == "'":
+            single_quote = True
+            i += 1
+        elif text[i] == '"':
+            double_quote = True
+            i += 1
+        elif text[i] == "$":
+            tag = re.match(r"\$[A-Za-z_][A-Za-z0-9_]*\$|\$\$", text[i:])
+            if tag:
+                dollar_tag = tag.group(0)
+                i += len(dollar_tag)
+            else:
+                i += 1
+        elif text[i] == ";":
+            return text[start:i + 1]
+        else:
+            i += 1
+    return text[start:]
+
+
+def function_security_statements(name, migration_text):
+    """Return every complete CREATE FUNCTION statement for this function name.
+
+    A contract entry groups overloads by name, so one SECURITY DEFINER overload
+    must keep the grouped entry security-sensitive even if another overload is
+    SECURITY INVOKER.
+    """
+    statements = []
+    for match in RE_FUNCTION_HEAD.finditer(migration_text):
+        if match.group(1).lower() == name.lower():
+            statements.append(extract_sql_statement(migration_text, match.start()))
+    return statements
+
+
+def is_security_sensitive(name, kind, defining_migration_text, all_migration_text=None):
+    # The core accounts table is sensitive, but suffix-matching "accounts"
+    # would also overclassify unrelated product tables such as portal_accounts.
+    if kind == "table" and name.lower() == "accounts":
         return True
-    if kind == "function" and defining_migration_text and SECURITY_MIGRATION_HINTS.search(
-        defining_migration_text
+    name_pattern = SECURITY_TABLE_NAME_PATTERNS if kind == "table" else SECURITY_NAME_PATTERNS
+    if name_pattern.search(name):
+        return True
+    if kind != "function" or not defining_migration_text:
+        return False
+
+    statements = function_security_statements(name, defining_migration_text)
+    if any(
+        re.search(r"\bSECURITY\s+DEFINER\b", statement, re.IGNORECASE)
+        for statement in statements
     ):
         return True
-    return False
+
+    function_name = re.escape(name)
+    # Function definitions are classified only from their own CREATE FUNCTION
+    # statement, but explicit grants/revocations and search_path hardening may
+    # legitimately live in a later migration. Search all migrations with an
+    # exact function-name/signature anchor so unrelated functions never leak.
+    privilege_scope = all_migration_text if all_migration_text is not None else defining_migration_text
+    exact_privilege = re.compile(
+        rf"\b(?:REVOKE|GRANT)\s+(?:EXECUTE|ALL(?:\s+PRIVILEGES)?)\s+ON\s+FUNCTION\s+(?:public\.)?{function_name}\s*\(",
+        re.IGNORECASE,
+    )
+    if exact_privilege.search(privilege_scope):
+        return True
+
+    exact_search_path = re.compile(
+        rf"\bALTER\s+FUNCTION\s+(?:public\.)?{function_name}\s*\([^;]*?\)\s+SET\s+search_path\b",
+        re.IGNORECASE,
+    )
+    return bool(exact_search_path.search(privilege_scope))
+
+
+def previously_sensitive_objects(contract: dict) -> set[tuple[str, str]]:
+    """Return prior security classifications that generation must never downgrade.
+
+    The manifest is also a reviewed security boundary. A narrower heuristic may
+    improve new classifications, but it must not silently turn a previously
+    protected object into an auto-repairable one. Human review can explicitly
+    change the stored classification in a separate, evidenced edit.
+    """
+    if not isinstance(contract, dict) or not isinstance(contract.get("objects"), list):
+        raise ValueError("existing production contract must contain an objects array")
+
+    protected = set()
+    for obj in contract["objects"]:
+        if not isinstance(obj, dict):
+            raise ValueError("existing production contract contains a malformed object")
+        is_protected = obj.get("security_sensitive") is True or obj.get("repairable") is False
+        if not is_protected:
+            continue
+        if not isinstance(obj.get("kind"), str) or not isinstance(obj.get("name"), str):
+            raise ValueError("protected contract object is missing kind or name")
+        protected.add((obj["kind"], obj["name"]))
+    return protected
 
 
 def sql_quote(value: str) -> str:
@@ -286,6 +453,15 @@ def sql_quote(value: str) -> str:
 
 
 def main():
+    prior_sensitive = set()
+    if CONTRACT_PATH.exists():
+        try:
+            previous_contract = json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))
+            prior_sensitive = previously_sensitive_objects(previous_contract)
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            print(f"ERROR: existing production contract cannot be read safely: {exc}", file=sys.stderr)
+            return 1
+
     tables, views, functions, buckets = parse_migrations()
     fe = parse_frontend()
     edge_functions = parse_edge_functions()
@@ -298,9 +474,15 @@ def main():
             pass
 
     objects = []
+    all_migration_text = "\n".join(migration_texts.values())
 
     def add(kind, name, defined_in):
-        sec = is_security_sensitive(name, kind, migration_texts.get(defined_in, ""))
+        sec = (kind, name) in prior_sensitive or is_security_sensitive(
+            name,
+            kind,
+            migration_texts.get(defined_in, ""),
+            all_migration_text,
+        )
         objects.append(
             {
                 "kind": kind,
@@ -352,7 +534,7 @@ def main():
     }
 
     CONTRACT_DIR.mkdir(parents=True, exist_ok=True)
-    (CONTRACT_DIR / "production_contract.json").write_text(
+    CONTRACT_PATH.write_text(
         json.dumps(contract, indent=2) + "\n", encoding="utf-8"
     )
 
@@ -395,7 +577,7 @@ def main():
             f"{sql_quote(severity)},{auto_repair},"
             + sql_quote("apply_canonical_migration" if obj["repairable"] else "security_repair_required")
             + f",{sql_quote(contract_json)}::jsonb) on conflict(rule_key) do update"
-            + " set contract = excluded.contract, contract_status = 'registered', updated_at = now();"
+            + " set name = excluded.name, description = excluded.description, severity = excluded.severity, auto_repair = excluded.auto_repair, repair_action = excluded.repair_action, contract = excluded.contract, contract_status = 'registered', updated_at = now();"
         )
     # The rules table mirrors the contract exactly: remove rules for objects
     # that left the contract (dropped objects, parser refinements). Only
@@ -406,7 +588,11 @@ def main():
         + f" and rule_key <> all (array[{keys}]::text[]);"
     )
     lines.append("")
-    SEED_MIGRATION.write_text("\n".join(lines), encoding="utf-8")
+    if "--emit-integrity-seed" in sys.argv:
+        SEED_OUTPUT.write_text("\n".join(lines), encoding="utf-8")
+        print(f"wrote review-only integrity seed: {SEED_OUTPUT.relative_to(ROOT)}")
+    else:
+        print("integrity seed unchanged (use --emit-integrity-seed for a review-only SQL snapshot)")
 
     print(f"contract: {len(objects)} objects "
           f"({len(tables)} tables, {len(views)} views, {len(functions)} functions, "

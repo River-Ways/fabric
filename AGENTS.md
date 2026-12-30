@@ -1,3 +1,28 @@
+# Mandatory engineering standard — ACES-001
+
+All engineering work in this repository MUST follow [ACES-001](docs/engineering/AVENIZE_COMPLETE_ENGINEERING_STANDARD.md), governed by [AMDCB-001](docs/closure/AVENIZE_MASTER_DESTINATION_CLOSURE_BLUEPRINT.md). Use [the engineering work-item template](docs/engineering/ENGINEERING_WORK_ITEM_TEMPLATE.md) for material work.
+
+## Required operating behavior
+
+1. Define the customer/business outcome and linked requirement IDs before implementation.
+2. Use the Mouse → Maize → Cheese execution method: investigate the observed problem, implement the smallest safe root-cause fix, then prove and close the intended outcome.
+3. Map affected components, interfaces, dependencies, data boundaries and blast radius before changing shared behavior.
+4. Apply risk-weighted reliability, security, privacy, tenant-isolation, performance, configuration/change and rollback controls. Mark non-applicable controls with a reason.
+5. Use test-first regression coverage for behavior changes. Confirm the test detects the original defect before accepting the fix.
+6. Verify on the exact commit SHA and named environment. Distinguish IMPLEMENTED, VERIFIED, INTEGRATED, RELEASED and CERTIFIED; never promote a state without its evidence.
+7. Reuse existing CI and domain-specific controls before adding another script, workflow, checklist or ledger.
+8. Record evidence with type, SHA where applicable, environment, observation, result, UTC timestamp, artifact, limitations and reviewer. BLOCKED and NOT RUN are not PASS.
+9. For release-impacting changes, identify the artifact, environment, monitoring, service owner, incident path and rollback procedure.
+10. Keep unrelated improvements out of the critical path and record blockers with an owner and next action.
+
+## Approval boundary
+
+Do not perform production DNS/domain changes, traffic cutover, production promotion, production migrations, destructive or unapproved customer-data mutations, live payments/refunds, secret disclosure/permission expansion, paid plan upgrades or removal of the production fallback without explicit approval from the authorised owner. If impact is unclear, stop before the irreversible action.
+
+The ACES policy gate validates this standard's integrity only. It is not product, security, Preview, production or customer-outcome certification.
+
+---
+
 ## Session (2026-10-09): Cross-module journey matrix finds the graph was silently empty
 
 The remaining §15 gap was not "more tests" — it was that no test asserted a

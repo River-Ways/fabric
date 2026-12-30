@@ -354,3 +354,11 @@ The numbered external gates were re-checked in order during the current closeout
 7. **Supabase native leaked-password protection — PLAN-LIMITED; COMPENSATING CONTROL IMPLEMENTED.** Supabase's native Auth control remains unavailable on the current plan. Avenize now performs a free HIBP k-anonymity check locally before web signup and password-setting/reset operations, with fail-closed behavior and automated tests. This is recorded as an application-layer compensating control; the Supabase Advisor warning is not being misrepresented as cleared.
 
 **Result:** source implementation continues to advance, but the external evidence gates remain fail-closed. Ads readiness stays **NO-GO / external evidence required** until these gates are actually demonstrated.
+
+## Active engineering priority — 2026-12-29
+
+**Current focus: Ads Gate closeout.** The authoritative integration candidate is PR [#1164](https://github.com/River-Ways/fabric/pull/1164), branch `integration/avenize-master-workstream-20261228`. Keep source PRs open as evidence and reconcile selectively; do not merge branches wholesale.
+
+The live Ads Gate execution register is [`docs/operations/ADS_READINESS.md`](docs/operations/ADS_READINESS.md). It contains the exact-head status, current failures, ordered remediation, external evidence blockers and release boundary. Update that register as work advances; do not create parallel Ads Gate registers.
+
+Current disposition: **DRAFT / NO-GO**. The latest observed exact-head failure set is recorded in the Ads Readiness register. Source corrections made after that run remain unverified until the new exact-head workflows complete. Vercel remains Hobby/Free; no upgrade. Production release, Cloudflare Worker/DNS changes, production migrations, live payments, customer-data mutations and secret changes remain outside this workstream's routine execution authorization.

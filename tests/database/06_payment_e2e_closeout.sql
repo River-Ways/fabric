@@ -16,6 +16,19 @@
 -- it, keeping this suite focused on the payment closeout contract.
 alter table public.staff add column if not exists is_active boolean default true;
 
+-- The canonical River Ways authority lives in the protected platform
+-- schema, not the legacy public email allowlist. This disposable migration
+-- test database needs the same narrow roster shape before exercising the
+-- payment closeout report's real authorization gate.
+create schema if not exists platform;
+create table if not exists platform.riverways_admins (
+  user_id uuid primary key,
+  active boolean not null default true,
+  mfa_required boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 -- ---------------------------------------------------------------- fixtures
 -- Fixed identities so the script is re-runnable.
 \set genuine_business 'aaaa0000-0000-4000-8000-00000000aa01'
@@ -41,8 +54,9 @@ on conflict do nothing;
 insert into auth.users (id, email) values
   (:'admin_user'::uuid, 'closeout-admin@riverways.test')
 on conflict (id) do nothing;
-insert into public.riverways_admins (email) values ('closeout-admin@riverways.test')
-on conflict (email) do nothing;
+insert into platform.riverways_admins (user_id, active, mfa_required)
+values (:'admin_user'::uuid, true, false)
+on conflict (user_id) do update set active = true, mfa_required = false;
 
 -- Production customer: fully reconciled (ledger = base+tax = requested, evidence present).
 insert into public.payment_transactions

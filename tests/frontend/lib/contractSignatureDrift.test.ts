@@ -39,7 +39,7 @@ function loadVerifier() {
     '  "empty": m.signature_body(""),',
     '  "two": m.signature_body("p_meeting_id uuid, p_decision_text text"),',
     '}))',
-  ].join('\n')
+  ].join(String.fromCharCode(10))
   const out = execFileSync('python3', ['-c', script], { encoding: 'utf8' })
   return JSON.parse(out) as {
     empty: Record<string, unknown>
@@ -111,4 +111,72 @@ describe('contract signature drift detection', () => {
     expect(gen).toMatch(/if signature is None:[\s\S]{0,160}functions\.pop\(name, None\)/)
     expect(gen).toMatch(/signature is not None|else:/)
   })
+  it('classifies security controls per function instead of per migration file', () => {
+    const generator = resolve(root, 'scripts/generate_contract_manifest.py')
+    const script = [
+      'import importlib.util, json',
+      `spec = importlib.util.spec_from_file_location("generator", ${JSON.stringify(generator)})`,
+      'm = importlib.util.module_from_spec(spec)',
+      'spec.loader.exec_module(m)',
+      'migration = """',
+      'CREATE OR REPLACE FUNCTION public.safe_helper() RETURNS void LANGUAGE plpgsql AS $$ BEGIN NULL; END; $$;',
+      'CREATE OR REPLACE FUNCTION public.protected_helper() RETURNS void LANGUAGE plpgsql SECURITY DEFINER AS $$ BEGIN NULL; END; $$;',
+      'REVOKE EXECUTE ON FUNCTION public.revoked_helper() FROM PUBLIC;',
+      'CREATE OR REPLACE FUNCTION public.revoked_helper() RETURNS void LANGUAGE sql AS $$ SELECT; $$;',
+      '"""',
+      'print(json.dumps({',
+      '  "safe": m.is_security_sensitive("safe_helper", "function", migration),',
+      '  "protected": m.is_security_sensitive("protected_helper", "function", migration),',
+      '  "revoked": m.is_security_sensitive("revoked_helper", "function", migration),',
+      '}))',
+    ].join(String.fromCharCode(10))
+    const result = JSON.parse(execFileSync('python3', ['-c', script], { encoding: 'utf8' }))
+    expect(result).toEqual({ safe: false, protected: true, revoked: true })
+  })
+
+  it('refreshes rule severity and repair classification on contract upsert', () => {
+    const gen = readFileSync(
+      resolve(root, 'scripts/generate_contract_manifest.py'),
+      'utf8',
+    )
+    expect(gen).toContain('name = excluded.name')
+    expect(gen).toContain('description = excluded.description')
+    expect(gen).toContain('severity = excluded.severity')
+    expect(gen).toContain('auto_repair = excluded.auto_repair')
+    expect(gen).toContain('repair_action = excluded.repair_action')
+  })
+
+  it('does not classify ordinary authority-ranking helpers as auth controls', () => {
+    const generator = resolve(root, 'scripts/generate_contract_manifest.py')
+    const script = [
+      'import importlib.util, json',
+      `spec = importlib.util.spec_from_file_location("generator", ${JSON.stringify(generator)})`,
+      'm = importlib.util.module_from_spec(spec)',
+      'spec.loader.exec_module(m)',
+      'names = ["action_authority_rung_rank", "check_auth_rate_limit", "is_authorized_user"]',
+      'print(json.dumps({name: m.is_security_sensitive(name, "function", "") for name in names}))',
+    ].join(String.fromCharCode(10))
+    const result = JSON.parse(execFileSync('python3', ['-c', script], { encoding: 'utf8' }))
+    expect(result).toEqual({
+      action_authority_rung_rank: false,
+      check_auth_rate_limit: true,
+      is_authorized_user: true,
+    })
+  })
+
+  it('keeps identity, invitation, portal, role and entitlement RPCs security-sensitive', () => {
+    const generator = resolve(root, 'scripts/generate_contract_manifest.py')
+    const script = [
+      'import importlib.util, json',
+      `spec = importlib.util.spec_from_file_location("generator", ${JSON.stringify(generator)})`,
+      'm = importlib.util.module_from_spec(spec)',
+      'spec.loader.exec_module(m)',
+      'names = ["update_sso_session", "validate_invite_token", "verify_portal_session", "provision_sso_user", "user_is_admin", "user_in_business", "can_access_module", "sync_entitlement_from_subscription", "record_otp_verification", "verify_custom_domain", "set_active_role"]',
+      'print(json.dumps({name: m.is_security_sensitive(name, "function", "") for name in names}))',
+    ].join(String.fromCharCode(10))
+    const result = JSON.parse(execFileSync('python3', ['-c', script], { encoding: 'utf8' }))
+    expect(Object.values(result).every(Boolean)).toBe(true)
+  })
+
+
 })

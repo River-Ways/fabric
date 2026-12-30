@@ -1,5 +1,5 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@^2.111.0'
 import { parseStrictJsonObject, rejectUnknownFields } from '../_shared/strictJsonObject.ts'
 
 const VALID_PLANS = ['starter', 'team', 'business', 'pro', 'scale']
@@ -122,7 +122,7 @@ serve(async (req) => {
     kind: 'subscription_checkout',
     plan_code: planCode,
     billing_cycle: billingCycle,
-    amount_cents: null,
+    amount_cents: catalogCents,
     currency: 'USD',
     status: 'pending',
     metadata: { ...customData, paddle_price_id: priceId, environment },
@@ -161,11 +161,14 @@ serve(async (req) => {
     return json({ error: message }, 502)
   }
 
-  await admin.from('payment_transactions').update({
+  const { data: persistedLedger, error: persistError } = await admin.from('payment_transactions').update({
     provider_reference: transaction.id,
-    metadata: { ...customData, paddle_price_id: priceId, checkout_url: transaction.checkout?.url || null },
+    metadata: { ...customData, paddle_price_id: priceId, paddle_transaction_id: transaction.id, checkout_url: transaction.checkout?.url || null },
     status: 'processing',
-  }).eq('provider', 'paddle').eq('provider_reference', reference)
+  }).eq('provider', 'paddle').eq('provider_reference', reference).select('id').single()
+  if (persistError || !persistedLedger) {
+    return json({ error: 'Could not persist Paddle transaction reference; checkout was not released' }, 500)
+  }
 
   return json({
     transactionId: transaction.id,

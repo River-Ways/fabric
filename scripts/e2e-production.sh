@@ -6,7 +6,7 @@ APP_URL="${APP_URL:-https://app.avenize.com/app}"
 BASE="${SUPABASE_URL:-}"; KEY="${SUPABASE_KEY:-}"; SERVICE_KEY="${SUPABASE_SERVICE_ROLE_KEY:-}"
 EMAIL="${E2E_EMAIL:-}"; PASSWORD="${E2E_PASSWORD:-}"; DISPOSABLE_USER=""; BUSINESS_ID=""; PASS=0; FAIL=0
 cleanup(){
-  if [ -n "$BUSINESS_ID" ] && [ -n "$SERVICE_KEY" ]; then
+  if [ -n "$DISPOSABLE_USER" ] && [ -n "$BUSINESS_ID" ] && [ -n "$SERVICE_KEY" ]; then
     curl -sS -X DELETE "$BASE/rest/v1/businesses?id=eq.${BUSINESS_ID}" -H "apikey: $SERVICE_KEY" -H "Authorization: Bearer $SERVICE_KEY" >/dev/null || true
   fi
   if [ -n "$DISPOSABLE_USER" ] && [ -n "$SERVICE_KEY" ]; then
@@ -66,7 +66,8 @@ if [ -n "$TOKEN" ]; then
       FN="${SPEC%%|*}"; BODY="${SPEC#*|}"; RESP=$(rpc "$FN" "$TOKEN" "$BODY")
       if printf '%s' "$RESP" | grep -qiE 'schema cache|PGRST202|does not exist|function .* does not exist'; then fail "rpc/$FN" "missing or argument mismatch"; else pass "rpc/$FN" "callable for authenticated member"; fi
     done
-    CONTACT=$(rest POST "contacts" "$TOKEN" "{\"business_id\":\"$BUSINESS_ID\",\"full_name\":\"E2E Contact\",\"email\":\"e2e-${STAMP}@example.com\"}")
+    if [ -n "$DISPOSABLE_USER" ]; then
+      CONTACT=$(rest POST "contacts" "$TOKEN" "{\"business_id\":\"$BUSINESS_ID\",\"full_name\":\"E2E Contact\",\"email\":\"e2e-${STAMP}@example.com\"}")
     CONTACT_ID=$(printf '%s' "$CONTACT" | python3 -c "import sys,json; r=json.load(sys.stdin); print((r[0].get('id') if isinstance(r,list) and r else '') or '')" 2>/dev/null || true)
     [ -n "$CONTACT_ID" ] && pass "crm/contact" "contact create persists through RLS" || fail "crm/contact" "contact create failed"
     DEAL=$(rest POST "deals" "$TOKEN" "{\"business_id\":\"$BUSINESS_ID\",\"title\":\"E2E Deal\",\"contact_name\":\"E2E Contact\",\"contact_id\":\"$CONTACT_ID\",\"stage\":\"active\",\"value\":100000,\"probability\":50}")
@@ -78,9 +79,11 @@ if [ -n "$TOKEN" ]; then
     EVENT=$(rest POST "events" "$TOKEN" "{\"business_id\":\"$BUSINESS_ID\",\"organizer_id\":\"$USER_ID\",\"title\":\"E2E Event\",\"event_type\":\"event\",\"start_time\":\"$EVENT_TIME\",\"all_day\":false}")
     EVENT_ID=$(printf '%s' "$EVENT" | python3 -c "import sys,json; r=json.load(sys.stdin); print((r[0].get('id') if isinstance(r,list) and r else '') or '')" 2>/dev/null || true)
     [ -n "$EVENT_ID" ] && pass "calendar/create" "calendar event persists through RLS" || fail "calendar/create" "calendar event create failed"
+    fi
   fi
   for SPEC in 'my_payment_request|{}' 'resolve_current_user_context|{}'; do FN="${SPEC%%|*}"; BODY="${SPEC#*|}"; RESP=$(rpc "$FN" "$TOKEN" "$BODY"); if printf '%s' "$RESP" | grep -qiE 'schema cache|PGRST202|does not exist|function .* does not exist'; then fail "rpc/$FN" "missing or argument mismatch"; else pass "rpc/$FN" "callable for authenticated member"; fi; done
-  IFS=',' read -r -a E2E_CURRENCIES <<< "${PRODUCTION_E2E_CURRENCIES:-NGN}"
+  if [ -n "$DISPOSABLE_USER" ]; then
+    IFS=',' read -r -a E2E_CURRENCIES <<< "${PRODUCTION_E2E_CURRENCIES:-NGN}"
   for CURRENCY in "${E2E_CURRENCIES[@]}"; do
     CURRENCY=$(printf '%s' "$CURRENCY" | tr '[:lower:]' '[:upper:]' | xargs)
     [ -n "$CURRENCY" ] || continue
@@ -91,5 +94,6 @@ if [ -n "$TOKEN" ]; then
       fail "payments/$CURRENCY" "canonical Paystack checkout failed: $(printf '%s' "$CHECKOUT" | head -c 180)"
     fi
   done
+  fi
 fi
 printf '\nPASS=%s FAIL=%s\n' "$PASS" "$FAIL"; [ "$FAIL" -eq 0 ] && printf 'RESULT: E2E READY\n' && exit 0; printf 'RESULT: E2E NOT READY\n'; exit 1

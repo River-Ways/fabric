@@ -126,162 +126,56 @@ Deno.serve(async (req) => {
 
   if (providerStatus === 'success') {
     const paidAt = String(p.paid_at || new Date().toISOString())
-    const metadata = {
-      ...((ledger.metadata || {}) as Record<string, unknown>),
-      paystack_status: 'success',
-      paystack_channel: p.channel ?? null,
-      gateway_response: p.gateway_response ?? null,
-      fees: p.fees ?? null,
-      verification_source: 'browser_return',
+    const eventId = `verify:${reference}:${providerStatus}`
+    const { error: eventError } = await admin.from('payment_webhook_events').insert({
+      provider: 'paystack',
+      event_id: eventId,
+      event_type: 'browser_verification',
+      payload: verifyBody.data,
+    })
+    if (eventError && eventError.code !== '23505') {
+      return json({ error: 'Could not record verification event' }, 500, origin)
     }
 
-    // Atomic claim: exactly one caller may move a ledger row to `success`. A
-    // webhook and this browser return can race, and without the claim both would
-    // settle, double-counting subscription payments and invoice amounts.
-    const settlement = {
-      status: 'success',
-      verified_at: new Date().toISOString(),
-      paid_at: paidAt,
-      metadata,
-      updated_at: new Date().toISOString(),
+    const { data: settlement, error: settlementError } = await admin.rpc('settle_provider_payment', {
+      p_provider: 'paystack',
+      p_provider_reference: reference,
+      p_event_id: eventId,
+      p_paid_at: paidAt,
+      p_amount_cents: amount,
+      p_expected_amount_cents: requestedAmount,
+      p_currency: currency,
+      p_provider_metadata: {
+        business_id: ledger.business_id,
+        plan_code: ledger.plan_code,
+        paystack_status: providerStatus,
+        paystack_channel: p.channel ?? null,
+        gateway_response: p.gateway_response ?? null,
+        fees: p.fees ?? null,
+        verification_source: 'browser_return',
+        provider_amount: amount,
+        provider_currency: currency,
+      },
+    })
+    if (settlementError) {
+      await admin.from('payment_webhook_events').update({
+        processing_result: 'failed',
+        error: settlementError.message,
+        processed_at: new Date().toISOString(),
+      }).eq('provider', 'paystack').eq('event_id', eventId)
+      return json({ error: 'Atomic settlement failed' }, 500, origin)
     }
-
-    const pendingClaim = await admin
-      .from('payment_transactions')
-      .update(settlement)
-      .eq('id', ledger.id)
-      .eq('status', 'pending')
-      .select('id')
-
-    let claimed = Boolean(pendingClaim.data?.length)
-
-    if (!claimed && ledger.status === 'processing') {
-      const processingClaim = await admin
-        .from('payment_transactions')
-        .update(settlement)
-        .eq('id', ledger.id)
-        .eq('status', 'processing')
-        .select('id')
-      claimed = Boolean(processingClaim.data?.length)
-    }
-
-    if (claimed) {
-      if (ledger.kind === 'subscription' || ledger.kind === 'subscription_checkout') {
-        const planName = String(
-          (ledger.metadata as Record<string, unknown> | null)?.plan_name ||
-            ledger.plan_code ||
-            'Subscription',
-        )
-        const days = ledger.billing_cycle === 'yearly' ? 365 : 30
-        const next = new Date(Date.now() + days * 86400000).toISOString()
-        const baseAmountCents = Number(
-          (ledger.metadata as Record<string, unknown> | null)?.base_amount_cents ||
-            ledger.amount_cents,
-        )
-
-        const { data: subscription, error: subError } = await admin
-          .from('business_subscriptions')
-          .upsert(
-            {
-              business_id: ledger.business_id,
-              provider: 'paystack',
-              plan_code: ledger.plan_code,
-              plan_name: planName,
-              status: 'active',
-              billing_cycle: ledger.billing_cycle,
-              amount_cents: baseAmountCents,
-              currency: ledger.currency,
-              next_billing_date: next,
-              trial_ends_at: null,
-              cancelled_at: null,
-              last_payment_reference: reference,
-            },
-            { onConflict: 'business_id' },
-          )
-          .select()
-          .single()
-        if (subError) return json({ error: 'Could not activate subscription' }, 500, origin)
-
-        const { data: existingPayment } = await admin
-          .from('subscription_payments')
-          .select('id')
-          .eq('provider_payment_id', reference)
-          .maybeSingle()
-        if (!existingPayment) {
-          const { error } = await admin.from('subscription_payments').insert({
-            business_id: ledger.business_id,
-            subscription_id: subscription.id,
-            provider: 'paystack',
-            provider_payment_id: reference,
-            amount_cents: ledger.amount_cents,
-            currency: ledger.currency,
-            status: 'successful',
-            description: `${planName} plan (${ledger.billing_cycle})`,
-            paid_at: paidAt,
-          })
-          if (error && error.code !== '23505') {
-            return json({ error: 'Could not record subscription payment' }, 500, origin)
-          }
-        }
-      } else {
-        const invoiceId = String(
-          (ledger.metadata as Record<string, unknown> | null)?.invoice_id || '',
-        )
-        if (invoiceId) {
-          const { data: invoice } = await admin
-            .from('invoices')
-            .select('id,total,amount_paid')
-            .eq('id', invoiceId)
-            .eq('business_id', ledger.business_id)
-            .maybeSingle()
-          if (invoice) {
-            const paid = Number(invoice.amount_paid || 0) + Number(ledger.amount_cents) / 100
-            const balance = Math.max(0, Number(invoice.total) - paid)
-            const { error } = await admin
-              .from('invoices')
-              .update({
-                amount_paid: paid,
-                balance,
-                status: balance <= 0.01 ? 'paid' : 'partially_paid',
-                updated_at: new Date().toISOString(),
-              })
-              .eq('id', invoiceId)
-              .eq('business_id', ledger.business_id)
-            if (error) return json({ error: 'Could not update invoice' }, 500, origin)
-          }
-        }
-
-        const { data: existingAccounting } = await admin
-          .from('payments')
-          .select('id')
-          .eq('business_id', ledger.business_id)
-          .eq('reference', reference)
-          .maybeSingle()
-        if (!existingAccounting) {
-          const { error } = await admin.from('payments').insert({
-            business_id: ledger.business_id,
-            date: paidAt.slice(0, 10),
-            amount: Number(ledger.amount_cents) / 100,
-            type: 'receive',
-            method: 'paystack',
-            description: 'Paystack customer payment',
-            reference,
-            status: 'completed',
-            allocation_status: 'allocated',
-            invoice_id: invoiceId || null,
-            provider: 'paystack',
-            currency: ledger.currency,
-            provider_reference: reference,
-            payment_type: 'invoice',
-            payment_method: 'paystack',
-            idempotency_key: `paystack:${reference}`,
-          })
-          if (error && error.code !== '23505') {
-            return json({ error: 'Could not record accounting payment' }, 500, origin)
-          }
-        }
-      }
-    }
+    return json({
+      reference,
+      status: settlement?.status ?? 'processed',
+      providerStatus,
+      kind: ledger.kind,
+      planCode: ledger.plan_code,
+      billingCycle: ledger.billing_cycle,
+      amountCents: ledger.amount_cents,
+      currency: ledger.currency,
+      paidAt,
+    }, 200, origin)
   } else if (['failed', 'abandoned', 'reversed'].includes(providerStatus)) {
     await admin
       .from('payment_transactions')
