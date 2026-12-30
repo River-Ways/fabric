@@ -20,6 +20,9 @@ DECLARE
 BEGIN
   -- Anonymous JWT must be denied by the function body, not merely by grants.
   PERFORM set_config('request.jwt.claims', json_build_object('role', 'anon')::text, false);
+  IF public.is_platform_admin() IS NOT FALSE THEN
+    RAISE EXCEPTION 'anonymous caller was recognized as platform admin';
+  END IF;
 
   BEGIN
     PERFORM * FROM public.claim_account_deletion_requests(1);
@@ -72,6 +75,9 @@ BEGIN
     json_build_object('sub', '00000000-0000-0000-0000-000000000096')::text,
     false
   );
+  IF public.is_platform_admin() IS NOT FALSE THEN
+    RAISE EXCEPTION 'subject-only JWT was recognized as platform admin';
+  END IF;
   SELECT count(*) INTO v_rows
   FROM public.refresh_business_metrics('00000000-0000-0000-0000-000000000098');
   IF v_rows <> 0 THEN
@@ -155,6 +161,13 @@ BEGIN
     RAISE EXCEPTION 'inactive River Ways roster member retained platform-admin access';
   END IF;
 
+  INSERT INTO auth.users (id, email)
+  VALUES ('00000000-0000-0000-0000-000000000095', 'legacy-platform-admin@riverways.test')
+  ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email;
+  INSERT INTO public.platform_admins (email)
+  VALUES ('legacy-platform-admin@riverways.test')
+  ON CONFLICT (email) DO NOTHING;
+
   PERFORM set_config(
     'request.jwt.claims',
     json_build_object(
@@ -164,7 +177,7 @@ BEGIN
     false
   );
   IF public.is_platform_admin() IS NOT FALSE THEN
-    RAISE EXCEPTION 'ordinary customer was recognized as platform admin';
+    RAISE EXCEPTION 'legacy email allowlist must not grant platform-admin access';
   END IF;
 
   IF has_function_privilege('anon', 'public.is_platform_admin()', 'EXECUTE') THEN
