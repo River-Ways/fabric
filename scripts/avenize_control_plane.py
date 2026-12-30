@@ -43,6 +43,18 @@ def configured(*names: str) -> bool:
 def main() -> int:
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     checks: list[dict] = []
+    production_bundle_matches = os.environ.get("AVENIZE_PRODUCTION_BUNDLE_TARGET_MATCH", "").strip().lower() == "true"
+    checks.append({
+        "name": "production-app-backend-target",
+        "status": "PASS" if production_bundle_matches else "BLOCKED",
+        "required": True,
+        "output_tail": (
+            "Live application bundle matches the canonical production Supabase URL and public key."
+            if production_bundle_matches else
+            "Live application bundle does not match the canonical production Supabase URL and public key. "
+            "Static checks may run, but production application/backend integrity remains blocked."
+        ),
+    })
     checks.append(run("contract-manifest", [sys.executable, "scripts/generate_contract_manifest.py"]))
     checks.append(run("schema-drift", [sys.executable, "scripts/check_schema_drift.py"]))
     checks.append(run("rpc-signatures", [sys.executable, "scripts/audit_rpc_signatures.py"]))
