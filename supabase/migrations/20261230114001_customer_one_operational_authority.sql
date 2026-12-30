@@ -342,12 +342,8 @@ WITH CHECK (
   )
 );
 
--- Replace the old 15-argument function rather than leaving an overload that
--- could bypass the new role and deal-link checks for legacy callers.
-DROP FUNCTION IF EXISTS public.create_invoice(
-  text, jsonb, numeric, boolean, numeric, text, text, text, text,
-  timestamptz, boolean, text, text, uuid, uuid
-);
+-- Add the deal-aware overload while retaining the legacy signature as a
+-- guarded compatibility wrapper below. Both entry points use the same checks.
 
 CREATE FUNCTION public.create_invoice(
   p_client_name text,
@@ -536,6 +532,45 @@ EXCEPTION
     RETURN jsonb_build_object('ok', false, 'error', 'INVOICE_CREATE_FAILED');
 END;
 $function$;
+
+CREATE OR REPLACE FUNCTION public.create_invoice(
+  p_client_name text,
+  p_items jsonb,
+  p_vat_rate numeric DEFAULT 0,
+  p_apply_wht boolean DEFAULT false,
+  p_wht_rate numeric DEFAULT 0.05,
+  p_client_email text DEFAULT NULL,
+  p_client_address text DEFAULT NULL,
+  p_job_reference text DEFAULT NULL,
+  p_invoice_number text DEFAULT NULL,
+  p_due_date timestamptz DEFAULT NULL,
+  p_is_proforma boolean DEFAULT false,
+  p_notes text DEFAULT NULL,
+  p_currency text DEFAULT NULL,
+  p_staff_id uuid DEFAULT NULL,
+  p_business_id uuid DEFAULT NULL
+)
+RETURNS jsonb
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path TO 'public', 'extensions', 'auth', 'storage', 'pg_temp'
+AS $function$
+  SELECT public.create_invoice(
+    p_client_name, p_items, p_vat_rate, p_apply_wht, p_wht_rate,
+    p_client_email, p_client_address, p_job_reference, p_invoice_number,
+    p_due_date, p_is_proforma, p_notes, p_currency, p_staff_id,
+    p_business_id, NULL::uuid
+  );
+$function$;
+
+REVOKE ALL ON FUNCTION public.create_invoice(
+  text, jsonb, numeric, boolean, numeric, text, text, text, text,
+  timestamptz, boolean, text, text, uuid, uuid
+) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_invoice(
+  text, jsonb, numeric, boolean, numeric, text, text, text, text,
+  timestamptz, boolean, text, text, uuid, uuid
+) TO authenticated;
 
 REVOKE ALL ON FUNCTION public.create_invoice(
   text, jsonb, numeric, boolean, numeric, text, text, text, text,
