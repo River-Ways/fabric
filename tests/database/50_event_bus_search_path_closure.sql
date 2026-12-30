@@ -37,8 +37,10 @@ BEGIN
       position('public.business_events' in v_def) = 0
       OR position('public.business_event_handlers' in v_def) = 0
       OR position('public.%I' in v_def) = 0
+      OR position('pg_advisory_xact_lock' in v_def) = 0
+      OR position('public.run_workflows_for_business_event' in v_def) = 0
     ) THEN
-      RAISE EXCEPTION 'Event dispatcher must qualify event relations and handler dispatch';
+      RAISE EXCEPTION 'Event dispatcher must preserve its lock, handler dispatch and workflow bridge';
     ELSIF v_signature LIKE '%handler_update_entity_freshness%' AND (
       position('public.business_events' in v_def) = 0
       OR position('public.entity_freshness' in v_def) = 0
