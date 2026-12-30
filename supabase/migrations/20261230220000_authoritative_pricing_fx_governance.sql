@@ -32,6 +32,10 @@ CREATE TABLE IF NOT EXISTS public.pricing_fx_policy_events (
   recorded_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- The pricing catalogue is public-read, never client-writable.
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE public.pricing_tiers
+  FROM PUBLIC, anon, authenticated;
+
 ALTER TABLE public.pricing_fx_policy_events ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.pricing_fx_policy_events FROM PUBLIC, anon, authenticated, service_role;
 -- Only the SECURITY DEFINER audit trigger may append events; service_role is read-only.
@@ -118,6 +122,8 @@ BEGIN
   SELECT CASE
     WHEN t.founding_period_ends_at IS NOT NULL
       AND now() > t.founding_period_ends_at
+      AND CASE WHEN p_billing_cycle = 'yearly'
+        THEN t.usd_future_yearly_cents ELSE t.usd_future_monthly_cents END IS NOT NULL
       THEN CASE WHEN p_billing_cycle = 'yearly'
         THEN t.usd_future_yearly_cents ELSE t.usd_future_monthly_cents END
     ELSE CASE WHEN p_billing_cycle = 'yearly'
