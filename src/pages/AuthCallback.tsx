@@ -155,6 +155,26 @@ export default function AuthCallback() {
       }
     }
 
+    // Email-confirmed invite signups return with the invite token in this
+    // callback URL. Accept it server-side only after authentication and MFA;
+    // never persist the bearer token in browser storage.
+    const inviteToken = searchParams.get('token')
+    if (inviteToken && activeSession && membership === 'onboarding_required') {
+      const metadata = activeSession.user.user_metadata || {}
+      const staffName = metadata.full_name || metadata.name || null
+      const { error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: inviteToken,
+        p_staff_name: staffName,
+      })
+      if (inviteError) {
+        setError(inviteError.message || 'We could not accept this invitation. Return to the invitation link and try again.')
+        return
+      }
+      await refreshStaff()
+      navigate('/app', { replace: true })
+      return
+    }
+
     // Consume only after the MFA gate so the selected destination survives a
     // required second factor and is then removed from tab storage exactly once.
     const pendingRedirect = consumePendingPostLoginDestination()
