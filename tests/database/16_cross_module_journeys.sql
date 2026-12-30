@@ -188,6 +188,68 @@ begin
   END;
   PERFORM set_config('request.jwt.claims', '', false);
 
+  -- A non-privileged member may edit ordinary profile fields, but must never
+  -- self-promote or move their membership to another tenant. The fixture is
+  -- collision-safe: an existing row is never overwritten and must match.
+  INSERT INTO auth.users (id, email)
+  VALUES ('cc000000-0000-4000-8000-000000000003', 'journey-staff@journey.test')
+  ON CONFLICT (id) DO NOTHING;
+  INSERT INTO public.staff (id, business_id, user_id, name, email, role, active, is_active)
+  VALUES (
+    'ee000000-0000-4000-8000-000000000001',
+    v_biz,
+    'cc000000-0000-4000-8000-000000000003',
+    'Journey Staff',
+    'journey-staff@journey.test',
+    'staff',
+    true,
+    true
+  )
+  ON CONFLICT (id) DO NOTHING;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.staff
+     WHERE id = 'ee000000-0000-4000-8000-000000000001'
+       AND business_id = v_biz
+       AND user_id = 'cc000000-0000-4000-8000-000000000003'
+       AND role = 'staff'
+       AND active IS TRUE
+  ) THEN
+    RAISE EXCEPTION 'staff identity test fixture collision or mismatch; refusing to mutate existing row';
+  END IF;
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object(
+      'role', 'authenticated',
+      'sub', 'cc000000-0000-4000-8000-000000000003'
+    )::text,
+    false
+  );
+  BEGIN
+    UPDATE public.staff
+       SET role = 'owner'
+     WHERE id = 'ee000000-0000-4000-8000-000000000001';
+    RAISE EXCEPTION 'staff member self-promoted to owner';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    NULL;
+  END;
+  BEGIN
+    UPDATE public.staff
+       SET business_id = v_other_biz
+     WHERE id = 'ee000000-0000-4000-8000-000000000001';
+    RAISE EXCEPTION 'staff member reassigned their membership to another tenant';
+  EXCEPTION WHEN SQLSTATE '42501' THEN
+    NULL;
+  END;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.staff
+     WHERE id = 'ee000000-0000-4000-8000-000000000001'
+       AND business_id = v_biz
+       AND role = 'staff'
+  ) THEN
+    RAISE EXCEPTION 'staff identity guard did not preserve the original role and tenant';
+  END IF;
+  PERFORM set_config('request.jwt.claims', '', false);
+
   ---------------------------------------------------------------------------
   -- ONBOARDING + SUBSIDIARY STAFF INSERTS
   -- Both are legitimate SECURITY DEFINER flows. The staff identity guard
