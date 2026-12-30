@@ -36,6 +36,8 @@ concurrency:
 jobs:
   android:
     runs-on: ubuntu-latest
+    # PR builds use staging-only credentials; Production secrets never enter QA artifacts.
+    environment: preview
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -59,8 +61,8 @@ jobs:
       - name: Build web assets
         run: npm run build
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.PREVIEW_SUPABASE_ANON_KEY }}
 
       - name: Verify the build carries a real Supabase project (not the placeholder)
         run: node scripts/verify-native-bundle-env.mjs
@@ -80,6 +82,8 @@ jobs:
 
   ios:
     runs-on: macos-latest
+    # PR builds use staging-only credentials; Production secrets never enter QA artifacts.
+    environment: preview
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -96,8 +100,8 @@ jobs:
       - name: Build web assets
         run: npm run build
         env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_SUPABASE_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.PREVIEW_SUPABASE_ANON_KEY }}
 
       - name: Verify the build carries a real Supabase project (not the placeholder)
         run: node scripts/verify-native-bundle-env.mjs
