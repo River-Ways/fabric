@@ -999,3 +999,12 @@ A source-level reconciliation found that pricing PR #1219 and FX-governance PR #
 
 - Operationalization on `b947e7a...` reduced the generated drift to one remaining map entry: `production_contract.json.functions.is_riverways_admin` needed the `p_user_id uuid` overload. The function object/signature list and RPC manifest were already aligned.
 - Added that exact generated signature-map entry in `5665785701306883efeae084230cdf259d3e12a4`. A fresh Operationalization, Schema Drift, Launch Security and CI cycle is now queued/pending on this exact head. No result from `1c372ed...` or `b947e7a...` is carried forward as certification for `566578...`.
+
+
+### 2026-12-30 — exposed-schema inventory and final scanner follow-ups
+
+- Added `tests/database/46_public_security_definer_inventory.sql` to the Schema Drift workflow. It inventories public table RLS, view SECURITY INVOKER posture, fixed search_path on every public SECURITY DEFINER function, the exact anon-executable RPC allowlist, token-length guards, and deny-all posture for `security_audit_log`.
+- Test 47 covers multi-business HR/finance approval actor scoping, positive/negative cases, empty search_path and role grants. Test 48 was extended to exercise regional pricing under the hardened search_path. Schema Drift now runs tests 45 and 46; CI runs tests 47 and 48 after the full migration chain.
+- Historical secret scan on `1c372ed...` cleared the previous test fixtures but exposed two older scanner-script literals (a Paystack environment-reference example and a synthetic AWS comparison). Commit `59b2fffcfd8c12e25e9dde60e2ad76ad8d3b37e2` added exact path-scoped exceptions and negative tests. The new exact-head Launch Security run is still pending; do not claim historical scan closure until it completes.
+- Current integration head is `226ab317b1177d741c88f7ecf7269cd78fc39b42`. Its CI, Schema Drift (including tests 45/46), Launch Security, Operationalization, Chain Verification and other release gates are queued/pending. The prior exact-head results were cancelled by subsequent branch commits and are not certification for this head.
+- Production migration ledger remains at `20261225210000` on read-only inspection. The 131-z approval migration is committed but not applied to production. Vercel remains blocked by the Hobby rate limit/upgrade prompt; no paid upgrade or production cutover.
