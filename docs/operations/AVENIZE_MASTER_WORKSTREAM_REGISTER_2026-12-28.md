@@ -484,3 +484,11 @@ This is the single ordered control register for the Avenize master workstream. I
 - Source readback of `tests/database/18_service_role_rpc_claim_guards.sql`: platform MFA and KPI membership controls both present; collision preflight present; no `ON CONFLICT (id) DO NOTHING` fixture clauses remain.
 - Source readback of `tests/database/16_cross_module_journeys.sql`: staff identity-immutability and retry/backoff/dead-letter assertions are both present. Full target-side semantic diff and PostgreSQL execution remain outstanding.
 - No CI, SQL execution, clean migration replay, Preview/browser validation, independent review, certification, ancestry sync, merge, or production release is claimed. PR remains draft/open; production remains **NO-GO**.
+
+
+### 2026-12-30 — platform-operator UUID overload regression closure
+
+- Commit `5258d10cb788002a75e8244857773af0c2a886ae` strengthens `tests/database/18_service_role_rpc_claim_guards.sql` after comparison with the current master integration version.
+- Added negative coverage that the `is_riverways_admin(uuid)` overload rejects an MFA-required operator at AAL1, positive coverage that the active AAL2 operator is recognized, and cross-subject denial when the caller supplies another user's UUID.
+- Replaced the roster fixture's `ON CONFLICT DO UPDATE` with a plain insert so unexpected fixture collisions fail closed rather than mutating an existing roster row.
+- GitHub source readback verified all three assertions and the plain insert at blob `97647f2d091f44f2b197f8988f0817ea9b54aad5`. This is source verification only; SQL execution, migration replay, CI, and independent review remain outstanding. PR #1203 remains draft/open/unmerged; production remains NO-GO.
