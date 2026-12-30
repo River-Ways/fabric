@@ -1,6 +1,6 @@
 {
   "counts": {
-    "triggers": 296
+    "triggers": 300
   },
   "triggers": [
     {
@@ -309,6 +309,11 @@
       "trigger": "configuration_changes_updated_at"
     },
     {
+      "table": "contacts",
+      "trigger": "contacts_deal_same_business_guard",
+      "defined_in": "20261230114001_customer_one_operational_authority.sql"
+    },
+    {
       "defined_in": "001_initial_schema.sql",
       "table": "contacts",
       "trigger": "contacts_updated_at"
@@ -377,6 +382,11 @@
       "defined_in": "20240101000001_automation_webhook_tables.sql",
       "table": "deals",
       "trigger": "deal_automation_trigger"
+    },
+    {
+      "table": "deals",
+      "trigger": "deals_contact_same_business_guard",
+      "defined_in": "20261230114001_customer_one_operational_authority.sql"
     },
     {
       "defined_in": "001_initial_schema.sql",
@@ -607,6 +617,11 @@
       "defined_in": "059_event_emitter_triggers.sql",
       "table": "invoices",
       "trigger": "evt_invoice_paid"
+    },
+    {
+      "table": "invoices",
+      "trigger": "invoices_deal_same_business_guard",
+      "defined_in": "20261230114001_customer_one_operational_authority.sql"
     },
     {
       "defined_in": "001_initial_schema.sql",
@@ -1272,6 +1287,11 @@
       "defined_in": "20261228231735_staff_identity_scope_guard.sql",
       "table": "staff",
       "trigger": "staff_identity_scope_guard"
+    },
+    {
+      "table": "staff",
+      "trigger": "staff_sensitive_field_guard",
+      "defined_in": "20261230114001_customer_one_operational_authority.sql"
     },
     {
       "defined_in": "001_initial_schema.sql",
