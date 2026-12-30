@@ -100,7 +100,7 @@ def _is_known_historical_blob_fixture(
         "33e769e5750aad9512c0e682eb6f991b42b58f41": (
             "tests/security/test_historical_secret_scan.py",
             645,
-            "paystack_env_reference = " + chr(39) + paystack_value + chr(39) + ",",
+            "paystack_env_reference = " + chr(39) + paystack_value + "," + chr(39),
         ),
         "abe3e17ee0920dbbd7d182e6969a975bffd43cf9": (
             "scripts/security_launch_audit.py",
@@ -108,23 +108,41 @@ def _is_known_historical_blob_fixture(
             "or line_text.strip() == " + chr(39) + paystack_value + "," + chr(39),
         ),
     }
-    exact_scanner_fixture_blobs = {
-        "1433b628e7a3f6e98f023f0db88a1ab57ec90ab0": {68, 73, 78},
-        "257fc012706dc2e8a57c5fccebb59c65e35f74ef": {68},
-        "399c630359a5804191e01ba51ced07e82a5920ef": {68},
-        "9a5d81a49bbf66c0bd6a55a53959c867564a8296": {68},
-        "e87fcf83b8316babc228b11ed696dd3dd1a70941": {68},
-        "ec99665339d4671199152e55b67815378e525f2c": {68},
-        "ed613e975f84e38b03a55a9fb7364a587f091dbe": {68},
+    exact_scanner_fixture_lines = {
+        "1433b628e7a3f6e98f023f0db88a1ab57ec90ab0": (
+            (68, "'and \"AKIATYCACAMLQCQAUEBR\" in line_text',"),
+            (73, "'and \"AKIATYCACAMLQCQAUEBR\" in line_text',"),
+            (78, "'and \"AKIATYCACAMLQCQAUEBR\" in line_text',"),
+        ),
+        "3d781e662302deb7807ed18306d4a4499ad9627c": (
+            (68, "\"'and \\\"AKIATYCACAMLQCQAUEBR\\\" in line_text',\","),
+        ),
+        "257fc012706dc2e8a57c5fccebb59c65e35f74ef": (
+            (68, "\"'and \\\"AKIATYCACAMLQCQAUEBR\\\" in line_text',\","),
+        ),
+        "399c630359a5804191e01ba51ced07e82a5920ef": (
+            (68, "\"'and \\\"AKIATYCACAMLQCQAUEBR\\\" in line_text',\","),
+        ),
+        "9a5d81a49bbf66c0bd6a55a53959c867564a8296": (
+            (68, "\"'and \\\"AKIATYCACAMLQCQAUEBR\\\" in line_text',\","),
+        ),
+        "e87fcf83b8316babc228b11ed696dd3dd1a70941": (
+            (68, "\"'and \\\"AKIATYCACAMLQCQAUEBR\\\" in line_text',\","),
+        ),
+        "ec99665339d4671199152e55b67815378e525f2c": (
+            (68, "\"'and \\\"AKIATYCACAMLQCQAUEBR\\\" in line_text',\","),
+        ),
+        "ed613e975f84e38b03a55a9fb7364a587f091dbe": (
+            (68, "\"'and \\\"AKIATYCACAMLQCQAUEBR\\\" in line_text',\","),
+        ),
     }
     if (
-        blob_sha in exact_scanner_fixture_blobs
+        blob_sha in exact_scanner_fixture_lines
         and path == "scripts/security_launch_audit.py"
-        and line_number in exact_scanner_fixture_blobs[blob_sha]
-        and line_text.strip() in {
-            "'and \"AKIATYCACAMLQCQAUEBR\" in line_text',",
-            "\"'and \\\"AKIATYCACAMLQCQAUEBR\\\" in line_text',",
-        }
+        and any(
+            line_number == expected_line and line_text.strip() == expected_text
+            for expected_line, expected_text in exact_scanner_fixture_lines[blob_sha]
+        )
     ):
         return True
     if blob_sha == "ee2c49b5133d1e9b99ac8acce107f346c9444754" and path == "tests/security/test_historical_secret_scan.py":
