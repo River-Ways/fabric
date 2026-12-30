@@ -703,7 +703,7 @@ BEGIN
   WHERE business_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
     AND title='Manager Workflow Deal';
 
-  v_result := public.create_invoice(
+  v_result := public.create_invoice_with_deal(
     p_client_name => 'Manager Workflow Contact',
     p_items => '[{"description":"Customer One service","quantity":1,"unit_price":100}]'::jsonb,
     p_staff_id => 'aa000000-0000-0000-0000-000000000004',
@@ -729,7 +729,7 @@ DO $invoice_cross_tenant_link$
 DECLARE
   v_result jsonb;
 BEGIN
-  v_result := public.create_invoice(
+  v_result := public.create_invoice_with_deal(
     p_client_name => 'Cross Tenant Invoice Must Fail',
     p_items => '[{"description":"Test item","quantity":1,"unit_price":100}]'::jsonb,
     p_staff_id => 'aa000000-0000-0000-0000-000000000004',
