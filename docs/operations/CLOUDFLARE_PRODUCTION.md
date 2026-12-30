@@ -1,4 +1,4 @@
-# Avenize Cloudflare Production
+# Avenize Legacy Cloudflare Current Origin and Rollback
 
 ## Target
 
@@ -6,14 +6,18 @@
 - `app.avenize.com` — authenticated application
 - `assets.avenize.com` — Cloudflare R2 asset/OCR origin
 - Supabase — database, auth, edge functions and data services
-- Vercel — project `fabric` has verified custom domains, but the active Cloudflare Worker routes currently intercept both production hostnames; Vercel is not yet validated as the request-serving runtime.
+- Vercel — selected application hosting target; production cutover is pending independent Preview certification and explicit approval
 
 ## Worker
 
-`wrangler.jsonc` deploys the static Vite build from `dist` through the authoritative `cloudflare/worker.ts` entrypoint.
+`wrangler.jsonc` describes the existing legacy Worker that currently serves production traffic. Vercel is the selected hosting target. Keep this Worker only as the current-origin/rollback path until the approved Vercel cutover; it is not the default deployment target.
 The Worker provides SPA fallback, host-aware canonical redirects, app noindex/cache policy, and baseline security headers.
 
 The deployed Worker name is `avenize`. Keep this name aligned with `wrangler.jsonc`, the promotion workflow and production verification scripts.
+
+## Vercel cutover header dependency
+
+The current Worker supplies the production security-header and cache policy. The Vercel candidate currently avoids a second conflicting policy. Before traffic moves, independently verify equivalent CSP, HSTS, framing, referrer, permissions, content-type and cache behavior at the Vercel Preview origin. Assign one explicit owner—Vercel response headers or Cloudflare edge response-header rules that remain in path—and record the live comparison. The production guard requires `AVENIZE_SECURITY_HEADERS_EVIDENCE=PASS`; do not disable the Worker or change DNS until that evidence exists.
 
 ## Required Cloudflare configuration
 
@@ -37,7 +41,7 @@ Cloudflare Workers Builds is **not** the current production trigger. Do not enab
 - Marketing `/signup`, `/login`, `/onboarding` and other application paths canonicalize to the app host; the browser-level `/signup` interaction can still open the pre-signup flow before the app transition.
 - Pricing/CTA events remain gated by the configured Meta Pixel ID.
 - `https://assets.avenize.com/tesseract/worker.min.js` and the WASM/language assets return successfully with browser-safe CORS.
-- No production route depends on Vercel.
+- Current production traffic remains on the legacy Cloudflare Worker until Vercel Production is independently verified and an explicit traffic cutover is approved. Reconfirm this statement after every release; it is not a permanent architecture rule.
 
 ## Crawl surface
 
@@ -67,14 +71,12 @@ Required Cloudflare-side actions before launch certification:
 - Let search and answer engine crawlers reach the public marketing pages. A
   challenge on the marketing HTML blocks indexing and AI answer engines.
 
-## Current cutover state — observed 2026-12-29
+## Current cutover state
 
-The Cloudflare API confirms that Worker `avenize` is deployed at 100% and has active routes for both `avenize.com/*` and `app.avenize.com/*`. It uses the Workers Static Assets `ASSETS` binding. These Worker routes currently handle requests for both public hostnames.
+Public DNS for `avenize.com`, `app.avenize.com` and `assets.avenize.com` is already proxied through Cloudflare. The source configuration and release workflow are ready, but the Worker attachment, R2 object delivery and live HTTPS smoke checks are not considered complete until the authenticated Cloudflare production connection is used for a controlled promotion.
 
-Cloudflare DNS currently has a proxied apex A record pointing to Vercel's published IPv4 address and a proxied `app.avenize.com` CNAME pointing to Vercel DNS. Vercel project `fabric` has both custom domains verified. However, because the Cloudflare Worker routes match both hostnames, DNS records and Vercel domain verification alone do not prove Vercel is serving production requests; the Worker remains the active request handler.
-
-Vercel project `fabric` is on the Hobby plan. Its latest recorded Production deployment is READY but is built from older main commit `2fd226ffe05d0c6a578eda8a07c74a8982887d16`. A second project, `fabric-live`, is linked to the same repository but has no Avenize custom domains or configured project environment variables. Do not delete, rename, or redirect either project until their deployment history, domains, environment configuration and ownership are reconciled.
-
-The current user-directed destination is to validate Vercel as the intended app-hosting platform while preserving Cloudflare's required DNS/security responsibilities. No production cutover is approved by this document. Before a cutover, require an exact-SHA Vercel Preview build, isolated Supabase validation, host-by-host route parity, SEO/crawler and security-header checks, payment callback tests, asset delivery checks, monitoring and a reversible rollback plan. Until those gates pass, retain the active Cloudflare Worker and its routes.
-
-A Vercel Preview deployment for PR #1178 head `e9b8d860eb52a22d4ccafae32130f9e35feef2dd` was not created because the Hobby account's Vercel API deployment quota was exhausted (HTTP 402; retry-after 24 hours). No paid plan or quota increase was requested. GitHub Actions jobs for that exact head were queued at the time of inspection; queued jobs are not certification evidence.
+As observed on 2026-10-08, every live probe of all three hosts returns
+`HTTP 403` with `cf-mitigated: challenge`. Production is therefore shielded
+rather than served: the Worker cannot be observed, and the crawl surface above
+is degraded. This is an external (Cloudflare account) blocker, not a repository
+defect — the verifier separates the two and exits `2` for the external case.

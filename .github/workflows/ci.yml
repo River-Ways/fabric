@@ -9,7 +9,7 @@ on:
   # first signal is a failed production deploy. A default-export regression
   # (TS2613) reached main exactly this way.
   pull_request:
-    branches: [main]
+    branches: [main, 'integration/**', 'seo/**']
   # The full multi-job CI suite runs on pushes, pull requests and manual dispatch.
   # Do not schedule this workflow: parallel jobs can consume the private-repo
   # monthly Actions allowance before the burn-budget job has a chance to run.
@@ -166,6 +166,18 @@ jobs:
       - run: npm ci
       - run: npm run test:ui-contract
         name: Protect Saturday-approved taskbar interface
+      - run: npm run avenize:routes:check
+        name: Verify AST-backed application route inventory
+      - run: npm run avenize:routes:inventory
+        name: Generate machine-readable application route map
+      - name: Upload application route inventory
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: avenize-app-route-inventory-${{ github.run_id }}
+          path: docs/operations/generated/application-route-inventory.json
+          if-no-files-found: error
+          retention-days: 14
 
   localization-gate:
     name: Localization Catalog Gate

@@ -6,8 +6,9 @@ This gate protects the v4 Avenize identity:
 - Newsreader / Plus Jakarta Sans / JetBrains Mono typography
 - forest / parchment / obsidian / slate / emerald / solar-gold palette
 - no purple/violet AI identity treatment in the canonical layer
-- Vercel branch Preview deployments enabled; main production deployment disabled
-- Cloudflare Worker retains security headers and production promotion remains explicit/manual
+- Vercel Preview is the default application deployment target
+- Vercel Production promotion is manual, exact-SHA pinned and evidence-gated
+- Cloudflare Worker remains the legacy current origin/rollback path until approved cutover
 
 It deliberately checks effective brand files instead of historical design notes
 or agent skills, which may contain retired references for provenance.
@@ -29,9 +30,9 @@ def read(path: str) -> str:
 def read_if_exists(path: str) -> str:
     """Read an optional file.
 
-    Production promotion moved to Cloudflare Workers Builds, so the manual
-    PROMOTE workflow may legitimately be absent. When it is present it is still
-    validated, but its absence must not crash the gate.
+    The Cloudflare Worker is retained as a legacy current-origin/rollback path.
+    Its manual PROMOTE workflow may legitimately be absent; Vercel is the selected
+    application deployment target. When the legacy workflow is present, validate it safely.
     """
     try:
         return read(path)
@@ -90,6 +91,7 @@ def main() -> int:
     font_copy = read("scripts/copy-public-brand-fonts.mjs")
     cloudflare_workflow = read_if_exists(".github/workflows/cloudflare-production.yml")
     wrangler = read("wrangler.jsonc")
+    production_guard = read_if_exists("scripts/guarded-vercel-production-deploy.mjs")
 
     deps = package.get("dependencies", {})
     font_packages = {
@@ -193,8 +195,24 @@ def main() -> int:
         fail("vercel.json must use the controlled Preview-only ignore command", failures)
     if vercel.get("github", {}).get("autoAlias") is not False:
         fail("vercel.json must set github.autoAlias=false", failures)
-    if vercel.get("headers") is not None:
-        fail("vercel.json must not declare security headers; the Cloudflare Worker owns them", failures)
+    headers = vercel.get("headers", [])
+    global_headers = next((rule.get("headers", []) for rule in headers if rule.get("source") == "/(.*)" and not rule.get("has")), [])
+    required_headers = ("Strict-Transport-Security", "X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy", "Cross-Origin-Opener-Policy", "Cross-Origin-Resource-Policy", "Permissions-Policy", "Content-Security-Policy")
+    for header in required_headers:
+        if not any(item.get("key", "").lower() == header.lower() for item in global_headers):
+            fail(f"vercel.json must declare the {header} response header", failures)
+    csp = next((item.get("value", "") for item in global_headers if item.get("key", "").lower() == "content-security-policy"), "")
+    if "https://connect.facebook.net" not in csp:
+        fail("Vercel CSP must allow the Meta Pixel script origin", failures)
+    app_host_headers = next((rule.get("headers", []) for rule in headers if any(item.get("type") == "host" and item.get("value") == "app.avenize.com" for item in rule.get("has", []))), [])
+    if not any(item.get("key") == "X-Robots-Tag" and "noindex" in item.get("value", "") for item in app_host_headers):
+        fail("app.avenize.com must send X-Robots-Tag: noindex", failures)
+    if not any(item.get("key") == "Cache-Control" and "no-store" in item.get("value", "") for item in app_host_headers):
+        fail("app.avenize.com must be private and non-cacheable", failures)
+    preview_host_headers = next((rule.get("headers", []) for rule in headers if any(item.get("type") == "host" and "vercel" in str(item.get("value", "")) for item in rule.get("has", [])) and any(item.get("key") == "X-Robots-Tag" and "noindex" in item.get("value", "") for item in rule.get("headers", []))), [])
+    if not any(item.get("key") == "X-Robots-Tag" and "noindex" in item.get("value", "") for item in preview_host_headers):
+        fail("Vercel Preview hosts must send X-Robots-Tag: noindex", failures)
+
     rewrites = vercel.get("rewrites", [])
     redirects = vercel.get("redirects", [])
     def has_host_rule(rules, source, host, destination):
@@ -203,24 +221,31 @@ def main() -> int:
         fail("Vercel must route avenize.com root to the static marketing homepage", failures)
     if not has_host_rule(rewrites, "/(.*)", "app.avenize.com", "/index.html"):
         fail("Vercel must route app.avenize.com to the app shell", failures)
+    if not any(rule.get("source") == "/" and rule.get("destination") == "/marketing/index.html" and any(item.get("type") == "host" and "vercel" in str(item.get("value", "")) for item in rule.get("has", [])) for rule in rewrites):
+        fail("Vercel Preview root must render the static marketing homepage", failures)
+    if not any(any(item.get("type") == "query" and item.get("key") in ("reference", "trxref") for item in rule.get("has", [])) and "app.avenize.com/app/subscription" in rule.get("destination", "") for rule in redirects):
+        fail("Vercel must forward Paystack reference/trxref returns to Subscription & Billing", failures)
     if not any(rule.get("source") == "/security" and rule.get("destination") == "/answers/avenize-security" for rule in redirects):
         fail("Vercel must preserve the public Security overview route", failures)
 
-    if package.get("scripts", {}).get("deploy") != "npm run deploy:cloudflare":
-        fail("package.json deploy script must target Cloudflare", failures)
+    scripts = package.get("scripts", {})
+    if scripts.get("deploy") != "npm run deploy:vercel:preview" or "vercel@69.11.0" not in scripts.get("deploy:vercel:preview", ""):
+        fail("package.json default deploy command must target the pinned Vercel Preview CLI", failures)
+    if not production_guard or "AVENIZE_PRODUCTION_RELEASE_APPROVED" not in production_guard or "AVENIZE_VERCEL_PREVIEW_EVIDENCE" not in production_guard or "AVENIZE_RELEASE_CERTIFICATION" not in production_guard or "AVENIZE_SECURITY_HEADERS_EVIDENCE" not in production_guard or "AVENIZE_APPROVED_RELEASE_SHA" not in production_guard or "branch.stdout.trim() !== 'main'" not in production_guard or "status.stdout.trim() !== ''" not in production_guard:
+        fail("Vercel Production promotion must require approval, exact Preview, release/header evidence, clean main and approved SHA", failures)
     if '"name": "avenize"' not in wrangler or '"main": "./cloudflare/worker.ts"' not in wrangler:
-        fail("wrangler.jsonc must keep the canonical Avenize Worker entrypoint", failures)
+        fail("wrangler.jsonc must retain the legacy Avenize Worker rollback entrypoint", failures)
     if cloudflare_workflow:
         if "workflow_dispatch:" not in cloudflare_workflow or "inputs.confirm" not in cloudflare_workflow:
-            fail("Cloudflare production promotion must remain explicit/manual", failures)
+            fail("legacy Cloudflare rollback promotion must remain explicit/manual", failures)
         if "github.ref == 'refs/heads/main'" not in cloudflare_workflow or "inputs.confirm == 'PROMOTE'" not in cloudflare_workflow:
-            fail("Cloudflare production promotion must remain restricted to main + PROMOTE", failures)
+            fail("legacy Cloudflare promotion must remain restricted to main + PROMOTE", failures)
 
     print("=== Avenize Brand Constitution gate ===")
     print("brand: Your business, in clear view.")
     print("typefaces: Newsreader / Plus Jakarta Sans / JetBrains Mono (self-hosted)")
     print("visual identity: forest / parchment / obsidian / slate / emerald / solar gold")
-    print("deployment policy: Vercel branch Previews only; main production disabled; Cloudflare promotion remains explicit/manual")
+    print("deployment policy: Vercel Preview default; Production manually guarded and exact-SHA pinned; Cloudflare Worker legacy origin/rollback")
 
     failures.extend(check_runtime_identity())
 

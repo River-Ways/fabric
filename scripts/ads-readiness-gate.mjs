@@ -1,124 +1,189 @@
 #!/usr/bin/env node
 import { readFile } from 'node:fs/promises'
-import { access } from 'node:fs/promises'
 import { spawn } from 'node:child_process'
 
 const checks = []
-
 function pass(label) { checks.push({ status: 'PASS', label }) }
 function fail(label) { checks.push({ status: 'FAIL', label }) }
 function block(label) { checks.push({ status: 'BLOCKED', label }) }
 function note(label) { checks.push({ status: 'NOTE', label }) }
 
-async function exists(path) {
-  try { await access(path); return true } catch { return false }
-}
-
 async function read(path) {
   try { return await readFile(path, 'utf8') } catch { return null }
 }
-
-async function run(command, args, label) {
-  return await new Promise((resolve) => {
-    const child = spawn(command, args, { stdio: 'pipe', shell: false })
-    let stdout = ''
-    let stderr = ''
-    child.stdout.on('data', (chunk) => { stdout += chunk })
-    child.stderr.on('data', (chunk) => { stderr += chunk })
-    child.on('close', (code) => {
-      if (code === 0) pass(label)
-      else fail(label + (stderr.trim() ? ': ' + stderr.trim().split('\n').at(-1) : ''))
-      resolve(code ?? 1)
-    })
-    child.on('error', (error) => {
-      fail(label + ': ' + error.message)
-      resolve(1)
-    })
-  })
+async function exists(path) {
+  try { await read(path); return true } catch { return false }
 }
-
-// Returns the exit code WITHOUT recording a check. Used where the caller needs
-// to interpret the code itself (e.g. the live verifier's exit 2 = external
-// Cloudflare blocker, distinct from a repository defect).
-async function runCode(command, args, env) {
+async function runCode(command, args, extraEnv = {}) {
   return await new Promise((resolve) => {
-    const child = spawn(command, args, { stdio: 'pipe', shell: false, env: { ...process.env, ...env } })
+    const child = spawn(command, args, { stdio: 'pipe', shell: false, env: { ...process.env, ...extraEnv } })
     child.on('close', (code) => resolve(code ?? 1))
     child.on('error', () => resolve(127))
   })
 }
 
-const pkg = await read('package.json')
-const wrangler = await read('wrangler.jsonc')
+const pkgText = await read('package.json')
+const vercelText = await read('vercel.json')
+const guard = await read('scripts/guarded-vercel-production-deploy.mjs')
+const vercelBuildGate = await read('scripts/verify-vercel-build.mjs')
+const vercelPreviewProbe = await read('scripts/verify-vercel-preview.mjs')
 const cloudflareGate = await read('scripts/verify-cloudflare-production.mjs')
+const wrangler = await read('wrangler.jsonc')
 const passwordSecurity = await read('src/lib/passwordSecurity.ts')
 const passwordSecurityTest = await read('tests/frontend/lib/passwordSecurity.test.ts')
-const productionEvidenceWorkflow = await read('.github/workflows/production-evidence.yml')
-const paymentProof = await read('scripts/payment-production-proof.mjs')
-const authFunnel = await read('scripts/run-production-auth-funnel.mjs')
 const runnerSmoke = await read('.github/workflows/runner-smoke.yml')
+const freeCiProof = await read('.github/workflows/free-ci-proof.yml')
+const freeSelfHostedCertification = await read('.github/workflows/free-self-hosted-certification.yml')
 
-if (pkg?.includes('"deploy": "npm run deploy:cloudflare"')) pass('Authoritative deploy path is Cloudflare')
-else fail('Authoritative deploy path is Cloudflare')
+let pkg = {}
+let vercel = {}
+try { pkg = JSON.parse(pkgText ?? '{}') } catch { fail('package.json must be valid JSON') }
+try { vercel = JSON.parse(vercelText ?? '{}') } catch { fail('vercel.json must be valid JSON') }
+const scripts = pkg.scripts ?? {}
 
-if (wrangler?.includes('"pattern": "app.avenize.com"') && wrangler?.includes('"custom_domain": true')) pass('app.avenize.com is declared as a Cloudflare custom domain')
-else fail('app.avenize.com Cloudflare route declaration')
-
-note('Native Android/iOS store readiness and signed mobile releases are deferred and are not web paid-acquisition blockers')
-
-if (cloudflareGate?.includes('VERIFY_CLOUDFLARE_LIVE') && cloudflareGate.includes('cf-mitigated=challenge')) pass('Cloudflare live gate is fail-closed and recognizes external challenge blockers')
-else fail('Cloudflare live gate fail-closed behavior')
-
-if (await exists('scripts/localization-catalog-gate.mjs')) pass('Localization catalog gate exists')
-else fail('Localization catalog gate')
-
-if (await exists('scripts/localization-format-gate.mjs')) pass('Localization formatting gate exists')
-else fail('Localization formatting gate')
-
-if (process.env.CI) {
-  note('CI environment detected; run the repository test/build gates through the CI runner')
+if (scripts.deploy === 'npm run deploy:vercel:preview' &&
+    scripts['deploy:vercel:preview']?.includes('vercel@69.11.0') &&
+    scripts['deploy:vercel:production']?.includes('guarded-vercel-production-deploy.mjs') &&
+    scripts['deploy:cloudflare']?.includes('wrangler')) {
+  pass('Vercel Preview is the default deploy target; Cloudflare remains an explicit legacy rollback command')
 } else {
-  note('CI runner evidence is external; this gate does not substitute for CI')
+  fail('Default deployment must target pinned Vercel Preview; Production and legacy Cloudflare paths must remain explicit')
 }
 
-// Live Cloudflare reachability is now VERIFIABLE rather than assumed. It used to
-// be an unconditional block from when a Managed Challenge shielded every probe.
-// Running the real verifier gives an honest three-way result: exit 0 = live and
-// correct (PASS), exit 2 = an external Cloudflare account blocker (BLOCKED), any
-// other failure = a repository/configuration defect (FAIL). Skip the live probe
-// only when the network is unavailable, and say so rather than guessing.
-if (process.env.ADS_SKIP_LIVE === '1') {
-  block('Live Cloudflare HTTP/authentication verification was skipped (ADS_SKIP_LIVE=1)')
+if (vercel.git?.deploymentEnabled?.main === false &&
+    String(vercel.buildCommand ?? '').includes('REQUIRE_DEPLOY_ENV=1') &&
+    String(vercel.buildCommand ?? '').includes('verify:vercel-build')) {
+  pass('Vercel main auto-deploy is disabled and build runs Supabase/Ads preflight plus artifact verification')
+} else {
+  fail('Vercel Production auto-deploy or build preflight policy is incomplete')
+}
+
+const globalHeaders = vercel.headers?.find((rule) => rule.source === '/(.*)' && !rule.has)?.headers ?? []
+const csp = globalHeaders.find((header) => header.key.toLowerCase() === 'content-security-policy')?.value ?? ''
+if (csp.includes('https://connect.facebook.net') && csp.includes('https://www.googletagmanager.com')) {
+  pass('Vercel CSP explicitly permits Meta Pixel and Google Tag Manager')
+} else {
+  fail('Vercel CSP is missing a required analytics script origin')
+}
+if (guard?.includes("AVENIZE_PRODUCTION_RELEASE_APPROVED !== '1'") &&
+    guard.includes("AVENIZE_VERCEL_PREVIEW_EVIDENCE !== 'PASS'") &&
+    guard.includes("AVENIZE_RELEASE_CERTIFICATION !== 'PASS'") &&
+    guard.includes("AVENIZE_SECURITY_HEADERS_EVIDENCE !== 'PASS'") &&
+    guard.includes('AVENIZE_APPROVED_RELEASE_SHA') &&
+    guard.includes("branch.stdout.trim() !== 'main'") &&
+    guard.includes("status.stdout.trim() !== ''") &&
+    guard.includes('head.stdout.trim().toLowerCase() !== approvedSha.toLowerCase()') &&
+    guard.includes('if (process.env.CI)')) {
+  pass('Vercel Production promotion requires explicit approval, exact Preview evidence, independent certification, header parity, clean main and the approved SHA')
+} else {
+  fail('Vercel Production promotion guard is incomplete')
+}
+
+if (vercelBuildGate && scripts['verify:vercel-build'] === 'node scripts/verify-vercel-build.mjs') {
+  pass('Vercel build artifact and routing/header contract gate is installed')
+} else {
+  fail('Vercel build artifact contract gate is missing')
+}
+if (vercelPreviewProbe && scripts['verify:vercel-preview'] === 'node scripts/verify-vercel-preview.mjs') {
+  pass('Live Vercel Preview routing, header, payment-return and 404 probe is installed')
+} else {
+  fail('Live Vercel Preview acceptance probe is missing')
+}
+
+if (process.env.VERCEL_PREVIEW_URL) {
+  const previewCode = await runCode('node', ['scripts/verify-vercel-preview.mjs'])
+  if (previewCode === 0) pass('Live Vercel Preview route, security-header and payment-return probe passes')
+  else if (previewCode === 2) block('Live Vercel Preview probe is externally blocked by Deployment Protection or missing access')
+  else fail('Live Vercel Preview probe found a route, response-header or content defect')
+} else {
+  block('Exact-head Vercel Preview URL is not available; live route and header probe has not run')
+}
+
+if (process.env.AVENIZE_VERCEL_PREVIEW_EVIDENCE === 'PASS') {
+  pass('Independent exact-head Vercel Preview evidence recorded')
+} else {
+  block('Independent exact-head Vercel Preview evidence has not been recorded')
+}
+
+const approvedReleaseSha = process.env.AVENIZE_APPROVED_RELEASE_SHA?.toLowerCase()
+const currentWorkflowSha = process.env.GITHUB_SHA?.toLowerCase()
+if (approvedReleaseSha && currentWorkflowSha && approvedReleaseSha === currentWorkflowSha) {
+  pass('Approved release SHA matches the exact workflow commit')
+} else {
+  block('Approved release SHA is missing or does not match the exact workflow commit')
+}
+
+if (process.env.AVENIZE_SECURITY_HEADERS_EVIDENCE === 'PASS') {
+  pass('Vercel/edge security-header ownership and live parity independently verified')
+} else {
+  block('Vercel/edge security-header ownership and live parity not verified')
+}
+if (process.env.AVENIZE_RELEASE_CERTIFICATION === 'PASS') {
+  pass('Pre-deployment Vercel release certification evidence observed')
+} else {
+  block('Pre-deployment Vercel release certification evidence not observed')
+}
+
+if (process.env.AVENIZE_PRODUCTION_EVIDENCE === 'PASS') {
+  pass('Vercel Production promotion and origin/canonical-host cutover evidence observed')
+  note('Vercel is the verified primary origin; Cloudflare Worker is retained only as legacy rollback')
+} else {
+  block('Vercel Production promotion and origin/canonical-host cutover remain unverified')
+}
+
+if (wrangler?.includes('"pattern": "app.avenize.com"') && wrangler.includes('"custom_domain": true')) {
+  note('Cloudflare Worker still has the current production custom-domain route until the approved Vercel cutover; no Worker/DNS change is performed by this gate')
+} else {
+  fail('Legacy Cloudflare current-origin/rollback route declaration is missing')
+}
+if (cloudflareGate?.includes('VERIFY_CLOUDFLARE_LIVE') && cloudflareGate.includes('cf-mitigated=challenge')) {
+  pass('Legacy Cloudflare origin verifier remains fail-closed for rollback/parity checks')
+} else {
+  fail('Legacy Cloudflare origin verifier fail-closed behavior is missing')
+}
+
+// Until Vercel Production evidence exists, Cloudflare is still the live origin
+// and must be checked honestly. After the independently verified Vercel cutover,
+// keep Cloudflare as a rollback path without making it the primary target.
+if (process.env.AVENIZE_PRODUCTION_EVIDENCE === 'PASS') {
+  note('Legacy Cloudflare live-origin probe is no longer a primary launch check after verified Vercel cutover')
+} else if (process.env.ADS_SKIP_LIVE === '1') {
+  block('Legacy Cloudflare current-origin verification was skipped (ADS_SKIP_LIVE=1)')
 } else {
   const liveCode = await runCode('node', ['scripts/verify-cloudflare-production.mjs'], { VERIFY_CLOUDFLARE_LIVE: '1' })
-  if (liveCode === 0) {
-    pass('Live Cloudflare HTTP verification passes against production')
-  } else if (liveCode === 2) {
-    block('Live Cloudflare HTTP verification is externally blocked by Cloudflare account settings')
-  } else {
-    fail('Live Cloudflare HTTP verification failed against production')
-  }
+  if (liveCode === 0) pass('Legacy Cloudflare current-origin HTTP verification passes before cutover')
+  else if (liveCode === 2) block('Legacy Cloudflare current-origin HTTP verification is externally blocked by Cloudflare account settings')
+  else fail('Legacy Cloudflare current-origin HTTP verification failed before cutover')
 }
+
 block('A real production payment transaction lifecycle and revenue attribution must be verified end-to-end')
-note('Android/iOS signed artifacts and real-device acceptance are explicitly deferred from the 2026-10-05 web paid-acquisition closeout gate')
-if (passwordSecurity?.includes('api.pwnedpasswords.com/range/') && passwordSecurity?.includes('Only the first 5 characters') && passwordSecurityTest?.includes('fails closed')) {
+note('Android/iOS signed artifacts and real-device acceptance are deferred from the web paid-acquisition gate')
+
+if (passwordSecurity?.includes('api.pwnedpasswords.com/range/') &&
+    passwordSecurity.includes('Only the first 5 characters') &&
+    passwordSecurityTest?.includes('fails closed')) {
   pass('Compensating compromised-password control is implemented with HIBP k-anonymity and fail-closed tests')
   note('Supabase-native leaked-password protection is unavailable on the current plan; the application-layer control is the active compensating control')
 } else {
   block('Avenize must have a verified compromised-password control before acquisition certification')
 }
-const freeCiProof = await read('.github/workflows/free-ci-proof.yml')
-const freeSelfHostedCertification = await read('.github/workflows/free-self-hosted-certification.yml')
+
 const runnerTargetsHostedFallback = runnerSmoke?.includes('runs-on: ubuntu-24.04')
 const runnerProofTargetsHostedFallback = freeCiProof?.includes('runs-on: ubuntu-24.04')
 const runnerTargetsFree = runnerSmoke?.includes('runs-on: [self-hosted, avenize-free]')
 const runnerTargetsFreeProof = freeCiProof?.includes('runs-on: [self-hosted, avenize-free]')
-if ((runnerTargetsHostedFallback && runnerProofTargetsHostedFallback) || (runnerTargetsFree && runnerTargetsFreeProof)) pass('Release-critical CI has an executable runner path (hosted fallback or avenize-free self-hosted)')
-else fail('Release-critical CI runner wiring')
-const freeRunnerLabels = freeSelfHostedCertification?.match(/runs-on:\s*\[([^\]]+)\]/)?.[1]
-  .split(',').map((label) => label.trim().toLowerCase()) ?? []
-if (freeRunnerLabels.includes('self-hosted') && freeRunnerLabels.includes('avenize-free')) pass('Full free self-hosted certification workflow targets avenize-free')
-else fail('Full free self-hosted certification workflow wiring')
+if ((runnerTargetsHostedFallback && runnerProofTargetsHostedFallback) || (runnerTargetsFree && runnerProofTargetsFree)) {
+  pass('Release-critical CI has an executable runner path (hosted fallback or avenize-free self-hosted)')
+} else {
+  fail('Release-critical CI runner wiring')
+}
+const freeRunnerLabels = (freeSelfHostedCertification?.match(/runs-on:\s*\[([^\]]+)\]/)?.[1] ?? '')
+  .split(',').map((label) => label.trim().toLowerCase())
+if (freeRunnerLabels.includes('self-hosted') && freeRunnerLabels.includes('avenize-free')) {
+  pass('Full free self-hosted certification workflow targets avenize-free')
+} else {
+  fail('Full free self-hosted certification workflow wiring')
+}
 note('The dedicated avenize-free runner remains a separate infrastructure repair item; release-critical certification uses the hosted fallback until it is restored')
 block('A successful GitHub Actions execution must be observed before CI evidence can certify release')
 

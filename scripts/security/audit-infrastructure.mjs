@@ -20,11 +20,32 @@ for(const host of hosts){if(!allowedHosts.has(host)){failures.push(`${host}: pub
 const worker=await readFile('cloudflare/worker.ts','utf8').catch(()=>'')
 const wrangler=await readFile('wrangler.jsonc','utf8').catch(()=>'')
 const vercel=await readFile('vercel.json','utf8').catch(()=>'')
+const packageText=await readFile('package.json','utf8').catch(()=>'')
+const productionGuard=await readFile('scripts/guarded-vercel-production-deploy.mjs','utf8').catch(()=>'')
 const headers=['Strict-Transport-Security','X-Content-Type-Options','X-Frame-Options','Referrer-Policy','Cross-Origin-Opener-Policy','Cross-Origin-Resource-Policy','Permissions-Policy','X-Permitted-Cross-Domain-Policies','Content-Security-Policy']
 for(const header of headers)if(!worker.includes(`headers.set('${header}'`))failures.push(`cloudflare/worker.ts: required production security header missing: ${header}`)
-if(!worker.includes('Cache-Control'))failures.push('cloudflare/worker.ts: cache policy missing')
+if(!worker.includes('Cache-Control'))failures.push('cloudflare/worker.ts: legacy cache policy missing')
+if(!worker.includes('https://connect.facebook.net'))failures.push('cloudflare/worker.ts: legacy CSP must allow the Meta Pixel script origin')
 if(!worker.includes("if (url.protocol !== 'https:')"))failures.push('cloudflare/worker.ts: HTTPS redirect guard missing')
 if(!worker.includes('https://${host}${url.pathname}'))failures.push('cloudflare/worker.ts: HTTP requests must redirect to the HTTPS origin')
-if(!wrangler.includes('avenize.com')||!wrangler.includes('app.avenize.com'))failures.push('wrangler.jsonc: both production custom domains must be configured')
-let vercelConfig=null;try{vercelConfig=JSON.parse(vercel)}catch{failures.push('vercel.json: deployment configuration must be valid JSON')}const deploymentEnabled=vercelConfig?.git?.deploymentEnabled;const productionGitDisabled=deploymentEnabled===false||(deploymentEnabled&&typeof deploymentEnabled==='object'&&deploymentEnabled.main===false);if(!productionGitDisabled)failures.push('vercel.json: automatic Production deployment from main must remain disabled; controlled Preview deployments may remain enabled')
+if(!wrangler.includes('avenize.com')||!wrangler.includes('app.avenize.com'))failures.push('wrangler.jsonc: both production custom domains must remain configured for legacy rollback')
+let vercelConfig=null;let packageConfig=null
+try{vercelConfig=JSON.parse(vercel)}catch{failures.push('vercel.json: deployment configuration must be valid JSON')}
+try{packageConfig=JSON.parse(packageText)}catch{failures.push('package.json: deployment scripts must be valid JSON')}
+const deploymentEnabled=vercelConfig?.git?.deploymentEnabled
+const productionGitDisabled=deploymentEnabled===false||(deploymentEnabled&&typeof deploymentEnabled==='object'&&deploymentEnabled.main===false)
+if(!productionGitDisabled)failures.push('vercel.json: automatic Production deployment from main must remain disabled')
+if(packageConfig?.scripts?.deploy!=='npm run deploy:vercel:preview')failures.push('package.json: default deploy command must target Vercel Preview')
+if(!packageConfig?.scripts?.['deploy:vercel:preview']?.includes('vercel@69.11.0'))failures.push('package.json: Preview deploy must use the pinned Vercel CLI')
+const vercelHeaders=vercelConfig?.headers??[]
+const globalHeaders=vercelHeaders.find(rule=>rule.source==='/(.*)'&&!rule.has)?.headers??[]
+for(const header of ['Strict-Transport-Security','X-Content-Type-Options','X-Frame-Options','Referrer-Policy','Cross-Origin-Opener-Policy','Cross-Origin-Resource-Policy','Permissions-Policy','Content-Security-Policy'])if(!globalHeaders.some(item=>item.key.toLowerCase()===header.toLowerCase()))failures.push('vercel.json: required response header missing: '+header)
+const csp=globalHeaders.find(item=>item.key.toLowerCase()==='content-security-policy')?.value??''
+if(!csp.includes('https://connect.facebook.net'))failures.push('vercel.json: CSP must allow the Meta Pixel script origin')
+const appHostHeaders=vercelHeaders.find(rule=>rule.has?.some(condition=>condition.type==='host'&&condition.value==='app.avenize.com'))?.headers??[]
+if(!appHostHeaders.some(item=>item.key==='X-Robots-Tag'&&item.value.includes('noindex')))failures.push('vercel.json: app host must be noindex')
+if(!appHostHeaders.some(item=>item.key==='Cache-Control'&&item.value.includes('no-store')))failures.push('vercel.json: app host must be non-cacheable')
+const previewNoindex=vercelHeaders.some(rule=>rule.has?.some(condition=>condition.type==='host'&&typeof condition.value==='string'&&condition.value.includes('vercel'))&&rule.headers?.some(item=>item.key==='X-Robots-Tag'&&item.value.includes('noindex')))
+if(!previewNoindex)failures.push('vercel.json: Preview host must be noindex')
+if(!productionGuard.includes("AVENIZE_PRODUCTION_RELEASE_APPROVED !== '1'")||!productionGuard.includes("AVENIZE_VERCEL_PREVIEW_EVIDENCE !== 'PASS'")||!productionGuard.includes("AVENIZE_RELEASE_CERTIFICATION !== 'PASS'")||!productionGuard.includes("AVENIZE_SECURITY_HEADERS_EVIDENCE !== 'PASS'")||!productionGuard.includes('AVENIZE_APPROVED_RELEASE_SHA')||!productionGuard.includes("branch.stdout.trim() !== 'main'")||!productionGuard.includes("status.stdout.trim() !== ''")||!productionGuard.includes('head.stdout.trim().toLowerCase() !== approvedSha.toLowerCase()'))failures.push('scripts/guarded-vercel-production-deploy.mjs: Production release guard is incomplete')
 console.log(`Infrastructure audit: ${tracked.length} tracked text files inspected; ${hosts.length} reviewed public hosts checked.`);for(const warning of warnings)console.warn(`WARN: ${warning}`);if(failures.length){console.error(`FAILED: ${failures.length} infrastructure security finding(s)`);for(const failure of failures)console.error(`FAIL: ${failure}`);process.exit(1)}console.log('PASS: infrastructure security audit completed.')

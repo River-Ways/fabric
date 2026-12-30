@@ -1,3 +1,5 @@
+> **Deployment-policy update — 30 December 2026:** Vercel is the selected application hosting target. The default `npm run deploy` command creates a Vercel Preview; automatic Git deployment from `main` remains disabled; Production promotion requires the guarded manual script, explicit approval and independent evidence. The existing Cloudflare Worker remains the current production-serving path and rollback option until that cutover is independently verified and explicitly approved. Older references in this historical closeout record that call Cloudflare the authoritative long-term deployment target are historical and superseded by this policy; they remain evidence of the earlier architecture, not current target selection.
+
 # Avenize Launch Gate — GO / NO-GO Audit
 
 Objective production-readiness scorecard. Every item is marked with how it
@@ -44,7 +46,7 @@ Verdict rule: **GO for controlled beta** when all P0 rows are ✅.
 | # | Item | Status | Verification |
 |---|------|--------|--------------|
 | 1 | Cross-tenant RLS (all business tables) | ✅ | [code] 080 rewrote 111 policies to get_current_staff(); 33b sweep found zero leaks |
-| 2 | Role self-escalation blocked | ✅ | [db] Role immutability trigger (20260819060000) |
+| 2 | Staff role/tenant self-escalation | BLOCKED | [live] staff_self_update permits self-updates to role and business_id; no protective trigger exists in production and migration 20260819060000 is absent from the live ledger. A stronger forward-only guard and adversarial tests are being added; production remains unremediated. |
 | 3 | SECURITY DEFINER RPCs membership-guarded | ✅ | [code] zz closure migration; owner_intelligence/business_brain/riverways_* all gated |
 | 4 | Live RLS attack suite against production | ✅ | [live] `tests/database/04_rls_attack_suite.sql` executed against production; cross-tenant read/write/RPC isolation and role controls passed; rollback left zero fixture rows |
 
@@ -70,7 +72,7 @@ Live payment data was rechecked after the reconciliation scheduler became active
 
 ## Current verdict
 
-- **Controlled beta: NO-GO for certification** until production delivery is reachable and the remaining live auth/payment checks can actually execute. The live RLS attack suite is independently green.
+- **Controlled beta: NO-GO for certification** until production delivery is reachable and the remaining live auth/payment checks can actually execute. Existing cross-tenant checks have run, but staff role/tenant self-escalation remains a P0 blocker; do not treat the suite as complete certification.
 - **Paid acquisition: NO-GO** until every row above is ✅.
 
 ### Remaining closure sequence

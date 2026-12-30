@@ -6,9 +6,9 @@ Operational closeout sequence for paid acquisition. This runbook is intentionall
 
 ## Gate 1 — Delivery
 - Confirm `https://avenize.com/` returns the expected marketing response.
-- Confirm `https://app.avenize.com/login` is reachable and not Cloudflare challenge-shielded.
+- Confirm the exact Vercel Preview URL for the candidate SHA is reachable and renders the login route. Before cutover, separately record that `https://app.avenize.com/login` is still served through the legacy Cloudflare Worker; a challenge 403 remains a current-origin blocker. After approved cutover, verify the same host resolves to the Vercel production deployment.
 - Confirm `assets.avenize.com` serves the production asset path.
-- If Cloudflare returns `cf-mitigated=challenge`, classify as an external delivery blocker and keep launch NO-GO.
+- If the current Cloudflare origin returns `cf-mitigated=challenge`, classify it as an external delivery blocker and keep launch NO-GO until the approved Vercel production cutover is verified. Never bypass or weaken the challenge to obtain a green test.
 
 ## Gate 2 — Acquisition funnel
 - Verify consent before marketing pixels fire.
@@ -86,8 +86,8 @@ Any metric without an independently verified source is unknown.
 
 Only request these after all repository/database work has been exhausted:
 
-- approve/promote the controlled Cloudflare production release;
-- complete any Cloudflare challenge/allowlist action required by the account;
+- approve/promote the guarded Vercel Production deployment only after exact-Preview, security, route, authentication and rollback evidence is independently certified;
+- resolve the current Cloudflare challenge/allowlist blocker or complete the approved Vercel origin cutover; preserve Cloudflare as rollback and do not weaken WAF controls;
 - perform the authorized real Paystack transaction/refund;
 - run the physical iOS/Android device pass.
 

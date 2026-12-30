@@ -12,7 +12,7 @@ const read = (p: string) => readFileSync(resolve(p), 'utf8')
  * regression fails here rather than in production.
  */
 describe('deployment contract', () => {
-  describe('Cloudflare is the production path', () => {
+  describe('Cloudflare is the legacy current-origin and rollback path', () => {
     it('wrangler routes both production custom domains', () => {
       const wrangler = read('wrangler.jsonc')
       expect(wrangler).toMatch(/"pattern":\s*"avenize\.com"\s*,\s*"custom_domain":\s*true/)
@@ -38,15 +38,18 @@ describe('deployment contract', () => {
       ]) expect(existsSync(resolve(path)), path).toBe(true)
     })
 
-    it('the deploy script targets Cloudflare, not Vercel', () => {
+    it('makes Vercel Preview the default deploy and keeps Cloudflare explicit', () => {
       const pkg = JSON.parse(read('package.json'))
-      expect(pkg.scripts['deploy']).toBe('npm run deploy:cloudflare')
+      expect(pkg.scripts.deploy).toBe('npm run deploy:vercel:preview')
+      expect(pkg.scripts['deploy:preview']).toBe('npm run deploy:vercel:preview')
+      expect(pkg.scripts['deploy:vercel:preview']).toContain('vercel@69.11.0')
+      expect(pkg.scripts['deploy:vercel:production']).toContain('guarded-vercel-production-deploy.mjs')
       expect(pkg.scripts['deploy:cloudflare']).toContain('wrangler')
-      expect(JSON.stringify(pkg.scripts)).not.toMatch(/vercel\s+(deploy|--prod)/)
+      expect(pkg.scripts['deploy:cloudflare:preview']).toContain('wrangler')
     })
   })
 
-  describe('Vercel is disabled and cannot contradict the Worker', () => {
+  describe('Vercel is the selected target with a guarded Production path', () => {
     const vercel = JSON.parse(read('vercel.json'))
 
     it('git deployments stay disabled and the ignore hook skips', () => {
@@ -59,15 +62,63 @@ describe('deployment contract', () => {
       expect(read('scripts/vercel-ignore-command.mjs')).toMatch(/process\.exit\(0\)/)
     })
 
-    // The old file declared `Cache-Control: no-store` on every route, which
-    // contradicted the Worker's immutable caching for content-hashed assets.
-    // The Worker owns headers; a second policy here is a false lead.
-    it('declares no caching or security-header policy of its own', () => {
-      const raw = read('vercel.json')
-      expect(raw).not.toMatch(/"Cache-Control"/i)
-      expect(raw).not.toMatch(/"Content-Security-Policy"/i)
-      expect(raw).not.toMatch(/"Strict-Transport-Security"/i)
-      expect(vercel.headers).toBeUndefined()
+    it('defines Vercel security headers and the Meta Pixel CSP allowlist', () => {
+      const globalHeaders = vercel.headers.find((rule) => rule.source === '/(.*)' && !rule.has)?.headers ?? []
+      const names = globalHeaders.map((header) => header.key.toLowerCase())
+      for (const name of ['strict-transport-security', 'x-content-type-options', 'x-frame-options', 'referrer-policy', 'cross-origin-opener-policy', 'cross-origin-resource-policy', 'permissions-policy', 'content-security-policy']) {
+        expect(names).toContain(name)
+      }
+      const csp = globalHeaders.find((header) => header.key.toLowerCase() === 'content-security-policy')?.value ?? ''
+      expect(csp).toContain('https://connect.facebook.net')
+      expect(csp).toContain('https://www.googletagmanager.com')
+      expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/)
+    })
+
+    it('keeps the app host private/noindex and Preview deployments noindex', () => {
+      const appRule = vercel.headers.find((rule) => rule.has?.some((condition) => condition.type === 'host' && condition.value === 'app.avenize.com'))
+      expect(appRule?.headers).toEqual(expect.arrayContaining([
+        expect.objectContaining({ key: 'X-Robots-Tag', value: 'noindex, nofollow' }),
+        expect.objectContaining({ key: 'Cache-Control', value: 'private, no-cache, no-store, must-revalidate' }),
+        expect.objectContaining({ key: 'Cross-Origin-Resource-Policy', value: 'same-origin' }),
+      ]))
+      const previewRule = vercel.headers.find((rule) => rule.has?.some((condition) => condition.type === 'host' && String(condition.value).includes('vercel')) && rule.headers?.some((header) => header.key === 'X-Robots-Tag' && header.value.includes('noindex')))
+      expect(previewRule?.headers).toEqual(expect.arrayContaining([
+        expect.objectContaining({ key: 'X-Robots-Tag', value: 'noindex, nofollow' }),
+      ]))
+    })
+
+    it('routes Preview root to marketing, app routes to SPA and payment returns to Subscription', () => {
+      expect(vercel.rewrites).toEqual(expect.arrayContaining([
+        expect.objectContaining({ source: '/', destination: '/marketing/index.html', has: expect.arrayContaining([expect.objectContaining({ type: 'host', value: 'avenize.com' })]) }),
+        expect.objectContaining({ source: '/', destination: '/marketing/index.html', has: expect.arrayContaining([expect.objectContaining({ type: 'host', value: expect.stringContaining('vercel') })]) }),
+        expect.objectContaining({ source: '/(.*)', destination: '/index.html', has: expect.arrayContaining([expect.objectContaining({ type: 'host', value: 'app.avenize.com' })]) }),
+      ]))
+      expect(vercel.redirects.some((rule) => rule.destination === 'https://app.avenize.com/app/subscription' && rule.has?.some((condition) => condition.type === 'query' && ['reference', 'trxref'].includes(condition.key)))).toBe(true)
+    })
+
+    it('guards Production promotion behind exact Preview, evidence, clean main and approved SHA', () => {
+      const guard = read('scripts/guarded-vercel-production-deploy.mjs')
+      for (const token of [
+        "AVENIZE_PRODUCTION_RELEASE_APPROVED !== '1'",
+        "AVENIZE_VERCEL_PREVIEW_EVIDENCE !== 'PASS'",
+        "AVENIZE_RELEASE_CERTIFICATION !== 'PASS'",
+        "AVENIZE_SECURITY_HEADERS_EVIDENCE !== 'PASS'",
+        'AVENIZE_APPROVED_RELEASE_SHA',
+        "branch.stdout.trim() !== 'main'",
+        "status.stdout.trim() !== ''",
+        'head.stdout.trim().toLowerCase() !== approvedSha.toLowerCase()',
+        'if (process.env.CI)',
+      ]) expect(guard).toContain(token)
+    })
+
+    it('installs a live Preview probe for routing, headers, payment returns and 404 behavior', () => {
+      expect(read('scripts/verify-vercel-preview.mjs')).toContain('VERCEL_PREVIEW_URL')
+      expect(read('package.json')).toContain('verify:vercel-preview')
+      expect(read('scripts/verify-vercel-build.mjs')).toContain('connect.facebook.net')
+    })
+
+    it('keeps Meta Pixel permitted in the legacy Cloudflare rollback CSP', () => {
+      expect(read('cloudflare/worker.ts')).toContain('https://connect.facebook.net')
     })
   })
 
@@ -116,9 +167,15 @@ describe('deployment contract', () => {
       expect(native).toContain("from './lib/bundle-env.mjs'")
     })
 
-    it('both Cloudflare deploy workflows run the artifact verifier', () => {
+    it('keeps legacy Cloudflare Preview manual-only and guarded', () => {
+      const workflow = read('.github/workflows/cloudflare-preview.yml')
+      expect(workflow).toContain('workflow_dispatch:')
+      expect(workflow).not.toContain('pull_request:')
+      expect(workflow).toContain("inputs.confirm == 'PREVIEW'")
+      expect(workflow).toContain("inputs.confirm == 'DELETE'")
+      expect(workflow).toContain('verify:cloudflare-build')
+      expect(workflow).toContain('wrangler.preview.jsonc')
       expect(read('.github/workflows/cloudflare-production.yml')).toContain('deploy:cloudflare')
-      expect(read('.github/workflows/cloudflare-preview.yml')).toContain('verify:cloudflare-build')
     })
   })
 
