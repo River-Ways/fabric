@@ -199,31 +199,31 @@ function ToolBody({ id, toolTitle, authenticated }: { id: ToolId; toolTitle: str
     const fixed = v('fixed'), price = v('price'), variable = v('variable')
     const contribution = price - variable
     const units = contribution > 0 ? fixed / contribution : 0
-    return <><div className="grid sm:grid-cols-3 gap-4"><Field label="Fixed costs" value={values.fixed ?? ''} onChange={set('fixed')} /><Field label="Price per unit" value={values.price ?? ''} onChange={set('price')} /><Field label="Variable cost per unit" value={values.variable ?? ''} onChange={set('variable')} /></div><Result label="Break-even units" value={contribution > 0 ? units.toFixed(0) : '—'} note="Requires a positive contribution margin per unit." /></>
+    return <><div className="grid sm:grid-cols-3 gap-4"><Field label="Fixed costs" value={values.fixed ?? ''} onChange={set('fixed')} /><Field label="Price per unit" value={values.price ?? ''} onChange={set('price')} /><Field label="Variable cost per unit" value={values.variable ?? ''} onChange={set('variable')} /></div><Result toolId={id} toolTitle={toolTitle} authenticated={authenticated} label="Break-even units" value={contribution > 0 ? units.toFixed(0) : '—'} note="Requires a positive contribution margin per unit." /></>
   }
 
   if (id === 'roi') {
     const gain = v('gain'), cost = v('cost')
     const result = cost > 0 ? ((gain - cost) / cost) * 100 : 0
-    return <><div className="grid sm:grid-cols-2 gap-4"><Field label="Value returned" value={values.gain ?? ''} onChange={set('gain')} /><Field label="Investment cost" value={values.cost ?? ''} onChange={set('cost')} /></div><Result label="ROI" value={`${result.toFixed(1)}%`} note="ROI = (value returned − investment cost) ÷ investment cost." /></>
+    return <><div className="grid sm:grid-cols-2 gap-4"><Field label="Value returned" value={values.gain ?? ''} onChange={set('gain')} /><Field label="Investment cost" value={values.cost ?? ''} onChange={set('cost')} /></div><Result toolId={id} toolTitle={toolTitle} authenticated={authenticated} label="ROI" value={`${result.toFixed(1)}%`} note="ROI = (value returned − investment cost) ÷ investment cost." /></>
   }
 
   if (id === 'runway') {
     const cash = v('cash'), burn = v('burn')
     const months = burn > 0 ? cash / burn : 0
-    return <><div className="grid sm:grid-cols-2 gap-4"><Field label="Cash available" value={values.cash ?? ''} onChange={set('cash')} /><Field label="Average monthly net burn" value={values.burn ?? ''} onChange={set('burn')} /></div><Result label="Estimated runway" value={burn > 0 ? `${months.toFixed(1)} months` : '—'} note="This is a simple cash ÷ monthly burn estimate, not a forecast." /></>
+    return <><div className="grid sm:grid-cols-2 gap-4"><Field label="Cash available" value={values.cash ?? ''} onChange={set('cash')} /><Field label="Average monthly net burn" value={values.burn ?? ''} onChange={set('burn')} /></div><Result toolId={id} toolTitle={toolTitle} authenticated={authenticated} label="Estimated runway" value={burn > 0 ? `${months.toFixed(1)} months` : '—'} note="This is a simple cash ÷ monthly burn estimate, not a forecast." /></>
   }
 
   if (id === 'conversion') {
     const leads = v('leads'), wins = v('wins')
     const result = leads > 0 ? (wins / leads) * 100 : 0
-    return <><div className="grid sm:grid-cols-2 gap-4"><Field label="Qualified leads" value={values.leads ?? ''} onChange={set('leads')} /><Field label="Won customers" value={values.wins ?? ''} onChange={set('wins')} /></div><Result label="Conversion rate" value={`${result.toFixed(1)}%`} note="Uses the period and definition you enter; keep both consistent when comparing periods." /></>
+    return <><div className="grid sm:grid-cols-2 gap-4"><Field label="Qualified leads" value={values.leads ?? ''} onChange={set('leads')} /><Field label="Won customers" value={values.wins ?? ''} onChange={set('wins')} /></div><Result toolId={id} toolTitle={toolTitle} authenticated={authenticated} label="Conversion rate" value={`${result.toFixed(1)}%`} note="Uses the period and definition you enter; keep both consistent when comparing periods." /></>
   }
 
   if (id === 'clv') {
     const value = v('value'), purchases = v('purchases'), years = v('years')
     const result = value * purchases * years
-    return <><div className="grid sm:grid-cols-3 gap-4"><Field label="Average order value" value={values.value ?? ''} onChange={set('value')} /><Field label="Purchases per year" value={values.purchases ?? ''} onChange={set('purchases')} /><Field label="Average relationship years" value={values.years ?? ''} onChange={set('years')} /></div><Result label="Estimated customer value" value={formatNumber(result, { maximumFractionDigits: 0 })} note="A simple revenue-based estimate; it does not subtract service or acquisition costs." /></>
+    return <><div className="grid sm:grid-cols-3 gap-4"><Field label="Average order value" value={values.value ?? ''} onChange={set('value')} /><Field label="Purchases per year" value={values.purchases ?? ''} onChange={set('purchases')} /><Field label="Average relationship years" value={values.years ?? ''} onChange={set('years')} /></div><Result toolId={id} toolTitle={toolTitle} authenticated={authenticated} label="Estimated customer value" value={formatNumber(result, { maximumFractionDigits: 0 })} note="A simple revenue-based estimate; it does not subtract service or acquisition costs." /></>
   }
 
   return <HealthCheck authenticated={authenticated} toolTitle={toolTitle} />
