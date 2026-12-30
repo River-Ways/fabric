@@ -22,6 +22,13 @@ export function hasUsedAnonymousGrowthSession(): boolean {
 export function saveAnonymousGrowthResult(result: Omit<GrowthToolResult, 'createdAt'>): boolean {
   try {
     if (hasUsedAnonymousGrowthSession()) return false
+    if (
+      !result.toolId || result.toolId.length > 64 ||
+      !result.toolTitle || result.toolTitle.length > 100 ||
+      !result.label || result.label.length > 100 ||
+      !result.value || result.value.length > 100 ||
+      typeof result.note !== 'string' || result.note.length > 500
+    ) return false
     const payload: GrowthToolResult = { ...result, createdAt: Date.now() }
     window.localStorage.setItem(PENDING_RESULT_KEY, JSON.stringify(payload))
     window.localStorage.setItem(ANONYMOUS_ATTEMPT_KEY, '1')
@@ -36,18 +43,22 @@ export function getPendingGrowthResult(now = Date.now()): GrowthToolResult | nul
     const raw = window.localStorage.getItem(PENDING_RESULT_KEY)
     if (!raw) return null
     const value = JSON.parse(raw) as Partial<GrowthToolResult>
-    if (
-      typeof value.toolId !== 'string' ||
-      typeof value.toolTitle !== 'string' ||
-      typeof value.label !== 'string' ||
-      typeof value.value !== 'string' ||
-      typeof value.note !== 'string' ||
-      typeof value.createdAt !== 'number' ||
-      now - value.createdAt < 0 ||
-      now - value.createdAt > RESULT_TTL_MS
-    ) return null
+    const valid =
+      typeof value.toolId === 'string' && value.toolId.length > 0 && value.toolId.length <= 64 &&
+      typeof value.toolTitle === 'string' && value.toolTitle.length > 0 && value.toolTitle.length <= 100 &&
+      typeof value.label === 'string' && value.label.length > 0 && value.label.length <= 100 &&
+      typeof value.value === 'string' && value.value.length > 0 && value.value.length <= 100 &&
+      typeof value.note === 'string' && value.note.length <= 500 &&
+      typeof value.createdAt === 'number' &&
+      now - value.createdAt >= 0 &&
+      now - value.createdAt <= RESULT_TTL_MS
+    if (!valid) {
+      window.localStorage.removeItem(PENDING_RESULT_KEY)
+      return null
+    }
     return value as GrowthToolResult
   } catch {
+    try { window.localStorage.removeItem(PENDING_RESULT_KEY) } catch { /* storage unavailable */ }
     return null
   }
 }
