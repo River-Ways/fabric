@@ -16,12 +16,12 @@
 | Legacy flat-path redirects generated from appRoutes[] | 34 |
 | **Route definitions represented by this source inventory** | **216** |
 
-The earlier 139-route snapshot (74 module-gated, 53 member-guarded, 12 redirects) is not the current source count. The current App.tsx contains 182 static route declarations (including the /app index) plus 34 runtime-generated legacy redirect entries. These are route definitions, not a count of unique browser destinations; aliases, redirects, parameterized paths and catch-all routes must be normalized before reporting a final unique-route total.
+The earlier 139-route snapshot (74 module-gated, 53 member-guarded, 12 redirects) is not the current source count. This source snapshot has 182 static declarations (including the /app index) and 34 runtime-generated legacy redirect entries, for 216 route definitions. This is **not** a count of unique browser destinations: aliases, redirects, parameterized paths, parent routes and catch-all routes must be normalized before a unique-destination total is reported.
 
 ## 2. Critical interpretation rules
 
 - `guarded()` in App.tsx wraps a `RouteErrorBoundary`; it is **not** an authentication or authorization guard.
-- `mg(module, element)` wraps `RequireModule`, which uses the server-authoritative `can_access_module` contract. Verify that the relevant RPC enforces both entitlement and readiness.
+- `mg(module, element)` wraps `RequireModule`, which uses the server-authoritative `can_access_module` contract. Verify that the RPC enforces both entitlement and readiness.
 - Every nested `/app/*` child inherits the parent `/app` `RequireAuth` and Shell. That proves the parent authentication wrapper exists, not that every component's actions and data queries are role- and tenant-safe.
 - `/builder`, `/platform-ops` and `/riverways-admin` require a session and have separate platform-admin backend gates. Platform administration must remain restricted to authorized River Ways personnel.
 - Token routes such as `/sign/:token` and `/quote/:token` require explicit token-scoped authorization and must not be treated as ordinary anonymous data access.
@@ -31,48 +31,48 @@ The earlier 139-route snapshot (74 module-gated, 53 member-guarded, 12 redirects
 
 | Path | Component | Wrapper / route behavior | App.tsx line |
 |---|---|---|---:|
-| `/` | PaymentReturnLanding | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 395 |
-| `/growth` | GrowthTools | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 396 |
-| `/answers` | PublicAnswers | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 397 |
-| `/answers/:slug` | PublicAnswers | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 398 |
-| `/compare` | PublicCompare | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 399 |
-| `/compare/:slug` | PublicCompare | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 400 |
-| `/resources` | GrowthResources | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 401 |
-| `/industry/:slug` | IndustryPage | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 402 |
+| `/` | PaymentReturnLanding | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 395 |
+| `/growth` | GrowthTools | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 396 |
+| `/answers` | PublicAnswers | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 397 |
+| `/answers/:slug` | PublicAnswers | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 398 |
+| `/compare` | PublicCompare | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 399 |
+| `/compare/:slug` | PublicCompare | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 400 |
+| `/resources` | GrowthResources | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 401 |
+| `/industry/:slug` | IndustryPage | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 402 |
 | `/v1` | — | Redirect → / | 408 |
 | `/chat` | — | Redirect → /app/chat | 412 |
-| `/crm` | Login | Redirect → /app/crm | 413 |
-| `/tasks` | Login | Redirect → /app/tasks | 414 |
-| `/settings` | Login | Redirect → /app/settings | 415 |
-| `/settings/*` | Login | Redirect → /app/settings | 416 |
-| `/login` | Login | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 417 |
-| `/signup` | Signup | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 418 |
-| `/forgot-password` | ForgotPassword | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 419 |
-| `/update-password` | UpdatePassword | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 420 |
-| `/onboarding` | OnboardingGate | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 421 |
-| `/join/:inviteId` | Join | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 422 |
-| `/pricing` | Pricing | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 423 |
-| `/auth/callback` | AuthCallback | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 424 |
-| `/upgrade` | Premium | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 425 |
-| `/owner-insights` | OwnerInsights | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 426 |
-| `/field-location` | FieldLocation | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 427 |
-| `/lead/:source?` | LeadCapture | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 428 |
-| `/leads` | LeadCapture | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 429 |
-| `/book` | PublicAppointments | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 430 |
-| `/book/:slug` | PublicAppointments | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 431 |
-| `/sign/:token` | SignDocument | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 432 |
-| `/quote/:token` | QuotePortal | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 434 |
-| `/builder` | RequireAuth | RequireAuth + platform-admin backend allowlist (verify server-side) | 438 |
-| `/platform-ops` | RequireAuth | RequireAuth + platform-admin backend allowlist (verify server-side) | 443 |
-| `/riverways-admin` | RequireAuth | RequireAuth + platform-admin backend allowlist (verify server-side) | 446 |
+| `/crm` | — | Redirect → /app/crm | 413 |
+| `/tasks` | — | Redirect → /app/tasks | 414 |
+| `/settings` | — | Redirect → /app/settings | 415 |
+| `/settings/*` | — | Redirect → /app/settings | 416 |
+| `/login` | Login | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 417 |
+| `/signup` | Signup | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 418 |
+| `/forgot-password` | ForgotPassword | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 419 |
+| `/update-password` | UpdatePassword | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 420 |
+| `/onboarding` | Onboarding | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 421 |
+| `/join/:inviteId` | Join | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 422 |
+| `/pricing` | Pricing | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 423 |
+| `/auth/callback` | AuthCallback | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 424 |
+| `/upgrade` | Premium | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 425 |
+| `/owner-insights` | OwnerInsights | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 426 |
+| `/field-location` | FieldLocation | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 427 |
+| `/lead/:source?` | LeadCapture | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 428 |
+| `/leads` | LeadCapture | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 429 |
+| `/book` | PublicAppointments | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 430 |
+| `/book/:slug` | PublicAppointments | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 431 |
+| `/sign/:token` | SignDocument | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 432 |
+| `/quote/:token` | QuotePortal | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 434 |
+| `/builder` | BuilderDashboard | RequireAuth + platform-admin backend allowlist | 438 |
+| `/platform-ops` | PlatformOpsDashboard | RequireAuth + platform-admin backend allowlist | 443 |
+| `/riverways-admin` | RiverwaysAdmin | RequireAuth + platform-admin backend allowlist | 446 |
 | `/avenize/governance` | — | Redirect → /riverways-admin?section=governance | 452 |
-| `/knowledge` | HelpCenter | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 457 |
-| `/privacy` | Privacy | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 458 |
-| `/terms` | Terms | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 459 |
-| `/contact` | Contact | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 460 |
-| `/cookies` | CookiePolicy | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 461 |
-| `/settings/profile` | NotFound | Redirect → /app/settings/profile | 466 |
-| `*` | NotFound | guarded() error boundary only or component-specific token/auth check; inspect component and server RPC | 467 |
+| `/knowledge` | HelpCenter | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 457 |
+| `/privacy` | Privacy | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 458 |
+| `/terms` | Terms | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 459 |
+| `/contact` | Contact | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 460 |
+| `/cookies` | CookiePolicy | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 461 |
+| `/settings/profile` | — | Redirect → /app/settings/profile | 466 |
+| `*` | NotFound | guarded() error boundary only or component/token-specific authorization; inspect component and server RPC | 467 |
 | `/app` | — | RequireAuth + Shell | 469 |
 
 ## 4. Authenticated application child routes
@@ -80,7 +80,7 @@ The earlier 139-route snapshot (74 module-gated, 53 member-guarded, 12 redirects
 | Path | Component | Wrapper / route behavior | App.tsx line |
 |---|---|---|---:|
 | `/app` | BusinessHome | Inherits /app RequireAuth | 476 |
-| `/app/community` | CRM | Module gate: crm (RequireModule / can_access_module) | 478 |
+| `/app/community` | CompanyHome | Inherits /app RequireAuth; component-level role/data authorization still to verify | 478 |
 | `/app/crm` | CRM | Module gate: crm (RequireModule / can_access_module) | 479 |
 | `/app/leads` | Leads | Module gate: crm (RequireModule / can_access_module) | 480 |
 | `/app/requests` | Requests | Module gate: crm (RequireModule / can_access_module) | 481 |
@@ -90,16 +90,16 @@ The earlier 139-route snapshot (74 module-gated, 53 member-guarded, 12 redirects
 | `/app/finance` | FinanceCenter | Module gate: finance (RequireModule / can_access_module) | 485 |
 | `/app/quotes` | Quotes | Module gate: crm (RequireModule / can_access_module) | 486 |
 | `/app/payments` | Payments | Module gate: finance (RequireModule / can_access_module) | 487 |
-| `/app/hr` | HumanResources | Redirect → /app | 488 |
-| `/app/people` | People | Redirect → /app | 489 |
+| `/app/hr` | HumanResources | Module gate: hr (RequireModule / can_access_module) | 488 |
+| `/app/people` | People | Module gate: hr (RequireModule / can_access_module) | 489 |
 | `/app/dashboard` | — | Redirect → /app | 492 |
 | `/app/profile` | — | Redirect → /app/settings/profile | 493 |
 | `/app/staff` | — | Redirect → /app/people | 494 |
 | `/app/awards` | — | Redirect → /app/wall?tab=recognition | 495 |
 | `/app/kudos` | — | Redirect → /app/wall?tab=recognition | 496 |
-| `/app/polls` | Recruitment | Redirect → /app/wall?tab=polls | 497 |
-| `/app/finance/invoices` | Recruitment | Redirect → /app/finance | 499 |
-| `/app/settings/subscription` | Recruitment | Redirect → /app/subscription | 500 |
+| `/app/polls` | — | Redirect → /app/wall?tab=polls | 497 |
+| `/app/finance/invoices` | — | Redirect → /app/finance | 499 |
+| `/app/settings/subscription` | — | Redirect → /app/subscription | 500 |
 | `/app/recruitment` | Recruitment | Module gate: hr (RequireModule / can_access_module) | 501 |
 | `/app/appraisals` | Appraisals | Module gate: hr (RequireModule / can_access_module) | 502 |
 | `/app/payroll` | Payroll | Module gate: finance (RequireModule / can_access_module) | 503 |
@@ -113,10 +113,10 @@ The earlier 139-route snapshot (74 module-gated, 53 member-guarded, 12 redirects
 | `/app/settings` | Settings | Inherits /app RequireAuth; component-level role/data authorization still to verify | 511 |
 | `/app/settings/projects` | ProjectSettings | Inherits /app RequireAuth; component-level role/data authorization still to verify | 512 |
 | `/app/settings/roles` | RoleSettings | Inherits /app RequireAuth; component-level role/data authorization still to verify | 513 |
-| `/app/settings/profile` | APIKeys | Module gate: api (RequireModule / can_access_module) | 514 |
-| `/app/settings/workspace` | APIKeys | Module gate: api (RequireModule / can_access_module) | 515 |
-| `/app/settings/payments` | APIKeys | Module gate: api (RequireModule / can_access_module) | 516 |
-| `/app/settings/webhooks` | APIKeys | Module gate: api (RequireModule / can_access_module) | 517 |
+| `/app/settings/profile` | Profile | Inherits /app RequireAuth; component-level role/data authorization still to verify | 514 |
+| `/app/settings/workspace` | WorkspaceSettings | Inherits /app RequireAuth; component-level role/data authorization still to verify | 515 |
+| `/app/settings/payments` | PaymentSettings | Inherits /app RequireAuth; component-level role/data authorization still to verify | 516 |
+| `/app/settings/webhooks` | Webhooks | Inherits /app RequireAuth; component-level role/data authorization still to verify | 517 |
 | `/app/settings/api-keys` | APIKeys | Module gate: api (RequireModule / can_access_module) | 518 |
 | `/app/properties` | Properties | Module gate: crm (RequireModule / can_access_module) | 519 |
 | `/app/property-owners` | PropertyOwners | Module gate: crm (RequireModule / can_access_module) | 520 |
@@ -126,15 +126,15 @@ The earlier 139-route snapshot (74 module-gated, 53 member-guarded, 12 redirects
 | `/app/signatures` | ElectronicSignatures | Module gate: legal (RequireModule / can_access_module) | 524 |
 | `/app/documents` | DocumentsHub | Module gate: knowledge (RequireModule / can_access_module) | 525 |
 | `/app/budgets` | Budgets | Module gate: finance (RequireModule / can_access_module) | 526 |
-| `/app/subscription` | StaffProfile | Module gate: hr (RequireModule / can_access_module) | 527 |
-| `/app/premium` | StaffProfile | Redirect → /app/meetings | 528 |
-| `/app/staff/:staffId` | StaffProfile | Redirect → /app/meetings | 529 |
-| `/app/infrastructure` | BusinessInfrastructure | Redirect → /app/meetings | 530 |
-| `/app/home` | Dashboard | Redirect → /app/meetings | 531 |
-| `/app/capture` | Simulation | Redirect → /app/meetings | 532 |
-| `/app/ask` | Simulation | Module gate: intelligence (RequireModule / can_access_module) | 533 |
-| `/app/observer` | Simulation | Module gate: intelligence (RequireModule / can_access_module) | 534 |
-| `/app/activity` | Simulation | Module gate: intelligence (RequireModule / can_access_module) | 535 |
+| `/app/subscription` | Subscription | Inherits /app RequireAuth; component-level role/data authorization still to verify | 527 |
+| `/app/premium` | Premium | Inherits /app RequireAuth; component-level role/data authorization still to verify | 528 |
+| `/app/staff/:staffId` | StaffProfile | Module gate: hr (RequireModule / can_access_module) | 529 |
+| `/app/infrastructure` | BusinessInfrastructure | Module gate: inventory (RequireModule / can_access_module) | 530 |
+| `/app/home` | Dashboard | Inherits /app RequireAuth; component-level role/data authorization still to verify | 531 |
+| `/app/capture` | — | Redirect → /app/meetings | 532 |
+| `/app/ask` | AskAvenize | Inherits /app RequireAuth; component-level role/data authorization still to verify | 533 |
+| `/app/observer` | ObserverView | Inherits /app RequireAuth; component-level role/data authorization still to verify | 534 |
+| `/app/activity` | ObserverView | Inherits /app RequireAuth; component-level role/data authorization still to verify | 535 |
 | `/app/simulation` | Simulation | Module gate: intelligence (RequireModule / can_access_module) | 536 |
 | `/app/scenarios` | Simulation | Module gate: intelligence (RequireModule / can_access_module) | 537 |
 | `/app/intelligence` | IntelligenceHub | Module gate: intelligence (RequireModule / can_access_module) | 538 |
@@ -160,10 +160,10 @@ The earlier 139-route snapshot (74 module-gated, 53 member-guarded, 12 redirects
 | `/app/trust` | TrustRecovery | Module gate: self_audit (RequireModule / can_access_module) | 558 |
 | `/app/owner-intelligence` | OwnerIntelligence | Module gate: self_audit (RequireModule / can_access_module) | 559 |
 | `/app/discovery` | DiscoveryIntelligence | Module gate: discovery (RequireModule / can_access_module) | 560 |
-| `/app/growth-center` | MonthlyReview | Module gate: self_audit (RequireModule / can_access_module) | 561 |
-| `/app/growth-engine` | MonthlyReview | Module gate: self_audit (RequireModule / can_access_module) | 562 |
+| `/app/growth-center` | GrowthCommandCenter | Inherits /app RequireAuth; component-level role/data authorization still to verify | 561 |
+| `/app/growth-engine` | OrganicGrowthEngine | Inherits /app RequireAuth; component-level role/data authorization still to verify | 562 |
 | `/app/review` | MonthlyReview | Module gate: self_audit (RequireModule / can_access_module) | 563 |
-| `/app/more` | Social | Module gate: crm (RequireModule / can_access_module) | 564 |
+| `/app/more` | More | Inherits /app RequireAuth; component-level role/data authorization still to verify | 564 |
 | `/app/social` | Social | Module gate: crm (RequireModule / can_access_module) | 565 |
 | `/app/approvals` | Approvals | Module gate: approvals (RequireModule / can_access_module) | 566 |
 | `/app/tasks` | Tasks | Module gate: tasks (RequireModule / can_access_module) | 567 |
@@ -175,12 +175,12 @@ The earlier 139-route snapshot (74 module-gated, 53 member-guarded, 12 redirects
 | `/app/tickets` | Tickets | Module gate: tasks (RequireModule / can_access_module) | 573 |
 | `/app/campaigns` | Campaigns | Module gate: crm (RequireModule / can_access_module) | 574 |
 | `/app/accounting` | Accounting | Module gate: finance (RequireModule / can_access_module) | 575 |
-| `/app/branding` | SecuritySettings | Module gate: security (RequireModule / can_access_module) | 576 |
-| `/app/security` | SecuritySettings | Redirect → /app/finance | 577 |
-| `/app/sso` | SSOSettings | Redirect → /app/finance | 578 |
-| `/app/live-chat` | LiveChat | Redirect → /app/finance | 579 |
-| `/app/invoices` | FinanceNigeria | Redirect → /app/finance | 580 |
-| `/app/e-invoicing` | APISettings | Redirect → /app/finance | 581 |
+| `/app/branding` | BrandingSettings | Inherits /app RequireAuth; component-level role/data authorization still to verify | 576 |
+| `/app/security` | SecuritySettings | Module gate: security (RequireModule / can_access_module) | 577 |
+| `/app/sso` | SSOSettings | Module gate: sso (RequireModule / can_access_module) | 578 |
+| `/app/live-chat` | LiveChat | Module gate: chat (RequireModule / can_access_module) | 579 |
+| `/app/invoices` | FinanceNigeria | Module gate: finance (RequireModule / can_access_module) | 580 |
+| `/app/e-invoicing` | — | Redirect → /app/finance | 581 |
 | `/app/api` | APISettings | Module gate: api (RequireModule / can_access_module) | 582 |
 | `/app/portal` | CustomerPortal | Inherits /app RequireAuth; component-level role/data authorization still to verify | 583 |
 | `/app/calendar` | Calendar | Inherits /app RequireAuth; component-level role/data authorization still to verify | 584 |
@@ -191,11 +191,11 @@ The earlier 139-route snapshot (74 module-gated, 53 member-guarded, 12 redirects
 | `/app/organogram` | Organogram | Inherits /app RequireAuth; component-level role/data authorization still to verify | 589 |
 | `/app/departments` | Departments | Inherits /app RequireAuth; component-level role/data authorization still to verify | 590 |
 | `/app/meetings` | Meetings | Inherits /app RequireAuth; component-level role/data authorization still to verify | 591 |
-| `/app/meeting-capture` | MeetingCapture | Redirect → /app/meetings | 592 |
-| `/app/meetings/:meetingId/intelligence` | MeetingIntelligenceView | Redirect → /app/meetings | 593 |
-| `/app/meetings/:meetingId/report` | MeetingReportView | Redirect → /app/meetings | 594 |
-| `/app/meeting-analytics` | MeetingAnalyticsView | Redirect → /app/meetings | 595 |
-| `/app/meetings-new` | Notifications | Redirect → /app/meetings | 596 |
+| `/app/meeting-capture` | MeetingCapture | Inherits /app RequireAuth; component-level role/data authorization still to verify | 592 |
+| `/app/meetings/:meetingId/intelligence` | MeetingIntelligenceView | Inherits /app RequireAuth; component-level role/data authorization still to verify | 593 |
+| `/app/meetings/:meetingId/report` | MeetingReportView | Inherits /app RequireAuth; component-level role/data authorization still to verify | 594 |
+| `/app/meeting-analytics` | MeetingAnalyticsView | Inherits /app RequireAuth; component-level role/data authorization still to verify | 595 |
+| `/app/meetings-new` | — | Redirect → /app/meetings | 596 |
 | `/app/notifications` | Notifications | Inherits /app RequireAuth; component-level role/data authorization still to verify | 597 |
 | `/app/admin-analytics` | AdminAnalytics | Inherits /app RequireAuth; component-level role/data authorization still to verify | 598 |
 | `/app/audit-log` | AuditLog | Inherits /app RequireAuth; component-level role/data authorization still to verify | 599 |
@@ -204,9 +204,9 @@ The earlier 139-route snapshot (74 module-gated, 53 member-guarded, 12 redirects
 | `/app/comments` | CommentsPage | Inherits /app RequireAuth; component-level role/data authorization still to verify | 602 |
 | `/app/currency` | CurrencyExchange | Inherits /app RequireAuth; component-level role/data authorization still to verify | 603 |
 | `/app/workflows` | WorkflowBuilder | Inherits /app RequireAuth; component-level role/data authorization still to verify | 604 |
-| `/app/organization` | Organization | Redirect → /app/organization?tab=governance | 605 |
-| `/app/subsidiaries` | Subsidiaries | Redirect → /app/organization?tab=governance | 606 |
-| `/app/board` | LeaveManagement | Redirect → /app/organization?tab=governance | 609 |
+| `/app/organization` | Organization | Inherits /app RequireAuth; component-level role/data authorization still to verify | 605 |
+| `/app/subsidiaries` | Subsidiaries | Inherits /app RequireAuth; component-level role/data authorization still to verify | 606 |
+| `/app/board` | — | Redirect → /app/organization?tab=governance | 609 |
 | `/app/leave` | LeaveManagement | Inherits /app RequireAuth; component-level role/data authorization still to verify | 610 |
 | `/app/announcements` | Announcements | Inherits /app RequireAuth; component-level role/data authorization still to verify | 611 |
 | `/app/expenses` | ExpenseClaims | Inherits /app RequireAuth; component-level role/data authorization still to verify | 612 |
@@ -221,7 +221,7 @@ The earlier 139-route snapshot (74 module-gated, 53 member-guarded, 12 redirects
 
 ## 5. Generated legacy flat-path redirects
 
-The following entries are generated by `appRoutes.map(route => <Route path={route} element={<Navigate to={`/app/${route}`} replace />} />)`. They must be tested for valid destinations and loops; they are not separate feature pages.
+These entries are generated by `appRoutes.map(route => <Route path={route} element={<Navigate to={`/app/${route}`} replace />} />)`. They must be tested for valid destinations and loops; they are not separate feature pages.
 
 | Legacy path | Destination |
 |---|---|
