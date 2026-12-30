@@ -65,8 +65,34 @@ $function$;
 COMMENT ON FUNCTION public.is_riverways_admin() IS
   'Compatibility alias for the canonical active platform.riverways_admins user-id roster check, including the native AAL2 requirement. It does not authorize through the legacy public.riverways_admins email allowlist.';
 
+-- Preserve the historical UUID-taking signature for internal callers, but
+-- never allow a caller to probe another user's platform-admin membership.
+-- Removing the old DEFAULT also prevents this overload from competing with
+-- the canonical no-argument helper.
+CREATE OR REPLACE FUNCTION public.is_riverways_admin(p_user_id uuid)
+RETURNS boolean
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public, auth, pg_temp
+AS $function$
+BEGIN
+  IF p_user_id IS DISTINCT FROM auth.uid() THEN
+    RETURN false;
+  END IF;
+
+  RETURN public.is_platform_admin();
+END;
+$function$;
+
+COMMENT ON FUNCTION public.is_riverways_admin(uuid) IS
+  'Compatibility overload restricted to the caller own auth.uid(). A supplied UUID for another user always returns false; authorization delegates to the permanent-user native AAL2 active-roster gate.';
+
 REVOKE ALL ON FUNCTION public.is_riverways_admin() FROM PUBLIC, anon, service_role;
 GRANT EXECUTE ON FUNCTION public.is_riverways_admin() TO authenticated;
+
+REVOKE ALL ON FUNCTION public.is_riverways_admin(uuid) FROM PUBLIC, anon, service_role;
+GRANT EXECUTE ON FUNCTION public.is_riverways_admin(uuid) TO authenticated;
 
 REVOKE ALL ON FUNCTION public.is_platform_admin() FROM PUBLIC, anon, service_role;
 GRANT EXECUTE ON FUNCTION public.is_platform_admin() TO authenticated;
