@@ -385,3 +385,10 @@ This is source-contract coverage; it does not replace live PostgreSQL role/negat
 - Added regression cases for empty, whitespace-only, non-string, and empty-secret verification paths.
 - Commits: `5f77dc52b02eedf3ce6af97d00de92e51d1d551d` (fail-closed TOTP secret validation), `1aa816fdb253d8238c3d7801d13853e5d7bd34a2` (regressions).
 - Source diffs and resulting files inspected. Tests have not yet been executed; current-head Actions evidence remains pending. Keep P0 open until exact-head CI and isolated live MFA certification pass.
+
+
+## 22. Exact-tree CI trigger bridge — 2026-12-30
+
+- The canonical CI workflow's push trigger is restricted to `main`, `develop`, and two explicit diagnostic branch families; the Foundry feature branch is not in that push allowlist. Pull-request event runs for recent Foundry commits were not visible through the connected Actions status surface.
+- Created a temporary validation branch from the exact Foundry tree using the existing `security/staff-tenant-identity-guard-*` push trigger family. This is a CI trigger bridge only; it does not bypass checks, alter runtime code, or authorize deployment.
+- The same fast-forward commit is carried back to the Foundry PR head so the tested tree remains the proposed tree. Do not treat a diagnostic-branch result as a substitute for checking the resulting PR head's run and statuses.
