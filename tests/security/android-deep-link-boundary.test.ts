@@ -13,6 +13,7 @@ describe('Android exported entrypoint boundary', () => {
     expect(manifest).toContain('android:name=".MainActivity"')
     expect(manifest).toContain('android:exported="false"')
     expect(manifest).toContain('android:taskAffinity=""')
+    expect(manifest).toContain('<uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36" />')
     expect(manifest).toContain('android:launchMode="singleTask"')
     expect(androidVariables).toMatch(/targetSdkVersion\s*=\s*36/)
     expect((manifest.match(/android:scheme="com\.avenize\.app"/g) ?? [])).toHaveLength(2)
