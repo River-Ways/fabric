@@ -880,6 +880,22 @@ SET LOCAL ROLE authenticated;
 -- operator has mfa_required=true and must present AAL2.
 SELECT tests.set_user('99999999-9999-9999-9999-999999999999');
 SELECT set_config('request.jwt.claims',
+  json_build_object('sub','99999999-9999-9999-9999-999999999999','role','authenticated','aal','aal1')::text,
+  false);
+DO $beta_cohort_aal1_denied$
+DECLARE v_denied boolean := false;
+BEGIN
+  BEGIN
+    PERFORM public.set_staff_beta_tester('aa000000-0000-0000-0000-000000000003', true);
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: AAL1 platform operator changed beta cohort membership';
+  END IF;
+END;
+$beta_cohort_aal1_denied$;
+SELECT set_config('request.jwt.claims',
   json_build_object('sub','99999999-9999-9999-9999-999999999999','role','authenticated','aal','aal2')::text,
   false);
 SELECT tests.assert_results_eq(
@@ -889,6 +905,19 @@ SELECT tests.assert_results_eq(
 SELECT tests.assert_results_eq(
   $q$SELECT public.is_platform_admin()::text$q$,
   ARRAY['true'], 'Legacy platform-admin gate delegates to the River Ways authority'
+);
+
+SELECT tests.assert_results_eq(
+  $q$SELECT public.set_staff_beta_tester('aa000000-0000-0000-0000-000000000003', true)::text$q$,
+  ARRAY['true'], 'AAL2 River Ways operator can assign beta cohort status'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT is_beta_tester::text FROM public.staff WHERE id = 'aa000000-0000-0000-0000-000000000003'$q$,
+  ARRAY['true'], 'Beta cohort RPC updates the intended staff record'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT public.set_staff_beta_tester('aa000000-0000-0000-0000-000000000003', false)::text$q$,
+  ARRAY['true'], 'AAL2 River Ways operator can revoke beta cohort status'
 );
 
 -- Even a valid platform operator cannot mutate the legacy email allowlist
@@ -953,6 +982,60 @@ SELECT tests.attempt_write($q$
   INSERT INTO public.platform_admins (email, label)
   VALUES ('attacker@biz-a.test', 'self-promotion attempt')
 $q$);
+
+
+-- Browser UPDATE is column-scoped. Profile and self-HR fields remain editable,
+-- while membership/lifecycle/persona/cohort state is server-controlled.
+SELECT tests.assert_results_eq(
+  $q$SELECT has_table_privilege('authenticated', 'public.staff', 'UPDATE')::text$q$,
+  ARRAY['false'], 'Authenticated clients no longer hold table-wide staff UPDATE'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT (
+    has_column_privilege('authenticated', 'public.staff', 'full_name', 'UPDATE')
+    AND has_column_privilege('authenticated', 'public.staff', 'avatar_url', 'UPDATE')
+    AND has_column_privilege('authenticated', 'public.staff', 'date_of_birth', 'UPDATE')
+    AND has_column_privilege('authenticated', 'public.staff', 'emergency_contact', 'UPDATE')
+    AND has_column_privilege('authenticated', 'public.staff', 'role', 'UPDATE')
+    AND has_column_privilege('authenticated', 'public.staff', 'member_kind', 'UPDATE')
+  )::text$q$,
+  ARRAY['true'], 'Profile, self-HR and owner/admin role fields retain explicit column grants'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT (
+    NOT has_column_privilege('authenticated', 'public.staff', 'business_id', 'UPDATE')
+    AND NOT has_column_privilege('authenticated', 'public.staff', 'user_id', 'UPDATE')
+    AND NOT has_column_privilege('authenticated', 'public.staff', 'is_active', 'UPDATE')
+    AND NOT has_column_privilege('authenticated', 'public.staff', 'active', 'UPDATE')
+    AND NOT has_column_privilege('authenticated', 'public.staff', 'deactivated_at', 'UPDATE')
+    AND NOT has_column_privilege('authenticated', 'public.staff', 'deactivated_by', 'UPDATE')
+    AND NOT has_column_privilege('authenticated', 'public.staff', 'deactivation_reason', 'UPDATE')
+    AND NOT has_column_privilege('authenticated', 'public.staff', 'active_role', 'UPDATE')
+    AND NOT has_column_privilege('authenticated', 'public.staff', 'is_beta_tester', 'UPDATE')
+    AND NOT has_column_privilege('authenticated', 'public.staff', 'onboarding_completed', 'UPDATE')
+  )::text$q$,
+  ARRAY['true'], 'Tenant identity and system-managed staff fields are not directly writable'
+);
+DO $staff_system_field_write_denied$
+DECLARE v_denied boolean := false;
+BEGIN
+  BEGIN
+    UPDATE public.staff
+       SET is_active = false, is_beta_tester = true
+     WHERE id = 'aa000000-0000-0000-0000-000000000001';
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_denied := true;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'TEST FAIL: authenticated business owner directly changed lifecycle/cohort fields';
+  END IF;
+END;
+$staff_system_field_write_denied$;
+UPDATE public.staff
+   SET full_name = full_name,
+       date_of_birth = date_of_birth,
+       emergency_contact = emergency_contact
+ WHERE id = 'aa000000-0000-0000-0000-000000000001';
 
 SELECT 'TEST GROUP 6 PASS: staff identity and River Ways platform-admin boundaries hold' AS result;
 
