@@ -59,6 +59,7 @@ jobs:
           PREVIEW_SUPABASE_PROJECT_REF: dirvyyngmsmphtgvkjoh
           PRODUCTION_SUPABASE_PROJECT_REF: kgsgqvatyleetyquffya
           VITE_SUPABASE_URL: ${{ secrets.PREVIEW_VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.PREVIEW_VITE_SUPABASE_PUBLISHABLE_KEY }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.PREVIEW_VITE_SUPABASE_ANON_KEY }}
 
       - name: Build
