@@ -42,7 +42,7 @@ CONTRACT_DIR = ROOT / "supabase" / "contract"
 SEED_MIGRATION = MIGRATIONS / "20260822160000_contract_integrity_seed.sql"
 
 RE_TABLE = re.compile(
-    r"create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
+    r"create\s+table\s+(if\s+not\s+exists\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
     re.IGNORECASE,
 )
 RE_VIEW = re.compile(
@@ -223,10 +223,17 @@ def parse_migrations():
                     if not entry["signatures"]:
                         functions.pop(name, None)
         for m in RE_TABLE.finditer(text):
-            name = m.group(1)
+            name = m.group(2)
             if name.startswith(SKIP_TABLE_PREFIXES):
                 continue
-            tables[name] = path.name
+            if m.group(1):
+                # CREATE TABLE IF NOT EXISTS is a no-op when an earlier
+                # migration already created the table. Preserve the first
+                # effective definition; a preceding DROP in this migration
+                # has already removed the old entry above.
+                tables.setdefault(name, path.name)
+            else:
+                tables[name] = path.name
         for m in RE_VIEW.finditer(text):
             views[m.group(1)] = path.name
         for name, raw_args in iter_function_defs(text):

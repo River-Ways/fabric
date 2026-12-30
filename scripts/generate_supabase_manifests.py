@@ -29,16 +29,26 @@ OUT_DIR = ROOT / "supabase" / "constitution"
 FUNCTIONS_DIR = ROOT / "supabase" / "functions"
 
 RE_POLICY = re.compile(
-    r"\bcreate\s+policy\s+(\w+)\s+on\s+(?:public\.)?(\w+)", re.IGNORECASE)
+    r'\bcreate\s+policy\s+(?:"([^"]+)"|(\w+))\s+on\s+(?:public\.)?(?:"([^"]+)"|(\w+))',
+    re.IGNORECASE,
+)
 RE_DROP_POLICY = re.compile(
-    r"\bdrop\s+policy\s+if\s+exists\s+(\w+)\s+on\s+(?:public\.)?(\w+)", re.IGNORECASE)
+    r'\bdrop\s+policy\s+if\s+exists\s+(?:"([^"]+)"|(\w+))\s+on\s+(?:public\.)?(?:"([^"]+)"|(\w+))',
+    re.IGNORECASE,
+)
 RE_TRIGGER = re.compile(
     r"\bcreate\s+(?:or\s+replace\s+)?trigger\s+(\w+)\s+(?:before|after)\s+"
     r"(?:insert|update|delete)(?:\s+or\s+(?:insert|update|delete))*?\s+on\s+(?:public\.)?(\w+)",
     re.IGNORECASE)
 RE_INDEX = re.compile(
-    r"\bcreate\s+(?:unique\s+)?index\s+(?:if\s+not\s+exists\s+)?(\w+)\s+on\s+"
-    r"(?:public\.)?(\w+)", re.IGNORECASE)
+    r'\bcreate\s+(?:unique\s+)?index\s+(if\s+not\s+exists\s+)?(?:"([^"]+)"|(\w+))\s+on\s+'
+    r'(?:public\.)?(?:"([^"]+)"|(\w+))',
+    re.IGNORECASE,
+)
+RE_DROP_INDEX = re.compile(
+    r'\bdrop\s+index\s+(?:if\s+exists\s+)?(?:concurrently\s+)?(?:public\.)?(?:"([^"]+)"|(\w+))',
+    re.IGNORECASE,
+)
 
 
 def strip_comments(text: str) -> str:
@@ -104,12 +114,27 @@ def scan_migration_patterns() -> dict:
     for path in sorted(MIGRATIONS.glob("*.sql")):
         text = strip_comments(path.read_text(encoding="utf-8"))
         rel = path.name
-        for name, table in RE_POLICY.findall(text):
+        for quoted_name, plain_name, quoted_table, plain_table in RE_POLICY.findall(text):
+            name = quoted_name or plain_name
+            table = quoted_table or plain_table
             policies[(table, name)] = {"table": table, "policy": name, "defined_in": rel}
         for name, table in RE_TRIGGER.findall(text):
             triggers[(table, name)] = {"table": table, "trigger": name, "defined_in": rel}
-        for name, table in RE_INDEX.findall(text):
-            indexes[(table, name)] = {"table": table, "index": name, "defined_in": rel}
+        # A later CREATE INDEX IF NOT EXISTS is a no-op when the index already
+        # exists. A preceding DROP INDEX in this migration removes the old
+        # entry first, allowing a real recreation to become the new origin.
+        for quoted_name, plain_name in RE_DROP_INDEX.findall(text):
+            dropped_name = quoted_name or plain_name
+            indexes = {key: value for key, value in indexes.items() if value["index"] != dropped_name}
+        for if_not_exists, quoted_name, plain_name, quoted_table, plain_table in RE_INDEX.findall(text):
+            name = quoted_name or plain_name
+            table = quoted_table or plain_table
+            key = (table, name)
+            entry = {"table": table, "index": name, "defined_in": rel}
+            if if_not_exists:
+                indexes.setdefault(key, entry)
+            else:
+                indexes[key] = entry
 
     # DROP POLICY IF EXISTS is the canonical pre-create cleanup, not a
     # removal — policies stay tracked. DROP TABLE/FUNCTION purges happen at

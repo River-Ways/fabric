@@ -2235,3 +2235,31 @@ A correction to the interpretation recorded in section 73:
 7. **P0 — Consent/telemetry certification**: exact-head grant/restore/withdrawal, verified payment telemetry and deployed vendor behavior.
 8. **P1 — Native Android/iOS acceptance** after successful Android build and real-device checks.
 9. **P2 — PR #1178 remains draft, unmerged and unreleased until every required release gate passes.**
+
+## 75. Correct Supabase manifest attribution and quote-aware policy discovery — 30 December 2026
+
+### Exact-head evidence at \`83d38a0d937903d3793364c3d662336297354ed6\`
+
+- Android native build passed on this exact PR head. The job completed Android SDK setup, dependency installation, web asset build, non-placeholder Supabase configuration validation, Capacitor sync, debug APK build and QA artifact publication (artifact \`18228341201\`). This closes the Android manifest parser defect at build level; iOS and real-device acceptance remain open.
+- Exact-head CI, UX Tests, Brand Constitution, CodeQL, Store Readiness, Agent Harness, Capability Foundation, Chain Verification, Launch Performance, Standalone Feature Completeness and Dependency Review passed.
+- Schema Drift Check's schema-drift, migration-test, RLS attack, money-table write-lockdown, payment closeout, security-event isolation, tenant-guard, internal-writer, duplicate-processing, RPC authorization, contract-manifest and pricing-constitution jobs passed. Only the governance registry comparison failed.
+- Operationalization typecheck, lint, production build and 1,432/1,432 unit tests passed; the fail-closed final step correctly rejected nine uncommitted generated/lint-normalized files.
+- Source review found two generator correctness gaps that must be fixed before accepting generated output:
+  1. \`generate_contract_manifest.py\` treated every later \`CREATE TABLE IF NOT EXISTS\` as a new definition. The migration chain explicitly repeats idempotent table creation in the comment-attachment repair; when the table already exists, later statements are no-ops and must not replace the original definition attribution. A genuine DROP followed by recreation must still update attribution.
+  2. \`generate_supabase_manifests.py\` did not recognize quoted policy identifiers, so policy manifests could omit valid quoted policies. It also treated repeated \`CREATE INDEX IF NOT EXISTS\` statements as new definitions and did not account for an explicit DROP INDEX before recreation.
+- Implemented regression tests in \`tests/python/test_manifest_attribution.py\` for first-creator attribution, DROP/recreate behavior, quoted policy names and idempotent index attribution. These changes require exact-head Python CI verification before generated manifests are accepted.
+- Historical Gitleaks/TruffleHog evidence remains unresolved; Launch Security, ASAL-5 production inspection, Free Adversarial Security Battery, Acquisition Readiness and isolated Preview remain blocked. No production deployment, DNS/Worker route change, production database write, customer-data mutation, live payment, secret disclosure/rotation, paid-plan upgrade or release occurred.
+
+### Ordered workstream — refreshed
+
+1. **P0 — Verify generator attribution correction** with the new Python regression tests and exact-head schema/operationalization workflows.
+2. **P0 — Regenerate and review governance/Supabase artifacts** only after generator tests pass; commit the exact reviewed output and require governance + operationalization checks to pass.
+3. **P0 — Complete exact-head CI E2E** and retain passing evidence.
+4. **P0 — Security certification**: classify redacted historical Gitleaks/TruffleHog findings; verify effective production RLS, route-level authorization and strict input controls; preserve fail-closed status.
+5. **P0 — Production/acquisition verification**: resolve Cloudflare challenge inspection and obtain independent payment/password evidence without live unapproved transactions.
+6. **P0 — Isolated Preview**: verify separate non-production Supabase resources and safe credentials before enabling Preview.
+7. **P0 — Consent/telemetry certification**: exact-head grant/restore/withdrawal, verified payment telemetry and deployed vendor behavior.
+8. **P1 — Native acceptance**: Android build verified; iOS and real-device acceptance still open.
+9. **P2 — PR #1178 remains draft, unmerged and unreleased until every required release gate passes.**
+
+**Safety boundary:** no production deployment, DNS/Worker route change, Preview enablement, production database write, customer-data mutation, live payment, secret disclosure/rotation, paid-plan upgrade or release action.
