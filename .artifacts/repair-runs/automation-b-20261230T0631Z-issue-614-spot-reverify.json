@@ -1,0 +1,85 @@
+{
+ "schema": "avenize.repair-run.v1",
+ "run_id": "automation-b-20261230T0631Z",
+ "automation": "B - autonomous repair loop (secondary task, do-not-stop rule complement 5)",
+ "timestamp_utc": "2026-12-30T06:35:54Z",
+ "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+ "issue": 614,
+ "task": "spot re-verification of the existing open draft PR #617 (fix/issue-614-convergence-provenance) at its unchanged head. Dedup rule: issue 614 already has an open implementing PR, so no competing fix was written.",
+ "pr_under_verification": 617,
+ "pr_base": "release/pre-ads-combined",
+ "pr_head": "68a9851f0ea4454c14874f83e47fcee1bf674ce0",
+ "head_unchanged_since": "2026-12-28T06:35:43Z (previous run pushed exactly this commit)",
+ "checkout": "git clone --depth 1 -b fix/issue-614-convergence-provenance, then git fetch --unshallow --filter=blob:none (3639 commits visible)",
+ "commands": [
+  {
+   "cmd": "bash scripts/test_convergence_guards.sh",
+   "exit": 0,
+   "result": "guards passed: 52 | failed: 0"
+  },
+  {
+   "cmd": "python3 scripts/test_convergence_provenance_controls.py",
+   "exit": 0,
+   "result": "PASS=9 FAIL=0 (adversarial controls 1-8 incl. plan->report->plan refusal writing nothing)"
+  },
+  {
+   "cmd": "python3 scripts/validate_convergence_plan.py",
+   "exit": 0,
+   "result": "plan validated against the committed artifact and tree"
+  },
+  {
+   "cmd": "python3 scripts/verify_convergence_reproducible.py  (depth-1 clone)",
+   "exit": 13,
+   "result": "REFUSED: candidate 085570a8 not visible in a shallow checkout. Correct fail-closed message; a checkout limitation, not evidence of a defect"
+  },
+  {
+   "cmd": "git fetch --unshallow --filter=blob:none && python3 scripts/verify_convergence_reproducible.py",
+   "exit": 0,
+   "result": "RESULT: REPRODUCIBLE - plan and approval re-derive from committed evidence alone; artifact self-hash OK 917c104b73879184...; 32 migrations byte-identical; tree 922a9ce454fe"
+  },
+  {
+   "cmd": "python3 scripts/reconstruct_convergence_reports.py",
+   "exit": 20,
+   "result": "RETIRED: the plan->report->plan reconstruction path refuses"
+  },
+  {
+   "cmd": "mv supabase/contract/probe_artifact.json aside && python3 scripts/plan_migration_convergence.py",
+   "exit": 11,
+   "result": "REFUSED (provenance): probe artifact not found. Planning refuses without committed evidence"
+  },
+  {
+   "cmd": "restore artifact && python3 scripts/plan_migration_convergence.py",
+   "exit": 0,
+   "result": "plan written, git tree clean afterwards => byte-identical output"
+  },
+  {
+   "cmd": "python3 -m unittest tests.test_ci_trigger_coverage -v",
+   "exit": 0,
+   "result": "Ran 7 tests OK (the trigger-coverage control added by the 2026-12-28 run)"
+  }
+ ],
+ "evidence_class": {
+  "criteria_1_to_5": "TEST-CONFIRMED",
+  "criterion_6_independent_reproducibility": "TEST-CONFIRMED",
+  "criterion_7_exact_candidate_review_and_isolated_rehearsal": "UNRESOLVED (human-only)"
+ },
+ "input_hashes_sha256": {
+  "supabase/contract/probe_artifact.json": "85190be179319305026ff816cc5c13fcf2233eb52f7afadb73fd69a22a3a6dc9",
+  "supabase/contract/convergence_plan.json": "5ae4f8630a49bfad317f2f9556239d581e712bd29a368da81c3cc65856e7908d",
+  "scripts/verify_convergence_reproducible.py": "d4f6627eb09de317911635955b039b4a3d5bcc3628beea55c8bcde567490fd3e",
+  "scripts/test_convergence_guards.sh": "f5888c9fa86783ec6cdbd6a00b05d504aa970331771d7cb36db6391c34f1963a",
+  "scripts/test_convergence_provenance_controls.py": "aa4b3cee0893f20dee49750773039aa8423706b9d02bf8d4b598faeff95908b7"
+ },
+ "standing_gaps_carried_forward_not_resolved": [
+  "GAP-C from verification-614.json (squash-merge makes the pinned candidate_sha unreachable, so the gate would exit 13 after a squash merge) remains open and needs a human merge-method decision. This run did not re-test it beyond confirming the fail-closed message is explicit about shallow history.",
+  "Criterion 7 (exact-candidate review + isolated rehearsal) is human-only.",
+  "No database in the sandbox: check_migration_apply.py and tests/database/* were NOT run (BLOCKED).",
+  "No convergence-plan-guards CI execution observed in this run; job logs are not downloadable with this token."
+ ],
+ "verdict": "PR_617_REVERIFIED_AT_UNCHANGED_HEAD__LOCAL_EVIDENCE_CHAIN_GREEN__NO_CODE_PUSHED__NO_SECOND_PR",
+ "tool_versions": {
+  "node": "v24.22.3",
+  "python3": "Python 3.13.15",
+  "git": "git version 2.47.3"
+ }
+}
