@@ -77,7 +77,43 @@ subscription-management adds 7.5% tax to NGN checkout totals. Pricing and Premiu
 
 src/lib/payments.ts routes NGN to Paystack and USD to Paddle. Premium.tsx describes this split. The NGN subscription-management path resolves the NGN amount and Paystack plan mapping; paddle-checkout validates the Paddle USD price. Regression tests must cover the complete currency/provider path for both monthly and yearly purchases.
 
-## 4. Commercial change constraints
+## 4. Live read-only findings (production project)
+
+A read-only inspection was performed against the active production Supabase project. No writes were issued.
+
+### 4.1 Live Avenize subscription catalogue
+
+The live pricing_tiers rows currently match the legacy founding values in the source migrations:
+- Starter: NGN ₦15,000 / USD $19.00 monthly.
+- Team: NGN ₦48,000 / USD $59.00 monthly.
+- Business: NGN ₦112,000 / USD $149.00 monthly.
+- Pro: NGN ₦186,000 / USD $299.00 monthly.
+- Scale: NGN ₦380,000 / USD $699.00 monthly.
+
+The yearly catalogue also remains at the legacy seeded values. USD founding/future columns are populated. The agreed .99 monthly proposals and the ₦1,500/USD Nigeria conversion have not been applied to the live catalogue. Existing future-price values are also populated and must be included in the migration impact review.
+
+### 4.2 Existing commercial pricing objects
+
+The live database already contains commercial_products, commercial_prices, and business_product_entitlements from the commercial marketplace/add-on foundation. It currently has four commercial product definitions and seven commercial price rows. This is not a tenant-owned product/service price book: commercial_prices has no business_id column and is used for global platform add-ons/usage products.
+
+The live database also contains the existing quotes table, currently with zero rows at inspection time. Its schema includes business_id and line-item/totals fields. This is an existing quote capability, not proof of a complete customer price-list and discount-management workflow.
+
+No module_status entry matching pricing or revenue was found in the live module register. The module tier registry currently contains 26 rows. A new customer-facing Pricing Management module must therefore be registered through the canonical module readiness/entitlement system and start not-ready.
+
+### 4.3 Live access-policy observations
+
+- pricing_tiers has public/anonymous and authenticated read policies; its write authority remains outside normal customer access.
+- paystack_plan_mappings has a restrictive deny-direct-access policy for anon/authenticated.
+- commercial_prices has an authenticated read policy gated by the linked commercial product being public or sellable; no direct customer write policy was found in the inspected policies.
+- quotes has a business membership-scoped manage policy.
+
+These observations are not a complete security certification. The exact functions, grants, triggers, staff-active checks, and cross-tenant behavior still require targeted tests.
+
+### 4.4 Discount subsystem search
+
+The live public schema search did not find a table named for discounts or coupons, nor a public function with discount/coupon naming. This is evidence that a dedicated discount subsystem was not found in the inspected public schema, not proof that no equivalent capability exists in another schema or service.
+
+## 5. Commercial change constraints
 
 The current working monthly proposal is:
 - Growth / canonical team: USD $59.99; NGN ₦89,985 at ₦1,500/USD.
@@ -98,7 +134,7 @@ Before applying approved prices:
 7. calculate the effect on pending checkouts and issued quotes;
 8. write migration and regression tests for catalog, fallback, provider mappings, renewals, and invoices.
 
-## 5. Next implementation sequence
+## 6. Next implementation sequence
 
 1. Inspect all pricing-related migrations after the initial pricing engine, including any corrective/forward migrations.
 2. Inspect every read/write path touching pricing_tiers, Paystack mappings, Paddle price IDs, subscription amount snapshots, discounts, quotes, invoices, and refunds.
@@ -108,7 +144,7 @@ Before applying approved prices:
 6. Only after approval, implement approved catalogue values and synchronize provider prices under a separate controlled release.
 7. Implement customer pricing management as a separate tenant-scoped product capability, registered not-ready until its RLS and full journeys are verified.
 
-## 6. Verification status
+## 7. Verification status
 
 - Source inspection: performed for the pricing engine migration, USD pricing migration, catalogue RPC migration, Pricing.tsx, Premium.tsx, payments.ts, subscription-management, paddle-checkout, Paystack catalogue sync, and pricing constitution checker.
 - Automated tests: not run in this connector-only source audit.
