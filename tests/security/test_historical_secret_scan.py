@@ -179,7 +179,7 @@ class HistoricalSecretScanTests(unittest.TestCase):
 
         scanner_line = (
             "        if path == '.gitleaks.toml' and ('Tesseract WASM opcode fragment' in text "
-            "or '[A]KIA[T]YCACAMLQCQAUEBR' in text or 'AKIA" + "TYCACAMLQCQAUEBR' + "' in text):"
+            "or '[A]KIA[T]YCACAMLQCQAUEBR' in text or 'AKIA" + "TYCACAMLQCQAUEBR" + chr(39) + " in text):"
         )
         self.assertTrue(AUDIT._is_known_historical_false_positive(
             "scripts/security_launch_audit.py", scanner_line, 72, scanner_line
