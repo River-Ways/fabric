@@ -12,7 +12,7 @@ Deno.serve(async req=>{
   if(req.method!=='POST') return reply({error:'Method not allowed'},405)
   const url=Deno.env.get('SUPABASE_URL'),anon=Deno.env.get('SUPABASE_ANON_KEY')
   if(!url||!anon) return reply({error:'Supabase runtime is not configured.'},500)
-  const jwt=(req.headers.get('Authorization')||'').replace(/^Bearer\\s+/i,'')
+  const jwt=(req.headers.get('Authorization')||'').replace(/^Bearer\s+/i,'')
   if(!jwt) return reply({error:'Unauthorized'},401)
   const client=createClient(url,anon,{global:{headers:{Authorization:`Bearer ${jwt}`}}})
   try{
