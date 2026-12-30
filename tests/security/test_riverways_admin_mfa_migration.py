@@ -1,5 +1,6 @@
 """Regression guards for the final effective River Ways admin bridge definition."""
 from pathlib import Path
+import re
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -49,7 +50,6 @@ class RiverwaysAdminMfaMigrationTests(unittest.TestCase):
     def test_database_jwt_claim_fixtures_are_transaction_local(self):
         sql_path = ROOT / "tests" / "database" / "18_service_role_rpc_claim_guards.sql"
         sql = sql_path.read_text(encoding="utf-8")
-        import re
         fixtures = re.findall(
             r"PERFORM set_config\(\s*'request\.jwt\.claims'[\s\S]*?\);",
             sql,
