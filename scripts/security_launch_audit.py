@@ -76,6 +76,23 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         ):
             return True
     if path == "tests/security/test_historical_secret_scan.py":
+        # Historical negative-control cases exercise environment indirection;
+        # these exact fixtures are not credential values.
+        if (
+            "AUDIT.SECRET_PATTERNS[5]" in line_text
+            and any(value in line_text for value in (
+                "PAYSTACK_SECRET_KEY=process.env.PAYSTACK_SECRET_KEY",
+                "RESEND_API_KEY=Deno.env.get('RESEND_API_KEY')",
+                "PAYSTACK_SECRET_KEY=import.meta.env.PAYSTACK_SECRET_KEY",
+            ))
+        ):
+            return True
+        if (
+            "test_fixture =" in line_text
+            and "Negative control: `sk_live_" in line_text
+            and "` still fails." in line_text
+        ):
+            return True
         # These exact lines construct synthetic credentials as scanner test
         # inputs. Keep the exception line-scoped: a real key elsewhere in the
         # same test file/blob must still be reported.
@@ -172,6 +189,20 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
                 "tests/security/test_historical_secret_scan.py",
             ))
         )
+    if path == ".gitleaks.toml":
+        # A narrowly reviewed allowlist documents a Tesseract WASM opcode
+        # pattern. Only the exact regex entry adjacent to that rationale is
+        # ignored; unrelated AKIA-shaped values remain reportable.
+        lines = content.splitlines()
+        start = max(0, line_number - 7)
+        end = min(len(lines), line_number + 4)
+        context = "\\n".join(lines[start:end])
+        return (
+            "regexes" in line_text
+            and "AKIA" in line_text
+            and "Tesseract WASM" in context
+            and "Reviewed AWS-token-shaped" in context
+        )
     if path == "scripts/security_launch_audit.py":
         # Earlier scanner revisions carried deliberate synthetic credentials as
         # negative controls. Ignore only their named test-fixture lines.
@@ -205,6 +236,15 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
                 and "\\" in line_text
             )
             or line_text.strip() == ('"' + "'AKIA" + "TYCACAMLQCQAUEBR" + "'," + '",')
+            or line_text.strip() == ('"' + "'AKIA" + "SIDBEADQCADKAIAI" + "'," + '",')
+            or (
+                "if path == '.gitleaks.toml'" in line_text
+                and "Tesseract WASM opcode fragment" in line_text
+                and "AKIA" in line_text
+            )
+            or line_text.strip() == (
+                "line_text.strip() == 'and \" + '"AKIAIOSFODNN7REALKEY"' + " in line_text'"
+            )
             or (
                 "match the AWS key shape" in line_text
                 and ("AKIA" + "TYCACAMLQCQAUEBR") in line_text
