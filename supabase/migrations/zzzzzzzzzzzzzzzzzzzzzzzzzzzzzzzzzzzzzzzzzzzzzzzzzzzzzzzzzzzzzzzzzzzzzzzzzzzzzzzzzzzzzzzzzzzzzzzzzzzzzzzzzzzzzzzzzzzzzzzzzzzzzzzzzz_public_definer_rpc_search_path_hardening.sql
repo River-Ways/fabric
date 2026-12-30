@@ -142,7 +142,7 @@ $function$;
 -- Several platform RPCs call this overload with auth.uid(); it must delegate
 -- to the zero-argument canonical authority helper and reject other subjects.
 CREATE OR REPLACE FUNCTION public.is_riverways_admin(
-  p_user_id uuid DEFAULT auth.uid()
+  p_user_id uuid
 )
 RETURNS boolean
 LANGUAGE sql
