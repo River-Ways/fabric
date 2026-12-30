@@ -131,7 +131,7 @@ describe('strict edge request validation', () => {
     expect(campaign).toContain("authorizedStaffRows.find((row) => row.business_id === campaign.business_id)")
     expect(campaign).toContain("['owner', 'admin', 'manager'].includes(staff.role)")
     const campaignRoleResolution = campaign.indexOf("const authorizedStaffRows = Array.from(rolesByBusiness.entries()).flatMap")
-    const campaignRead = campaign.indexOf(".from('email_campaigns').select('*')")
+    const campaignRead = campaign.search(/\\.from\\('email_campaigns'\\)\\s*\\.select\\('\\*'\\)/)
     expect(campaignRoleResolution).toBeGreaterThanOrEqual(0)
     expect(campaignRoleResolution).toBeLessThan(campaignRead)
     expect(campaign).toContain("if (roles.size !== 1) return []")
