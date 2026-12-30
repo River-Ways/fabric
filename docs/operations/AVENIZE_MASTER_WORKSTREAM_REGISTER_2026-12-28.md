@@ -193,3 +193,54 @@ This is the single ordered control register for the Avenize master workstream. I
 - Together with the prior E2E guard and tests/security/test_production_e2e_safety.py, all CRM/deal/task/calendar writes, checkout initialization and business cleanup in the E2E harness are limited to a newly provisioned disposable user. A configured reusable E2E account is read-only.
 - Exact-head Actions now exist for 00c8cc4: Standalone Feature Completeness PASS; Chain Verification and Brand Constitution in progress; CI, Schema Drift, Launch Security, Free Security Certification, ASAL-5, Operationalization, Performance and other checks queued/pending at last poll. No full CI or security certification pass is claimed yet. These are current-head runs, unlike the earlier cancelled runs on f28f698.
 - No production E2E, production certification, River Ways admin allowlist change, customer-data mutation, payment, secret rotation, DNS change, paid Vercel upgrade or production release was executed. Production remains NO-GO.
+
+
+## Continuation update — 2026-12-30: exact-head CI diagnosis and Edge test repair
+
+**Baseline:** `main` remains `ee853666ec98fde08273db0f83dad35f6829b227`. No merge, production release, production migration, payment, customer-data mutation, secret rotation, DNS change or paid hosting upgrade was performed.
+
+### P0 — shared Edge test dependency integrity
+
+- Focused repair is in [PR #1208](https://github.com/River-Ways/fabric/pull/1208), draft, base `main`, current head `41512df51e7f69fa7e98351681563676ef0c6446` (9 commits, 9 files).
+- First correction pins the shared security module's Supabase client to the already locked `npm:@supabase/supabase-js@2.112.3`, avoiding the mutable `esm.sh` import path.
+- Exact PR validation then exposed a second independent mutable remote import: Deno's `https://deno.land/std@0.224.0/assert/assert_is_error.ts` failed its committed lockfile integrity check. The six affected shared tests now use a small local adapter backed by `node:assert/strict`; no production Edge Function behavior changes.
+- Added deep-equality, truthy and string-inclusion wrappers in `supabase/functions/_shared/test-assert.ts`; replaced the remote std assertion imports in six test files.
+- The initial PR validation run `52703955037` failed Edge Functions Type Check on the std integrity mismatch; E2E and Build were skipped as downstream jobs. A new exact-head CI run `52704957313` was returned with 14 jobs queued. **The local assertion change is implemented/source-readback only; exact-head CI has not yet passed.**
+- PR #1208 remains draft/unmerged. Do not infer a pass from queued jobs or the previous base-commit results.
+
+### CI results: separate passing evidence from separate blockers
+
+Run `52703955037` (the earlier PR validation revision, not the latest head):
+
+- **Passed:** clean migration apply; CI Schema Drift Check; unit tests; lint; type-check; UI/UX Constitution; UX Gate; Design Constitution; UI Contract; Localization Catalog Gate; Agent Harness; Session Lifecycle Contract; Anti-Slop Release Gate. The separate fresh migration-chain run `52703955024` also passed its migration job.
+- **Failed:** Edge Functions Type Check (remote std integrity); Launch Security audit; ASAL-5 dependency audit; Operationalization dirty-tree guard; Dependency Review license policy; browser-storage audit; governance generated-artifact check; dead-UI silent-failure check; cross-module business journey matrix; contract-manifest freshness; Gitleaks/TruffleHog/MobSF and Semgrep security scans; Brand Constitution v3 check.
+- **Skipped:** E2E and Build because the Edge test prerequisite failed; ZAP and Nuclei dynamic scans were skipped in the adversarial battery. These are not passes.
+- The cross-module journey failure reported missing CRM/customer/staff/invoice graph edges and an authorization failure; do not weaken the test or infer production corruption from the CI fixture failure.
+- Governance/contract freshness reported generated artifacts out of date. Regenerate from the canonical source generators, inspect the full diff, and preserve protected-object classifications; do not hand-edit generated manifests or give CI write permissions.
+
+### Security/dependency findings requiring source reconciliation
+
+- Production npm audit reported **3 high findings**: DOMPurify `<=3.4.18` and React Router `7.0.0–7.18.4` (two React Router advisories). The installed root lock resolution is older than the safe floors already implemented in existing candidate work. Do not run `npm audit fix --force` or hand-edit lockfile integrity values.
+- Existing candidate [PR #1178](https://github.com/River-Ways/fabric/pull/1178) records later reviewed dependency floors (DOMPurify 3.5.2; React Router/DOM 7.18.8), SPDX delimiter correction, SEO and v4 brand updates, Vercel Preview architecture and regenerated-manifest work. It remains draft/unverified; reconcile the exact package/lock changes selectively against current `main` rather than duplicating or merging its 175-file/466-commit branch wholesale.
+- Existing [PR #939](https://github.com/River-Ways/fabric/pull/939) also contains targeted dependency and Android hardening, but is a large 405-commit historical candidate. Preserve it as provenance; do not merge wholesale.
+- MobSF reported Android task-hijacking, tapjacking, cleartext-URL and unencrypted-storage findings. PR #939 and #1178 contain candidate fixes, but the current main Android manifest still has `allowBackup=true` and the exported `singleTask` activity lacks an empty task affinity. Reconcile the reviewed Android fix and storage adapter, then run a fresh native build/MobSF scan; do not claim mobile security closure from source inspection alone.
+- TruffleHog reported 0 verified and 24 unverified matches. Gitleaks/launch audit also flagged generated Tesseract worker assets. Treat these as unverified/potential false positives until each fingerprint/path is inspected; do not blanket-allowlist or rotate a value without confirming whether it is a real credential.
+- Semgrep reported 79 blocking findings in the recorded run. Its artifact was uploaded; obtain and classify the individual findings before changing code or adding suppressions.
+- Dependency Review rejected the current deny-list syntax (`GPL-2.0;GPL-3.0`). Fix the policy format and review the affected package licenses; do not silently allow GPL dependencies.
+
+### Brand, SEO and integration reconciliation
+
+- The Brand Constitution workflow failed because `scripts/check_brand_constitution.py` still enforces retired v3 wording (“The Avenue for Business”), black/white neutral tokens, Hanken and Cloudflare-only release assumptions. The current `index.html` also lacks the approved public tagline and uses the old navy theme color. This is an obsolete-v3 checker/config mismatch, not a reason to restore retired public copy.
+- Brand Constitution v4 and the approved public identity are already implemented in existing source candidate [PR #1178](https://github.com/River-Ways/fabric/pull/1178): “Your business, in clear view.”; forest/parchment/obsidian/slate/emerald/gold palette; Newsreader / Plus Jakarta Sans / JetBrains Mono; aligned SEO metadata and Vercel Preview work. It is still draft, and its latest Vercel Free/Hobby Preview was rate-limited; the latest v4 Preview is not certified.
+- Keep v4 as the authority. Reconcile v4 coherently across runtime CSS, public/SPA metadata, logos, fonts, PWA/native assets and tests. Do not make the brand checker green by reintroducing v3. Keep Vercel Free/Hobby only; no paid upgrade or quota bypass.
+
+### Ordered next actions
+
+1. **P0:** Observe exact-head #1208 CI run `52704957313`; if the Edge test job starts, inspect its log and confirm both mutable remote dependency paths are gone. Keep #1208 draft until shared tests and all 36 entrypoint type checks pass.
+2. **P0:** Reconcile dependency floors/lockfile updates from #1178/#939 onto one current-base candidate; prove `npm ci`, `npm audit --omit=dev`, lock integrity and regression tests without forced upgrades.
+3. **P0:** Regenerate contract/governance artifacts with canonical generators, review every generated change and re-run the cross-module business journey matrix.
+4. **P0:** Retrieve and classify Semgrep/Gitleaks/TruffleHog/MobSF findings. Close actual source defects; document exact, evidence-backed false positives only.
+5. **P1:** Reconcile Brand v4 and SEO changes from #1178; replace obsolete v3 enforcement with v4 tests and rendered verification. Do not release until exact-head Preview is available within Free/Hobby limits.
+6. Keep Production and Ads Gate **NO-GO** until exact-head CI, verified Preview, human browser journey, provider-backed payment evidence and independent review are complete.
+
+**Evidence discipline:** current #1208 source changes are implemented and read back; latest CI is queued, not passed. Historical CI passes apply only to the exact revisions named above. No workstream is certified or released by this update.
