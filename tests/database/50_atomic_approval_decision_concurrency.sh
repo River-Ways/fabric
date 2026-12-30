@@ -53,8 +53,10 @@ trap cleanup EXIT
 # These fixed fixture IDs are intentionally stable for readable logs, but
 # must never overwrite or clean up a pre-existing record. Fail closed before
 # any INSERT if a prior/parallel run or real row already owns one.
-psql -X -v ON_ERROR_STOP=1 -q <<'SQL'
-DO $guard$
+psql -X -v ON_ERROR_STOP=1 -q <<SQL
+BEGIN;
+SELECT pg_advisory_xact_lock(hashtextextended('avenize-approval-decision-concurrency-fixture', 0));
+DO \$guard\$
 BEGIN
   IF EXISTS (SELECT 1 FROM auth.users WHERE id IN (
        'a6000000-0000-0000-0000-000000000001',
@@ -77,10 +79,7 @@ BEGIN
     RAISE EXCEPTION 'reserved approval concurrency fixture IDs already exist; refusing to mutate or clean up existing data';
   END IF;
 END
-$guard$;
-SQL
-
-psql -X -v ON_ERROR_STOP=1 -q <<SQL
+\$guard\$;
 INSERT INTO auth.users (id, email) VALUES
   ('$actor', 'approval-race-actor@runtime.test'),
   ('$requester', 'approval-race-requester@runtime.test')
@@ -102,6 +101,7 @@ ON CONFLICT DO NOTHING;
 INSERT INTO public.approvals
   (id, business_id, entity_type, entity_id, requester_id, current_step, total_steps, status, amount, description)
 VALUES ('$approval', '$business', 'expense', '$entity', '$requester', 1, 1, 'pending', 125, 'Concurrent decision test');
+COMMIT;
 SQL
 
 # Session A commits its decision but deliberately holds the transaction open
