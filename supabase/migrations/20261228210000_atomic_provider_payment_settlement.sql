@@ -43,14 +43,15 @@ DECLARE
   v_cycle text;
   v_metadata jsonb;
 BEGIN
-  IF p_provider NOT IN ('paystack','paddle')
+  IF p_provider IS NULL OR p_provider NOT IN ('paystack','paddle')
      OR NULLIF(btrim(p_provider_reference),'') IS NULL
      OR NULLIF(btrim(p_event_id),'') IS NULL
      OR p_paid_at IS NULL
      OR p_amount_cents IS NULL OR p_amount_cents <= 0
      OR p_expected_amount_cents IS NULL OR p_expected_amount_cents <= 0
      OR NULLIF(btrim(p_currency),'') IS NULL
-     OR (p_provider_metadata IS NOT NULL AND jsonb_typeof(p_provider_metadata) <> 'object') THEN
+     OR p_provider_metadata IS NULL
+     OR jsonb_typeof(p_provider_metadata) IS DISTINCT FROM 'object' THEN
     RAISE EXCEPTION 'Invalid provider settlement arguments' USING ERRCODE='22023';
   END IF;
 
