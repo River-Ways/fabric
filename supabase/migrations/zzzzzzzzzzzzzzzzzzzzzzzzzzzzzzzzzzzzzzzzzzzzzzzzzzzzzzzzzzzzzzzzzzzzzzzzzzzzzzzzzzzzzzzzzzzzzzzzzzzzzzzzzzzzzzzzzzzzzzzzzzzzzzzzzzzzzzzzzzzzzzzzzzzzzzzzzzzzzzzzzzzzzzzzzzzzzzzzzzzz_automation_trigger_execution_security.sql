@@ -315,7 +315,9 @@ BEGIN
   END IF;
   IF position('jsonb_typeof(v_claims) IS DISTINCT FROM ''object''' in pg_get_functiondef(v_signature)) = 0
      OR position('coalesce(v_claims->>''role'' = ''service_role'', false)' in pg_get_functiondef(v_signature)) = 0
-     OR position('get_current_staff()' in pg_get_functiondef(v_signature)) = 0 THEN
+     OR position('get_current_staff()' in pg_get_functiondef(v_signature)) = 0
+     OR position('request.jwt.claim.role' in pg_get_functiondef(v_signature)) = 0
+     OR position('request.jwt.claim.sub' in pg_get_functiondef(v_signature)) = 0 THEN
     RAISE EXCEPTION 'automation trigger context helper is missing fail-closed membership checks';
   END IF;
 
