@@ -286,25 +286,28 @@ BEGIN
       USING ERRCODE = '42501';
   END IF;
 
-  SELECT cs.id, cs.business_id
-    INTO v_staff_id, v_business_id
-  FROM public.get_current_staff() cs
-  LIMIT 1;
+  -- Resolve the actor against the commission's own tenant. A user may
+  -- belong to more than one business; never choose an arbitrary staff row.
+  SELECT pc.*, cs.id, cs.business_id
+    INTO v_commission, v_staff_id, v_business_id
+  FROM public.property_commissions pc
+  JOIN public.get_current_staff() cs
+    ON cs.business_id = pc.business_id
+  WHERE pc.id = p_commission_id
+  FOR UPDATE OF pc;
 
-  IF v_staff_id IS NULL OR v_business_id IS NULL THEN
-    RAISE EXCEPTION 'An active business membership is required'
+  IF NOT FOUND OR v_staff_id IS NULL OR v_business_id IS NULL THEN
+    RAISE EXCEPTION 'Commission not found or caller is not a member of its business'
       USING ERRCODE = '42501';
   END IF;
 
-  SELECT pc.*
-    INTO v_commission
-  FROM public.property_commissions pc
-  WHERE pc.id = p_commission_id
-    AND pc.business_id = v_business_id
-  FOR UPDATE;
-
-  IF NOT FOUND THEN
-    RAISE EXCEPTION 'Commission not found in the active business'
+  IF v_commission.property_sale_id IS NOT NULL AND NOT EXISTS (
+    SELECT 1
+    FROM public.property_sales ps
+    WHERE ps.id = v_commission.property_sale_id
+      AND ps.business_id = v_business_id
+  ) THEN
+    RAISE EXCEPTION 'Commission sale does not belong to the commission business'
       USING ERRCODE = '42501';
   END IF;
 
