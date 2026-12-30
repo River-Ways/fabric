@@ -144,8 +144,9 @@ describe('deployment contract', () => {
         expect(yml, wf).toContain('VITE_SUPABASE_URL: https://example.supabase.co')
         expect(yml, wf).toContain('VITE_SUPABASE_ANON_KEY: ci-test-key')
       }
-      const vercel = read('vercel.json')
-      expect(vercel.buildCommand).toContain('REQUIRE_DEPLOY_ENV=1')
+      const cloudflareDeploy = read('.github/workflows/cloudflare-production.yml')
+      expect(cloudflareDeploy).toContain('REQUIRE_DEPLOY_ENV: ' + "'1'")
+      expect(cloudflareDeploy).toContain('verify:deploy-env')
       const preflight = read('scripts/verify-deploy-env.mjs')
       expect(preflight).toContain('example.supabase.co')
       expect(preflight).toContain('isPublishableAnonKey')
