@@ -492,3 +492,13 @@ This is the single ordered control register for the Avenize master workstream. I
 - Added negative coverage that the `is_riverways_admin(uuid)` overload rejects an MFA-required operator at AAL1, positive coverage that the active AAL2 operator is recognized, and cross-subject denial when the caller supplies another user's UUID.
 - Replaced the roster fixture's `ON CONFLICT DO UPDATE` with a plain insert so unexpected fixture collisions fail closed rather than mutating an existing roster row.
 - GitHub source readback verified all three assertions and the plain insert at blob `97647f2d091f44f2b197f8988f0817ea9b54aad5`. This is source verification only; SQL execution, migration replay, CI, and independent review remain outstanding. PR #1203 remains draft/open/unmerged; production remains NO-GO.
+
+
+### 2026-12-30 — restore non-owner staff identity regression coverage
+
+- Compared current master integration branch against Lessons 2 for `tests/database/16_cross_module_journeys.sql`. The master branch had a non-owner staff regression case that was absent from Lessons 2: a regular member attempting to self-promote to owner or move their staff row to another business.
+- Commit `8c5a6b415185c02b3ca7b835820b561cd0976506` restores both negative assertions in the existing cross-module journey suite.
+- Fixture safety was strengthened: fixed-ID staff fixture uses `ON CONFLICT DO NOTHING`, then validates the exact business, user, role and active state. A mismatched pre-existing row fails closed; it is never overwritten.
+- Source readback verified both attempted mutations, both SQLSTATE 42501 expectations, final tenant/role invariant, and fixture collision guard (blob `f5466c4c5a880e0aa0ee192d390295e606e18d69`).
+- This restores the missing non-owner identity case while preserving Lessons 2 retry/backoff/recovery/dead-letter coverage and the inactive-member graph-write denial. It is source-verified only, not SQL-executed.
+- Current master integration has advanced substantially: branch compare reports 230 commits ahead / 233 behind with merge base `8afc3f49a6e59b70988ef42d00ab5301ef2ab452`; PR changed-file list currently reports 42 paths. Do not merge or synchronize until the full delta is reviewed and real two-parent ancestry is safely reconciled. Exact-head Actions still have no runs returned; production remains NO-GO.
