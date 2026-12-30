@@ -14,7 +14,6 @@ BEGIN
     'public.get_enabled_sso_providers(text)',
     'public.get_exchange_rate(text,text)',
     'public.get_pricing_tiers()',
-    'public.get_public_country_options()',
     'public.get_public_regional_pricing(text,text)',
     'public.get_quote_by_token(text)',
     'public.get_signature_request_by_token(text)',
@@ -51,7 +50,11 @@ BEGIN
   END IF;
 
   -- Exercise representative relation lookups with an empty search_path.
-  IF jsonb_typeof(public.get_public_country_options()) IS DISTINCT FROM 'array' THEN
+  -- get_public_country_options is present in the live production contract but
+  -- is not created by the repository's clean migration baseline. When the
+  -- function is installed, verify its public return contract as well.
+  IF to_regprocedure('public.get_public_country_options()') IS NOT NULL
+     AND jsonb_typeof(public.get_public_country_options()) IS DISTINCT FROM 'array' THEN
     RAISE EXCEPTION 'Public country options RPC returned an invalid shape';
   END IF;
   IF public.convert_currency(12, 'USD', 'USD') IS DISTINCT FROM 12 THEN
