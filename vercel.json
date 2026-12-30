@@ -137,9 +137,7 @@
       "has": [
         {
           "type": "host",
-          "value": {
-            "suf": ".vercel.app"
-          }
+          "value": ".*\\.vercel\\.app"
         }
       ],
       "destination": "/marketing/index.html"
@@ -149,9 +147,7 @@
       "has": [
         {
           "type": "host",
-          "value": {
-            "suf": ".vercel.app"
-          }
+          "value": ".*\\.vercel\\.app"
         }
       ],
       "destination": "/index.html"
@@ -290,9 +286,7 @@
       "has": [
         {
           "type": "host",
-          "value": {
-            "suf": ".vercel.app"
-          }
+          "value": ".*\\.vercel\\.app"
         }
       ],
       "headers": [
