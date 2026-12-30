@@ -85,6 +85,8 @@ class HistoricalSecretScanTests(unittest.TestCase):
     def test_standalone_re_compile_detector_is_not_reported_as_a_secret(self) -> None:
         detector = r"""re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\\\\s*[:=].*process\\\\.env.*Deno\\\\.env')"""
         self.assertTrue(AUDIT._is_regex_pattern_definition(detector))
+        # Regex entries inside SECRET_PATTERNS lists have a trailing comma.
+        self.assertTrue(AUDIT._is_regex_pattern_definition(detector + ","))
         self.assertFalse(AUDIT._is_regex_pattern_definition(detector + " + credential"))
         self.commit_file(detector + chr(10), path="scripts/security_launch_audit.py")
         findings, blocker = AUDIT.historical_secret_scan(self.repo)
