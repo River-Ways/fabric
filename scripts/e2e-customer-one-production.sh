@@ -64,6 +64,7 @@ rest_post() {
     -H "apikey: $KEY" -H "Authorization: Bearer $token" \
     -H "Content-Type: application/json" -H "Prefer: return=representation" \
     -d "$body" || printf '000'
+}
 
 rest_get() {
   local path="$1" token="$2"
