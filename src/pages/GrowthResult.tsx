@@ -29,7 +29,7 @@ export default function GrowthResult() {
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-14">
         {result && (
           <section className="av-card p-6 sm:p-10">
-            <div className="flex items-center gap-2 text-sm font-semibold text-[var(--av-success)]"><CheckCircle2 size={17} /> Account created — your result is ready</div>
+            <div className="flex items-center gap-2 text-sm font-semibold text-[var(--av-success)]"><CheckCircle2 size={17} /> You're signed in — your result is ready</div>
             <p className="mt-6 text-sm font-semibold uppercase tracking-[.12em] text-[var(--av-primary)]">{result.toolTitle}</p>
             <h1 className="mt-2 text-3xl sm:text-4xl font-semibold tracking-tight">Your result</h1>
             <div className="mt-7 rounded-2xl bg-[var(--av-primary-soft)] p-6">
