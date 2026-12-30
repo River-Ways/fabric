@@ -1,6 +1,6 @@
 {
   "counts": {
-    "triggers": 296
+    "triggers": 298
   },
   "triggers": [
     {
@@ -992,6 +992,16 @@
       "defined_in": "022_business_branding.sql",
       "table": "portfolio_team",
       "trigger": "portfolio_team_updated_at"
+    },
+    {
+      "defined_in": "20261230220000_authoritative_pricing_fx_governance.sql",
+      "table": "pricing_fx_policy",
+      "trigger": "pricing_fx_policy_audit_update"
+    },
+    {
+      "defined_in": "20261230220000_authoritative_pricing_fx_governance.sql",
+      "table": "pricing_fx_policy_events",
+      "trigger": "pricing_fx_events_no_update"
     },
     {
       "defined_in": "20260914192000_harden_insert_system_fields_v1.sql",
