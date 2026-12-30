@@ -1,7 +1,7 @@
 # Avenize Marketing Section-Count Audit — 2026-12-30
 
 **Audit ID:** ACCR-SEO-01  
-**Candidate inspected:** PR #1178, `seo/public-page-purpose-architecture-2026-12-29`, commit `91d945d228d44f449914d0bdebb7790ed1f79014`  
+**Candidate inspected:** PR #1178, `seo/public-page-purpose-architecture-2026-12-29`, commit `de5e85e573dfacab972b699eb6fb3fa00185516c`  
 **Specification:** `docs/seo/AVENIZE_PUBLIC_PAGE_PURPOSE_AND_CONTENT_ARCHITECTURE.md`  
 **Audit type:** Source-level structural audit; not browser/rendered certification.
 
@@ -20,14 +20,14 @@ This is a structural proxy, not proof that every section is useful. Content uniq
 | Public URL architecture baseline | 50 URLs |
 | Static HTML pages inspected | 38 |
 | Changed static pages in SEO PR #1178 | 37 |
-| Static pages meeting the six-section structural minimum | 36 |
-| Static pages below the minimum | 2 |
+| Static pages meeting the six-section structural minimum | 38 |
+| Static pages below the minimum | 0 |
 | Component-driven URL entries inspected | 12 |
-| Component-driven pages below the minimum | 1 (`/growth`) |
-| **Total public content pages below the structural minimum** | **3** |
+| Component-driven pages below the minimum | 0 |
+| **Total public content pages below the structural minimum** | **0** |
 | Conversion/noindex routes requiring workflow rather than SEO-section audit | 3 (`/signup`, generic `/book`, `/knowledge`) |
 
-**Current finding:** Three public content pages fail the structural minimum: `/resources`, `/resources/odoo-alternative-african-smes` and `/growth`. The legacy `/security` static artifact has six heading-led sections structurally, but it is a stale delivery-path problem: Vercel redirects it to the canonical security answer while the Cloudflare Worker static manifest still includes it.
+**Current finding:** After the content updates on SEO PR #1178 head `de5e85e`, all 38 static HTML pages meet the six-section structural minimum. The indexable component-driven marketing pages also meet it, including `/growth`. The legacy `/security` artifact is structurally sufficient but remains a stale delivery-path problem until Cloudflare and Vercel redirect consistently.
 
 ## 3. Static HTML page-by-page results
 
@@ -50,7 +50,7 @@ Columns: literal `<section>` wrappers / heading-led section score (H1 + H2) / ma
 | `/answers/multi-subsidiary` | 8 | 8 | 328 | 1 | PASS |
 | `/answers/replace-multiple-business-apps` | 8 | 8 | 319 | 1 | PASS |
 | `/answers/what-is-avenize` | 7 | 8 | 617 | 1 | PASS |
-| `/answers/who-is-avenize-for` | 4 | 7 | 492 | 1 | PASS — add a business-types/readiness section to match the page-specific architecture |
+| `/answers/who-is-avenize-for` | 5 | 8 | 619 | 1 | PASS — business-types/readiness section added |
 | `/compare` | 8 | 8 | 393 | 1 | PASS |
 | `/compare/avenize-vs-asana` | 8 | 8 | 661 | 1 | PASS |
 | `/compare/avenize-vs-clickup` | 8 | 8 | 634 | 1 | PASS |
@@ -69,20 +69,20 @@ Columns: literal `<section>` wrappers / heading-led section score (H1 + H2) / ma
 | `/features/tasks` | 8 | 8 | 343 | 1 | PASS |
 | `/` (static marketing homepage) | 7 | 8 | 668 | 1 | PASS |
 | `/pricing` | 3 | 7 | 281 | 1 | PASS structurally; commercial truth/benefit alignment remains a separate P0 release gate |
-| `/resources/business-operating-system` | 1 | 6 | 260 | 1 | PASS minimum; improve semantic section wrappers and content depth |
-| `/resources` | 3 | 4 | 226 | 1 | **FAIL — add at least 2 meaningful H2 sections; 3 preferred** |
-| `/resources/odoo-alternative-african-smes` | 1 | 5 | 251 | 1 | **FAIL — add at least 1 meaningful H2 section; 2 preferred, with evidence-backed local claims** |
+| `/resources/business-operating-system` | 7 | 8 | 456 | 1 | PASS — expanded into semantic sections |
+| `/resources` | 6 | 7 | 409 | 1 | PASS — resource discovery sections added |
+| `/resources/odoo-alternative-african-smes` | 7 | 8 | 559 | 1 | PASS — buyer checklist expanded; vendor claims remain date-qualified |
 | `/security` (legacy static artifact) | 2 | 6 | 177 | 1 | PASS structurally; redirect on every origin to `/answers/avenize-security` and stop serving the legacy artifact |
 
-### Required content and architecture fixes
+### Remaining content-quality and release-truth checks
 
-1. **Resources hub:** add meaningful sections for diagnose, discover/market research, plan/decision, measure/finance and learn/operating-system guides. Use existing relevant resources and internal links; do not invent resources that do not exist.
-2. **Odoo alternative for African SMEs:** add evidence-backed sections on SME operating requirements, local currency/tax/payment/support checks and a practical migration/selection checklist. Keep competitor statements factual, dated and sourced; do not claim unsupported Avenize parity.
-3. **Growth Tools:** add at least two substantive regions (three preferred) covering growth planning, audience/market questions, interpretation of user-entered calculations, limitations and privacy. Do not fabricate market benchmarks.
-4. **Who is Avenize for?:** the structural score passes, but add a clear business-types/readiness section to satisfy the page-specific architecture exactly.
-5. **Pricing:** the section count passes. Its actual plans, price, limits, billing, tax and benefits must still be reconciled with the canonical entitlement/payment implementation before release. Do not add unsupported plan claims.
-6. **Business Operating System guide:** the heading-led score meets the minimum, but the page is only 260 words and uses one large `<section>` wrapper. Review for substance and split heading blocks into semantic sections if the content warrants it.
-7. **Legacy security artifact:** Vercel redirects `/security` to `/answers/avenize-security`; the Cloudflare Worker still lists `/security` in `STATIC_MARKETING_PAGES`. Remove the stale artifact from the Worker manifest and redirect it there too, or prove Cloudflare is no longer an active delivery path.
+1. **Resources hub:** new sections for diagnosis, comparison and planning/measurement are implemented. Verify each link and ensure every guide it promotes exists and is useful.
+2. **Odoo alternative for African SMEs:** the buyer checklist is expanded. Recheck Odoo vendor descriptions and regional terms before procurement; keep all competitor statements factual, dated and sourced, and do not claim unsupported Avenize parity.
+3. **Growth Tools:** planning, audience/market questions and calculator limitations are implemented. Verify each calculation, input assumption and privacy statement; do not fabricate market benchmarks.
+4. **Who is Avenize for?:** the business-types/readiness section is implemented; verify the role and access claims against current onboarding and server-side permissions.
+5. **Pricing:** the section count passes. Its actual plans, price, limits, billing, tax and benefits must still be reconciled with canonical entitlements and the provider-backed payment lifecycle before release. Do not add unsupported plan claims.
+6. **Business Operating System guide:** the guide has been expanded and split into semantic sections. Verify that the examples remain general and do not imply unverified Avenize functionality.
+7. **Legacy security artifact:** Vercel redirects `/security` to `/answers/avenize-security`; PR #1211 removes the old Worker manifest entry and adds the matching Worker redirect. Exact-head tests and deployed origin parity still need to pass.
 
 ## 4. Component-driven page families
 
@@ -90,7 +90,7 @@ These counts are source-level JSX counts. Dynamic page families represent multip
 
 | URL / component | URLs | Section tags | H2 | H3 | H1 | Structural result |
 |---|---:|---:|---:|---:|---:|---|
-| `/growth` — `GrowthTools.tsx` | 1 | 4 | 2 | 1 | 1 | **FAIL — add at least 2 substantive regions; 3 preferred** |
+| `/growth` — `GrowthTools.tsx` | 1 | 7 | 5 | 7 | 1 | PASS — growth planning, market questions and limitations sections added |
 | `/industry/:slug` — `IndustryPage.tsx` | 4 | 7 | 8 | 2 | 1 | PASS |
 | `/privacy` — `Privacy.tsx` | 1 | 11 | 11 | 0 | 1 | PASS |
 | `/terms` — `Terms.tsx` | 1 | 16 | 16 | 0 | 1 | PASS |
@@ -102,7 +102,7 @@ These counts are source-level JSX counts. Dynamic page families represent multip
 
 The 4 industry URLs share one page component and must still be individually checked for unique content, title, canonical, metadata and correct sector-specific copy. A single component's section count does not prove all four rendered variants are complete.
 
-The legacy static artifact `public/security/index.html` is listed in the static-page table (2 section tags, 5 H2 headings, 177 words). Vercel redirects `/security` to `/answers/avenize-security`; the Cloudflare Worker still includes `/security` in its static-page manifest, so the old artifact may still be served through that path. It must be removed from the Worker manifest and redirected consistently.
+The legacy static artifact `public/security/index.html` is listed in the static-page table (2 section tags, 5 H2 headings, 177 words). Vercel and Cloudflare source routing are being aligned by PR #1211; exact-head checks and deployed origin parity remain outstanding.
 
 ## 5. Scope and sitemap reconciliation
 
@@ -126,4 +126,4 @@ Before this audit can be certified:
 8. Verify mobile viewport, accessibility, CTA destination and consent-aware conversion tracking.
 9. Re-submit the corrected canonical sitemap to Search Console and reconcile indexing after deployment.
 
-**Status:** Source-level audit completed for all 50 URL entries / 38 static files and 12 component-driven URL entries. Three public content pages are below the structural minimum. Rendered/browser audit and content remediation remain OPEN. This report is not a release certificate.
+**Status:** Source-level audit completed for all 50 URL entries / 38 static files and 12 component-driven URL entries. All indexable public content pages meet the six-section structural minimum on the inspected candidate. Rendered/browser audit, content-quality review and live origin parity remain OPEN. This report is not a release certificate.
