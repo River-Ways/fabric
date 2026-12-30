@@ -58,8 +58,12 @@ def ensure_e2e_identity(base: str) -> tuple[str, str, str]:
 
 def cleanup_e2e_identity(base: str) -> None:
     global TEMP_ADMIN, TEMP_USER_ID, TEMP_EMAIL
-    if not TEMP_USER_ID or not SERVICE_KEY:
+    if not TEMP_USER_ID:
         return
+    if not SERVICE_KEY:
+        raise RuntimeError(
+            "Disposable certification identity exists but service-role cleanup credentials are unavailable"
+        )
 
     # Deactivate even when the activation request timed out: the server may
     # have committed it even if the client never received its success response.
