@@ -18,6 +18,8 @@ DECLARE
   v_random_user uuid := '00000000-0000-0000-0000-000000000099';
   v_rows integer;
   v_operator_row jsonb;
+  v_function_def text;
+  v_trigger_info text;
 BEGIN
   -- Anonymous JWT must be denied by the function body, not merely by grants.
   PERFORM set_config('request.jwt.claims', json_build_object('role', 'anon')::text, false);
@@ -93,9 +95,20 @@ BEGIN
    WHERE user_id = v_random_user;
   IF COALESCE((v_operator_row->>'active')::boolean, false) IS NOT TRUE
      OR COALESCE((v_operator_row->>'mfa_required')::boolean, false) IS NOT TRUE THEN
+    SELECT pg_get_functiondef(
+      'public.control_plane_set_riverways_admin(uuid,boolean)'::regprocedure
+    ) INTO v_function_def;
+    SELECT string_agg(
+      format('%s: %s', trigger_row.tgname, pg_get_triggerdef(trigger_row.oid)),
+      E'\\n'
+    ) INTO v_trigger_info
+      FROM pg_trigger AS trigger_row
+     WHERE trigger_row.tgrelid = 'platform.riverways_admins'::regclass
+       AND NOT trigger_row.tgisinternal;
     RAISE EXCEPTION
-      'control-plane bridge did not require MFA for a newly activated operator; row=%, jwt_role=%, current_user=%',
-      COALESCE(v_operator_row::text, '<missing>'), auth.jwt()->>'role', current_user;
+      'control-plane MFA persistence regression; row=%, jwt_role=%, current_user=%, effective_function=%, table_triggers=%',
+      COALESCE(v_operator_row::text, '<missing>'), auth.jwt()->>'role', current_user,
+      v_function_def, COALESCE(v_trigger_info, '<none>');
   END IF;
   PERFORM public.control_plane_set_riverways_admin(v_random_user, false);
 
