@@ -68,8 +68,8 @@ The product is one organism: a Brain coordinating a body of modules.
 - `/app/*` — tenant surfaces, business-scoped, RLS-bounded.
 - `/builder`, `/platform-ops` and `/riverways-admin` — platform-operator surfaces
   gated by `is_platform_admin()` / `is_riverways_admin()`, both resolving the
-  authenticated user against the same active `platform.riverways_admins` user-id
-  roster. Legacy email allowlists do not grant platform access. The roster is not
+  authenticated AAL2 user against the same active `platform.riverways_admins` user-id
+  roster. AAL1 sessions and legacy email allowlists do not grant platform access. The roster is not
   client-readable or client-managed.
   These return `{authorized:false}` with NO payload to non-admins. A business owner is NOT a platform admin.
 - Public surfaces: `/`, `/pricing`, `/signup`, `/book`, `/quote/:token`, `/sign/:token`.
