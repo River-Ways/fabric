@@ -1188,3 +1188,51 @@ Additional corrections after the initial draft:
 - Current latest-head CI and Schema Drift workflows were queued/in progress at last poll.
 
 **Status:** pricing implementation substantially complete in draft; source/constitution/manifest checks verified; full exact-head CI and integrated database suite still required. Not merged, certified or released.
+
+
+---
+
+## 22. 30 December late-session implementation delta — CI blockers and pricing candidate
+
+**Control rule:** this section is the latest delta and supersedes stale PR numbers, heads, and status statements in sections 18–21 where they conflict. Draft PRs remain unmerged until the current exact head is green and independently reviewed.
+
+### PR #1230 — authoritative pricing / FX governance
+
+- Latest observed candidate head: `e6c27ac4cb4744539b2e209cbfbae07d9c64bf0f`; draft; GitHub reports non-mergeable at the latest poll.
+- Implementation remains as described in section 18/21: governed ₦1,500/USD policy; USD-first founding/future price resolver; canonical NGN kobo/USD cents RPCs and public catalogue; Paystack plan-sync VAT parity; Paddle cents/major-unit normalization; frontend offline fallbacks and VAT rounding corrections; database regression.
+- Two clean-replay blockers were isolated and corrected on the pricing candidate branch: (1) test 21's nested double-quoted assertion is now a dollar-quoted `strpos` check; (2) test 48's optional `get_public_country_options()` check now uses a separate guarded PL/pgSQL statement instead of an SQL `AND` expression that may evaluate a missing function. Commits: `9eadccb819322bffdfddd368ae35dbf8aa5d6592`, `e6c27ac4cb4744539b2e209cbfbae07d9c64bf0f`.
+- Earlier exact-head runs still show Python Security and Manifest Tests failing on the independent historical-secret fixture tests, and Migrations Apply Clean failing at test 21 / test 48 before these latest candidate corrections. No successful rerun is yet evidenced for `e6c27ac4...`.
+- **Status:** implemented in draft; latest corrections awaiting exact-head CI. Not verified end-to-end, independently validated, certified, merged, or released. No provider plans, live prices, customer subscriptions, invoices, quotes, or production records were changed.
+
+### PR #1236 — atomic provider settlement test quoting
+
+- URL: https://github.com/River-Ways/fabric/pull/1236
+- Branch: `fix/atomic-settlement-contract-assertion-20261230`; head `5295dfd582811798da49aa5d6b90e4a86d61fa1c`; draft; mergeable at latest poll.
+- Fixes test 21 only: replaces a double-quoted SQL identifier with dollar-quoted `strpos` while preserving the exact required `jsonb_typeof(p_provider_metadata) IS DISTINCT FROM 'object'` assertion. No payment implementation or data changed.
+- CI was queued/in progress at the latest poll; no pass claim.
+
+### PR #1232 — historical-secret scanner fixture integrity
+
+- URL: https://github.com/River-Ways/fabric/pull/1232
+- Branch: `fix/historical-secret-fixture-contract-20261230`; latest head `813272b76b6cc7ccb83a5e486ced68c8837e9fff`; draft; GitHub reports non-mergeable at latest poll.
+- Exact immutable blob fixtures were inspected. Corrections now remove erroneous indentation from the escaped scanner line, align the historical Paystack fixture literals, and retain the legacy script blob fixture as an exact blob/path/line/text assertion. The broader false-positive matcher remains narrowly scoped to the historical test file; no new broad suppression was introduced.
+- Earlier run at head `899cc190...` failed two exact-fixture assertions; latest corrections are not yet accompanied by a new exact-head Actions run. Do not mark the scanner fix verified until Python Security and Manifest Tests pass and negative controls remain green.
+
+### PR #1231 — authenticated currency helper ACL closure
+
+- Branch: `fix/anon-currency-helper-acl-20261230`; latest known head `0342de5448a74f5146101f3734284f11613c5a2e`; draft; non-mergeable at latest poll.
+- Implements final-order `search_path = ''` definitions for `convert_currency` and `get_exchange_rate`, revokes PUBLIC/anon execution and grants only authenticated/service_role. Schema/contract manifests were updated. Earlier CI stopped at unrelated test 21/test 48 blockers; rerun required after those test fixes are on the candidate base.
+
+### Additional clean-replay correction
+
+- The current integration branch now contains a nested guard for optional `get_public_country_options()` in `tests/database/48_public_definer_rpc_search_path.sql` (file content SHA `7fa1cf7ba954dd2d33245ad5e81012a1600e9848`). This avoids evaluating the optional function inside the same SQL boolean expression that checks its existence. Verify this on the current integration exact-head migration suite; source presence alone is not certification.
+
+### Current execution order
+
+1. Re-run PR #1230's complete clean migration replay and all exact-head CI after the test 21/test 48 corrections.
+2. Re-run PR #1232's Python Security and Manifest Tests on its latest head; preserve strict blob/path/line/text and negative-control behaviour.
+3. Re-run PR #1231's schema/ACL tests once the clean-replay blockers are cleared.
+4. Compare all candidate branches against the current integration tip; reconcile narrowly and preserve existing PR history. Do not merge any draft solely because an individual gate passed.
+5. Only after integrated CI is green, complete the pricing renewal/price-lock/quote/invoice/tax consumer audit and obtain independent commercial/security review before any production price activation.
+
+**No production deployment, production migration, customer-data mutation, payment/provider action, DNS change, secret disclosure, or paid infrastructure upgrade was performed.**
