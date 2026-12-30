@@ -1030,3 +1030,15 @@ A source-level reconciliation found that pricing PR #1219 and FX-governance PR #
 - No production migration, function/grant/auth-setting change, customer-data change, payment, DNS/secret action, deployment, merge/release, or paid infrastructure upgrade occurred.
 
 **Next:** obtain genuine exact-head clean replay for `226ab317...`; validate expanded MFA UUID-overload assertions, approval test 47, and public RPC test 48. Continue the 14 no-obvious-guard RPC review with emphasis on API key verification and public SSO lookup semantics, then inspect the 127 direct-auth and 84 current-staff buckets for spoofable caller-supplied IDs and tenant mismatches. Keep the live platform-admin authority discrepancy as a critical release blocker; no production rollout until independent validation and enrollment/rollback safeguards are complete.
+
+
+### 2026-12-30 — API gateway verifier privilege correction
+
+- Production catalog check found `public.verify_api_key(text,inet)` was executable by `authenticated` but not `anon` or `service_role`. The canonical `supabase/functions/api-gateway/index.ts` creates its RPC client with `SUPABASE_SERVICE_ROLE_KEY`; therefore the production privilege state prevents the intended Edge Function from executing the verifier and unnecessarily exposes raw-key verification to authenticated clients.
+- Confirmed repository search returns the Edge Function as the only application RPC caller. It verifies the key server-side and uses the returned business scope for a read-only resource allowlist.
+- Added final-order ACL correction to the public RPC hardening migration in commit `8c1b238899f489534d45b923e7879b47ba7fb761`: revoke EXECUTE from PUBLIC, anon and authenticated; grant only to service_role. Expanded test 48 to assert this least-privilege contract in commit `fb449648eb803fede9ba845c7405f1d1b6d55c70`.
+- This should restore the intended service-role caller and close direct client invocation, but it is NOT yet validated by clean replay. No production ACL change was made.
+- Latest PR #1164 head: `fb449648eb803fede9ba845c7405f1d1b6d55c70`, still draft/unmerged. Exact-head CI run `52774819762` was created, but its jobs are still queued with no runner assigned; in particular Migrations Apply Clean job `163348553399` has not started. Do not treat any tests as passed. Vercel's Hobby build-rate-limit failure remains separate.
+- No production migration, function ACL, Auth setting, customer-data, payment, DNS/secret, deployment, merge/release or paid infrastructure action occurred.
+
+**Next:** let exact-head run `52774819762` obtain runners and inspect clean replay logs for tests 18, 47, and 48. If runner allocation remains blocked, obtain a supported CI execution path without introducing dummy commits or changing repository billing. Then verify API gateway behavior with a controlled test key only in isolated CI—not against customer data or production payments.
