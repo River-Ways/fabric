@@ -47,6 +47,12 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ci-public-placeholder-key
         run: npm run build
       - name: Build flamegraph
+        env:
+          # The preview serves this second build, so it needs the same
+          # non-production public Supabase config as the primary UI build.
+          # This placeholder must never be used for a deployable artifact.
+          VITE_SUPABASE_URL: https://ci-placeholder.supabase.co
+          VITE_SUPABASE_ANON_KEY: ci-public-placeholder-key
         run: npx vite build --config vite.flamegraph.config.mjs
       - name: Start preview server
         run: |
