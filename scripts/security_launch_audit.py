@@ -64,6 +64,45 @@ def _is_regex_pattern_definition(line: str) -> bool:
 
 
 
+
+def _is_known_historical_blob_fixture(
+    blob_sha: str, path: str, line_number: int, line_text: str
+) -> bool:
+    """Ignore only immutable, reviewed historical detector-definition blobs.
+
+    These exact Git blobs contain regex source code used by the secret scanner,
+    not credential values. SHA + path + line + detector-shape checks prevent
+    this exception from masking a different blob or an application secret.
+    """
+    fixtures = {
+        "01b2cc625a31a41bff0f02363cc5b36661895ac6": ("scripts/security_launch_audit.py", 86, "named-key-regex"),
+        "10e7a65c6fbe7bf2090ffbc975e30ff880bb2747": ("tests/security/test_historical_secret_scan.py", 378, "aws-regex"),
+        "1433b628e7a3f6e98f023f0db88a1ab57ec90ab0": ("scripts/security_launch_audit.py", 68, "aws-regex"),
+        "18412314d6c7e0f3adb8b9a5f737075c6638598c": ("tests/security/test_historical_secret_scan.py", 476, "aws-regex"),
+        "1db61b8a00e746bf2209ccb03effa7271937d670": ("tests/security/test_historical_secret_scan.py", 417, "aws-regex"),
+        "257fc012706dc2e8a57c5fccebb59c65e35f74ef": ("scripts/security_launch_audit.py", 68, "aws-regex"),
+        "2e26f85c41f12f097dd57008f9593560e67b0651": ("tests/security/test_historical_secret_scan.py", 510, "aws-regex"),
+        "33e769e5750aad9512c0e682eb6f991b42b58f41": ("tests/security/test_historical_secret_scan.py", 645, "named-key-regex"),
+        "35f8cad49d7781d2a4f8b9c5e6f14d29f87a5137": ("scripts/security_launch_audit.py", 86, "named-key-regex"),
+        "3730d99faebfb4be9fe885501e76d08b9c0891a9": ("scripts/security_launch_audit.py", 86, "named-key-regex"),
+    }
+    fixture = fixtures.get(blob_sha)
+    if not fixture or path != fixture[0] or line_number != fixture[1]:
+        return False
+    kind = fixture[2]
+    if kind == "aws-regex":
+        return (
+            "AKIA[0-9A-Z]{16}" in line_text
+            and "(?<![A-Za-z0-9])" in line_text
+            and "(?![A-Za-z0-9])" in line_text
+        )
+    return (
+        "re.compile" in line_text
+        and "PAYSTACK_SECRET_KEY|RESEND_API_KEY" in line_text
+        and "process\\\\.env" in line_text
+        and "Deno\\\\.env" in line_text
+    )
+
 def _is_known_historical_false_positive(path: str, content: str, line_number: int, line_text: str) -> bool:
     """Narrowly recognize reviewed scanner fixtures and documented binary false positives.
 
@@ -466,6 +505,8 @@ def historical_secret_scan(root: Path | None = None) -> tuple[list[str], str | N
                         path for path in sorted(paths)
                         if not _is_known_historical_false_positive(
                             path, content, line_number, line_text
+                        ) and not _is_known_historical_blob_fixture(
+                            sha, path, line_number, line_text
                         )
                     ]
                     if not report_paths:
