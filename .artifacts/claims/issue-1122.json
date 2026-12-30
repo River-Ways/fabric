@@ -1,0 +1,11 @@
+{
+  "issue": 1122,
+  "run_id": "automation-b-20261230T0631Z",
+  "claimed_at": "2026-12-30T06:34:00Z",
+  "status": "in_progress",
+  "mode": "REPAIR_OR_ESCALATE",
+  "branch": "none-yet",
+  "base": "main",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "note": "Claimed from engineering-queue.json recommended_repair_task (rank 6). No in_progress claim existed. Dedup re-confirmed: no open PR or branch modifies supabase/functions/_shared/outbound-webhook-url.ts, dispatch-webhooks or dispatch-webhook-deliveries."
+}
