@@ -830,7 +830,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20261011160000_currency_conversion_fail_closed.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_authenticated_currency_helper_acl_closure.sql",
       "frontend_referenced": true,
       "name": "convert_currency",
       "security_sensitive": true,
@@ -1852,7 +1852,7 @@
       "signature": ""
     },
     {
-      "defined_in": "20261011160000_currency_conversion_fail_closed.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_authenticated_currency_helper_acl_closure.sql",
       "frontend_referenced": true,
       "name": "get_exchange_rate",
       "security_sensitive": true,
