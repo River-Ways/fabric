@@ -273,4 +273,51 @@ BEGIN
 END;
 $journey$;
 
+
+-- The mobile scanner correctly flags the UI's isAdmin branch as non-authoritative.
+-- Prove that the database, not the UI, enforces the corresponding read boundary.
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub','e8000000-0000-7000-8000-000000000006','role','authenticated')::text,
+  true
+);
+SET LOCAL ROLE authenticated;
+DO $leave_read_isolation$
+DECLARE
+  v_visible integer;
+BEGIN
+  SELECT count(*) INTO v_visible
+  FROM public.leave_requests
+  WHERE staff_id = 'e8000000-0000-7000-8000-000000000008'
+    AND start_date = current_date + 10;
+
+  IF v_visible <> 0 THEN
+    RAISE EXCEPTION 'HR leave read isolation: cross-business manager can read another tenant (%)', v_visible;
+  END IF;
+END;
+$leave_read_isolation$;
+RESET ROLE;
+
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object('sub','e8000000-0000-7000-8000-000000000005','role','authenticated')::text,
+  true
+);
+SET LOCAL ROLE authenticated;
+DO $leave_read_authorized$
+DECLARE
+  v_visible integer;
+BEGIN
+  SELECT count(*) INTO v_visible
+  FROM public.leave_requests
+  WHERE staff_id = 'e8000000-0000-7000-8000-000000000008'
+    AND start_date = current_date + 10;
+
+  IF v_visible <> 1 THEN
+    RAISE EXCEPTION 'HR leave read isolation: same-business manager cannot read the pending request (%)', v_visible;
+  END IF;
+END;
+$leave_read_authorized$;
+RESET ROLE;
+
 ROLLBACK;
