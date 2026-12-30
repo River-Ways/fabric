@@ -99,7 +99,7 @@ async function fetchStaticMarketingPage(request: Request, url: URL, env: Env): P
 
 export function isDiscoveryContentPath(pathname: string): boolean {
   const normalized = pathname.length > 1 ? pathname.replace(/\/+$/, '') : '/'
-  // Exact route allowlist only: do not signal unknown paths or token-bearing SPA routes.
+  // Exact route allowlist only: normalize trailing slashes, never match unknown prefixes or token-bearing SPA routes.
   return STATIC_MARKETING_PAGES.has(normalized)
 }
 
