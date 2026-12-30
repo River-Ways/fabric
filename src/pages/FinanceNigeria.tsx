@@ -45,6 +45,7 @@ export interface Invoice {
   created_at: string
   staff_id: string
   business_id: string
+  deal_id?: string | null
 }
 
 export interface InvoiceItem {
@@ -52,6 +53,15 @@ export interface InvoiceItem {
   quantity: number
   unit_price: number
   total: number
+}
+
+interface DealOption {
+  id: string
+  title: string
+  contact_id?: string | null
+  contact_name?: string | null
+  contact_email?: string | null
+  business_id: string
 }
 
 interface Payment {
@@ -99,6 +109,7 @@ export default function FinanceNigeria() {
   const { showToast } = useToast()
   
   const [invoices, setInvoices] = useState<Invoice[]>([])
+  const [availableDeals, setAvailableDeals] = useState<DealOption[]>([])
   const [payments, setPayments] = useState<Payment[]>([])
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
@@ -110,6 +121,7 @@ export default function FinanceNigeria() {
   
   // New invoice form
   const [newInvoice, setNewInvoice] = useState({
+    deal_id: '',
     client_name: '',
     client_email: '',
     client_address: '',
@@ -141,6 +153,12 @@ export default function FinanceNigeria() {
         .eq('business_id', staff.business_id)
         .order('created_at', { ascending: false })
 
+      const { data: dealData, error: dealError } = await supabase
+        .from('deals')
+        .select('id,title,contact_id,contact_name,contact_email,business_id')
+        .eq('business_id', staff.business_id)
+        .order('created_at', { ascending: false })
+
       const { data: payData, error: payError } = await supabase
         .from('payments')
         .select('*')
@@ -149,9 +167,11 @@ export default function FinanceNigeria() {
         .limit(50)
 
       if (invError) throw invError
+      if (dealError) throw dealError
       if (payError) throw payError
 
       setInvoices((invData as Invoice[]) ?? [])
+      setAvailableDeals((dealData as DealOption[]) ?? [])
       setPayments((payData as Payment[]) ?? [])
     } catch (err) {
       console.error('Failed to load finance:', err)
@@ -180,7 +200,11 @@ export default function FinanceNigeria() {
     }
     if (!staff?.business_id || !staff?.id) return
     if (!newInvoice.client_name || newInvoice.items.length === 0) {
-      showToast('Client and items required', 'error')
+      showToast('Enter a client name and at least one invoice item.', 'error')
+      return
+    }
+    if (newInvoice.deal_id && !availableDeals.some(deal => deal.id === newInvoice.deal_id && deal.business_id === staff.business_id)) {
+      showToast('That deal is no longer available in this workspace. Refresh and try again.', 'error')
       return
     }
 
@@ -208,10 +232,11 @@ export default function FinanceNigeria() {
         p_currency: null,
         p_staff_id: staff.id,
         p_business_id: staff.business_id,
+        p_deal_id: newInvoice.deal_id || null,
       })
 
       if (rpcError) throw rpcError
-      const result = rpcResult as { ok: boolean; error?: string; invoice_id?: string; invoice_number?: string; subtotal?: number; vat_amount?: number; wht_amount?: number; total?: number; balance?: number } | null
+      const result = rpcResult as { ok: boolean; error?: string; invoice_id?: string; invoice_number?: string; deal_id?: string | null; subtotal?: number; vat_amount?: number; wht_amount?: number; total?: number; balance?: number } | null
       if (!result?.ok) throw new Error(result?.error || 'Failed to create invoice')
 
       // Fetch the created invoice so the list shows the server-derived totals.
@@ -225,7 +250,7 @@ export default function FinanceNigeria() {
       setInvoices(prev => [created as Invoice, ...prev])
       setShowNewInvoice(false)
       setNewInvoice({
-        client_name: '', client_email: '', client_address: '', job_reference: '',
+        deal_id: '', client_name: '', client_email: '', client_address: '', job_reference: '',
         is_proforma: false, items: [{ description: '', quantity: 1, unit_price: 0, total: 0 }],
         vat_rate: VAT_RATE, apply_wht: false, notes: '',
       })
@@ -560,6 +585,30 @@ export default function FinanceNigeria() {
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto">
             <div className="p-4 space-y-4">
+              {/* Link invoice to an existing deal when applicable. */}
+              <div>
+                <label className="block text-sm font-medium mb-1">Related deal (optional)</label>
+                <select
+                  value={newInvoice.deal_id}
+                  onChange={(e) => {
+                    const dealId = e.target.value
+                    const selectedDeal = availableDeals.find(deal => deal.id === dealId)
+                    setNewInvoice(prev => ({
+                      ...prev,
+                      deal_id: dealId,
+                      client_name: selectedDeal?.contact_name || prev.client_name,
+                      client_email: selectedDeal?.contact_email || prev.client_email,
+                      job_reference: selectedDeal?.title || prev.job_reference,
+                    }))
+                  }}
+                  className="w-full px-4 py-2.5 rounded-xl border border-black/10 text-sm"
+                >
+                  <option value="">No deal link</option>
+                  {availableDeals.map(deal => <option key={deal.id} value={deal.id}>{deal.title}{deal.contact_name ? ` — ${deal.contact_name}` : ''}</option>)}
+                </select>
+                {availableDeals.length === 0 && <p className="mt-1 text-xs text-black/55">Create a deal in CRM first if this invoice should be linked to a deal.</p>}
+              </div>
+
               {/* Client Info */}
               <div className="grid grid-cols-2 gap-3">
                 <div className="col-span-2">
