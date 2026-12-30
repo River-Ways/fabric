@@ -166,9 +166,15 @@ describe('deployment contract', () => {
       expect(native).toContain("from './lib/bundle-env.mjs'")
     })
 
-    it('both Cloudflare deploy workflows run the artifact verifier', () => {
+    it('keeps legacy Cloudflare Preview manual-only and guarded', () => {
+      const workflow = read('.github/workflows/cloudflare-preview.yml')
+      expect(workflow).toContain('workflow_dispatch:')
+      expect(workflow).not.toContain('pull_request:')
+      expect(workflow).toContain("inputs.confirm == 'PREVIEW'")
+      expect(workflow).toContain("inputs.confirm == 'DELETE'")
+      expect(workflow).toContain('verify:cloudflare-build')
+      expect(workflow).toContain('wrangler.preview.jsonc')
       expect(read('.github/workflows/cloudflare-production.yml')).toContain('deploy:cloudflare')
-      expect(read('.github/workflows/cloudflare-preview.yml')).toContain('verify:cloudflare-build')
     })
   })
 
