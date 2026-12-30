@@ -494,6 +494,29 @@ class HistoricalSecretScanTests(unittest.TestCase):
         ))
 
 
+    def test_exact_historical_paystack_env_fixture_is_blob_scoped(self) -> None:
+        paystack_value = chr(34) + "PAYSTACK_SECRET_KEY=" + "import.meta.env.PAYSTACK_SECRET_KEY" + chr(34)
+        exact_line = "        paystack_env_reference = " + chr(39) + paystack_value + "," + chr(39)
+        blob_sha = "33e769e5750aad9512c0e682eb6f991b42b58f41"
+        self.assertTrue(AUDIT._is_known_historical_blob_fixture(
+            blob_sha,
+            "tests/security/test_historical_secret_scan.py",
+            645,
+            exact_line,
+        ))
+        self.assertFalse(AUDIT._is_known_historical_blob_fixture(
+            blob_sha,
+            "src/lib/auth.ts",
+            645,
+            exact_line,
+        ))
+        self.assertFalse(AUDIT._is_known_historical_blob_fixture(
+            blob_sha,
+            "tests/security/test_historical_secret_scan.py",
+            645,
+            exact_line.replace("PAYSTACK_SECRET_KEY", "PAYSTACK_PUBLIC_KEY"),
+        ))
+
     def test_historical_scanner_negative_controls_are_path_scoped(self) -> None:
         synthetic_aws_comparison = (
             "                line_text.strip() == 'and " + chr(34) + "AKIA"
