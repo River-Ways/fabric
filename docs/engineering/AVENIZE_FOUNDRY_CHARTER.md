@@ -328,3 +328,22 @@ This is source-contract coverage; it does not replace live PostgreSQL role/negat
 | P1 | FND-007 — Engineering Control Room | Internal non-mutating workbench shell implemented; live evidence ingestion not yet implemented. | Design read-only evidence model with source URL, exact SHA, status, observed-at time, and freshness/staleness rules. |
 
 **Candidate discipline:** latest repair commit is `75a40edafb349290da02485ac5458ed3b128bf64`. The previous candidate's passing jobs are not a substitute for a rerun on this commit. PR #1220 remains draft and unmerged. No production database, customer data, payments, secrets, DNS/domain, production release, or paid-plan action was performed.
+
+## 17. Database fixture isolation follow-up — 2026-12-30 16:04 WAT
+
+- The required `leave_types.code` fixture field was added to `tests/database/47_approval_business_scope.sql` in `75a40edafb349290da02485ac5458ed3b128bf64` after exact-head CI exposed the missing non-null value.
+- A second source review found both JWT fixtures in the same test used session-scoped `set_config(..., false)` inside the enclosing `BEGIN/ROLLBACK`. Changed both to transaction-local `true` in `64c008822b2e97b9473e34ad36a3cea1a96c1317`. This prevents the synthetic actor/foreign-user claims from leaking into later tests on a reused PostgreSQL connection.
+- Verified the commit diff contains exactly the two intended boolean changes; no authorization function or production data path changed.
+- No GitHub Actions workflow run is currently visible for `64c008822b2e97b9473e34ad36a3cea1a96c1317`; no fresh test pass is claimed. The previous CI result is not transferable to this head. Vercel status remains blocked by the Free/Hobby build-rate limit.
+- **P0 remains open:** rerun the full migration apply and exact-head CI on the current PR head, then independently verify the positive and negative approval controls and AAL1/AAL2 boundary in an isolated database. No production migration or certification run has been performed.
+
+| Priority | Workstream | State | Next action |
+|---:|---|---|---|
+| P0 | River Ways platform-admin MFA and authorization | Code and targeted security tests implemented; approval fixture repaired and its JWT test claims isolated. Current-head verification pending. | Restore exact-head CI evidence and complete isolated DB validation. |
+| P1 | FND-001 — Foundry charter | Implemented; independent review pending. | Obtain independent review after P0 evidence is green. |
+| P1 | FND-002 — security/capability audit | Partial; branch-protection required checks and wider E2E side-effect audit open. | Complete repository governance and test-side-effect review. |
+| P1 | FND-003 — Preview isolation | Guard implemented; fresh Preview blocked by Free/Hobby quota. | Retry only when quota allows; no upgrade. |
+| P1 | FND-004 — feature workspace | Initial workbench and templates implemented; exact-head verification pending. | Verify workbench access and behavior at the current candidate. |
+| P1 | FND-005 — risk-based testing | Strategy documented; independent review/workflow mapping open. | Tie each risk class to executable, mandatory evidence. |
+| P1 | FND-006 — release certification | MFA-aware script/template implemented; isolated certification and workflow integration open. | Validate AAL2 and cleanup against disposable isolated identities. |
+| P1 | FND-007 — Engineering Control Room | Initial read-only navigation surface implemented; live evidence ingestion open. | Design evidence freshness, source, SHA, and status contract before implementation. |
