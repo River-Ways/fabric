@@ -25,10 +25,14 @@ CREATE TABLE IF NOT EXISTS public.pricing_fx_policy_events (
 
 ALTER TABLE public.pricing_fx_policy ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.pricing_fx_policy_events ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.pricing_fx_policy FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON public.pricing_fx_policy_events FROM PUBLIC, anon, authenticated;
-GRANT ALL ON public.pricing_fx_policy, public.pricing_fx_policy_events TO service_role;
-GRANT USAGE, SELECT ON SEQUENCE public.pricing_fx_policy_events_id_seq TO service_role;
+REVOKE ALL ON public.pricing_fx_policy, public.pricing_fx_policy_events FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT, INSERT, UPDATE ON public.pricing_fx_policy TO service_role;
+GRANT SELECT ON public.pricing_fx_policy_events TO service_role;
+
+CREATE POLICY pricing_fx_policy_service_role ON public.pricing_fx_policy
+  FOR ALL TO service_role USING (true) WITH CHECK (true);
+CREATE POLICY pricing_fx_events_service_role ON public.pricing_fx_policy_events
+  FOR SELECT TO service_role USING (true);
 
 CREATE OR REPLACE FUNCTION public.audit_pricing_fx_policy_change()
 RETURNS trigger
