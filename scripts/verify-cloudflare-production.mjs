@@ -96,6 +96,13 @@ requireText('Production deploy verifies its artifact', cfProduction, /deploy:clo
 requireText('robots.txt declares the sitemap', robots, /^Sitemap:\s*https:\/\/avenize\.com\/sitemap\.xml$/m)
 requireText('robots.txt keeps public pages crawlable', robots, /^Allow:\s*\/$/m)
 requireText('robots.txt excludes private surfaces', robots, /^Disallow:\s*\/app$/m)
+for (const agent of ['*', 'OAI-SearchBot', 'GPTBot', 'ClaudeBot', 'PerplexityBot', 'Google-Extended']) {
+  const group = robots.split(`User-agent: ${agent}`, 1)[1]?.split('User-agent:', 1)[0] || ''
+  requireText(`robots.txt declares Content Signals for ${agent}`, group, /^Content-Signal:\s*search=yes, ai-input=yes, ai-train=no$/m)
+}
+requireText('Worker isolates app-host robots.txt', worker, /host === APP_HOST && url\.pathname === '\/robots\.txt'/)
+requireText('Worker app-host robots policy disallows all', worker, /new Response\('User-agent: \*\\nDisallow: \/\\n'/)
+requireText('Worker Content Signals use exact public route allowlist', worker, /return STATIC_MARKETING_PAGES\.has\(normalized\)/)
 requireText('sitemap lists public pages', sitemap, /<loc>https:\/\/avenize\.com\/pricing<\/loc>/)
 
 // One mobile application, one distribution path. The Capacitor shell in
@@ -181,7 +188,17 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
       bodyIncludes: 'Disallow: /app',
       external: true,
     },
-  ]
+
+    {
+      label: 'Authenticated app hostname serves a disallow-all robots policy',
+      url: 'https://app.avenize.com/robots.txt',
+      status: 200,
+      headers: { 'x-robots-tag': /noindex/i },
+      bodyIncludes: 'User-agent: *\\nDisallow: /\\n',
+      bodyMustNotInclude: ['Content-Signal:', 'Allow: /'],
+      absentHeaders: ['content-signal'],
+      external: true,
+    },  ]
 
   for (const check of liveChecks) {
     try {
@@ -198,12 +215,19 @@ if (process.env.VERIFY_CLOUDFLARE_LIVE === '1') {
         const actual = response.headers.get(header)
         if (!actual || !expected.test(actual)) ok = false
       }
-      if (ok && check.bodyIncludes) {
-        const body = await response.text()
-        if (!body.includes(check.bodyIncludes)) ok = false
+      let responseBody
+      if (ok && (check.bodyIncludes || check.bodyMustNotInclude?.length)) {
+        responseBody = await response.text()
+        if (check.bodyIncludes && !responseBody.includes(check.bodyIncludes)) ok = false
+        for (const token of check.bodyMustNotInclude || []) {
+          if (responseBody.includes(token)) ok = false
+        }
+      }
+      for (const header of check.absentHeaders || []) {
+        if (response.headers.has(header)) ok = false
       }
       if (ok) pass(check.label)
-      else if (check.bodyIncludes) failCheck(check, `${check.label} (served content does not match the repository file)`)
+      else if (check.bodyIncludes || check.bodyMustNotInclude?.length || check.absentHeaders?.length) failCheck(check, `${check.label} (served content or host boundary does not match the expected policy)`)
       else failCheck(check, `${check.label} (required response headers missing or incorrect)`)
     } catch (error) {
       failCheck(check, `${check.label} (${error instanceof Error ? error.message : 'request failed'})`)
