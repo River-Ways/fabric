@@ -262,13 +262,13 @@ export async function clearBusinessFeatureOverride(
  */
 export async function setBetaTester(staffId: string, isBetaTester: boolean): Promise<boolean> {
   try {
-    const { error } = await supabase
-      .from('staff')
-      .update({ is_beta_tester: isBetaTester })
-      .eq('id', staffId)
+    const { data, error } = await supabase.rpc('set_staff_beta_tester', {
+      p_staff_id: staffId,
+      p_is_beta_tester: isBetaTester,
+    })
 
     if (error) throw error
-    return true
+    return data === true
   } catch (err) {
     console.error('Failed to update beta tester status:', err)
     return false
