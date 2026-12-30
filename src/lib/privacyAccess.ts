@@ -1,7 +1,10 @@
 /**
- * Organization-level privacy controls are restricted to active group owners
- * and group admins. Business staff roles are a separate authorization domain.
+ * Organization-level privacy controls require an active group owner/admin.
+ * Business staff roles are a separate authorization domain.
  */
-export function canManageOrganizationPrivacy(role: string | null | undefined): boolean {
-  return role === 'group_owner' || role === 'group_admin'
+export function canManageOrganizationPrivacy(
+  role: string | null | undefined,
+  isActive: boolean | null | undefined,
+): boolean {
+  return isActive === true && (role === 'group_owner' || role === 'group_admin')
 }
