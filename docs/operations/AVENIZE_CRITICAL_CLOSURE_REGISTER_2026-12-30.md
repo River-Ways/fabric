@@ -990,3 +990,46 @@ Do not replace this with a browser-only password check and call it secure: direc
 **Action:** verify the settings that are available on the current plan (minimum password length/complexity, Auth rate limits, CAPTCHA/Turnstile and relevant hooks) through the Supabase Auth dashboard or Management API. The connected Supabase integration exposes project metadata and database operations but not those Auth configuration controls, so no settings were changed. Record native leaked-password protection as an explicit residual risk, and revisit only when paid customer revenue justifies Supabase Pro or a genuinely server-enforced alternative is designed and tested.
 
 **Status:** GAP CONFIRMED; plan constraint VERIFIED; no upgrade/config change; P1 hardening follow-up.
+
+
+---
+
+## 17. Follow-on implementation reconciliation — 2026-12-30, 15:12 WAT
+
+**Current integration PR:** #1164  
+**Current integration SHA inspected:** `6866ec47026e2c0378aff0716452131c15dfbff4`  
+**Previous diagnostic SHA:** `c101912e5a7f7f862bac64585211c4bd07b0e5c6`  
+**Delta:** 31 commits ahead, 0 behind. The earlier diagnostic is historical evidence for its SHA only; do not carry its failure labels forward without rechecking.
+
+### ACCR-03 — generated-manifest remediation is present in current integration tree, awaiting execution evidence
+
+The current integration tree has modified both previously implicated generated artifacts:
+- `supabase/constitution/rpc-manifest.json`
+- `supabase/contract/production_contract.json`
+
+The current production contract and RPC manifest both identify `control_plane_set_riverways_admin` as defined in the final-order platform-operator MFA migration. Their corresponding metadata is aligned when inspected. The current contract generator is `scripts/generate_contract_manifest.py`; the Supabase constitution generator is `scripts/generate_supabase_manifests.py`. The latter derives the RPC manifest from the production contract. The governing constitution explicitly requires deterministic regeneration and an empty diff.
+
+**Status correction:** the original generated-artifact mismatch appears remediated in source on the current integration branch. It is **IMPLEMENTED / SOURCE-ALIGNED**, but not VERIFIED: the current SHA has no associated Actions workflow runs returned by the commit-workflow lookup. Do not mark ACCR-03 closed until both canonical generators execute on the current exact head and produce no diff, and both Operationalization and Schema Drift pass on that same SHA.
+
+### ACCR-23 — historical secret scanner has continued remediation, not yet certified
+
+The current integration tree includes further changes to `scripts/security_launch_audit.py` and `tests/security/test_historical_secret_scan.py`, including line-scoped historical false-positive classification and negative-control tests. This is a meaningful remediation direction. However, because no Actions run is currently associated with SHA `6866ec47026e2c0378aff0716452131c15dfbff4`, neither the scanner's updated result nor its negative-control behaviour is certified here.
+
+**Required closure:** run the historical scan against the complete reachable history; enumerate and review every remaining fingerprint; prove no active credential exposure; verify current-tree scan and test negative controls; preserve the scanner's ability to fail on a genuine credential in application source. If a credential was ever genuinely exposed, require provider-side rotation evidence. Never suppress the entire history check or convert incomplete history into PASS.
+
+### Current exact-head pipeline and deployment truth
+
+- GitHub combined status for `6866ec47026e2c0378aff0716452131c15dfbff4` currently exposes only the Vercel status, which is **failure** with the Free-plan build-rate-limit target.
+- The Actions lookup returned no workflow runs for this SHA (neither `pull_request` nor `push` event). This is **missing verification evidence**, not a pass and not proof that all workflows failed.
+- PR #1164 remains open and draft; GitHub reports mergeable. Do not interpret mergeable as release-ready.
+- Do not pay to upgrade Vercel, bypass the quota, merge to production, or alter production configuration as a workaround.
+
+### Next controlled actions
+
+1. Determine why required Actions checks are not being attached to the latest integration PR head; restore/re-trigger the normal PR verification path without changing production.
+2. On the exact resulting head, run both canonical generators and confirm a clean diff; rerun Operationalization and Schema Drift.
+3. Run the current historical-secret scanner and its negative-control test suite on full history; reconcile all remaining matches individually.
+4. Continue the independent RLS/tenant authorization and mobile minimum-API compatibility reviews.
+5. Keep PR #1164 draft until all required CI, security, schema, acquisition and Preview evidence is green on a stable SHA.
+
+**No production actions were performed.** No merge, deployment, migration, payment, customer-data mutation, DNS change, secret disclosure or paid-plan change occurred. ACCR-03 and ACCR-23 remain open pending exact-head execution evidence.
