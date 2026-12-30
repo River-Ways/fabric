@@ -137,7 +137,7 @@ BEGIN
       USING ERRCODE = 'P0002';
   END IF;
 
-  IF v_approval.status <> 'pending' THEN
+  IF v_approval.status IS DISTINCT FROM 'pending' THEN
     RAISE EXCEPTION 'Approval is no longer pending'
       USING ERRCODE = '55000';
   END IF;
