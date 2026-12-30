@@ -850,7 +850,7 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - The assertions pin strict JSON parsing, endpoint-specific field allowlists, explicit export business-membership verification and export authorization, invitation membership against the invitation's business, campaign and recipient business scoping, owner/admin billing authorization, and server-controlled provider/catalog pricing.
 - Commits: `21970814e1746edadb856ed26e22122bec518f4b` (initial test coverage), `2373449888cd8c82c014fd4309a4145bc8fa1335` (corrected Paddle pricing assertion to its actual `pricing_tiers`/catalog-cent validation).
 - This is regression coverage for protections already present in those handlers; it does not establish complete route coverage or independently certify runtime authorization. Exact-head test execution remains pending.
-- Control Plane run `52705062352` for workflow commit `227974791c6ba708ba9a84d8e5df7e7ddf605fbc` was cancelled when the branch received subsequent commits. Its cancelled job was explicitly re-run; current state is pending. It predates the edge-test commits and therefore cannot certify them.
+- Control Plane run `52705062352` for workflow commit `227974791c6ba708ba9a84d8e5df7e7ddf605fbc` was cancelled when the branch received subsequent commits. Its cancelled job was explicitly re-run; the rerun is now IN_PROGRESS at Control Plane step 9 after all setup, npm install, Vercel API public-key retrieval and public verification-environment hydration steps passed. The rerun SHA is still the earlier workflow-fix commit, not the latest PR head. It predates the edge-test commits and therefore cannot certify them.
 
 
 ### 2026-12-30 — PR #1209 verification update
