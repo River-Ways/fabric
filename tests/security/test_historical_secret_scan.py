@@ -393,10 +393,22 @@ class HistoricalSecretScanTests(unittest.TestCase):
 
 
     def test_historical_scanner_source_examples_are_not_misreported(self) -> None:
+        register_fixture = (
+            "- a source-code comparison checking the synthetic `"
+            + "AKIA" + "IOSFODNN7REALKEY" + "` payload fixture;"
+        )
+        self.assertTrue(
+            AUDIT._is_known_historical_false_positive(
+                "docs/operations/MASTER_WORKSTREAM_EXECUTION_REGISTER_2026-12-29.md",
+                register_fixture,
+                1210,
+                register_fixture,
+            )
+        )
         scanner_cases = (
             r'''                and line_text.strip() == "\"'AKIATYCACAMLQCQAUEBR',\""''',
             r'''                and "AKIAIOSFODNN7REALKEY" in line_text''',
-            r'''                "'AKIASIDBEADQCADKAIAI',",''',
+            "                \"'AKIA" + "SIDBEADQCADKAIAI',\"",
         )
         for line in scanner_cases:
             with self.subTest(line=line):
