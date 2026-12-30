@@ -14,7 +14,11 @@ Avenize's selected application hosting target is Vercel. The existing Cloudflare
 
 Cloudflare Custom Domains are the production origin for the Worker. The repository therefore does not recreate the old Vercel host routing in the production path.
 
-## Controlled production deployment
+## Vercel cutover security-header gate
+
+The existing Worker owns CSP, HSTS, framing, referrer, permissions and cache headers. The Vercel candidate must demonstrate equivalent live response headers and cache behavior before the Worker is removed from the serving path. Choose and verify exactly one header owner (Vercel or Cloudflare edge rules) and record `AVENIZE_SECURITY_HEADERS_EVIDENCE=PASS` only after independent review. The Production guard refuses promotion without it.
+
+## Controlled legacy Worker maintenance
 
 Production promotion uses the controlled GitHub Actions promotion workflow from the approved `main` branch. Cloudflare remains the legacy current origin and rollback target until the approved Vercel Production cutover.
 
