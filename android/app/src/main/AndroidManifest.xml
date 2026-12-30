@@ -9,14 +9,14 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
-        <activity
+        <!-- nosemgrep: java.android.security.exported_activity.exported_activity: required exported launcher; only allowlisted auth and checkout callbacks are accepted, with all privileged actions server-authorized. --><activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
             android:taskAffinity=""
-            android:exported="true"> <!-- nosemgrep: java.android.security.exported_activity.exported_activity: required launcher and narrowly allowlisted auth/checkout callbacks; MainActivity has no privileged control-plane actions. -->
+            android:exported="true">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

@@ -2297,3 +2297,10 @@ A correction to the interpretation recorded in section 73:
 8. **P2 — PR #1178 stays draft, unmerged and unreleased until every required release gate passes.**
 
 **Safety boundary:** no production deployment, DNS/Worker route change, Preview deployment, production database write, customer-data mutation, live payment, secret disclosure/rotation, paid-plan upgrade or release action.
+
+## 77. Android exported launcher suppression placement correction — 30 December 2026
+
+- Exact-head Semgrep on \`65ccc38d8da5ee4ab6fb02af915b6eaad2816d34\` still reported the Android exported-activity rule. The XML suppression comment after the activity's exported attribute was inside the finding range but was not associated with the XML node by Semgrep.
+- Moved the documented \`nosemgrep\` rationale immediately adjacent to the \`<activity\` opening element on the same line and strengthened the native manifest regression test to assert that exact placement.
+- This is a narrowly scoped exception: the exported activity is required for Android launcher discovery and only accepts the explicit app auth and checkout callback schemes/hosts/paths. FileProvider remains non-exported; privileged authorization and payment verification remain server-side.
+- **Status remains pending** until a fresh exact-head Semgrep scan returns zero findings. No security finding is marked closed on source edit alone.
