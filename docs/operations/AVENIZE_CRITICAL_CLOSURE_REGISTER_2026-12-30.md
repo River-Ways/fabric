@@ -626,3 +626,29 @@ This section records newly observed exact-head evidence. It supplements the orde
 2. Inspect the generated app-route JSON artifact and update exact line references in the human-readable route map.
 3. Download the redacted Gitleaks and TruffleHog artifacts from the new security run; classify findings without exposing raw values.
 4. Continue to hold Vercel Preview runtime validation until the Free deployment/API quota resets; do not upgrade or retry the deployment API while the cap is active.
+
+
+## 12. Execution delta — 2026-12-30, 13:45 WAT
+
+### ACCR-17 — signup indexability contradiction corrected
+- Re-inspected PR #1211 after its earlier sitemap edit and found a remaining contradiction: `/signup` had been removed from `public/sitemap.xml` but was still included in `RouteMeta.PUBLIC_ROUTES`, explicitly emitting `index, follow` on the marketing host. The source comment and sitemap exclusion did not make it noindex.
+- Corrected `src/components/RouteMeta.tsx`: removed `/signup` from the indexable route allowlist and removed its dedicated SEO metadata entry. Signup now falls through to the noindex default.
+- Corrected `tests/frontend/lib/routeMeta.test.ts`: signup is now explicitly in the auth-utility noindex cases, with a source assertion that `RouteMeta` does not re-add it to the public indexable set.
+- Commits: `7c6eb9927023120cda163e4d7666ef8c0d575265` (implementation), `8e06e1f2661c3d77c80ccb19d289a3b4de50e551` (regression test). Read-back confirmed the test asserts `/signup` is not public.
+- Exact-head Actions runs were not returned for `8e06e1f2661c3d77c80ccb19d289a3b4de50e551`; this is implemented, not yet verified. PR #1211 remains open/draft. GitHub currently reports it mergeable, but the branch is 29 commits behind the current integration tip; re-check the final merge base and exact-head CI before any integration.
+
+### ACCR-04 — platform roster authority: newer integration supersedes stale branch proposal
+- Reconciled PR #1212 against the current integration branch tip `ca13a547768f4834695f545a15a17b60b8ac4c6a`. The PR head is `11d3d52c9e6181468de5de5bd0582e7e393227b8`; compare reports 55 commits ahead and 29 behind, with a divergent history and GitHub reports not mergeable.
+- Current integration already contains later, distinct forward migrations:
+  - `20261230200000_platform_roster_authority_closure.sql`: canonical `is_riverways_admin()` checks the protected user-ID roster and enforces AAL2 when that roster row requires MFA; `is_platform_admin()` delegates to it.
+  - `20261230210000_platform_operator_mfa_provisioning.sql`: service-role provisioning validates the signed JWT role via `auth.jwt()->>'role'`, requires a non-null user ID, and persists `mfa_required=true` on new activation/reactivation with a post-write assertion. Deactivation remains separate.
+- The current integration policy is intentionally staged: existing roster entries retain their recorded MFA policy until enrollment/recovery readiness is verified; newly activated/reactivated operators are MFA-required. The stale PR #1212 proposal's unconditional AAL2 check and earlier `auth.role()` bridge implementation must not be blindly overlaid because that would bypass the current staged policy and risk existing-operator lockout.
+- Current integration database regression `tests/database/18_service_role_rpc_claim_guards.sql` exercises service-role provisioning, persisted MFA requirement, AAL1 denial for MFA-required operators, AAL2 authorization, inactive-member denial, customer denial and service-role function grants. Its current source includes diagnostic reporting of the effective function and table triggers when MFA persistence fails.
+- No Actions run was returned for the current integration tip through the connected GitHub query. The newer migrations and tests are source evidence only here; do not claim they have passed CI or live roster verification.
+- Decision: preserve PR #1212 and its branch for audit history, but do not merge or rebase it wholesale. Treat the current integration migrations as the source of truth and independently validate them on the exact integration candidate. Any missing coverage should be added as a narrow follow-up against current integration, not by reviving the divergent branch.
+
+### ACCR-01 — updated next actions
+1. Run exact-head CI for PR #1211 after the signup noindex correction; complete rendered/browser checks for all public marketing pages, including pricing, industry pages, Growth and legal pages, and verify canonical/robots/sitemap parity.
+2. Keep PR #1212 unmerged. Independently validate the two current integration platform-roster migrations and database tests, including role-claim behavior under SECURITY DEFINER, persisted `mfa_required`, grants, staged enrollment and recovery continuity.
+3. Reconcile ACCR-001 itself with the latest integration tip before any future register branch integration; do not overwrite the intervening privacy/roster work.
+4. Continue the remaining critical pre-Ads workstreams in dependency order. No production migration, roster mutation, payment, DNS change, secret disclosure, paid-plan change or production release.
