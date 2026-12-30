@@ -1,6 +1,7 @@
 -- Harden the deliberately public token/pricing RPC surface against search_path shadowing.
--- These functions remain callable by anon/authenticated by design; this migration
--- changes name resolution only and preserves their existing execute privileges.
+-- The 14 token/pricing RPCs retain their anon/authenticated contract while
+-- their name resolution is hardened. The separate API-key verifier is restricted
+-- to service_role because its only application caller is the API gateway Edge Function.
 ALTER FUNCTION public.accept_portal_invitation(text) SET search_path = '';
 ALTER FUNCTION public.convert_currency(numeric, text, text) SET search_path = '';
 ALTER FUNCTION public.decline_signature(text) SET search_path = '';
