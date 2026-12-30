@@ -63,38 +63,37 @@ describe('deployment contract', () => {
     })
 
     it('defines Vercel security headers and the Meta Pixel CSP allowlist', () => {
-      const globalHeaders = vercel.headers.find((rule: any) => rule.source === '/(.*)' && !rule.has)?.headers ?? []
-      const names = globalHeaders.map((header: any) => header.key.toLowerCase())
+      const globalHeaders = vercel.headers.find((rule) => rule.source === '/(.*)' && !rule.has)?.headers ?? []
+      const names = globalHeaders.map((header) => header.key.toLowerCase())
       for (const name of ['strict-transport-security', 'x-content-type-options', 'x-frame-options', 'referrer-policy', 'cross-origin-opener-policy', 'cross-origin-resource-policy', 'permissions-policy', 'content-security-policy']) {
         expect(names).toContain(name)
       }
-      const csp = globalHeaders.find((header: any) => header.key.toLowerCase() === 'content-security-policy')?.value ?? ''
+      const csp = globalHeaders.find((header) => header.key.toLowerCase() === 'content-security-policy')?.value ?? ''
       expect(csp).toContain('https://connect.facebook.net')
       expect(csp).toContain('https://www.googletagmanager.com')
     })
 
     it('keeps the app host private/noindex and Preview deployments noindex', () => {
-      const appRule = vercel.headers.find((rule: any) => rule.has?.some((condition: any) => condition.type === 'host' && condition.value === 'app.avenize.com'))
+      const appRule = vercel.headers.find((rule) => rule.has?.some((condition) => condition.type === 'host' && condition.value === 'app.avenize.com'))
       expect(appRule?.headers).toEqual(expect.arrayContaining([
         expect.objectContaining({ key: 'X-Robots-Tag', value: 'noindex, nofollow' }),
         expect.objectContaining({ key: 'Cache-Control', value: 'private, no-cache, no-store, must-revalidate' }),
         expect.objectContaining({ key: 'Cross-Origin-Resource-Policy', value: 'same-origin' }),
       ]))
-      const previewRule = vercel.headers.find((rule: any) => rule.has?.some((condition: any) => condition.type === 'host' && String(condition.value).includes('vercel')))
+      const previewRule = vercel.headers.find((rule) => rule.has?.some((condition) => condition.type === 'host' && String(condition.value).includes('vercel')))
       expect(previewRule?.headers).toEqual(expect.arrayContaining([
         expect.objectContaining({ key: 'X-Robots-Tag', value: 'noindex, nofollow' }),
       ]))
     })
 
     it('routes Preview root to marketing, app routes to SPA and payment returns to Subscription', () => {
-      const hasHost = (rule: any, host: string) => rule.has?.some((condition: any) => condition.type === 'host' && condition.value === host)
+      const hasHost = (rule: any, host: string) => rule.has?.some((condition) => condition.type === 'host' && condition.value === host)
       expect(vercel.rewrites).toEqual(expect.arrayContaining([
         expect.objectContaining({ source: '/', destination: '/marketing/index.html', has: expect.arrayContaining([expect.objectContaining({ type: 'host', value: 'avenize.com' })]) }),
         expect.objectContaining({ source: '/', destination: '/marketing/index.html', has: expect.arrayContaining([expect.objectContaining({ type: 'host', value: expect.stringContaining('vercel') })]) }),
         expect.objectContaining({ source: '/(.*)', destination: '/index.html', has: expect.arrayContaining([expect.objectContaining({ type: 'host', value: 'app.avenize.com' })]) }),
       ]))
-      expect(vercel.redirects.some((rule: any) => rule.destination === 'https://app.avenize.com/app/subscription' && rule.has?.some((condition: any) => condition.type === 'query' && ['reference', 'trxref'].includes(condition.key)))).toBe(true)
-      expect(hasHost).toBeDefined()
+      expect(vercel.redirects.some((rule) => rule.destination === 'https://app.avenize.com/app/subscription' && rule.has?.some((condition) => condition.type === 'query' && ['reference', 'trxref'].includes(condition.key)))).toBe(true)
     })
 
     it('guards Production promotion behind exact Preview, evidence, clean main and approved SHA', () => {
