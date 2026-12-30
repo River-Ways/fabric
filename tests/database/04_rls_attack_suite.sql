@@ -694,18 +694,53 @@ SELECT tests.assert_results_eq(
 DO $manager_invoice_role$
 DECLARE
   v_result jsonb;
+  v_deal_id uuid;
+  v_invoice_id uuid;
+  v_stored_deal_id uuid;
 BEGIN
+  SELECT id INTO v_deal_id
+  FROM public.deals
+  WHERE business_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+    AND title='Manager Workflow Deal';
+
   v_result := public.create_invoice(
     p_client_name => 'Manager Workflow Contact',
     p_items => '[{"description":"Customer One service","quantity":1,"unit_price":100}]'::jsonb,
     p_staff_id => 'aa000000-0000-0000-0000-000000000004',
-    p_business_id => 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+    p_business_id => 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    p_deal_id => v_deal_id
   );
   IF COALESCE((v_result->>'ok')::boolean, false) IS DISTINCT FROM true THEN
     RAISE EXCEPTION 'TEST FAIL: manager could not create invoice: %', v_result;
   END IF;
+
+  v_invoice_id := (v_result->>'invoice_id')::uuid;
+  SELECT deal_id INTO v_stored_deal_id
+  FROM public.invoices
+  WHERE id=v_invoice_id;
+
+  IF v_stored_deal_id IS DISTINCT FROM v_deal_id THEN
+    RAISE EXCEPTION 'TEST FAIL: invoice did not persist the selected deal link';
+  END IF;
 END;
 $manager_invoice_role$;
+
+DO $invoice_cross_tenant_link$
+DECLARE
+  v_result jsonb;
+BEGIN
+  v_result := public.create_invoice(
+    p_client_name => 'Cross Tenant Invoice Must Fail',
+    p_items => '[{"description":"Test item","quantity":1,"unit_price":100}]'::jsonb,
+    p_staff_id => 'aa000000-0000-0000-0000-000000000004',
+    p_business_id => 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+    p_deal_id => 'dddd0001-0000-0000-0000-000000000001'
+  );
+  IF v_result->>'error' IS DISTINCT FROM 'DEAL_NOT_IN_BUSINESS' THEN
+    RAISE EXCEPTION 'TEST FAIL: invoice accepted a deal from another business: %', v_result;
+  END IF;
+END;
+$invoice_cross_tenant_link$;
 
 
 -- Invite redemption RPC must not be executable by anonymous users.
