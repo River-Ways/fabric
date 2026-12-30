@@ -367,3 +367,13 @@ This is source-contract coverage; it does not replace live PostgreSQL role/negat
 - Verification boundary: source diff inspected. No Python test execution or live Auth call has been performed; exact-head Actions evidence remains outstanding. This is implemented, not yet verified/certified.
 - P0 remains open pending exact-head CI, isolated PostgreSQL role tests, and real isolated Supabase AAL1→AAL2 validation.
 
+
+
+## 20. MFA regression suite aligned to the certification contract — 2026-12-30
+
+- Replaced the stale placeholder-token success fixture in `tests/security/test_production_certification_mfa.py`. The test now builds JWT-shaped Auth response fixtures with explicit claims and requires both `aal=aal2` and the same non-empty subject across pre- and post-MFA sessions.
+- Added negative cases for AAL1 after verification, subject mismatch, missing pre-MFA subject, malformed challenge JSON/non-object/missing or non-string challenge ID, invalid TOTP secret, malformed verification JSON/non-object/missing or non-string access token, and non-successful challenge/verification HTTP responses.
+- Retained the existing disposable-identity cleanup tests for deactivation, retry after transient failure, and reported cleanup failure. The RFC 6238 reference-vector and whitespace-normalization tests remain.
+- Commits: `18721774d5d7d9333b93d181daaf411dff7a279a` (AAL2/subject and malformed-response regressions), `eb1f6facc2560b210eae9b8d9b58202925713613` (cleanup regression retention).
+- Verification boundary: GitHub commit diffs and the resulting test file were inspected. No test execution or exact-head Actions run is yet visible for these commits. The only reported commit status remains Vercel Free/Hobby build-rate-limit failure; it is not a Python test result. No paid-plan upgrade was made.
+- **P0 remains open:** run the Python security suite and full exact-head CI; then validate service-role positive/negative controls and real isolated Supabase AAL1→AAL2 behavior. Do not apply the migration to production or certify the release based on source tests alone.
