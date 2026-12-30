@@ -39,6 +39,12 @@ jobs:
       - name: Lint
         run: npm run lint
       - name: Production build
+        env:
+          # This workflow measures the public UI only; never publish this
+          # non-production bundle. Supply explicit test config so the client
+          # does not fall back to placeholder diagnostics during browser smoke.
+          VITE_SUPABASE_URL: https://ci-placeholder.supabase.co
+          VITE_SUPABASE_ANON_KEY: ci-public-placeholder-key
         run: npm run build
       - name: Build flamegraph
         run: npx vite build --config vite.flamegraph.config.mjs
