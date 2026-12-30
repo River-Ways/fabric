@@ -553,7 +553,11 @@ class HistoricalSecretScanTests(unittest.TestCase):
             73,
             scanner_line,
         ))
-        scanner_escaped_line = '            "' + "'and \\"" + synthetic_key + '\\" in line_text\',' + '"'
+        scanner_escaped_line = (
+            "            " + chr(34) + chr(39) + "and "
+            + chr(92) + chr(34) + synthetic_key + chr(92) + chr(34)
+            + " in line_text'," + chr(34)
+        )
         self.assertTrue(AUDIT._is_known_historical_blob_fixture(
             "3d781e662302deb7807ed18306d4a4499ad9627c",
             "scripts/security_launch_audit.py",
