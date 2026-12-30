@@ -137,20 +137,32 @@ BEGIN
 
   -- Platform administration must resolve exclusively through the active
   -- River Ways roster, never the legacy email allowlist.
-  INSERT INTO platform.riverways_admins(user_id, active)
-  VALUES (v_random_user, true)
-  ON CONFLICT (user_id) DO UPDATE SET active = true;
+  INSERT INTO platform.riverways_admins(user_id, active, mfa_required)
+  VALUES (v_random_user, true, true)
+  ON CONFLICT (user_id) DO UPDATE SET active = true, mfa_required = true;
+
+  -- MFA-required platform operators are denied at AAL1 and admitted only at
+  -- AAL2. This mirrors the protected production roster's MFA requirement.
+  PERFORM set_config(
+    'request.jwt.claims',
+    json_build_object('role', 'authenticated', 'sub', v_random_user, 'aal', 'aal1')::text,
+    false
+  );
+  IF public.is_riverways_admin() IS NOT FALSE
+     OR public.is_platform_admin() IS NOT FALSE THEN
+    RAISE EXCEPTION 'MFA-required River Ways roster member passed platform-admin gate at AAL1';
+  END IF;
 
   PERFORM set_config(
     'request.jwt.claims',
-    json_build_object('role', 'authenticated', 'sub', v_random_user)::text,
+    json_build_object('role', 'authenticated', 'sub', v_random_user, 'aal', 'aal2')::text,
     false
   );
   IF public.is_riverways_admin() IS NOT TRUE THEN
-    RAISE EXCEPTION 'active protected River Ways roster member was not recognized';
+    RAISE EXCEPTION 'active MFA-verified protected River Ways roster member was not recognized';
   END IF;
   IF public.is_platform_admin() IS NOT TRUE THEN
-    RAISE EXCEPTION 'active River Ways roster member was not recognized as platform admin';
+    RAISE EXCEPTION 'active MFA-verified River Ways roster member was not recognized as platform admin';
   END IF;
 
   UPDATE platform.riverways_admins SET active = false WHERE user_id = v_random_user;
