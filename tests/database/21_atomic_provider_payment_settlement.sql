@@ -97,7 +97,7 @@ BEGIN
   END IF;
   IF position('p_provider IS NULL' in pg_get_functiondef(v_oid)) = 0
      OR position('p_provider_metadata IS NULL' in pg_get_functiondef(v_oid)) = 0
-     OR position("jsonb_typeof(p_provider_metadata) IS DISTINCT FROM 'object'" in pg_get_functiondef(v_oid)) = 0 THEN
+     OR strpos(pg_get_functiondef(v_oid), $needle$jsonb_typeof(p_provider_metadata) IS DISTINCT FROM 'object'$needle$) = 0 THEN
     RAISE EXCEPTION 'Provider settlement must reject NULL provider and missing/non-object metadata';
   END IF;
 
