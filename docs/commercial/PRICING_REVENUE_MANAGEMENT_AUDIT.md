@@ -239,3 +239,17 @@ The committed migration was fetched back from the branch and checked for the Riv
 - No current-head CI result is claimed.
 
 **Disposition:** First proposal/approval implementation is committed to the draft PR for review. Keep it unmerged and unapplied until isolated database validation and exact-head security tests pass. Price publication, catalogue write-permission remediation, and provider synchronization remain separate follow-on work.
+
+
+## 10. Canonical resolver alignment correction (2026-12-30)
+
+A follow-up comparison of the candidate migration against the deployed production function definitions found that the initial proposal/approval migration duplicated the NGN founding/future-price CASE expression. That expression did not exactly match `public.plan_price_cents(...)` when a founding period had ended but a future amount was NULL: the deployed resolver falls back to its canonical fallback catalogue, while the duplicated CASE could select the founding amount.
+
+Corrected in commit `7b09aba409353e040cc1d315d64ada337eed134d`:
+
+- Both proposal creation and approval now lock the sellable `pricing_tiers` row, then call the exact deployed `plan_price_cents(plan_code, billing_cycle)` or `plan_price_usd_cents(plan_code, billing_cycle)` resolver.
+- This removes the duplicated price-resolution logic and makes the proposal snapshot/stale check follow checkout's canonical runtime price behavior.
+- Added explicit NULL validation for currency, billing cycle, and decision values.
+- The migration remains candidate-only. No production migration or price catalogue was changed.
+
+Validation performed: the updated file was fetched back from GitHub and checked for both canonical resolver calls, row locking, removal of duplicated founding/future CASE logic, and explicit NULL decision validation. These are source-level checks only; SQL execution, isolated database tests, and exact-head CI remain pending.
