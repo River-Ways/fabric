@@ -76,8 +76,9 @@ if (!base) {
       else fail('Preview host is missing X-Robots-Tag: noindex.')
     }
 
-    await html('/pricing', 'Preview pricing page renders as public marketing content', (body) =>
-      /<h1\b/i.test(body) && /pricing/i.test(body))
+    if (!blocked) {
+      await html('/pricing', 'Preview pricing page renders as public marketing content', (body) =>
+        /<h1\b/i.test(body) && /pricing/i.test(body))
     const app = await html('/app', 'Preview /app resolves to the SPA shell', (body) =>
       /id=["']root["']/i.test(body))
     await html('/login', 'Preview /login resolves to the SPA shell', (body) =>
@@ -114,6 +115,7 @@ if (!base) {
       const response = await request(path)
       if (response.status === 404) pass(`Unknown marketing path returns 404: ${path}`)
       else fail(`Unknown marketing path must return HTTP 404: ${path} returned ${response.status}.`)
+    }
     }
   }
 }
