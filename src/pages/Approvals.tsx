@@ -75,15 +75,6 @@ export default function Approvals() {
       })
       if (error) throw error
 
-      // The database decision RPC is atomic. Protocol creation remains
-      // best-effort and cannot roll back or misrepresent the approval.
-      const { error: protocolError } = await supabase.rpc('start_approval_protocol', {
-        p_business_id: request.business_id,
-        p_approval_id: request.id,
-        p_initiator_id: staff?.id,
-      })
-      if (protocolError) console.warn('[protocol]', protocolError.message)
-
       await loadApprovals()
       setSelectedRequest(null)
       setActionComment('')
