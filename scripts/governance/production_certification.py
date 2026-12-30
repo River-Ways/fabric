@@ -6,8 +6,9 @@ authenticated production identity, release gate and security track. Public
 Supabase URL/publishable key may be self-calibrated from the deployed app;
 private credentials are never discovered from the frontend. When no dedicated
 E2E identity is configured, a disposable confirmed identity is provisioned
-only with a server-side service key and temporarily added to the Riverways
-operator allowlist for the governance probe, then removed before exit.
+only with a server-side service key, provisioned in the active River Ways user-id
+roster, and elevated through a verified native Supabase TOTP challenge to AAL2.
+The temporary identity and roster membership are removed before exit.
 """
 from __future__ import annotations
 import json, os, subprocess, time
