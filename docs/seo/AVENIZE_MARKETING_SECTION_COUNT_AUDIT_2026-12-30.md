@@ -1,7 +1,7 @@
 # Avenize Marketing Section-Count Audit — 2026-12-30
 
 **Audit ID:** ACCR-SEO-01  
-**Candidate inspected:** PR #1178, `seo/public-page-purpose-architecture-2026-12-29`, commit `6df407d352aac17220120cacd23eb663abe8a247`  
+**Candidate inspected:** PR #1178, `seo/public-page-purpose-architecture-2026-12-29`, commit `b336b19c7c82e9ec61c8d4df0835145c5e109f03`  
 **Specification:** `docs/seo/AVENIZE_PUBLIC_PAGE_PURPOSE_AND_CONTENT_ARCHITECTURE.md`  
 **Audit type:** Source-level structural audit; not browser/rendered certification.
 
@@ -116,7 +116,7 @@ The legacy static artifact `public/security/index.html` is listed in the static-
 
 Before this audit can be certified:
 
-1. Run the 50-URL inventory against the exact integrated Vercel Preview, not just the SEO branch. The updated browser smoke now enumerates 36 static SEO pages (including pricing) and nine indexable component page variants (Growth, four industries, Privacy, Terms, Contact and Cookies); it requires one H1 and the six-section floor at runtime.
+1. Run the 50-URL inventory against the exact integrated Vercel Preview, not just the SEO branch. The updated browser smoke now enumerates 36 static SEO pages (including pricing) and nine indexable component page variants (Growth, four industries, Privacy, Terms, Contact and Cookies); it requires one H1 and the six-section floor at runtime. The Launch Performance and main CI build jobs now use only the existing non-production sentinels (`https://example.supabase.co` / `ci-test-key`) so test bundles do not silently embed `placeholder.supabase.co`; Vercel's deploy preflight rejects these sentinel values and still requires isolated Preview credentials.
 2. Capture raw and rendered title, description, canonical, robots, H1/H2/H3, main word count, section count and section text.
 3. Verify that navigation/footer/cookie/CTA elements are excluded from section count.
 4. Verify each page's six meaningful sections by content, not tag count alone.
