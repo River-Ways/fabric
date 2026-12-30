@@ -560,3 +560,25 @@ No production DDL, ACL, data, auth-setting, payment, or deployment change was ma
 4. Keep production release NO-GO until all security warnings and deployment/session evidence are resolved.
 
 **Release posture remains NO-GO.** No production migration, customer-data change, payment operation, secret disclosure/rotation, DNS/Worker/WAF change, paid upgrade, or production release was performed.
+
+
+### Portal token guard and generated-contract reconciliation — 2026-12-30
+
+**Integration head:** `8b8545f77f0bc0f9758c06be28dc7742008dca72`; PR #1164 remains draft/open/unmerged.
+
+- The `b128ffca` exact-head migration test exposed two real missing guards: `accept_portal_invitation` and `verify_portal_session` did not reject null/short tokens. The next integration commit `dfc94307` added both guards to the final-order SECURITY DEFINER hardening migration, schema-qualified portal relations, pinned empty search paths, and kept the existing EXECUTE ACLs. It also made portal invitation acceptance reject expired invitations.
+- `dfc94307` clean-chain migration and security-invariant checks were in progress when inspected; its Schema Drift workflow exposed generated provenance drift for those two RPCs. The exact generated diff changed their `defined_in` provenance from `016_customer_portal.sql` to the final-order hardening migration.
+- Applied the two provenance changes to `supabase/constitution/rpc-manifest.json` and `supabase/contract/production_contract.json` in commits `0b253e7a` and `8b8545f7`. This is an exact generated diff reconciliation, not a test suppression.
+- Exact-head run set for `8b8545f7`: CI `52824497496`; Schema Drift `52824497343`; Launch Security `52824497679`; Operationalization `52824497331`; Chain Verification `52824497353`; Acquisition Readiness `52824497787`; Free Security Certification `52824497294`; ASAL-5 `52824497611`; Mobile Native Build `52824497467`. At the latest poll, most checks were queued or in progress; no exact-head certification is claimed.
+- Prior `fcdc42c9` results: Chain Verification passed, ASAL-5 passed, and Operationalization passed. However, the public SECURITY DEFINER inventory failed on the two missing token guards, and MobSFscan correctly failed on two Android manifest ERROR findings plus role-guard warnings. The token guards are now implemented; Android target SDK declaration was corrected in `b128ffca` while retaining API 24 minimum, and needs fresh scanner/build proof.
+- The API gateway still uses caller-supplied `X-Forwarded-For` as the IP value for API-key IP allowlists. That header is spoofable unless requests are proven to pass through a trusted proxy that overwrites it. Do not replace it with another untrusted header or claim IP allowlisting is secure without establishing the ingress trust boundary; this remains an open security item.
+
+#### Next actions
+
+1. Verify exact-head `8b8545f7` clean migration replay, tests 45–48, contract-manifest generation and Operationalization.
+2. Inspect the fresh MobSF report after the manifest target SDK correction; keep client-side role warnings open pending server-side proof.
+3. Resolve API-gateway IP allowlist trust using an authenticated ingress design or disable IP allowlist claims until it can be enforced securely.
+4. Continue route-by-route authorization, tenant isolation, mass-assignment and strict request validation coverage.
+5. Keep release NO-GO until the remaining 20-point WARNs, Ads Gate human/provider evidence and deployment prerequisites are closed.
+
+**Release posture remains NO-GO.** No production migration, customer-data change, payment operation, secret disclosure/rotation, DNS/Worker/WAF change, paid upgrade, or production release was performed.
