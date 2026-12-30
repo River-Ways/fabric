@@ -165,7 +165,7 @@ export default function CRM() {
       showToast('Deal created!', 'success')
     } catch (error) {
       console.error('Error creating deal:', error)
-      showToast('Failed to create deal', 'error')
+      showToast('Could not create the deal. Check the selected contact and required details, then try again.', 'error')
     }
   }
 
@@ -228,7 +228,7 @@ export default function CRM() {
       showToast('Contact created!', 'success')
     } catch (error) {
       console.error('Error creating contact:', error)
-      showToast('Failed to create contact', 'error')
+      showToast('Could not save the contact. Check the name and try again.', 'error')
     }
   }
 
