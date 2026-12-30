@@ -15,15 +15,15 @@ export type CanonicalPlan = (typeof CANONICAL_PLANS)[number]
 // Plan codes accepted as aliases only (never competing public tiers).
 const ALIAS_PLANS = new Set(['enterprise'])
 
-// What the migration's pricing_tiers seed currently serves (founding, kobo).
-// Keep in lock-step with supabase/migrations/20260818200000_pricing_engine.sql
-// and the Pricing.tsx fallback — check_pricing_constitution.py enforces this.
+// Approved founding NGN prices derived from the USD catalogue at ₦1,500/USD.
+// Amounts are kobo and exclude VAT; the database regression and pricing
+// constitution gate enforce parity with the canonical resolver.
 const MIGRATION_FOUNDING: Record<CanonicalPlan, readonly [monthly: number, yearly: number]> = {
-  starter: [1_500_000, 15_000_000],
-  team: [4_800_000, 48_000_000],
-  business: [11_200_000, 112_000_000],
-  pro: [18_600_000, 186_000_000],
-  scale: [38_000_000, 380_000_000],
+  starter: [2_850_000, 28_500_000],
+  team: [8_850_000, 88_500_000],
+  business: [22_350_000, 223_500_000],
+  pro: [44_850_000, 448_500_000],
+  scale: [104_850_000, 1_048_500_000],
 }
 
 // Canonical billing cycles.
@@ -51,7 +51,7 @@ describe('One Pricing Constitution', () => {
       expect(yearly).toBeGreaterThan(0)
     }
     // business is the "popular" anchor tier.
-    expect(keyed.business[0]).toBe(11_200_000)
+    expect(keyed.business[0]).toBe(22_350_000)
   })
 
   it('billing cycles are canonical monthly/yearly only', () => {
