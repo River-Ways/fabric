@@ -217,6 +217,7 @@ if [ "$WITH_DB" = "1" ]; then
         45_public_booking_surface_lockdown
         46_public_security_definer_inventory
       )
+      # Catalog-only RPC/RLS inventory follows the public-booking boundary test.
       if [ "$EXCLUDE_PAYMENT" != "1" ]; then
         db_specs+=(06_payment_e2e_closeout)
       else
