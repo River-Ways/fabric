@@ -65,7 +65,8 @@ BEGIN
   FOREACH v_table IN ARRAY ARRAY['businesses', 'user_xp'] LOOP
     IF has_table_privilege('authenticated', format('public.%I', v_table), 'TRUNCATE')
        OR has_table_privilege('authenticated', format('public.%I', v_table), 'REFERENCES')
-       OR has_table_privilege('authenticated', format('public.%I', v_table), 'TRIGGER') THEN
+       OR has_table_privilege('authenticated', format('public.%I', v_table), 'TRIGGER')
+       OR has_table_privilege('authenticated', format('public.%I', v_table), 'MAINTAIN') THEN
       RAISE EXCEPTION 'authenticated retains non-CRUD table privileges on public.%', v_table;
     END IF;
   END LOOP;
