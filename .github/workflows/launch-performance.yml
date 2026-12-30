@@ -26,6 +26,13 @@ jobs:
   performance:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # This workflow renders public routes from the SPA bundle. Use the same
+    # deliberately non-production sentinels as CI's UX suite so the browser
+    # does not emit a missing-config error. These values are invalid for a real
+    # deployment and are never sourced from production secrets.
+    env:
+      VITE_SUPABASE_URL: https://example.supabase.co
+      VITE_SUPABASE_ANON_KEY: ci-test-key
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
