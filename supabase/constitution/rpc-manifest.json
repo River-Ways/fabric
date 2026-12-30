@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 648
+    "functions": 649
   },
   "functions": [
     {
@@ -3941,6 +3941,13 @@
       "defined_in": "20261008210000_reporting_manager_tenant_guard.sql",
       "frontend_referenced": false,
       "name": "set_reporting_manager",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
+      "defined_in": "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_staff_column_update_boundary.sql",
+      "frontend_referenced": true,
+      "name": "set_staff_beta_tester",
       "security_sensitive": true,
       "signature": ""
     },
