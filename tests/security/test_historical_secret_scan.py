@@ -66,6 +66,25 @@ class HistoricalSecretScanTests(unittest.TestCase):
         self.assertIsNone(blocker)
         self.assertTrue(findings)
 
+    def test_real_key_in_array_is_not_hidden_by_brackets(self) -> None:
+        key = "AKIA" + ("A" * 16)
+        self.commit_file('const credentials = ["' + key + '"]\\n', path="src/config.ts")
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertIsNone(blocker)
+        self.assertTrue(any("src/config.ts" in finding for finding in findings))
+
+    def test_real_key_sharing_line_with_regex_is_not_suppressed(self) -> None:
+        key = "AKIA" + ("A" * 16)
+        line = 'const detector = r"AKIA[0-9A-Z]{16}" + "' + key + '"'
+        self.commit_file(line + "\\n", path="src/config.ts")
+        findings, blocker = AUDIT.historical_secret_scan(self.repo)
+        self.assertIsNone(blocker)
+        self.assertTrue(any("src/config.ts" in finding for finding in findings))
+
+    def test_required_audit_file_read_failure_raises(self) -> None:
+        with self.assertRaises(RuntimeError):
+            AUDIT.read(self.repo / "missing-required-file.ts")
+
 
     def test_environment_indirection_and_hyphenated_placeholders_are_not_secrets(self) -> None:
         examples = (
