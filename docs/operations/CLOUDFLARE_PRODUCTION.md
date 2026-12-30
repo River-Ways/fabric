@@ -15,6 +15,10 @@ The Worker provides SPA fallback, host-aware canonical redirects, app noindex/ca
 
 The deployed Worker name is `avenize`. Keep this name aligned with `wrangler.jsonc`, the promotion workflow and production verification scripts.
 
+## Vercel cutover header dependency
+
+The current Worker supplies the production security-header and cache policy. The Vercel candidate currently avoids a second conflicting policy. Before traffic moves, independently verify equivalent CSP, HSTS, framing, referrer, permissions, content-type and cache behavior at the Vercel Preview origin. Assign one explicit owner—Vercel response headers or Cloudflare edge response-header rules that remain in path—and record the live comparison. The production guard requires `AVENIZE_SECURITY_HEADERS_EVIDENCE=PASS`; do not disable the Worker or change DNS until that evidence exists.
+
 ## Required Cloudflare configuration
 
 1. The `avenize.com` zone must be active in Cloudflare.
