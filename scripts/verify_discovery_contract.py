@@ -74,12 +74,12 @@ def main():
     if '"operatingSystem":"Web, Android, iOS"' in marketing: fail('SoftwareApplication schema claims unverified mobile platforms')
     if 'Platforms: Web, Android, iOS' in llms: fail('llms platform claim includes unverified mobile apps')
     if 'Disallow: /sign\n' in robots: fail('robots broad /sign rule also blocks the public /signup route; use /sign/')
-    if "function isDiscoveryContentPath(pathname: string)" not in worker: fail('Worker missing public discovery-content classifier')
+    if "export function isDiscoveryContentPath(pathname: string)" not in worker: fail('Worker missing public discovery-content classifier')
     if "headers.set('Content-Signal', 'search=yes, ai-input=yes, ai-train=no')" not in worker: fail('public discovery responses must signal search/AI-input allowed and AI-training disallowed')
     if "MARKETING_HOSTS.has(host) && isDiscoveryContentPath(pathname)" not in worker: fail('Content Signals must be guarded by the marketing host and public discovery classifier')
-    classifier=worker.split('function isDiscoveryContentPath(pathname: string)',1)[1].split('function withSecurityHeaders',1)[0]
-    for private_prefix in ('/app', '/onboarding', '/join/', '/sign/', '/portal/', '/quote/', '/auth/', '/api/'):
-        if private_prefix in classifier: fail(f'private route must not be classified as discovery content: {private_prefix}')
+    classifier=worker.split('export function isDiscoveryContentPath(pathname: string)',1)[1].split('export function withSecurityHeaders',1)[0]
+    if 'return STATIC_MARKETING_PAGES.has(normalized)' not in classifier: fail('Content Signals must use the exact static marketing route allowlist')
+    if 'startsWith(' in classifier or 'STATIC_MARKETING_PREFIXES' in classifier: fail('Content Signals must not classify arbitrary route prefixes')
 
     if "MARKETING_HOSTS.has(host) && isDiscoveryContentPath(pathname)" not in worker: fail('Content Signals must be limited to public marketing discovery content')
     if 'User-agent: OAI-SearchBot' not in robots: fail('robots missing explicit OAI-SearchBot policy')
