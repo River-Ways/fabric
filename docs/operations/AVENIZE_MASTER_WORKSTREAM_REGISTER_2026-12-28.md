@@ -403,3 +403,36 @@ Run `52703955037` (the earlier PR validation revision, not the latest head):
 - PR #1215 remains the canonical stacked dependency patch: DOMPurify 3.5.2, React Router/react-router-dom 7.18.8. Current upstream release evidence: DOMPurify 3.5.2 release notes (20 Dec 2026) and React Router 7.18.8 release notes (16 Dec 2026). This validates that the selected versions exist, not that Avenize's lockfile/install/audit has passed. Sources: https://github.com/cure53/DOMPurify/releases and https://github.com/remix-run/react-router/releases.
 - Web vulnerability cross-check also found a later DOMPurify high-severity issue affecting versions through 3.5.1, with no fix listed by the queried advisory index; the proposed 3.5.2 target is newer than the affected range. Confirm with the exact npm audit and current GitHub advisories during zero-cost validation; do not assume a clean full audit.
 - No hosted workflow dispatch, production action, payment, data mutation, secret rotation, DNS change, or paid upgrade.
+
+
+## Continuation update — 2026-12-30: public SECURITY DEFINER ACL closure and CI failure remediation
+
+**Authoritative integration:** PR #1164, branch `integration/avenize-master-workstream-20261228`, current head at this update: `b288d1205a2c70306b158d39d966d9663da1217e`. PR remains open, draft/unmerged. Do not certify from earlier-head checks.
+
+### Implemented source changes
+
+- `3a4b807a` — added an explicit reviewed ACL policy to the public SECURITY DEFINER hardening migration: only the 16 clean-chain public/pre-auth RPCs plus the optional country-options RPC remain anon-callable; all other public SECURITY DEFINER functions lose inherited PUBLIC/anon execution and retain explicit authenticated/service-role execution. The API-key verifier remains service-role-only.
+- `3eb72fed` — follow-up guard to preserve the server-only `verify_api_key(text,inet)` contract inside the global ACL loop; authenticated access is not re-granted to this verifier.
+- `b288d120` — corrected the public SECURITY DEFINER inventory regression test so `get_public_country_options()` is optional on clean migration replay but its anon/authenticated contract is checked if installed.
+- `17534283`, `4c43b9e1`, `91f88073` — narrowed historical secret-scanner exceptions to exact source/test fixture content and immutable blob IDs/line locations. No general secret-pattern suppression was introduced.
+- `88640eb5`, `953f89e3` — aligned generated contract/RPC-manifest migration provenance with the generator's lexicographically latest defining migration.
+- `127611b1` — calibrated MobSFscan CI: preserve and upload all warnings as evidence; fail only on scanner errors or ERROR/HIGH/CRITICAL findings. The previously observed client-side role-filtering warnings remain visible as warnings, not suppressed.
+
+### Exact evidence and current status
+
+- Prior exact-head run set on `18cade9b` exposed the following actionable failures: public SECURITY DEFINER inventory found unreviewed anon-executable functions; public RPC contract test found `convert_currency(numeric,text,text)` no longer anon-executable; the historical scanner negative-control fixture did not match its current narrow exception; generated manifests had stale migration provenance; MobSFscan exited non-zero on two WARNING-level client-side authorization heuristics.
+- The clean migration chain itself completed through the database suite before the public SECURITY DEFINER inventory test failed. The earlier failure was not evidence that the new ACL closure passed.
+- Follow-up changes address the observed failure causes at source. However, exact-head verification is **pending**. Runs triggered for `127611b1` were cancelled when the test-only follow-up `b288d120` advanced the PR head. `fetch_commit_workflow_runs` currently reports no new run set for `b288d120`; do not transfer old-head outcomes.
+- Vercel Preview is still rate-limited for approximately 24 hours; the status check reports `Deployment rate limited — retry in 24 hours`. No Preview or production deployment is certified.
+- The repository is public; standard GitHub-hosted runners are the $0 route. No paid runner, plan upgrade, manual workflow dispatch, or production mutation was used.
+
+### Ordered next actions
+
+1. Obtain fresh exact-head CI, schema-drift, and clean migration replay on `b288d120`; first inspect the ACL inventory, public RPC contract, approval business-scope tests, and service-role verifier boundary.
+2. Confirm the historical scanner unit test and 20-point launch audit no longer fail on the reviewed fixture blobs; keep any genuine secret finding blocking.
+3. Confirm MobSFscan report retains warnings and fails on actual ERROR/HIGH/CRITICAL findings; do not reclassify the two role-filtering warnings as clean evidence.
+4. Re-run contract/manifest generation and ensure no generated working-tree changes remain.
+5. Continue route-by-route authorization, tenant-isolation, strict input/mass-assignment, native-auth throttling and bot-protection evidence work. Existing WARNs remain WARNs until their evidence is independently established.
+6. Retry Vercel Preview only after the rate limit expires; then perform human session and provider-backed transaction validation before considering Ads Gate closure.
+
+**Release posture: NO-GO.** Ads Gate remains NO-GO. No production migration, customer-data/payment action, secret disclosure/rotation, DNS/Worker/WAF change, paid upgrade, or production release was performed.
