@@ -184,6 +184,7 @@ function Result({ label, value, note, toolId, toolTitle, authenticated, ready }:
         Create my free account <ArrowRight size={16} />
       </button>
       <p className="text-xs mt-3 text-[var(--av-text-secondary)]">No payment required. Your first result is free after signup.</p>
+      <p className="text-xs mt-2 text-[var(--av-text-secondary)]">Your formatted result stays in this browser for up to 30 minutes while you confirm your email. It is not yet saved to your Avenize workspace.</p>
     </div>
   )
 }
