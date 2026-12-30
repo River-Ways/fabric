@@ -363,6 +363,11 @@ jobs:
       # merely apply. Calls record_manual_payment, approve_expense_claim and
       # offboard_staff and asserts the row was written.
       - name: Functions that write columns actually run
+      - name: Multi-business HR/finance approval authorization
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/47_approval_business_scope.sql
         env:
           PGPASSWORD: postgres
         run: |
