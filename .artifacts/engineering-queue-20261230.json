@@ -1,0 +1,463 @@
+{
+ "schema": "avenize.engineering-queue.v1",
+ "stage": "automation-a-daily-engineering-queue",
+ "generated_utc": "2026-12-30T06:07:33Z",
+ "run_started_epoch": 1798610545,
+ "elapsed_seconds_at_write": 308,
+ "authority": "Read + investigate only. No fix branch, no code push, no PR, no merge. Only .artifacts/ state is committed to the pre-existing automation/state branch as the durable handoff.",
+ "repository": {
+  "configured": "akinsify00511-cpu/fabric",
+  "canonical": "River-Ways/fabric",
+  "note": "The configured slug now 301-redirects; the token authenticates as akinsify00511-cpu with push rights on the canonical repo. git clone through the old URL followed the redirect (SOURCE-CONFIRMED).",
+  "default_branch": "main",
+  "protected": true,
+  "pushed_at": "2026-12-29T22:01:07Z",
+  "evidence_class": "SOURCE-CONFIRMED"
+ },
+ "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+ "candidate_sha_source": "git rev-parse HEAD after git clone --depth 1",
+ "candidate_commit": {
+  "sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "committed": "2026-11-26T16:55:49-05:00",
+  "subject": "revert: remove unintended staging helper from main"
+ },
+ "main_frozen": {
+  "value": true,
+  "detail": "candidate_sha equals the 2026-12-29 queue candidate; main has not advanced in 34 days while 66 PRs were updated in the last 48h.",
+  "evidence_class": "SOURCE-CONFIRMED"
+ },
+ "backlog_shape": {
+  "open_pulls": 474,
+  "draft_pulls": 437,
+  "ready_for_review_pulls": 37,
+  "stale_pulls_updated_before_2026_12_23": 328,
+  "open_issues_excluding_prs": 63,
+  "open_issues_count_field": 537,
+  "prs_updated_since_2026_12_28": 66,
+  "dependabot_prs": 21,
+  "note": "open_issues_count 537 = 63 issues + 474 PRs, so pagination is complete.",
+  "evidence_class": "SOURCE-CONFIRMED"
+ },
+ "github_api_status": "AVAILABLE (repo metadata, search, issues, pulls, pull files, actions runs, run jobs). Branch-protection detail and job-log download are 403/401 for this token.",
+ "branch_protection": {
+  "detail_endpoint": "GET /branches/main/protection -> HTTP 403 'Resource not accessible by integration'",
+  "known": "GET /branches/main reports protected=true",
+  "implication": "Which checks are REQUIRED on main is still confirmation-blocked, so 'blocking CI' is inferred from workflow triggers.",
+  "evidence_class": "UNRESOLVED"
+ },
+ "safety_boundary": {
+  "obeyed": true,
+  "statements": [
+   "No production DB write, migration apply, deploy, payment, merge, or billing action was performed.",
+   "SUPABASE_DB_URL and every production credential were NOT read or used.",
+   "No code branch, commit, or PR was created or modified; no file outside .artifacts/ was changed.",
+   "Only .artifacts/ state is committed, to the pre-existing automation/state branch, as the durable handoff.",
+   "No database was installed; pg_isready and psql are absent and the DB-dependent checks are recorded BLOCKED."
+  ]
+ },
+ "environment": {
+  "node": "v24.22.3",
+  "npm": "12.2.2",
+  "python": "Python 3.13.15",
+  "git": "git version 2.47.3",
+  "node_modules_present": false,
+  "postgres_present": false,
+  "psql_present": false,
+  "semgrep_present": false,
+  "deno_present": false,
+  "note": "No node_modules, no semgrep, no deno, no PostgreSQL. Checks needing them are BLOCKED, never passed."
+ },
+ "evidence_legend": {
+  "SOURCE-CONFIRMED": "Verified by reading repository files or GitHub API responses (run/job ids cited).",
+  "TEST-CONFIRMED": "Verified by executing a command in this sandbox; command and exit code recorded.",
+  "BROWSER-CONFIRMED": "Verified through a live browser session against a running app. None achieved.",
+  "SECURITY-CONFIRMED": "A security control proven effective by adversarial execution against the real runtime. None achieved.",
+  "INFERRED": "Concluded indirectly; not executed.",
+  "UNRESOLVED": "Not verified; gap recorded."
+ },
+ "infrastructure_truth": {
+  "method": "GET /actions/runs?per_page=100, then GET /actions/runs/{id}/jobs for every failed run; inspected each job's runner_id, runner_name, label set and steps[]. A job counts as infrastructure-blocked only when no runner was allocated (runner_id 0/null) with zero steps and it was NOT a needs-dependency skip.",
+  "failed_runs_audited": 25,
+  "jobs_audited": 132,
+  "jobs_executed_on_a_real_runner": 115,
+  "genuine_infrastructure_blocked_jobs": 2,
+  "dependency_skipped_jobs_not_evidence": 15,
+  "executed_failing_job_instances": 28,
+  "distinct_executed_failing_jobs": 13,
+  "verdict": "RUNNERS ARE ALLOCATED in this window: 115 of 132 jobs ran real steps on runner ids ~1.00014e9 ('GitHub Actions <id>'). The only runner_id=0 case is 'Avenize Mobile Native Build / ios' on labels ['macos-latest'] (2 runs, 0 steps, cancelled) - a macOS entitlement/allocation failure, not a code result.",
+  "charter_correction": "The standing charter line 'GitHub Actions currently cannot allocate runners on this account (runner_id=0, zero steps = infrastructure BLOCKED)' no longer describes reality for hosted ubuntu runners; it is still true for macos-latest. Do not use the historical outage (docs/operations/CI_RUNNER_OUTAGE.md) to excuse a red ubuntu check, and do not count a skipped job as a pass.",
+  "executed_failing_jobs_by_workflow": {
+   "CI": {
+    "Migrations Apply Clean": 4,
+    "Edge Functions Type Check": 1,
+    "Unit Tests": 1
+   },
+   "Schema Drift Check": {
+    "contract-manifest": 3,
+    "migration-test": 1
+   },
+   "Avenize Acquisition Readiness Evidence": {
+    "Fail-closed acquisition source gate": 3
+   },
+   "ASAL-5 Security Gate": {
+    "asal5-security": 3
+   },
+   "Avenize Free Adversarial Security Battery": {
+    "Semgrep source security scan": 2
+   },
+   "Avenize Free Security Certification": {
+    "Gitleaks secret scan": 2,
+    "MobSFscan source security": 2
+   },
+   "Avenize Launch Security": {
+    "20-point launch security gate": 2
+   },
+   "Avenize Operationalization": {
+    "verify": 2
+   },
+   "Avenize Chain Verification": {
+    "Fresh database migration chain": 2
+   }
+  },
+  "sample_run_ids": [
+   52622341207,
+   52617238469,
+   52616792939,
+   52588105432,
+   52588105059,
+   52573822542
+  ],
+  "evidence_class": "SOURCE-CONFIRMED"
+ },
+ "local_check_results": [
+  {
+   "check": "no-DB convergence guard suite",
+   "command": "bash scripts/test_convergence_guards.sh",
+   "exit_code": 0,
+   "result": "PASS",
+   "detail": "guards passed: 46 | failed: 0 (up from 21 at the 2026-12-29 run; the harness grew). Fail-closed validator modes, apply-script guard rails, planner refusals. No DB, no network, about 1 second.",
+   "evidence_class": "TEST-CONFIRMED"
+  },
+  {
+   "check": "ads-readiness gate on the candidate",
+   "command": "node scripts/ads-readiness-gate.mjs",
+   "exit_code": 1,
+   "result": "FAIL (12 pass / 1 fail / 4 blocked / 6 notes)",
+   "detail": "The single FAIL is 'Full free self-hosted certification workflow wiring'. The 4 BLOCKED are production DB readiness, Paystack settlement proof, Paddle settlement proof and observed successful GitHub Actions execution.",
+   "significance": "Independently reproduces issue #1182 on the candidate SHA without a database.",
+   "evidence_class": "TEST-CONFIRMED"
+  },
+  {
+   "check": "ads-readiness gate on PR #1183 head 8fd3b65",
+   "command": "git clone --depth 1 -b openhands/ads-readiness-runner-label-20261229 ... && node scripts/ads-readiness-gate.mjs",
+   "exit_code": 2,
+   "result": "0 failed / 13 passed / 2 blocked",
+   "detail": "Exit 2 is the blocked ceiling: only production payment lifecycle and observed Actions execution remain. The wiring FAILURE is gone.",
+   "significance": "PR #1183 genuinely fixes #1182; verified on the PR's own tree, not from the plan.",
+   "evidence_class": "TEST-CONFIRMED"
+  },
+  {
+   "check": "production dependency audit on the candidate",
+   "command": "npm audit --omit=dev --audit-level=high",
+   "exit_code": 1,
+   "result": "FAIL (3 high)",
+   "detail": "dompurify <=3.4.18; react-router 7.18.4; react-router-dom 7.18.4 (depends on react-router). Advisories GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j, GHSA-2rq8-3rm6-2w8f, GHSA-qhgm-jj2j-75wj.",
+   "significance": "Issue #1118 is still live on main; the newest CI audit job passes only because those branches bump the lockfile.",
+   "evidence_class": "TEST-CONFIRMED"
+  },
+  {
+   "check": "database availability probe",
+   "command": "command -v pg_isready; command -v psql",
+   "exit_code": 1,
+   "result": "ABSENT",
+   "detail": "Neither pg_isready nor psql exists. Every DB-dependent check (migration apply, chain verification, RLS proofs, tests/database/*) is BLOCKED (no database in sandbox). Nothing was installed.",
+   "evidence_class": "TEST-CONFIRMED"
+  },
+  {
+   "check": "SSRF guard source review",
+   "command": "sed -n '150,200p' supabase/functions/dispatch-webhooks/index.ts",
+   "exit_code": 0,
+   "result": "GAP CONFIRMED (source)",
+   "detail": "isPublicWebhookTarget(url, Deno.resolveDns) validates first; fetch(webhook.url, {redirect:'manual'}) then resolves the hostname again at connect time. Redirect following is closed; address pinning is not.",
+   "significance": "Issue #1122 is accurate on the candidate SHA and has no implementing PR.",
+   "evidence_class": "SOURCE-CONFIRMED"
+  }
+ ],
+ "security_scan_breakdown": {
+  "source": "Avenize Free Security Certification and Avenize Free Adversarial Security Battery runs 52588105059 / 52573822733 / 52588105172 / 52573822305, all executed on real runners",
+  "jobs": {
+   "CodeQL JavaScript + Actions": "SUCCESS (runner 1000143514)",
+   "OpenSSF Scorecard": "SUCCESS (runner 1000143515)",
+   "Dependency Review": "SUCCESS on this run; earlier run skipped it because a sibling failed - skipped is NOT a pass",
+   "TruffleHog verified/unknown secret scan": "SUCCESS on these runs (failed in older runs)",
+   "Gitleaks secret scan": "FAILURE (6 steps, runner 1000143512)",
+   "MobSFscan source security": "FAILURE (7 steps, runner 1000143513)",
+   "Semgrep source security scan": "FAILURE (8 steps, runner 1000143510)",
+   "npm high/critical dependency audit": "SUCCESS on the branch lockfile; FAIL locally on main (rank 3)"
+  },
+  "evidence_class": "SOURCE-CONFIRMED"
+ },
+ "deduplication": {
+  "method": "GitHub search API for every open issue number in pull titles/bodies, plus keyword searches (ssrf, rebinding, dompurify, dependabot), then direct GET /pulls/{n} for candidate state, mergeability, head SHA and diff size. Keyword matching was needed because search-by-number misses PRs that describe a fix without citing the issue.",
+  "open_prs_scanned": 474,
+  "issue_to_open_pr": {
+   "1118 (dependency advisories)": "COVERED by 5: #1044 ready/mergeable, #1148, #902, #759, #627 draft. Human picks one.",
+   "1119 (Semgrep findings)": "COVERED by draft #1201; #1047/#1058/#1060/#1061 cover workflow pinning, not the findings.",
+   "1122 (SSRF DNS rebinding)": "NOT COVERED - 0 PRs, 0 branches. The one genuine gap.",
+   "1123 (historical secret scan)": "COVERED by draft #1185 and #1170 (two compete).",
+   "1124 (20-point launch security)": "NOT COVERABLE by code - runtime evidence required.",
+   "1125 (contract manifests)": "COVERED by draft #1188 (new since the 2026-12-29 queue said no PR).",
+   "1182 (ads gate false FAILURE)": "COVERED and TEST-CONFIRMED fixed on draft #1183."
+  },
+  "duplicate_clusters_observed": {
+   "dependency PRs": [
+    "1044",
+    "1148",
+    "902",
+    "759",
+    "627"
+   ],
+   "staff-invite/tenant security": [
+    "1198",
+    "1197",
+    "1196",
+    "1195",
+    "1194",
+    "1190",
+    "1166"
+   ],
+   "launch-security CI blockers": [
+    "1192",
+    "1186",
+    "1185"
+   ],
+   "public-table privilege closure": [
+    "1181",
+    "1180",
+    "1179",
+    "1174",
+    "1171"
+   ],
+   "ads gate certification candidates": [
+    "1200",
+    "1199",
+    "1192",
+    "1169",
+    "1114"
+   ]
+  },
+  "conclusion": "No new pull request should be opened for any open issue except #1122. Everything else is a human selection among existing branches.",
+  "evidence_class": "SOURCE-CONFIRMED"
+ },
+ "queue": [
+  {
+   "rank": 1,
+   "id": "1124",
+   "title": "P0: close unresolved 20-point launch security controls with runtime evidence",
+   "severity": "P0",
+   "class": "external-evidence-required",
+   "evidence_class": "SOURCE-CONFIRMED",
+   "why_it_matters": "The 'Avenize Launch Security / 20-point launch security gate' job failed on every executed instance today (runs 52588105057 runner 1000143511, 52573822319 runner 1000143368, 12 steps each). It is the only P0 whose closure needs live runtime evidence (two-tenant RLS read/write/export/storage, a route/RPC authorization matrix, mass-assignment rejection, auth throttling, bot protection), not another source patch, and it gates Ads certification.",
+   "next_permitted_action": "Keep the audit fail-closed; never flip WARN/BLOCKED to PASS from source markers. Without production credentials the only permitted work is extending static/local coverage and recording, per control, the exact evidence that is missing. Any live or production-labelled verification needs owner authorization.",
+   "dedup": "No implementing PR is possible by design. Draft PRs #1192 and #1186 (launch-security/tenant-isolation CI blockers) and #1198 (staff/graph/automation authorization) close CI-side blockers only; none can supply runtime evidence. 14 issue comments already."
+  },
+  {
+   "rank": 2,
+   "id": "1119",
+   "title": "P0: triage and remediate blocking Semgrep findings from the 26 Dec scan (79 findings)",
+   "severity": "P0",
+   "class": "security",
+   "evidence_class": "SOURCE-CONFIRMED",
+   "why_it_matters": "Semgrep runs inside the shared security battery ('Avenize Free Adversarial Security Battery / Semgrep source security scan'), so this one gate reddens essentially every PR and the whole merge queue rather than one branch. It failed in both executed instances today: run 52588105172 (runner 1000143510, 8 steps) and run 52573822305 (runner 1000143373, 8 steps).",
+   "next_permitted_action": "BLOCKED in this sandbox: semgrep is not installed, so no remediation here can be verified. Hand to a run with semgrep, or verify draft PR #1201 head 1c2fec3ffc against the preserved artifact from run 51940429424. Every finding must be dispositioned; no bulk suppression, no threshold change.",
+   "dedup": "Draft PR #1201 'Security hardening: close Semgrep high-risk source findings' (+56/-18, 7 files) is the implementer. #1047/#1058/#1060/#1061 remain open but address workflow pinning/allowlists, not the 79 findings. Do not open another PR."
+  },
+  {
+   "rank": 3,
+   "id": "1118",
+   "title": "P0: remove high-severity production dependency advisories before Ads Gate",
+   "severity": "P0",
+   "class": "security",
+   "evidence_class": "TEST-CONFIRMED",
+   "why_it_matters": "Reproduced on candidate ee853666 in this sandbox: `npm audit --omit=dev --audit-level=high` exits 1 with 3 high advisories - dompurify <=3.4.18 (GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j) and react-router 7.18.4 (GHSA-2rq8-3rm6-2w8f, GHSA-qhgm-jj2j-75wj) with react-router-dom pinned to it. This is not a CI-only artifact: main still ships the vulnerable lockfile even though the newest CI runs show the audit job green on other branches.",
+   "next_permitted_action": "Human selects exactly one implementing PR and merges it. Do not write another dependency PR.",
+   "dedup": "Five open implementers: #1044 (ready for review, mergeable=True, +13/-13, head b65953fc64, clean audit TEST-CONFIRMED on 2026-12-29), #1148, #902, #759, #627 (all draft). Plus dependabot #1008 covers dev-deps only."
+  },
+  {
+   "rank": 4,
+   "id": "ci-migrations-apply-clean",
+   "title": "Gate integrity: CI job 'Migrations Apply Clean' fails on every executed run (no issue filed)",
+   "severity": "P1",
+   "class": "code-defect",
+   "evidence_class": "SOURCE-CONFIRMED",
+   "why_it_matters": "Four executed failures today, all on real runners with 28 steps: run 52622341207 and 52617238469 (newest draft PR #1207) and 52588105432 / 52573822485 (master integration branch). It is the most reproducible red check in the repository and it sits in the shared CI workflow, so it blocks every PR. The sibling gate 'Avenize Chain Verification / Fresh database migration chain' also failed twice (runs 52588105002 runner 1000143502, 52573822906).",
+   "next_permitted_action": "DB-dependent: the job runs scripts/check_migration_apply.py (ci.yml:271) against postgres. No PostgreSQL or psql exists in this sandbox and installing one is forbidden, so the failure is BLOCKED (verification gap) here - never a pass. Hand to a run with a disposable PostgreSQL 15; Automation C's claims record the chain is also non-idempotent on replay, which is a separate defect from this first-apply failure.",
+   "dedup": "No issue or PR names this job. PR #1207 is itself a schema/payment fix and its own CI fails this job, so it does not cover it."
+  },
+  {
+   "rank": 5,
+   "id": "1182 / PR #1183",
+   "title": "P1: ads-readiness gate reports a false wiring FAILURE - fixed on PR #1183, unmerged",
+   "severity": "P1",
+   "class": "code-defect",
+   "evidence_class": "TEST-CONFIRMED",
+   "why_it_matters": "Reproduced both sides in this sandbox. Candidate ee853666: `node scripts/ads-readiness-gate.mjs` exit 1 with exactly one FAIL, 'Full free self-hosted certification workflow wiring' (12 pass / 1 fail / 4 blocked / 6 notes). PR #1183 head 8fd3b65: same command exits 2 with 0 failed / 13 passed, leaving only the two legitimate production-evidence BLOCKED controls. The false red makes the Ads Gate look worse than it is and hides the real blockers from the owner.",
+   "next_permitted_action": "Do not rewrite it. Confirm PR #1183 (+97/-3, 3 files, 1 commit, mergeable=True) still rebases on current main, keep the label-set assertion (never restore the literal substring), and mark it ready for human review. Human merges.",
+   "dedup": "PR #1183 'fix(ads-gate): match the avenize-free runner by label, not literal text (#1182)' is the only implementer. Issue #1182 has 0 comments and no other PR."
+  },
+  {
+   "rank": 6,
+   "id": "1122",
+   "title": "P1: DNS rebinding (TOCTOU) gap in outbound webhook SSRF protection",
+   "severity": "P1",
+   "class": "security",
+   "evidence_class": "SOURCE-CONFIRMED",
+   "why_it_matters": "The gap is still present in source on the candidate. supabase/functions/dispatch-webhooks/index.ts validates with isPublicWebhookTarget(webhook.url, Deno.resolveDns) and then calls fetch(webhook.url, {redirect:'manual'}) - a second, independent DNS resolution at connect time. dispatch-webhook-deliveries has the same shape. A hostile DNS operator can answer public during validation and link-local at connect, reaching metadata/private services from customer-configured webhooks. tests/security/outbound-webhook-url.test.ts only exercises the validator, never the connect-time pin.",
+   "next_permitted_action": "No PR exists - this is the one open security issue with zero coverage. Repair loop on an isolated branch: add an adversarial regression test that changes the DNS answer between validation and connect, then either pin the validated address for the actual TLS connection (preserving SNI and certificate verification) or fail closed under a documented egress policy applied to both dispatchers. If the Edge Runtime cannot pin, record the blocker; disabling arbitrary customer webhooks is a product decision that needs explicit review.",
+   "dedup": "0 open PRs reference 1122. Keyword search: 'rebinding' matches only PR #870 (broad non-draft integration, touches scripts/security/audit-webhook-egress.mjs, an audit script, not the dispatchers); 'ssrf' matches only broad draft integrations. No branch name contains 1122. Issue has 0 comments."
+  },
+  {
+   "rank": 7,
+   "id": "1123",
+   "title": "P1: classify and remediate historical secret-scan findings (Gitleaks 62 / TruffleHog 21)",
+   "severity": "P1",
+   "class": "security",
+   "evidence_class": "SOURCE-CONFIRMED",
+   "why_it_matters": "Both scanners fail on executed runners today: 'Gitleaks secret scan' in runs 52588105059 (runner 1000143512, 6 steps) and 52573822733 (runner 1000143383); 'MobSFscan source security' likewise. Because the findings were never classified, nobody can say whether a live credential sits in history - and deleting the string would not revoke it.",
+   "next_permitted_action": "Classification is permitted without production credentials, but the exact scanner artifacts were not downloaded here (log/artifact download returned 401 previously). Any confirmed real credential requires the owner to confirm revocation with the provider. Narrow allow-list rules only for verified non-secret fixtures.",
+   "dedup": "Two draft implementers already open: #1185 'make historical secret scan evidence-aware' (+322/-16, head d636b905a5) and #1170 'correct historical secret scan false positives' (+347/-41, head a51911e530). Do not add a third."
+  },
+  {
+   "rank": 8,
+   "id": "1125",
+   "title": "P1: reconcile generated contract manifests without rewriting migration history",
+   "severity": "P1",
+   "class": "code-defect",
+   "evidence_class": "SOURCE-CONFIRMED",
+   "why_it_matters": "The 'contract-manifest' job of the Schema Drift Check workflow failed in 3 of the audited runs (52616792939, 52588105103, 52573822858), each executed on a real runner (5-7 steps), and 'migration-test' failed once (52573822858). The issue's core hazard is a generator that edits an existing migration's integrity-seed rows; that is a correctness/audit-integrity risk, not cosmetics.",
+   "next_permitted_action": "Verify draft PR #1188 (refresh generated Supabase manifests, +405/-200, 3 files, head e5bff19f2d) by re-running each generator and proving no historical migration file changes. If the generators require a database, mark BLOCKED rather than inferring success.",
+   "dedup": "PR #1188 is new coverage that did not exist at the 2026-12-29 queue. Issue #1125 has 7 comments and no other implementing PR."
+  },
+  {
+   "rank": 9,
+   "id": "1164",
+   "title": "P1: the master integration PR (#1164) carries 474 commits and 10 distinct red gates",
+   "severity": "P1",
+   "class": "scope-change",
+   "evidence_class": "SOURCE-CONFIRMED",
+   "why_it_matters": "Every failing gate cluster audited today sits on integration/avenize-master-workstream-20261228 (head d5365cc007, +15497/-3394 across 212 files): Semgrep, Gitleaks, MobSFscan, ASAL-5, 20-point launch security, Operationalization verify, chain verification, acquisition readiness, schema drift, contract-manifest. While ten competing branches each fix one gate, the release gate can never be evaluated once as a whole.",
+   "next_permitted_action": "Human decides which integration candidate is authoritative. Agents may keep verifying individual gates on their own branches but must not create a competing integration branch or merge anything."
+  },
+  {
+   "rank": 10,
+   "id": "backlog",
+   "title": "P2: main frozen since 2026-11-26 with 474 open PRs (437 drafts, 328 stale)",
+   "severity": "P2",
+   "class": "scope-change",
+   "evidence_class": "SOURCE-CONFIRMED",
+   "why_it_matters": "Candidate SHA ee853666 is byte-identical to the 2026-12-29 candidate, so main has not advanced in 34 days while 66 PRs were updated in the last two days. Duplicate work follows mechanically: five dependency PRs, three secret-scan PRs, five near-identical staff-invite security PRs. GET /branches/main says protected=true, but the protection detail endpoint returns 403 for this token, so which checks are actually required remains unknown.",
+   "next_permitted_action": "Owner decision on merge policy and branch protection. This automation may not merge or change protection."
+  },
+  {
+   "rank": 11,
+   "id": "ios-runner",
+   "title": "P2: iOS build never allocated a runner (runner_id=0, zero steps, macos-latest)",
+   "severity": "P2",
+   "class": "infrastructure-blocked",
+   "evidence_class": "SOURCE-CONFIRMED",
+   "why_it_matters": "This is the ONLY genuine infrastructure non-execution in today's audit: 'Avenize Mobile Native Build / ios' has runner_id=0, runner_name empty, 0 steps and conclusion=cancelled on labels ['macos-latest'] in two runs (52588105085 and 52573822542). Its sibling 'android' job ran 15 steps successfully on ubuntu. It must not be reported as a failed test and must not be counted as a pass.",
+   "next_permitted_action": "Infrastructure/entitlement decision for macOS minutes. No billing change is permitted for this automation."
+  },
+  {
+   "rank": 12,
+   "id": "1207",
+   "title": "P2: newest draft PR #1207 (entitlement schema for atomic settlement) is red on its own CI",
+   "severity": "P2",
+   "class": "code-defect",
+   "evidence_class": "SOURCE-CONFIRMED",
+   "why_it_matters": "Draft #1207 (fix/payment-entitlement-schema-contract-20261229, head 4d6d2c5d97, +116/-3) fails 'Migrations Apply Clean' (runs 52622341207, 52617238469) and its Schema Drift run fails 'contract-manifest' (52616792939). It reproduces ranks 4 and 8 rather than introducing a new defect, but it is payments-adjacent and must not be treated as verified.",
+   "next_permitted_action": "Leave it draft. It cannot go green until rank 4 is diagnosable on a host with a database."
+  },
+  {
+   "rank": 13,
+   "id": "dependabot",
+   "title": "P2: 21 open dependabot/action-bump PRs, 5 ready for review",
+   "severity": "P2",
+   "class": "code-defect",
+   "evidence_class": "SOURCE-CONFIRMED",
+   "why_it_matters": "Action-version bumps (#1153 codecov 7.1.1->7.2.0, #953 lighthouse-ci 11->13, #869 setup-node 4->6, #814 setup-java 5.6.0->6.3.0, #1008 dev-deps group) are cheap and unrelated to the security advisories. They are not the P0 and carrying them forward muddies the gate picture.",
+   "next_permitted_action": "Human/merge loop lands them after confirming each only changes pinned action versions. Do not fold them into a security PR."
+  }
+ ],
+ "counts": {
+  "total": 13,
+  "by_severity": {
+   "P0": 3,
+   "P1": 6,
+   "P2": 4
+  },
+  "by_class": {
+   "external-evidence-required": 1,
+   "security": 4,
+   "code-defect": 5,
+   "scope-change": 2,
+   "infrastructure-blocked": 1
+  },
+  "infrastructure_blocked_runs_audited": 2,
+  "infrastructure_blocked_jobs": 2
+ },
+ "recommended_repair_task": {
+  "rank": 6,
+  "id": "1122",
+  "task": "Close the DNS rebinding TOCTOU gap in outbound webhook SSRF protection. Work on an isolated branch: extend tests/security/outbound-webhook-url.test.ts with an adversarial case that returns a globally-routable answer at validation and a private/link-local answer at connect, then make the dispatchers use the validated address for the real connection (preserving SNI and certificate verification) or fail closed. Apply the same control to dispatch-webhooks AND dispatch-webhook-deliveries. Do not weaken isGloballyRoutableAddress or drop the redirect:'manual' flag to get green.",
+  "why_this_one": "It is the only open issue in the repository with zero competing PRs or branches, it is a P1 in the same class as the P0s (customer-controlled SSRF reaching metadata endpoints), it needs no production credential, no database and no production contact, and the guard module plus its vitest suite already exist so a repair is small and independently testable here.",
+  "explicitly_not_this_one": "Ranks 1-3 are P0 but not repairable by an agent now: #1124 needs live runtime evidence, #1119 needs semgrep which is absent from this sandbox, #1118 needs a human to choose among five PRs. Rank 4 is DB-blocked. Ranks 5, 7, 8 already have verified or near-final implementations and only need human attention.",
+  "constraints": "Human-only merge. If the Supabase Edge Runtime cannot pin a validated address, record the blocker and stop - do not replace the control with a comment. Weakening a security control requires explicit review.",
+  "acceptance": "On the repair head: the new adversarial test fails before the fix and passes after; the existing 5 SSRF tests still pass; both dispatchers route through the same pinned-address helper; no change to the audit threshold or to the global-address classifier's strictness."
+ },
+ "unresolved": [
+  "Whether any of these checks are REQUIRED on main: GET /branches/main/protection returns 403 for this token, so 'blocking CI' is inferred from workflow triggers only.",
+  "Every DB-dependent claim (Migrations Apply Clean, Fresh database migration chain, RLS surface, tests/database/*): BLOCKED, no database in the sandbox.",
+  "Semgrep, Deno edge tests and vitest: BLOCKED, tooling absent (and node_modules is not installed).",
+  "The actual failing step text inside the red CI jobs: job logs were not downloadable with this token, so the failure mode of 'Migrations Apply Clean' is inferred from the workflow definition (ci.yml:236-271), not read.",
+  "Whether PR #1188's manifest refresh avoids editing a historical migration: not executed (generators may need a database).",
+  "Whether any of the 62 Gitleaks / 21 TruffleHog historical findings is a live credential: artifacts not downloaded, no classification possible here."
+ ],
+ "state_notes": [
+  "Previous queue (engineering-queue-20261229.json) recommended #816/PR #817. That PR is no longer in the first page of open PRs and #816 is not among the 7 open issues, so it was closed or merged; the recommendation is superseded rather than carried forward.",
+  ".artifacts/merge-candidates.json (2026-12-24) does not list PR #1044, which is the ready implementer for #1118 and was TEST-CONFIRMED clean on 2026-12-29. The repair loop should add it before the next merge decision."
+ ],
+ "reproducibility": {
+  "input_hashes_sha256": {
+   "scripts/ads-readiness-gate.mjs": "ca2ec2fcf8cdb8c06d311457681211305e97f044f40807e41a5ee4ff921103fb",
+   "scripts/test_convergence_guards.sh": "ebcd13fb762380cf4ceafb9f80eefd40c04e7bdab43191c1c889a08745506d32",
+   ".github/workflows/ci.yml": "86974f225b4373824c554ab5f51f5d82363e9f5e0dfc607707c155436722a722",
+   ".github/workflows/schema-drift.yml": "85435d0cf2e53d44dadc3333dfed3b54cd3f7661e6cbae860198c7296e2d4dbf",
+   ".github/workflows/free-self-hosted-certification.yml": "57463f431efb43a252aaeed34c0dba7f6684c1dee8322ef73acd764b19a50720",
+   "package.json": "d3706c8baf20e1ba9b39c0a6530be50e5dc2220e61019e299cf1aaa58702355c",
+   "package-lock.json": "9317849a774d9db779a47f1571158fb1aad51e1c68ceaa10da49dd51f9ab8ce7",
+   "tests/security/outbound-webhook-url.test.ts": "47c02214868860b2f4db858ae821b16608d565d2b9ced4e09da6b2dda4a0ddeb",
+   "supabase/functions/_shared/outbound-webhook-url.ts": "c1c5a4832ed88983c697e717ba236e266e8a6aaef86a4d75946e9d2295ab767c",
+   "supabase/functions/dispatch-webhooks/index.ts": "dbc0e7cc88eb0e5f56d4b5d2b7effe70b2f110342acfecd33d111ccba9fd015c",
+   "supabase/functions/dispatch-webhook-deliveries/index.ts": "546cfcab0012c8472919ffc81ad3451c40ef562d38e459f0f7921138f4378435"
+  },
+  "commands": [
+   "git clone --depth 1 https://x-access-token:$github_token@github.com/akinsify00511-cpu/fabric.git /workspace/fabric && git rev-parse HEAD -> ee853666",
+   "GET /repos/River-Ways/fabric (301 from the configured slug; canonical River-Ways/fabric)",
+   "GET /search/issues?q=repo:River-Ways/fabric is:pr is:open -> 474",
+   "GET /actions/runs?per_page=100 -> 25 failure / 40 cancelled / 35 success",
+   "GET /actions/runs/{id}/jobs for all 25 failed runs -> 132 jobs, 2 runner_id=0",
+   "bash scripts/test_convergence_guards.sh -> exit 0, 46/0",
+   "node scripts/ads-readiness-gate.mjs -> exit 1, 1 fail",
+   "node scripts/ads-readiness-gate.mjs in /tmp/pr1183 at 8fd3b65 -> exit 2, 0 fail",
+   "npm audit --omit=dev --audit-level=high -> exit 1, 3 high",
+   "command -v pg_isready / psql -> absent"
+  ],
+  "tool_versions": {
+   "node": "v24.22.3",
+   "npm": "12.2.2",
+   "python": "Python 3.13.15",
+   "git": "git version 2.47.3"
+  }
+ }
+}
