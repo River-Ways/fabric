@@ -83,6 +83,13 @@ describe('Avenize application route inventory', () => {
     }
   })
 
+  it('keeps authenticated app, platform-admin and token routes out of the public marketing sitemap', () => {
+    const sitemap = readFileSync(resolve('public/sitemap.xml'), 'utf8')
+    for (const path of ['/app', '/builder', '/platform-ops', '/riverways-admin', '/sign/', '/quote/']) {
+      expect(sitemap, path).not.toContain(`https://avenize.com${path}`)
+    }
+  })
+
   it('marks customer token routes as token-scoped instead of anonymous data routes', () => {
     expect(routesAt('/sign/:token')[0].specialBoundary).toContain('Token-scoped authorization')
     expect(routesAt('/quote/:token')[0].specialBoundary).toContain('Token-scoped authorization')
