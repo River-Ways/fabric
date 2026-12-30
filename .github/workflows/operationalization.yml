@@ -34,6 +34,8 @@ jobs:
           git checkout origin/main -- public/tesseract || true
       - name: Apply operational hardening codemods in verification workspace
         run: node scripts/operational-hardening-codemod.mjs
+      - name: Verify quoted and dropped RLS policy manifest parsing
+        run: python3 scripts/test_supabase_manifest_parser.py
       - name: Regenerate committed contract and governance artifacts
         run: |
           python3 scripts/generate_contract_manifest.py
