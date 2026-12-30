@@ -4,10 +4,9 @@
 -- Regression test for three defects that each made an RLS-protected object
 -- unusable or unsafe:
 --
---   1. `approval_actions` had RLS enabled with no policy at all, so EVERY client
---      write was refused and the approval journey was unusable. The `approvals`
---      SELECT policy also reads `approval_actions`, so an approver could not see
---      the approvals assigned to them.
+--   1. `approval_actions` had RLS enabled with no policy at all. The approval
+--      journey now uses a single authority-checked SECURITY DEFINER RPC; direct
+--      client writes are denied and authorized approvers can see their queue.
 --   2. `approval_levels`, `user_activity_daily` and `feature_adoption` were in
 --      the same state: RLS on, no policy, deny-all.
 --   3. `unified_maintenance` was created without `security_invoker`, so it ran
@@ -15,8 +14,10 @@
 --
 -- Groups:
 --   1. Every previously policy-less table now carries a policy.
---   2. A member can record a decision; the audit row is readable; no recursion.
---   3. A non-member cannot record or read; a forged approver_id is refused.
+--   2. An authority-graph approver can decide atomically; the audit row is
+--     readable, multi-step status is correct, and no recursion occurs.
+--   3. Direct writes, self-approval, forged actors and cross-tenant decisions
+--     are refused.
 --   4. Admin analytics tables are readable by an admin and not by a non-member.
 --   5. No public view runs with owner rights.
 --
@@ -91,18 +92,34 @@ BEGIN
     ('e1000000-0000-0000-0000-000000000003', 'e1111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000003', 'Staff A Pol', 'staff-a@pol.test', 'staff', 'staff', true, true),
     ('f1000000-0000-0000-0000-000000000002', 'f1111111-1111-1111-1111-111111111111', 'f1000000-0000-0000-0000-000000000002', 'Owner B Pol', 'owner-b@pol.test', 'owner', 'owner', true, true)
   ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO public.authority_graph
+    (business_id, staff_id, entity_type, authority_type, approval_limit, is_active)
+  VALUES
+    ('e1111111-1111-1111-1111-111111111111',
+     'e1000000-0000-0000-0000-000000000001',
+     'expense', 'approve', NULL, true)
+  ON CONFLICT DO NOTHING;
 END $fixture$;
 
--- A pending approval in business A, requested by staff A.
+-- Pending approvals in business A, requested by staff A.
 DO $seed$
 BEGIN
   INSERT INTO public.approvals
-    (id, business_id, status, current_step, total_steps, requester_id, entity_type, entity_id, description)
+    (id, business_id, status, current_step, total_steps, requester_id, entity_type, entity_id, amount, description)
   VALUES
     ('e2222222-2222-2222-2222-222222222222',
      'e1111111-1111-1111-1111-111111111111', 'pending', 1, 1,
      'e1000000-0000-0000-0000-000000000003', 'expense',
-     'e3333333-3333-3333-3333-333333333333', 'POL-CLOSURE-APPROVAL')
+     'e3333333-3333-3333-3333-333333333333', 100, 'POL-CLOSURE-APPROVAL'),
+    ('e4444444-4444-4444-4444-444444444444',
+     'e1111111-1111-1111-1111-111111111111', 'pending', 1, 2,
+     'e1000000-0000-0000-0000-000000000003', 'expense',
+     'e5555555-5555-5555-5555-555555555555', 200, 'POL-CLOSURE-MULTISTEP'),
+    ('e6666666-6666-6666-6666-666666666666',
+     'e1111111-1111-1111-1111-111111111111', 'pending', 1, 1,
+     'e1000000-0000-0000-0000-000000000003', 'expense',
+     'e7777777-7777-7777-7777-777777777777', 300, 'POL-CLOSURE-REJECT')
   ON CONFLICT (id) DO NOTHING;
 END $seed$;
 
@@ -128,68 +145,100 @@ SELECT tests.assert_true(
   'RLS is enabled on all four tables');
 
 -- ---------------------------------------------------------------------------
--- GROUP 2: a member can record a decision and read it back. The SELECT policy
--- on approval_actions consults approvals, whose own SELECT policy consults
--- approval_actions -- so this group also proves the SECURITY DEFINER helper
--- breaks the cycle instead of recursing.
+-- ---------------------------------------------------------------------------
+-- GROUP 2: authorized approvers see their queue and decide atomically. The
+-- decision RPC inserts the audit row and updates status in one transaction.
 -- ---------------------------------------------------------------------------
 SET LOCAL ROLE authenticated;
-SELECT tests.set_user('e1000000-0000-0000-0000-000000000003');
+SELECT tests.set_user('e1000000-0000-0000-0000-000000000001');
 
 SELECT tests.assert_true(
-  (SELECT count(*) FROM public.approvals
+  (SELECT count(*) FROM public.approval_requests
      WHERE id = 'e2222222-2222-2222-2222-222222222222') = 1,
-  'requester can read their own approval without recursion');
+  'an authority-graph approver can read the approval queue without a prior action row');
 
 SELECT tests.assert_true(
-  public.can_act_on_approval(
-    'e2222222-2222-2222-2222-222222222222',
-    'e1000000-0000-0000-0000-000000000003'),
-  'can_act_on_approval allows a member acting as themselves');
-
-DO $$
-BEGIN
-  INSERT INTO public.approval_actions (approval_id, step, approver_id, action)
-    VALUES ('e2222222-2222-2222-2222-222222222222', 1,
-            'e1000000-0000-0000-0000-000000000003', 'approve');
-  RAISE NOTICE 'ok: a member records an approval decision';
-END $$;
+  (SELECT status = 'approved' AND current_level = 2
+     FROM public.decide_approval(
+       'e2222222-2222-2222-2222-222222222222', 'approve', 'single-step approval')),
+  'a single-step approval is atomically approved and advances its step');
 
 SELECT tests.assert_true(
   (SELECT count(*) FROM public.approval_actions
-     WHERE approval_id = 'e2222222-2222-2222-2222-222222222222') = 1,
-  'the recorded decision is readable by the member who made it');
+     WHERE approval_id = 'e2222222-2222-2222-2222-222222222222'
+       AND approver_id = 'e1000000-0000-0000-0000-000000000001'
+       AND action = 'approve') = 1,
+  'the decision and its audit row commit together');
+
+SELECT tests.assert_true(
+  (SELECT status = 'pending' AND current_level = 2
+     FROM public.decide_approval(
+       'e4444444-4444-4444-4444-444444444444', 'approve', 'first step')),
+  'a multi-step approval remains pending after its first step');
+
+SELECT tests.assert_true(
+  (SELECT status = 'approved' AND current_level = 3
+     FROM public.decide_approval(
+       'e4444444-4444-4444-4444-444444444444', 'approve', 'final step')),
+  'a multi-step approval completes only after its configured final step');
+
+SELECT tests.assert_true(
+  (SELECT status = 'rejected'
+     FROM public.decide_approval(
+       'e6666666-6666-6666-6666-666666666666', 'reject', 'not approved')),
+  'a rejection and its audit action are committed atomically');
 
 -- ---------------------------------------------------------------------------
--- GROUP 3: the boundary holds.
+-- GROUP 3: direct client writes, self-approval, forged actors and cross-tenant
+-- decisions are denied.
 -- ---------------------------------------------------------------------------
--- Acting as staff A (…003), forge the approver_id of owner A (…001).
 SELECT tests.assert_denied(
   $q$INSERT INTO public.approval_actions (approval_id, step, approver_id, action)
-     VALUES ('e2222222-2222-2222-2222-222222222222', 1,
+     VALUES ('e4444444-4444-4444-4444-444444444444', 1,
+             'e1000000-0000-0000-0000-000000000001', 'approve')$q$,
+  'authenticated clients cannot insert approval audit rows directly');
+
+SELECT tests.assert_denied(
+  $q$UPDATE public.approval_requests SET status = 'approved'
+     WHERE id = 'e4444444-4444-4444-4444-444444444444'$q$,
+  'authenticated clients cannot update the approval compatibility view directly');
+
+SELECT tests.assert_denied(
+  $q$UPDATE public.approvals SET status = 'approved'
+     WHERE id = 'e4444444-4444-4444-4444-444444444444'$q$,
+  'authenticated clients cannot update the approval base table directly');
+
+SELECT tests.set_user('e1000000-0000-0000-0000-000000000003');
+
+SELECT tests.assert_denied(
+  $q$SELECT * FROM public.decide_approval(
+       'e4444444-4444-4444-4444-444444444444', 'approve', 'self approval attempt')$q$,
+  'a requester cannot decide their own approval');
+
+SELECT tests.assert_denied(
+  $q$INSERT INTO public.approval_actions (approval_id, step, approver_id, action)
+     VALUES ('e4444444-4444-4444-4444-444444444444', 1,
              'e1000000-0000-0000-0000-000000000001', 'reject')$q$,
-  'a member cannot forge an approver_id belonging to another staff member');
+  'a member cannot forge an approver_id or bypass the decision RPC');
 
 SELECT tests.set_user('f1000000-0000-0000-0000-000000000002');
 
 SELECT tests.assert_denied(
-  $q$INSERT INTO public.approval_actions (approval_id, step, approver_id, action)
-     VALUES ('e2222222-2222-2222-2222-222222222222', 1,
-             'f1000000-0000-0000-0000-000000000002', 'approve')$q$,
-  'a non-member of business A cannot record a decision on its approval');
+  $q$SELECT * FROM public.decide_approval(
+       'e4444444-4444-4444-4444-444444444444', 'approve', 'cross-tenant attempt')$q$,
+  'a non-member cannot decide another business approval');
 
 SELECT tests.assert_true(
   (SELECT count(*) FROM public.approval_actions
-     WHERE approval_id = 'e2222222-2222-2222-2222-222222222222') = 0,
+     WHERE approval_id = 'e4444444-4444-4444-4444-444444444444') = 0,
   'business A approval decisions are invisible to business B');
 
 SELECT tests.assert_true(
   public.can_act_on_approval(
-    'e2222222-2222-2222-2222-222222222222',
+    'e4444444-4444-4444-4444-444444444444',
     'f1000000-0000-0000-0000-000000000002') = false,
   'can_act_on_approval refuses a non-member');
 
--- ---------------------------------------------------------------------------
 -- GROUP 4: admin analytics tables. An owner sees their business, a non-member
 -- does not.
 -- ---------------------------------------------------------------------------
