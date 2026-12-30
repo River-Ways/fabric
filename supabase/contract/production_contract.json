@@ -7516,7 +7516,7 @@
     {
       "kind": "function",
       "name": "get_pricing_tiers",
-      "defined_in": "20260924215000_align_usd_pricing_catalog_rpc.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_definer_rpc_search_path_hardening.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
@@ -8167,12 +8167,13 @@
     {
       "kind": "function",
       "name": "is_riverways_admin",
-      "defined_in": "20261230200000_platform_roster_authority_closure.sql",
+      "defined_in": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_definer_rpc_search_path_hardening.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
-        ""
+        "",
+        "p_user_id uuid"
       ]
     },
     {
