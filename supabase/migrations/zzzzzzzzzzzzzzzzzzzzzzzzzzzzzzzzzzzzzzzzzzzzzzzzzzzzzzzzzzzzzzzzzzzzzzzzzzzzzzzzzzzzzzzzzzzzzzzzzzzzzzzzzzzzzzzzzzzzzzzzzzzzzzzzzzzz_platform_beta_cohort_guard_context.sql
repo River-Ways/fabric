@@ -135,6 +135,7 @@ SET search_path = ''
 AS $function$
 DECLARE
   v_previous_context text;
+  v_updated boolean;
 BEGIN
   IF NOT public.is_riverways_admin() THEN
     RAISE EXCEPTION 'River Ways platform administrator with verified MFA required'
@@ -147,6 +148,7 @@ BEGIN
   UPDATE public.staff
      SET is_beta_tester = p_is_beta_tester
    WHERE id = p_staff_id;
+  v_updated := FOUND;
 
   PERFORM set_config(
     'app.avenize_platform_beta_update_verified',
@@ -154,7 +156,7 @@ BEGIN
     true
   );
 
-  RETURN FOUND;
+  RETURN v_updated;
 END;
 $function$;
 
