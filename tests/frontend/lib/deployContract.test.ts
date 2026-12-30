@@ -45,21 +45,28 @@ describe('deployment contract', () => {
     })
   })
 
-  describe('Vercel is disabled and cannot contradict the Worker', () => {
+  describe('Vercel PR previews cannot contradict the Cloudflare production Worker', () => {
     const vercel = JSON.parse(read('vercel.json'))
 
-    it('git deployments stay disabled and the ignore hook skips', () => {
-      expect(vercel.git.deploymentEnabled).toBe(false)
-      expect(vercel.ignoreCommand).toContain('vercel-ignore-command.mjs')
+    it('enables Git previews but disables automatic production-domain aliasing', () => {
+      expect(vercel.git.deploymentEnabled).toBe(true)
+      expect(vercel.github.autoAlias).toBe(false)
+      expect(vercel.ignoreCommand).toBe('node scripts/vercel-ignore-command.mjs')
+      expect(vercel.buildCommand).toBe('node scripts/vercel-build.mjs')
+      expect(read('scripts/vercel-build.mjs')).toContain("spawnSync('dnf', ['install', '-y', 'nspr', 'nss']")
+      expect(read('scripts/vercel-build.mjs')).toContain("spawnSync('npm', ['run', 'build']")
     })
 
-    it('the ignore hook always exits 0 (fail-closed to skip)', () => {
-      expect(read('scripts/vercel-ignore-command.mjs')).toMatch(/process\.exit\(0\)/)
+    it('only allows a non-main preview deployment with an open PR id', () => {
+      const policy = read('scripts/vercel-preview-policy.mjs')
+      expect(policy).toContain("environment === 'preview'")
+      expect(policy).toContain("branch !== 'main'")
+      expect(policy).toContain('VERCEL_GIT_PULL_REQUEST_ID')
+      expect(read('scripts/vercel-ignore-command.mjs')).toContain('shouldBuildVercelPreview')
     })
 
-    // The old file declared `Cache-Control: no-store` on every route, which
-    // contradicted the Worker's immutable caching for content-hashed assets.
-    // The Worker owns headers; a second policy here is a false lead.
+    // The Worker owns production headers and caching; Vercel Preview must not
+    // introduce a competing response-header or cache policy.
     it('declares no caching or security-header policy of its own', () => {
       const raw = read('vercel.json')
       expect(raw).not.toMatch(/"Cache-Control"/i)

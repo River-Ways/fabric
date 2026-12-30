@@ -20,14 +20,12 @@ for (const key of ['security:asal5','security:secrets','security:production']) {
   if (!pkg.scripts?.[key]) failures.push('missing npm script ' + key)
 }
 
-// Security headers are enforced where production is actually served. Avenize
-// production is GitHub -> Cloudflare Worker -> avenize.com / app.avenize.com;
-// Vercel is disabled (git.deploymentEnabled=false) and serves nothing, so a
-// header block there is not an enforcement point and must not be treated as one.
-// Asserting it there previously created a false requirement that both masked the
-// real surface and blocked removing vercel.json's contradictory
-// `Cache-Control: no-store`, which conflicted with the Worker's immutable
-// caching for content-hashed assets.
+// Security headers are enforced where production is actually served. Current
+// production remains GitHub -> Cloudflare Worker -> avenize.com / app.avenize.com.
+// Vercel Git deployments are enabled ONLY for pull-request Preview builds; the
+// fail-closed ignore policy skips production, main, and builds without PR metadata.
+// GitHub auto-aliasing remains disabled, so Preview cannot claim production domains.
+// A Preview header check is useful, but it does not replace the production Worker check.
 const workerText = fs.readFileSync('cloudflare/worker.ts', 'utf8')
 if (!/Strict-Transport-Security/.test(workerText)) failures.push('cloudflare/worker.ts: HSTS missing')
 if (!/Content-Security-Policy/.test(workerText)) failures.push('cloudflare/worker.ts: CSP missing')
@@ -36,8 +34,28 @@ if (!/X-Content-Type-Options/.test(workerText)) failures.push('cloudflare/worker
 if (!/X-Frame-Options/.test(workerText)) failures.push('cloudflare/worker.ts: frame protection missing')
 
 const vercelText = fs.readFileSync('vercel.json', 'utf8')
-if (/"deploymentEnabled"\s*:\s*true/.test(vercelText)) failures.push('vercel.json: git deployments must stay disabled')
-if (/"headers"/.test(vercelText)) failures.push('vercel.json: must not declare headers — the Worker owns them')
+const vercelConfig = JSON.parse(vercelText)
+if (vercelConfig.git?.deploymentEnabled !== true) failures.push('vercel.json: Git deployments must be enabled for PR Preview validation')
+if (vercelConfig.github?.autoAlias !== false) failures.push('vercel.json: GitHub autoAlias must remain false so Preview cannot claim production domains')
+if (vercelConfig.ignoreCommand !== 'node scripts/vercel-ignore-command.mjs') failures.push('vercel.json: Preview-only ignored build step is missing')
+if (vercelConfig.buildCommand !== 'node scripts/vercel-build.mjs') failures.push('vercel.json: Vercel Preview must use the guarded browser-dependency build command')
+const vercelBuild = fs.readFileSync('scripts/vercel-build.mjs', 'utf8')
+if (!vercelBuild.includes("spawnSync('dnf', ['install', '-y', 'nspr', 'nss']") || !vercelBuild.includes("spawnSync('npm', ['run', 'build']")) {
+  failures.push('Vercel Preview build must install Chromium runtime libraries and run the standard build')
+}
+if (/"headers"/.test(vercelText)) failures.push('vercel.json: must not declare headers — the current production Worker owns them')
+
+const { shouldBuildVercelPreview } = await import('../vercel-preview-policy.mjs')
+const previewPolicyCases = [
+  [{ VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'feature/security-fix', VERCEL_GIT_PULL_REQUEST_ID: '1079' }, true],
+  [{ VERCEL_ENV: 'production', VERCEL_GIT_COMMIT_REF: 'main', VERCEL_GIT_PULL_REQUEST_ID: '' }, false],
+  [{ VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'main', VERCEL_GIT_PULL_REQUEST_ID: '1079' }, false],
+  [{ VERCEL_ENV: 'preview', VERCEL_GIT_COMMIT_REF: 'feature/security-fix', VERCEL_GIT_PULL_REQUEST_ID: '' }, false],
+  [{}, false],
+]
+if (!previewPolicyCases.every(([env, expected]) => shouldBuildVercelPreview(env) === expected)) {
+  failures.push('Vercel Preview policy: production, main, and missing PR metadata must fail closed')
+}
 
 const index = fs.readFileSync('index.html','utf8')
 if (/<script(?![^>]*\bsrc\s*=)(?![^>]*type=["']application\/ld\+json["'])[^>]*>[\s\S]*?<\/script>/i.test(index)) failures.push('index.html: executable inline script remains')

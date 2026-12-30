@@ -9,10 +9,10 @@
  */
 @import "../index.css";
 @import "./app-brand-overrides.css";
-@import "./avenize-brand-final.css";
 @import "./avenize-visual-system.css";
 @import "./accessibility-overrides.css";
 @import "./avenize-final-experience.css";
 @import "./avenize-homepage-excellence.css";
 @import "./avenize-design-refinement.css";
 @import "./avenize-marketing-site-refinement.css";
+@import "./avenize-brand-final.css";

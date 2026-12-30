@@ -1,24 +1,30 @@
 import { expect, test } from '@playwright/test'
 
 test.describe('Avenize visual-system foundation', () => {
-  test('loads the bundled Hanken product font', async ({ page }) => {
+  test('loads the bundled editorial, product and mono fonts', async ({ page }) => {
     await page.goto('/')
-    // The font face is declared by the app stylesheet; wait for the CSS + font
-    // files to settle rather than checking on domcontentloaded, where the face
-    // may not be registered yet.
     await page.waitForLoadState('networkidle')
     const result = await page.evaluate(async () => {
-      // Force the face to resolve so we assert it actually can load, then
-      // confirm it is the font the document body really renders with.
-      await document.fonts.load('16px "Hanken Grotesk Variable"')
+      await Promise.all([
+        document.fonts.load('600 32px "Fraunces Variable"'),
+        document.fonts.load('400 16px "Inter Variable"'),
+        document.fonts.load('400 14px "JetBrains Mono Variable"'),
+      ])
       await document.fonts.ready
+      const heading = document.querySelector('h1') ?? document.body
       return {
-        available: document.fonts.check('16px "Hanken Grotesk Variable"'),
+        display: document.fonts.check('600 32px "Fraunces Variable"'),
+        sans: document.fonts.check('400 16px "Inter Variable"'),
+        mono: document.fonts.check('400 14px "JetBrains Mono Variable"'),
         bodyFamily: getComputedStyle(document.body).fontFamily,
+        headingFamily: getComputedStyle(heading).fontFamily,
       }
     })
-    expect(result.available).toBe(true)
-    expect(result.bodyFamily).toContain('Hanken Grotesk Variable')
+    expect(result.display).toBe(true)
+    expect(result.sans).toBe(true)
+    expect(result.mono).toBe(true)
+    expect(result.bodyFamily).toContain('Inter Variable')
+    expect(result.headingFamily).toContain('Fraunces Variable')
   })
 
   test('does not introduce horizontal overflow on a narrow viewport', async ({ page }) => {

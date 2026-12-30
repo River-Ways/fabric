@@ -14,10 +14,11 @@ contain, derived from the canonical sources:
      FAILS (this is the generalized schema-drift gate).
 
 Outputs:
-  supabase/contract/production_contract.json   - the machine-readable contract
-  supabase/migrations/20260822160000_contract_integrity_seed.sql
-      - seeds integrity_rules rows (one per contract object) so the DB-side
-        scanner (run_integrity_scan) checks the SAME contract server-side.
+  supabase/contract/production_contract.json - the machine-readable contract
+
+Integrity-rule changes are delivered through new additive migrations. This
+generator never rewrites an applied migration: doing so would leave already-
+deployed databases unchanged while making fresh installs diverge.
 
 Classification (used by the verifier + the DB scanner):
   repairable=True            -> missing object may be restored by applying the
@@ -31,7 +32,6 @@ Classification (used by the verifier + the DB scanner):
 import json
 import re
 import sys
-from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -39,7 +39,6 @@ MIGRATIONS = ROOT / "supabase" / "migrations"
 FUNCTIONS_DIR = ROOT / "supabase" / "functions"
 SRC = ROOT / "src"
 CONTRACT_DIR = ROOT / "supabase" / "contract"
-SEED_MIGRATION = MIGRATIONS / "20260822160000_contract_integrity_seed.sql"
 
 RE_TABLE = re.compile(
     r"create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?([a-zA-Z_][a-zA-Z0-9_]*)",
@@ -281,10 +280,6 @@ def is_security_sensitive(name, kind, defining_migration_text):
     return False
 
 
-def sql_quote(value: str) -> str:
-    return "'" + value.replace("'", "''") + "'"
-
-
 def main():
     tables, views, functions, buckets = parse_migrations()
     fe = parse_frontend()
@@ -355,58 +350,6 @@ def main():
     (CONTRACT_DIR / "production_contract.json").write_text(
         json.dumps(contract, indent=2) + "\n", encoding="utf-8"
     )
-
-    # --- Generate the DB-side integrity seed (same contract, server-side) ---
-    lines = [
-        "-- GENERATED FILE - do not edit by hand.",
-        "-- Regenerate with: python3 scripts/generate_contract_manifest.py",
-        "--",
-        "-- Seeds integrity_rules with one row per Production Contract object so",
-        "-- run_integrity_scan() checks the SAME contract the CI verifier checks.",
-        "-- repairable=false objects are SECURITY-SENSITIVE: a missing/drifted",
-        "-- object opens a critical finding (SECURITY_REPAIR_REQUIRED) and is",
-        "-- never silently repaired.",
-        "",
-    ]
-    seen_keys = set()
-    all_rule_keys = []
-    for obj in objects:
-        rule_key = f"contract_{obj['kind']}__{obj['name']}"
-        if rule_key in seen_keys:
-            continue
-        seen_keys.add(rule_key)
-        all_rule_keys.append(rule_key)
-        contract_json = json.dumps(
-            {
-                "object_type": obj["kind"],
-                "object_name": obj["name"],
-                "signatures": obj.get("signatures", []),
-                "repairable": obj["repairable"],
-                "defined_in": obj["defined_in"],
-            },
-            separators=(",", ":"),
-        )
-        severity = "critical" if obj["security_sensitive"] else "warning"
-        auto_repair = "false"  # repairs go through the canonical migration, never inline DDL
-        lines.append(
-            "insert into public.integrity_rules(rule_key,name,description,severity,auto_repair,repair_action,contract) values ("
-            f"{sql_quote(rule_key)},{sql_quote('Contract: ' + obj['kind'] + ' ' + obj['name'])},"
-            f"{sql_quote('Production contract object defined in ' + obj['defined_in'])},"
-            f"{sql_quote(severity)},{auto_repair},"
-            + sql_quote("apply_canonical_migration" if obj["repairable"] else "security_repair_required")
-            + f",{sql_quote(contract_json)}::jsonb) on conflict(rule_key) do update"
-            + " set contract = excluded.contract, contract_status = 'registered', updated_at = now();"
-        )
-    # The rules table mirrors the contract exactly: remove rules for objects
-    # that left the contract (dropped objects, parser refinements). Only
-    # contract-registered rules are deleted; bespoke + repairable rules stay.
-    keys = ", ".join(sql_quote(k) for k in sorted(all_rule_keys))
-    lines.append(
-        "delete from public.integrity_rules where rule_key like 'contract\\_%' escape '\\'"
-        + f" and rule_key <> all (array[{keys}]::text[]);"
-    )
-    lines.append("")
-    SEED_MIGRATION.write_text("\n".join(lines), encoding="utf-8")
 
     print(f"contract: {len(objects)} objects "
           f"({len(tables)} tables, {len(views)} views, {len(functions)} functions, "

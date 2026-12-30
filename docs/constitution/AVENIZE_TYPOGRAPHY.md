@@ -1,26 +1,25 @@
-# Avenize Typography v1
+# Avenize Typography
 
-## Product type
-Hanken Grotesk Variable is the Avenize Latin product font.
+## Approved type roles
 
-Runtime package: @fontsource-variable/hanken-grotesk 5.3.0.
+- **Fraunces Variable** — editorial display, marketing headlines and selected campaign moments.
+- **Inter Variable** — product UI, body copy, controls, labels and numeric business data.
+- **JetBrains Mono Variable** — code, technical identifiers and fixed-width data.
 
-The font is self-hosted through the application bundle. It is licensed under SIL OFL 1.1. Its published subsets include Latin, Latin Extended, Vietnamese and Cyrillic Extended; other scripts require explicit companion-font selection and visual QA.
+Plus Jakarta Sans and Newsreader are acceptable alternatives only when separately bundled and reviewed; the shipped default remains Fraunces + Inter + JetBrains Mono.
 
-## Roles
-- Display: 700–800, restrained tracking.
-- Heading: 600–700.
-- Body: 400–500.
-- UI labels: 500–600.
-- Numeric/financial data: use tabular figures where alignment matters.
-- Technical: mono only where code/IDs/technical values benefit from it.
+## Delivery
 
-## Rules
-- Hanken is the default product font, not a mandate for every script.
-- Do not introduce another Latin UI font without documenting its role.
-- Never use a font that has not been bundled and verified.
-- Test NGN, USD, EUR, GBP, percentages, dates and large numbers.
-- Test long translated labels and mobile wrapping before declaring a typography change complete.
+Fonts are self-hosted through Fontsource packages and copied into `public/fonts` for static marketing pages. The app imports the bundled Fontsource styles. No Google Fonts or other third-party runtime font requests are permitted.
 
-## Editorial accent
-California remains pending exact family/foundry identification and licensing. Until then, no California dependency is introduced and no generic serif is presented as California.
+Current pinned packages:
+
+- `@fontsource-variable/fraunces` 5.3.2 — SIL Open Font License 1.1
+- `@fontsource-variable/inter` 5.3.2 — SIL Open Font License 1.1
+- `@fontsource-variable/jetbrains-mono` 5.3.1 — SIL Open Font License 1.1
+
+The asset generator copies the required Latin variable font files and their license notices. The brand asset validator verifies their presence and non-empty size.
+
+## Usage
+
+Use Fraunces selectively for editorial hierarchy. Use Inter for dense product information and controls. Use JetBrains Mono only where fixed-width alignment or code semantics help. Preserve readable line lengths, accessible sizing and tabular figures for financial values where appropriate.

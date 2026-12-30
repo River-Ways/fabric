@@ -27,9 +27,16 @@ if (missing.length || legacyMissing.length || bridgePresent) {
 }
 
 const brand = fs.readFileSync(path.join(root, 'src/styles/avenize-brand.css'), 'utf8')
+const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
+const brandFinal = fs.readFileSync(path.join(root, 'src/styles/avenize-brand-final.css'), 'utf8')
+const visualSystem = fs.readFileSync(path.join(root, 'src/styles/avenize-visual-system.css'), 'utf8')
+const assetGenerator = fs.readFileSync(path.join(root, 'scripts/generate-mobile-assets.mjs'), 'utf8')
+const assetValidator = fs.readFileSync(path.join(root, 'scripts/validate-brand-assets.mjs'), 'utf8')
 const redesign = fs.readFileSync(path.join(root, 'src/styles/avenize-design-constitution.css'), 'utf8')
 const checks = [
-  ['Hanken product font', /--av-font-product:\s*['"]Hanken Grotesk Variable['"]/i.test(fs.readFileSync(path.join(root, 'src/styles/avenize-visual-system.css'), 'utf8'))],
+  ['self-hosted font packages pinned', packageJson.dependencies['@fontsource-variable/fraunces'] === '5.3.2' && packageJson.dependencies['@fontsource-variable/inter'] === '5.3.2' && packageJson.dependencies['@fontsource-variable/jetbrains-mono'] === '5.3.1'],
+  ['self-hosted typography tokens', /--av-font-product:\s*var\(--av-font-sans\)/i.test(visualSystem) && brandFinal.includes('--av-font-display: "Fraunces Variable"') && brandFinal.includes('--av-font-sans: "Inter Variable"') && brandFinal.includes('--av-font-mono: "JetBrains Mono Variable"')],
+  ['self-hosted font asset pipeline', assetGenerator.includes('fraunces-latin-wght-normal.woff2') && assetGenerator.includes('inter-latin-wght-normal.woff2') && assetGenerator.includes('jetbrains-mono-latin-wght-normal.woff2') && assetValidator.includes('public/fonts/fraunces-latin-wght-normal.woff2')],
   ['design constitution wired', /avenize-design-constitution\.css/.test(brand)],
   ['mobile reduced motion', /prefers-reduced-motion/.test(redesign)],
   ['four-state classes', /av-state-loading/.test(redesign) && /av-state-error/.test(redesign) && /av-state-empty/.test(redesign)],

@@ -7,7 +7,7 @@ const MARKETING_HOSTS = new Set(['avenize.com', 'www.avenize.com'])
 const LEGACY_HOST = 'avenize.riverwayse.com'
 const APP_PATHS = new Set([
   '/app', '/login', '/signup', '/forgot-password', '/update-password',
-  '/onboarding', '/auth/callback',
+  '/onboarding', '/auth/callback', '/install',
 ])
 const STATIC_MARKETING_PREFIXES = ['/answers/', '/alternatives/', '/compare/']
 // Public SPA routes the application itself owns on the marketing host (booking,
@@ -17,7 +17,7 @@ const STATIC_MARKETING_PREFIXES = ['/answers/', '/alternatives/', '/compare/']
 // otherwise serve index.html with `index, follow` for any misspelled URL.
 const SPA_PUBLIC_PAGES = new Set([
   '/book', '/leads', '/lead', '/growth', '/resources', '/knowledge',
-  '/contact', '/privacy', '/terms', '/cookies', '/download',
+  '/contact', '/privacy', '/terms', '/cookies',
 ])
 // Token-bearing links (signing, invitations, quotes, client portal) are built
 // from the caller's origin and the configured APP_URL, so they must resolve on
@@ -27,7 +27,7 @@ const SPA_PUBLIC_PREFIXES = [
   '/sign/', '/join/', '/portal/', '/quote/',
 ]
 const STATIC_MARKETING_PAGES = new Set([
-  '/', '/pricing', '/security',
+  '/', '/pricing', '/security', '/download',
   '/features/crm', '/features/finance', '/features/inventory',
   '/features/accounting', '/features/people', '/features/projects',
   '/features/tasks', '/features/automations',
@@ -103,12 +103,13 @@ function withSecurityHeaders(response: Response, host: string, pathname: string)
   headers.set('X-Content-Type-Options', 'nosniff')
   headers.set('X-DNS-Prefetch-Control', 'off')
   headers.set('Origin-Agent-Cluster', '?1')
+  // nosemgrep: javascript.express.security.x-frame-options-misconfiguration.x-frame-options-misconfiguration -- fixed DENY policy; no request input controls this header.
   headers.set('X-Frame-Options', 'DENY')
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin')
   headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
   headers.set('X-Permitted-Cross-Domain-Policies', 'none')
   headers.set('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(self), payment=(self)')
-  headers.set('Content-Security-Policy', "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data: https:; connect-src 'self' https: wss:; script-src 'self' https://www.googletagmanager.com; style-src 'self' https:; style-src-attr 'unsafe-inline'; font-src 'self' data: https:; worker-src 'self' blob: https:; media-src 'self' blob: https:; form-action 'self' https:")
+  headers.set('Content-Security-Policy', "default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data: https:; connect-src 'self' https: wss:; script-src 'self' https://www.googletagmanager.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' https:; style-src-attr 'unsafe-inline'; font-src 'self' data: https:; worker-src 'self' blob: https:; media-src 'self' blob: https:; form-action 'self' https:")
   headers.set('Cross-Origin-Resource-Policy', host === APP_HOST ? 'same-origin' : 'same-site')
 
   // X-Robots-Tag is a host-level policy and is independent of caching.

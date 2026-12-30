@@ -23,7 +23,7 @@ jobs:
         with:
           ref: ${{ github.head_ref || github.ref_name }}
           fetch-depth: 0
-          persist-credentials: true
+          persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version-file: '.nvmrc'
@@ -31,7 +31,6 @@ jobs:
       - run: npm ci
       - name: Restore generated assets before source-only hardening
         run: |
-          git fetch origin main --depth=1
           git checkout origin/main -- public/tesseract || true
       - name: Apply operational hardening codemods in verification workspace
         run: node scripts/operational-hardening-codemod.mjs
@@ -42,6 +41,17 @@ jobs:
           python3 scripts/generate_supabase_manifests.py
       - name: Apply safe source lint fixes in verification workspace
         run: npx oxlint --fix src supabase mobile scripts tests
+      - name: Capture generated changes for review
+        if: always()
+        run: git diff --binary > "$RUNNER_TEMP/operationalization-generated.patch"
+      - name: Upload generated-change review patch
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: operationalization-generated-changes-${{ github.run_id }}
+          path: ${{ runner.temp }}/operationalization-generated.patch
+          if-no-files-found: warn
+          retention-days: 7
       - name: Reject uncommitted automated changes
         run: |
           if [[ -n "$(git status --porcelain)" ]]; then

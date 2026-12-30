@@ -32,7 +32,7 @@ function bootAvenizeShell() {
   if (!isAppHost) {
     var link = document.createElement('a');
     link.id = 'avenize-download-link';
-    link.href = '/download/';
+    link.href = '/download/index.html';
     link.textContent = 'Get the Avenize app';
     document.body.appendChild(link);
     return;

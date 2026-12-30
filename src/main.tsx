@@ -1,4 +1,6 @@
-import '@fontsource-variable/hanken-grotesk/wght.css'
+import '@fontsource-variable/fraunces/wght.css'
+import '@fontsource-variable/inter/wght.css'
+import '@fontsource-variable/jetbrains-mono/wght.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
@@ -10,6 +12,7 @@ import { initErrorCapture } from './lib/errorCapture'
 import { initSentry } from './lib/sentry'
 import GlobalOrganismRuntime from './components/GlobalOrganismRuntime'
 import PremiumMotion from './components/PremiumMotion'
+import PWAInstallPrompt from './components/PWAInstallPrompt'
 import { isNativeHandoffReturn, nativeCheckoutReturnUrl } from './lib/nativeCheckoutReturn'
 
 // Mark the authenticated browser surface so the app-only visual system never
@@ -22,6 +25,22 @@ if (typeof document !== 'undefined') {
     document.documentElement.dataset.avenizeSurface = 'public'
   }
 }
+
+// Capture the browser install event before lazy routes mount. The prompt is
+// retained only in memory and is consumed from an explicit user gesture.
+type AvenizeInstallPrompt = Event & {
+  prompt: () => Promise<void>
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>
+}
+type InstallPromptWindow = Window & { __avenizeInstallPrompt?: AvenizeInstallPrompt }
+window.addEventListener('beforeinstallprompt', (event) => {
+  event.preventDefault()
+  ;(window as InstallPromptWindow).__avenizeInstallPrompt = event as AvenizeInstallPrompt
+  window.dispatchEvent(new Event('avenize:pwa-install-available'))
+})
+window.addEventListener('appinstalled', () => {
+  delete (window as InstallPromptWindow).__avenizeInstallPrompt
+})
 
 initErrorCapture()
 initSentry()
@@ -54,7 +73,20 @@ if (Capacitor.isNativePlatform()) {
 } else if (isNativeHandoffReturn(window.location.search)) {
   const params = new URLSearchParams(window.location.search)
   const reference = params.get('reference')
-  if (reference) window.location.replace(nativeCheckoutReturnUrl(reference))
+  if (reference) {
+    // Construct the destination from the fixed Avenize scheme, then verify
+    // every navigation component before handing control to the OS. The query
+    // value is opaque payment data only; it can never choose a redirect host.
+    const handoff = new URL(nativeCheckoutReturnUrl(reference))
+    if (
+      handoff.protocol === 'com.avenize.app:' &&
+      handoff.hostname === 'checkout' &&
+      handoff.pathname === '/return'
+    ) {
+      // nosemgrep: javascript.browser.security.open-redirect.js-open-redirect -- the URL is built from a fixed custom scheme and checked for exact protocol, host, and path; the reference is encoded opaque payment data.
+      window.location.replace(handoff.href)
+    }
+  }
 }
 
 createRoot(document.getElementById('root')!).render(
@@ -63,6 +95,7 @@ createRoot(document.getElementById('root')!).render(
       <GlobalOrganismRuntime />
       <PremiumMotion />
       <AppRoot />
+      <PWAInstallPrompt />
     </BrowserRouter>
   </StrictMode>,
 )

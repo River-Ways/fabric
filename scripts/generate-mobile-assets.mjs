@@ -1,81 +1,82 @@
-import { chromium } from 'playwright-core'
-import { readFileSync, writeFileSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
+import { chromium } from '@playwright/test'
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs'
 
-// Generate the Android launcher + splash art from the canonical Avenize mark so
-// the installed app uses the same temporary layered structural identity as the web app.
-const BRAND_DARK = '#0B1F44'
-const BRAND_MAIN = '#086CFF'
-const BRAND_ACCENT = '#0ED7FF'
-const GROUND = '#FFFFFF'
+// Build all native launcher and splash artwork from the approved uploaded Avenize mark.
+const BRAND = '#12372A'
+const PAPER = '#F5F1E6'
+const mark = readFileSync('public/brand/avenize-mark-dark.jpg').toString('base64')
+const markData = `data:image/jpeg;base64,${mark}`
 
-const source = readFileSync('public/logo.svg', 'utf8')
-const inner = source.replace(/<svg[^>]*>/, '').replace(/<title>[\s\S]*?<\/title>/, '').replace(/<\/svg>\s*$/, '').trim()
-
+ // Self-host the variable fonts used by the static marketing surface.
+const fontAssets = [
+  ['node_modules/@fontsource-variable/fraunces/files/fraunces-latin-wght-normal.woff2', 'public/fonts/fraunces-latin-wght-normal.woff2'],
+  ['node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2', 'public/fonts/inter-latin-wght-normal.woff2'],
+  ['node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2', 'public/fonts/jetbrains-mono-latin-wght-normal.woff2'],
+]
+mkdirSync('public/fonts/licenses', { recursive: true })
+for (const [source, destination] of fontAssets) copyFileSync(source, destination)
+copyFileSync('node_modules/@fontsource-variable/fraunces/LICENSE', 'public/fonts/licenses/Fraunces-OFL.txt')
+copyFileSync('node_modules/@fontsource-variable/inter/LICENSE', 'public/fonts/licenses/Inter-OFL.txt')
+copyFileSync('node_modules/@fontsource-variable/jetbrains-mono/LICENSE', 'public/fonts/licenses/JetBrains-Mono-OFL.txt')
 const SIZES = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 }
 const FG_SIZES = { mdpi: 108, hdpi: 162, xhdpi: 216, xxhdpi: 324, xxxhdpi: 432 }
+// Uses the browser installed by `npx playwright install chromium`.
+const browser = await chromium.launch({ headless: true })
 
-function svgPage(innerContent, size, markScale, ground, rounded) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1254 1254">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1254" y2="1254" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="${BRAND_MAIN}"/><stop offset="100%" stop-color="${BRAND_ACCENT}"/>
-    </linearGradient>
-  </defs>
-  ${ground ? `<rect width="1254" height="1254" ${rounded ? 'rx="230"' : ''} fill="${ground}"/>` : ''}
-  <g transform="translate(627,627) scale(${markScale}) translate(-627,-608.9)">${inner}</g>
-</svg>`
+async function render(out, width, height, markup) {
+  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 })
+  const page = await context.newPage()
+  await page.setContent(markup)
+  await page.screenshot({ path: out, omitBackground: false, ...(out.endsWith('.jpg') ? { type: 'jpeg', quality: 92 } : {}) })
+  await context.close()
+  console.log('wrote', out)
+}
+function iconSvg(size, inset = 0) {
+  const extent = 1024 - inset * 2
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 1024 1024"><rect width="1024" height="1024" fill="${BRAND}"/><image href="${markData}" x="${inset}" y="${inset}" width="${extent}" height="${extent}" preserveAspectRatio="xMidYMid meet"/></svg>`
+}
+function pageSvg(width, height) {
+  const side = Math.round(Math.min(width, height) * 0.42)
+  return `<html><body style="margin:0;width:${width}px;height:${height}px;background:${PAPER};display:grid;place-items:center"><img src="${markData}" style="width:${side}px;height:${side}px;object-fit:contain" /></body></html>`
 }
 
-const b = await chromium.launch({ executablePath: '/usr/bin/chromium', args: ['--no-sandbox'] })
-
-async function render(html, out, w, h, transparent) {
-  const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 })
-  const p = await ctx.newPage()
-  await p.setContent(html)
-  await p.waitForTimeout(300)
-  await p.screenshot({ path: out, omitBackground: !!transparent })
-  await ctx.close()
-  console.log('  wrote', out)
+function socialSvg(width, height) {
+  const markSize = 250
+  return `<html><body style="margin:0;width:${width}px;height:${height}px;background:${BRAND};color:${PAPER};display:flex;align-items:center;justify-content:center;gap:34px;font-family:Arial,sans-serif"><img src="${markData}" style="width:${markSize}px;height:${markSize}px;object-fit:contain" /><div style="font-size:88px;font-weight:600;letter-spacing:-4px">avenize</div></body></html>`
 }
 
-console.log('Legacy square launcher icons')
 for (const [dpi, size] of Object.entries(SIZES)) {
   const dir = `android/app/src/main/res/mipmap-${dpi}`
-  const svg = svgPage(inner, size, 1.045, GROUND, false)
-  // rounded variant for ic_launcher_round
-  const svgRound = svgPage(inner, size, 1.045, GROUND, true)
-  await render(svg, `${dir}/ic_launcher.png`, size, size, false)
-  await render(svgRound, `${dir}/ic_launcher_round.png`, size, size, false)
-  // adaptive foreground: transparent, mark inside the 66% safe zone
-  const fg = svgPage(inner, FG_SIZES[dpi], 0.70, null, false)
-  await render(fg, `${dir}/ic_launcher_foreground.png`, FG_SIZES[dpi], FG_SIZES[dpi], true)
+  await render(`${dir}/ic_launcher.png`, size, size, iconSvg(size))
+  await render(`${dir}/ic_launcher_round.png`, size, size, iconSvg(size))
+  await render(`${dir}/ic_launcher_foreground.png`, FG_SIZES[dpi], FG_SIZES[dpi], iconSvg(FG_SIZES[dpi], 140))
 }
 
-console.log('Splash screens')
-const SPLASH = {
-  'drawable': [480, 320],
-  'drawable-land-mdpi': [480, 320],
-  'drawable-land-hdpi': [800, 480],
-  'drawable-land-xhdpi': [1280, 720],
-  'drawable-land-xxhdpi': [1600, 960],
-  'drawable-land-xxxhdpi': [1920, 1280],
-  'drawable-port-mdpi': [320, 480],
-  'drawable-port-hdpi': [480, 800],
-  'drawable-port-xhdpi': [720, 1280],
-  'drawable-port-xxhdpi': [960, 1600],
-  'drawable-port-xxxhdpi': [1280, 1920],
+const androidSplash = {
+  drawable: [480, 320],
+  'drawable-land-mdpi': [480, 320], 'drawable-land-hdpi': [800, 480],
+  'drawable-land-xhdpi': [1280, 720], 'drawable-land-xxhdpi': [1600, 960],
+  'drawable-land-xxxhdpi': [1920, 1280], 'drawable-port-mdpi': [320, 480],
+  'drawable-port-hdpi': [480, 800], 'drawable-port-xhdpi': [720, 1280],
+  'drawable-port-xxhdpi': [960, 1600], 'drawable-port-xxxhdpi': [1280, 1920],
 }
-for (const [dir, [w, h]] of Object.entries(SPLASH)) {
-  const markPx = Math.round(Math.min(w, h) * 0.30)
-  const scale = (0.62 * 1254) / 744
-  const html = `<body style="margin:0;width:${w}px;height:${h}px;background:${GROUND};display:flex;align-items:center;justify-content:center">
-    <svg xmlns="http://www.w3.org/2000/svg" width="${markPx}" height="${markPx}" viewBox="105 90 1044 1044">
-      <defs><linearGradient id="g" x1="0" y1="0" x2="1254" y2="1254" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stop-color="${BRAND_DARK}"/><stop offset="100%" stop-color="${BRAND_MAIN}"/></linearGradient></defs>
-      <g transform="translate(627,608.9) scale(0.62) translate(-627,-608.9)">${inner}</g>
-    </svg></body>`
-  await render(html, `android/app/src/main/res/${dir}/splash.png`, w, h, false)
+for (const [dir, [width, height]] of Object.entries(androidSplash)) {
+  await render(`android/app/src/main/res/${dir}/avenize_splash.jpg`, width, height, pageSvg(width, height))
 }
-await b.close()
-console.log('done')
+
+// Web/PWA icons are emitted as PNG so browser and iOS home-screen consumers
+// do not depend on JPEG icon support. Dimensions match the manifest declarations.
+await render('public/brand/avenize-icon-192.png', 192, 192, iconSvg(192))
+await render('public/brand/avenize-icon-512.png', 512, 512, iconSvg(512))
+await render('public/brand/avenize-maskable-512.png', 512, 512, iconSvg(512, 140))
+await render('public/brand/avenize-apple-touch-icon.png', 180, 180, iconSvg(180))
+await render('public/og-image.png', 1200, 630, socialSvg(1200, 630))
+
+// Xcode's universal app icon and launch-screen image set.
+await render('ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png', 1024, 1024, iconSvg(1024))
+await render('ios/App/App/Assets.xcassets/Splash.imageset/avenize-splash-1x.jpg', 1366, 1366, pageSvg(1366, 1366))
+await render('ios/App/App/Assets.xcassets/Splash.imageset/avenize-splash.jpg', 2732, 2732, pageSvg(2732, 2732))
+// Stay below Chromium's maximum screenshot pixel area (4096 × 4096).
+await render('ios/App/App/Assets.xcassets/Splash.imageset/avenize-splash-3x.jpg', 4096, 4096, pageSvg(4096, 4096))
+await browser.close()
+console.log('Native Avenize branding assets generated successfully.')

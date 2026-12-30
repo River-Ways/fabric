@@ -343,9 +343,10 @@ begin
   select count(*) into v_edges_before
   from public.entity_relationships where business_id = v_other_biz;
 
-  -- Internal caller: clear any claims so auth.uid() is NULL, exactly as a
-  -- trigger or a service-role edge function would present.
+  -- Internal caller: clear both modern and legacy identity settings.
   perform set_config('request.jwt.claims', '', false);
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform set_config('request.jwt.claim.role', '', false);
 
   perform public.link_entities(
     v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
@@ -362,7 +363,66 @@ begin
   -- for the wrong reason - the self-isolation defect this file already hit
   -- once. Restore claims too, since set_config with is_local=false persists.
   delete from public.entity_relationships where business_id = v_other_biz;
+
+  -- Supabase service-role requests carry a signed JWT. The trusted role must
+  -- remain able to run the event-bus graph writer even when no user sub exists.
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', false);
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform public.link_entities(
+    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+
+  select count(*) into v_edges_after
+  from public.entity_relationships where business_id = v_other_biz;
+
+  if coalesce(v_edges_after, 0) <= v_edges_before then
+    v_fail := v_fail || E'\nJOURNEY 8: signed service_role caller could not write to the graph';
+  end if;
+
+  delete from public.entity_relationships where business_id = v_other_biz;
+
+  -- A genuine member of the target business retains the browser write path.
+  perform set_config(
+    'request.jwt.claims', json_build_object('sub', v_user, 'role', 'authenticated')::text, false);
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform public.link_entities(
+    v_biz, 'security_test', v_deal, 'member_can_write', 'deal', v_deal);
+
+  select count(*) into v_edges_after
+  from public.entity_relationships
+  where business_id = v_biz
+    and source_type = 'security_test'
+    and source_id = v_deal
+    and relationship = 'member_can_write';
+
+  if coalesce(v_edges_after, 0) <> 1 then
+    v_fail := v_fail || E'\nJOURNEY 8: authenticated member was incorrectly denied graph write';
+  end if;
+
+  delete from public.entity_relationships
+  where business_id = v_biz
+    and source_type = 'security_test'
+    and source_id = v_deal
+    and relationship = 'member_can_write';
+
+  -- Legacy-only JWT context is also a client, never an internal caller.
+  -- A stale/older gateway may populate request.jwt.claim.sub without the
+  -- aggregate claims setting; it must still prove membership of the target.
   perform set_config('request.jwt.claims', '', false);
+  perform set_config('request.jwt.claim.sub', v_user::text, false);
+
+  perform public.link_entities(
+    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+
+  select count(*) into v_edges_after
+  from public.entity_relationships where business_id = v_other_biz;
+
+  if coalesce(v_edges_after, 0) <> 0 then
+    v_fail := v_fail || E'\nJOURNEY 8: legacy-only JWT subject was treated as an internal writer';
+  end if;
+
+  delete from public.entity_relationships where business_id = v_other_biz;
+  perform set_config('request.jwt.claims', '', false);
+  perform set_config('request.jwt.claim.sub', '', false);
 
   -- Browser caller with claims for a DIFFERENT business must still be refused.
   -- A member of v_biz is not a member of v_other_biz, so the write must not land.
@@ -380,7 +440,59 @@ begin
   end if;
 
   delete from public.entity_relationships where business_id = v_other_biz;
+
+  -- A present but empty claims object is NOT an internal no-JWT context.
+  -- Keep the legacy subject GUC populated to prove a stale auth.uid() cannot
+  -- supply identity when the current claims object has no subject.
+  perform set_config('request.jwt.claim.sub', v_user::text, false);
+  perform set_config('request.jwt.claims', '{}', false);
+
+  perform public.link_entities(
+    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+
+  select count(*) into v_edges_after
+  from public.entity_relationships where business_id = v_other_biz;
+
+  if coalesce(v_edges_after, 0) <> 0 then
+    v_fail := v_fail || E'\nJOURNEY 8: empty JWT claims object was treated as an internal writer';
+  end if;
+
+  delete from public.entity_relationships where business_id = v_other_biz;
+
+  -- A malformed subject must also fail closed, even while the legacy subject
+  -- remains a valid member of the source business.
+  perform set_config('request.jwt.claims', '{"sub":"not-a-uuid"}', false);
+
+  perform public.link_entities(
+    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+
+  select count(*) into v_edges_after
+  from public.entity_relationships where business_id = v_other_biz;
+
+  if coalesce(v_edges_after, 0) <> 0 then
+    v_fail := v_fail || E'\nJOURNEY 8: malformed JWT subject was treated as an internal writer';
+  end if;
+
+  delete from public.entity_relationships where business_id = v_other_biz;
+
+  -- Malformed claims JSON must fail closed too; a valid stale legacy subject
+  -- must not turn an invalid current JWT context into an internal caller.
+  perform set_config('request.jwt.claims', '{not-json', false);
+  perform set_config('request.jwt.claim.sub', v_user::text, false);
+
+  perform public.link_entities(
+    v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
+
+  select count(*) into v_edges_after
+  from public.entity_relationships where business_id = v_other_biz;
+
+  if coalesce(v_edges_after, 0) <> 0 then
+    v_fail := v_fail || E'\nJOURNEY 8: malformed JWT claims JSON was treated as an internal writer';
+  end if;
+
+  delete from public.entity_relationships where business_id = v_other_biz;
   perform set_config('request.jwt.claims', '', false);
+  perform set_config('request.jwt.claim.sub', '', false);
 
   ---------------------------------------------------------------------------
   -- JOURNEY 7: REPORTING SURFACE reads the consequences

@@ -29,6 +29,18 @@ describe('passkey IP rate limiter', () => {
     expect(rpc).not.toHaveBeenCalled()
   })
 
+  it('never trusts a client-supplied X-Forwarded-For address', async () => {
+    const rpc = vi.fn()
+    const result = await consumePasskeyRateLimit(
+      new Headers({ 'x-forwarded-for': '203.0.113.9' }),
+      { rpc },
+      'passkey_login',
+      { maxAttempts: 10, windowSeconds: 300, lockoutSeconds: 900 },
+    )
+    expect(result).toMatchObject({ allowed: false, status: 503 })
+    expect(rpc).not.toHaveBeenCalled()
+  })
+
   it('fails closed on RPC errors and malformed rows', async () => {
     const denied = await consumePasskeyRateLimit(new Headers({ 'cf-connecting-ip': '203.0.113.9' }), {
       rpc: vi.fn().mockResolvedValue({ data: [{ allowed: false, retry_after: 120 }], error: null }),

@@ -6,14 +6,14 @@ let clientsPublicUpdate = false, clientsPublicInsert = false, appointmentsPublic
 const revoked = new Set()
 for (const file of migrations) {
   const text = readFileSync(file, 'utf8')
-  if (/DROP POLICY IF EXISTS\s+["']clients_public_update["']/i.test(text)) clientsPublicUpdate = false
-  if (/CREATE POLICY\s+["']clients_public_update["']\s+ON\s+public\.clients[\s\S]{0,500}?FOR\s+UPDATE\s+TO\s+[^\n]*\banon\b/i.test(text)) clientsPublicUpdate = true
-  if (/DROP POLICY IF EXISTS\s+["']clients_public_insert["']/i.test(text)) clientsPublicInsert = false
-  if (/CREATE POLICY\s+["']clients_public_insert["']\s+ON\s+public\.clients[\s\S]{0,500}?FOR\s+INSERT/i.test(text)) clientsPublicInsert = true
-  if (/DROP POLICY IF EXISTS\s+["']appointments_public_select_by_ref["']/i.test(text)) appointmentsPublicSelect = false
-  if (/CREATE POLICY\s+["']appointments_public_select_by_ref["']\s+ON\s+public\.appointments[\s\S]{0,500}?FOR\s+SELECT/i.test(text)) appointmentsPublicSelect = true
-  if (/DROP POLICY IF EXISTS\s+["']appointments_public_insert["']/i.test(text)) appointmentsPublicInsert = false
-  if (/CREATE POLICY\s+["']appointments_public_insert["']\s+ON\s+public\.appointments[\s\S]{0,500}?FOR\s+INSERT/i.test(text)) appointmentsPublicInsert = true
+  if (/DROP POLICY IF EXISTS\s+["']?clients_public_update["']?/i.test(text)) clientsPublicUpdate = false
+  if (/CREATE POLICY\s+["']?clients_public_update["']?\s+ON\s+public\.clients[\s\S]{0,500}?FOR\s+UPDATE\s+TO\s+[^\n]*\banon\b/i.test(text)) clientsPublicUpdate = true
+  if (/DROP POLICY IF EXISTS\s+["']?clients_public_insert["']?/i.test(text)) clientsPublicInsert = false
+  if (/CREATE POLICY\s+["']?clients_public_insert["']?\s+ON\s+public\.clients[\s\S]{0,500}?FOR\s+INSERT/i.test(text)) clientsPublicInsert = true
+  if (/DROP POLICY IF EXISTS\s+["']?appointments_public_select_by_ref["']?/i.test(text)) appointmentsPublicSelect = false
+  if (/CREATE POLICY\s+["']?appointments_public_select_by_ref["']?\s+ON\s+public\.appointments[\s\S]{0,500}?FOR\s+SELECT/i.test(text)) appointmentsPublicSelect = true
+  if (/DROP POLICY IF EXISTS\s+["']?appointments_public_insert["']?/i.test(text)) appointmentsPublicInsert = false
+  if (/CREATE POLICY\s+["']?appointments_public_insert["']?\s+ON\s+public\.appointments[\s\S]{0,500}?FOR\s+INSERT/i.test(text)) appointmentsPublicInsert = true
   for (const table of ['appointments','businesses','clients','services','staff']) for (const verb of ['SELECT','INSERT','UPDATE','DELETE']) if (new RegExp(`REVOKE\\s+${verb}\\s+ON\\s+TABLE\\s+public\\.${table}\\s+FROM\\s+anon`, 'i').test(text)) revoked.add(`${table}:${verb}`)
 }
 const failures = []
