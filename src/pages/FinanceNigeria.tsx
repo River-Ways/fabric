@@ -216,7 +216,7 @@ export default function FinanceNigeria() {
       const dueDate = new Date()
       dueDate.setDate(dueDate.getDate() + 30) // 30 days payment terms
 
-      const { data: rpcResult, error: rpcError } = await supabase.rpc('create_invoice', {
+      const { data: rpcResult, error: rpcError } = await supabase.rpc('create_invoice_with_deal', {
         p_client_name: newInvoice.client_name,
         p_items: newInvoice.items,
         p_vat_rate: newInvoice.vat_rate,
