@@ -1,5 +1,6 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'npm:@supabase/supabase-js@^2.111.0'
+import { parseStrictJsonObjectText, readBoundedRawBody } from '../_shared/strictJsonObject.ts'
 
 const cors = {
   'Content-Type': 'application/json',
@@ -58,19 +59,27 @@ serve(async (req) => {
   const secret = Deno.env.get('PADDLE_WEBHOOK_SECRET')
   if (!secret) return json({ error: 'Not configured' }, 503)
 
-  const raw = await req.text()
+  const boundedBody = await readBoundedRawBody(req, 1_048_576)
+  if (!boundedBody.ok) return json({ error: boundedBody.error }, boundedBody.status)
+  const raw = boundedBody.value
   if (!(await signatureOk(raw, req.headers.get('Paddle-Signature'), secret))) {
     return json({ error: 'Invalid signature' }, 401)
   }
 
-  let event: any
-  try { event = JSON.parse(raw) } catch { return json({ error: 'Invalid JSON' }, 400) }
-
-  const eventId = String(event?.event_id || event?.notification_id || '')
-  const eventType = String(event?.event_type || '')
-  if (!eventId || !eventType) return json({ error: 'Missing event identity' }, 400)
-
-  const data = event?.data ?? {}
+  const parsedEvent = parseStrictJsonObjectText(raw, 1_048_576)
+  if (!parsedEvent.ok) return json({ error: parsedEvent.error }, parsedEvent.status)
+  const event = parsedEvent.value
+  const rawEventId = event.event_id ?? event.notification_id
+  const eventType = event.event_type
+  if (typeof rawEventId !== 'string' || !rawEventId.trim() || rawEventId.length > 200 ||
+      typeof eventType !== 'string' || !eventType.trim() || eventType.length > 200) {
+    return json({ error: 'Invalid event identity' }, 400)
+  }
+  if (!event.data || typeof event.data !== 'object' || Array.isArray(event.data)) {
+    return json({ error: 'Invalid event data' }, 400)
+  }
+  const eventId = rawEventId.trim()
+  const data = event.data as Record<string, any>
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
 
   const { data: existingEvent, error: existingEventError } = await admin
