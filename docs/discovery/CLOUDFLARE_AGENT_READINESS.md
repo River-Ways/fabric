@@ -28,7 +28,7 @@ Content-Signal: search=yes, ai-input=yes, ai-train=no
 
 This expresses the current policy: permit search indexing and real-time AI-assisted answers; do not grant permission for model training. It is a preference signal, not an access-control mechanism or a guarantee that every crawler will comply.
 
-The header is restricted to the marketing host's known static discovery pages and approved public content prefixes. It is not emitted for `app.avenize.com`, token-bearing routes, or arbitrary private application paths.
+The header is restricted to the marketing host and the exact `STATIC_MARKETING_PAGES` route allowlist. Prefix-wide matching is deliberately prohibited: unknown `/features/*` or `/answers/*` paths must not inherit the signal. The focused test `tests/cloudflare/discovery-content-signal.test.ts` covers known public routes, unknown routes, the authenticated app host, and token-bearing paths. It is not emitted for `app.avenize.com` or routes outside the exact allowlist.
 
 Do not enable Cloudflare's managed `robots.txt` / Bot Preference Sync as a shortcut without first proving it preserves the complete repository policy. Cloudflare-managed robots content can replace the origin file and silently remove private-route exclusions or the sitemap declaration. The origin header above supplies Content Signals without surrendering the existing robots contract.
 
@@ -77,7 +77,7 @@ Keep optional and deferred. Only implement commerce-agent discovery when the pro
 | Order | Work item | State / acceptance evidence |
 |---:|---|---|
 | 1 | Reuse and audit robots, sitemap, llms files and public/private boundaries | Existing assets identified; source contract already runs in local CI |
-| 2 | Add public-only Content-Signal header | Implemented on integration branch; discovery verifier extended; focused/full test execution pending |
+| 2 | Add public-only Content-Signal header | Implemented on integration branch; exact allowlist enforced; focused Vitest coverage added; CI execution pending |
 | 3 | Enable Markdown for Agents for `avenize.com` | Dashboard action pending; must be verified with HTML + Markdown negotiation |
 | 4 | Validate sitemap and crawler reachability in Cloudflare | Live production check pending; never infer from dashboard score |
 | 5 | Inspect AI Crawl Control analytics and scoped bot rules | Pending; no blanket allow/block change |
@@ -91,7 +91,7 @@ Keep optional and deferred. Only implement commerce-agent discovery when the pro
 
 1. Run `python3 scripts/verify_discovery_contract.py` on the exact candidate SHA.
 2. Run the repository local CI and Cloudflare build verifier; record exact commands, counts and logs.
-3. Add negative controls proving the Content-Signal policy is absent from the app host and private/token paths, while present on public marketing content.
+3. Run `tests/cloudflare/discovery-content-signal.test.ts` and prove Content-Signal is present on exact public marketing routes and absent on unknown, app-host and token-bearing paths.
 4. Verify the exact production response for `robots.txt`, `sitemap.xml`, `llms.txt`, HTML and `Accept: text/markdown`.
 5. Confirm the app host remains `noindex`, private responses remain authenticated/no-store, and no tenant data is exposed.
 6. Deploy only through the existing controlled Cloudflare production promotion lane. This branch does not authorize or perform production deployment.
