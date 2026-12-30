@@ -216,7 +216,7 @@ BEGIN
   BEGIN
     PERFORM * FROM public.decide_approval(
       'e8888888-8888-8888-8888-888888888888', 'approve', 'force rollback');
-    RAISE EXCEPTION 'TEST FAIL: expected forced approval update rollback';
+    RAISE EXCEPTION 'TEST FAIL: expected forced approval update rollback' USING ERRCODE = 'P0002';
   EXCEPTION
     WHEN SQLSTATE 'P0001' THEN
       RAISE NOTICE 'ok: forced post-update failure aborts the decision transaction';
