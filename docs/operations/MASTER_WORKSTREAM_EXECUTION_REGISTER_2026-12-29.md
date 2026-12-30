@@ -764,3 +764,14 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Current head: `15ba5cbcd3db816b8bb19329b83fe47cfa557d21`. Exact-head Control Plane run `52751997660` is QUEUED. Earlier run `52751835330` was cancelled after its head was superseded.
 - HTTP 409 is a deliberate fail-closed interim behavior. Explicit selected-business UX/context remains outstanding.
 - PR #1206 remains OPEN/DRAFT/UNMERGED. No production data, recordings, payment or deployment changed.
+
+
+### 2026-12-30 — E2E tenant resolver hardening and CI secret-scope correction
+
+- Follow-on work on PR #1206 extended tenant-resolution safety into the production E2E harness. scripts/resolve_e2e_tenant.py resolves only a single unambiguous active business; malformed, missing and multi-business membership payloads fail closed. Unit coverage was added in tests/security/test_e2e_tenant_resolution.py, and the Control Plane now runs these tests plus bash -n scripts/e2e-production.sh.
+- E2E cleanup now treats failed disposable-user/business cleanup as a hard failure rather than reporting a successful run with an orphaned test identity. The reusable configured E2E account remains read-only; writes and checkout initialization are restricted to newly provisioned disposable identities.
+- The Control Plane run 52752738530 on SHA 25947f059ecca3e39592dd3a1ee3c0b87d17bb89 was cancelled when the PR branch advanced. It is not validation evidence.
+- PR #1206 then advanced to SHA 30b548028d41a8355eecf0cf148dfa5a5b00613a; exact-head Control Plane run 52754459354 was queued. No pass is claimed.
+- Source review found privileged production service-role and E2E credentials were declared at workflow job scope, exposing them to earlier setup and dependency-install steps. Commit 9fe0885fde5928ae04e25a5492d766fc6cdf817b moves those secrets to the single Run Avenize Control Plane step. Checkout, dependency installation, Vercel public-key hydration and public verification-environment hydration no longer receive those secrets.
+- Exact-head Control Plane run 52754554619 is pending for 9fe0885fde5928ae04e25a5492d766fc6cdf817b. This workflow secret-scope fix is implemented, not yet verified.
+- PR #1206 remains OPEN/DRAFT/UNMERGED. No production database/data, payments, provider configuration, deployment, DNS, or paid infrastructure was changed. Production remains NO-GO.
