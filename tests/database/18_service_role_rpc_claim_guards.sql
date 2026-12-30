@@ -173,8 +173,9 @@ BEGIN
     false
   );
   IF public.is_riverways_admin() IS NOT FALSE
-     OR public.is_platform_admin() IS NOT FALSE THEN
-    RAISE EXCEPTION 'MFA-required River Ways roster member passed platform-admin gate at AAL1';
+     OR public.is_platform_admin() IS NOT FALSE
+     OR public.is_riverways_admin(v_random_user) IS NOT FALSE THEN
+    RAISE EXCEPTION 'MFA-required River Ways roster member passed platform-admin gate or UUID overload at AAL1';
   END IF;
 
   PERFORM set_config(
@@ -187,6 +188,12 @@ BEGIN
   END IF;
   IF public.is_platform_admin() IS NOT TRUE THEN
     RAISE EXCEPTION 'active MFA-verified River Ways roster member was not recognized as platform admin';
+  END IF;
+  IF public.is_riverways_admin(v_random_user) IS NOT TRUE THEN
+    RAISE EXCEPTION 'UUID overload did not preserve the current MFA-verified platform operator';
+  END IF;
+  IF public.is_riverways_admin('00000000-0000-0000-0000-000000000098') IS NOT FALSE THEN
+    RAISE EXCEPTION 'UUID overload allowed caller to query another subject as its own platform authority';
   END IF;
 
   UPDATE platform.riverways_admins SET active = false WHERE user_id = v_random_user;
@@ -213,6 +220,7 @@ BEGIN
   END IF;
 
   IF has_function_privilege('anon', 'public.is_riverways_admin()', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.is_riverways_admin(uuid)', 'EXECUTE')
      OR has_function_privilege('anon', 'public.is_platform_admin()', 'EXECUTE') THEN
     RAISE EXCEPTION 'anonymous role must not execute the platform-admin authority helper';
   END IF;
