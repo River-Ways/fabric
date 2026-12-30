@@ -532,3 +532,31 @@ Draft PR [#1223](https://github.com/River-Ways/fabric/pull/1223) targets the cur
 - To avoid PostgREST overload ambiguity, the deal-aware entry point is now `create_invoice_with_deal(..., p_deal_id)`. The legacy `create_invoice(...)` remains a guarded 15-argument compatibility wrapper that delegates to it with a null deal.
 - Frontend PR #1216 calls the explicit deal-aware RPC. Tester PR #1214 exercises the compatibility wrapper for staff denial and the deal-aware RPC for manager positive/cross-tenant cases.
 - Contract manifests are updated to record both distinct RPC names. Backend PR #1222 remains source of truth; no production migration has been applied.
+
+## 10. Execution delta — 2026-12-30, 13:00 WAT
+
+This section records newly observed exact-head evidence. It supplements the ordered register; it does not silently close any item.
+
+### ACCR-17 — public sitemap and route parity
+- PR #1211 (fix/marketing-sitemap-booking-indexability-20261230) removes non-canonical /signup, generic /book, unverified /knowledge and retired /security alias URLs from the sitemap; source count is 46.
+- Generic /book redirects to https://avenize.com/contact; business-specific /book/:slug remains available. Retired /security and nested paths redirect to the canonical security answer.
+- Exact-head CI at prior commit 7ce37644b17c697ec4e354e13dd0ca8882eace42 failed because tests/frontend/lib/workerMarketingRouting.test.ts still expected /book to return HTTP 200. This was a stale test expectation, not a reason to revert the canonical redirect.
+- Corrected the worker routing test on PR #1211 and committed 004615ac9a9e2abaa03045fe53b22889cdefb4a4: generic booking now asserts HTTP 308 and exact contact destination; retired security alias asserts HTTP 308 and canonical security destination.
+- New exact-head workflow runs for 004615a are queued (Launch Performance, Brand Constitution, Schema Drift, CI and Cloudflare PR Preview). They are not passes yet. A previous Vercel Preview was READY for the prior PR head, not this updated commit. Vercel Free/Hobby deployment quota failures remain visible; no upgrade authorized.
+
+### ACCR-04 — platform administration authority
+- PR #1212 (fix/security: enforce active River Ways platform-admin roster) defines one authority: active platform.riverways_admins(user_id, active) membership plus native Supabase JWT aal2. Legacy email allowlists do not independently grant privilege; absent roster fails closed. Customer business roles are not platform roles.
+- The candidate migration 20261230110000_platform_admin_active_roster_authority.sql and database regression suite now explicitly test anonymous, subject-only, AAL1, AAL2, inactive, legacy-email-only and ordinary customer identities, as well as browser-role access to the roster.
+- Prior run 52713632836 on the earlier SEO branch failed the service-role RPC migration suite because its platform-admin positive fixture supplied an authenticated JWT without aal2. The current PR #1212 test fixture has been updated to set AAL1 for the negative case and AAL2 for the positive case. This is a legitimate test-fixture alignment with the new security contract; do not weaken the AAL2 guard.
+- No workflow run was returned for PR #1212 head 3a2be59650fd2facc4e4cba370e082ae3fcc898d at the time of this update. Fresh migration replay, database regression, frontend tests, effective ACL review and external production-roster continuity verification remain OPEN. No production migration or roster mutation performed.
+
+### ACCR-01 / ACCR-22 — workflow evidence
+- On prior PR #1211 head 7ce37644b17c697ec4e354e13dd0ca8882eace42, Schema Drift failed at migration-test due to the missing AAL2 fixture claim; CI had 1,426 passing tests and one failing worker-routing expectation (1,427 total), while Build and Playwright downstream jobs were skipped.
+- The new #1211 head 004615a has five workflow runs queued. Do not count queued runs as success. Record exact run/job IDs and outcomes when they complete.
+- PR #1210 remains the documentation-only ACCR control PR; PR #1211 and #1212 remain separate draft implementation PRs. Preserve this separation until exact-head checks and independent review pass.
+
+### Current next actions
+1. Observe and diagnose the queued exact-head workflows for PR #1211; fix only root-cause failures and rerun the affected checks.
+2. Ensure PR #1212 receives exact-head CI; if no run is created, investigate workflow trigger/branch policy rather than asserting validation.
+3. Complete independent review of the platform roster + AAL2 migration, especially external roster availability, function ACLs and service-role provisioning continuity.
+4. Keep all three PRs draft and unmerged until required evidence is complete. No production release, DNS change, live payment or production data mutation is authorized by this execution delta.
