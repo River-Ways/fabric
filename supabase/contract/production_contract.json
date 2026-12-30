@@ -8156,7 +8156,7 @@
     {
       "kind": "function",
       "name": "is_platform_admin",
-      "defined_in": "20261228231735_staff_identity_scope_guard.sql",
+      "defined_in": "20261230200000_platform_roster_authority_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": false,
@@ -8167,7 +8167,7 @@
     {
       "kind": "function",
       "name": "is_riverways_admin",
-      "defined_in": "20260821000000_riverways_admin.sql",
+      "defined_in": "20261230200000_platform_roster_authority_closure.sql",
       "repairable": false,
       "security_sensitive": true,
       "frontend_referenced": true,
