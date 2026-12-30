@@ -34,6 +34,12 @@ The response header is restricted to the marketing host and the exact `STATIC_MA
 
 Bot Preference Sync is optional, not required for this implementation. If it is considered later, first review the Search, Agent and Training policies, understand whether edge blocking will be activated, then verify the effective served `robots.txt` still contains every repository-owned private-route exclusion and the sitemap declaration. Cloudflare documents managed directives as being prepended to an existing file, but the served result—not an assumption about dashboard behavior—must be tested. `robots.txt` and Content Signals are crawler preferences; they do not technically prevent access. Keep route authorization and Supabase RLS as the security boundary.
 
+### Release-pipeline corrections discovered during verification
+
+The first Cloudflare preview artifact check had a false negative: Avenize's configured Supabase anon key may use the legacy JWT format, while the verifier only recognized newer `sb_publishable_` / `sb_anon_` key strings. The shared bundle inspector now recognizes legacy keys only when the decoded payload has `iss=supabase`, `role=anon`, and a project ref; it rejects service-role JWTs and untrusted issuers. Focused tests cover both formats and negative controls. This checks public-key presence, not secret credentials.
+
+The launch-performance workflow also called `npm run preview` without a corresponding package script; the standard `vite preview` script has been added. Its Cloudflare Preview workflow now triggers when verifier and test files change, not only when app assets change. The CI pass also exposed stale brand-gate wording, invalid Dependency Review list separators and runtime dependency advisories; the corresponding narrow fixes are included, with fresh CI evidence still pending.
+
 ### Share site and page insights
 
 The live zone setting `site_insights_sharing` currently reports `on` and `editable=true`. No setting change was made. Cloudflare describes this as sharing domain/page metadata with participating search and AI services; it does not publish page content, override robots/WAF controls, or grant access to protected pages. It can include sampled request/response summaries, canonical page paths, page classifications and content-change fingerprints. Cloudflare filters query strings and likely personal/one-time-code URLs, but filtering is best effort. Keep the existing private-route exclusions and access controls authoritative, and do not interpret participation as guaranteed indexing, ranking, citations or traffic.
@@ -85,7 +91,7 @@ Keep optional and deferred. Only implement commerce-agent discovery when the pro
 | Order | Work item | State / acceptance evidence |
 |---:|---|---|
 | 1 | Reuse and audit robots, sitemap, llms files and public/private boundaries | Existing assets identified; source contract already runs in local CI |
-| 2 | Add Content Signals to repository robots policy and origin responses | Implemented on integration branch; existing crawler groups retained; app host gets disallow-all robots; exact route allowlist and focused tests added; CI execution pending |
+| 2 | Add Content Signals to repository robots policy and origin responses | Implemented in branch; valid robots line endings; existing crawler groups retained; app host disallow-all; exact route allowlist; focused discovery tests and legacy anon-key detector tests added; exact-head CI pending |
 | 3 | Share site and page insights | Already ON (`site_insights_sharing=on`, editable); metadata-only sharing; no setting change made |
 | 4 | Enable Markdown for Agents for `avenize.com` | Deferred: zone verified Free Website; Markdown for Agents is not listed as Free-eligible; no paid upgrade authorized |
 | 5 | Validate sitemap and crawler reachability in Cloudflare | Live production check pending; never infer from dashboard score |
@@ -100,7 +106,7 @@ Keep optional and deferred. Only implement commerce-agent discovery when the pro
 
 1. Run `python3 scripts/verify_discovery_contract.py` on the exact candidate SHA.
 2. Run the repository local CI and Cloudflare build verifier; record exact commands, counts and logs.
-3. Run `tests/cloudflare/discovery-content-signal.test.ts` and prove Content-Signal is present on exact public marketing routes and absent on unknown, app-host and token-bearing paths; verify the app hostname serves a disallow-all robots file.
+3. Run `tests/cloudflare/discovery-content-signal.test.ts` and `tests/scripts/bundle-env.test.mjs`; prove Content-Signal is present only on exact public marketing routes and absent on unknown, app-host and token-bearing paths; verify app-host robots isolation and safe legacy anon-key detection.
 4. Verify the exact production response for `robots.txt`, `sitemap.xml`, `llms.txt`, HTML and `Accept: text/markdown`.
 5. Confirm the app host remains `noindex`, private responses remain authenticated/no-store, and no tenant data is exposed.
 6. Deploy only through the existing controlled Cloudflare production promotion lane. This branch does not authorize or perform production deployment.
