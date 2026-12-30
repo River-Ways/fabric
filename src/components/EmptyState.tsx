@@ -1,8 +1,8 @@
-import { ReactNode, ComponentType } from 'react'
+import { createElement, isValidElement, type ElementType, type ReactNode } from 'react'
 import { Plus, Sparkles, ArrowRight } from 'lucide-react'
 
 interface EmptyStateProps {
-  icon?: ComponentType<{ size?: number; className?: string }> | ReactNode
+  icon?: ElementType<{ size?: number; className?: string }> | ReactNode
   title: string
   description?: string
   action?: {
@@ -39,6 +39,14 @@ function deriveMilestone(title: string): string {
   return title
 }
 
+function isComponentType(value: unknown): value is ElementType<{ size?: number; className?: string }> {
+  if (typeof value === 'function') return true
+  if (typeof value !== 'object' || value === null) return false
+
+  const marker = (value as { $$typeof?: symbol }).$$typeof
+  return marker === Symbol.for('react.memo') || marker === Symbol.for('react.forward_ref')
+}
+
 export default function EmptyState({
   icon,
   title,
@@ -54,28 +62,32 @@ export default function EmptyState({
   const milestoneLabel = milestone ?? (isGamified ? deriveMilestone(title) : null)
 
   const renderIcon = () => {
-    if (!icon) return null
-    if (typeof icon === 'function' || (typeof icon === 'object' && icon !== null)) {
-      const IconComponent = icon as ComponentType<{ size?: number; className?: string }>
-      return <IconComponent size={28} className="text-[var(--av-primary)]" />
+    if (icon == null) return null
+    // React elements (including fragments and already-configured icons) are
+    // nodes, not component types. Preserve their props and render them as-is.
+    if (isValidElement(icon)) return icon
+    if (isComponentType(icon)) {
+      return createElement(icon, { size: 28, className: 'text-[var(--av-primary)]' })
     }
+    // Preserve other valid ReactNode values rather than treating every object
+    // as a component constructor.
     return icon
   }
 
   return (
     <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-      <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4"
-        style={{ backgroundColor: 'var(--av-primary-soft)' }}>
-        {icon ? (
-          renderIcon()
-        ) : (
-          <Sparkles size={28} className="text-[var(--av-primary)]" />
-        )}
+      <div
+        className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4"
+        style={{ backgroundColor: 'var(--av-primary-soft)' }}
+      >
+        {icon ? renderIcon() : <Sparkles size={28} className="text-[var(--av-primary)]" />}
       </div>
 
       {isGamified && milestoneLabel && (
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium mb-3"
-          style={{ backgroundColor: 'var(--av-success-soft)', color: 'var(--av-success)' }}>
+        <div
+          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium mb-3"
+          style={{ backgroundColor: 'var(--av-success-soft)', color: 'var(--av-success)' }}
+        >
           <Sparkles size={12} />
           {milestoneLabel}
         </div>
@@ -93,8 +105,10 @@ export default function EmptyState({
 
       {isGamified && tip && (
         <div className="flex justify-center mb-6 w-full">
-          <span className="inline-flex items-start gap-2 px-3 py-2 rounded-xl text-xs max-w-sm text-left"
-            style={{ backgroundColor: 'var(--av-surface-2)', color: 'var(--av-text-secondary)' }}>
+          <span
+            className="inline-flex items-start gap-2 px-3 py-2 rounded-xl text-xs max-w-sm text-left"
+            style={{ backgroundColor: 'var(--av-surface-2)', color: 'var(--av-text-secondary)' }}
+          >
             <span style={{ color: 'var(--av-primary)' }}>→</span>
             {tip}
           </span>
@@ -106,8 +120,9 @@ export default function EmptyState({
       <div className="flex flex-col sm:flex-row gap-3">
         {action && (
           <button
+            type="button"
             onClick={action.onClick}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg font-medium text-white transition"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 px-4 py-2.5 rounded-lg font-medium text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)] focus-visible:ring-offset-2"
             style={{ backgroundColor: 'var(--av-primary)' }}
           >
             <Plus size={18} />
@@ -116,8 +131,9 @@ export default function EmptyState({
         )}
         {secondary && (
           <button
+            type="button"
             onClick={secondary.onClick}
-            className="inline-flex items-center justify-center px-4 py-2.5 rounded-lg font-medium transition"
+            className="inline-flex min-h-[44px] items-center justify-center px-4 py-2.5 rounded-lg font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--av-primary)] focus-visible:ring-offset-2"
             style={{ backgroundColor: 'var(--av-surface-2)', color: 'var(--av-text)' }}
           >
             {secondary.label}

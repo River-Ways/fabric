@@ -241,3 +241,18 @@ This is the single ordered control register for the Avenize master workstream. I
 - Removed all three fixture `ON CONFLICT (id) DO NOTHING` clauses. The runtime suite now refuses to reuse fixed identities or payment references rather than proceeding against existing rows.
 - Commit: `7236d59428c6bfec82d4c3b52c6e6606b2aef344`. Source update returned successfully; syntax and PostgreSQL execution remain unverified. Re-read the final file before running the database suite.
 - Payment work remains source-implemented only: no production ledger or provider action occurred.
+
+### Avenize Foundry — Open UI interaction quality (2026-12-30)
+
+- Standing parallel workstream: use [21ar/open-ui](https://github.com/21ar/open-ui) as a reference library, not a production dependency or design authority. Follow its [AI workflow](https://github.com/21ar/open-ui/blob/main/AI.md), locate examples through `guides/index.json`, and compare recordings plus `DESIGN.md` before adapting patterns. Avenize's own UX/UI Constitution, brand constitution, tokens and architecture remain authoritative.
+- Controlled source branch: `foundry/open-ui-interaction-quality-20261230-r2`, created from integration head `5ea039ca0fe16f0d8e305a0170b2154d9ea218b6`. Nine commits, five changed paths including this register update; branch comparison was 8 ahead / 0 behind before this final register refresh.
+- `654d9c2be56e4082310f61c4ce5e142fa0f8ed29` — fixed `EmptyState.tsx`: pre-created React elements are now rendered as nodes instead of being misinterpreted as component constructors; function, memo and forwardRef component types remain supported. Primary and secondary actions now explicitly use `type="button"`, 44px minimum height and visible keyboard focus.
+- `89beb7a926752c7185a9827dafdebe2266f22df6` — extended the existing Toast primitive with `toastWithAction`, a contextual action button, a six-second default action window and one-shot dismissal protection. Existing `toast`, `showToast`, `success`, `error` and `info` APIs remain available. This is an interaction primitive only: it is not yet wired to archive/delete/payment flows. Callers must supply a real, authorized, server-backed reversible action; never treat a toast callback as the reversal mechanism itself.
+- `ff2965c7d8df2b371f05e7a3cb89f3e7199a21b0` — added Vitest coverage for component icons, configured React-element icons, arbitrary React nodes and non-submit empty-state actions.
+- `36148962e38613d4fa775c83f69904803e0eb2e4` — added Vitest coverage for the accessible toast action callback.
+- `d10027be8d632adf1bd77282e38e3d4b98501c6d` — widened the icon component type to include React's memo and forwardRef component types, matching the runtime renderer.
+- `15cbd597dc7261e1992317daf8c42ec10a6e7d11` — added regression coverage for memo and forwardRef icon components.
+- Exact GitHub readback confirmed both component files and both test files on the controlled branch. **Implemented; tests authored; execution and exact-head CI not yet verified.** Do not mark verified, independently validated, certified or released until typecheck, focused Vitest, full relevant unit suite, lint and exact-head CI complete.
+- Next: create/retain a draft PR against the current integration branch, run exact-head checks, inspect failures, and only then select safe reversible operations whose existing server-side reversal contracts can support Undo. Continue the wider Foundry audit in dependency order; do not duplicate the command palette, search, skeleton, empty-state or motion primitives already present.
+- No production merge/deployment, database migration, customer-data change, payment operation, secret/DNS/hosting change or paid-plan upgrade.
+
