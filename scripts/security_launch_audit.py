@@ -227,9 +227,9 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         # executable assignments and other mixed expressions remain reportable.
         if (
             "re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)" in line_text
-            and r"\\s*[:=]" in line_text
-            and "process\\\\.env" in line_text
-            and "Deno\\\\.env" in line_text
+            and r"\s*[:=]" in line_text
+            and "process\\.env" in line_text
+            and "Deno\\.env" in line_text
         ):
             return True
         # Earlier scanner revisions carried deliberate synthetic credentials as
