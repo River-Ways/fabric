@@ -873,11 +873,38 @@ UPDATE public.staff
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 
--- The active River Ways user-id roster is the sole platform-admin authority.
+-- The active River Ways user-id roster plus native MFA AAL2 is the
+-- sole platform-admin authority. A normal authenticated session is not enough.
 SELECT tests.set_user('99999999-9999-9999-9999-999999999999');
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object(
+    'sub', '99999999-9999-9999-9999-999999999999',
+    'role', 'authenticated',
+    'aal', 'aal1'
+  )::text,
+  false
+);
 SELECT tests.assert_results_eq(
   $q$SELECT public.is_riverways_admin()::text$q$,
-  ARRAY['true'], 'Active River Ways operator passes the authoritative admin gate'
+  ARRAY['false'], 'AAL1 River Ways roster member is denied platform access'
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT public.is_platform_admin()::text$q$,
+  ARRAY['false'], 'AAL1 River Ways roster member is denied platform access'
+);
+SELECT set_config(
+  'request.jwt.claims',
+  json_build_object(
+    'sub', '99999999-9999-9999-9999-999999999999',
+    'role', 'authenticated',
+    'aal', 'aal2'
+  )::text,
+  false
+);
+SELECT tests.assert_results_eq(
+  $q$SELECT public.is_riverways_admin()::text$q$,
+  ARRAY['true'], 'AAL2 active River Ways operator passes the authoritative admin gate'
 );
 SELECT tests.assert_results_eq(
   $q$SELECT public.is_platform_admin()::text$q$,
