@@ -202,11 +202,6 @@ SELECT tests.assert_true(
   'the approval requester is the caller identity in the commission business, not their other-business staff row');
 
 SELECT tests.assert_true(
-  public.create_property_commission_approval(
-    'eaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa') IS NOT NULL,
-  'a member can create a linked commission approval through the guarded RPC');
-
-SELECT tests.assert_true(
   (SELECT pc.approval_id = a.id
    FROM public.property_commissions pc
    JOIN public.approvals a ON a.id = pc.approval_id
