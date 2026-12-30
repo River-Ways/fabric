@@ -103,8 +103,14 @@ def cleanup_e2e_identity(base: str) -> list[str]:
 
 def totp_code(secret: str, at: float | None = None) -> str:
     """Generate a six-digit RFC 6238 TOTP code without logging or persisting the secret."""
+    if not isinstance(secret, str):
+        raise ValueError("TOTP secret must be text")
     normalized = "".join(secret.split()).upper()
+    if not normalized:
+        raise ValueError("TOTP secret must not be empty")
     key = base64.b32decode(normalized + "=" * ((8 - len(normalized) % 8) % 8))
+    if not key:
+        raise ValueError("TOTP secret decoded to an empty key")
     counter = int((time.time() if at is None else at) // 30)
     digest = hmac.new(key, struct.pack(">Q", counter), hashlib.sha1).digest()
     offset = digest[-1] & 0x0F
