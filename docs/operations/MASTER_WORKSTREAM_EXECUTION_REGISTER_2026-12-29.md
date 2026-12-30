@@ -2,7 +2,7 @@
 
 **Register date:** 2026-12-30  
 **Repository:** `River-Ways/fabric`  
-**Integration baseline:** `integration/avenize-master-workstream-20261228` at `03d1e043f6b4901e893c1d706cb62254b0d1b8d8` (2026-12-30 exact-head CI in progress; see latest continuation)
+**Integration baseline:** `integration/avenize-master-workstream-20261228` at `a1515e959dcb54e4d7258c7110ff831b89c7e49a` (2026-12-30 exact-head CI in progress; see latest continuation)
 **Production baseline:** `main` at `ee853666ec98fde08273db0f83dad35f6829b227`  
 **Purpose:** One continuity register for existing implementation, unresolved work, dependencies and closure evidence. This is not a claim that the inspected integration branch is released or production-certified.
 
@@ -909,3 +909,16 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - One CI job remains in progress: E2E Tests (Playwright), currently installing browsers; Playwright test execution has not yet started. Therefore exact-head CI is NOT YET COMPLETE.
 - PR #1209 remains OPEN / DRAFT / UNMERGED. Current PR API response reports mergeable=false while E2E is still running; do not treat this as a merge approval.
 - No production migration, live payment, customer-data change, secret disclosure, DNS change, production deployment or paid Vercel plan action occurred. Production remains NO-GO.
+
+
+## Continuation update — 2026-12-30: exact-head verification and Vercel/Cloudflare delivery state
+
+- Integration PR #1164 current head: `a1515e959dcb54e4d7258c7110ff831b89c7e49a`, base `main` at `ee853666ec98fde08273db0f83dad35f6829b227`. PR remains open/draft; no production deployment or database mutation was performed.
+- The prior exact head `1f508d718fe61355616d2d7c7f157d2468865242` passed the complete `Migrations Apply Clean` job: every migration applied; RLS attack suite, cross-module authorization, money-table lockdown, pre-auth lockout, RPC claim guards, public RPC lockdown, payment E2E, atomic settlement contract/runtime, security event isolation, trigger resolution, notifications, export context, multi-user journeys, column-writer runtime, and public-booking/table-privilege boundary all passed. The newer head adds only acquisition workflow orchestration; a fresh CI run is underway.
+- Exact-head `a1515e...` CI run `52707712850`: Session Lifecycle, Schema Drift, Python Security/Manifest Tests, Design Constitution, Lint and UI/UX Constitution passed; Unit Tests, UI Contract and UX Gate were in progress; Migrations Apply Clean and other remaining jobs were queued at latest poll. Operationalization run `52707712781` passed typecheck, lint, build and unit tests.
+- Fixed a real acquisition-gate race: `ADS_CI_EVIDENCE` was never supplied, so the exact-head CI check always appeared blocked. `.github/workflows/acquisition-readiness.yml` now waits for the exact commit's CI workflow and passes PASS/FAIL/BLOCKED evidence into `scripts/ads-readiness-gate.mjs`. The new exact-head acquisition run `52707713141` is currently waiting for CI; its gate result is not yet known.
+- Exact-head launch security still fails honestly: dependency audit found 0 production vulnerabilities and secret scan passed, but the 20-point audit reports seven WARN controls (effective RLS/grants, route-by-route server authorization, tenant/object isolation, mass-assignment allowlists, native auth throttling, mandatory bot protection and strict input validation). ASAL-5 static/typecheck/lint/security contract checks passed; production security probe remains blocked by Cloudflare Managed Challenge HTTP 403 on the public home, security page and app route.
+- Vercel team `Apped` is on Hobby. Project `fabric` has `avenize.com` and `app.avenize.com` attached and verified. Its current production deployment is READY from main commit `2fd226ffe05d0c6a578eda8a07c74a8982887d16`; the integration branch has a READY Preview at commit `d23787adc3bb074b67b1177bb283ddaab3a2c126`. Current head's latest commit only changes a GitHub workflow, so no new runtime Preview is expected yet.
+- DNS for both public domains currently resolves through Cloudflare proxy IPs and Cloudflare nameservers; TLS is valid through 2027-02-12. The Cloudflare Worker remains the current production serving layer. Vercel domains being verified does not mean production has been cut over: `vercel.json` still disables main Git deployment and `package.json`'s `deploy` script still targets Cloudflare. No DNS/domain change, Worker route change, Vercel production deployment, or paid plan upgrade was made. A Vercel production cutover remains a separate release decision requiring explicit approval.
+- Read-only production Supabase inspection confirms `business_entitlements.feature` is already nullable in production; the new `20261229220000_canonical_business_entitlements_schema.sql` migration is an idempotent fresh-migration-chain compatibility fix, not a production repair.
+- **Status:** payment/DB changes have strong clean-database evidence on the prior exact head; latest full CI still running; launch security and production HTTP verification remain NO-GO; no certification/release.
