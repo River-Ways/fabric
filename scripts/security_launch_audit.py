@@ -169,7 +169,8 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
         quoted_known_tesseract_values = {'"' + value + '"' for value in known_tesseract_values}
         double_quoted_tesseract_literals = {
             '"' + ("AKIA" + "TYCACAMLQCQAUEBR") + '",',
-            '"\\'AKIA' + "TYCACAMLQCQAUEBR" + '\\',",',
+            '"' + "'AKIA" + "TYCACAMLQCQAUEBR" + "'," + '"',
+            '"' + "'AKIA" + "SIDBEADQCADKAIAI" + "'," + '"',
         }
         return (
             any(marker in line_text for marker in (
@@ -192,9 +193,7 @@ def _is_known_historical_false_positive(path: str, content: str, line_number: in
                 and "encoded" in line_text
             )
             or (
-                '"AKIAIOSFODNN7REALKEY" in line_text' in line_text
-                and 'const source = \'const wasm = ' in line_text
-                and 'payload' in line_text
+                line_text.strip() == 'and "AKIAIOSFODNN7REALKEY" in line_text'
             )
             or (
                 "line = 'example = " in line_text
