@@ -2,6 +2,27 @@
 -- All fixtures are isolated in this transaction and rolled back at the end.
 BEGIN;
 
+-- Serialize and fail closed on every fixed fixture identity/reference before
+-- creating or settling anything. Never reuse a pre-existing customer/payment row.
+DO $fixture_preflight$
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtextextended('avenize:atomic-provider-settlement-runtime-fixtures', 0));
+
+  IF EXISTS (SELECT 1 FROM auth.users WHERE id = 'f4000000-0000-0000-0000-000000000001' OR lower(email) = 'atomic-service-role@avenize.test')
+     OR EXISTS (SELECT 1 FROM public.organizations WHERE id = 'f1000000-0000-0000-0000-000000000001' OR name = 'Atomic Settlement Test Org')
+     OR EXISTS (SELECT 1 FROM public.businesses WHERE id IN ('f2000000-0000-0000-0000-000000000001','f2000000-0000-0000-0000-000000000002') OR name IN ('Atomic Settlement Paystack','Atomic Settlement Paddle'))
+     OR EXISTS (SELECT 1 FROM public.invoices WHERE id = 'f3000000-0000-0000-0000-000000000001' OR invoice_number = 'ATOMIC-INV-001')
+     OR EXISTS (SELECT 1 FROM public.payment_transactions WHERE provider_reference IN ('ATOMIC-PAYSTACK-001','ATOMIC-PADDLE-001','ATOMIC-UNDERPAYMENT-001','ATOMIC-INVOICE-001','ATOMIC-PAYSTACK-OLDER-001'))
+     OR EXISTS (SELECT 1 FROM public.payment_webhook_events WHERE (provider,event_id) IN (('paystack','atomic-test:paystack:001'),('paddle','atomic-test:paddle:001'),('paystack','atomic-test:underpayment:001'),('paystack','atomic-test:invoice:001'),('paystack','atomic-test:paystack:older:001')))
+     OR EXISTS (SELECT 1 FROM public.payments WHERE provider_reference IN ('ATOMIC-PAYSTACK-001','ATOMIC-PADDLE-001','ATOMIC-UNDERPAYMENT-001','ATOMIC-INVOICE-001','ATOMIC-PAYSTACK-OLDER-001') OR reference IN ('ATOMIC-PAYSTACK-001','ATOMIC-PADDLE-001','ATOMIC-UNDERPAYMENT-001','ATOMIC-INVOICE-001','ATOMIC-PAYSTACK-OLDER-001'))
+     OR EXISTS (SELECT 1 FROM public.subscription_payments WHERE provider_payment_id IN ('ATOMIC-PAYSTACK-001','ATOMIC-PADDLE-001','ATOMIC-UNDERPAYMENT-001','ATOMIC-INVOICE-001','ATOMIC-PAYSTACK-OLDER-001'))
+     OR EXISTS (SELECT 1 FROM public.business_subscriptions WHERE business_id IN ('f2000000-0000-0000-0000-000000000001','f2000000-0000-0000-0000-000000000002'))
+     OR EXISTS (SELECT 1 FROM public.business_entitlements WHERE business_id IN ('f2000000-0000-0000-0000-000000000001','f2000000-0000-0000-0000-000000000002')) THEN
+    RAISE EXCEPTION 'Atomic provider settlement test fixture collision; refusing to touch pre-existing rows';
+  END IF;
+END;
+$fixture_preflight$;
+
 -- Canonical entitlement contract: one row per business with a JSONB feature
 -- map. The legacy scalar feature column, if present, is compatibility-only
 -- and must not be a required value for payment activation.
@@ -60,16 +81,16 @@ BEGIN
 
   INSERT INTO auth.users (id, email) VALUES
     ('f4000000-0000-0000-0000-000000000001', 'atomic-service-role@avenize.test')
-  ON CONFLICT (id) DO NOTHING;
+;
 
   INSERT INTO public.organizations (id, name) VALUES
     ('f1000000-0000-0000-0000-000000000001', 'Atomic Settlement Test Org')
-  ON CONFLICT (id) DO NOTHING;
+;
 
   INSERT INTO public.businesses (id, name, organization_id) VALUES
     ('f2000000-0000-0000-0000-000000000001', 'Atomic Settlement Paystack', 'f1000000-0000-0000-0000-000000000001'),
     ('f2000000-0000-0000-0000-000000000002', 'Atomic Settlement Paddle', 'f1000000-0000-0000-0000-000000000001')
-  ON CONFLICT (id) DO NOTHING;
+;
 
   FOR r IN
     SELECT tgname FROM pg_trigger
