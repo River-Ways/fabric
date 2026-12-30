@@ -66,6 +66,78 @@ $function$;
 REVOKE ALL ON FUNCTION public.get_public_regional_pricing(text, text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_public_regional_pricing(text, text) TO anon, authenticated, service_role;
 
+-- Harden the original customer-portal token entrypoints. The initial
+-- migration did not reject null/short bearer tokens and accepted expired
+-- invitations. Preserve the public token flow while bounding cheap invalid
+-- requests and enforcing invitation expiry before acceptance.
+CREATE OR REPLACE FUNCTION public.accept_portal_invitation(p_token text)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_id uuid;
+BEGIN
+  IF p_token IS NULL OR length(btrim(p_token)) < 32 THEN
+    RETURN NULL;
+  END IF;
+
+  UPDATE public.portal_invitations
+  SET status = 'accepted',
+      accepted_at = now()
+  WHERE token = p_token
+    AND status = 'pending'
+    AND expires_at > now()
+  RETURNING id INTO v_id;
+
+  RETURN v_id;
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.verify_portal_session(p_token text)
+RETURNS TABLE (
+  invitation_id uuid,
+  business_id uuid,
+  email text,
+  can_view_invoices boolean,
+  can_view_quotes boolean,
+  can_view_projects boolean,
+  can_submit_tickets boolean
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF p_token IS NULL OR length(btrim(p_token)) < 32 THEN
+    RETURN;
+  END IF;
+
+  UPDATE public.portal_sessions
+  SET last_active_at = now()
+  WHERE token = p_token
+    AND expires_at > now();
+
+  RETURN QUERY
+  SELECT
+    pi.id,
+    pi.business_id,
+    pi.email,
+    pi.can_view_invoices,
+    pi.can_view_quotes,
+    pi.can_view_projects,
+    pi.can_submit_tickets
+  FROM public.portal_sessions AS ps
+  JOIN public.portal_invitations AS pi
+    ON pi.id = ps.invitation_id
+  WHERE ps.token = p_token
+    AND ps.expires_at > now()
+    AND pi.status = 'accepted'
+  LIMIT 1;
+END;
+$function$;
+
 ALTER FUNCTION public.accept_portal_invitation(text) SET search_path = '';
 ALTER FUNCTION public.convert_currency(numeric, text, text) SET search_path = '';
 ALTER FUNCTION public.decline_signature(text) SET search_path = '';
