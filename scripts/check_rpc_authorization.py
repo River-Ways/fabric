@@ -98,6 +98,10 @@ GUARD_PATTERNS = [
     #   NOT EXISTS (SELECT 1 FROM staff s WHERE s.id = p_staff_id AND s.business_id = v_bid)
     r"not\s+exists\s*\(\s*select\s+1\s+from\s+(?:public\.)?staff\s+\w*\s*where\s+[^)]*business_id\s*=",
     r"for\s+update[^;]*business_id",
+    # Explicit tenant membership query used by mark_chat_conversation_read.
+    r"where\s+s\.user_id\s*=\s*\(\s*select\s+auth\.uid\(\)\s*\)\s+and\s+s\.business_id\s*=\s*v_business_id",
+    # Meeting guest access is scoped by both meeting id and bearer token.
+    r"where\s+\w+\.meeting_id\s*=\s*p_meeting_id\s+and\s+\w+\.guest_token\s*=\s*p_guest_token\s+and\s+\w+\.status\s+in\s*\(",
 ]
 GUARD_RE = re.compile("|".join(GUARD_PATTERNS), re.I)
 
@@ -190,16 +194,15 @@ def collect_definitions() -> dict:
     return defs
 
 
-def anon_reachable_from_db() -> dict | None:
-    """Ask a real database which public SECURITY DEFINER functions anon can
-    execute. Returns None when no database is reachable.
+def client_reachability_from_db() -> dict | None:
+    """Ask the database which public SECURITY DEFINER functions anon and
+    authenticated clients can execute. Service-role-only and trigger-internal
+    writers are not client-reachable and must not be reported as client RPC
+    authorization defects.
 
-    Static grant parsing is not reliable here: several migrations revoke anon
-    with dynamic sweeps (enumerating pg_proc and looping), which no regex over
-    the migration text can follow. Guessing produced 35 anon findings where the
-    database disagrees. When a DB is available it is authoritative; when it is
-    not, ANON_WRITER is reported as UNKNOWN rather than as a failure, because
-    an unverifiable claim must not gate a release.
+    Static grant parsing is not reliable here: several migrations revoke
+    privileges with dynamic pg_proc sweeps. The database is authoritative;
+    when it is unavailable, reachability is UNVERIFIED rather than guessed.
     """
     url = os.environ.get("AVENIZE_AUDIT_DB_URL") or os.environ.get("SUPABASE_DB_URL")
     if not url:
@@ -220,12 +223,18 @@ def anon_reachable_from_db() -> dict | None:
     try:
         cur = conn.cursor()
         cur.execute("""
-            SELECT p.proname, bool_or(has_function_privilege('anon', p.oid, 'EXECUTE'))
+            SELECT
+                p.proname,
+                bool_or(has_function_privilege('anon', p.oid, 'EXECUTE')) AS anon_exec,
+                bool_or(has_function_privilege('authenticated', p.oid, 'EXECUTE')) AS authenticated_exec
             FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
             WHERE n.nspname = 'public' AND p.prosecdef
             GROUP BY p.proname
         """)
-        return {name: reachable for name, reachable in cur.fetchall()}
+        return {
+            name: {"anon": anon_exec, "authenticated": authenticated_exec}
+            for name, anon_exec, authenticated_exec in cur.fetchall()
+        }
     except Exception:
         return None
     finally:
@@ -234,7 +243,7 @@ def anon_reachable_from_db() -> dict | None:
 
 def analyze() -> list[dict]:
     defs = collect_definitions()
-    anon_state = anon_reachable_from_db()
+    client_state = client_reachability_from_db()
     findings: list[dict] = []
 
     for name, d in sorted(defs.items()):
@@ -252,24 +261,33 @@ def analyze() -> list[dict]:
             continue
 
         guarded = bool(GUARD_RE.search(body))
-        # Effective anon reachability comes from the database when available.
-        anon_reachable = None if anon_state is None else anon_state.get(name, False)
+        reachability = None if client_state is None else client_state.get(
+            name, {"anon": False, "authenticated": False}
+        )
+        anon_reachable = None if reachability is None else reachability["anon"]
+        authenticated_reachable = (
+            None if reachability is None else reachability["authenticated"]
+        )
+        client_reachable = (
+            None if reachability is None
+            else bool(anon_reachable or authenticated_reachable)
+        )
 
-        # Reachability by anon is not by itself a defect. Many writers are
-        # technically anon-executable (approve_expense_claim is, per the
-        # database) but their body resolves the caller and refuses when there
-        # is no session, so they fail closed. The exploitable combination is
-        # anon-reachable AND unguarded: no session to resolve, and no check to
-        # stop it. That intersection is the P0.
+        # Only client-reachable functions are RPC authorization surfaces.
+        # A SECURITY DEFINER writer callable solely by service_role or by a
+        # database trigger is not an untrusted-client writer. Anonymous
+        # reachability is P0 unless the function is a registered pre-auth
+        # token/bootstrap flow; authenticated-only reachability is advisory.
         if not guarded:
-            if anon_reachable is None:
+            if reachability is None:
                 findings.append({
                     "rule": "UNGUARDED_WRITER",
                     "function": name,
                     "file": d["file"],
                     "severity": "UNVERIFIED",
-                    "detail": "writes with no authorization check; anon "
-                              "reachability unverified (set AVENIZE_AUDIT_DB_URL).",
+                    "detail": "writes with no authorization check; anon and "
+                              "authenticated reachability unverified "
+                              "(set AVENIZE_AUDIT_DB_URL).",
                 })
             elif anon_reachable and name not in PREAUTH_ALLOWED:
                 findings.append({
@@ -282,22 +300,23 @@ def analyze() -> list[dict]:
                               "registered pre-auth entry point. RLS does not "
                               "apply to SECURITY DEFINER.",
                 })
-            else:
+            elif client_reachable:
                 findings.append({
                     "rule": "UNGUARDED_WRITER",
                     "function": name,
                     "file": d["file"],
                     "severity": "P1",
-                    "detail": "SECURITY DEFINER writes with no authorization "
-                              "check. Not anon-reachable, so an authenticated "
-                              "caller is required, but nothing stops that "
-                              "caller acting across tenants.",
+                    "detail": (
+                        "SECURITY DEFINER writes with no recognized caller "
+                        "authorization expression and is client-reachable; "
+                        "review its tenant or bearer-token boundary."
+                    ),
                 })
 
         # A trusted actor parameter is only a defect if the body does not
         # verify it against the session.
         actor_params = ACTOR_PARAM_RE.findall(d["args"])
-        if actor_params:
+        if actor_params and (reachability is None or client_reachable):
             verifies_actor = bool(re.search(
                 r"p_(approver_id|approved_by|actor_id|decided_by|granted_by|performed_by)"
                 r"\s+is\s+distinct\s+from\s+v_(staff|actor|caller)\.id",
@@ -354,13 +373,9 @@ def main() -> int:
     unallowed = [f for f in findings if f"{f['rule']}:{f['function']}" not in allow]
     suppressed = [f for f in findings if f"{f['rule']}:{f['function']}" in allow]
 
-    # Only P0 blocks. The P1 rules are genuinely useful signal but too broad to
-    # gate on: several P1 findings are legitimate pre-auth flows that derive the
-    # tenant from a token the caller must already hold (get_quote_by_token,
-    # respond_to_quote, record_signature, verify_api_key). The token IS the
-    # authorization there, so the absence of a membership helper is correct
-    # rather than a defect. P0 is the intersection that cannot be legitimate:
-    # no session to resolve, no check to stop it, and reachable by anon.
+    # Only P0 blocks. P1 remains advisory for client-reachable authenticated
+    # writers and registered pre-auth token flows. Service-role-only and
+    # trigger-internal writers are excluded from the client RPC surface.
     failing = [f for f in unallowed if f["severity"] == "P0"]
     advisory = [f for f in unallowed if f["severity"] != "P0"]
 
