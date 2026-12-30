@@ -69,6 +69,16 @@ if (!vercelConfig.rewrites?.some((rule) => rule.source === "/" && rule.destinati
 if (vercelConfig.git?.deploymentEnabled?.main !== false) {
   problems.push("Vercel automatic Production deployment from main must remain disabled.");
 }
+const redirects = vercelConfig.redirects ?? [];
+if (!redirects.some((rule) => rule.source === "/" && rule.destination === "/app" && rule.has?.some((condition) => condition.type === "host" && condition.value === "app.avenize.com"))) {
+  problems.push("app.avenize.com root must redirect to /app.");
+}
+if (!redirects.some((rule) => rule.has?.some((condition) => condition.type === "query" && ["reference", "trxref"].includes(condition.key)) && String(rule.destination).includes("/app/subscription"))) {
+  problems.push("Paystack reference/trxref returns must be forwarded to Subscription & Billing.");
+}
+if (!redirects.some((rule) => rule.source === "/book" && rule.destination === "/contact")) {
+  problems.push("The generic /book route must redirect to /contact.");
+}
 if (!appShell.includes('id="root"') || !/name="robots" content="noindex/i.test(appShell)) {
   problems.push("The Vercel SPA shell must have the application root and a noindex directive.");
 }
