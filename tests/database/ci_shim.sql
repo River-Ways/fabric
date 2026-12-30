@@ -80,7 +80,14 @@ $$;
 -- auth.role() — Supabase returns the current role string. In CI return
 -- 'authenticated' so role-checking expressions resolve without erroring.
 CREATE OR REPLACE FUNCTION auth.role() RETURNS TEXT
-LANGUAGE sql STABLE AS $$ SELECT 'authenticated'; $$;
+LANGUAGE sql STABLE AS $ SELECT 'authenticated'; $;
+
+-- Match Supabase's default auth-schema privileges for API roles. The RLS
+-- attack tests execute auth.uid() directly as authenticated, not only through
+-- policies; a bare PostgreSQL role otherwise cannot resolve auth.uid().
+GRANT USAGE ON SCHEMA auth TO anon, authenticated, service_role;
+GRANT EXECUTE ON FUNCTION auth.uid(), auth.jwt(), auth.role()
+  TO anon, authenticated, service_role;
 
 -- update_updated_at_column() — defined in 025/026/027 but referenced by
 -- 023 (which sorts before 025). Provide it here so 023's triggers apply.
