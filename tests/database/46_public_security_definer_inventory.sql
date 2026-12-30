@@ -34,7 +34,6 @@ BEGIN
       ('book_appointment_by_slug', 'p_business_slug text, p_service_id uuid, p_name text, p_email text, p_start_time timestamp with time zone, p_phone text, p_notes text, p_staff_id uuid'),
       ('decline_signature', 'p_token text'),
       ('get_enabled_sso_providers', 'p_business_slug text'),
-      ('get_exchange_rate', 'p_from_currency text, p_to_currency text'),
       ('get_pricing_tiers', ''),
       ('get_public_booking_availability', 'p_business_slug text, p_service_id uuid, p_day_start timestamp with time zone, p_day_end timestamp with time zone, p_staff_id uuid'),
       ('get_public_booking_page', 'p_business_slug text'),
