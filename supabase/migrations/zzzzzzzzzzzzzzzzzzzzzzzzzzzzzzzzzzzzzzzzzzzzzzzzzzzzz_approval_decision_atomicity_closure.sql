@@ -78,6 +78,11 @@ GRANT SELECT ON TABLE public.approvals TO authenticated;
 GRANT SELECT ON TABLE public.approval_actions TO authenticated;
 GRANT SELECT ON TABLE public.approval_requests TO authenticated;
 
+-- Views execute with the view owner's privileges by default. Force the
+-- approval compatibility view to evaluate underlying grants and RLS as the
+-- caller, so its SELECT path cannot bypass current_visible_approval_ids().
+ALTER VIEW public.approval_requests SET (security_invoker = true);
+
 CREATE OR REPLACE FUNCTION public.decide_approval(
   p_approval_id uuid,
   p_action text,
