@@ -51,6 +51,10 @@ BEGIN
   IF public.convert_currency(12, 'USD', 'USD') IS DISTINCT FROM 12 THEN
     RAISE EXCEPTION 'Currency conversion no-op control failed';
   END IF;
+
+  IF jsonb_typeof(public.get_public_regional_pricing('NG', 'yearly')) IS DISTINCT FROM 'object' THEN
+    RAISE EXCEPTION 'Public regional pricing RPC returned an invalid shape';
+  END IF;
 END;
 $$;
 
