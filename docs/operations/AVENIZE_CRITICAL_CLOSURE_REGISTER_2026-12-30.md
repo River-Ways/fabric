@@ -745,3 +745,76 @@ The existing pricing paths were not governed by one effective-price calculation:
 8. Update the public pricing page / VAT / quote and invoice paths if their source audit reveals any remaining direct reads of legacy columns.
 
 **Status:** IMPLEMENTED IN DRAFT; not yet verified, independently validated, certified, merged or released. Production pricing remains unchanged.
+
+
+---
+
+## 16. Exact-head close-and-confirm diagnostic — 2026-12-30, 14:57 WAT
+
+**Control candidate:** draft PR #1164, `integration/avenize-master-workstream-20261228`  
+**Exact integration SHA:** `c101912e5a7f7f862bac64585211c4bd07b0e5c6`  
+**Actions event:** `pull_request`; runs were fetched against this exact SHA.  
+**Production state:** unchanged. No merge, production deployment, migration, payment, customer-data mutation, DNS change, secret disclosure or paid-plan change was performed.
+
+### ACCR-01 — exact-head workflow reconciliation
+
+Completed successfully on this SHA:
+- Agent Harness Gate — run `52763917414`
+- Standalone Feature Completeness Gate — `52763917274`
+- Cloudflare PR Preview workflow — `52763917543` (**workflow success only; not Vercel Preview evidence**)
+- Brand Constitution — `52763917495`
+- Dependency Review — `52763917371`
+- Chain Verification — `52763917264`
+- Store Readiness — `52763917533`
+- Launch Performance — `52763917229`
+- Capability Foundation Gate — `52763917342`
+- ASAL-5 Security Gate — `52763917320`
+- CodeQL — `52763917310`
+- UX Tests — `52763917369`
+
+Not passed:
+- CI — run `52763917296`, cancelled.
+- Acquisition Readiness Evidence — `52763917222`, cancelled.
+- Mobile Native Build — `52763917335`, cancelled.
+- Adversarial Security Battery — `52763917386`, failed.
+- Operationalization — `52763917321`, failed.
+- Launch Security — `52763917223`, failed.
+- Schema Drift Check — `52763917265`, failed.
+- Free Security Certification — `52763917198`, failed.
+
+The Vercel commit status for this integration SHA is failure with the Free-plan build-rate-limit target. This is an external quota block, not a source-code build failure; retain the Free/Hobby plan and do not retry or upgrade while the cap is active.
+
+### ACCR-03 — one generated-artifact defect explains two failing workflows
+
+The exact-head Operationalization job ran the test suite successfully: **155 test files and 1,432 tests passed**. Its final cleanliness check failed because the canonical generators changed exactly two tracked files:
+- `supabase/constitution/rpc-manifest.json`
+- `supabase/contract/production_contract.json`
+
+Schema Drift's only failed job was `contract-manifest`; it reported the same two-file delta. Both changes update the `defined_in` migration provenance for `control_plane_set_riverways_admin` to the later final-order platform-operator MFA migration. The other Schema Drift jobs passed: dead-ui, pricing-constitution, migration-test, design-constitution and schema-drift. Shadowed-columns also passed; governance was skipped, not passed.
+
+**Closure action:** regenerate both artifacts with the canonical generators on the controlled source branch, inspect the complete diff and security classification, commit the generated outputs, then rerun Operationalization and Schema Drift on the new exact head. Do not hand-edit generated JSON. This is one shared root cause, not two independent product defects.
+
+### ACCR-23 — security findings separated from scanner execution
+
+- Semgrep ran 412 rules across 1,577 files and reported **zero findings**.
+- The Adversarial Security Battery and Launch Security failures are caused by control 2, historical Git secret-pattern matches. The audit explicitly reports **zero current-tree hits**. The matched historical blobs include documentation/test examples containing scanner-pattern strings and the scanner's own pattern definitions. This is not evidence that an active credential exists, but it is not yet a pass: each fingerprint must be classified against the exact blob/context and verified-secret status. Preserve the scanner and its negative controls; do not suppress the control wholesale.
+- The Launch Security audit also retains WARN states for effective RLS/grants, route authorization, tenant isolation, mass assignment, native auth throttling, mandatory bot protection and per-route input validation. A migration marker or source assertion is not proof of effective production controls.
+- In the Adversarial Security Battery, authorized Nuclei and OWASP ZAP dynamic scans were **skipped**. No dynamic-scan pass is claimed.
+- Free Security Certification passed TruffleHog, OpenSSF Scorecard, Gitleaks, Dependency Review, npm high/critical audit and CodeQL. The npm audit reported zero vulnerabilities. MobSFscan failed on the Android minimum API level 24 finding (scanner recommendation API 29 or higher); screenshot protection was INFO and client-side role checks were warnings. The minimum supported Android version is a product-compatibility decision: assess device/user impact before raising minSdk. Client-side role checks must never be treated as authorization; verify the corresponding server-side RLS/RPC boundaries independently.
+
+### ACCR-21 / ACCR-22 — Preview and pipeline truth
+
+- The Cloudflare PR Preview workflow's green result above is not a Vercel Preview deployment and does not satisfy the selected Vercel hosting acceptance.
+- The Vercel status remains blocked by the Free-plan deployment/build quota. No paid upgrade or quota bypass is authorized.
+- Cancelled CI, Acquisition Readiness and Mobile Native Build workflows remain open evidence gaps. A cancelled job is not a pass.
+
+### Revised immediate execution order
+
+1. **ACCR-03:** regenerate and review the two canonical manifests; rerun Operationalization and Schema Drift on a new exact integration SHA.
+2. **ACCR-23:** classify every historical secret fingerprint and inspect the redacted scanner artifacts; keep control 2 open until all fingerprints are accounted for. Review the MobSF API-level finding and preserve the minSdk compatibility decision explicitly.
+3. **ACCR-04/05/06:** independently verify effective RLS, grants, staff identity, invitation and session boundaries against current integration; use disposable identities only for writes.
+4. **ACCR-01/22:** rerun the mandatory CI and acquisition workflows on one stable exact SHA; recover cancelled evidence and ensure required downstream jobs actually execute.
+5. **ACCR-21:** wait for Vercel Free quota reset, then perform guarded Preview validation only. Do not change Production, DNS or Cloudflare origin.
+6. Continue P0 customer workflow, pricing, payment/entitlement and Ads Gate closure in dependency order; keep all feature PRs draft until exact-head evidence and independent review pass.
+
+**Status vocabulary remains strict:** successful individual jobs are VERIFIED only for the exact SHA and scope they tested. The integration candidate is not yet INDEPENDENTLY VALIDATED, CERTIFIED or RELEASED.
