@@ -2,7 +2,7 @@
   "counts": {
     "tables": 544,
     "views": 6,
-    "functions": 654,
+    "functions": 655,
     "buckets": 10,
     "edge_functions": 36
   },
@@ -5950,7 +5950,17 @@
       "security_sensitive": true,
       "frontend_referenced": true,
       "signatures": [
-        "p_client_name text, p_items jsonb, p_vat_rate numeric, p_apply_wht boolean, p_wht_rate numeric, p_client_email text, p_client_address text, p_job_reference text, p_invoice_number text, p_due_date timestamptz, p_is_proforma boolean, p_notes text, p_currency text, p_staff_id uuid, p_business_id uuid",
+        "p_client_name text, p_items jsonb, p_vat_rate numeric, p_apply_wht boolean, p_wht_rate numeric, p_client_email text, p_client_address text, p_job_reference text, p_invoice_number text, p_due_date timestamptz, p_is_proforma boolean, p_notes text, p_currency text, p_staff_id uuid, p_business_id uuid"
+      ]
+    },
+    {
+      "kind": "function",
+      "name": "create_invoice_with_deal",
+      "defined_in": "20261230114001_customer_one_operational_authority.sql",
+      "repairable": false,
+      "security_sensitive": true,
+      "frontend_referenced": false,
+      "signatures": [
         "p_client_name text, p_items jsonb, p_vat_rate numeric, p_apply_wht boolean, p_wht_rate numeric, p_client_email text, p_client_address text, p_job_reference text, p_invoice_number text, p_due_date timestamptz, p_is_proforma boolean, p_notes text, p_currency text, p_staff_id uuid, p_business_id uuid, p_deal_id uuid"
       ]
     },
@@ -12135,7 +12145,9 @@
       "p_email text, p_role text, p_member_kind text, p_business_id uuid, p_expires_days int4"
     ],
     "create_invoice": [
-      "p_client_name text, p_items jsonb, p_vat_rate numeric, p_apply_wht boolean, p_wht_rate numeric, p_client_email text, p_client_address text, p_job_reference text, p_invoice_number text, p_due_date timestamptz, p_is_proforma boolean, p_notes text, p_currency text, p_staff_id uuid, p_business_id uuid",
+      "p_client_name text, p_items jsonb, p_vat_rate numeric, p_apply_wht boolean, p_wht_rate numeric, p_client_email text, p_client_address text, p_job_reference text, p_invoice_number text, p_due_date timestamptz, p_is_proforma boolean, p_notes text, p_currency text, p_staff_id uuid, p_business_id uuid"
+    ],
+    "create_invoice_with_deal": [
       "p_client_name text, p_items jsonb, p_vat_rate numeric, p_apply_wht boolean, p_wht_rate numeric, p_client_email text, p_client_address text, p_job_reference text, p_invoice_number text, p_due_date timestamptz, p_is_proforma boolean, p_notes text, p_currency text, p_staff_id uuid, p_business_id uuid, p_deal_id uuid"
     ],
     "create_journal_entry": [
