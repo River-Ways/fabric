@@ -137,24 +137,30 @@ def verify_totp_factor(base: str, key: str, access_token: str, factor_id: str, s
     if challenge_code != 200:
         return "", f"MFA challenge failed (HTTP {challenge_code})"
     try:
-        challenge_id = json.loads(challenge_body).get("id", "")
-    except json.JSONDecodeError:
+        challenge = json.loads(challenge_body)
+        challenge_id = challenge.get("id", "") if isinstance(challenge, dict) else ""
+    except (json.JSONDecodeError, TypeError):
         challenge_id = ""
-    if not challenge_id:
+    if not isinstance(challenge_id, str) or not challenge_id:
         return "", "MFA challenge returned no challenge id"
+    try:
+        code = totp_code(secret)
+    except (ValueError, TypeError):
+        return "", "MFA TOTP secret is invalid"
     verify_payload = json.dumps({
         "challenge_id": challenge_id,
-        "code": totp_code(secret),
+        "code": code,
     }).encode()
     verify_code, verify_body = http_probe(
         base, key, f"/auth/v1/factors/{factor_id}/verify", "POST", verify_payload, access_token)
     if verify_code != 200:
         return "", f"MFA verification failed (HTTP {verify_code})"
     try:
-        elevated_token = json.loads(verify_body).get("access_token", "")
-    except json.JSONDecodeError:
+        verification = json.loads(verify_body)
+        elevated_token = verification.get("access_token", "") if isinstance(verification, dict) else ""
+    except (json.JSONDecodeError, TypeError):
         elevated_token = ""
-    if not elevated_token:
+    if not isinstance(elevated_token, str) or not elevated_token:
         return "", "MFA verification returned no elevated session"
     claims = jwt_claims_without_verification(elevated_token)
     original_claims = jwt_claims_without_verification(access_token)
