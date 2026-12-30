@@ -142,7 +142,8 @@ export default function LeaveManagementPage() {
 
   async function handleApprove(requestId: string) {
     try {
-      const req = requests.find(r => r.id === requestId)
+      const req = pendingApprovals.find(item => item.id === requestId)?.request
+        ?? requests.find(r => r.id === requestId)
       // Guard the transition: only a pending request can be approved. This
       // prevents re-approving an already-approved/rejected request, which
       // would double-decrement the leave balance.
@@ -168,7 +169,8 @@ export default function LeaveManagementPage() {
 
   async function handleReject(requestId: string, reason: string) {
     try {
-      const req = requests.find(r => r.id === requestId)
+      const req = pendingApprovals.find(item => item.id === requestId)?.request
+        ?? requests.find(r => r.id === requestId)
       if (!req || req.status !== 'pending') {
         showToast('This request can no longer be rejected.', 'error')
         return
