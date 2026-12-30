@@ -312,3 +312,15 @@ The PR workflow was inspected from GitHub Actions logs rather than treating miss
 - The Supabase branch inventory shows only the default `main` branch, whose preview project is active but branch status reports `MIGRATIONS_FAILED`. The migration history endpoint reports the last applied migration as `20261225210000`; the candidate `20261230130000` is absent. This pre-existing database branch state is another reason not to use it as a validation target or apply the candidate there.
 
 The pricing candidate remains unmerged. Exact-head CI and isolated SQL/RLS/concurrency validation remain mandatory.
+
+
+## 14. Live USD catalogue consistency confirmation (read-only)
+
+A fresh read-only query of all five sellable canonical plans confirmed:
+
+- Legacy `usd_monthly_cents` and `usd_yearly_cents` currently equal their respective `usd_founding_monthly_cents` and `usd_founding_yearly_cents` values for Starter, Team, Business, Pro, and Scale.
+- Future USD values are configured separately for all five plans.
+- `founding_period_ends_at` is NULL for all five rows, so the deployed resolver currently remains on founding amounts; no future-price activation is occurring from a configured end timestamp at this time.
+- Therefore the resolver divergence identified earlier is a latent future-period defect, not evidence of a current customer-facing USD amount mismatch. No price fields were modified by this query.
+
+This confirms the proposed canonical resolver should use the founding/future columns, while the exact live behavior remains governed by the currently NULL founding-period end timestamp.
