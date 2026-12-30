@@ -49,6 +49,9 @@ def ensure_e2e_identity(base: str) -> tuple[str, str, str]:
     except json.JSONDecodeError: TEMP_USER_ID = ""
     if not TEMP_USER_ID: return "", "", "disposable E2E provisioning returned no user id"
     TEMP_EMAIL = email
+    # Mark the roster entry as potentially active before the network call:
+    # a timeout can occur after the server committed the activation.
+    TEMP_ADMIN = True
     admin_code, _ = http_probe(base, SERVICE_KEY, "/rest/v1/rpc/control_plane_set_riverways_admin", "POST", json.dumps({"p_user_id": TEMP_USER_ID, "p_active": True}).encode(), SERVICE_KEY)
     if admin_code not in (200, 201):
         cleanup_errors = cleanup_e2e_identity(base)
@@ -56,7 +59,6 @@ def ensure_e2e_identity(base: str) -> tuple[str, str, str]:
         if cleanup_errors:
             detail += "; cleanup: " + "; ".join(cleanup_errors)
         return "", "", detail
-    TEMP_ADMIN = True
     return email, password, "disposable-admin"
 
 def cleanup_e2e_identity(base: str) -> list[str]:
@@ -246,8 +248,15 @@ def main() -> int:
     finally:
         cleanup_errors = cleanup_e2e_identity(base)
         if cleanup_errors:
-            # Never report a clean certification run if temporary identity
-            # cleanup cannot be confirmed.
+            # Never leave a PASS report when temporary identity cleanup is
+            # uncertain, even if every preceding probe succeeded.
+            try:
+                report = json.loads(REPORT_PATH.read_text(encoding="utf-8"))
+                report["verdict"] = "BLOCKED"
+                report["disposable_identity_cleanup"] = {"pass": False, "errors": cleanup_errors}
+                REPORT_PATH.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+            except (OSError, json.JSONDecodeError):
+                pass
             print("Disposable identity cleanup: FAIL — " + "; ".join(cleanup_errors))
             raise SystemExit(1)
 
