@@ -1,0 +1,145 @@
+{
+ "schema": "avenize.repair-run.v1",
+ "run_id": "automation-b-20261230T0631Z",
+ "automation": "B - autonomous repair loop",
+ "timestamp_utc": "2026-12-30T06:34:50Z",
+ "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+ "candidate_sha_source": "git rev-parse HEAD after git clone --depth 1 (repo 301-redirects to canonical River-Ways/fabric)",
+ "issue": 1122,
+ "issue_title": "P1: close DNS rebinding gap in outbound webhook SSRF protection",
+ "issue_selection": "engineering-queue.json recommended_repair_task (rank 6); complement 2 - the highest-rank task that needs no production credential, no database and has zero competing PRs.",
+ "deduplication": {
+  "method": "Scanned 300 of 474 open PRs (title/body/head/base) for 1122, ssrf, rebind; GET /pulls/{n}/files for the two PRs that mention rebinding (870, 951); GitHub search API is:pr is:open rebinding -> 1 result (#870).",
+  "result": "No open PR, draft or branch modifies supabase/functions/_shared/outbound-webhook-url.ts, dispatch-webhooks/index.ts or dispatch-webhook-deliveries/index.ts. #870 and #951 only touch scripts/security/audit-webhook-egress.mjs.",
+  "competing_pr_opened": false,
+  "result_evidence_class": "SOURCE-CONFIRMED"
+ },
+ "verdict": "NO_CODE_PUSHED__GAP_REPRODUCED_AND_RUNTIME_CAPABILITY_UNRESOLVED__ESCALATED_ON_THE_ISSUE__BLOCKED",
+ "reproduction": {
+  "what": "The guard validates a hostname but returns a bare boolean, so the dispatchers' fetch() resolves the hostname a second time; a rebinding DNS answer between the two lookups reaches a private address.",
+  "script": "/tmp/repro-rebinding.mjs (not committed: it asserts absence of pinning, so it would go stale the moment the control is implemented). Reproduce with: node /tmp/repro-rebinding.mjs <path-to-outbound-webhook-url.ts>",
+  "output_main": [
+   "validation verdict for a rebinding host: true",
+   "typeof verdict: boolean -> carries no resolved address",
+   "resolver calls made by the guard: 2",
+   "exports of the guard module: isGloballyRoutableAddress, isPublicWebhookTarget, isSafeWebhookUrlSyntax"
+  ],
+  "output_pr1091_head": "identical",
+  "evidence_class": "TEST-CONFIRMED"
+ },
+ "commands": [
+  {
+   "cmd": "node scripts/security/audit-webhook-egress.mjs  (candidate ee853666)",
+   "exit": 1,
+   "result": "FAIL: 4 stale failures; the audit still expects the HTTPS/DNS checks inline in dispatch-webhooks/index.ts although they moved to the shared helper"
+  },
+  {
+   "cmd": "grep -rn 'Deno.connect|startTls|createHttpClient' supabase/ scripts/",
+   "exit": 1,
+   "result": "no matches: no address-pinning primitive anywhere in the repository"
+  },
+  {
+   "cmd": "node /tmp/repro-rebinding.mjs supabase/functions/_shared/outbound-webhook-url.ts",
+   "exit": 0,
+   "result": "rebinding host accepted (true); guard returns boolean only"
+  },
+  {
+   "cmd": "curl contents API: PR #1091 files -> /tmp/pr1091 (4 source files + audit)",
+   "exit": 0,
+   "result": "ok"
+  },
+  {
+   "cmd": "cd /tmp/pr1091 && node scripts/security/audit-webhook-egress.mjs",
+   "exit": 0,
+   "result": "PASS: shared HTTPS/DNS validation, redirect refusal, bounded input/output, rate limiting, outbound timeout"
+  },
+  {
+   "cmd": "cd /tmp/pr1091 && sed 's/redirect: manual/redirect: follow/' dispatch-webhook-deliveries && node scripts/security/audit-webhook-egress.mjs",
+   "exit": 1,
+   "result": "FAIL: 'both webhook dispatchers must refuse automatic redirects' -- #1091's audit is load-bearing on the delivery dispatcher, main's is not (main never reads that file)"
+  },
+  {
+   "cmd": "node /tmp/repro-rebinding.mjs /tmp/pr1091/supabase/functions/_shared/outbound-webhook-url.ts",
+   "exit": 0,
+   "result": "same rebinding acceptance on #1091's tree"
+  }
+ ],
+ "findings": [
+  {
+   "id": "A",
+   "claim": "The validated address never reaches the connection; fetch() re-resolves in both dispatchers (dispatch-webhooks:163->176, dispatch-webhook-deliveries:64->85).",
+   "evidence_class": "SOURCE-CONFIRMED"
+  },
+  {
+   "id": "B",
+   "claim": "The guard's contract is boolean-only, so no caller can pin even if it wanted to.",
+   "evidence_class": "TEST-CONFIRMED"
+  },
+  {
+   "id": "C",
+   "claim": "Whether this deployment's Edge Runtime permits outbound TCP/TLS (Deno.connect + Deno.startTls) -- the only route to address pinning with correct SNI -- is not determinable in this sandbox.",
+   "evidence_class": "UNRESOLVED"
+  },
+  {
+   "id": "D",
+   "claim": "Main's audit-webhook-egress.mjs is red on the candidate because the guard was centralized and the audit was not updated; PR #1091 already fixes it and its version is load-bearing on both dispatchers.",
+   "evidence_class": "TEST-CONFIRMED"
+  },
+  {
+   "id": "E",
+   "claim": "Whether any workflow is a REQUIRED check on main remains UNRESOLVED (branch protection API 403). avenize-chain-verification.yml:47 does invoke the audit.",
+   "evidence_class": "UNRESOLVED"
+  }
+ ],
+ "authority_decisions": [
+  {
+   "action": "implement pinned-address TLS transport",
+   "decision": "NOT DONE",
+   "reason": "Requires runtime capability proof plus a hand-written HTTP/1.1 client; unverifiable here, and a wrong guess converts a narrow TOCTOU into a total webhook-delivery outage. Replacing a live security-relevant delivery path blind is a regression."
+  },
+  {
+   "action": "disable arbitrary customer webhooks or add an egress proxy",
+   "decision": "NOT DONE",
+   "reason": "Infrastructure/product scope change; the issue text itself requires owner authorization."
+  },
+  {
+   "action": "weaken or delete any existing control",
+   "decision": "NOT DONE",
+   "reason": "Prohibited; isGloballyRoutableAddress, the A/AAAA pre-check, redirect:'manual' and the timeouts are untouched."
+  }
+ ],
+ "not_verified": [
+  "Runtime proof inside the actual Supabase Edge Runtime (issue requires it; no runtime, no deployment authorization here).",
+  "Edge Runtime outbound socket/TLS support (no Deno binary; documentation lookup hit quota/404 and did not settle it).",
+  "vitest suite tests/security/outbound-webhook-url.test.ts: node_modules not installed; not executed.",
+  "Database-dependent suites: no PostgreSQL in the sandbox (pg_isready/psql absent) - BLOCKED, nothing installed.",
+  "Whether any CI job is a required status check on main (403)."
+ ],
+ "input_hashes_sha256": {
+  "supabase/functions/_shared/outbound-webhook-url.ts": "c1c5a4832ed88983c697e717ba236e266e8a6aaef86a4d75946e9d2295ab767c",
+  "supabase/functions/dispatch-webhooks/index.ts": "dbc0e7cc88eb0e5f56d4b5d2b7effe70b2f110342acfecd33d111ccba9fd015c",
+  "supabase/functions/dispatch-webhook-deliveries/index.ts": "546cfcab0012c8472919ffc81ad3451c40ef562d38e459f0f7921138f4378435",
+  "scripts/security/audit-webhook-egress.mjs": "41d4ee3cab24a44658fc5ede172ff50a79d8d7818fc9e7b784329c3821c1701d",
+  ".github/workflows/avenize-chain-verification.yml": "8e9ed0b41c11ccf44b7e23f261dfd0ff891a3c4a3cd8fcb7313f6dc9580e66b2",
+  "tests/security/outbound-webhook-url.test.ts": "47c02214868860b2f4db858ae821b16608d565d2b9ced4e09da6b2dda4a0ddeb"
+ },
+ "tool_versions": {
+  "node": "v24.22.3",
+  "python3": "Python 3.13.15",
+  "git": "git version 2.47.3",
+  "npm": "12.2.2"
+ },
+ "external_artifacts": {
+  "issue_comment": "https://github.com/River-Ways/fabric/issues/1122#issuecomment-8212447973"
+ },
+ "safety_boundary": {
+  "obeyed": true,
+  "statements": [
+   "No production database write, migration apply, deployment, payment or merge.",
+   "SUPABASE_DB_URL and every production credential were not read or used.",
+   "No production webhook configuration or customer data touched.",
+   "No security control weakened, deleted or shrunk; no assertion relaxed.",
+   "Exactly one issue worked in this run (1122); issue 614 was inspected only through the queue's dedup record and the existing verification artifacts."
+  ]
+ }
+}

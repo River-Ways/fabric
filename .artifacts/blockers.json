@@ -1,6 +1,6 @@
 {
- "updated_at": "2026-12-22T06:40:00Z",
- "updated_by": "automation-b-20261222T0631Z",
+ "updated_at": "2026-12-30T06:34:50Z",
+ "updated_by": "automation-b-20261230T0631Z",
  "blockers": [
   {
    "id": "issue-636-db-replay-verification",
@@ -42,6 +42,17 @@
    "what_would_unblock": "An owner decision on the four questions in issue 1029 (at minimum: which roles may read payroll exception amounts, and whether the restriction is enforced in attention_viewable RLS, in scan_exceptions, or both). Then: branch fix/attention-exceptions-payroll-visibility from main, stop scan_exceptions writing total_net into the exception prose, gate the feed by role, and add the derived-path tests plus the negative control the issue lists.",
    "safe_work_completed": "Dedup confirmed no open PR or branch implements 1029 (branch described in the issue comment returns 404; no open PR names it). The disclosed producer (scan_exceptions) and consumer (attention_viewable) paths are named in the issue from a live postgres:15 probe; nothing was changed.",
    "note": "Database-dependent acceptance tests for this issue cannot run in this sandbox (no PostgreSQL); they are BLOCKED, not pass."
+  },
+  {
+   "id": "issue-1122-dns-rebinding-pinning",
+   "issue": 1122,
+   "severity": "P1",
+   "status": "BLOCKED",
+   "reason": "The repair (connect to the address that was validated, preserving SNI and certificate verification) is not expressible through fetch(). It needs a raw-socket TLS client (Deno.connect + Deno.startTls) or a vetted egress proxy. Whether this deployment's Edge Runtime permits outbound TCP/TLS is not determinable without the runtime, and issue #1122 additionally requires runtime proof inside the Edge Runtime. Implementing the transport blind would break webhook delivery outright if sockets are unavailable.",
+   "what_would_unblock": "Owner/runtime answer to: does the Edge Runtime allow outbound TCP/TLS or a pinned egress proxy? If sockets: ship the pinned transport plus the validation-vs-connect adversarial test. If not: owner chooses a network-level egress policy or suspension of arbitrary customer webhooks.",
+   "safe_work_completed": "Gap reproduced in an executable control against the real guard module (guard accepts a host whose connect-time answer is 169.254.169.254 and returns a boolean with no address). Determination table, reproduction and escalation posted to issue #1122 (comment 8212447973). Verified that PR #1091's repaired audit is green and load-bearing on both dispatchers, and that main's audit is red on the candidate.",
+   "evidence_path": ".artifacts/repair-runs/automation-b-20261230T0631Z-issue-1122-determination.json",
+   "run_id": "automation-b-20261230T0631Z"
   }
  ],
  "note": "Issue #636 text confirmed SOURCE-CONFIRMED: it names public.intelligence_capacity(uuid) and the exact replay mechanism (zz_ file aborts at line 1520 on return-type change; line 122 re-runs and restores lanname=sql, prosecdef=t, has_guard=f, authenticated can execute=t). CI wiring (SOURCE-CONFIRMED): ci.yml:244 applies once; schema-drift.yml:272 audits final state after that single apply; no workflow replays the chain, so #636's second-pass mechanism is not gated. test_convergence_guards.sh is unwired."
