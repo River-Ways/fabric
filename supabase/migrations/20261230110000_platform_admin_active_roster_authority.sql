@@ -52,19 +52,6 @@ $function$;
 COMMENT ON FUNCTION public.is_platform_admin() IS
   'Authorizes only authenticated AAL2 users present as active user_id entries in the externally managed platform.riverways_admins roster. Missing roster, missing membership, inactive membership, anonymous-auth, subject-only, service-role and AAL1 contexts fail closed. Legacy public.platform_admins email allowlist is not authoritative.';
 
-CREATE OR REPLACE FUNCTION public.is_riverways_admin()
-RETURNS boolean
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = pg_catalog, public, auth, pg_temp
-AS $function$
-  SELECT public.is_platform_admin();
-$function$;
-
-COMMENT ON FUNCTION public.is_riverways_admin() IS
-  'Compatibility alias for the canonical active platform.riverways_admins user-id roster check, including the native AAL2 requirement. It does not authorize through the legacy public.riverways_admins email allowlist.';
-
 -- Preserve the historical UUID-taking signature and its default argument for
 -- existing callers. The explicit no-argument overload above is an exact match;
 -- the UUID overload itself may only check the caller's own platform status.
@@ -85,10 +72,7 @@ END;
 $function$;
 
 COMMENT ON FUNCTION public.is_riverways_admin(uuid) IS
-  'Compatibility overload retains the legacy auth.uid() default for existing callers, but a supplied UUID for another user always returns false; authorization delegates to the permanent-user native AAL2 active-roster gate.';
-
-REVOKE ALL ON FUNCTION public.is_riverways_admin() FROM PUBLIC, anon, service_role;
-GRANT EXECUTE ON FUNCTION public.is_riverways_admin() TO authenticated;
+  'Canonical River Ways admin helper. Its legacy auth.uid() default preserves no-argument callers; a supplied UUID for another user always returns false. Authorization delegates to the permanent-user native AAL2 active-roster gate.';
 
 REVOKE ALL ON FUNCTION public.is_riverways_admin(uuid) FROM PUBLIC, anon, service_role;
 GRANT EXECUTE ON FUNCTION public.is_riverways_admin(uuid) TO authenticated;
