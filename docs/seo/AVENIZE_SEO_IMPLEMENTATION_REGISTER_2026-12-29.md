@@ -2182,3 +2182,34 @@ A review of the asynchronous Pixel bootstrap found a withdrawal race. If a visit
 9. **P2 — Keep PR #1178 draft, unmerged and unreleased until all required gates pass.**
 
 **Safety boundary:** no production deployment, DNS/Worker route change, Preview enablement, production database write, customer-data mutation, live payment, secret disclosure/rotation, paid-plan upgrade or release action was performed.
+
+
+## 73. Repair Android manifest XML parse failure — 30 December 2026
+
+### Exact-head evidence at 2156eceaee81be222bd8158c916917e64c4bea1b
+
+- Latest completed CI passed Edge Functions Type Check, TypeScript, lint, UI contract, schema drift, session lifecycle, localization, HTTPS transport, all 1,432 unit tests, agent harness, migration-apply suite, design constitution, UX gate, anti-slop gate, build and UI/UX constitution. Playwright E2E was still running at review time.
+- The two Sarah entrypoint Supabase client import corrections are verified by the green Edge Functions Type Check on this head.
+- Android native build reached Gradle manifest processing and failed because AndroidManifest.xml contained an illegal XML comment delimiter (double hyphen) between the Semgrep suppression and its explanation. This is a parser defect, not an exported-activity or deep-link policy change.
+- Fixed the comment delimiter only in android/app/src/main/AndroidManifest.xml (commit f39b8d169b6180f078a1ccbae52b5c35aa8def9c). Activity export status, auth/checkout URI filters, FileProvider and permissions remain unchanged. Exact-head Android build verification is pending.
+- UX Tests passed. The accessibility debt script still reports growth because scripts/accessible_button_baseline.json does not exist on the PR branch or main. Its zero fallback cannot distinguish historical debt from newly introduced controls. Do not manufacture a baseline from the PR; compare against trusted base-branch source and remediate true additions.
+- Operationalization generated manifests show source drift from migrations/contract data (new platform error objects, Sarah quota objects, indexes, policies and triggers). The output also shows attribution ambiguity where lexicographically later migration filenames overwrite defined_in for duplicate trigger definitions, and a frontend-reference classification changed. Review generator semantics before accepting outputs.
+- Semgrep reported 1,138 warnings and zero errors, but the security battery failed because the deterministic 20-control audit reports full-history Gitleaks evidence BLOCKED and WARN controls for live RLS effectiveness, route-level authorization, field tampering, auth throttling/bot protection and strict input validation. This is not a security certification.
+- Gitleaks scanned 26,936 commits / about 133.87 MB and reported 150 historical matches. TruffleHog found zero verified and 24 unverified findings; some verification attempts returned 403. Keep findings redacted and adjudicate provenance.
+- ASAL-5 production inspection remains blocked by Cloudflare Managed Challenge 403 on all three public routes. Acquisition readiness is 12 PASS / 0 FAIL / 3 BLOCKED / 5 notes. Preview remains blocked on isolated Supabase environment configuration.
+- Governance manifest generation remains out of sync. Migration tests, design constitution, shadowed-column, pricing constitution, contract-manifest, dead-UI and schema-drift jobs pass; governance registry check fails. Do not blindly commit generated artifacts or replay migrations.
+
+### Ordered workstream — refreshed
+
+1. **P0 — Verify Android manifest correction** on the new exact head; require successful processDebugMainManifest and assembleDebug.
+2. **P0 — Repair accessibility ratchet** to compare PR source against trusted base-branch inventory (no zero fallback and no PR-generated baseline); fix genuine new icon-only buttons.
+3. **P0 — Reconcile Supabase manifest generation**: fix deterministic source-attribution/contract-reference logic where demonstrably incorrect; regenerate and review semantic diffs for all six manifests and governance registry.
+4. **P0 — Complete CI E2E** and retain exact passing run evidence.
+5. **P0 — Security certification**: classify redacted historical Gitleaks/TruffleHog findings, verify effective production RLS and route-level auth/input controls, and keep blocked controls fail-closed.
+6. **P0 — Production/acquisition verification**: resolve Cloudflare challenge inspection and obtain independent payment/password evidence; do not initiate live transactions or weaken checks.
+7. **P0 — Isolated Preview**: verify separate non-production Supabase resources and safe credentials before enabling Preview.
+8. **P0 — Consent/telemetry certification**: exact-head consent grant/restore/withdrawal, verified payment telemetry and deployed vendor behavior.
+9. **P1 — Native Android/iOS acceptance** after Android build is green and real-device checks are possible.
+10. **P2 — PR #1178 remains draft, unmerged and unreleased until every required release gate passes.**
+
+**Safety boundary:** no production deployment, DNS/Worker route change, Preview enablement, production database write, customer-data mutation, live payment, secret disclosure/rotation, paid-plan upgrade or release action.
