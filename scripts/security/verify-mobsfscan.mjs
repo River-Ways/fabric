@@ -20,6 +20,7 @@ const filePaths = (finding) => [...new Set((finding.files ?? []).map((file) => n
 const manifest = read('android/app/src/main/AndroidManifest.xml')
 const androidVars = read('android/variables.gradle')
 const androidBoundaryTest = read('tests/security/android-deep-link-boundary.test.ts')
+const visitStorageTest = read('tests/frontend/lib/analyticsVisitStorage.test.ts')
 const tracker = read('src/lib/eventTracker.ts')
 
 const privacyPage = read('src/components/PrivacyRetentionSection.tsx')
@@ -32,7 +33,7 @@ const announcementPage = read('src/pages/Announcements.tsx')
 const announcementRls = read('supabase/migrations/20261230120000_announcement_admin_write_boundary.sql')
 const rlsAttackSuite = read('tests/database/04_rls_attack_suite.sql')
 const auditPage = read('src/pages/AuditLog.tsx')
-const auditRls = read('supabase/migrations/038_critical_infrastructure.sql')
+const auditRls = read('supabase/migrations/012_custom_branding.sql')
 const expensePage = read('src/pages/ExpenseClaims.tsx')
 const leavePage = read('src/pages/LeaveManagement.tsx')
 const operationsRls = read('supabase/migrations/039_operations_backbone.sql')
@@ -62,8 +63,9 @@ const roleGateProofs = {
     rlsAttackSuite.includes('ordinary staff created an announcement'),
   'src/pages/AuditLog.tsx': () =>
     auditPage.includes('audit_logs') &&
-    auditRls.includes('Admins can view audit logs') &&
-    auditRls.includes('user_is_admin'),
+    auditRls.includes('Audit view') &&
+    auditRls.includes('ON audit_logs FOR SELECT') &&
+    /role\s+IN\s*\(\s*'owner'\s*,\s*'manager'\s*\)/.test(auditRls),
   'src/pages/ExpenseClaims.tsx': () =>
     expensePage.includes('expense_claims') &&
     operationsRls.includes('Admins can manage all expenses') &&
@@ -83,6 +85,8 @@ const allowedRules = {
       androidVars.includes('targetSdkVersion = 36') &&
       manifest.includes('android:taskAffinity=""') &&
       manifest.includes('android:launchMode="singleTask"') &&
+      manifest.includes('<uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36" />') &&
+      androidBoundaryTest.includes('android:targetSdkVersion="36"') &&
       androidBoundaryTest.includes('targetSdkVersion') &&
       androidBoundaryTest.includes('android:taskAffinity') &&
       androidBoundaryTest.includes('toHaveLength(1)'),

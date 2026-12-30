@@ -2382,3 +2382,12 @@ A correction to the interpretation recorded in section 73:
 7. P1 — Native device acceptance.
 8. P2 — PR #1178 remains draft, unmerged and unreleased until every required release gate passes.
 
+## 82. Reconcile scanner evidence and Android SDK declaration — 30 December 2026
+
+- Preserved the additional Android commits on the active PR branch. AndroidManifest.xml now mirrors minSdk 24 / targetSdk 36 for source scanners while Gradle remains authoritative during native build; the native security test asserts both declarations.
+- MobSF adjudication now checks the exact manifest SDK declaration and its regression assertion before accepting either Android task-hijacking heuristic.
+- Corrected the audit-log server evidence mapping: the SELECT boundary is the Audit view policy in 012_custom_branding.sql, scoped to owner/manager membership; the prior adjudicator pointed at the wrong migration.
+- Strengthened analytics visit-storage adjudication to require its dedicated regression test.
+- Consolidated the cleartext-HTTP negative control to one composed test fixture constant; no production endpoint or transport behavior was changed.
+- These source-evidence changes are pending a fresh MobSF, CI and native build run at the latest PR head.
+
