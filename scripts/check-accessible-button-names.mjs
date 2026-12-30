@@ -112,7 +112,10 @@ function findViolations(file, src) {
   return out
 }
 
-const files = walk(join(root, 'src'))
+const scanRoot = process.env.AVENIZE_ACCESSIBLE_SCAN_ROOT
+  ? resolve(root, process.env.AVENIZE_ACCESSIBLE_SCAN_ROOT)
+  : join(root, 'src')
+const files = walk(scanRoot)
 const violations = []
 for (const f of files) {
   violations.push(...findViolations(f, readFileSync(f, 'utf8')))
