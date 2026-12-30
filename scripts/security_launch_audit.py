@@ -21,6 +21,35 @@ SECRET_PATTERNS = [
     re.compile(r'(?:PAYSTACK_SECRET_KEY|RESEND_API_KEY)\s*[:=]\s*["\']?(?!\$|<|your_|replace_|changeme|example)[A-Za-z0-9._-]{20,}', re.I),
 ]
 
+# Tesseract ships its compiled WASM module as one very large base64 string in
+# these generated loader files. Byte sequences inside that opaque payload can
+# coincidentally resemble AWS access-key IDs (e.g. AKIA...), but are not
+# executable credential assignments. Only suppress matches wholly inside a
+# verified large base64 literal in these exact generated assets; scan all
+# surrounding JavaScript and every other tracked file normally.
+GENERATED_WASM_LOADERS = {
+    'public/tesseract/tesseract-core-lstm.wasm.js',
+    'public/tesseract/tesseract-core-relaxedsimd-lstm.wasm.js',
+}
+LARGE_BASE64_LITERAL = re.compile(r'(["\'])([A-Za-z0-9+/=]{100000,})\1')
+
+
+def has_secret_match(path: Path) -> bool:
+    content = read(path)
+    ignored_ranges: list[tuple[int, int]] = []
+    if path.relative_to(ROOT).as_posix() in GENERATED_WASM_LOADERS:
+        for match in LARGE_BASE64_LITERAL.finditer(content):
+            payload = match.group(2)
+            if len(payload) >= 1_000_000 and len(payload) % 4 == 0:
+                ignored_ranges.append(match.span(2))
+
+    for pattern in SECRET_PATTERNS:
+        for match in pattern.finditer(content):
+            if any(start <= match.start() < end for start, end in ignored_ranges):
+                continue
+            return True
+    return False
+
 
 def tracked_files() -> list[Path]:
     out = subprocess.check_output(['git','ls-files','-co','--exclude-standard'], cwd=ROOT, text=True)
@@ -56,7 +85,7 @@ def main() -> int:
         all_text,
         re.I,
     )
-    hits = [p.relative_to(ROOT).as_posix() for p in files if any(rx.search(read(p)) for rx in SECRET_PATTERNS)]
+    hits = [p.relative_to(ROOT).as_posix() for p in files if has_secret_match(p)]
     results.append({'id':1,'name':'Hide API keys','status':'PASS' if not client_secret else 'FAIL','evidence':'No privileged secret exposed through VITE_* client configuration.' if not client_secret else 'Privileged secret-like VITE variable is assigned in tracked content.'})
     results.append({'id':2,'name':'Purge Git secrets','status':'BLOCKED','evidence':'Current tracked tree scanned; historical Git secret purge/rotation requires repository-history access. Current-tree hits: '+(', '.join(hits) if hits else 'none')})
     results.append({'id':3,'name':'Use public DB key','status':'PASS' if 'VITE_SUPABASE_ANON_KEY' in all_text and not client_secret else 'FAIL','evidence':'Frontend uses the publishable/anon Supabase key pattern; service-role key is not a client variable.'})

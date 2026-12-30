@@ -345,7 +345,7 @@ begin
 
   -- Internal caller: clear any claims so auth.uid() is NULL, exactly as a
   -- trigger or a service-role edge function would present.
-  perform set_config('request.jwt.claims', '', false);
+  perform set_config('request.jwt.claims', '{}', true);
 
   perform public.link_entities(
     v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
@@ -362,12 +362,12 @@ begin
   -- for the wrong reason - the self-isolation defect this file already hit
   -- once. Restore claims too, since set_config with is_local=false persists.
   delete from public.entity_relationships where business_id = v_other_biz;
-  perform set_config('request.jwt.claims', '', false);
+  perform set_config('request.jwt.claims', '{}', true);
 
   -- Browser caller with claims for a DIFFERENT business must still be refused.
   -- A member of v_biz is not a member of v_other_biz, so the write must not land.
   perform set_config(
-    'request.jwt.claims', json_build_object('sub', v_user)::text, false);
+    'request.jwt.claims', json_build_object('sub', v_user)::text, true);
 
   perform public.link_entities(
     v_other_biz, 'customer', v_contact, 'relates_to', 'deal', v_deal);
@@ -380,7 +380,13 @@ begin
   end if;
 
   delete from public.entity_relationships where business_id = v_other_biz;
-  perform set_config('request.jwt.claims', '', false);
+  perform set_config('request.jwt.claims', '{}', true);
+
+  -- graph_overview is a member-facing read and requires the authenticated
+  -- caller context. The preceding authorization negative control deliberately
+  -- cleared JWT claims; restore the fixture owner's claims before this read.
+  perform set_config(
+    'request.jwt.claims', json_build_object('sub', v_user)::text, true);
 
   ---------------------------------------------------------------------------
   -- JOURNEY 7: REPORTING SURFACE reads the consequences
