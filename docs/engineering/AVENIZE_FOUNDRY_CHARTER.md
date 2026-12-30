@@ -407,3 +407,12 @@ This is source-contract coverage; it does not replace live PostgreSQL role/negat
 
 - The validation branch is a fast-forward mirror of the Foundry PR head, with no divergent application code. Its sole purpose is to match the repository's explicit diagnostic push-trigger allowlist for the canonical CI workflow.
 - The PR branch remains the source of truth. Any CI result must be checked against the exact tree SHA, and the validation mirror must not be used to bypass PR review or release controls.
+
+
+## 25. Ambiguous disposable-identity provisioning is now a cleanup blocker — 2026-12-30
+
+- A failed or malformed Auth user-creation response can be ambiguous: the server may have committed user creation even if the client receives a timeout, 5xx, or unusable response body. With no confirmed user ID, the certification script cannot safely target deletion or operator deactivation.
+- Added an explicit `TEMP_PROVISIONING_UNCERTAIN` state. It is set before the create request, cleared only for a definitive 4xx rejection or after a valid non-empty user ID is received, and cleared after successful cleanup. If the outcome remains ambiguous, cleanup returns a blocking error and `main()` rewrites any otherwise successful report to BLOCKED and exits nonzero.
+- Added tests for malformed success responses and server-error/ambiguous creation outcomes, asserting that manual reconciliation is reported rather than silently treating cleanup as complete.
+- Commits: `20ab516d8465db050c9728f271446ff830e53b3a` (ambiguity state and cleanup blocker), `ee0aa77f17541f012ca47f89ed4f95375ac2d514` (regressions).
+- This is a fail-closed safeguard, not an automated orphan-recovery process. Do not list Auth users broadly or delete an identity without a confirmed ID. Exact-head CI and isolated certification remain pending.
