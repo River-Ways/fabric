@@ -153,6 +153,44 @@ BEGIN
       'service_role', 'public.control_plane_set_riverways_admin(uuid,boolean)', 'EXECUTE') THEN
     RAISE EXCEPTION 'service_role lost EXECUTE access to its internal RPCs';
   END IF;
+
+  -- Browser roles may use canonical onboarding/subsidiary RPCs, but must not
+  -- reach legacy bootstrap or backend SSO identity provisioning.
+  IF NOT has_function_privilege(
+      'authenticated', 'public.create_business_and_owner(text,text,text,text)', 'EXECUTE')
+     OR has_function_privilege(
+      'anon', 'public.create_business_and_owner(text,text,text,text)', 'EXECUTE')
+     OR NOT has_function_privilege(
+      'authenticated', 'public.create_subsidiary(text,text,uuid,text,text,text)', 'EXECUTE')
+     OR has_function_privilege(
+      'anon', 'public.create_subsidiary(text,text,uuid,text,text,text)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Canonical onboarding/subsidiary RPC grants are not correctly scoped';
+  END IF;
+
+  IF NOT has_function_privilege(
+      'authenticated', 'public.create_invite(text,text,text,uuid,integer)', 'EXECUTE')
+     OR has_function_privilege(
+      'anon', 'public.create_invite(text,text,text,uuid,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'create_invite must be callable only by authenticated business members';
+  END IF;
+
+  IF has_function_privilege(
+      'authenticated', 'public.bootstrap_business(text,text,uuid)', 'EXECUTE')
+     OR has_function_privilege(
+      'anon', 'public.bootstrap_business(text,text,uuid)', 'EXECUTE')
+     OR has_function_privilege(
+      'service_role', 'public.bootstrap_business(text,text,uuid)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Superseded bootstrap_business must not remain executable';
+  END IF;
+
+  IF has_function_privilege(
+      'authenticated', 'public.provision_sso_user(uuid,text,text,text,jsonb)', 'EXECUTE')
+     OR has_function_privilege(
+      'anon', 'public.provision_sso_user(uuid,text,text,text,jsonb)', 'EXECUTE')
+     OR NOT has_function_privilege(
+      'service_role', 'public.provision_sso_user(uuid,text,text,text,jsonb)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'provision_sso_user must be service_role-only';
+  END IF;
 END;
 $test$;
 
