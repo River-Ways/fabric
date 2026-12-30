@@ -95,7 +95,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/trufflehog"
           docker run --rm \
             -v "$PWD:/repo:ro" \
-            trufflesecurity/trufflehog:v3.101.0 \
+            ghcr.io/trufflesecurity/trufflehog:3.101.0 \
             git file:///repo --results=verified,unknown --fail --json \
             | jq -c '{DetectorName,DetectorType,Verified,SourceName,SourceType,SourceMetadata}' \
             > "$RUNNER_TEMP/trufflehog/trufflehog-history-metadata.jsonl"
