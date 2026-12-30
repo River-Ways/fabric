@@ -7,6 +7,7 @@ import { clearModuleAccessCache } from './useModuleAccess'
 import { clearExperienceContextCache } from './useExperienceContext'
 import { logPlatformActivity } from './riverwaysActivity'
 import { setSentryUser } from './sentry'
+import { resolveStaffRoleState } from './roleResolution'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
 import { ClockSkewError, isClockSkewError } from './probeVerifier'
 import {
@@ -264,24 +265,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               const { data: roleData, error: roleError } = await supabase.rpc('get_staff_roles', {
                 p_staff_id: identity.id,
               })
-              const validRoles = roleData?.authorized === true && Array.isArray(roleData.roles)
-                ? roleData.roles.filter((role: unknown): role is UserRole =>
-                    typeof role === 'string' && ['owner', 'admin', 'manager', 'team_lead', 'staff'].includes(role))
-                : [identity.role as UserRole]
-              const effectiveRole = roleData?.authorized === true &&
-                ['owner', 'admin', 'manager', 'team_lead', 'staff'].includes(roleData.effective)
-                ? roleData.effective as UserRole
-                : (identity.role as UserRole)
               if (roleError) {
                 console.warn('Could not verify held staff roles; falling back to primary role:', roleError)
               }
-              const authorizedActiveRole = validRoles.includes(data.active_role as UserRole)
-                ? data.active_role
-                : null
+              const roleState = resolveStaffRoleState(identity.role, data.active_role, roleData)
               const resolved = {
                 ...data,
-                active_role: authorizedActiveRole,
-                effective_role: effectiveRole,
+                ...roleState,
                 user: session?.user,
               } as Staff
               setStaff(resolved)
@@ -310,6 +300,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               name: fallbackName,
               email: session?.user?.email,
               role: fallbackRole,
+              active_role: null,
               effective_role: fallbackRole,
               job_title: null,
               active: identity.is_active,
