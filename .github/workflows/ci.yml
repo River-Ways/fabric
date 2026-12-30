@@ -284,6 +284,13 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/18_service_role_rpc_claim_guards.sql
 
+      # Pricing FX policy, resolver, audit append-only grants and NGN/USD
+      # conversion are a release-critical database contract, not just a source test.
+      - name: Authoritative pricing FX governance
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/19_authoritative_pricing_fx_governance.sql
+
       - name: Legacy public RPC surface lockdown
         env:
           PGPASSWORD: postgres
