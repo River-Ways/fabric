@@ -518,3 +518,11 @@ Draft PR [#1223](https://github.com/River-Ways/fabric/pull/1223) targets the cur
 **Expected candidate inventory (not yet certified):** 183 static declarations (44 root-level, 138 nested children, one index), 28 generated aliases, 211 definitions total, 210 unique non-index path patterns and zero duplicate paths.
 
 **Status:** source correction and AST test implemented in draft PR #1223; exact-head CI and AST result still pending. The existing 216-definition map remains the pre-correction integration snapshot until PR #1223 passes and is integrated. No route changes have reached production.
+
+
+### ACCR-17 verification note — 13:10 WAT
+
+- PR #1223 candidate head: `e34f81b2a95e5976dfba4357f7cb18e259c3568b`.
+- Local `node --check` passed for the AST generator. A focused TSX fixture test confirmed nested /app authentication inheritance, module-key extraction, Help Center route retention, direct dashboard redirect and generated alias expansion with no duplicate paths.
+- The actual full `src/App.tsx` count has not yet been executed locally or in CI. Exact-head CI, Launch Performance and Schema Drift jobs are queued with no runner assigned; no full-source count or CI pass is claimed.
+- Existing docs map remains the pre-correction 216-definition integration snapshot until PR #1223 passes and is integrated.
