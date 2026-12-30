@@ -215,6 +215,9 @@ BEGIN
   LOOP
     IF (v_function.proname || '(' || v_function.identity_args || ')') = ANY(v_public_allowlist) THEN
       EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO anon, authenticated, service_role', v_function.oid::regprocedure);
+    ELSIF v_function.oid = to_regprocedure('public.verify_api_key(text,inet)') THEN
+      EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', v_function.oid::regprocedure);
+      EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', v_function.oid::regprocedure);
     ELSE
       EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon', v_function.oid::regprocedure);
       EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO authenticated, service_role', v_function.oid::regprocedure);
