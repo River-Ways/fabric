@@ -91,13 +91,13 @@ export default function PrivacyRetentionSection() {
       // equivalent to organization_memberships.role.
       const { data: membership, error: membershipError } = await supabase
         .from('organization_memberships')
-        .select('role')
+        .select('role,is_active')
         .eq('organization_id', orgId)
         .eq('user_id', session.user.id)
         .eq('is_active', true)
         .maybeSingle()
       if (membershipError) throw membershipError
-      const allowed = canManageOrganizationPrivacy(membership?.role)
+      const allowed = canManageOrganizationPrivacy(membership?.role, membership?.is_active)
       setCanManagePrivacy(allowed)
       if (!allowed) {
         setPolicy(null); setHolds([]); setRuns([])
