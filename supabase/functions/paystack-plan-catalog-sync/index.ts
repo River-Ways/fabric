@@ -7,11 +7,6 @@ const json=(b:unknown,s=200)=>new Response(JSON.stringify(b),{status:s,headers:c
 type Currency='NGN'|'USD'
 type Cycle='monthly'|'yearly'
 
-function amountFor(tier:any,currency:Currency,cycle:Cycle){
-  if(currency==='USD') return Number(cycle==='monthly'?tier.usd_monthly_cents:tier.usd_yearly_cents)
-  return Number(cycle==='monthly'?tier.founding_monthly_cents:tier.founding_yearly_cents)
-}
-
 function intervalFor(cycle:Cycle){ return cycle==='monthly'?'monthly':'annually' }
 
 Deno.serve(async req=>{
@@ -45,15 +40,19 @@ Deno.serve(async req=>{
    if(!body.meta||page>=Number(body.meta.pageCount||1)) break
  }
 
- const tiers=await admin.from('pricing_tiers').select('plan_code,display_name,founding_monthly_cents,founding_yearly_cents,usd_monthly_cents,usd_yearly_cents,is_sellable').eq('is_sellable',true).order('display_order')
+ const tiers=await admin.from('pricing_tiers').select('plan_code,display_name,is_sellable').eq('is_sellable',true).order('display_order')
  if(tiers.error) return json({error:tiers.error.message},500)
 
  const results:any[]=[]
  for(const currency of ['NGN','USD'] as Currency[]){
    for(const tier of tiers.data||[]){
      for(const cycle of ['monthly','yearly'] as Cycle[]){
-       const amount=amountFor(tier,currency,cycle)
-       if(!Number.isFinite(amount)||amount<=0) return json({error:'Invalid pricing amount',planCode:tier.plan_code,currency,billingCycle:cycle},500)
+       const {data:resolvedAmount,error:priceError}=await admin.rpc(currency==='USD'?'plan_price_usd_cents':'plan_price_cents',{
+         p_plan_code:tier.plan_code,
+         p_billing_cycle:cycle
+       })
+       const amount=Number(resolvedAmount)
+       if(priceError||!Number.isFinite(amount)||amount<=0) return json({error:'Invalid pricing amount',planCode:tier.plan_code,currency,billingCycle:cycle},500)
        const interval=intervalFor(cycle)
        const region=currency==='NGN'?'Nigeria':'Global'
        const existing=plans.find(p=>
