@@ -436,3 +436,10 @@ Run `52703955037` (the earlier PR validation revision, not the latest head):
 6. Retry Vercel Preview only after the rate limit expires; then perform human session and provider-backed transaction validation before considering Ads Gate closure.
 
 **Release posture: NO-GO.** Ads Gate remains NO-GO. No production migration, customer-data/payment action, secret disclosure/rotation, DNS/Worker/WAF change, paid upgrade, or production release was performed.
+
+
+### ACL migration review correction — 2026-12-30
+
+- Follow-up commit `6434479d` tightens the global SECURITY DEFINER ACL loop: it snapshots effective anon/authenticated/service-role execution before revocation, removes PUBLIC/anon only from non-allowlisted functions that were actually anon-executable, and restores only the authenticated/service-role privileges that were already effective. It does not blanket-grant authenticated/service_role to previously private functions.
+- The `verify_api_key(text,inet)` server-only exception remains explicit and is not re-granted to authenticated. The 16-function clean-chain public allowlist plus optional `get_public_country_options()` remains the only anon surface.
+- Current integration head is now `6434479d3d516fb01ef78f5ea32196158b40dc26`. No exact-head workflow runs/check-runs are presently attached; the previous `127611b1` run set was cancelled after subsequent commits advanced the PR. The only current commit status is the known Vercel rate-limit failure. This migration change is source-reviewed but **not runtime-verified**.
