@@ -61,7 +61,7 @@ requireText('Cloudflare remains an explicit legacy deploy command', pkg, /"deplo
 requireText('Vercel Production promotion requires explicit release approval', productionGuard, /AVENIZE_PRODUCTION_RELEASE_APPROVED !== '1'/)
 requireText('Vercel Production promotion requires exact Preview evidence', productionGuard, /AVENIZE_VERCEL_PREVIEW_EVIDENCE !== 'PASS'/)
 requireText('Vercel Production promotion is pinned to an approved SHA', productionGuard, /AVENIZE_APPROVED_RELEASE_SHA/)
-requireText('Vercel Production promotion requires independent evidence', productionGuard, /AVENIZE_PRODUCTION_EVIDENCE !== 'PASS'/)
+requireText('Vercel Production promotion requires pre-deployment release certification', productionGuard, /AVENIZE_RELEASE_CERTIFICATION !== 'PASS'/)
 requireText('Vercel Production promotion requires security-header parity evidence', productionGuard, /AVENIZE_SECURITY_HEADERS_EVIDENCE !== 'PASS'/)
 requireText('Vercel Production promotion is restricted to main', productionGuard, /branch\.stdout\.trim\(\) !== 'main'/)
 requireText('Vercel Production promotion refuses dirty working trees', productionGuard, /status\.stdout\.trim\(\) !== ''/)
