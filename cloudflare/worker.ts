@@ -177,7 +177,7 @@ export default {
     // The app hostname is an authenticated SPA, not a discovery surface.
     // robots.txt is host-scoped, so never serve the marketing crawler policy here.
     if (host === APP_HOST && url.pathname === '/robots.txt') {
-      const appRobots = new Response('User-agent: *\\nDisallow: /\\n', {
+      const appRobots = new Response('User-agent: *\nDisallow: /\n', {
         headers: { 'Content-Type': 'text/plain; charset=utf-8' },
       })
       return withSecurityHeaders(appRobots, host, url.pathname)
