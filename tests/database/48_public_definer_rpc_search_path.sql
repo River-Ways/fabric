@@ -53,9 +53,12 @@ BEGIN
   -- get_public_country_options is present in the live production contract but
   -- is not created by the repository's clean migration baseline. When the
   -- function is installed, verify its public return contract as well.
-  IF to_regprocedure('public.get_public_country_options()') IS NOT NULL
-     AND jsonb_typeof(public.get_public_country_options()) IS DISTINCT FROM 'array' THEN
-    RAISE EXCEPTION 'Public country options RPC returned an invalid shape';
+  IF to_regprocedure('public.get_public_country_options()') IS NOT NULL THEN
+    EXECUTE 'SELECT jsonb_typeof(public.get_public_country_options())'
+      INTO v_country_options_type;
+    IF v_country_options_type IS DISTINCT FROM 'array' THEN
+      RAISE EXCEPTION 'Public country options RPC returned an invalid shape';
+    END IF;
   END IF;
   IF public.convert_currency(12, 'USD', 'USD') IS DISTINCT FROM 12 THEN
     RAISE EXCEPTION 'Currency conversion no-op control failed';
