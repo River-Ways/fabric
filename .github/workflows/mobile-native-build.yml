@@ -94,10 +94,6 @@ jobs:
     runs-on: macos-latest
     # PR builds use staging-only credentials; Production secrets never enter QA artifacts.
     environment: preview
-    env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_ORG_ID: team_3aQajPMibBD6X0nVUmDB8JHp
-      VERCEL_PROJECT_ID: prj_lhKViL5SoP123mxzLzGXY4AiucnT
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -111,11 +107,6 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
-      - name: Link isolated Vercel Preview project
-        run: |
-          set -euo pipefail
-          rm -rf .vercel
-          npx vercel link --yes --project=fabric --scope=apped2 --token="$VERCEL_TOKEN"
       - name: Validate staging Supabase credentials before building
         env:
           VITE_SUPABASE_URL: ${{ secrets.PREVIEW_SUPABASE_URL }}
