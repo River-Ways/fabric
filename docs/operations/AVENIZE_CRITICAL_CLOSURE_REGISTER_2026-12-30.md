@@ -1033,3 +1033,77 @@ The current integration tree includes further changes to `scripts/security_launc
 5. Keep PR #1164 draft until all required CI, security, schema, acquisition and Preview evidence is green on a stable SHA.
 
 **No production actions were performed.** No merge, deployment, migration, payment, customer-data mutation, DNS change, secret disclosure or paid-plan change occurred. ACCR-03 and ACCR-23 remain open pending exact-head execution evidence.
+
+
+---
+
+## 18. P0 pricing governance — candidate PR #1230
+
+**Priority:** P0 — pre-Ads commercial correctness  
+**Candidate:** [PR #1230](https://github.com/River-Ways/fabric/pull/1230), branch `fix/authoritative-pricing-fx-governance-20261230-r4`  
+**Base:** integration `6434479d3d516fb01ef78f5ea32196158b40dc26`  
+**Current candidate head at register update:** `c6b822106fb05262eb6e98668ab72d03cb693bf8`  
+**State:** draft; GitHub reports mergeable. Exact-head CI is pending/running; do not infer certification.
+
+### Confirmed source discrepancy
+
+- USD founding catalogue: Starter $19 / $190 annual; Team $59 / $590; Business $149 / $1,490; Pro $299 / $2,990; Scale $699 / $6,990.
+- USD future catalogue: Starter $27 / $270 annual; Team $83 / $830; Business $209 / $2,090; Pro $419 / $4,190; Scale $979 / $9,790.
+- Legacy NGN founding/future seed values do not follow the approved conversion.
+- `plan_price_cents` had hard-coded NGN fallbacks; `plan_price_usd_cents` did not share effective founding/future selection.
+- Paystack plan sync read legacy price columns and omitted VAT although checkout compares provider-plan amount with VAT-inclusive total.
+- Paddle compared Paddle major-unit amount directly to USD cents (unit mismatch) and independently selected effective catalogue columns.
+
+### Implemented in PR #1230
+
+- Centrally governed `pricing_fx_policy` seeded at ₦1,500/USD and append-only `pricing_fx_policy_events`.
+- Shared `avenize_plan_price_minor_units(plan, cycle, currency)` resolver selects founding/future USD values and derives NGN kobo.
+- Re-routes the existing NGN/USD price RPCs and public pricing catalogue through the shared resolver.
+- Paystack plan sync now consumes canonical prices and applies the same 7.5% NGN VAT as checkout; USD has no NGN VAT.
+- Paddle checkout now consumes canonical USD cents and normalizes Paddle major units to cents before comparison.
+- Database regression covers founding/future selection, starter FX amounts, public catalogue parity and VAT separation.
+- Regression is wired into both database CI lanes.
+- No provider calls, provider-plan writes, deployment, production data change, existing subscription rewrite, invoice/quote rewrite, or live pricing activation.
+
+### Expected conversion values
+
+| Plan | USD founding monthly | NGN founding monthly | USD founding annual | NGN founding annual |
+|---|---:|---:|---:|---:|
+| Starter | $19 | ₦28,500 | $190 | ₦285,000 |
+| Team | $59 | ₦88,500 | $590 | ₦885,000 |
+| Business | $149 | ₦223,500 | $1,490 | ₦2,235,000 |
+| Pro | $299 | ₦448,500 | $2,990 | ₦4,485,000 |
+| Scale | $699 | ₦1,048,500 | $6,990 | ₦10,485,000 |
+
+Annual and monthly figures are catalogue prices before applicable tax. Currency minor units are USD cents and NGN kobo.
+
+### Exact-head verification findings to date
+
+- Avenize Brand Constitution: PASS on prior candidate head; re-run required for current head.
+- Pricing Constitution: PASS on initial candidate head.
+- Initial database regression execution failed at the public-catalogue parity assertion. The assertion has been amended to emit the complete catalogue payload for diagnosis; rerun pending.
+- Python Security and Manifest Tests exposed two existing historical-secret scanner fixture assertion failures in the base integration source (not caused by pricing files): test lines 550 and 769. The allowlist fixture's exact blob/line/text contract is inconsistent. Track under ACCR-23 and fix in a separate security-focused change; do not suppress the scanner or mix unrelated changes into the pricing PR.
+- Schema Drift, contract-manifest regeneration, edge-function type checks and complete migration replay remain pending on the current candidate SHA.
+
+### Required closure
+
+1. Diagnose and pass the public-catalogue regression.
+2. Run all database migration and regression suites on the exact candidate head.
+3. Regenerate production contract and all Supabase manifests using the canonical generators; require a clean diff.
+4. Run edge-function type checks and full frontend/unit suite.
+5. Audit every remaining subscription renewal, payment reconcile, invoice/quote and tax path; verify existing customer price-lock snapshots remain immutable.
+6. Independently review policy-change permissions, append-only event integrity, integer bounds, VAT treatment and Paystack/Paddle unit contracts.
+7. Keep draft until exact-head checks pass; production price activation requires a separate release plan and customer-impact review.
+
+**Status:** IMPLEMENTED IN DRAFT; one database regression currently failed and is being diagnosed; not verified, independently validated, certified, merged or released.
+
+## 19. Independent pre-existing security test blocker
+
+**Priority:** P0 security verification blocker; separate from pricing PR #1230.  
+**Evidence:** CI run `52813067192`, job `Python Security and Manifest Tests`, failed two tests:
+- `test_exact_historical_aws_scanner_fixtures_are_blob_scoped` at `tests/security/test_historical_secret_scan.py:550`.
+- `test_historical_scanner_negative_controls_are_path_scoped` at `tests/security/test_historical_secret_scan.py:769`.
+
+Both failures are `_is_known_historical_blob_fixture(...)` returning false because exact immutable blob SHA / line number / fixture text no longer match the test's expected tuple. This is a scanner-test integrity issue, not grounds to widen or disable the historical-secret allowlist. Fix in a separate narrow PR after verifying the exact historical blob content and retaining cross-path/modified-line negative controls.
+
+**Status:** BASE-INTEGRATION TEST FAILURE CONFIRMED; remediation not yet implemented or certified.
