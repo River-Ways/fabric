@@ -286,3 +286,17 @@ The updated files were fetched back from the PR branch and passed 15 targeted as
 - Independent approval, stale-price protection, forced RLS, and no catalogue publication in the proposal workflow remain present.
 
 These are source-level assertions, not test-suite execution. The added Vitest tests have not yet been run locally; current-head GitHub Actions results must be checked before certification. No Edge Function has been deployed, no provider catalogue sync has been invoked, and no live database privilege or function change has been applied. The production migration inventory remains unchanged at `20261225210000`.
+
+
+## 12. Proposal concurrency lock-order correction (2026-12-30)
+
+A concurrency review found a potential deadlock in the first decision-RPC draft. Proposal creation locks the catalogue row before inserting into the one-pending-proposal unique index. The initial decision path locked the proposal row before locking the catalogue row. Under overlapping proposal creation and approval, those opposite lock orders could wait on each other.
+
+Corrected in commit `e62011756be1a796066664409292f6f813c78519`:
+
+- Both proposal creation and decisions now establish the same lock order: `pricing_tiers` first, then `pricing_change_proposals`.
+- Decision first reads the immutable proposal plan code without locking, locks the corresponding catalogue row, then locks and re-reads the proposal row `FOR UPDATE`.
+- The approved-price stale check reuses the already-held catalogue lock and the canonical resolver.
+- Added a source-contract regression test that checks catalogue-before-proposal lock ordering.
+
+The updated migration, test, and audit file were fetched back from the PR branch. Source-level checks now include the lock-order implementation and regression test. No concurrent database test has run; the fix remains a candidate until tested under actual concurrent sessions in an isolated database.
