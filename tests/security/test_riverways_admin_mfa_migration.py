@@ -12,6 +12,13 @@ class RiverwaysAdminMfaMigrationTests(unittest.TestCase):
     def setUpClass(cls):
         cls.sql = MIGRATION.read_text(encoding="utf-8").lower()
         cls.final_sql = FINAL_GUARD.read_text(encoding="utf-8").lower()
+        marker = "create or replace function public.control_plane_set_riverways_admin("
+        start = cls.final_sql.index(marker)
+        end = cls.final_sql.index("$;", start) + 3
+        cls.final_bridge = cls.final_sql[start:end]
+        verify_start = cls.final_sql.index("do $verify$")
+        verify_end = cls.final_sql.index("$verify$;", verify_start) + len("$verify$;")
+        cls.final_verify = cls.final_sql[verify_start:verify_end]
 
     def test_migration_uses_timestamped_version(self):
         self.assertTrue(MIGRATION.name[:14].isdigit())
@@ -27,10 +34,10 @@ class RiverwaysAdminMfaMigrationTests(unittest.TestCase):
         self.assertIn("mfa_required = true", self.sql)
 
     def test_final_order_migration_does_not_revert_mfa_requirement(self):
-        self.assertIn("values (p_user_id, true, true)", self.final_sql)
-        self.assertIn("mfa_required = true", self.final_sql)
-        self.assertNotIn("values (p_user_id, true, false)", self.final_sql)
-        self.assertIn("require mfa on activation and reactivation", self.final_sql)
+        self.assertIn("values (p_user_id, true, true)", self.final_bridge)
+        self.assertIn("mfa_required = true", self.final_bridge)
+        self.assertNotIn("values (p_user_id, true, false)", self.final_bridge)
+        self.assertIn("require mfa on activation and reactivation", self.final_verify)
 
     def test_bridge_is_not_executable_by_public_or_customer_roles(self):
         self.assertIn("from public, anon, authenticated", self.sql)
