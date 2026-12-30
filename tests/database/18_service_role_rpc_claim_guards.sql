@@ -19,7 +19,7 @@ DECLARE
   v_rows integer;
 BEGIN
   -- Anonymous JWT must be denied by the function body, not merely by grants.
-  PERFORM set_config('request.jwt.claims', json_build_object('role', 'anon')::text, false);
+  PERFORM set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
 
   BEGIN
     PERFORM * FROM public.claim_account_deletion_requests(1);
@@ -37,7 +37,7 @@ BEGIN
   END;
 
   BEGIN
-    PERFORM public.control_plane_set_riverways_admin(v_random_user, false);
+    PERFORM public.control_plane_set_riverways_admin(v_random_user, true);
     RAISE EXCEPTION 'anonymous caller reached River Ways platform-admin bridge';
   EXCEPTION WHEN SQLSTATE '42501' THEN
     NULL;
@@ -81,7 +81,7 @@ BEGIN
   -- Explicit service_role JWT must pass the function-level guard.
   -- Any data updates from the claim function are rolled back at the end.
   PERFORM set_config(
-    'request.jwt.claims', json_build_object('role', 'service_role')::text, false);
+    'request.jwt.claims', json_build_object('role', 'service_role')::text, true);
 
   PERFORM * FROM public.claim_account_deletion_requests(1);
   PERFORM public.finalize_account_deletion(
@@ -96,7 +96,7 @@ BEGIN
 
   -- Simulate a legacy roster row whose MFA flag was false. Reactivation must
   -- upgrade it rather than merely setting active=true.
-  PERFORM public.control_plane_set_riverways_admin(v_random_user, false);
+  PERFORM public.control_plane_set_riverways_admin(v_random_user, true);
   UPDATE platform.riverways_admins
      SET mfa_required = false
    WHERE user_id = v_random_user;
@@ -107,7 +107,7 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'control-plane bridge did not restore MFA for a reactivated operator';
   END IF;
-  PERFORM public.control_plane_set_riverways_admin(v_random_user, false);
+  PERFORM public.control_plane_set_riverways_admin(v_random_user, true);
 
   IF NOT has_function_privilege(
       'service_role', 'public.claim_account_deletion_requests(integer)', 'EXECUTE')
