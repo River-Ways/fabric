@@ -429,3 +429,12 @@ This is the single ordered control register for the Avenize master workstream. I
 - Commits `b12166f`, `427ef684`, `ac075542` add a collision preflight, serialize preflight + setup with a transaction-scoped advisory lock, and gate cleanup on successful fixture-creation commit.
 - Exact source readback confirms the protections. This is not shell/runtime evidence; exact-head workflow lookup returned no run for `ac0755428deb2bc8df77fed50ae3eee0719116bb`.
 - Next: execute test50 against a clean isolated database; confirm collision-preflight failure leaves pre-existing sentinel rows untouched; rerun tests 34/48/49, clean migration replay, deterministic manifests and full CI. PR #1203 remains draft/open/unmerged. Production remains **NO-GO**.
+
+
+### Lessons 2 — controlled integration delta reconciliation — 2026-12-30
+
+- Compared the latest integration base `4eb62a804007fccdcf871f44bdde6ddc921dfff2` to common ancestor `8afc3f49a6e59b70988ef42d00ab5301ef2ab452`: 46 commits / 12 changed paths.
+- Reconciled subsidiary parent-business RPC arguments, active membership and invite normalization guards, three staff identity/verified-creation/invite migrations, onboarding/subsidiary journey coverage, RPC privilege checks, and expanded historical-secret scanner fixtures.
+- Retained exact operation-name security classification instead of the base's broad generic operation substrings; all-migration SECURITY DEFINER overload and exact grant/search_path analysis remains in the branch. This is an intentional conservative classification decision, pending deterministic manifest generation and review.
+- Source reconciliation is not ancestry synchronization: branch remains 210 ahead / 46 behind, GitHub mergeable=false. No synthetic merge commit, CI pass or certification claimed.
+- Next: finish diff audit, controlled ancestry sync, regenerate/review manifests, execute clean migrations and SQL/frontend/security suites, then independent review and current-head Preview. Production remains **NO-GO**.
