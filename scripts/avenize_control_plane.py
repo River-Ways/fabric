@@ -50,6 +50,7 @@ def main() -> int:
     checks.append(run("governance-schema", [sys.executable, "scripts/verify_governance_schema.py"]))
     checks.append(run("security-launch-audit", [sys.executable, "scripts/security_launch_audit.py"]))
     checks.append(run("e2e-tenant-resolution-tests", [sys.executable, "-m", "unittest", "discover", "-s", "tests/security", "-p", "test_e2e_tenant_resolution.py"]))
+    checks.append(run("historical-secret-scanner-regressions", [sys.executable, "-m", "unittest", "discover", "-s", "tests/security", "-p", "test_historical_secret_scan.py"]))
     checks.append(run("production-e2e-shell-syntax", ["bash", "-n", "scripts/e2e-production.sh"]))
     checks.append(run("dependency-audit", ["npm", "audit", "--omit=dev", "--audit-level=high"]))
     checks.append(run("typecheck", ["npm", "run", "typecheck"]))
