@@ -39,9 +39,6 @@ jobs:
     env:
       REQUIRE_LIVE: '1'
       APP_URL: https://app.avenize.com/app
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
-      E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
       AVENIZE_ENABLE_PRODUCTION_E2E: ${{ github.event_name == 'workflow_dispatch' && inputs.run_production_e2e && 'true' || 'false' }}
       AVENIZE_ENABLE_PRODUCTION_CERTIFICATION: ${{ github.event_name == 'workflow_dispatch' && inputs.run_production_certification && 'true' || 'false' }}
     steps:
@@ -242,6 +239,12 @@ jobs:
           print('Authoritative production Supabase URL and validated public client key hydrated for the control plane.')
           PY
       - name: Run Avenize Control Plane
+        env:
+          # Privileged production credentials are exposed only to this step,
+          # never to checkout, package installation, or public-key hydration.
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          E2E_EMAIL: ${{ secrets.E2E_EMAIL }}
+          E2E_PASSWORD: ${{ secrets.E2E_PASSWORD }}
         run: npm run avenize:control-plane
       - name: Upload control-plane report
         if: always()
