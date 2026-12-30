@@ -1236,3 +1236,51 @@ Additional corrections after the initial draft:
 5. Only after integrated CI is green, complete the pricing renewal/price-lock/quote/invoice/tax consumer audit and obtain independent commercial/security review before any production price activation.
 
 **No production deployment, production migration, customer-data mutation, payment/provider action, DNS change, secret disclosure, or paid infrastructure upgrade was performed.**
+
+
+---
+
+## 23. Portal bearer-token minimum-length guard — PR #1237
+
+**Priority:** P0 security / pre-Ads.  
+**URL:** https://github.com/River-Ways/fabric/pull/1237  
+**Branch:** `fix/portal-token-minimum-length-guard-20261230`  
+**Head:** `beb4bbd89a2ab22f5bd2d929a124599e9249dcaa`  
+**State:** draft; mergeable at latest poll; CI queued/in progress.
+
+- Current integration's security inventory reported `accept_portal_invitation(text)` and `verify_portal_session(text)` as missing the required minimum 32-character bearer-token guard.
+- Adds a final-order migration rejecting null/short tokens before lookups or writes; preserves exact token comparison, existing invitation/session state semantics, and reviewed anon/authenticated access.
+- Pins empty search_path, fully qualifies relations, and adds null/short-token regression coverage.
+- Updates production contract and RPC manifest provenance.
+- **Status:** implemented in draft; exact-head clean migration replay and security inventory pending. No portal data or valid tokens were used or changed.
+
+## 24. Event bus search-path failure — PR #1238
+
+**Priority:** P0 reliability / tenant data integrity / pre-Ads.  
+**URL:** https://github.com/River-Ways/fabric/pull/1238  
+**Branch:** `fix/event-bus-search-path-closure-20261230`  
+**Head:** `3f8362433054884969da6a86f51fac88007449ed`  
+**State:** draft; mergeability and exact-head CI pending.
+
+### Evidence
+- Integration head `fcdc42c90d8d97e2c1433c75b6f52906a598a2e4` completed migration-test with a failure in `tests/database/04_rls_attack_suite.sql`: `relation "business_events" does not exist`.
+- The stack/query shows the canonical `emit_business_event` path resolving the event table unqualified. It is invoked through SECURITY DEFINER trigger paths where a caller's restricted/empty search_path can be inherited by nested functions.
+
+### Implemented
+- Re-defines `emit_business_event`, `process_business_event`, and `handler_update_entity_freshness` with empty search_path and schema-qualified event/handler/freshness relations.
+- Schema-qualifies dynamic handler dispatch to `public`.
+- Preserves existing membership checks, idempotency hash, event payload, dispatch ordering and error-recording behaviour.
+- Adds a database contract test and updates production/RPC manifest provenance.
+
+**Status:** implemented in draft; not yet verified. Acceptance requires test 04, new test 50, clean replay, full database suite and exact-head CI. No event rows or customer state changed.
+
+## 25. Current integration exact-head security signal
+
+- Latest observed integration candidate at the time of this update: `fcdc42c90d8d97e2c1433c75b6f52906a598a2e4`.
+- CI's Python Security and Manifest Tests: PASS; Type Check: PASS; Agent Harness: PASS; Unit Tests were still running at last poll.
+- Schema Drift's `contract-manifest`, `schema-drift`, `dead-ui`, `pricing-constitution`, `design-constitution`, and `shadowed-columns`: PASS; `migration-test`: FAIL.
+- Failure from `tests/database/46_public_security_definer_inventory.sql`: `accept_portal_invitation` and `verify_portal_session` lacked the minimum token-length guard. PR #1237 addresses this.
+- Event bus runtime failure from the preceding candidate is tracked separately in PR #1238.
+- The earlier optional-country-options test guard is now present on integration as a nested PL/pgSQL check; do not conflate that resolved source issue with the remaining test 46 inventory failure.
+
+**Current critical execution order:** (1) PR #1237 portal-token guard; (2) PR #1238 event-bus search-path closure; (3) PR #1236 settlement-test assertion repair; (4) PR #1231 currency-helper ACL closure; (5) PR #1232 historical-secret fixture integrity; (6) rerun PR #1230 pricing candidate against the reconciled integration base. Reconcile candidate branches narrowly; no blind merge/rebase. All remain unmerged and uncertified until exact-head gates pass.
