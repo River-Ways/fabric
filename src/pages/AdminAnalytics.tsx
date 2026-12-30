@@ -43,19 +43,19 @@ export default function AdminAnalytics() {
       setRecentEvents([])
       setLoadedBusinessId(null)
       setLoading(false)
-      setLoadError('Choose a business workspace to view analytics.')
+      setLoadError('Choose a business workspace to view visibleAnalytics.')
     }
   }, [businessId, businessLoading, timeRange])
 
   // Hide prior-workspace results immediately when the active business changes.
   const visibleAnalytics = loadedBusinessId === businessId ? analytics : null
-  const visibleRecentEvents = loadedBusinessId === businessId ? recentEvents : []
+  const visibleRecentEvents = loadedBusinessId === businessId ? visibleRecentEvents : []
 
   async function loadAnalytics() {
     const currentRequest = ++requestId.current
     if (!businessId) {
       setLoading(false)
-      setLoadError('Choose a business workspace to view analytics.')
+      setLoadError('Choose a business workspace to view visibleAnalytics.')
       return
     }
     setLoading(true)
@@ -197,7 +197,7 @@ export default function AdminAnalytics() {
   }
 
   const filteredEvents = selectedCategory === 'all' 
-    ? recentEvents 
+    ? visibleRecentEvents 
     : visibleRecentEvents.filter(e => e.category === selectedCategory)
 
   const totalCategoryCount = visibleAnalytics?.eventsByCategory.reduce((sum, c) => sum + c.count, 0) || 0
@@ -248,7 +248,7 @@ export default function AdminAnalytics() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <SummaryCard
           title="Total Events"
-          value={formatNumber(analytics?.totalEvents ?? 0)}
+          value={formatNumber(visibleAnalytics?.totalEvents ?? 0)}
           subtitle={`Last ${timeRange} days`}
           icon={<Activity size={20} />}
           color="bg-[var(--av-primary-soft)]"
@@ -262,14 +262,14 @@ export default function AdminAnalytics() {
         />
         <SummaryCard
           title="Errors"
-          value={analytics?.errorCount?.toString() || '0'}
-          subtitle={analytics?.totalEvents ? `${((analytics.errorCount / analytics.totalEvents) * 100).toFixed(2)}%` : '0%'}
+          value={visibleAnalytics?.errorCount?.toString() || '0'}
+          subtitle={visibleAnalytics?.totalEvents ? `${((visibleAnalytics.errorCount / visibleAnalytics.totalEvents) * 100).toFixed(2)}%` : '0%'}
           icon={<AlertTriangle size={20} />}
           color="bg-[var(--av-danger-soft)]"
         />
         <SummaryCard
           title="Avg Events/User"
-          value={analytics?.totalEvents ? Math.round(analytics.totalEvents / Math.max(1, new Set(recentEvents.map(e => e.user_id)).size)).toString() : '0'}
+          value={visibleAnalytics?.totalEvents ? Math.round(visibleAnalytics.totalEvents / Math.max(1, new Set(visibleRecentEvents.map(e => e.user_id)).size)).toString() : '0'}
           subtitle="Per user"
           icon={<TrendingUp size={20} />}
           color="bg-[var(--av-primary)]"
@@ -284,12 +284,12 @@ export default function AdminAnalytics() {
             <h2 className="font-semibold">Events Over Time</h2>
           </div>
           <div className="h-48">
-            {analytics?.eventsOverTime && analytics.eventsOverTime.length > 0 ? (
+            {visibleAnalytics?.eventsOverTime && visibleAnalytics.eventsOverTime.length > 0 ? (
               <LineChart 
-                data={analytics.eventsOverTime}
+                data={visibleAnalytics.eventsOverTime}
                 width={500}
                 height={180}
-                showDots={analytics.eventsOverTime.length <= 14}
+                showDots={visibleAnalytics.eventsOverTime.length <= 14}
                 fill
               />
             ) : (
@@ -306,10 +306,10 @@ export default function AdminAnalytics() {
         {/* Category Distribution - Pie Chart */}
         <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
           <h2 className="font-semibold mb-4">Category Distribution</h2>
-          {analytics?.eventsByCategory && analytics.eventsByCategory.length > 0 ? (
+          {visibleAnalytics?.eventsByCategory && visibleAnalytics.eventsByCategory.length > 0 ? (
             <div className="flex items-center justify-center">
               <PieChart 
-                data={analytics.eventsByCategory.map((cat) => ({
+                data={visibleAnalytics.eventsByCategory.map((cat) => ({
                   label: cat.category.replace('_', ' '),
                   value: cat.count,
                   color: getCategoryColor(cat.category),
@@ -331,9 +331,9 @@ export default function AdminAnalytics() {
       {/* Top Features Bar Chart */}
       <div className="bg-white rounded-2xl border border-black/[0.06] p-6 mb-6">
         <h2 className="font-semibold mb-4">Top Features</h2>
-        {analytics?.topFeatures && analytics.topFeatures.length > 0 ? (
+        {visibleAnalytics?.topFeatures && visibleAnalytics.topFeatures.length > 0 ? (
           <BarChart 
-            data={analytics.topFeatures.slice(0, 6).map((feature) => ({
+            data={visibleAnalytics.topFeatures.slice(0, 6).map((feature) => ({
               label: feature.action,
               value: feature.count,
             }))}
@@ -358,7 +358,7 @@ export default function AdminAnalytics() {
           <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
             <h2 className="font-semibold mb-4">Events by Category</h2>
             <div className="space-y-3">
-              {analytics?.eventsByCategory.map((cat) => {
+              {visibleAnalytics?.eventsByCategory.map((cat) => {
                 const Icon = categoryIcons[cat.category] || Activity
                 const colorClass = categoryColors[cat.category] || 'bg-white text-black'
                 const percentage = totalCategoryCount > 0 ? ((cat.count / totalCategoryCount) * 100).toFixed(1) : '0'
@@ -392,7 +392,7 @@ export default function AdminAnalytics() {
           <div className="bg-white rounded-2xl border border-black/[0.06] p-6">
             <h2 className="font-semibold mb-4">Most Used Features</h2>
             <div className="space-y-2">
-              {analytics?.topFeatures.map((feature, i) => (
+              {visibleAnalytics?.topFeatures.map((feature, i) => (
                 <div key={feature.action} className="flex items-center gap-4 p-3 bg-black/[0.02] rounded-xl">
                   <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm font-bold ${
                     i === 0 ? 'bg-[var(--av-warning-soft)]' : i === 1 ? 'bg-black' : i === 2 ? 'bg-amber-700' : 'bg-black/10 text-black'
@@ -405,7 +405,7 @@ export default function AdminAnalytics() {
                   </div>
                 </div>
               ))}
-              {(!analytics?.topFeatures || analytics.topFeatures.length === 0) && (
+              {(!visibleAnalytics?.topFeatures || visibleAnalytics.topFeatures.length === 0) && (
                 <div className="text-center py-8 text-black">
                   <BarChart3 size={32} className="mx-auto mb-2" />
                   <p>No feature data yet</p>
@@ -434,7 +434,7 @@ export default function AdminAnalytics() {
             >
               All
             </button>
-            {analytics?.eventsByCategory.map((cat) => {
+            {visibleAnalytics?.eventsByCategory.map((cat) => {
               const Icon = categoryIcons[cat.category] || Activity
               return (
                 <button
@@ -506,9 +506,9 @@ export default function AdminAnalytics() {
       <div className="mt-6 bg-white rounded-2xl border border-black/[0.06] p-6">
         <h2 className="font-semibold mb-4">Database Overview</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <DatabaseStat label="Analytics Events" value={analytics?.totalEvents || 0} />
-          <DatabaseStat label="Unique Sessions" value={new Set(recentEvents.map(e => e.session_id)).size} />
-          <DatabaseStat label="Error Rate" value={`${analytics?.totalEvents ? ((analytics.errorCount / analytics.totalEvents) * 100).toFixed(3) : '0'}%`} />
+          <DatabaseStat label="Analytics Events" value={visibleAnalytics?.totalEvents || 0} />
+          <DatabaseStat label="Unique Sessions" value={new Set(visibleRecentEvents.map(e => e.session_id)).size} />
+          <DatabaseStat label="Error Rate" value={`${visibleAnalytics?.totalEvents ? ((visibleAnalytics.errorCount / visibleAnalytics.totalEvents) * 100).toFixed(3) : '0'}%`} />
           <DatabaseStat label="Avg Response" value="45ms" />
         </div>
       </div>
