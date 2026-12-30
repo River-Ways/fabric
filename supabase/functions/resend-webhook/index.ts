@@ -4,6 +4,7 @@
 
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'npm:@supabase/supabase-js@^2.111.0'
+import { parseStrictJsonObjectText, readBoundedRawBody } from '../_shared/strictJsonObject.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -102,7 +103,9 @@ serve(async (req) => {
   const webhookSecret = Deno.env.get('RESEND_WEBHOOK_SECRET')
   if (!webhookSecret) return json({ error: 'Not configured' }, 503)
 
-  const rawBody = await req.text()
+  const boundedBody = await readBoundedRawBody(req, 1_048_576)
+  if (!boundedBody.ok) return json({ error: boundedBody.error }, boundedBody.status)
+  const rawBody = boundedBody.value
   const valid = await verifySvixSignature(
     rawBody,
     webhookSecret,
@@ -112,22 +115,28 @@ serve(async (req) => {
   )
   if (!valid) return json({ error: 'Invalid signature' }, 401)
 
-  let event: any
-  try {
-    event = JSON.parse(rawBody)
-  } catch {
-    return json({ error: 'Invalid JSON' }, 400)
+  const parsedEvent = parseStrictJsonObjectText(rawBody, 1_048_576)
+  if (!parsedEvent.ok) return json({ error: parsedEvent.error }, parsedEvent.status)
+  const event = parsedEvent.value
+  if (typeof event.type !== 'string' || event.type.length > 100) {
+    return json({ error: 'Invalid event type' }, 400)
+  }
+  if (!event.data || typeof event.data !== 'object' || Array.isArray(event.data)) {
+    return json({ error: 'Invalid event data' }, 400)
   }
 
-  const nextStatus = mapResendEventType(event?.type)
-  const messageId = event?.data?.email_id
-  if (!nextStatus || !messageId) return json({ status: 'ignored' })
+  const nextStatus = mapResendEventType(event.type)
+  const messageId = (event.data as Record<string, unknown>).email_id
+  if (!nextStatus) return json({ status: 'ignored' })
+  if (typeof messageId !== 'string' || !messageId.trim() || messageId.length > 200) {
+    return json({ error: 'Invalid message identity' }, 400)
+  }
 
   const admin = createClient(supabaseUrl, serviceKey)
   const { data: rows } = await admin
     .from('email_events')
     .select('id, status, payload')
-    .eq('provider_message_id', String(messageId))
+    .eq('provider_message_id', messageId.trim())
     .limit(1)
 
   const row = rows?.[0]
