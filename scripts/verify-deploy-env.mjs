@@ -49,7 +49,7 @@ for (const [name, rule] of Object.entries(REQUIRED)) {
 
 // Prefer the modern publishable key. Keep the legacy anon variable as a
 // backwards-compatible fallback while existing deployment environments migrate.
-const publishableKey = (process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.VITE_SUPABASE_ANON_KEY ?? '').trim()
+const publishableKey = (process.env.VITE_SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_ANON_KEY ?? '').trim()
 const publishableKeyName = process.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
   ? 'VITE_SUPABASE_PUBLISHABLE_KEY'
   : 'VITE_SUPABASE_ANON_KEY'
