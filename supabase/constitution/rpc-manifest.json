@@ -1,6 +1,6 @@
 {
   "counts": {
-    "functions": 649
+    "functions": 650
   },
   "functions": [
     {
@@ -1999,6 +1999,13 @@
       "signature": ""
     },
     {
+      "defined_in": "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_public_definer_rpc_search_path_hardening.sql",
+      "frontend_referenced": false,
+      "name": "get_public_regional_pricing",
+      "security_sensitive": true,
+      "signature": ""
+    },
+    {
       "defined_in": "zzzzzzzzzzzzzz_quote_portal_contract_closure.sql",
       "frontend_referenced": true,
       "name": "get_quote_by_token",
@@ -3945,7 +3952,7 @@
       "signature": ""
     },
     {
-      "defined_in": "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_staff_column_update_boundary.sql",
+      "defined_in": "supabase/migrations/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_platform_beta_cohort_guard_context.sql",
       "frontend_referenced": true,
       "name": "set_staff_beta_tester",
       "security_sensitive": true,
