@@ -386,7 +386,7 @@ SELECT tests.assert_true(
 
 SELECT tests.assert_denied(
   $q$INSERT INTO public.approval_actions (approval_id, step, approver_id, action)
-     VALUES ('e4444444-4444-4444-4444-444444444444', 1,
+     VALUES ('eb000000-0000-0000-0000-000000000001', 1,
              'e1000000-0000-0000-0000-000000000001', 'reject')$q$,
   'a member cannot forge an approver_id or bypass the decision RPC');
 
@@ -394,7 +394,7 @@ SELECT tests.set_user('f1000000-0000-0000-0000-000000000002');
 
 SELECT tests.assert_denied(
   $q$SELECT * FROM public.decide_approval(
-       'e4444444-4444-4444-4444-444444444444', 'approve', 'cross-tenant attempt')$q$,
+       'eb000000-0000-0000-0000-000000000001', 'approve', 'cross-tenant attempt')$q$,
   'a non-member cannot decide another business approval');
 
 SELECT tests.assert_denied(
@@ -404,12 +404,12 @@ SELECT tests.assert_denied(
 
 SELECT tests.assert_true(
   (SELECT count(*) FROM public.approval_actions
-     WHERE approval_id = 'e4444444-4444-4444-4444-444444444444') = 0,
+     WHERE approval_id = 'eb000000-0000-0000-0000-000000000001') = 0,
   'business A approval decisions are invisible to business B');
 
 SELECT tests.assert_true(
   public.can_act_on_approval(
-    'e4444444-4444-4444-4444-444444444444',
+    'eb000000-0000-0000-0000-000000000001',
     'f1000000-0000-0000-0000-000000000002') = false,
   'can_act_on_approval refuses a non-member');
 
