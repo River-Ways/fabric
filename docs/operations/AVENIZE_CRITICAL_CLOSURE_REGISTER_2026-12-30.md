@@ -1107,3 +1107,84 @@ Annual and monthly figures are catalogue prices before applicable tax. Currency 
 Both failures are `_is_known_historical_blob_fixture(...)` returning false because exact immutable blob SHA / line number / fixture text no longer match the test's expected tuple. This is a scanner-test integrity issue, not grounds to widen or disable the historical-secret allowlist. Fix in a separate narrow PR after verifying the exact historical blob content and retaining cross-path/modified-line negative controls.
 
 **Status:** BASE-INTEGRATION TEST FAILURE CONFIRMED; remediation not yet implemented or certified.
+
+
+---
+
+## 20. Database/security CI blockers — separate narrow fixes
+
+These are pre-existing integration/test blockers discovered while running the pricing candidate. They are kept in separate draft PRs rather than hidden in PR #1230.
+
+### PR #1231 — authenticated currency helper ACL closure
+
+[PR #1231](https://github.com/River-Ways/fabric/pull/1231)  
+Branch: `fix/anon-currency-helper-acl-20261230`  
+Head: `6e82b85fc3224bc2befea97e9374b9b2f51dc0cc`
+
+- Clean migration suite showed anonymous users retained default PUBLIC EXECUTE on `public.convert_currency(numeric,text,text)`; test 45 also requires `public.get_exchange_rate(text,text)` to have no PUBLIC/anon EXECUTE and an empty search_path.
+- Adds final-order definitions with `SET search_path = ''`, fully qualified table/function references, and grants only to authenticated/service_role.
+- No exchange-rate values, customer money or production records are changed.
+- Initial exact-head CI could not reach test 45 because test 21 itself contains a SQL quoting defect; that defect is addressed separately by PR #1233.
+- **Status:** implemented; verification blocked on test 21 repair and rerun.
+
+### PR #1232 — historical-secret scanner fixture integrity
+
+[PR #1232](https://github.com/River-Ways/fabric/pull/1232)  
+Branch: `fix/historical-secret-fixture-contract-20261230`  
+Head: `899cc1907df878629a54e696fd8d351cb557e66e`
+
+- Inspected the immutable Git blobs directly and corrected two mismatched fixture contracts: scanner line 73 vs line 68, and the exact comma placement in historical Paystack environment-reference literals.
+- Added exact path/blob/line/text assertion for the escaped line; kept wrong-path and modified-line negative controls.
+- **Exact-head evidence:** Python Security and Manifest Tests PASS; Type Check, Lint, Schema Drift Check, UI Contract, Design Constitution and other completed CI jobs pass. UX, migration replay and unit suites were still running at last poll.
+- **Status:** targeted security tests verified; full exact-head CI not yet complete.
+
+### PR #1233 — atomic settlement database test quoting
+
+[PR #1233](https://github.com/River-Ways/fabric/pull/1233)  
+Branch: `fix/settlement-contract-test-quote-20261230`  
+Head: `40f3f57b71b4b8e37a9c1cdb3b9e73fe7da426a0`
+
+- Test 21 used a double-quoted SQL string, interpreted as an identifier, and failed before later database security tests ran.
+- Corrects the assertion to a properly escaped SQL string literal; no production settlement function or data changed.
+- **Status:** implemented; exact-head CI running. The branch still lacks PR #1231's currency ACL closure, so test 45 is expected to remain a separate blocker until that migration is integrated.
+
+### Combined dependency order
+
+1. Fix the test harness assertion (#1233) so clean replay reaches later database tests.
+2. Apply the currency helper ACL/search-path closure (#1231) and verify test 45.
+3. Verify scanner fixture correction (#1232) on exact head.
+4. Re-run the full pricing candidate (#1230) after those blockers are integrated; do not merge a candidate on partial or stale green checks.
+
+**No production deployment, provider plan creation, live pricing change, or customer-data mutation occurred.**
+
+## 21. PR #1230 pricing candidate — latest status update
+
+Candidate: [PR #1230](https://github.com/River-Ways/fabric/pull/1230)  
+Latest head at this update: `bd96b7c514b6977b2130fef9fb46b2b629dd1a1b`
+
+Additional corrections after the initial draft:
+- Final-order catalogue migration now uses a 180-character `z` prefix (228-character filename), safely after the existing 175-character migration closures and below Git's filename limit. It reasserts `get_pricing_tiers()` after legacy search-path hardening.
+- Restricts FX policy table writes to service_role; audit events are read-only to service_role and append-only through the SECURITY DEFINER trigger.
+- Corrects all five offline NGN fallback prices to the approved USD × 1,500 values.
+- Updates frontend pricing constitution logic to derive NGN fallback expectations from the authoritative USD catalogue and approved FX policy instead of comparing against the obsolete NGN seed.
+- Corrects Premium VAT rounding to kobo before display; adds a 50-kobo regression.
+- Corrects two stale pricing-engine test expectations.
+
+### Exact-head evidence from the preceding candidate
+
+- Pricing Constitution: PASS.
+- Contract Manifest: PASS after regenerated contract/schema/RPC/trigger/policy manifests.
+- Schema Drift: PASS.
+- Governance: PASS.
+- Dead UI: PASS.
+- Design Constitution: PASS.
+- Shadowed Columns: PASS.
+- Avenize Brand Constitution: PASS.
+- Launch Performance: PASS.
+- Cloudflare PR Preview: PASS.
+- Database pricing regression test 19 executed without error; the run then stopped at test 45 due the separate anonymous currency-helper ACL issue tracked in PR #1231.
+- Unit tests had two stale expected NGN values; corrected in the latest head. Re-run pending.
+- Python Security and Manifest Tests had the historical fixture failures now targeted by PR #1232. Re-run pending.
+- Current latest-head CI and Schema Drift workflows were queued/in progress at last poll.
+
+**Status:** pricing implementation substantially complete in draft; source/constitution/manifest checks verified; full exact-head CI and integrated database suite still required. Not merged, certified or released.
