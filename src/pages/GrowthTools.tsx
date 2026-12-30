@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import MarketingFooter from '../components/MarketingFooter'
 import { AvenizeMark } from '../components/AvenizeMark'
-import { Link } from 'react-router-dom'
-import { ArrowRight, Calculator, CheckCircle2, Gauge, LineChart, LockKeyhole, Sparkles } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ArrowRight, Calculator, Gauge, LineChart, LockKeyhole, Sparkles } from 'lucide-react'
 import { captureAttribution } from '../lib/attribution'
+import { useAuth } from '../lib/AuthContext'
+import { getPendingGrowthResult, hasUsedAnonymousGrowthSession, saveAnonymousGrowthResult } from '../lib/growthToolAccess'
 import { formatNumber } from '../lib/format'
 
 type ToolId = 'margin' | 'breakEven' | 'roi' | 'runway' | 'conversion' | 'clv' | 'health'
@@ -25,6 +27,7 @@ const n = (value: string) => {
 
 export default function GrowthTools() {
   const [active, setActive] = useState<ToolId>('health')
+  const { session } = useAuth()
   useEffect(() => {
     captureAttribution()
     document.title = 'Free Business Tools & Calculators | Avenize'
@@ -82,7 +85,7 @@ export default function GrowthTools() {
                 <p className="text-sm mt-1 text-[var(--av-text-secondary)]">{selected.description}</p>
               </div>
             </div>
-            <ToolBody id={active} />
+            <ToolBody id={active} toolTitle={selected.title} authenticated={!!session} />
           </div>
         </div>
       </section>
@@ -133,17 +136,60 @@ function Field({ label, value, onChange, suffix }: { label: string; value: strin
   )
 }
 
-function Result({ label, value, note }: { label: string; value: string; note: string }) {
+function Result({ label, value, note, toolId, toolTitle, authenticated, ready }: { label: string; value: string; note: string; toolId: ToolId; toolTitle: string; authenticated: boolean; ready: boolean }) {
+  const navigate = useNavigate()
+  const [handoffError, setHandoffError] = useState('')
+  const pending = getPendingGrowthResult()
+  const alreadyUsed = hasUsedAnonymousGrowthSession()
+
+  if (!ready) {
+    return <div className="mt-6 rounded-2xl border border-[var(--av-border)] p-5 text-sm text-[var(--av-text-secondary)]">Enter the required figures above to prepare your result.</div>
+  }
+
+  if (authenticated) {
+    return (
+      <div className="mt-6 rounded-2xl bg-[var(--av-primary-soft)] p-5">
+        <p className="text-xs uppercase tracking-[.12em] text-[var(--av-text-secondary)]">{label}</p>
+        <p className="text-3xl font-semibold mt-2">{value}</p>
+        <p className="text-sm mt-2 text-[var(--av-text-secondary)]">{note}</p>
+      </div>
+    )
+  }
+
+  const continueToSignup = () => {
+    if (pending) {
+      navigate('/signup?redirect=/growth/result')
+      return
+    }
+    if (alreadyUsed) {
+      navigate('/signup?redirect=/growth')
+      return
+    }
+    const saved = saveAnonymousGrowthResult({ toolId, toolTitle, label, value, note })
+    if (saved) navigate('/signup?redirect=/growth/result')
+    else setHandoffError('We could not safely preserve this result in your browser. Please enable browser storage or try another browser.')
+  }
+
   return (
-    <div className="mt-6 rounded-2xl bg-[var(--av-primary-soft)] p-5">
-      <p className="text-xs uppercase tracking-[.12em] text-[var(--av-text-secondary)]">{label}</p>
-      <p className="text-3xl font-semibold mt-2">{value}</p>
-      <p className="text-sm mt-2 text-[var(--av-text-secondary)]">{note}</p>
+    <div className="mt-6 rounded-2xl border border-[var(--av-border)] bg-[var(--av-surface)] p-5 sm:p-6">
+      <div className="flex items-center gap-2 text-sm font-semibold text-[var(--av-primary)]"><LockKeyhole size={16} /> {pending ? 'Your result is saved for signup' : alreadyUsed ? 'Your free anonymous session has been used' : 'Your result is ready'}</div>
+      <h3 className="text-xl font-semibold mt-3">{pending ? 'Continue to reveal your result' : alreadyUsed ? 'Create your free account to continue' : 'Create your free account to reveal it'}</h3>
+      <p className="text-sm leading-6 mt-2 text-[var(--av-text-secondary)]">
+        {alreadyUsed && !pending
+          ? 'You have used your one anonymous session in this browser. Sign up to continue using the tools and see your results.'
+          : 'Your completed result is held while you create your free Avenize account. You will return to this result after registration and email confirmation.'}
+      </p>
+      {handoffError && <p role="alert" className="text-sm mt-3 text-[var(--av-danger)]">{handoffError}</p>}
+      <button onClick={continueToSignup} className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 bg-[var(--av-primary)] text-white font-semibold">
+        Create my free account <ArrowRight size={16} />
+      </button>
+      <p className="text-xs mt-3 text-[var(--av-text-secondary)]">No payment required. Your first result is free after signup.</p>
+      <p className="text-xs mt-2 text-[var(--av-text-secondary)]">Your formatted result stays in this browser for up to 30 minutes while you confirm your email. It is not yet saved to your Avenize workspace.</p>
     </div>
   )
 }
 
-function ToolBody({ id }: { id: ToolId }) {
+function ToolBody({ id, toolTitle, authenticated }: { id: ToolId; toolTitle: string; authenticated: boolean }) {
   const [values, setValues] = useState<Record<string, string>>({})
   const set = (key: string) => (value: string) => setValues((prev) => ({ ...prev, [key]: value }))
   const v = (key: string) => n(values[key] ?? '')
@@ -151,44 +197,44 @@ function ToolBody({ id }: { id: ToolId }) {
   if (id === 'margin') {
     const revenue = v('revenue'), profit = v('profit')
     const result = revenue > 0 ? (profit / revenue) * 100 : 0
-    return <><div className="grid sm:grid-cols-2 gap-4"><Field label="Revenue" value={values.revenue ?? ''} onChange={set('revenue')} /><Field label="Profit" value={values.profit ?? ''} onChange={set('profit')} /></div><Result label="Profit margin" value={`${result.toFixed(1)}%`} note="Calculated as profit ÷ revenue. Use your accounting definition of profit consistently." /></>
+    return <><div className="grid sm:grid-cols-2 gap-4"><Field label="Revenue" value={values.revenue ?? ''} onChange={set('revenue')} /><Field label="Profit" value={values.profit ?? ''} onChange={set('profit')} /></div><Result toolId={id} toolTitle={toolTitle} authenticated={authenticated} ready={values.revenue !== undefined && values.profit !== undefined && revenue > 0} label="Profit margin" value={`${result.toFixed(1)}%`} note="Calculated as profit ÷ revenue. Use your accounting definition of profit consistently." /></>
   }
 
   if (id === 'breakEven') {
     const fixed = v('fixed'), price = v('price'), variable = v('variable')
     const contribution = price - variable
     const units = contribution > 0 ? fixed / contribution : 0
-    return <><div className="grid sm:grid-cols-3 gap-4"><Field label="Fixed costs" value={values.fixed ?? ''} onChange={set('fixed')} /><Field label="Price per unit" value={values.price ?? ''} onChange={set('price')} /><Field label="Variable cost per unit" value={values.variable ?? ''} onChange={set('variable')} /></div><Result label="Break-even units" value={contribution > 0 ? units.toFixed(0) : '—'} note="Requires a positive contribution margin per unit." /></>
+    return <><div className="grid sm:grid-cols-3 gap-4"><Field label="Fixed costs" value={values.fixed ?? ''} onChange={set('fixed')} /><Field label="Price per unit" value={values.price ?? ''} onChange={set('price')} /><Field label="Variable cost per unit" value={values.variable ?? ''} onChange={set('variable')} /></div><Result toolId={id} toolTitle={toolTitle} authenticated={authenticated} ready={values.fixed !== undefined && values.price !== undefined && values.variable !== undefined && fixed >= 0 && price > variable && price > 0} label="Break-even units" value={contribution > 0 ? units.toFixed(0) : '—'} note="Requires a positive contribution margin per unit." /></>
   }
 
   if (id === 'roi') {
     const gain = v('gain'), cost = v('cost')
     const result = cost > 0 ? ((gain - cost) / cost) * 100 : 0
-    return <><div className="grid sm:grid-cols-2 gap-4"><Field label="Value returned" value={values.gain ?? ''} onChange={set('gain')} /><Field label="Investment cost" value={values.cost ?? ''} onChange={set('cost')} /></div><Result label="ROI" value={`${result.toFixed(1)}%`} note="ROI = (value returned − investment cost) ÷ investment cost." /></>
+    return <><div className="grid sm:grid-cols-2 gap-4"><Field label="Value returned" value={values.gain ?? ''} onChange={set('gain')} /><Field label="Investment cost" value={values.cost ?? ''} onChange={set('cost')} /></div><Result toolId={id} toolTitle={toolTitle} authenticated={authenticated} ready={values.gain !== undefined && values.cost !== undefined && cost > 0} label="ROI" value={`${result.toFixed(1)}%`} note="ROI = (value returned − investment cost) ÷ investment cost." /></>
   }
 
   if (id === 'runway') {
     const cash = v('cash'), burn = v('burn')
     const months = burn > 0 ? cash / burn : 0
-    return <><div className="grid sm:grid-cols-2 gap-4"><Field label="Cash available" value={values.cash ?? ''} onChange={set('cash')} /><Field label="Average monthly net burn" value={values.burn ?? ''} onChange={set('burn')} /></div><Result label="Estimated runway" value={burn > 0 ? `${months.toFixed(1)} months` : '—'} note="This is a simple cash ÷ monthly burn estimate, not a forecast." /></>
+    return <><div className="grid sm:grid-cols-2 gap-4"><Field label="Cash available" value={values.cash ?? ''} onChange={set('cash')} /><Field label="Average monthly net burn" value={values.burn ?? ''} onChange={set('burn')} /></div><Result toolId={id} toolTitle={toolTitle} authenticated={authenticated} ready={values.cash !== undefined && values.burn !== undefined && cash >= 0 && burn > 0} label="Estimated runway" value={burn > 0 ? `${months.toFixed(1)} months` : '—'} note="This is a simple cash ÷ monthly burn estimate, not a forecast." /></>
   }
 
   if (id === 'conversion') {
     const leads = v('leads'), wins = v('wins')
     const result = leads > 0 ? (wins / leads) * 100 : 0
-    return <><div className="grid sm:grid-cols-2 gap-4"><Field label="Qualified leads" value={values.leads ?? ''} onChange={set('leads')} /><Field label="Won customers" value={values.wins ?? ''} onChange={set('wins')} /></div><Result label="Conversion rate" value={`${result.toFixed(1)}%`} note="Uses the period and definition you enter; keep both consistent when comparing periods." /></>
+    return <><div className="grid sm:grid-cols-2 gap-4"><Field label="Qualified leads" value={values.leads ?? ''} onChange={set('leads')} /><Field label="Won customers" value={values.wins ?? ''} onChange={set('wins')} /></div><Result toolId={id} toolTitle={toolTitle} authenticated={authenticated} ready={values.leads !== undefined && values.wins !== undefined && leads > 0 && wins >= 0 && wins <= leads} label="Conversion rate" value={`${result.toFixed(1)}%`} note="Uses the period and definition you enter; keep both consistent when comparing periods." /></>
   }
 
   if (id === 'clv') {
     const value = v('value'), purchases = v('purchases'), years = v('years')
     const result = value * purchases * years
-    return <><div className="grid sm:grid-cols-3 gap-4"><Field label="Average order value" value={values.value ?? ''} onChange={set('value')} /><Field label="Purchases per year" value={values.purchases ?? ''} onChange={set('purchases')} /><Field label="Average relationship years" value={values.years ?? ''} onChange={set('years')} /></div><Result label="Estimated customer value" value={formatNumber(result, { maximumFractionDigits: 0 })} note="A simple revenue-based estimate; it does not subtract service or acquisition costs." /></>
+    return <><div className="grid sm:grid-cols-3 gap-4"><Field label="Average order value" value={values.value ?? ''} onChange={set('value')} /><Field label="Purchases per year" value={values.purchases ?? ''} onChange={set('purchases')} /><Field label="Average relationship years" value={values.years ?? ''} onChange={set('years')} /></div><Result toolId={id} toolTitle={toolTitle} authenticated={authenticated} ready={values.value !== undefined && values.purchases !== undefined && values.years !== undefined && value >= 0 && purchases > 0 && years > 0} label="Estimated customer value" value={formatNumber(result, { maximumFractionDigits: 0 })} note="A simple revenue-based estimate; it does not subtract service or acquisition costs." /></>
   }
 
-  return <HealthCheck />
+  return <HealthCheck authenticated={authenticated} toolTitle={toolTitle} />
 }
 
-function HealthCheck() {
+function HealthCheck({ authenticated, toolTitle }: { authenticated: boolean; toolTitle: string }) {
   const questions = [
     ['cash', 'I can see my current cash position.'],
     ['sales', 'I know what is happening in my sales pipeline.'],
@@ -218,14 +264,14 @@ function HealthCheck() {
           </div>
         ))}
       </div>
-      <div className="mt-6 rounded-2xl bg-[var(--av-primary-soft)] p-5">
-        <p className="text-xs uppercase tracking-[.12em] text-[var(--av-text-secondary)]">Current self-check</p>
-        <p className="text-3xl font-semibold mt-2">{answered ? `${score}/100` : '—'}</p>
-        <p className="font-medium mt-2">{answered ? band : 'Answer the five questions to see your result.'}</p>
-        <p className="text-sm mt-2 text-[var(--av-text-secondary)]">Answered {answered} of {questions.length}. Your result changes as you answer.</p>
-      </div>
-      {answered === questions.length && (
-        <div className="mt-5 flex items-start gap-3 text-sm text-[var(--av-text-secondary)]"><CheckCircle2 size={18} className="text-[var(--av-success)] shrink-0 mt-0.5" /> Use this as a conversation starter. Avenize can connect the underlying work once your business is inside the workspace.</div>
+      {answered === questions.length ? (
+        <Result toolId="health" toolTitle={toolTitle} authenticated={authenticated} ready={answered === questions.length} label="Business visibility score" value={`${score}/100`} note={`${band}. Based on your five answers; this is a self-assessment, not a measurement of your business records.`} />
+      ) : (
+        <div className="mt-6 rounded-2xl border border-[var(--av-border)] p-5">
+          <p className="font-medium">Your assessment is in progress</p>
+          <p className="text-sm mt-2 text-[var(--av-text-secondary)]">Answer all five questions to complete your one free session. Your result will be revealed after you create your free account.</p>
+          <p className="text-xs mt-3 text-[var(--av-text-secondary)]">Answered {answered} of {questions.length}.</p>
+        </div>
       )}
     </div>
   )

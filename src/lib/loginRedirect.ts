@@ -8,13 +8,12 @@ type RedirectStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 export function isSafePostLoginDestination(redirect: string | null | undefined): redirect is string {
   if (!redirect || redirect.includes('\\')) return false
   if (redirect.startsWith('/app/')) return !redirect.includes('//')
-  return /^\/upgrade(?:\?.*)?$/.test(redirect)
+  return /^\/(?:upgrade(?:\?.*)?|growth(?:\/result)?(?:\?.*)?)$/.test(redirect)
 }
 
 /**
  * Resolve a post-login destination without permitting external redirects.
- * The upgrade route is public and intentionally outside /app, but its query
- * preserves the plan/billing/currency selected before authentication.
+ * Public upgrade and growth destinations may be resumed after onboarding.
  */
 export function resolvePostLoginDestination(
   redirect: string | null | undefined,
@@ -22,7 +21,7 @@ export function resolvePostLoginDestination(
 ): string {
   if (state === 'deactivated') return '/app'
   if (state === 'onboarding_required') {
-    if (redirect && /^\/upgrade(?:\?.*)?$/.test(redirect) && !redirect.includes('\\')) {
+    if (isSafePostLoginDestination(redirect)) {
       return `/onboarding?returnTo=${encodeURIComponent(redirect)}`
     }
     return '/onboarding'

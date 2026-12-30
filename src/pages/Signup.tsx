@@ -12,7 +12,7 @@ import { trackPageView } from '../lib/metaPixel'
 import { trackSignupStarted } from '../lib/ga4'
 import { useAuth } from '../lib/AuthContext'
 import { createBusinessAndOwner } from '../lib/onboarding'
-import { consumePostAuthRedirect, rememberPostAuthRedirect } from '../lib/postAuthRedirect'
+import { consumePostAuthRedirect, isSafePostAuthRedirect, rememberPostAuthRedirect } from '../lib/postAuthRedirect'
 import SignupEntryChoice from '../components/SignupEntryChoice'
 
 const FEATURES = [
@@ -67,6 +67,8 @@ export default function Signup() {
   useEffect(() => { captureAttribution(); trackPageView(); trackSignupStarted() }, [])
 
   const postAuthRedirect = searchParams.get('redirect')
+  const authCallbackUrl = new URL('/auth/callback', window.location.origin)
+  if (isSafePostAuthRedirect(postAuthRedirect)) authCallbackUrl.searchParams.set('redirect', postAuthRedirect)
   useEffect(() => { rememberPostAuthRedirect(postAuthRedirect) }, [postAuthRedirect])
 
   useEffect(() => {
@@ -85,7 +87,7 @@ export default function Signup() {
 
   const handleOAuthSignIn = async (provider: 'google' | 'github') => {
     setError(null)
-    const { error: oauthError } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${window.location.origin}/auth/callback`, scopes: provider === 'github' ? 'read:user user:email' : undefined } })
+    const { error: oauthError } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: authCallbackUrl.toString(), scopes: provider === 'github' ? 'read:user user:email' : undefined } })
     if (oauthError) setError(oauthError.message)
   }
 
@@ -104,7 +106,7 @@ export default function Signup() {
           first_win: preSignupContext?.firstWin ?? null,
           pre_signup_captured_at: preSignupContext?.capturedAt ?? null,
         },
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
+        emailRedirectTo: authCallbackUrl.toString(),
       },
     })
     if (signUpError) {
@@ -147,7 +149,7 @@ export default function Signup() {
   }
 
   const handleResendEmail = async () => {
-    try { const { error: resendError } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: `${window.location.origin}/auth/callback` } }); if (resendError) throw resendError; setError(null) }
+    try { const { error: resendError } = await supabase.auth.resend({ type: 'signup', email: email.trim(), options: { emailRedirectTo: authCallbackUrl.toString() } }); if (resendError) throw resendError; setError(null) }
     catch { setError('Failed to resend email') }
   }
 
