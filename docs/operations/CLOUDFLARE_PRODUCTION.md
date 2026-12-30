@@ -1,4 +1,4 @@
-# Avenize Cloudflare Production
+# Avenize Legacy Cloudflare Current Origin and Rollback
 
 ## Target
 
@@ -6,11 +6,11 @@
 - `app.avenize.com` — authenticated application
 - `assets.avenize.com` — Cloudflare R2 asset/OCR origin
 - Supabase — database, auth, edge functions and data services
-- Vercel — not a production serving dependency
+- Vercel — selected application hosting target; production cutover is pending independent Preview certification and explicit approval
 
 ## Worker
 
-`wrangler.jsonc` deploys the static Vite build from `dist` through the authoritative `cloudflare/worker.ts` entrypoint.
+`wrangler.jsonc` describes the existing legacy Worker that currently serves production traffic. Vercel is the selected hosting target. Keep this Worker only as the current-origin/rollback path until the approved Vercel cutover; it is not the default deployment target.
 The Worker provides SPA fallback, host-aware canonical redirects, app noindex/cache policy, and baseline security headers.
 
 The deployed Worker name is `avenize`. Keep this name aligned with `wrangler.jsonc`, the promotion workflow and production verification scripts.
@@ -37,7 +37,7 @@ Cloudflare Workers Builds is **not** the current production trigger. Do not enab
 - Marketing `/signup`, `/login`, `/onboarding` and other application paths canonicalize to the app host; the browser-level `/signup` interaction can still open the pre-signup flow before the app transition.
 - Pricing/CTA events remain gated by the configured Meta Pixel ID.
 - `https://assets.avenize.com/tesseract/worker.min.js` and the WASM/language assets return successfully with browser-safe CORS.
-- No production route depends on Vercel.
+- Current production traffic remains on the legacy Cloudflare Worker until Vercel Production is independently verified and an explicit traffic cutover is approved. Reconfirm this statement after every release; it is not a permanent architecture rule.
 
 ## Crawl surface
 
