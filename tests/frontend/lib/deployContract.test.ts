@@ -71,6 +71,7 @@ describe('deployment contract', () => {
       const csp = globalHeaders.find((header) => header.key.toLowerCase() === 'content-security-policy')?.value ?? ''
       expect(csp).toContain('https://connect.facebook.net')
       expect(csp).toContain('https://www.googletagmanager.com')
+      expect(csp).not.toMatch(/script-src[^;]*unsafe-inline/)
     })
 
     it('keeps the app host private/noindex and Preview deployments noindex', () => {
