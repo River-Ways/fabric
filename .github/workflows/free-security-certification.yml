@@ -147,35 +147,15 @@ jobs:
       - name: Scan source
         run: |
           mkdir -p security-artifacts
-          # Keep all findings in the artifact; classify WARNING as advisory and
-          # fail this gate only for ERROR/HIGH/CRITICAL findings or scanner errors.
-          mobsfscan --json --output security-artifacts/mobsfscan.json --no-fail .
-          python3 - <<'PY'
-          import json
-          import sys
-          from pathlib import Path
-
-          report = json.loads(Path("security-artifacts/mobsfscan.json").read_text())
-          errors = report.get("errors") or []
-          blocking = []
-          warnings = 0
-          for rule_id, result in (report.get("results") or {}).items():
-              severity = str((result.get("metadata") or {}).get("severity") or "INFO").upper()
-              files = result.get("files") or []
-              if severity == "WARNING":
-                  warnings += len(files)
-              if severity in {"ERROR", "HIGH", "CRITICAL"}:
-                  blocking.extend((rule_id, severity, item.get("file_path", "<unknown>")) for item in files)
-          print(f"MobSFscan findings: {warnings} warning(s); {len(blocking)} blocking finding(s); {len(errors)} scanner error(s).")
-          if errors:
-              print("MobSFscan reported execution errors:", errors)
-              sys.exit(2)
-          if blocking:
-              for rule_id, severity, path in blocking:
-                  print(f"BLOCKING {severity}: {rule_id} — {path}")
-              sys.exit(1)
-          print("PASS: no ERROR/HIGH/CRITICAL MobSFscan findings; warnings retained in the uploaded report.")
-          PY
+          # Preserve MobSFscan's native exit status: findings remain blocking.
+          set +e
+          mobsfscan --json --output security-artifacts/mobsfscan.json .
+          scan_status=$?
+          set -e
+          if [ -s security-artifacts/mobsfscan.json ]; then
+            cat security-artifacts/mobsfscan.json
+          fi
+          exit "$scan_status"
       - name: Upload MobSFscan evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
