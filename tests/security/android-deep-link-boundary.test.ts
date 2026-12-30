@@ -11,6 +11,7 @@ describe('Android exported entrypoint boundary', () => {
     expect((manifest.match(/android:exported="true"/g) ?? [])).toHaveLength(1)
     expect(manifest).toContain('android:name=".MainActivity"')
     expect(manifest).toContain('android:exported="false"')
+    expect(manifest).toMatch(/android:exported="true">\s*<!-- nosemgrep: java\.android\.security\.exported_activity\.exported_activity:/)
     expect(manifest).toContain('android.intent.action.MAIN')
     expect(manifest).toContain('android.intent.category.LAUNCHER')
   })

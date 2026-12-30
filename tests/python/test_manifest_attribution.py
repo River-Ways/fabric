@@ -113,5 +113,47 @@ class MigrationAttributionTests(unittest.TestCase):
         self.assertEqual(indexes["idx_rebuild"], "002_repair.sql")
 
 
+
+    def test_create_then_drop_table_in_same_migration_leaves_no_table(self):
+        self.write_migration(
+            "001_ordered_ddl.sql",
+            "CREATE TABLE IF NOT EXISTS public.transient_table (id uuid);\n"
+            "DROP TABLE IF EXISTS public.transient_table;\n",
+        )
+
+        tables, _views, _functions, _buckets = self.contract_generator.parse_migrations()
+
+        self.assertNotIn("transient_table", tables)
+
+    def test_drop_then_create_trigger_records_recreation_migration(self):
+        self.write_migration(
+            "001_initial.sql",
+            "CREATE TRIGGER tenant_guard BEFORE INSERT ON public.notifications "
+            "FOR EACH ROW EXECUTE FUNCTION public.guard_tenant();\n",
+        )
+        self.write_migration(
+            "002_repair.sql",
+            "DROP TRIGGER IF EXISTS tenant_guard ON public.notifications;\n"
+            "CREATE TRIGGER tenant_guard BEFORE INSERT ON public.notifications "
+            "FOR EACH ROW EXECUTE FUNCTION public.guard_tenant();\n",
+        )
+
+        triggers = self.manifest_generator.scan_migration_patterns()["triggers"]
+
+        self.assertEqual(len(triggers), 1)
+        self.assertEqual(triggers[0]["defined_in"], "002_repair.sql")
+
+    def test_drop_after_create_policy_removes_policy_from_manifest(self):
+        self.write_migration(
+            "001_ordered_policy.sql",
+            "CREATE POLICY transient_policy ON public.example FOR SELECT USING (true);\n"
+            "DROP POLICY IF EXISTS transient_policy ON public.example;\n",
+        )
+
+        policies = self.manifest_generator.scan_migration_patterns()["policies"]
+
+        self.assertEqual(policies, [])
+
+
 if __name__ == "__main__":
     unittest.main()

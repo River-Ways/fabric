@@ -2263,3 +2263,37 @@ A correction to the interpretation recorded in section 73:
 9. **P2 — PR #1178 remains draft, unmerged and unreleased until every required release gate passes.**
 
 **Safety boundary:** no production deployment, DNS/Worker route change, Preview enablement, production database write, customer-data mutation, live payment, secret disclosure/rotation, paid-plan upgrade or release action.
+
+## 76. Exact-head CI review and migration-order parser hardening — 30 December 2026
+
+### Exact-head evidence at \`89d9ff7e1c1b91290d767597c0de89f0e1dc1b17\`
+
+- Main CI: TypeScript, lint, build, 1,432/1,432 unit tests, Edge Function type checks, session lifecycle, migration apply, schema drift, UX and design gates passed. Playwright E2E remained in progress at last poll.
+- Schema Drift Check: migration tests, schema drift, shadowed-column checks, design, pricing and dead-UI gates passed. Contract-manifest and governance registry comparisons failed because generated artifacts had not yet been reconciled.
+- Operationalization: typecheck, lint, production build and all 1,432 unit tests passed; final fail-closed comparison correctly reported uncommitted generated outputs.
+- Android/iOS jobs on this head were cancelled; the prior Android pass at \`83d38a0\` does not certify this head.
+- Semgrep reported one Android exported-activity finding. The activity is intentionally exported as the launcher and handles only allowlisted auth/checkout callback URIs; a scoped inline suppression and regression assertion now bind the documented exception to the manifest node.
+- MobSFscan surfaced two Android task-hijacking rules, one test-fixture HTTP URL, client-side role-gating patterns, and sessionStorage use for an anonymous analytics session identifier. These are not being blanket-suppressed. The test-fixture URL is non-runtime test content; role-gating and storage findings require source/authority review before adjudication.
+- Gitleaks found 150 historical matches across 27,063 commits (~134.12 MB). TruffleHog found 24 unverified and zero verified findings; DNS verification failures are not proof of safety. All findings remain redacted and unresolved.
+- Preview failed closed because the isolated GitHub Preview environment lacks both required Supabase client variables. Production credentials are not an acceptable fallback.
+
+### New corrective implementation
+
+- Reworked migration manifest extraction to replay CREATE/DROP events in SQL source order rather than applying all DROP statements before all CREATE statements. This prevents incorrect object survival and origin attribution when a migration creates and later drops an object.
+- Reworked policy, trigger and index manifest extraction to replay DROP/CREATE events in source order, including quoted policy/trigger identifiers and concurrent index drops.
+- Added regression cases for create-then-drop table ordering, trigger drop/recreate attribution and policy removal after creation.
+- Wired Python migration-parser regression tests into the contract-manifest CI job. Previously the new Python test file was not executed by the existing Vitest unit suite; the explicit unittest discovery step now makes the tests part of the gate.
+- Kept the generated production contract and governance manifests uncommitted pending the new parser test and exact-head generator outputs.
+
+### Ordered workstream — refreshed
+
+1. **P0 — Run parser regression tests and regenerate contract/manifests.** Verify SQL event ordering, quoted identifiers and exact generated diffs before committing artifacts.
+2. **P0 — Close Semgrep/MobSF findings.** Confirm inline exported-activity suppression; inspect server-side role enforcement and analytics session storage; keep any genuine gaps open.
+3. **P0 — Complete exact-head CI E2E and native Android/iOS builds.**
+4. **P0 — Security certification.** Adjudicate historical Gitleaks/TruffleHog findings and verify effective production RLS, route-level authorization and strict input controls.
+5. **P0 — Preview isolation.** Configure only dedicated non-production Supabase client values; do not use production credentials.
+6. **P0 — Production/acquisition and consent telemetry evidence.**
+7. **P1 — Native device acceptance.**
+8. **P2 — PR #1178 stays draft, unmerged and unreleased until every required release gate passes.**
+
+**Safety boundary:** no production deployment, DNS/Worker route change, Preview deployment, production database write, customer-data mutation, live payment, secret disclosure/rotation, paid-plan upgrade or release action.

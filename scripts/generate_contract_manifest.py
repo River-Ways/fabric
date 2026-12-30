@@ -201,51 +201,69 @@ def parse_migrations():
         except OSError:
             continue
         text = strip_sql_comments(text)
-        for kind, name, signature in iter_drop_defs(text):
-            if kind == "table":
-                tables.pop(name, None)
-            elif kind == "view":
-                views.pop(name, None)
-            elif kind == "function":
-                entry = functions.get(name)
-                if entry is None:
-                    continue
-                if signature is None:
-                    # A bare DROP FUNCTION removes every overload of the name.
-                    functions.pop(name, None)
-                else:
-                    # A DROP FUNCTION with a signature removes exactly that
-                    # overload. Dropping the whole name instead would erase
-                    # overloads that are still defined (the transition_demand
-                    # case), making the manifest disagree with the database.
-                    sig = normalize_signature(signature)
-                    entry["signatures"] = [s for s in entry["signatures"] if s != sig]
-                    if not entry["signatures"]:
-                        functions.pop(name, None)
-        for m in RE_TABLE.finditer(text):
-            name = m.group(2)
-            if name.startswith(SKIP_TABLE_PREFIXES):
-                continue
-            if m.group(1):
-                # CREATE TABLE IF NOT EXISTS is a no-op when an earlier
-                # migration already created the table. Preserve the first
-                # effective definition; a preceding DROP in this migration
-                # has already removed the old entry above.
-                tables.setdefault(name, path.name)
-            else:
-                tables[name] = path.name
-        for m in RE_VIEW.finditer(text):
-            views[m.group(1)] = path.name
-        for name, raw_args in iter_function_defs(text):
-            sig = normalize_signature(raw_args)
-            entry = functions.setdefault(name, {"defined_in": path.name, "signatures": []})
-            entry["defined_in"] = path.name  # later file wins
-            if sig not in entry["signatures"]:
-                entry["signatures"].append(sig)
-        for m in RE_BUCKET.finditer(text):
-            buckets[m.group(1)] = path.name
-    return tables, views, functions, buckets
 
+        # Replay relevant DDL in source order. Applying every DROP before every
+        # CREATE in a file misstates migrations that create then drop an object,
+        # or drop and recreate it. The manifest must model the SQL sequence.
+        events = []
+        for match in RE_DROP_HEAD.finditer(text):
+            kind, name = match.group(1).lower(), match.group(2)
+            signature = None
+            if kind == "function":
+                rest = text[match.end():]
+                probe = re.match(r"\s*\(", rest)
+                if probe:
+                    signature = extract_balanced_args(text, match.end() + probe.end())
+            events.append((match.start(), "drop", kind, name, signature))
+
+        for match in RE_TABLE.finditer(text):
+            events.append((match.start(), "table", match.group(1), match.group(2), None))
+        for match in RE_VIEW.finditer(text):
+            events.append((match.start(), "view", None, match.group(1), None))
+        for match in RE_FUNCTION_HEAD.finditer(text):
+            events.append((match.start(), "function", None, match.group(1), extract_balanced_args(text, match.end())))
+
+        for _position, operation, kind_or_flag, name, signature in sorted(events, key=lambda event: event[0]):
+            if operation == "drop":
+                if kind_or_flag == "table":
+                    tables.pop(name, None)
+                elif kind_or_flag == "view":
+                    views.pop(name, None)
+                else:
+                    entry = functions.get(name)
+                    if entry is not None:
+                        if signature is None:
+                            functions.pop(name, None)
+                        else:
+                            dropped_signature = normalize_signature(signature)
+                            entry["signatures"] = [
+                                existing for existing in entry["signatures"]
+                                if existing != dropped_signature
+                            ]
+                            if not entry["signatures"]:
+                                functions.pop(name, None)
+                continue
+
+            if operation == "table":
+                if name.startswith(SKIP_TABLE_PREFIXES):
+                    continue
+                if kind_or_flag:
+                    # IF NOT EXISTS is a no-op when the table already exists.
+                    tables.setdefault(name, path.name)
+                else:
+                    tables[name] = path.name
+            elif operation == "view":
+                views[name] = path.name
+            else:
+                normalized = normalize_signature(signature)
+                entry = functions.setdefault(name, {"defined_in": path.name, "signatures": []})
+                entry["defined_in"] = path.name
+                if normalized not in entry["signatures"]:
+                    entry["signatures"].append(normalized)
+
+        for match in RE_BUCKET.finditer(text):
+            buckets[match.group(1)] = path.name
+    return tables, views, functions, buckets
 
 def parse_frontend():
     refs = {"tables": set(), "rpcs": set(), "buckets": set(), "edge_functions": set()}

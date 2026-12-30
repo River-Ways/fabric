@@ -87,6 +87,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Verify migration manifest parser semantics
+        run: python3 -m unittest discover -s tests/python -p 'test_*.py' -v
       - name: Verify production contract coverage
         run: python3 scripts/generate_contract_manifest.py
       - name: Verify generated contract artifacts are committed
