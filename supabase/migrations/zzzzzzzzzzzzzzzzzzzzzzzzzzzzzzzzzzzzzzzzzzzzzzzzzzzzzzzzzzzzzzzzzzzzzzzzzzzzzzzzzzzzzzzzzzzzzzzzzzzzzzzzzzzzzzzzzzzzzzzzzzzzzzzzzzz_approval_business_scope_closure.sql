@@ -211,18 +211,24 @@ DO $verify$
 DECLARE
   v_leave text;
   v_expense text;
+  v_leave_config text[];
+  v_expense_config text[];
 BEGIN
   SELECT pg_get_functiondef('public.approve_leave_request(uuid,uuid,text)'::regprocedure)
     INTO v_leave;
   SELECT pg_get_functiondef('public.approve_expense_claim(uuid,uuid,text)'::regprocedure)
     INTO v_expense;
+  SELECT p.proconfig INTO v_leave_config
+  FROM pg_proc p WHERE p.oid = 'public.approve_leave_request(uuid,uuid,text)'::regprocedure;
+  SELECT p.proconfig INTO v_expense_config
+  FROM pg_proc p WHERE p.oid = 'public.approve_expense_claim(uuid,uuid,text)'::regprocedure;
 
   IF position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_leave)) = 0
      OR position('V_ACTOR_COUNT <> 1' IN upper(v_leave)) = 0
      OR position('S.BUSINESS_ID = V_TARGET_BUSINESS_ID' IN upper(v_expense)) = 0
      OR position('V_ACTOR_COUNT <> 1' IN upper(v_expense)) = 0
-     OR position('SET SEARCH_PATH = ' || chr(39) || chr(39) IN upper(v_leave)) = 0
-     OR position('SET SEARCH_PATH = ' || chr(39) || chr(39) IN upper(v_expense)) = 0 THEN
+     OR v_leave_config IS NULL OR NOT ('search_path=""' = ANY(v_leave_config))
+     OR v_expense_config IS NULL OR NOT ('search_path=""' = ANY(v_expense_config)) THEN
     RAISE EXCEPTION 'approval actor resolution is not target-business scoped';
   END IF;
 
