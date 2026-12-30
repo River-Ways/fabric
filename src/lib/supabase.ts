@@ -5,20 +5,20 @@ import { trackSignUp } from './ga4'
 import { checkPasswordCompromised, passwordSecurityMessage } from './passwordSecurity'
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string
+const supabasePublishableKey = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY) as string
 
-export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey)
+export const isSupabaseConfigured = Boolean(supabaseUrl && supabasePublishableKey)
 if (!isSupabaseConfigured) {
   // eslint-disable-next-line no-console
   console.error(
-    '[Avenize] Missing VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY. ' +
+    '[Avenize] Missing VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY (or legacy VITE_SUPABASE_ANON_KEY). ' +
       'The app will not connect. Copy .env.example to .env and fill it in.'
   )
 }
 
 export const supabase: SupabaseClient = createClient(
   supabaseUrl || 'https://placeholder.supabase.co',
-  supabaseAnonKey || 'placeholder-anon-key',
+  supabasePublishableKey || 'placeholder-publishable-key',
   {
     auth: {
       flowType: 'pkce',
