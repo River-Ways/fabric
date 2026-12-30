@@ -52,12 +52,12 @@ export function SubsidiarySwitcher() {
           )}
         </PopoverContent>
       </div>
-      <CreateSubsidiaryDialog open={showCreate} onClose={() => setShowCreate(false)} onCreated={() => { refresh(); setShowCreate(false) }} />
+      <CreateSubsidiaryDialog parentBusinessId={activeBusinessId} open={showCreate} onClose={() => setShowCreate(false)} onCreated={() => { refresh(); setShowCreate(false) }} />
     </Popover>
   )
 }
 
-function CreateSubsidiaryDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: () => void }) {
+function CreateSubsidiaryDialog({ parentBusinessId, open, onClose, onCreated }: { parentBusinessId: string | null; open: boolean; onClose: () => void; onCreated: () => void }) {
   const { toast } = useToast()
   const [name, setName] = useState('')
   const [entityType, setEntityType] = useState<'subsidiary' | 'branch' | 'business_unit'>('subsidiary')
@@ -68,7 +68,7 @@ function CreateSubsidiaryDialog({ open, onClose, onCreated }: { open: boolean; o
     if (!name.trim()) { toast('error', 'Enter a subsidiary name'); return }
     setSaving(true)
     try {
-      const { error } = await supabase.rpc('create_subsidiary', { p_name: name.trim(), p_entity_type: entityType, p_industry: industry.trim() || null })
+      const { error } = await supabase.rpc('create_subsidiary', { p_name: name.trim(), p_entity_type: entityType, p_parent_business_id: parentBusinessId, p_industry: industry.trim() || null })
       if (error) throw error
       toast('success', `${entityType} created`)
       onCreated()
