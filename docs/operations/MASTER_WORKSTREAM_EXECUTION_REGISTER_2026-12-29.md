@@ -1124,3 +1124,10 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - PR #1164 latest head: `f392accb59a90dbb2402ad540f58da8236478522`. It includes the narrow 33-entry/87-commit Gitleaks allowlist, explicit `--config=/repo/.gitleaks.toml` in the Gitleaks container command, and the privacy-control membership alignment plus missing-organization guidance fix.
 - Fresh exact-head runs: CI `52738795675` (migration apply-clean currently applying the full chain), Free Security Certification `52738795936` (all jobs queued), Launch Security `52738795916` (queued), Operationalization `52738795852` (queued), Chain Verification `52738795687` (queued), Schema Drift `52738795928` (queued), and Acquisition Readiness `52738795882` (queued). Earlier exact-head run sets were superseded by the privacy/UI and workflow commits; do not reuse their results for this SHA.
 - No new certification or release decision is claimed until these exact-head checks complete.
+
+
+### 2026-12-30 — pg_net CI warning reconciled against production
+
+- The exact-head migration replay logs continue to emit non-fatal `schema "net" does not exist` warnings from automation triggers in the bare-Postgres CI shim. The shim explicitly skips `pg_net`/`pg_cron` by design; the tests still pass their database assertions.
+- Read-only production catalog check confirms `net`, `cron`, and `vault` schemas exist, and `net.http_post(text,jsonb,jsonb,jsonb,integer)` is installed in production project `kgsgqvatyleetyquffya`. This supports classifying the warning as a CI shim limitation, not evidence that production lacks pg_net. It does not certify actual webhook delivery.
+- No shim change or production write was made; keep outbound-delivery verification separate from schema/migration tests.
