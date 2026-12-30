@@ -401,3 +401,9 @@ This is source-contract coverage; it does not replace live PostgreSQL role/negat
 - Added regression coverage for array-shaped provisioning, authentication, and enrollment responses. These provider-response failures now return explicit blocked statuses rather than escaping as attribute errors.
 - Commits: `d1a86794b05135b067a76e4a63355ca32ed407c5` (fail-closed response parsing), `4ae8631f3ae50dd722a93d4c4c82715a74f0df61` (regressions).
 - Exact-head test execution remains pending. Do not mark P0 certified until CI, database role controls, and isolated live AAL2 certification all pass.
+
+
+## 24. Validation branch execution record — 2026-12-30
+
+- The validation branch is a fast-forward mirror of the Foundry PR head, with no divergent application code. Its sole purpose is to match the repository's explicit diagnostic push-trigger allowlist for the canonical CI workflow.
+- The PR branch remains the source of truth. Any CI result must be checked against the exact tree SHA, and the validation mirror must not be used to bypass PR review or release controls.
