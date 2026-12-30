@@ -2150,3 +2150,35 @@ A review of the asynchronous Pixel bootstrap found a withdrawal race. If a visit
 9. **P2 — Keep PR #1178 draft, unmerged and unreleased until all required gates pass.**
 
 **Boundary:** no production deploy, DNS/Worker routing change, Preview enablement, customer-data mutation, payment execution, secret disclosure/rotation, paid-plan upgrade or release.
+
+
+## 72. Align Sarah Edge Function client imports and re-run exact-head certification — 30 December 2026
+
+### Exact-head evidence at `1a6dfda561e23499e351bbd327a5d7482f6c5365`
+
+- The prior shared-runtime correction exposed two remaining entrypoint imports that still resolved Supabase JS through `https://esm.sh/@supabase/supabase-js@2`.
+- CI Edge Functions Type Check identified concrete TS2345 type incompatibilities in:
+  - `supabase/functions/sarah-adjudicate/index.ts`
+  - `supabase/functions/sarah-specialist-run/index.ts`
+- Both entrypoints now import `createClient` from the same lockfile-backed `npm:@supabase/supabase-js@^2.111.0` source as `sarah-specialist-runtime.ts`. The bearer-token parsing expression was re-read after the edit and confirmed unchanged semantically.
+- Commits: `fa2c66794cdd9ce2149e153a678bd494588c92e0`, `4039408a65dc3a8b1dd2828757f3db3fa13b3aa3`, `31565a48ad6445c46b285a857127650ed27f7c61`, `9097ae8cc679563b82ce026eb6d634fa4c8f5221`. The latest branch head is `9097ae8cc679563b82ce026eb6d634fa4c8f5221`.
+- The previous exact-head Deno run had 34 entrypoints passing and two failing with duplicate Supabase client type identities. This change is implemented but not yet verified; the fresh workflow set for `9097ae8` is queued/in progress.
+- CI at the previous head: Type Check, Lint, session lifecycle, UI Contract, Schema Drift and Agent Harness passed. Unit Tests had completed 1,432/1,432, but the parent CI job remained in progress at observation. UX Gate and database migration application were still running.
+- The accessibility checker is configured to read `scripts/accessible_button_baseline.json`, but that file is absent from both the branch and `main`. With its fallback baseline of zero, the gate cannot distinguish pre-existing debt from newly introduced controls. Do not create a baseline from the current branch or weaken the check. Correct the gate to compare the PR inventory against a trusted base-branch inventory, then fix any newly introduced unnamed controls at source.
+- Operationalization explicitly runs codemods, regenerates contract/governance manifests, applies lint fixes and fails if any resulting files differ. Its latest failure is the expected fail-closed generated-change check after typecheck, lint, build and all 1,432 unit tests passed. Review the exact artifact diff against the current source generators before committing anything; the migration/contract artifacts must not be blindly replayed.
+- The Semgrep job ran 412 rules across 1,550 files and reported zero findings. Its non-zero result came from the separate deterministic 20-control audit, which correctly remains blocked by missing full-history Gitleaks evidence and unresolved source/security evidence. This is not a Semgrep finding.
+- ASAL-5 and Launch Security remain blocked by the live Cloudflare Managed Challenge (403) and historical secret-scan evidence. Acquisition readiness remains 3 BLOCKED / 0 FAIL. Cloudflare Preview lacks the isolated Preview URL/key in its GitHub environment; no production credentials may be substituted.
+
+### Ordered workstream — refreshed
+
+1. **P0 — Re-run Edge Function type checks and Deno tests** on `9097ae8`; close only when every entrypoint and shared test passes.
+2. **P0 — Repair accessibility ratchet integrity**: compare PR controls to the base branch without a fabricated zero baseline; inventory and fix only introduced unnamed controls.
+3. **P0 — Reconcile operationalization outputs**: inspect the artifact from run `52705372920`, identify generator/input drift and review schema/policy/trigger/RPC semantics before a minimal source-of-truth correction.
+4. **P0 — Isolated Preview**: supply verified non-production Supabase environment values and verify dependent resources before any Preview deploy; never substitute production credentials.
+5. **P0 — Security certification**: classify redacted historical secret findings and obtain complete-history scan evidence; retain fail-closed status until independently verified.
+6. **P0 — Production/acquisition evidence**: resolve Cloudflare challenge access and independently verify production security headers, password controls and payment lifecycle/attribution; no live payment without an approved test protocol.
+7. **P0 — Consent and telemetry certification**: exact-head grant/restore/withdrawal, late-consent verified-payment telemetry, deduplication and deployed vendor behavior.
+8. **P1 — Native Android/iOS acceptance** on isolated test accounts/devices.
+9. **P2 — Keep PR #1178 draft, unmerged and unreleased until all required gates pass.**
+
+**Safety boundary:** no production deployment, DNS/Worker route change, Preview enablement, production database write, customer-data mutation, live payment, secret disclosure/rotation, paid-plan upgrade or release action was performed.
