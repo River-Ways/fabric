@@ -1110,3 +1110,14 @@ A source-level reconciliation found that pricing PR #1219 and FX-governance PR #
 - The seven substantive launch-security WARN controls remain open as recorded above. No production migration or security setting was changed.
 
 **Next:** obtain exact-head CI, migration replay, Schema Drift and launch-security results for `21a6f7b...`. If the blob exception test or scanner still fails, inspect the new exact evidence rather than broadening the allowlist.
+
+
+### 2026-12-30 — second exact historical scanner review and exception correction
+
+- The exact-head launch-security and adversarial-security jobs for `21a6f7b3a22f134fd66c8651dd60b2be233238bc` still failed control 2 (purge Git secrets). Retrieved and inspected each of the four immutable historical blobs named in the audit evidence. Three were exact synthetic AWS-key detector fixture lines in `tests/security/test_historical_secret_scan.py:227`; the fourth was the old Paystack environment-reference detector line in `scripts/security_launch_audit.py:298`. No current-tree secret hits were reported.
+- Root cause was again exact string-boundary drift in the blob-scoped exception map. Corrected the Paystack line 298 matcher and added three SHA/path/line/content-bound exceptions for the AWS test fixture lines in `scripts/security_launch_audit.py` (commit `cd3fe1d904f5b80716b96be2f1d31a0a8ed33105`).
+- Added regression tests that require exact blob SHA, repository path, line number and line content, and reject a different path or altered fixture content (commit `7dca596b83599079c5985d12f2be5804780ddc68`). This is not a broad historical-scan bypass; any new blob or changed line remains reportable.
+- Current integration branch head: `7dca596b83599079c5985d12f2be5804780ddc68`. The GitHub workflow query has not yet returned exact-head runs for this final correction, so the scanner fix is **implemented, not yet verified**. The prior `21a6f7b...` security run is a failed result for the earlier scanner version and must not be reused as proof.
+- The seven substantive launch-security WARN controls remain open. The owner/admin staff identity closure migration is also awaiting exact-head clean replay and test 16 verification.
+
+**Next:** trigger or obtain exact-head CI and security evidence for `7dca596...`; confirm historical secret scan control 2 passes while negative controls still catch altered fixtures. Continue with the seven substantive controls only after this baseline is stable.
