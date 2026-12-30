@@ -27,6 +27,7 @@ REPORT_PATH = ROOT / "governance" / "reports" / "production-certification.json"
 TEMP_USER_ID = ""
 TEMP_EMAIL = ""
 TEMP_ADMIN = False
+TEMP_USER_PROVISION_UNCERTAIN = False
 
 def http_probe(base: str, key: str, endpoint: str, method: str = "GET", body: bytes | None = None, bearer: str | None = None):
     import urllib.error
@@ -39,16 +40,24 @@ def http_probe(base: str, key: str, endpoint: str, method: str = "GET", body: by
     except Exception as e: return None, str(e)
 
 def ensure_e2e_identity(base: str) -> tuple[str, str, str]:
-    global TEMP_USER_ID, TEMP_EMAIL, TEMP_ADMIN
+    global TEMP_USER_ID, TEMP_EMAIL, TEMP_ADMIN, TEMP_USER_PROVISION_UNCERTAIN
     if E2E_EMAIL and E2E_PASSWORD: return E2E_EMAIL, E2E_PASSWORD, "dedicated"
     if not SERVICE_KEY: return "", "", "E2E credentials unavailable and no service key is configured"
     stamp = str(int(time.time())); email = f"avenize-cert-{stamp}@example.com"; password = f"Cert!{stamp}aZ#x"
     payload = json.dumps({"email": email, "password": password, "email_confirm": True, "user_metadata": {"source": "production_certification"}}).encode()
+    # A timeout/5xx can occur after Auth has committed the create request. Track
+    # uncertainty so the finalizer cannot report cleanup as not_required.
+    TEMP_USER_PROVISION_UNCERTAIN = True
     code, body = http_probe(base, SERVICE_KEY, "/auth/v1/admin/users", "POST", payload, SERVICE_KEY)
-    if code not in (200, 201): return "", "", f"disposable E2E provisioning failed (HTTP {code})"
+    if code not in (200, 201):
+        if code is not None and 400 <= code < 500:
+            TEMP_USER_PROVISION_UNCERTAIN = False
+        return "", "", f"disposable E2E provisioning failed (HTTP {code})"
     try: TEMP_USER_ID = json.loads(body).get("id", "")
-    except json.JSONDecodeError: TEMP_USER_ID = ""
-    if not TEMP_USER_ID: return "", "", "disposable E2E provisioning returned no user id"
+    except (json.JSONDecodeError, AttributeError): TEMP_USER_ID = ""
+    if not TEMP_USER_ID:
+        return "", "", "disposable E2E provisioning may have succeeded but returned no usable user id; cleanup cannot yet be confirmed"
+    TEMP_USER_PROVISION_UNCERTAIN = False
     TEMP_EMAIL = email
     admin_code, _ = http_probe(base, SERVICE_KEY, "/rest/v1/rpc/control_plane_set_riverways_admin", "POST", json.dumps({"p_user_id": TEMP_USER_ID, "p_active": True}).encode(), SERVICE_KEY)
     if admin_code not in (200, 201):
@@ -57,8 +66,13 @@ def ensure_e2e_identity(base: str) -> tuple[str, str, str]:
     return email, password, "disposable-admin"
 
 def cleanup_e2e_identity(base: str) -> None:
-    global TEMP_ADMIN, TEMP_USER_ID, TEMP_EMAIL
+    global TEMP_ADMIN, TEMP_USER_ID, TEMP_EMAIL, TEMP_USER_PROVISION_UNCERTAIN
     if not TEMP_USER_ID:
+        if TEMP_USER_PROVISION_UNCERTAIN:
+            raise RuntimeError(
+                "Disposable certification identity provisioning may have committed, "
+                "but no user id was returned; refusing to report cleanup as complete"
+            )
         return
     if not SERVICE_KEY:
         raise RuntimeError(
@@ -86,6 +100,7 @@ def cleanup_e2e_identity(base: str) -> None:
     TEMP_ADMIN = False
     TEMP_USER_ID = ""
     TEMP_EMAIL = ""
+    TEMP_USER_PROVISION_UNCERTAIN = False
 
 def _totp_code(secret: str) -> str:
     """Generate the current RFC 6238 TOTP without logging or persisting the secret."""
