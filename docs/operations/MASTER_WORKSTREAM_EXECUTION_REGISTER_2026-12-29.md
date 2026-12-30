@@ -1277,3 +1277,10 @@ No PR was merged, no production migration or ACL change was applied, no real pro
 - Commit: `40605651dfff5b9455144f01c7c1988bcc9ab074`. Branch ref update succeeded using expected-head compare-and-swap from `c538af0371e2f2f84480ffde002c8df35c1b3ae4`.
 - New exact-head Control Plane run `52748755174` is PENDING for the new commit. Earlier run `52747667523` remains IN_PROGRESS but is on the superseded `c538af0` head and cannot certify this change. No CI pass is claimed.
 - PR #1206 remains OPEN/DRAFT/UNMERGED. No production database, customer data, payment, webhook configuration, deployment, DNS, or paid-plan change.
+### 2026-12-30 — MFA provisioning regression isolated to effective database behavior (diagnostic follow-up)
+
+- Targeted rerun `163252596915` on integration head `753844e4a81f31b1d365c0760c7405d8f85d80c1` applied all 490 repository migrations cleanly (`PASS: every migration applies cleanly`). The RLS attack suite, cross-module journey suite, and money-table write-lockdown suite also passed before test 18.
+- Test 18 reproduced the platform-operator MFA failure: the bridge call returned successfully under JWT role `service_role`, but the row read back as `active=true, mfa_required=false`. The current migration source explicitly writes `true`; therefore the effective function definition and any non-internal triggers on `platform.riverways_admins` must be inspected before any corrective migration is authored.
+- Added failure-only diagnostics to `tests/database/18_service_role_rpc_claim_guards.sql` to emit `pg_get_functiondef(...)` and all non-internal triggers on the roster table. Commit: `96caa86107a8334d1c7bc38b007a4fd67b68c63d`. This is instrumentation only, not a fix. No exact-head workflow run was returned yet for this commit; no validation is claimed.
+- Keep the MFA assertion strict. Do not bulk-modify existing operators or weaken the role/MFA boundary. Next action: obtain exact-head test output including effective function and trigger definitions, then fix the actual source of the persisted false value and rerun the full database suite.
+- No production changes. PR #1164 remains draft/unmerged; production remains NO-GO.
