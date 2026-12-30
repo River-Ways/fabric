@@ -10,12 +10,12 @@
 1. Visitor signs up with email/password.
 2. Customer verifies email and signs in.
 3. Owner creates one business workspace and completes minimum required business setup.
-4. Owner invites one staff member and assigns the intended role.
-5. Staff receives the invitation, accepts it, and signs in.
-6. Owner and staff can access only the business they belong to, with role-appropriate permissions.
-7. Owner or authorized staff creates a contact.
-8. Owner or authorized staff creates a deal linked to that contact.
-9. Owner or authorized staff raises an invoice linked to the customer/deal as supported by the current data model.
+4. Owner creates a staff invitation and assigns the least-privilege role required for the work. For the full contact → deal → invoice workflow, the current RBAC matrix requires the invited operator to be a **manager** (not the base `staff` role); owner/admin can issue that invitation.
+5. Owner shares the generated invitation link (the current People UI copies it to the clipboard; it does not send an email itself). The invited operator accepts it, completes email verification if required, and signs in.
+6. Owner and invited operator can access only the business they belong to, with role-appropriate permissions.
+7. The invited manager creates a contact.
+8. The invited manager creates a deal linked to that contact.
+9. The invited manager raises an invoice linked to the customer/deal as supported by the current data model.
 10. Owner and staff can sign out and sign back in without losing or corrupting membership state.
 
 **Payment collection is excluded from this freeze** unless Customer One explicitly confirms it is required on day one. Invoice creation is required; collecting money is not.
@@ -58,7 +58,7 @@ Do not delete or disable existing routes blindly. Hide only a feature that is pr
 |---|---|---|
 | `get_current_staff()` | Exists; SECURITY DEFINER; `authenticated` EXECUTE granted; function filters by `auth.uid()` and active staff | August permission failure not reproduced |
 | `get_current_membership()` (current AuthContext dependency) | Exists; SECURITY DEFINER; `authenticated` EXECUTE granted; returns current user's staff membership and active state | Present; still requires real-session proof |
-| `staff_self_update` policy | Exists and is broad for a user's own row; separate BEFORE UPDATE triggers reject staff identity/business reassignment and unauthorized role/member-kind changes | Defense exists, but broad self-update policy needs least-privilege review and adversarial proof |
+| `staff_self_update` policy | Exists and authenticated has column-level UPDATE privilege on every staff column. The identity trigger blocks id/business/user reassignment; the role trigger allows any owner/admin caller to mutate role/member_kind | Admin-to-owner self-promotion is possible; direct `active_role` update bypasses `set_active_role()` held-role validation. Confirmed from live trigger definition + effective grants |
 | Staff identity/role triggers | `staff_identity_immutability` and `staff_role_immutability` are present | Source/catalog evidence only; effective RLS write test pending |
 | Auth rate-limit RPCs | `check_auth_rate_limit`, `record_auth_failure`, `reset_auth_rate_limit` exist and are service_role-only | This matches the later lockdown migration; browser access is intentionally denied to prevent arbitrary account lockouts |
 | Frontend auth rate limiter | `src/lib/authSecurity.ts` contains a fail-open helper, but repository search found no callers; Login, Signup and ForgotPassword do not wire it into their submit flows | No active custom fail-open path is proven. Source says native Supabase Auth throttling is used until a trusted server-side IP-aware limiter exists. Verify live Auth rate-limit configuration; do not expose privileged RPCs to browsers |
