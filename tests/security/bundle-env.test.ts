@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -11,6 +12,14 @@ import {
 } from '../../scripts/lib/bundle-env.mjs'
 
 const tempDirs: string[] = []
+
+function runDeployPreflight(env: Record<string, string>) {
+  return spawnSync(process.execPath, ['scripts/verify-deploy-env.mjs'], {
+    cwd: process.cwd(),
+    encoding: 'utf8',
+    env: { ...process.env, REQUIRE_DEPLOY_ENV: '1', ...env },
+  })
+}
 
 function jwt(role: string, ref = 'abcdefghijklmnop') {
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
@@ -33,6 +42,43 @@ function bundleWith(key: string) {
 
 afterEach(() => {
   for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true })
+})
+
+describe('Supabase deploy environment preflight', () => {
+  it('accepts the modern publishable key', () => {
+    const result = runDeployPreflight({
+      VITE_SUPABASE_URL: 'https://abcdefghijklmnop.supabase.co',
+      VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_1234567890abcdef',
+    })
+    expect(result.status).toBe(0)
+    expect(result.stdout).toContain('Supabase publishable client key')
+  })
+
+  it('accepts the legacy anon key as a migration fallback', () => {
+    const result = runDeployPreflight({
+      VITE_SUPABASE_URL: 'https://abcdefghijklmnop.supabase.co',
+      VITE_SUPABASE_ANON_KEY: jwt('anon'),
+    })
+    expect(result.status).toBe(0)
+  })
+
+  it('rejects a server-only key in either client-key slot', () => {
+    const result = runDeployPreflight({
+      VITE_SUPABASE_URL: 'https://abcdefghijklmnop.supabase.co',
+      VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_secret_1234567890abcdef',
+    })
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('server-only')
+  })
+
+  it('rejects a legacy anon JWT belonging to a different project', () => {
+    const result = runDeployPreflight({
+      VITE_SUPABASE_URL: 'https://abcdefghijklmnop.supabase.co',
+      VITE_SUPABASE_ANON_KEY: jwt('anon', 'ponmlkjihgfedcba'),
+    })
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('different Supabase project')
+  })
 })
 
 describe('Supabase client bundle key verification', () => {
