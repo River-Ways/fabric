@@ -31,11 +31,14 @@ BEGIN
   WITH expected(name, args) AS (
     VALUES
       ('accept_portal_invitation', 'p_token text'),
+      ('book_appointment_by_slug', 'p_business_slug text, p_service_id uuid, p_name text, p_email text, p_start_time timestamp with time zone, p_phone text, p_notes text, p_staff_id uuid'),
       ('convert_currency', 'p_amount numeric, p_from_currency text, p_to_currency text'),
       ('decline_signature', 'p_token text'),
       ('get_enabled_sso_providers', 'p_business_slug text'),
       ('get_exchange_rate', 'p_from_currency text, p_to_currency text'),
       ('get_pricing_tiers', ''),
+      ('get_public_booking_availability', 'p_business_slug text, p_service_id uuid, p_day_start timestamp with time zone, p_day_end timestamp with time zone, p_staff_id uuid'),
+      ('get_public_booking_page', 'p_business_slug text'),
       ('get_public_country_options', ''),
       ('get_public_regional_pricing', 'p_country_code text, p_billing_cycle text'),
       ('get_quote_by_token', 'p_token text'),
@@ -75,7 +78,7 @@ BEGIN
   IF COALESCE(cardinality(v_missing_anon), 0) > 0 THEN
     RAISE EXCEPTION 'TEST FAIL: expected public/pre-auth SECURITY DEFINER RPCs are missing or no longer anon-executable: %', v_missing_anon;
   END IF;
-  RAISE NOTICE 'ok: anon SECURITY DEFINER RPC surface exactly matches the 14-entry reviewed allowlist';
+  RAISE NOTICE 'ok: anon SECURITY DEFINER RPC surface exactly matches the 17-entry reviewed allowlist';
 
   SELECT array_agg(c.relname ORDER BY c.relname)
   INTO v_tables_without_rls
