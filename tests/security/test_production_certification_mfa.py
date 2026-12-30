@@ -23,8 +23,9 @@ class ProductionCertificationMfaTests(unittest.TestCase):
         secret = "GEZD GNBV GYT3 QOJQ GEZD GNBV GYT3 QOJQ"
         self.assertEqual(CERT.totp_code(secret, at=59), "287082")
 
+    @patch.object(CERT, "totp_code", return_value="287082")
     @patch.object(CERT, "http_probe")
-    def test_totp_challenge_and_verify_returns_only_elevated_session(self, probe):
+    def test_totp_challenge_and_verify_returns_only_elevated_session(self, probe, totp):
         probe.side_effect = [
             (200, json.dumps({"id": "challenge-1"})),
             (200, json.dumps({"access_token": "aal2-session"})),
@@ -41,6 +42,7 @@ class ProductionCertificationMfaTests(unittest.TestCase):
         verify_payload = json.loads(probe.call_args_list[1].args[4])
         self.assertEqual(verify_payload["challenge_id"], "challenge-1")
         self.assertEqual(verify_payload["code"], "287082")
+        totp.assert_called_once_with("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")
 
 
 if __name__ == "__main__":
