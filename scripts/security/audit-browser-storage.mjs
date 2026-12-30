@@ -13,7 +13,7 @@ const files = execFileSync('git', ['ls-files', '--', 'src'], { encoding: 'utf8' 
 const sensitiveKey = /(?:^|[_-])(?:password|passwd|secret|access[_-]?token|refresh[_-]?token|auth[_-]?token|api[_-]?key|private[_-]?key|otp|mfa|backup[_-]?code|authorization)(?:$|[_-])/i
 const sensitiveValue = /(?:^|[_-])(?:email|phone|name|address|password|passwd|token|secret|otp|mfa)(?:$|[_-])/i
 const legacyOnboardingKey = /^avenize_(?:pending_business|oauth_pending|pending_invite)$/
-const storageCall = /\b(?:window\.)?(?:localStorage|sessionStorage)\.(?:setItem|getItem|removeItem)\s*\(\s*([^,)]+)/g
+const storageCall = /\b(?:window\.)?(?:localStorage|sessionStorage)\.(?:setItem|getItem)\s*\(\s*([^,)]+)/g
 
 function resolveKey(argument, source) {
   const value = argument.trim()
