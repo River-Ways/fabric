@@ -24,9 +24,9 @@ const blockers = []
 const warnings = []
 const manifest = readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8')
 const gradleVariables = readFileSync('android/variables.gradle', 'utf8')
-const targetSdk = Number(gradleVariables.match(/targetSdkVersion\\s*=\\s*(\\d+)/)?.[1] ?? 0)
+const targetSdk = Number(gradleVariables.match(/targetSdkVersion\s*=\s*(\d+)/)?.[1] ?? 0)
 const taskHijackingMitigated =
-  /android:taskAffinity\\s*=\\s*""/.test(manifest) && targetSdk >= 29
+  /android:taskAffinity\s*=\s*""/.test(manifest) && targetSdk >= 29
 
 for (const [rule, finding] of Object.entries(report.results)) {
   const metadata = finding?.metadata ?? {}
