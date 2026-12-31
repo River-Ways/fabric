@@ -1,0 +1,2 @@
+[functions.platform-lead-capture]
+verify_jwt = false
