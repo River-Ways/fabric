@@ -362,13 +362,18 @@ const leadInsertFailureVisible = Boolean(
   leadEdgeSource &&
   /if\s*\(insertError\s*\|\|\s*!lead\)[\s\S]*?lead_save_failed/.test(leadEdgeSource)
 )
+const anonCredentialHandled = Boolean(leadEdgeSource && /isAnonymousCredential/.test(leadEdgeSource))
+const tenantMembershipVerified = Boolean(
+  leadEdgeSource &&
+  /admin\.auth\.getUser\(token\)/.test(leadEdgeSource) &&
+  /eq\("user_id", user\.id\)[\s\S]*?eq\("business_id", requestedBusinessId\)[\s\S]*?eq\("active", true\)/.test(leadEdgeSource)
+)
 if (
   contactSource && /LeadCapture/.test(contactSource) &&
   leadCaptureSource && /<form\s+onSubmit=\{handleSubmit\}/.test(leadCaptureSource) &&
   /functions\.invoke\(['"]platform-lead-capture['"]/.test(leadCaptureSource) &&
   leadEdgeSource && /consume_platform_lead_rate_limit/.test(leadEdgeSource) &&
-  leadFailureVisible && leadInsertFailureVisible
-) {
+  leadFailureVisible && leadInsertFailureVisible && anonCredentialHandled && tenantMembershipVerified) {
   pass(1, 'contact-form-source', 'Contact form persists through the protected lead-capture endpoint and reports failures')
 } else {
   fail(1, 'contact-form-source', 'Contact form persists through the protected lead-capture endpoint and reports failures', 'Contact page, submit handler, protected endpoint, or visible failure path is missing')
