@@ -135,7 +135,7 @@ DECLARE
   v_lockout INTEGER := LEAST(GREATEST(COALESCE(p_lockout_seconds, 3600), 60), 86400);
   r RECORD;
 BEGIN
-  IF v_identifier = '' OR v_action NOT IN ('public_lead_email', 'public_lead_ip') THEN
+  IF v_identifier = '' OR v_action NOT IN ('public_lead_email', 'public_lead_ip', 'public_platform_failure') THEN
     RETURN QUERY SELECT FALSE, v_lockout;
     RETURN;
   END IF;
@@ -181,6 +181,113 @@ BEGIN
   END IF;
 END
 $rl_grants$;
+
+-- 4a. Narrow public failure telemetry for signup and lead-capture outages.
+--     No caller-supplied message, email, stack, tenant, or arbitrary source.
+--     Only two fixed event names are accepted; the IP digest is rate-limited
+--     and never written to the error event or lead record.
+CREATE OR REPLACE FUNCTION public.log_public_platform_failure(
+  p_event TEXT,
+  p_client_event_id UUID DEFAULT gen_random_uuid()
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions, pg_temp
+AS $fn$
+DECLARE
+  v_headers JSONB;
+  v_ip TEXT;
+  v_ip_key TEXT;
+  v_ip_hash TEXT;
+  v_source_detail TEXT;
+  v_message TEXT;
+  v_rl RECORD;
+BEGIN
+  IF p_event NOT IN ('signup', 'lead_capture') THEN
+    RETURN jsonb_build_object('ok', FALSE, 'error', 'INVALID_EVENT');
+  END IF;
+
+  BEGIN
+    v_headers := NULLIF(current_setting('request.headers', TRUE), '')::JSONB;
+  EXCEPTION WHEN OTHERS THEN
+    v_headers := NULL;
+  END;
+
+  v_ip := COALESCE(
+    NULLIF(TRIM(SPLIT_PART(COALESCE(v_headers->>'x-forwarded-for', ''), ',', 1)), ''),
+    NULLIF(TRIM(COALESCE(v_headers->>'x-real-ip', '')), ''),
+    'unknown'
+  );
+  v_ip_key := NULLIF(current_setting('app.settings.ip_hash_key', TRUE), '');
+  IF v_ip_key IS NOT NULL THEN
+    v_ip_hash := ENCODE(HMAC(v_ip, v_ip_key, 'sha256'), 'hex');
+  ELSE
+    v_ip_hash := MD5(v_ip);
+  END IF;
+
+  DELETE FROM public.auth_rate_limits
+   WHERE action = 'public_platform_failure'
+     AND last_attempted_at < now() - INTERVAL '1 day'
+     AND (locked_until IS NULL OR locked_until < now());
+
+  SELECT * INTO v_rl
+    FROM public.consume_public_form_rate_limit(
+      'public_failure:' || v_ip_hash,
+      'public_platform_failure',
+      10,
+      3600,
+      3600
+    );
+
+  IF NOT v_rl.allowed THEN
+    RETURN jsonb_build_object('ok', FALSE, 'error', 'RATE_LIMITED', 'retry_after', v_rl.retry_after);
+  END IF;
+
+  v_source_detail := CASE p_event
+    WHEN 'signup' THEN 'onboarding.signup'
+    ELSE 'onboarding.lead_capture'
+  END;
+  v_message := CASE p_event
+    WHEN 'signup' THEN 'A signup request failed at the authentication boundary'
+    ELSE 'A public lead submission failed at the intake boundary'
+  END;
+
+  INSERT INTO public.platform_error_events
+    (source, source_detail, severity, message, client_event_id)
+  VALUES
+    ('frontend', v_source_detail, 'error', v_message, COALESCE(p_client_event_id, gen_random_uuid()))
+  ON CONFLICT (client_event_id) WHERE client_event_id IS NOT NULL
+  DO NOTHING;
+
+  -- Open an incident immediately; the scheduled evaluator remains the
+  -- reconciliation/auto-resolution path.
+  BEGIN
+    PERFORM public.evaluate_platform_alerts();
+  EXCEPTION WHEN OTHERS THEN
+    NULL;
+  END;
+
+  RETURN jsonb_build_object('ok', TRUE);
+EXCEPTION WHEN OTHERS THEN
+  RETURN jsonb_build_object('ok', FALSE, 'error', 'UNAVAILABLE');
+END
+$fn$;
+
+DO $public_failure_grants$
+BEGIN
+  EXECUTE 'REVOKE ALL ON FUNCTION public.log_public_platform_failure(TEXT, UUID) FROM PUBLIC';
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.log_public_platform_failure(TEXT, UUID) TO anon';
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.log_public_platform_failure(TEXT, UUID) TO authenticated';
+  END IF;
+END
+$public_failure_grants$;
+
+COMMENT ON FUNCTION public.log_public_platform_failure(TEXT, UUID) IS
+  'Rate-limited, PII-free public failure telemetry for the fixed signup and lead_capture events only.';
 
 -- 5. The only public writer.
 --    The browser supplies an enquiry: never a tenant, never a rate-limit
@@ -287,7 +394,7 @@ BEGIN
   -- It runs here, not in the limiter, so retention does not depend on whether
   -- the request happened to carry an address header.
   DELETE FROM public.auth_rate_limits
-   WHERE action IN ('public_lead_email', 'public_lead_ip')
+   WHERE action IN ('public_lead_email', 'public_lead_ip', 'public_platform_failure')
      AND last_attempted_at < now() - INTERVAL '1 day'
      AND (locked_until IS NULL OR locked_until < now());
 
@@ -354,6 +461,16 @@ BEGIN
     'lead_id', v_lead_id,
     'routed', v_dest IS NOT NULL
   );
+EXCEPTION
+  WHEN SQLSTATE 'P0001' THEN
+    RAISE;
+  WHEN OTHERS THEN
+    BEGIN
+      PERFORM public.log_public_platform_failure('lead_capture', gen_random_uuid());
+    EXCEPTION WHEN OTHERS THEN
+      NULL;
+    END;
+    RETURN jsonb_build_object('ok', FALSE, 'error', 'LEAD_INTAKE_UNAVAILABLE');
 END
 $fn$;
 
