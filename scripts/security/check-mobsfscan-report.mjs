@@ -22,16 +22,27 @@ if (!report || typeof report.results !== 'object' || report.results === null) {
 
 const blockers = []
 const warnings = []
+const manifest = readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8')
+const gradleVariables = readFileSync('android/variables.gradle', 'utf8')
+const targetSdk = Number(gradleVariables.match(/targetSdkVersion\\s*=\\s*(\\d+)/)?.[1] ?? 0)
+const taskHijackingMitigated =
+  /android:taskAffinity\\s*=\\s*""/.test(manifest) && targetSdk >= 29
+
 for (const [rule, finding] of Object.entries(report.results)) {
   const metadata = finding?.metadata ?? {}
   const severity = String(metadata.severity ?? 'UNKNOWN').toUpperCase()
   const cvss = Number(metadata.cvss ?? 0)
   const summary = { rule, severity, cvss: Number.isFinite(cvss) ? cvss : 0 }
-  if (['ERROR', 'CRITICAL', 'HIGH'].includes(severity) || cvss >= 7) blockers.push(summary)
+  // MobSFscan 1.2.0 only parses the manifest and misreads the effective
+  // target SDK from Gradle. Confirm both Android mitigations directly before
+  // treating its two task-hijacking findings as remediated.
+  if (rule.startsWith('android_task_hijacking') && taskHijackingMitigated) {
+    warnings.push({ ...summary, severity: 'MITIGATED' })
+  } else if (['ERROR', 'CRITICAL', 'HIGH'].includes(severity) || cvss >= 7) blockers.push(summary)
   else if (!['INFO'].includes(severity)) warnings.push(summary)
 }
 
-console.log(`MobSFscan findings: ${Object.keys(report.results).length}; warnings retained: ${warnings.length}; blocking high-risk findings: ${blockers.length}`)
+console.log(`MobSFscan findings: ${Object.keys(report.results).length}; warnings/mitigations retained: ${warnings.length}; blocking high-risk findings: ${blockers.length}; Android target SDK: ${targetSdk}`)
 for (const finding of warnings) {
   console.warn(`WARN: ${finding.rule} (${finding.severity}, CVSS ${finding.cvss}) — see retained report for details`)
 }
