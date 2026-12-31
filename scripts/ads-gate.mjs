@@ -353,6 +353,9 @@ async function edgeFunctionChecks() {
 const contactSource = await readText('src/pages/Contact.tsx')
 const leadCaptureSource = await readText('src/pages/LeadCapture.tsx')
 const leadEdgeSource = await readText('supabase/functions/platform-lead-capture/index.ts')
+const leadRateLimitMigration = await readText('supabase/migrations/20261231171500_platform_lead_capture.sql')
+const platformLeadsPanelSource = await readText('src/components/riverways/PlatformLeadsPanel.tsx')
+const supabaseConfig = await readText('supabase/config.toml')
 const leadFailureVisible = Boolean(
   leadCaptureSource &&
   /if\s*\(submitError\s*\|\|\s*result\?\.ok\s*!==\s*true\)/.test(leadCaptureSource) &&
@@ -360,7 +363,8 @@ const leadFailureVisible = Boolean(
 )
 const leadInsertFailureVisible = Boolean(
   leadEdgeSource &&
-  /if\s*\(insertError\s*\|\|\s*!lead\)[\s\S]*?lead_save_failed/.test(leadEdgeSource)
+  /if\s*\(insertError\s*\|\|\s*!lead\)[\s\S]*?lead_save_failed/.test(leadEdgeSource) &&
+  /p_source_detail: "lead_capture_failed"/.test(leadEdgeSource)
 )
 const anonCredentialHandled = Boolean(leadEdgeSource && /isAnonymousCredential/.test(leadEdgeSource))
 const tenantMembershipVerified = Boolean(
@@ -368,15 +372,29 @@ const tenantMembershipVerified = Boolean(
   /admin\.auth\.getUser\(token\)/.test(leadEdgeSource) &&
   /eq\("user_id", user\.id\)[\s\S]*?eq\("business_id", requestedBusinessId\)[\s\S]*?eq\("active", true\)/.test(leadEdgeSource)
 )
+const platformLeadReadIsAdminScoped = Boolean(
+  leadRateLimitMigration &&
+  /CREATE POLICY leads_platform_admin_select/.test(leadRateLimitMigration) &&
+  /public\.is_riverways_admin\(auth\.uid\(\)\)/.test(leadRateLimitMigration) &&
+  platformLeadsPanelSource &&
+  /from\('leads'\)/.test(platformLeadsPanelSource) &&
+  /\.is\('business_id', null\)/.test(platformLeadsPanelSource)
+)
+const publicLeadFunctionConfigured = Boolean(
+  supabaseConfig &&
+  /\[functions\.platform-lead-capture\]\s*verify_jwt = false/.test(supabaseConfig)
+)
 if (
   contactSource && /LeadCapture/.test(contactSource) &&
   leadCaptureSource && /<form\s+onSubmit=\{handleSubmit\}/.test(leadCaptureSource) &&
   /functions\.invoke\(['"]platform-lead-capture['"]/.test(leadCaptureSource) &&
   leadEdgeSource && /consume_platform_event_rate_limit/.test(leadEdgeSource) &&
-  leadFailureVisible && leadInsertFailureVisible && anonCredentialHandled && tenantMembershipVerified) {
-  pass(1, 'contact-form-source', 'Contact form persists through the protected lead-capture endpoint and reports failures')
+  leadFailureVisible && leadInsertFailureVisible && anonCredentialHandled &&
+  tenantMembershipVerified && platformLeadReadIsAdminScoped && publicLeadFunctionConfigured
+) {
+  pass(1, 'contact-form-source', 'Contact form persists through protected lead intake; errors stay visible; Ops read is admin-scoped')
 } else {
-  fail(1, 'contact-form-source', 'Contact form persists through the protected lead-capture endpoint and reports failures', 'Contact page, submit handler, protected endpoint, or visible failure path is missing')
+  fail(1, 'contact-form-source', 'Contact form persists through protected lead intake; errors stay visible; Ops read is admin-scoped', 'Contact form, protected endpoint, fail-closed limit, tenant membership, admin read policy, or public function config is missing')
 }
 await manual(1, 'lead-phone', 'A lead sent from a phone appears in Riverways Admin with its source')
 await manual(1, 'lead-failure', 'A failed lead submission shows an error and retains the entered details')
@@ -427,12 +445,19 @@ const alertPipelineReady = Boolean(
   signupSource && /platform-auth-failure/.test(signupSource) &&
   authFailureSource && /p_source_detail: "signup_failed"/.test(authFailureSource) &&
   leadFailureSource && /p_source_detail: "lead_capture_failed"/.test(leadFailureSource) &&
+  supabaseConfig && /\[functions\.platform-auth-failure\]\s*verify_jwt = false/.test(supabaseConfig) &&
+  leadFailureSource && /admin\.rpc\("log_platform_error"/.test(leadFailureSource) &&
   alertMigration && /payment_failed/.test(alertMigration) &&
   /signup\.failure_count_5m/.test(alertMigration) &&
   /lead\.failure_count_15m/.test(alertMigration) &&
   /payment\.failure_count_15m/.test(alertMigration) &&
   /GRANT EXECUTE ON FUNCTION public\.platform_ops\(\) TO authenticated/.test(alertMigration) &&
   /GRANT EXECUTE ON FUNCTION public\.evaluate_platform_alerts\(\) TO service_role/.test(alertMigration) &&
+  /GRANT EXECUTE ON FUNCTION public\.log_platform_error/.test(alertMigration) &&
+  /GRANT SELECT ON TABLE public\.platform_error_events, public\.platform_incidents/.test(alertMigration) &&
+  /CREATE POLICY platform_error_events_admin_select/.test(alertMigration) &&
+  /CREATE POLICY platform_incidents_admin_select/.test(alertMigration) &&
+  /CREATE TRIGGER trg_payment_failure_platform_alert/.test(alertMigration) &&
   /ALTER PUBLICATION supabase_realtime ADD TABLE public\.platform_incidents/.test(alertMigration) &&
   /cron\.schedule/.test(alertMigration) &&
   opsDashboardSource && /postgres_changes/.test(opsDashboardSource) && /platform_incidents/.test(opsDashboardSource)
