@@ -65,10 +65,10 @@ update public.platform_lead_routing
 
 -- ------------------------------------ 0a. staff self-read + tenant isolation
 set role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :'alice', 'role', 'authenticated')::text, false);
+select set_config('request.jwt.claims', json_build_object('sub', :'alice', 'email', 'lead-intake-alice@example.com', 'role', 'authenticated')::text, false);
 select count(*) as alice_own_staff from public.staff where user_id = :'alice' \gset
 select count(*) as alice_sees_bob_staff from public.staff where user_id = :'bob' \gset
-select set_config('request.jwt.claims', json_build_object('sub', :'bob', 'role', 'authenticated')::text, false);
+select set_config('request.jwt.claims', json_build_object('sub', :'bob', 'email', 'lead-intake-bob@example.com', 'role', 'authenticated')::text, false);
 select count(*) as bob_own_staff from public.staff where user_id = :'bob' \gset
 select count(*) as bob_sees_alice_staff from public.staff where user_id = :'alice' \gset
 reset role;
@@ -79,7 +79,7 @@ select pg_temp.assert(:'bob_sees_alice_staff' = '0', 'business B cannot read bus
 
 -- ---------------------------------- 0. tenant insert isolation
 set role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :'bob', 'role', 'authenticated')::text, false);
+select set_config('request.jwt.claims', json_build_object('sub', :'bob', 'email', 'lead-intake-bob@example.com', 'role', 'authenticated')::text, false);
 do $tenant_insert$
 begin
   begin
@@ -232,9 +232,9 @@ select pg_temp.assert(:'spoof_to_b' = '0', 'caller-supplied business_id is ignor
 
 -- Member of A sees the routed lead; member of B does not.
 set role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :'alice', 'role', 'authenticated')::text, false);
+select set_config('request.jwt.claims', json_build_object('sub', :'alice', 'email', 'lead-intake-alice@example.com', 'role', 'authenticated')::text, false);
 select count(*) as a_sees from public.leads where email = 'lead-intake-routed@example.com' \gset
-select set_config('request.jwt.claims', json_build_object('sub', :'bob', 'role', 'authenticated')::text, false);
+select set_config('request.jwt.claims', json_build_object('sub', :'bob', 'email', 'lead-intake-bob@example.com', 'role', 'authenticated')::text, false);
 select count(*) as b_sees from public.leads where email = 'lead-intake-routed@example.com' \gset
 reset role;
 select pg_temp.assert(:'a_sees' = '1', 'destination member sees the routed lead');
@@ -242,9 +242,9 @@ select pg_temp.assert(:'b_sees' = '0', 'other tenant cannot see the routed lead'
 
 -- ------------------------------------ 8. platform inbox for unrouted leads
 set role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :'bob', 'role', 'authenticated')::text, false);
+select set_config('request.jwt.claims', json_build_object('sub', :'bob', 'email', 'lead-intake-bob@example.com', 'role', 'authenticated')::text, false);
 select count(*) as inbox_non_admin from public.platform_marketing_leads(30, 200) \gset
-select set_config('request.jwt.claims', json_build_object('sub', :'alice', 'role', 'authenticated')::text, false);
+select set_config('request.jwt.claims', json_build_object('sub', :'alice', 'email', 'lead-intake-alice@example.com', 'role', 'authenticated')::text, false);
 select count(*) as inbox_admin from public.platform_marketing_leads(30, 200) \gset
 reset role;
 select pg_temp.assert(:'inbox_non_admin' = '0', 'non-admin sees no platform leads');
@@ -258,7 +258,7 @@ select pg_temp.assert(:'inbox_routed' = '0', 'routed enquiry is absent from the 
 
 -- The authenticated non-admin cannot bypass the RPC through direct table reads.
 set role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :'bob', 'role', 'authenticated')::text, false);
+select set_config('request.jwt.claims', json_build_object('sub', :'bob', 'email', 'lead-intake-bob@example.com', 'role', 'authenticated')::text, false);
 select count(*) as direct_non_admin from public.leads where business_id is null \gset
 reset role;
 select pg_temp.assert(:'direct_non_admin' = '0', 'non-admin cannot directly read unrouted leads');
@@ -422,13 +422,13 @@ select pg_temp.assert((:'payment_incidents')::int >= 1, 'failed payment opens a 
 
 -- The Riverways Admin Errors/Alerts tab is the authorised alert destination.
 set role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :'bob', 'role', 'authenticated')::text, false);
+select set_config('request.jwt.claims', json_build_object('sub', :'bob', 'email', 'lead-intake-bob@example.com', 'role', 'authenticated')::text, false);
 select (public.riverways_error_center()->>'authorized') as bob_alert_access \gset
 reset role;
 select pg_temp.assert(:'bob_alert_access' = 'false', 'non-admin cannot read the platform alert feed');
 
 set role authenticated;
-select set_config('request.jwt.claims', json_build_object('sub', :'alice', 'role', 'authenticated')::text, false);
+select set_config('request.jwt.claims', json_build_object('sub', :'alice', 'email', 'lead-intake-alice@example.com', 'role', 'authenticated')::text, false);
 select (public.riverways_error_center()->>'authorized') as alice_alert_access \gset
 select (public.riverways_error_center()->'recent_errors'->0 ? 'message') as alert_has_message \gset
 select (public.riverways_error_center()->'recent_errors'->0 ? 'business_id') as alert_has_business_id \gset
