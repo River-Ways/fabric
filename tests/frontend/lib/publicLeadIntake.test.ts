@@ -101,6 +101,13 @@ describe('public lead capture', () => {
     expect(page).toMatch(/submittingRef\.current = false/)
   })
 
+  it('uses a Vault-backed HMAC key for public IP rate-limit pseudonyms', () => {
+    expect(failureAlerts).toMatch(/vault\.create_secret/)
+    expect(failureAlerts).toMatch(/CREATE OR REPLACE FUNCTION public\.public_ip_hmac/)
+    expect(failureAlerts).toMatch(/public\.public_ip_hmac\(v_ip\)/)
+    expect(failureAlerts).not.toMatch(/MD5\(v_ip\)/)
+  })
+
   it('keeps the real form and submit handler in Contact.tsx for the canonical contact route', () => {
     expect(contact).toMatch(/<form onSubmit=\{handleSubmit\}/)
     expect(contact).toMatch(/const source = sourceProp \|\| 'contact'/)
