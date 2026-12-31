@@ -37,7 +37,18 @@ select pg_temp.assert(
   'private IP HMAC key exists in Vault without exposing its value'
 );
 select pg_temp.assert(
-  public.public_ip_hmac('203.0.113.42') ~ '^[0-9a-f]{64}
+select pg_temp.assert(
+  NOT has_function_privilege('anon', 'public.public_ip_hmac(text)', 'EXECUTE')
+  AND NOT has_function_privilege('authenticated', 'public.public_ip_hmac(text)', 'EXECUTE'),
+  'client roles cannot call the private IP HMAC helper'
+);
+  public.public_ip_hmac('203.0.113.42') ~ '^[0-9a-f]{64}$',
+  'public IP pseudonym is a 256-bit HMAC'
+);
+select pg_temp.assert(
+  public.public_ip_hmac('203.0.113.42') <> md5('203.0.113.42'),
+  'public IP pseudonym does not fall back to unkeyed MD5'
+);
 delete from public.marketing_consent_events where email like 'lead-intake-%@example.com';
 delete from public.leads where email like 'lead-intake-%@example.com';
 delete from public.auth_rate_limits where identifier like 'email:lead-intake-%';
