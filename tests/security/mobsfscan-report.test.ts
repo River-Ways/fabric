@@ -31,9 +31,16 @@ describe('MobSFscan risk gate', () => {
   })
 
   it('blocks ERROR findings even when CVSS is absent', () => {
-    const result = runReport({ android_task_hijacking: { metadata: { severity: 'ERROR' } } })
+    const result = runReport({ android_insecure_exported_component: { metadata: { severity: 'ERROR' } } })
     expect(result.status).toBe(1)
-    expect(result.stderr).toContain('android_task_hijacking')
+    expect(result.stderr).toContain('android_insecure_exported_component')
+  })
+
+  it('accepts task-hijacking findings only when Android mitigations are present', () => {
+    const result = runReport({ android_task_hijacking1: { metadata: { severity: 'ERROR' } } })
+    expect(result.status).toBe(0)
+    expect(result.stdout).toContain('Android target SDK: 36')
+    expect(result.stdout).toContain('MITIGATED')
   })
 
   it('blocks high CVSS findings regardless of warning label', () => {
