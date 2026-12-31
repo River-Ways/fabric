@@ -1,0 +1,22 @@
+{
+  "issue": null,
+  "topic": "schema-drift-constitution-manifests-stale",
+  "queue_rank": 1,
+  "queue_source": ".artifacts/engineering-queue-20261231.json",
+  "run_id": "automation-b-20261231T0631Z",
+  "claimed_at": "2026-12-31T06:34:00Z",
+  "status": "in_progress",
+  "branch": "fix/constitution-manifests-regenerate-20261231",
+  "base": "main",
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "scope": [
+    "governance/enforcement-registry.json",
+    "supabase/constitution/index-manifest.json",
+    "supabase/constitution/policy-manifest.json",
+    "supabase/constitution/rpc-manifest.json",
+    "supabase/constitution/schema-manifest.json",
+    "supabase/constitution/trigger-manifest.json"
+  ],
+  "dedup": "No open PR regenerates these six files against main. PR #989 owns supabase/contract/production_contract.json + seed migration; PR #1188 regenerates rpc+trigger manifests against integration/avenize-master-workstream-20261228 (not main); PR #994 owns the generators and the freshness check script.",
+  "note": "Charter issue #614 is covered by open draft PR #617, so no 614 work is started here. This run takes queue rank 1, the only candidate with no competing implementation and no database/credential dependency."
+}
