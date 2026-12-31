@@ -199,6 +199,10 @@ jobs:
       - run: npm ci
       - name: Run Vitest
         run: npm run test:unit -- --coverage
+      - name: Validate six-criterion Ads Gate runner and evidence manifest
+        run: |
+          node --check scripts/ads-gate.mjs
+          node -e "JSON.parse(require('node:fs').readFileSync('ads-gate-evidence.example.json', 'utf8'))"
       - name: Upload coverage
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5
         with:
