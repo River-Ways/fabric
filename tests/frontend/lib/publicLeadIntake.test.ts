@@ -19,7 +19,8 @@ const adminConsole = read('src/pages/RiverwaysAdmin.tsx')
 const leadsPanel = read('src/components/riverways/MarketingLeadsPanel.tsx')
 const signup = read('src/pages/Signup.tsx')
 const failureAlerts = read('supabase/migrations/20261231193000_ads_gate_failure_alerts.sql')
-const opsDashboard = read('src/pages/PlatformOpsDashboard.tsx')
+const errorPanelSource = read('src/components/riverways/ActivityPanels.tsx')
+const riverwaysActivity = read('src/lib/riverwaysActivity.ts')
 
 describe('Ads Gate failure visibility', () => {
   it('reports unexpected signup failures without sending personal data', () => {
@@ -35,10 +36,18 @@ describe('Ads Gate failure visibility', () => {
     expect(failureAlerts).toMatch(/cron\.schedule\(/)
   })
 
-  it('refreshes the private platform ops feed through its authorized RPC', () => {
-    expect(opsDashboard).toMatch(/setInterval/)
-    expect(opsDashboard).toMatch(/15000/)
-    expect(opsDashboard).toMatch(/fetchPlatformOps/)
+  it('surfaces alerts in the already-authorised Riverways Admin Errors tab', () => {
+    const panel = errorPanelSource.slice(
+      errorPanelSource.indexOf('export function ErrorsPanel'),
+      errorPanelSource.indexOf('/** Area 9')
+    )
+    expect(panel).toMatch(/setInterval/)
+    expect(panel).toMatch(/15000/)
+    expect(panel).toMatch(/fetchErrorCenter/)
+    expect(panel).not.toMatch(/String\(e\.message\)/)
+    expect(riverwaysActivity).toMatch(/if \(error\) throw error/)
+    expect(failureAlerts).toMatch(/CREATE OR REPLACE FUNCTION public\.riverways_error_center\(\)/)
+    expect(failureAlerts).toMatch(/is_riverways_admin\(\)/)
   })
 })
 
