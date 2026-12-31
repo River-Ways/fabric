@@ -34,6 +34,8 @@ describe('authoritative six-criterion Ads Gate', () => {
     expect(adsGate).toContain('scripts/check_dead_ui.py')
     expect(adsGate).toContain('scripts/check_silent_catch.mjs')
     expect(adsGate).toContain('scripts/check_unchecked_mutations.mjs')
+    expect(adsGate).toContain('vercel-release-identity')
+    expect(adsGate).toContain('api.vercel.com/v6/deployments')
   })
 
   it('expires manual evidence after 24 hours or a release change before interpreting pass/fail', () => {
