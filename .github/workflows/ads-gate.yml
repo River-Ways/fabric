@@ -44,6 +44,7 @@ jobs:
           GATE_B_PASSWORD: ${{ secrets.GATE_B_PASSWORD }}
           GATE_TEST_ACCOUNTS: ${{ vars.GATE_TEST_ACCOUNTS || secrets.GATE_TEST_ACCOUNTS }}
           GATE_RELEASE: ${{ inputs.release_sha }}
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
 
       - name: Upload gate report
         if: always()
