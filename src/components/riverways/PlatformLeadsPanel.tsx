@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { RefreshCw, AlertTriangle, Users } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 
@@ -29,7 +29,7 @@ export default function PlatformLeadsPanel() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
@@ -46,9 +46,9 @@ export default function PlatformLeadsPanel() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
-  useEffect(() => { void load() }, [])
+  useEffect(() => { void load() }, [load])
 
   return (
     <section className="space-y-4">
