@@ -439,7 +439,8 @@ $anon$;
 
 DO $admin_policy$
 BEGIN
-  IF to_regprocedure('public.is_riverways_admin(uuid)') IS NOT NULL THEN
+  IF to_regprocedure('public.is_riverways_admin()') IS NOT NULL
+     OR to_regprocedure('public.is_riverways_admin(uuid)') IS NOT NULL THEN
     EXECUTE 'DROP POLICY IF EXISTS leads_platform_admin_select ON public.leads';
     EXECUTE 'CREATE POLICY leads_platform_admin_select
                ON public.leads FOR SELECT TO authenticated
