@@ -438,6 +438,7 @@ select pg_temp.assert(:'alice_alert_access' = 'true', 'Riverways admin can read 
 select pg_temp.assert(:'alert_has_message' = 'false', 'Ops alert feed does not expose raw error messages');
 select pg_temp.assert(:'alert_has_business_id' = 'false', 'Ops alert feed does not expose tenant identifiers');
 select pg_temp.assert(:'alert_has_source' = 'true', 'Ops alert feed preserves source attribution');
+select pg_temp.assert(:'overview_has_raw_errors' = 'false', 'Ops overview does not expose raw error messages or tenant identifiers');
 
 -- The evaluator must remain scheduled when pg_cron is installed.
 select CASE WHEN to_regclass('cron.job') IS NULL THEN 1
