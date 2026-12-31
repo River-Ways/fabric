@@ -79,41 +79,55 @@ jobs:
   schema-drift:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Run schema drift check
         run: bash scripts/schema-drift-check.sh
 
   contract-manifest:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - name: Verify production contract coverage
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Generate expected contract and review-only seed artifact
         run: python3 scripts/generate_contract_manifest.py
-      - name: Verify generated contract artifacts are committed
+      - name: Preserve generated contract candidate for review
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: generated-contract-candidate-${{ github.run_id }}
+          path: |
+            supabase/contract/production_contract.json
+            supabase/contract/integrity_seed.sql
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Verify generated contract artifacts are committed without migration-history edits
         run: |
-          if ! git diff --exit-code -- supabase/contract/production_contract.json supabase/migrations/20260822160000_contract_integrity_seed.sql; then
-            echo "::error::Contract artifacts are stale. Run: python3 scripts/generate_contract_manifest.py and commit the result."
+          if ! git diff --exit-code -- supabase/contract/production_contract.json supabase/contract/integrity_seed.sql; then
+            echo "::error::Expected contract artifacts are stale. Review the generated artifact and commit approved changes."
+            exit 1
+          fi
+          if ! git diff --exit-code -- supabase/migrations; then
+            echo "::error::Contract generation must never rewrite migration history. Create a new forward-only migration after ledger review."
             exit 1
           fi
 
   pricing-constitution:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Verify the One Pricing Constitution
         run: python3 scripts/check_pricing_constitution.py
 
   design-constitution:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Run design constitution gate
         run: python3 scripts/check_design_constitution.py
 
   dead-ui:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: actions/setup-node@v4
         with:
           node-version-file: '.nvmrc'
@@ -137,7 +151,7 @@ jobs:
     # baseline records the debt that remains; the check fails on new debt.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Detect shadowed table definitions
         run: python3 scripts/check_shadowed_table_definitions.py
       - name: Shadowed-column repair must not lose coverage
@@ -149,7 +163,7 @@ jobs:
   governance:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed
         with:
           deno-version: v2.x
@@ -182,7 +196,7 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - name: Install psql extras (pgcrypto, etc.)
         run: |
           sudo apt-get update -qq
