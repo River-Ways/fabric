@@ -50,6 +50,8 @@ insert into public.staff (business_id, user_id, name, email, role) values
 
 -- The full chain grants this via 998; the minimal fixture chain does not.
 grant select, insert on public.leads to authenticated;
+select set_config('test.lead_biz_a', :'biz_a', false);
+select set_config('test.lead_biz_b', :'biz_b', false);
 
 -- Alice is the platform operator for the inbox case. The repository's
 -- full-chain console allowlist is public.riverways_admins (email-based).
@@ -60,6 +62,24 @@ values ('lead-intake-alice@example.com', 'ads-gate-test');
 update public.platform_lead_routing
    set destination_business_id = null, accepts_leads = true, consent_text_version = 'test-1'
  where id = 'marketing';
+
+-- ---------------------------------- 0. tenant insert isolation
+set role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', :'bob', 'role', 'authenticated')::text, false);
+do $tenant_insert$
+begin
+  begin
+    insert into public.leads (business_id, full_name, email)
+    values (current_setting('test.lead_biz_a')::uuid, 'Cross Tenant Writer', 'lead-intake-cross-tenant@example.com');
+    raise exception 'FAIL: authenticated user inserted a lead into another business';
+  exception when insufficient_privilege then
+    raise notice 'PASS: cross-tenant lead insert is denied';
+  end;
+end
+$tenant_insert$;
+insert into public.leads (business_id, full_name, email)
+values (current_setting('test.lead_biz_b')::uuid, 'Own Tenant Writer', 'lead-intake-own-tenant@example.com');
+reset role;
 
 -- ------------------------------------- 1. direct anon insert is denied
 set role anon;
