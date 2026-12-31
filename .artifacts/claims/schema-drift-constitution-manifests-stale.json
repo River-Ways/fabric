@@ -5,10 +5,15 @@
   "queue_source": ".artifacts/engineering-queue-20261231.json",
   "run_id": "automation-b-20261231T0631Z",
   "claimed_at": "2026-12-31T06:34:00Z",
-  "status": "in_progress",
+  "status": "completed",
+  "completed_at": "2026-12-31T06:36:30Z",
   "branch": "fix/constitution-manifests-regenerate-20261231",
   "base": "main",
   "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "result_head_sha": "c1f01eba8308e9ff1874e5a3702b0f048c0786aa",
+  "pr_number": 1240,
+  "pr_state": "draft, base main, 6 files, +650/-44, not merged",
+  "evidence_path": ".artifacts/repair-runs/automation-b-20261231T0631Z-schema-drift-manifests.json",
   "scope": [
     "governance/enforcement-registry.json",
     "supabase/constitution/index-manifest.json",
@@ -17,6 +22,10 @@
     "supabase/constitution/schema-manifest.json",
     "supabase/constitution/trigger-manifest.json"
   ],
-  "dedup": "No open PR regenerates these six files against main. PR #989 owns supabase/contract/production_contract.json + seed migration; PR #1188 regenerates rpc+trigger manifests against integration/avenize-master-workstream-20261228 (not main); PR #994 owns the generators and the freshness check script.",
-  "note": "Charter issue #614 is covered by open draft PR #617, so no 614 work is started here. This run takes queue rank 1, the only candidate with no competing implementation and no database/credential dependency."
+  "verdict": "FIXED_AND_PUSHED__LOCAL_GATE_GREEN__RUNNER_EXECUTION_UNRESOLVED",
+  "summary": "Reproduced the rank-1 P0: the schema-drift governance job's own two generators plus `git diff --exit-code -- governance/ supabase/constitution/` exit 1 on main at ee853666, 6 files, +650/-44. Regenerated with those same generators (no hand edits, no generator edits). Gate now exits 0, regeneration is idempotent and free of timestamps/paths. Every manifest grows (functions 622->644, policies 341->372, triggers 249->255, tables 541->543, indexes 634->683, rules 23->24), so no coverage is dropped. Sibling steps meta/security exit 0; contracts exits 1 only at supabase.contract.deterministic, proven pre-existing by running it on a pristine main worktree (baseline exit 1, identical line) and owned by PR #989.",
+  "unverified": "No runner has executed schema-drift.yml on head c1f01eba, so the workflow itself is UNRESOLVED (a local pass is not a gate completion). Whether the governance job is a REQUIRED status check is UNRESOLVED (branch protection API 403 in prior runs). Database-backed jobs are BLOCKED (no PostgreSQL in sandbox, nothing installed). Merge is human-only.",
+  "issue_614": "Not touched. Charter candidate #614 is already covered by OPEN draft PR #617 (head 68a9851f), so per the dedup rule this run wrote no competing fix and opened no second PR; it took the next independently actionable blocker instead.",
+  "credential_note": "The charter's lowercase github_token was EMPTY here (anonymous clone of a public repo; authenticated API calls 401). The user-scoped GITHUB_TOKEN was used for the reads and the authorized branch/PR writes. No production credential was read.",
+  "next_run": "If a runner reports the governance job on PR #1240, record the real conclusion. Do not merge. If #989 lands first, contract-manifest may go green independently; re-check rather than assuming."
 }

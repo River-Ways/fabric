@@ -1,0 +1,181 @@
+{
+  "schema": "avenize.repair-run.v1",
+  "run_id": "automation-b-20261231T0631Z",
+  "stage": "automation-b-autonomous-repair-loop",
+  "timestamp_utc": "2026-12-31T06:31:14Z",
+  "wall_clock_end_utc": "2026-12-31T06:36:00Z",
+  "target": {
+    "id": "schema-drift-constitution-manifests-stale",
+    "queue_source": ".artifacts/engineering-queue-20261231.json",
+    "queue_rank": 1,
+    "severity": "P0",
+    "selected_because": "Only queue item with no competing open PR, no database, no credential, no production contact, and small enough to finish inside the wall-clock deadline."
+  },
+  "issue_614_note": "Charter names #614 as the highest-priority candidate. #614 is already covered by OPEN draft PR #617 (branch fix/issue-614-convergence-provenance, head 68a9851f). Per the DEDUPLICATION rule this run did not write a competing fix and did not open a second PR for #614. It moved to the next independently actionable release blocker, as the do-not-stop rule requires. Prior runs (2026-12-22..2026-12-30) already re-verified #617; criterion 7 and merge remain human-only.",
+  "repository": {
+    "configured_slug": "akinsify00511-cpu/fabric",
+    "canonical_slug": "River-Ways/fabric",
+    "note": "The configured slug 301-redirects to River-Ways/fabric. API calls used the canonical name.",
+    "default_branch": "main"
+  },
+  "candidate_sha": "ee853666ec98fde08273db0f83dad35f6829b227",
+  "candidate_sha_source": "git clone --depth 1 https://x-access-token:***@github.com/akinsify00511-cpu/fabric.git /workspace/fabric ; git rev-parse HEAD",
+  "result_head_sha": "c1f01eba8308e9ff1874e5a3702b0f048c0786aa",
+  "branch": "fix/constitution-manifests-regenerate-20261231",
+  "pr": 1240,
+  "pr_state": "open / draft=true / base=main / merged=false / changed_files=6 / +650 / -44",
+  "tool_versions": {
+    "git": "2.47.3",
+    "node": "v24.22.3",
+    "python3": "3.13.15",
+    "database": "ABSENT (no pg_isready, no psql). Nothing installed, per the environment contract."
+  },
+  "credential_note": "The charter's lowercase `github_token` environment variable was EMPTY in this sandbox (clone succeeded anonymously against the public repo; every authenticated API call returned 401 'Bad credentials'). The user-scoped GITHUB_TOKEN was used instead, for read plus the branch/PR writes this task authorizes. No production credential was read: SUPABASE_DB_URL and service-role keys were never referenced.",
+  "defect": {
+    "gate": ".github/workflows/schema-drift.yml -> job `governance` -> step 'Verify governance registries are committed'",
+    "mechanism": "The step runs the repository's own generators and then asserts `git diff --exit-code -- governance/ supabase/constitution/`. The committed output had drifted behind supabase/migrations, so the assertion failed on every pull request into main.",
+    "wired_to_prs": "SOURCE-CONFIRMED: schema-drift.yml has `pull_request: branches: [main]` with paths including 'governance/**', 'supabase/constitution/**', 'supabase/migrations/**', 'scripts/governance/**'. The gate therefore runs on this PR.",
+    "is_control_missing": "NO. A freshness control already exists and is wired. The defect is stale committed artifacts, not a missing check. No new check was added: PR #994 owns scripts/check_supabase_manifest_freshness.py and the workflow file."
+  },
+  "commands": [
+    {
+      "phase": "reproduce-before",
+      "command": "python3 scripts/governance/emit_enforcement_registry.py",
+      "exit_code": 0,
+      "output": "wrote governance/enforcement-registry.json"
+    },
+    {
+      "phase": "reproduce-before",
+      "command": "python3 scripts/generate_supabase_manifests.py",
+      "exit_code": 0,
+      "output": "+ schema-manifest.json + rpc-manifest.json + policy-manifest.json + trigger-manifest.json + index-manifest.json = edge-function-manifest.json (unchanged)"
+    },
+    {
+      "phase": "reproduce-before",
+      "command": "git diff --stat -- governance/ supabase/constitution/",
+      "exit_code": 0,
+      "output": "6 files changed, 650 insertions(+), 44 deletions(-)"
+    },
+    {
+      "phase": "reproduce-before",
+      "command": "git diff --exit-code -- governance/ supabase/constitution/",
+      "exit_code": 1,
+      "output": "FAILURE REPRODUCED. `git status --porcelain` listed exactly the six paths in scope and nothing else."
+    },
+    {
+      "phase": "determinism",
+      "command": "run both generators a second time; diff two sha256sum sets",
+      "exit_code": 0,
+      "output": "IDEMPOTENT: second run produced identical hashes. grep over added lines for generated_at|timestamp|/home/|/workspace/|20xx-xx-xxT returned nothing, so no environment-dependent content is committed."
+    },
+    {
+      "phase": "verify-after",
+      "command": "python3 scripts/governance/emit_enforcement_registry.py && python3 scripts/generate_supabase_manifests.py && git diff --exit-code -- governance/ supabase/constitution/",
+      "exit_code": 0,
+      "output": "POSTFIX_git_diff_exit=0"
+    },
+    {
+      "phase": "sibling-steps",
+      "command": "python3 scripts/governance/avenize_governance.py meta",
+      "exit_code": 0,
+      "output": "all listed checks PASS incl. security.secrets, security.session.lifecycle, supabase.drift"
+    },
+    {
+      "phase": "sibling-steps",
+      "command": "python3 scripts/governance/avenize_governance.py security",
+      "exit_code": 0,
+      "output": "PASS"
+    },
+    {
+      "phase": "sibling-steps",
+      "command": "python3 scripts/governance/avenize_governance.py contracts",
+      "exit_code": 1,
+      "output": "FAIL:supabase.contract.deterministic — PRE-EXISTING, not caused by this change. Proven by running the same command in a pristine `git worktree` of origin/main at the candidate SHA: baseline_contracts_exit=1 with the identical FAIL line. Owned by PR #989."
+    }
+  ],
+  "coverage_direction": {
+    "claim": "Regeneration ADDS inventory entries; it does not drop any, so no security or policy control is shrunk (prohibition 1).",
+    "evidence_class": "TEST-CONFIRMED (entry counts parsed from HEAD:file vs working tree)",
+    "before_after": {
+      "governance/enforcement-registry.json rules": "23 -> 24",
+      "supabase/constitution/index-manifest.json indexes": "634 -> 683",
+      "supabase/constitution/policy-manifest.json policies": "341 -> 372",
+      "supabase/constitution/rpc-manifest.json functions": "622 -> 644",
+      "supabase/constitution/schema-manifest.json tables/views": "541/6 -> 543/6",
+      "supabase/constitution/trigger-manifest.json triggers": "249 -> 255"
+    }
+  },
+  "sha256": {
+    "governance/enforcement-registry.json": {
+      "before": "f6f3c85dd5a6cd6511ef616691557203b8faeadf294aa8d508f5ea8be18025af",
+      "after": "967399e216e99d34bffa3eaf09b149ac64c885e0c535735ecb99add155ec031c"
+    },
+    "supabase/constitution/index-manifest.json": {
+      "before": "707ef134417e6508570232c18b61446b69a42fd572e260ba5625bb2c8871ddfa",
+      "after": "308f38a749fdc61f096b3a17670f7ee21ff2f86b4a3c7d725c3a156218e6672f"
+    },
+    "supabase/constitution/policy-manifest.json": {
+      "before": "5447136769f0fe9ed577a8595944566482bfb5801493a31244d038fb18812476",
+      "after": "65f5e8f814b791b0152f4523a5cac53d1ca1bddbd0e4d5734270e54b0dc5bbd1"
+    },
+    "supabase/constitution/rpc-manifest.json": {
+      "before": "72bfbd3983c3c8d67f235bc60f080c4ba1960698ad7f21f851f8bc8b15fef0ad",
+      "after": "ef12b8ecad7bc9d81a656aa697db8fe4d1c9bf4937aed6b816b444aeb66ba612"
+    },
+    "supabase/constitution/schema-manifest.json": {
+      "before": "ef2a5015eaa38ac071b1e1f705818fcb006ad684a2627b67506621612941a58f",
+      "after": "5cdaa7ec3e1058d41d502057fb2936be0d555c77e3a0a4fa7f0db77fb35c0eac"
+    },
+    "supabase/constitution/trigger-manifest.json": {
+      "before": "d7bb679a16f8ae71a0e83f69b43b92d43e70b9e0a0f93641ee1e878239247b08",
+      "after": "e41affecdf11a5e975853aa03322b2cedb9185a1597b2a92dc22bb1ceb1e1738"
+    }
+  },
+  "reproduce_from_clean_checkout": [
+    "git clone https://github.com/River-Ways/fabric.git && cd fabric",
+    "git checkout c1f01eba8308e9ff1874e5a3702b0f048c0786aa",
+    "python3 scripts/governance/emit_enforcement_registry.py",
+    "python3 scripts/generate_supabase_manifests.py",
+    "git diff --exit-code -- governance/ supabase/constitution/   # expect 0",
+    "sha256sum governance/enforcement-registry.json supabase/constitution/*-manifest.json   # expect the `after` hashes above"
+  ],
+  "evidence_classes": {
+    "SOURCE-CONFIRMED": [
+      "schema-drift.yml job/step names, the two generator commands, and the pull_request trigger with the six in-scope paths",
+      "PR #617 is open, draft, base release/pre-ads-combined, head 68a9851f, i.e. #614 is already covered",
+      "PR #1240 is open, draft, base main, 6 files, +650/-44"
+    ],
+    "TEST-CONFIRMED": [
+      "git diff --exit-code exits 1 before the fix and 0 after it, using the workflow's own commands",
+      "regeneration is idempotent and free of environment-dependent content",
+      "avenize_governance meta/security exit 0 on the branch",
+      "supabase.contract.deterministic fails identically on pristine main (pre-existing)"
+    ],
+    "INFERRED": [
+      "That the governance job will now be green on the PR once a runner executes it, from the local equality of the commands. Not a gate completion."
+    ],
+    "UNRESOLVED": [
+      "No CI runner has executed schema-drift.yml on head c1f01eba; a local pass is not a gate completion (prohibition 4/6).",
+      "Whether Schema Drift Check / the governance job is a REQUIRED status check (branch protection API has returned 403 in prior runs)."
+    ],
+    "BLOCKED": [
+      "Database-backed jobs (migration-test, postgres:15 suites): no PostgreSQL in this sandbox, and the charter forbids installing one. This PR touches no migration.",
+      "Criterion 7 of #614 (exact-candidate review + isolated rehearsal) and every merge: human only."
+    ]
+  },
+  "not_done_on_purpose": [
+    "No competing fix for #614 and no second PR for #614 (PR #617 owns it).",
+    "No edit to supabase/migrations/** or supabase/contract/production_contract.json (PR #989).",
+    "No edit to the generator scripts, checks.py, the freshness script or schema-drift.yml (PR #994).",
+    "No new freshness check added: one already exists and is wired; adding a duplicate would collide with #994 and is not a repair.",
+    "No hand edit of any generated JSON.",
+    "No merge; no base-branch change; no production contact."
+  ],
+  "limits_observed": {
+    "repair_attempts": 1,
+    "identical_consecutive_failures": 0,
+    "wall_clock_seconds": 286,
+    "hard_cap_seconds": 1800,
+    "deadline_seconds": 1200
+  }
+}
