@@ -93,8 +93,26 @@ Deno.serve(async (req) => {
 
   let businessId: string | null = null;
   const authorization = req.headers.get("authorization");
-  if (authorization) {
-    const token = authorization.replace(/^Bearer\s+/i, "");
+  const token = authorization?.replace(/^Bearer\s+/i, "") ?? "";
+  const configuredAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ??
+    Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? "";
+  const isAnonymousCredential = (candidate: string) => {
+    if (!candidate) return true;
+    if (candidate.startsWith("sb_publishable_") || candidate === configuredAnonKey) return true;
+    // Older Supabase anon keys are JWTs with role=anon and may be copied into
+    // Authorization by the client even when there is no signed-in user.
+    try {
+      const payloadPart = candidate.split(".")[1];
+      if (!payloadPart) return false;
+      const normalized = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
+      const payload = JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=")));
+      return payload.role === "anon";
+    } catch {
+      return false;
+    }
+  };
+
+  if (!isAnonymousCredential(token)) {
     const { data: { user }, error: authError } = await admin.auth.getUser(token);
     if (authError || !user) return respond({ ok: false, error: "unauthorized" }, 401);
 
