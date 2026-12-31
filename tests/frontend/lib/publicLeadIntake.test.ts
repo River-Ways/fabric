@@ -14,6 +14,7 @@ const ROOT = join(__dirname, '..', '..', '..')
 const read = (rel: string) => readFileSync(join(ROOT, rel), 'utf8')
 
 const page = read('src/pages/LeadCapture.tsx')
+const contact = read('src/pages/Contact.tsx')
 const migration = read('supabase/migrations/20261218120000_public_lead_intake.sql')
 const adminConsole = read('src/pages/RiverwaysAdmin.tsx')
 const leadsPanel = read('src/components/riverways/MarketingLeadsPanel.tsx')
@@ -78,6 +79,14 @@ describe('public lead capture', () => {
     expect(page).toMatch(/submittingRef\.current\) return/)
     expect(page).toMatch(/submittingRef\.current = true/)
     expect(page).toMatch(/submittingRef\.current = false/)
+  })
+
+  it('routes the public Contact page to the working form with source attribution', () => {
+    expect(contact).toMatch(/<LeadCapture source="contact" \/>/)
+    expect(page).toMatch(/'Send Enquiry'/)
+    expect(page).toMatch(/to="\/privacy"/)
+    expect(page).toMatch(/to="\/terms"/)
+    expect(page).not.toMatch(/Get My Free Demo|schedule a quick call and demo/)
   })
 
   it('uses the public route source when one is supplied', () => {
