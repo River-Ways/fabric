@@ -1,3 +1,5 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -47,7 +49,7 @@ Deno.serve(async (req) => {
     req.headers.get("x-real-ip") ?? forwardedFor;
   if (!clientIp) return respond({ ok: false, error: "rate_limit_unavailable" }, 503);
 
-  const admin = (await import("https://esm.sh/@supabase/supabase-js@2")).createClient(supabaseUrl, serviceKey, {
+  const admin = createClient(supabaseUrl, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 
