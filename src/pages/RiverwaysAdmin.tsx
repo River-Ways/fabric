@@ -29,7 +29,7 @@ const TABS: Array<{ key: TabKey; label: string; icon: typeof Activity }> = [
   { key: 'payments', label: 'Payments', icon: CreditCard },
   { key: 'leads', label: 'Marketing Leads', icon: Inbox },
   { key: 'security', label: 'Security', icon: ShieldAlert },
-  { key: 'errors', label: 'Errors', icon: AlertTriangle },
+  { key: 'errors', label: 'Alerts', icon: AlertTriangle },
   { key: 'healing', label: 'Self-Healing', icon: Wrench },
   { key: 'analytics', label: 'Analytics', icon: BarChart3 },
   { key: 'governance', label: 'System Governance', icon: Sliders },
