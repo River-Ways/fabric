@@ -99,7 +99,7 @@ export default function LeadCapture({ source: sourceOverride, onSuccess }: LeadC
             </ul>
           </div>
           <button
-            onClick={() => window.close()}
+            onClick={() => window.location.assign('/')}
             className="mt-6 text-[var(--av-text)] hover:text-[var(--av-text)] text-sm"
           >
             Close this page
