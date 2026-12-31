@@ -214,13 +214,20 @@ select set_config('request.jwt.claims', json_build_object('sub', :'alice', 'role
 select count(*) as inbox_admin from public.platform_marketing_leads(30, 200) \gset
 reset role;
 select pg_temp.assert(:'inbox_non_admin' = '0', 'non-admin sees no platform leads');
-select pg_temp.assert((:'inbox_admin')::int > 0, 'platform admin sees unrouted leads');
+select pg_temp.assert((:'inbox_admin')::int > 0, 'Riverways platform admin sees unrouted leads');
 
 -- A routed enquiry belongs to its tenant, not to the platform inbox.
 select count(*) as inbox_routed
   from public.platform_marketing_leads(30, 200) l
  where l.email = 'lead-intake-routed@example.com' \gset
 select pg_temp.assert(:'inbox_routed' = '0', 'routed enquiry is absent from the platform inbox');
+
+-- The authenticated non-admin cannot bypass the RPC through direct table reads.
+set role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', :'bob', 'role', 'authenticated')::text, false);
+select count(*) as direct_non_admin from public.leads where business_id is null \gset
+reset role;
+select pg_temp.assert(:'direct_non_admin' = '0', 'non-admin cannot directly read unrouted leads');
 
 -- anon has no read path at all, even with the routing table empty.
 set role anon;
