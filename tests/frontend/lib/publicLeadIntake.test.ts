@@ -17,6 +17,30 @@ const page = read('src/pages/LeadCapture.tsx')
 const migration = read('supabase/migrations/20261218120000_public_lead_intake.sql')
 const adminConsole = read('src/pages/RiverwaysAdmin.tsx')
 const leadsPanel = read('src/components/riverways/MarketingLeadsPanel.tsx')
+const signup = read('src/pages/Signup.tsx')
+const failureAlerts = read('supabase/migrations/20261231193000_ads_gate_failure_alerts.sql')
+const opsDashboard = read('src/pages/PlatformOpsDashboard.tsx')
+
+describe('Ads Gate failure visibility', () => {
+  it('reports unexpected signup failures without sending personal data', () => {
+    expect(signup).toMatch(/log_public_platform_failure/)
+    expect(signup).toMatch(/p_event: 'signup'/)
+    expect(signup).toMatch(/status === 401 \|\| status === 403 \|\| status >= 500/)
+    expect(signup).not.toMatch(/p_email:|p_password:/)
+  })
+
+  it('creates a payment-specific incident and schedules the evaluator', () => {
+    expect(failureAlerts).toMatch(/payments\.failure_count_5m/)
+    expect(failureAlerts).toMatch(/payments\.transaction_failed/)
+    expect(failureAlerts).toMatch(/cron\.schedule\(/)
+  })
+
+  it('refreshes the private platform ops feed through its authorized RPC', () => {
+    expect(opsDashboard).toMatch(/setInterval/)
+    expect(opsDashboard).toMatch(/15000/)
+    expect(opsDashboard).toMatch(/fetchPlatformOps/)
+  })
+})
 
 describe('public lead capture', () => {
   it('submits through the intake RPC instead of writing the table directly', () => {
