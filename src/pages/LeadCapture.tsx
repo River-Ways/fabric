@@ -1,6 +1,6 @@
 import { AvenizeMark } from '../components/AvenizeMark'
 import { useRef, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { CheckCircle, Building2, User, Mail, Phone, MessageSquare } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { getStoredAttribution } from '../lib/attribution'
@@ -303,7 +303,7 @@ export default function LeadCapture({ source: sourceProp, onSuccess }: LeadCaptu
                 Submitting...
               </span>
             ) : (
-              'Get My Free Demo'
+              'Send Enquiry'
             )}
           </button>
 
@@ -311,7 +311,7 @@ export default function LeadCapture({ source: sourceProp, onSuccess }: LeadCaptu
         </form>
 
         <p className="text-center text-xs text-[var(--av-text)] mt-6">
-          By submitting, you agree to our privacy policy and terms of service.
+          By submitting, you acknowledge our <Link to="/privacy" className="underline hover:text-[var(--av-primary)]">Privacy Policy</Link> and <Link to="/terms" className="underline hover:text-[var(--av-primary)]">Terms of Service</Link>.
         </p>
       </div>
     </div>
