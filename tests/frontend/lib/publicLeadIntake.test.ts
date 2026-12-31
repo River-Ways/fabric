@@ -20,9 +20,28 @@ const adminConsole = read('src/pages/RiverwaysAdmin.tsx')
 const leadsPanel = read('src/components/riverways/MarketingLeadsPanel.tsx')
 const signup = read('src/pages/Signup.tsx')
 const authSecurity = read('src/lib/authSecurity.ts')
+const adsGate = read('scripts/ads-gate.mjs')
 const failureAlerts = read('supabase/migrations/20261231193000_ads_gate_failure_alerts.sql')
 const errorPanelSource = read('src/components/riverways/ActivityPanels.tsx')
 const riverwaysActivity = read('src/lib/riverwaysActivity.ts')
+
+describe('authoritative six-criterion Ads Gate', () => {
+  it('preserves the required manual evidence IDs and local checks', () => {
+    for (const id of ['lead-phone', 'lead-failure', 'live-security', 'own-staff-A', 'own-staff-B', 'isolation-contacts', 'isolation-deals', 'isolation-invoices', 'isolation-products', 'isolation-transactions', 'isolation-staff', 'rate-limit-live', 'buttons', 'journey-run-1', 'journey-run-2', 'journey-ux', 'alert-signup', 'alert-lead', 'alert-payment']) {
+      expect(adsGate).toContain(id)
+    }
+    expect(adsGate).toContain('scripts/check_dead_ui.py')
+    expect(adsGate).toContain('scripts/check_silent_catch.mjs')
+    expect(adsGate).toContain('scripts/check_unchecked_mutations.mjs')
+  })
+
+  it('expires manual evidence after 24 hours or a release change before interpreting pass/fail', () => {
+    expect(adsGate).toMatch(/age >= DAY_MS/)
+    expect(adsGate).toMatch(/item\.release !== release/)
+    expect(adsGate).toMatch(/result === 'fail'/)
+    expect(adsGate).toMatch(/criteria\.every\(item => item\.status === 'PASS'\)/)
+  })
+})
 
 describe('Ads Gate rate-limit failure mode', () => {
   it('denies attempts when the auth rate-limit check is unavailable or malformed', () => {
