@@ -91,6 +91,48 @@ function isPublishableKey(key) {
   } catch { return false }
 }
 
+async function verifyProductionRelease() {
+  const token = process.env.VERCEL_TOKEN ?? ''
+  if (!release || !/^[0-9a-f]{40}$/i.test(release)) {
+    notTested(2, 'vercel-release-identity', 'GATE_RELEASE matches the current Vercel production deployment', 'A valid GATE_RELEASE is required first')
+    return
+  }
+  if (!token) {
+    notTested(2, 'vercel-release-identity', 'GATE_RELEASE matches the current Vercel production deployment', 'VERCEL_TOKEN is missing from the protected Production environment')
+    return
+  }
+
+  try {
+    const projectId = 'prj_lhKViL5SoP123mxzLzGXY4AiucnT'
+    const teamId = 'team_3aQajPMibBD6X0nVUmDB8JHp'
+    const query = new URLSearchParams({ projectId, teamId, target: 'production', limit: '1' })
+    const response = await fetch(`https://api.vercel.com/v6/deployments?${query.toString()}`, {
+      headers: { authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(15000),
+    })
+    if (!response.ok) {
+      notTested(2, 'vercel-release-identity', 'GATE_RELEASE matches the current Vercel production deployment', `Vercel API HTTP ${response.status}`)
+      return
+    }
+    const payload = await response.json()
+    const latest = Array.isArray(payload.deployments) ? payload.deployments[0] : null
+    if (!latest || latest.state !== 'READY' || latest.target !== 'production') {
+      notTested(2, 'vercel-release-identity', 'GATE_RELEASE matches the current Vercel production deployment', 'No READY production deployment was returned')
+      return
+    }
+    const deployedSha = latest.meta?.githubCommitSha ?? latest.gitSource?.sha ?? ''
+    if (!deployedSha) {
+      notTested(2, 'vercel-release-identity', 'GATE_RELEASE matches the current Vercel production deployment', 'Vercel deployment has no Git commit SHA')
+    } else if (deployedSha.toLowerCase() !== release.toLowerCase()) {
+      fail(2, 'vercel-release-identity', 'GATE_RELEASE matches the current Vercel production deployment', 'Supplied release SHA does not match the latest READY production deployment')
+    } else {
+      pass(2, 'vercel-release-identity', 'GATE_RELEASE matches the current Vercel production deployment')
+    }
+  } catch (error) {
+    notTested(2, 'vercel-release-identity', 'GATE_RELEASE matches the current Vercel production deployment', safeErrorCode(error))
+  }
+}
+
 async function productionSecurityChecks() {
   const urlText = process.env.GATE_SUPABASE_URL ?? ''
   const anonKey = process.env.GATE_SUPABASE_ANON_KEY ?? ''
@@ -122,6 +164,7 @@ async function productionSecurityChecks() {
   } else {
     pass(2, 'release-identity', 'GATE_RELEASE is a full commit SHA')
   }
+  await verifyProductionRelease()
 
   if (!productionUrl || !keyOk || !testAccounts || !accountInputs) {
     for (const id of ['auth-A', 'auth-B', 'staff-A', 'staff-B', 'business-separation', 'B-seed-contacts', 'B-seed-deals', 'B-seed-invoices', 'isolation-contacts-auto', 'isolation-deals-auto', 'isolation-invoices-auto', 'isolation-products-auto', 'isolation-transactions-auto', 'isolation-staff-auto', 'rate-limit-rpc']) {
