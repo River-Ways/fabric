@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
 
   const keyHash = await hashIp(clientIp, serviceKey);
   const { data: rateRows, error: rateError } = await admin.rpc(
-    "consume_platform_lead_rate_limit",
+    "consume_platform_event_rate_limit",
     { p_key_hash: keyHash },
   );
   const verdict = Array.isArray(rateRows) ? rateRows[0] : rateRows;
