@@ -31,7 +31,9 @@ BEGIN
   IF NOT has_table_privilege('authenticated', 'public.platform_incidents', 'SELECT')
      OR has_table_privilege('anon', 'public.platform_incidents', 'SELECT')
      OR NOT has_table_privilege('authenticated', 'public.platform_error_events', 'SELECT')
-     OR has_table_privilege('anon', 'public.platform_error_events', 'SELECT') THEN
+     OR has_table_privilege('anon', 'public.platform_error_events', 'SELECT')
+     OR NOT has_table_privilege('authenticated', 'public.platform_integration_status', 'SELECT')
+     OR has_table_privilege('anon', 'public.platform_integration_status', 'SELECT') THEN
     RAISE EXCEPTION 'FAIL: platform alert table read grants are incorrect';
   END IF;
 
@@ -44,6 +46,11 @@ BEGIN
     SELECT 1 FROM pg_policies
     WHERE schemaname='public' AND tablename='platform_error_events'
       AND policyname='platform_error_events_admin_select' AND cmd='SELECT'
+      AND roles @> ARRAY['authenticated']::name[] AND qual ILIKE '%is_platform_admin%'
+  ) OR NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname='public' AND tablename='platform_integration_status'
+      AND policyname='platform_integration_status_admin_select' AND cmd='SELECT'
       AND roles @> ARRAY['authenticated']::name[] AND qual ILIKE '%is_platform_admin%'
   ) THEN
     RAISE EXCEPTION 'FAIL: platform alert table RLS is not admin-restricted';
