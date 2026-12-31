@@ -263,6 +263,33 @@ $$;
 
 
 
+-- Keep the lightweight overview aggregate-only. Detailed failure events are
+-- available only through the sanitised riverways_error_center RPC below.
+CREATE OR REPLACE FUNCTION public.riverways_admin_overview()
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions, auth, storage, pg_temp
+AS $
+BEGIN
+  IF NOT public.is_riverways_admin() THEN
+    RETURN jsonb_build_object('authorized', FALSE);
+  END IF;
+
+  RETURN jsonb_build_object(
+    'authorized', TRUE,
+    'businesses', (SELECT count(*) FROM public.businesses),
+    'staff', (SELECT count(*) FROM public.staff WHERE active),
+    'integrations_ok', (SELECT count(*) FROM public.platform_integration_status WHERE last_check_status = 'ok'),
+    'integrations_total', (SELECT count(*) FROM public.platform_integration_status),
+    'open_incidents', (SELECT count(*) FROM public.platform_incidents WHERE resolved_at IS NULL)
+  );
+END
+$;
+
+REVOKE ALL ON FUNCTION public.riverways_admin_overview() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.riverways_admin_overview() TO authenticated;
+
 -- The existing Riverways Admin Errors tab is the alert destination.
 -- Return only structural incident/error metadata; never expose error messages,
 -- stack traces, business IDs, or affected-business ID arrays through this RPC.
