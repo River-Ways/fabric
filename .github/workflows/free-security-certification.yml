@@ -83,7 +83,7 @@ jobs:
           mkdir -p security-artifacts
           set +e
           docker run --rm -v "$PWD:/repo:ro" trufflesecurity/trufflehog:3.101.0 \
-            git file:///repo --results=verified --fail --json > security-artifacts/trufflehog-verified.json
+            git file:///repo --results=verified --fail --json > /tmp/trufflehog-verified-raw.json
           verified_status=$?
           docker run --rm -v "$PWD:/repo:ro" trufflesecurity/trufflehog:3.101.0 \
             git file:///repo --results=unknown --json > /tmp/trufflehog-unverified-raw.json
