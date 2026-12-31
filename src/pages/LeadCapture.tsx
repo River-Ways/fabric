@@ -1,15 +1,23 @@
 import { AvenizeMark } from '../components/AvenizeMark'
 import { useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { useAuth } from '../lib/AuthContext'
 import { CheckCircle, Building2, User, Mail, Phone, MessageSquare } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { resolveLeadCaptureSource } from '../lib/crm'
 
 interface LeadCaptureProps {
   source?: string
-  businessId?: string
   onSuccess?: () => void
 }
 
-export default function LeadCapture({ source = 'website', businessId, onSuccess }: LeadCaptureProps) {
+export default function LeadCapture({ source: sourceOverride, onSuccess }: LeadCaptureProps) {
+  const { source: routeSource } = useParams<{ source?: string }>()
+  const { staff } = useAuth()
+  const source = resolveLeadCaptureSource(sourceOverride || routeSource)
+  // Business scope comes only from the authenticated membership, never a URL
+  // or form field. Anonymous marketing submissions remain platform-level.
+  const businessId = staff?.business_id ?? null
   const [form, setForm] = useState({
     full_name: '',
     company_name: '',
