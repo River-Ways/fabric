@@ -63,6 +63,20 @@ update public.platform_lead_routing
    set destination_business_id = null, accepts_leads = true, consent_text_version = 'test-1'
  where id = 'marketing';
 
+-- ------------------------------------ 0a. staff self-read + tenant isolation
+set role authenticated;
+select set_config('request.jwt.claims', json_build_object('sub', :'alice', 'role', 'authenticated')::text, false);
+select count(*) as alice_own_staff from public.staff where user_id = :'alice' \gset
+select count(*) as alice_sees_bob_staff from public.staff where user_id = :'bob' \gset
+select set_config('request.jwt.claims', json_build_object('sub', :'bob', 'role', 'authenticated')::text, false);
+select count(*) as bob_own_staff from public.staff where user_id = :'bob' \gset
+select count(*) as bob_sees_alice_staff from public.staff where user_id = :'alice' \gset
+reset role;
+select pg_temp.assert(:'alice_own_staff' = '1', 'staff member A can read their own staff record');
+select pg_temp.assert(:'bob_own_staff' = '1', 'staff member B can read their own staff record');
+select pg_temp.assert(:'alice_sees_bob_staff' = '0', 'business A cannot read business B staff');
+select pg_temp.assert(:'bob_sees_alice_staff' = '0', 'business B cannot read business A staff');
+
 -- ---------------------------------- 0. tenant insert isolation
 set role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', :'bob', 'role', 'authenticated')::text, false);
