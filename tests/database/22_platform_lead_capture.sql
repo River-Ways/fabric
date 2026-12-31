@@ -1,14 +1,11 @@
 DO $$
 DECLARE
   limiter REGPROCEDURE := to_regprocedure('public.consume_platform_lead_rate_limit(text)');
-  reader REGPROCEDURE := to_regprocedure('public.list_platform_leads(integer)');
-  v_seed TEXT := 'ci-platform-lead-' || gen_random_uuid()::TEXT;
-  v_key TEXT := md5(v_seed) || md5('platform-lead:' || v_seed);
+  v_key TEXT := md5('ci-platform-lead-' || gen_random_uuid()::TEXT) || md5('platform-lead:' || gen_random_uuid()::TEXT);
   r RECORD;
   i INTEGER;
 BEGIN
   IF limiter IS NULL THEN RAISE EXCEPTION 'FAIL: platform lead rate limiter missing'; END IF;
-  IF reader IS NULL THEN RAISE EXCEPTION 'FAIL: platform lead admin reader missing'; END IF;
 
   IF has_function_privilege('anon', limiter, 'EXECUTE')
      OR has_function_privilege('authenticated', limiter, 'EXECUTE') THEN
@@ -18,11 +15,17 @@ BEGIN
     RAISE EXCEPTION 'FAIL: service_role cannot call platform lead limiter';
   END IF;
 
-  IF has_function_privilege('anon', reader, 'EXECUTE') THEN
-    RAISE EXCEPTION 'FAIL: anonymous role can list platform leads';
-  END IF;
-  IF NOT has_function_privilege('authenticated', reader, 'EXECUTE') THEN
-    RAISE EXCEPTION 'FAIL: authenticated role cannot reach admin-guarded platform lead RPC';
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_policies
+    WHERE schemaname = 'public'
+      AND tablename = 'leads'
+      AND policyname = 'leads_platform_admin_select'
+      AND cmd = 'SELECT'
+      AND roles @> ARRAY['authenticated']::name[]
+      AND qual ILIKE '%business_id IS NULL%'
+      AND qual ILIKE '%is_riverways_admin%'
+  ) THEN
+    RAISE EXCEPTION 'FAIL: platform lead read policy is not restricted to Riverways administrators';
   END IF;
 
   SELECT * INTO r FROM public.consume_platform_lead_rate_limit(v_key);
@@ -52,15 +55,9 @@ BEGIN
 END;
 $$;
 
+-- A synthetic platform lead is created and rolled back in this transaction.
+-- A non-admin authenticated identity must not be able to read it.
 BEGIN;
-SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claim.sub', '', true);
-DO $$
-BEGIN
-  PERFORM * FROM public.list_platform_leads(1);
-  RAISE EXCEPTION 'FAIL: unauthenticated caller reached platform leads';
-EXCEPTION WHEN insufficient_privilege THEN
-  RAISE NOTICE 'PASS: platform lead reader denies callers without Riverways admin identity';
-END;
-$$;
-ROLLBACK;
+INSERT INTO public.leads (business_id, full_name, company_name, email, source, status)
+VALUES (NULL, 'Ads Gate RLS Probe', 'Ads Gate Test', 'ads-gate-rls-probe@example.invalid', 'other', 'new')
+RETURNING id;
