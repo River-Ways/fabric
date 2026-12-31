@@ -33,8 +33,13 @@ export default function PlatformLeadsPanel() {
     setLoading(true)
     setError(null)
     try {
-      const { data, error: rpcError } = await supabase.rpc('list_platform_leads', { p_limit: 100 })
-      if (rpcError) throw rpcError
+      const { data, error: queryError } = await supabase
+        .from('leads')
+        .select('id, full_name, company_name, email, phone, message, interested_in, source, status, created_at')
+        .is('business_id', null)
+        .order('created_at', { ascending: false })
+        .limit(100)
+      if (queryError) throw queryError
       setLeads(Array.isArray(data) ? data as PlatformLead[] : [])
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to load platform leads')
