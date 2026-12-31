@@ -1343,17 +1343,17 @@
       "frontend_referenced": true
     },
     {
-      "kind": "table",
-      "name": "brand_assets",
-      "defined_in": "022_business_branding.sql",
+      "kind": "bucket",
+      "name": "brand-assets",
+      "defined_in": "20260822135000_brand_assets_bucket.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
     },
     {
-      "kind": "bucket",
-      "name": "brand-assets",
-      "defined_in": "20260822135000_brand_assets_bucket.sql",
+      "kind": "table",
+      "name": "brand_assets",
+      "defined_in": "022_business_branding.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
@@ -1804,16 +1804,16 @@
       ]
     },
     {
-      "kind": "table",
-      "name": "capture_attachments",
+      "kind": "bucket",
+      "name": "capture-attachments",
       "defined_in": "20260819050000_quick_capture_multimodal.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": false
     },
     {
-      "kind": "bucket",
-      "name": "capture-attachments",
+      "kind": "table",
+      "name": "capture_attachments",
       "defined_in": "20260819050000_quick_capture_multimodal.sql",
       "repairable": true,
       "security_sensitive": false,
@@ -3114,6 +3114,14 @@
       "frontend_referenced": false
     },
     {
+      "kind": "bucket",
+      "name": "data-exports",
+      "defined_in": "20260929080000_full_data_export_closeout.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
+    },
+    {
       "kind": "table",
       "name": "data_exports",
       "defined_in": "038_critical_infrastructure.sql",
@@ -3161,14 +3169,6 @@
       "signatures": [
         "p_business_id uuid"
       ]
-    },
-    {
-      "kind": "bucket",
-      "name": "data-exports",
-      "defined_in": "20260929080000_full_data_export_closeout.sql",
-      "repairable": true,
-      "security_sensitive": false,
-      "frontend_referenced": true
     },
     {
       "kind": "function",
@@ -6576,6 +6576,22 @@
       "frontend_referenced": false
     },
     {
+      "kind": "bucket",
+      "name": "meeting-captures",
+      "defined_in": "20260820210000_native_meetings.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
+    },
+    {
+      "kind": "bucket",
+      "name": "meeting-recordings",
+      "defined_in": "20260818400000_meeting_lifecycle_phase_a.sql",
+      "repairable": true,
+      "security_sensitive": false,
+      "frontend_referenced": true
+    },
+    {
       "kind": "table",
       "name": "meeting_actions",
       "defined_in": "20260818600000_meeting_transcript_decisions_phase_c.sql",
@@ -6664,22 +6680,6 @@
       "kind": "table",
       "name": "meeting_transcripts",
       "defined_in": "20260818600000_meeting_transcript_decisions_phase_c.sql",
-      "repairable": true,
-      "security_sensitive": false,
-      "frontend_referenced": true
-    },
-    {
-      "kind": "bucket",
-      "name": "meeting-captures",
-      "defined_in": "20260820210000_native_meetings.sql",
-      "repairable": true,
-      "security_sensitive": false,
-      "frontend_referenced": true
-    },
-    {
-      "kind": "bucket",
-      "name": "meeting-recordings",
-      "defined_in": "20260818400000_meeting_lifecycle_phase_a.sql",
       "repairable": true,
       "security_sensitive": false,
       "frontend_referenced": true
