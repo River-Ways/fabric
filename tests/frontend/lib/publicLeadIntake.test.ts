@@ -108,12 +108,12 @@ describe('public lead capture', () => {
     expect(contact).toMatch(/to="\/privacy"/)
     expect(contact).toMatch(/to="\/terms"/)
     expect(contact).not.toMatch(/window\.close|schedule a quick call|personalized demo/)
-    expect(page).toMatch(/<Contact source={source \|\| routeSource \|\| 'website'} onSuccess={onSuccess} \/>/)
+    expect(leadRoute).toMatch(/<Contact source=\{source \|\| routeSource \|\| 'website'\} onSuccess=\{onSuccess\} \/>/)
   })
 
   it('uses the public route source when one is supplied', () => {
-    expect(page).toMatch(/useParams/)
-    expect(page).toMatch(/sourceProp \|\| routeSource \|\| 'website'/)
+    expect(leadRoute).toMatch(/useParams/)
+    expect(leadRoute).toMatch(/source \|\| routeSource \|\| 'website'/)
   })
 
   it('never lets the browser choose the destination tenant', () => {
