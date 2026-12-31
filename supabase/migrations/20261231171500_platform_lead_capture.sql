@@ -82,45 +82,14 @@ $function$;
 REVOKE ALL ON FUNCTION public.consume_platform_lead_rate_limit(TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.consume_platform_lead_rate_limit(TEXT) TO service_role;
 
--- Platform-level leads have business_id NULL. Keep them out of tenant CRM
--- reads; only an authenticated Riverways platform administrator can list them.
-CREATE OR REPLACE FUNCTION public.list_platform_leads(p_limit INTEGER DEFAULT 100)
-RETURNS TABLE(
-  id UUID,
-  full_name TEXT,
-  company_name TEXT,
-  email TEXT,
-  phone TEXT,
-  message TEXT,
-  interested_in TEXT,
-  source TEXT,
-  status TEXT,
-  created_at TIMESTAMPTZ
-)
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public, pg_temp
-AS $function$
-BEGIN
-  IF NOT public.is_riverways_admin() THEN
-    RAISE EXCEPTION 'Not authorized to view platform leads'
-      USING ERRCODE = '42501';
-  END IF;
+-- Platform-level leads have business_id NULL. Tenant policies above remain
+-- unchanged. Only a Riverways platform administrator may read these rows.
+DROP POLICY IF EXISTS leads_platform_admin_select ON public.leads;
+CREATE POLICY leads_platform_admin_select
+  ON public.leads
+  FOR SELECT
+  TO authenticated
+  USING (business_id IS NULL AND public.is_riverways_admin(auth.uid()));
 
-  RETURN QUERY
-  SELECT l.id, l.full_name, l.company_name, l.email, l.phone,
-         l.message, l.interested_in, l.source, l.status, l.created_at
-  FROM public.leads l
-  WHERE l.business_id IS NULL
-  ORDER BY l.created_at DESC
-  LIMIT LEAST(GREATEST(COALESCE(p_limit, 100), 1), 200);
-END;
-$function$;
-
-REVOKE ALL ON FUNCTION public.list_platform_leads(INTEGER) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.list_platform_leads(INTEGER) TO authenticated;
-
-COMMENT ON FUNCTION public.consume_platform_lead_rate_limit(TEXT) IS
-  'Atomic fail-closed IP rate limit for the platform-lead Edge Function; service_role only.';
-COMMENT ON FUNCTION public.list_platform_leads(INTEGER) IS
-  'Lists platform-level leads only after server-side Riverways administrator authorization.';
+COMMENT ON POLICY leads_platform_admin_select ON public.leads IS
+  'Allows only Riverways platform administrators to read platform-level leads; tenant members remain scoped to their own business.';
