@@ -248,40 +248,77 @@ async function productionSecurityChecks() {
 }
 
 async function edgeFunctionChecks() {
+  let sourceFiles = []
+  async function walkSource(dir) {
+    let entries
+    try { entries = await readdir(dir, { withFileTypes: true }) } catch { return }
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name)
+      if (entry.isDirectory()) await walkSource(full)
+      else if (/\.(ts|tsx|js|jsx)$/.test(entry.name)) sourceFiles.push(full)
+    }
+  }
+  await walkSource('src')
+
+  const exposed = new Set()
+  let dynamicInvokes = 0
+  for (const file of sourceFiles) {
+    const source = await readText(file)
+    if (!source) continue
+    const matches = [...source.matchAll(/functions\.invoke\(\s*(['"\x60])([^'"\x60]+)\1/g)]
+    for (const match of matches) exposed.add(match[2])
+    const invokeCount = (source.match(/functions\.invoke\s*\(/g) ?? []).length
+    dynamicInvokes += Math.max(0, invokeCount - matches.length)
+    for (const match of source.matchAll(/\/functions\/v1\/([a-z0-9-]+)/gi)) exposed.add(match[1])
+  }
+
+  if (dynamicInvokes > 0) {
+    fail(3, 'exposed-function-inventory', 'Every frontend Edge Function has a statically auditable name', String(dynamicInvokes) + ' dynamic function invocation(s) could not be inventoried')
+  } else {
+    pass(3, 'exposed-function-inventory', 'Every frontend Edge Function has a statically auditable name', String(exposed.size) + ' exposed function(s) discovered')
+  }
+
+  if (exposed.size === 0) {
+    fail(3, 'exposed-function-inventory', 'Frontend Edge Function inventory is non-empty', 'No exposed function calls were discovered')
+    return
+  }
+
   let entries = []
   try { entries = await readdir('supabase/functions', { withFileTypes: true }) } catch {
     fail(3, 'edge-function-source', 'Edge function source inventory exists', 'supabase/functions could not be read')
     return
   }
-  const functions = []
+  const sourceFunctions = new Set()
   for (const entry of entries) {
     if (!entry.isDirectory() || entry.name.startsWith('_')) continue
     try {
       const files = await readdir(path.join('supabase/functions', entry.name))
-      if (files.some(file => /^index\.(ts|js)$/.test(file))) functions.push(entry.name)
-    } catch { /* a directory without an entry point is not a deployed function */ }
-  }
-  if (functions.length === 0) {
-    fail(3, 'edge-function-source', 'Edge function source inventory exists', 'No function entry points were discovered')
-    return
+      if (files.some(file => /^index\.(ts|js)$/.test(file))) sourceFunctions.add(entry.name)
+    } catch { /* no entry point means it is not a deployable function */ }
   }
 
   const urlText = process.env.GATE_SUPABASE_URL ?? ''
   const anonKey = process.env.GATE_SUPABASE_ANON_KEY ?? ''
   let base
   try { base = new URL(urlText) } catch { base = null }
-  if (!base || !anonKey || base.hostname !== 'kgsgqvatyleetyquffya.supabase.co') {
-    for (const name of functions) notTested(3, `fn-${name}`, `${name} OPTIONS endpoint`, 'Production Supabase URL/key are unavailable')
-    return
-  }
 
-  for (const name of functions) {
+  for (const name of [...exposed].sort()) {
+    if (!sourceFunctions.has(name)) {
+      fail(3, 'fn-' + name, name + ' is present in source', 'Frontend calls a function with no Edge Function entry point')
+      continue
+    }
+    if (!base || !anonKey || base.hostname !== 'kgsgqvatyleetyquffya.supabase.co') {
+      notTested(3, 'fn-' + name, name + ' OPTIONS endpoint', 'Production Supabase URL/key are unavailable')
+      continue
+    }
+
     try {
-      const response = await fetch(`${urlText.replace(/\/$/, '')}/functions/v1/${name}`, {
+      const endpoint = urlText.replace(/\/$/, '') + '/functions/v1/' + name
+      const response = await fetch(endpoint, {
         method: 'OPTIONS',
         headers: {
           apikey: anonKey,
-          authorization: `Bearer ${anonKey}`,
+          authorization: 'Bearer ' + anonKey,
           origin: 'https://app.avenize.com',
           'access-control-request-method': 'POST',
           'access-control-request-headers': 'authorization,content-type,apikey',
@@ -290,14 +327,14 @@ async function edgeFunctionChecks() {
       })
       const allowOrigin = response.headers.get('access-control-allow-origin')
       if (response.status < 200 || response.status >= 300) {
-        fail(3, \`fn-\${name}\`, \`\${name} OPTIONS endpoint\`, \`Unexpected OPTIONS HTTP \${response.status}\`)
+        fail(3, 'fn-' + name, name + ' OPTIONS endpoint', 'Unexpected OPTIONS HTTP ' + response.status)
       } else if (allowOrigin !== '*' && allowOrigin !== 'https://app.avenize.com') {
-        fail(3, \`fn-\${name}\`, \`\${name} OPTIONS endpoint\`, 'Expected CORS allow-origin header is missing')
+        fail(3, 'fn-' + name, name + ' OPTIONS endpoint', 'Expected CORS allow-origin header is missing')
       } else {
-        pass(3, \`fn-\${name}\`, \`\${name} OPTIONS endpoint\`, \`OPTIONS HTTP \${response.status}; CORS origin accepted (preflight only, not behaviour)\`)
+        pass(3, 'fn-' + name, name + ' OPTIONS endpoint', 'OPTIONS HTTP ' + response.status + '; CORS origin accepted (preflight only, not behaviour)')
       }
     } catch (error) {
-      notTested(3, `fn-${name}`, `${name} OPTIONS endpoint`, safeErrorCode(error))
+      notTested(3, 'fn-' + name, name + ' OPTIONS endpoint', safeErrorCode(error))
     }
   }
 }
