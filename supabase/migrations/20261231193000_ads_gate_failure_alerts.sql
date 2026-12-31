@@ -282,7 +282,7 @@ BEGIN
     'staff', (SELECT count(*) FROM public.staff WHERE active),
     'integrations_ok', (SELECT count(*) FROM public.platform_integration_status WHERE last_check_status = 'ok'),
     'integrations_total', (SELECT count(*) FROM public.platform_integration_status),
-    'open_incidents', (SELECT count(*) FROM public.platform_incidents WHERE resolved_at IS NULL)
+    'open_incidents', (SELECT count(*) FROM public.platform_incidents WHERE closed_at IS NULL)
   );
 END
 $;
