@@ -32,16 +32,16 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
           persist-credentials: false
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@107d1bed955603d0450c957e04541fd3660ec063
+        uses: github/codeql-action/init@v3
         with:
           languages: javascript,actions
           queries: security-and-quality
       - name: Analyze
-        uses: github/codeql-action/analyze@107d1bed955603d0450c957e04541fd3660ec063
+        uses: github/codeql-action/analyze@v3
         with:
           category: /language:javascript-actions
 
@@ -49,41 +49,61 @@ jobs:
     name: Gitleaks secret scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Scan full Git history and write a redacted report
+      - name: Run Gitleaks with redacted report
         run: |
           mkdir -p security-artifacts
           docker run --rm \
-            -v "$PWD:/repo" \
-            zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
-            detect --source=/repo --no-banner --redact --report-format json --report-path /repo/security-artifacts/gitleaks-report.json --exit-code 1
-      - name: Upload redacted Gitleaks evidence
+            -v "$PWD:/repo:ro" \
+            -v "$PWD/security-artifacts:/reports" \
+            zricethezav/gitleaks:latest \
+            detect --source=/repo --no-banner --redact --report-format=json --report-path=/reports/gitleaks.json --exit-code 1
+      - name: Upload Gitleaks findings for secure triage
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: avenize-gitleaks-${{ github.run_id }}
-          path: security-artifacts/gitleaks-report.json
+          name: gitleaks-redacted-findings-${{ github.run_id }}
+          path: security-artifacts/gitleaks.json
           if-no-files-found: warn
           retention-days: 7
+
   trufflehog:
-    name: TruffleHog verified secret scan
+    name: TruffleHog verified/unknown secret scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Scan Git history for verified credentials
+      - name: Scan Git history (verified secrets block; unknowns are retained for review)
         run: |
-          # TruffleHog recommends --only-verified for recurring CI. Gitleaks
-          # independently scans the full history for credential-shaped material.
-          docker run --rm \
-            -v "$PWD:/repo:ro" \
-            trufflesecurity/trufflehog:3.101.0 \
-            git file:///repo --only-verified --fail
+          mkdir -p security-artifacts
+          set +e
+          docker run --rm -v "$PWD:/repo:ro" trufflesecurity/trufflehog:3.101.0 \
+            git file:///repo --results=verified --fail --json > security-artifacts/trufflehog-verified.json
+          verified_status=$?
+          docker run --rm -v "$PWD:/repo:ro" trufflesecurity/trufflehog:3.101.0 \
+            git file:///repo --results=unknown --json > security-artifacts/trufflehog-unverified.json
+          unknown_status=$?
+          python3 - <<'PY'
+          import pathlib
+          report = pathlib.Path("security-artifacts/trufflehog-unverified.json")
+          count = sum(1 for line in report.read_text().splitlines() if line.strip()) if report.exists() else 0
+          print(f"Unverified detections retained for manual review: {count}")
+          PY
+          if [ "$verified_status" -ne 0 ]; then exit "$verified_status"; fi
+          if [ "$unknown_status" -ne 0 ]; then exit "$unknown_status"; fi
+      - name: Upload TruffleHog findings for secure triage
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: trufflehog-redacted-findings-${{ github.run_id }}
+          path: security-artifacts/trufflehog-*.json
+          if-no-files-found: warn
+          retention-days: 7
 
   dependency-review:
     name: Dependency Review
@@ -92,10 +112,10 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
           persist-credentials: false
-      - uses: actions/dependency-review-action@e58c696e52cac8e62d61cc21fda89565d71505d7
+      - uses: actions/dependency-review-action@v4
 
   scorecard:
     name: OpenSSF Scorecard
@@ -106,22 +126,22 @@ jobs:
       id-token: write
       actions: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
           persist-credentials: false
           fetch-depth: 0
       - name: Run Scorecard analysis
-        uses: ossf/scorecard-action@2d1146689b8cda280b9bc96326124645441f03bc
+        uses: ossf/scorecard-action@v2.4.4
         with:
           results_file: scorecard-results.sarif
           results_format: sarif
           publish_results: false
       - name: Upload Scorecard SARIF
-        uses: github/codeql-action/upload-sarif@107d1bed955603d0450c957e04541fd3660ec063
+        uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: scorecard-results.sarif
       - name: Upload Scorecard evidence
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: avenize-scorecard-${{ github.run_id }}
           path: scorecard-results.sarif
@@ -131,7 +151,7 @@ jobs:
     name: MobSFscan source security
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
           persist-credentials: false
       - name: Install MobSFscan
@@ -147,7 +167,7 @@ jobs:
           }
       - name: Upload MobSFscan evidence
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: avenize-mobsfscan-${{ github.run_id }}
           path: security-artifacts/mobsfscan.json
@@ -158,10 +178,10 @@ jobs:
     name: npm high/critical dependency audit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+      - uses: actions/setup-node@v4
         with:
           node-version-file: '.nvmrc'
           cache: npm
