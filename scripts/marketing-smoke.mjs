@@ -14,20 +14,18 @@ try {
   const response = await page.goto(baseUrl, { waitUntil: 'networkidle' })
   if (!response || !response.ok()) throw new Error(`Marketing page returned ${response?.status() ?? 'no response'}`)
 
-  // Assert the current canonical landing page rather than the retired marketing
-  // wizard/section structure. This is a read-only smoke test: it never submits
-  // a signup form or creates an account.
-  await page.getByRole('heading', { name: /Your business is connected/i }).waitFor()
-  for (const section of ['#why', '#business', '#experience']) {
-    await page.locator(section).waitFor()
-  }
+  // Verify the actual public landing page without submitting signup or
+  // creating test accounts. The smoke must follow the shipped page contract.
+  await page.getByRole('heading', { name: /Run your business\. Not five different systems\./i }).waitFor()
+  await page.locator('#relationship-map').waitFor()
+  await page.locator('#insight-title').waitFor()
 
   const pricingLinks = page.locator('a[href="/pricing"]')
   if (await pricingLinks.count() < 1) throw new Error('Expected a working /pricing navigation link')
 
   const signupLinks = page.locator('a[href="/signup"]')
   if (await signupLinks.count() < 1) throw new Error('Expected a working /signup entry point')
-  await page.getByRole('link', { name: /Start with Avenize/i }).waitFor()
+  await page.getByRole('link', { name: /Get started/i }).first().waitFor()
 
   await page.screenshot({ path: 'artifacts/perf/marketing-home.png', fullPage: true })
   const blockingErrors = [...consoleErrors, ...pageErrors].filter((message) => !/favicon/i.test(message))
