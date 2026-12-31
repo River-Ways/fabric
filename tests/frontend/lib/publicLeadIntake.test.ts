@@ -91,7 +91,7 @@ describe('public lead intake migration', () => {
   })
 
   it('uses the installed pgcrypto schema for keyed IP pseudonyms', () => {
-    expect(migration).toMatch(/extensions\.hmac\(v_ip, v_ip_key, 'sha256'\)/)
+    expect(migration).toMatch(/SET search_path = public, extensions, pg_temp[\s\S]*ENCODE\(HMAC\(v_ip, v_ip_key, 'sha256'\), 'hex'\)/)
   })
 
   it('records marketing consent with its text version', () => {
