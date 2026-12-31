@@ -70,6 +70,8 @@ jobs:
           cache: 'npm'
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
+      - name: Validate six-criterion Ads Gate script syntax
+        run: node --check scripts/ads-gate.mjs
       - run: npm run typecheck
         name: TypeScript type check
 
@@ -274,6 +276,12 @@ jobs:
         env:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/21_passkey_rate_limit_rpc.sql
+
+      - name: Public marketing lead intake + Ops inbox isolation
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/30_public_lead_intake.sql
+
 
       # Platform error ingest is browser-callable, so it must stay scoped to the
       # caller, rate-limited, and unable to write rows directly. The table keeps

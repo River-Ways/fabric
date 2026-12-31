@@ -1,0 +1,135 @@
+{
+  "lead-phone": {
+    "result": "not_tested",
+    "by": "",
+    "date": "",
+    "release": "",
+    "file": ""
+  },
+  "lead-failure": {
+    "result": "not_tested",
+    "by": "",
+    "date": "",
+    "release": "",
+    "file": ""
+  },
+  "live-security": {
+    "result": "not_tested",
+    "by": "",
+    "date": "",
+    "release": "",
+    "file": ""
+  },
+  "own-staff-A": {
+    "result": "not_tested",
+    "by": "",
+    "date": "",
+    "release": "",
+    "file": ""
+  },
+  "own-staff-B": {
+    "result": "not_tested",
+    "by": "",
+    "date": "",
+    "release": "",
+    "file": ""
+  },
+  "isolation-contacts": {
+    "result": "not_tested",
+    "by": "",
+    "date": "",
+    "release": "",
+    "file": ""
+  },
+  "isolation-deals": {
+    "result": "not_tested",
+    "by": "",
+    "date": "",
+    "release": "",
+    "file": ""
+  },
+  "isolation-invoices": {
+    "result": "not_tested",
+    "by": "",
+    "date": "",
+    "release": "",
+    "file": ""
+  },
+  "isolation-products": {
+    "result": "not_tested",
+    "by": "",
+    "date": "",
+    "release": "",
+    "file": ""
+  },
+  "isolation-transactions": {
+    "result": "not_tested",
+    "by": "",
+    "date": "",
+    "release": "",
+    "file": ""
+  },
+  "isolation-staff": {
+    "result": "not_tested",
+    "by": "",
+    "date": "",
+    "release": "",
+    "file": ""
+  },
+  "rate-limit-live": {
+    "result": "not_tested",
+    "by": "",
+    "date": "",
+    "release": "",
+    "file": ""
+  },
+  "buttons": {
+    "result": "not_tested",
+    "by": "",
+    "date": "",
+    "release": "",
+    "file": ""
+  },
+  "journey-run-1": {
+    "result": "not_tested",
+    "by": "",
+    "date": "",
+    "release": "",
+    "file": ""
+  },
+  "journey-run-2": {
+    "result": "not_tested",
+    "by": "",
+    "date": "",
+    "release": "",
+    "file": ""
+  },
+  "journey-ux": {
+    "result": "not_tested",
+    "by": "",
+    "date": "",
+    "release": "",
+    "file": ""
+  },
+  "alert-signup": {
+    "result": "not_tested",
+    "by": "",
+    "date": "",
+    "release": "",
+    "file": ""
+  },
+  "alert-lead": {
+    "result": "not_tested",
+    "by": "",
+    "date": "",
+    "release": "",
+    "file": ""
+  },
+  "alert-payment": {
+    "result": "not_tested",
+    "by": "",
+    "date": "",
+    "release": "",
+    "file": ""
+  }
+}

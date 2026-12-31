@@ -154,3 +154,53 @@ CREATE TABLE IF NOT EXISTS supabase_migrations.schema_migrations (
 INSERT INTO supabase_migrations.schema_migrations (version, name)
 VALUES ('108_schema_version_tracking', 'schema_version_tracking')
 ON CONFLICT DO NOTHING;
+
+
+-- Test-only Supabase Vault shim for migrations that create private HMAC keys.
+-- This is deliberately plaintext and exists only in the isolated CI database;
+-- production uses the real Supabase Vault extension.
+DO $vault_ci_shim$
+BEGIN
+  IF to_regclass('vault.decrypted_secrets') IS NULL THEN
+    EXECUTE 'CREATE SCHEMA IF NOT EXISTS vault';
+    EXECUTE 'CREATE TABLE IF NOT EXISTS vault._ci_secrets (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      name TEXT UNIQUE NOT NULL,
+      description TEXT,
+      decrypted_secret TEXT NOT NULL
+    )';
+    EXECUTE 'CREATE VIEW vault.decrypted_secrets AS
+      SELECT id, name, description, decrypted_secret
+      FROM vault._ci_secrets';
+  END IF;
+
+  IF to_regprocedure('vault.create_secret(text,text,text,uuid)') IS NULL THEN
+    EXECUTE $create_secret$
+      CREATE FUNCTION vault.create_secret(
+        new_secret TEXT,
+        new_name TEXT,
+        new_description TEXT,
+        new_key_id UUID
+      )
+      RETURNS UUID
+      LANGUAGE plpgsql
+      SECURITY DEFINER
+      SET search_path = vault, public, pg_temp
+      AS $fn$
+      DECLARE
+        v_id UUID;
+      BEGIN
+        INSERT INTO vault._ci_secrets (name, description, decrypted_secret)
+        VALUES (new_name, new_description, new_secret)
+        ON CONFLICT (name) DO UPDATE
+          SET description = EXCLUDED.description,
+              decrypted_secret = EXCLUDED.decrypted_secret
+        RETURNING id INTO v_id;
+        RETURN v_id;
+      END
+      $fn$;
+    $create_secret$;
+  END IF;
+END
+$vault_ci_shim$;
+

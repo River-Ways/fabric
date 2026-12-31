@@ -11,10 +11,10 @@
 //   3. After a SUCCESS:         resetAuthRateLimit   (clears past failures)
 //   4. Always:                  logSecurityEvent     (best-effort audit)
 //
-// Availability: these RPCs may be absent on deployments that have not applied
-// the migration. Every function FAILS OPEN for the check/reset paths (auth
-// must never be blocked because security telemetry is missing) and fails
-// silently for logging.
+// Availability: the legacy pre-auth RPCs are intentionally not exposed to
+// browser roles. If a future caller uses these helpers, a missing, denied, or
+// malformed rate-limit verdict MUST fail closed. Actual public auth throttling
+// is enforced by Supabase Auth; audit logging remains best-effort.
 // ============================================
 
 import { supabase } from './supabase'
@@ -31,7 +31,7 @@ export interface RateLimitOptions {
   lockoutSeconds: number
 }
 
-const FAIL_OPEN: RateLimitVerdict = { allowed: true, attempts: 0, retryAfterSeconds: 0 }
+const FAIL_CLOSED: RateLimitVerdict = { allowed: false, attempts: 0, retryAfterSeconds: 60 }
 
 // PostgREST returns set-returning (TABLE) RPCs as an ARRAY of rows. Reading
 // `.allowed` off the array itself yields undefined — which a naive
@@ -68,12 +68,12 @@ export async function checkAuthRateLimit(
     })
     if (error) {
       warnUnavailable('check_auth_rate_limit', error.message)
-      return FAIL_OPEN
+      return FAIL_CLOSED
     }
     return normalizeRateLimitRows(data) ?? FAIL_OPEN
   } catch (err) {
     warnUnavailable('check_auth_rate_limit', err)
-    return FAIL_OPEN
+    return FAIL_CLOSED
   }
 }
 
@@ -92,12 +92,12 @@ export async function recordAuthFailure(
     })
     if (error) {
       warnUnavailable('record_auth_failure', error.message)
-      return FAIL_OPEN
+      return FAIL_CLOSED
     }
     return normalizeRateLimitRows(data) ?? FAIL_OPEN
   } catch (err) {
     warnUnavailable('record_auth_failure', err)
-    return FAIL_OPEN
+    return FAIL_CLOSED
   }
 }
 
@@ -108,7 +108,7 @@ export async function resetAuthRateLimit(
   try {
     await supabase.rpc('reset_auth_rate_limit', { p_identifier: identifier, p_action: action })
   } catch {
-    // best-effort
+    // Reset is best-effort after a successful auth attempt; it never grants access.
   }
 }
 
