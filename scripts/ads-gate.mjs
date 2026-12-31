@@ -208,6 +208,14 @@ async function productionSecurityChecks() {
       if (staffA.business_id === staffB.business_id) fail(2, 'business-separation', 'A and B are different businesses', 'The dedicated accounts resolve to the same business')
       else pass(2, 'business-separation', 'A and B are different businesses')
 
+      const ownStaffA = await a.from('staff').select('id').eq('id', staffA.id).eq('user_id', loginA.data.user.id).maybeSingle()
+      if (ownStaffA.error || !ownStaffA.data) fail(2, 'own-staff-A-auto', 'Business A staff can read its own staff record', safeErrorCode(ownStaffA.error))
+      else pass(2, 'own-staff-A-auto', 'Business A staff can read its own staff record')
+
+      const ownStaffB = await b.from('staff').select('id').eq('id', staffB.id).eq('user_id', loginB.data.user.id).maybeSingle()
+      if (ownStaffB.error || !ownStaffB.data) fail(2, 'own-staff-B-auto', 'Business B staff can read its own staff record', safeErrorCode(ownStaffB.error))
+      else pass(2, 'own-staff-B-auto', 'Business B staff can read its own staff record')
+
       for (const table of ['contacts', 'deals', 'invoices']) {
         const seeded = await b.from(table).select('id', { count: 'exact', head: true }).eq('business_id', staffB.business_id)
         if (seeded.error) fail(2, `B-seed-${table}`, `Business B has a test ${table} record`, safeErrorCode(seeded.error))
@@ -223,6 +231,8 @@ async function productionSecurityChecks() {
       }
     } else {
       notTested(2, 'business-separation', 'A and B are different businesses', 'Both staff memberships must resolve')
+      notTested(2, 'own-staff-A-auto', 'Business A staff can read its own staff record', 'Business A staff membership is unavailable')
+      notTested(2, 'own-staff-B-auto', 'Business B staff can read its own staff record', 'Business B staff membership is unavailable')
       for (const table of ['contacts', 'deals', 'invoices']) notTested(2, `B-seed-${table}`, `Business B has a test ${table} record`, 'Business B staff membership is unavailable')
       for (const table of ['contacts', 'deals', 'invoices', 'leads', 'products', 'transactions', 'staff']) notTested(2, `isolation-${table}-auto`, `Business A cannot read business B ${table}`, 'Both staff memberships must resolve')
     }
