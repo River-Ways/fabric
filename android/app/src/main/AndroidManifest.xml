@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="36" />
 
     <application
         android:allowBackup="false"
@@ -16,7 +15,6 @@
             android:label="@string/title_activity_main"
             android:theme="@style/AppTheme.NoActionBarLaunch"
             android:launchMode="singleTask"
-            android:taskAffinity=""
             android:taskAffinity=""
             android:exported="true">
 
