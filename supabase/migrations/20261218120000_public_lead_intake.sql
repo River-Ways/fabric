@@ -425,7 +425,7 @@ CREATE POLICY leads_public_submit_scoped
   ON public.leads FOR INSERT TO authenticated
   WITH CHECK (
     business_id IS NOT NULL
-    AND EXISTS (SELECT 1 FROM public.businesses b WHERE b.id = leads.business_id)
+    AND business_id IN (SELECT business_id FROM public.get_current_staff())
   );
 
 DO $anon$
