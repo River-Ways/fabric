@@ -48,6 +48,7 @@
     "avenize:store-readiness": "node scripts/store-readiness.mjs",
     "avenize:redesign:check": "node scripts/check_redesign_closeout.mjs",
     "verify:cloudflare-build": "node scripts/verify-cloudflare-build.mjs",
+    "verify:vercel-build": "node scripts/verify-vercel-build.mjs",
     "verify:migrations": "python3 scripts/check_migration_apply.py",
     "verify:cloudflare-config": "node scripts/verify-cloudflare-production.mjs",
     "avenize:localization:gate": "node scripts/localization-catalog-gate.mjs",
