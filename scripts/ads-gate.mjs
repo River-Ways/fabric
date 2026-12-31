@@ -467,9 +467,9 @@ if (alertPipelineReady) {
 } else {
   fail(6, 'alert-pipeline-source', 'Signup, lead, and payment failures feed the realtime Ops Console', 'A failure reporter, threshold, evaluator permission, cron, publication, or realtime Ops subscriber is missing')
 }
-await manual(6, 'alert-signup', 'A failed signup creates a visible alert in the Ops Console')
-await manual(6, 'alert-lead', 'A failed lead capture creates a visible alert in the Ops Console')
-await manual(6, 'alert-payment', 'A failed payment creates a visible alert in the Ops Console')
+await manual(6, 'alert-signup', 'A server-side signup failure (429 or 5xx) creates a visible alert in the Ops Console')
+await manual(6, 'alert-lead', 'A lead persistence failure creates a visible alert in the Ops Console')
+await manual(6, 'alert-payment', 'A failed payment transaction creates a visible alert in the Ops Console')
 
 const criteria = Array.from({ length: 6 }, (_, index) => {
   const criterion = index + 1
