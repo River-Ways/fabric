@@ -155,5 +155,31 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: npm
-      - run: npm ci --ignore-scripts --no-fund
-      - run: npm audit --audit-level=high --omit=dev
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-fund
+      - name: Enforce production dependency threshold
+        run: npm audit --audit-level=high --omit=dev
+      - name: Capture complete dependency audit reports
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          npm audit --json > "$RUNNER_TEMP/npm-audit-full.json"
+          full_status=$?
+          npm audit --omit=dev --json > "$RUNNER_TEMP/npm-audit-production.json"
+          production_status=$?
+          set -e
+          echo "Full dependency audit exit: $full_status"
+          echo "Production dependency audit exit: $production_status"
+          test -s "$RUNNER_TEMP/npm-audit-full.json"
+          test -s "$RUNNER_TEMP/npm-audit-production.json"
+      - name: Upload dependency audit evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: avenize-npm-audit-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/npm-audit-full.json
+            ${{ runner.temp }}/npm-audit-production.json
+          if-no-files-found: error
+          retention-days: 14
