@@ -56,7 +56,7 @@ Business B must have at least one contact, deal, and invoice. The production che
 
 ## Manual evidence
 
-Copy `ads-gate-evidence.example.json` to `ads-gate-evidence.json`. Store supporting non-empty files under `evidence/`. Each manual entry must contain:
+Edit the tracked `ads-gate-evidence.json` register. Store supporting non-empty files under `evidence/`. Each manual entry must contain:
 
 ```json
 {
