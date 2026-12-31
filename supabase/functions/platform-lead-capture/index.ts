@@ -45,6 +45,25 @@ Deno.serve(async (req) => {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 
+  const reportFailure = async (businessId: string | null = null) => {
+    try {
+      const { error: logError } = await admin.rpc("log_platform_error", {
+        p_source: "edge-function",
+        p_severity: "error",
+        p_message: "A lead submission could not be saved",
+        p_source_detail: "lead_capture_failed",
+        p_business_id: businessId,
+        p_stack: null,
+        p_client_event_id: crypto.randomUUID(),
+      });
+      if (logError) console.error("Lead failure alert could not be logged", logError.message);
+      const { error: evaluateError } = await admin.rpc("evaluate_platform_alerts");
+      if (evaluateError) console.error("Lead failure alert evaluation deferred to cron", evaluateError.message);
+    } catch (error) {
+      console.error("Lead failure alert reporting failed", error);
+    }
+  };
+
   const rawBody = await req.text();
   if (rawBody.length > 12_000) return respond({ ok: false, error: "request_too_large" }, 413);
   const body = (() => { try { return JSON.parse(rawBody); } catch { return null; } })();
@@ -71,9 +90,9 @@ Deno.serve(async (req) => {
   const forwardedFor = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   const clientIp = req.headers.get("cf-connecting-ip") ??
     req.headers.get("x-real-ip") ?? forwardedFor;
-  if (!clientIp) return respond({ ok: false, error: "rate_limit_unavailable" }, 503);
+  if (!clientIp) { await reportFailure(); return respond({ ok: false, error: "rate_limit_unavailable" }, 503); }
 
-  const keyHash = await hashIp(clientIp, serviceKey);
+  const keyHash = await hashIp(clientIp + ":lead-capture", serviceKey);
   const { data: rateRows, error: rateError } = await admin.rpc(
     "consume_platform_event_rate_limit",
     { p_key_hash: keyHash },
@@ -81,6 +100,7 @@ Deno.serve(async (req) => {
   const verdict = Array.isArray(rateRows) ? rateRows[0] : rateRows;
   if (rateError || !verdict || typeof verdict.allowed !== "boolean") {
     console.error("Platform lead rate-limit check failed", rateError?.message ?? "invalid verdict");
+    await reportFailure();
     return respond({ ok: false, error: "rate_limit_unavailable" }, 503);
   }
   if (!verdict.allowed) {
@@ -114,7 +134,13 @@ Deno.serve(async (req) => {
 
   if (!isAnonymousCredential(token)) {
     const { data: { user }, error: authError } = await admin.auth.getUser(token);
-    if (authError || !user) return respond({ ok: false, error: "unauthorized" }, 401);
+    if (authError || !user) {
+      if (authError && Number(authError.status) >= 500) {
+        await reportFailure();
+        return respond({ ok: false, error: "authentication_service_unavailable" }, 503);
+      }
+      return respond({ ok: false, error: "unauthorized" }, 401);
+    }
 
     const requestedBusinessId = typeof body.business_id === "string" ? body.business_id : "";
     if (requestedBusinessId) {
@@ -126,9 +152,11 @@ Deno.serve(async (req) => {
         .eq("active", true)
         .maybeSingle();
 
-      if (membershipError || !membership) {
-        return respond({ ok: false, error: "business_access_denied" }, 403);
+      if (membershipError) {
+        await reportFailure();
+        return respond({ ok: false, error: "business_membership_check_unavailable" }, 503);
       }
+      if (!membership) return respond({ ok: false, error: "business_access_denied" }, 403);
       businessId = requestedBusinessId;
     }
   } else if (body.business_id != null) {
@@ -159,6 +187,7 @@ Deno.serve(async (req) => {
 
   if (insertError || !lead) {
     console.error("Platform lead insert failed", insertError?.message ?? "missing row");
+    await reportFailure(businessId);
     return respond({ ok: false, error: "lead_save_failed" }, 500);
   }
 
