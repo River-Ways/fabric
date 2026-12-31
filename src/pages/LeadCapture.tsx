@@ -44,30 +44,26 @@ export default function LeadCapture({ source: sourceOverride, onSuccess }: LeadC
     setError(null)
     
     try {
-      // Save lead to Supabase
-      const { error: dbError } = await supabase
-        .from('leads')
-        .insert({
-          business_id: businessId || null,
+      // The server validates tenant membership, rate-limits by source IP, and
+      // writes both platform-level and tenant-level leads through a protected
+      // service-role path. Success is shown only after the durable insert.
+      const { data: result, error: submitError } = await supabase.functions.invoke('platform-lead-capture', {
+        body: {
+          business_id: businessId,
           full_name: form.full_name,
           company_name: form.company_name,
           email: form.email,
           phone: form.phone || null,
           message: form.message || null,
           interested_in: form.interested_in,
-          source: source,
+          source,
           referrer: document.referrer || null,
-          metadata: {
-            user_agent: navigator.userAgent,
-          },
-        })
+        },
+      })
 
-      if (dbError) {
-        // Do NOT show the success screen. It promises a callback within 24
-        // hours, and the lead was never recorded — the customer would wait for
-        // a call that no one knows to make.
-        console.error('Failed to save lead:', dbError)
-        setError('We could not save your details just now. Please try again later. The official support contact channel is not currently available.')
+      if (submitError || result?.ok !== true) {
+        console.error('Failed to save lead:', submitError || result?.error)
+        setError('We could not save your details just now. Please try again later.')
         return
       }
 
