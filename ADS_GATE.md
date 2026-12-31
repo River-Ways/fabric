@@ -79,4 +79,6 @@ Manual evidence IDs are listed in `ads-gate-evidence.example.json`. The gate scr
 - The production script does not write business data, create payments, change configuration, or deploy.
 - A successful OPTIONS response proves the Edge Function endpoint is deployed and responds to preflight; it does not certify its business behaviour. The manual visible-button and journey evidence remains required.
 - Alert evidence must show that the alert actually arrives; an accepted request or queued event alone is not proof.
+- The alert surface is the platform-admin-gated Ops Console at `/platform-ops`; incident and error changes are delivered through the Supabase Realtime publication and refreshed by the evaluator.
+- The failure alert thresholds are warning on the first event (signup within 5 minutes; lead capture and payment within 15 minutes), with critical escalation at five events in the relevant window.
 - A preview deployment, a passing local test, or an implementation commit is not production certification.
