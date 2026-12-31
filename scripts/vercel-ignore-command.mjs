@@ -36,9 +36,11 @@ function getChangedFiles() {
 
 function run() {
   const branch = (process.env.VERCEL_GIT_COMMIT_REF ?? '').trim()
+  const target = (process.env.VERCEL_ENV ?? '').trim()
+  const pullRequestId = (process.env.VERCEL_GIT_PULL_REQUEST_ID ?? '').trim()
   const changedFiles = getChangedFiles()
 
-  if (!branch || branch === 'main') {
+  if (!branch || branch === 'main' || target !== 'preview' || !pullRequestId) {
     console.log('Skipping Vercel deployment: main remains disabled and Git branch context is required.')
     process.exit(0)
   }
@@ -48,7 +50,7 @@ function run() {
     process.exit(0)
   }
 
-  console.log(`Allowing isolated Vercel Preview deployment for branch: ${branch}`)
+  console.log(`Allowing isolated Vercel Preview deployment for PR #${pullRequestId} on branch: ${branch}`)
   process.exit(1)
 }
 
