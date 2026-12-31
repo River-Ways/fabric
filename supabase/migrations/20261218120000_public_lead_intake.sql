@@ -29,7 +29,6 @@
 -- Idempotent: safe to re-apply.
 -- ============================================================================
 
-\set ON_ERROR_STOP on
 
 -- 1. Reconcile lead columns the canonical schema declares but a live
 --    hand-built table may lack (migration 041 defines the utm_* trio).
@@ -440,11 +439,11 @@ $anon$;
 
 DO $admin_policy$
 BEGIN
-  IF to_regprocedure('public.is_platform_admin()') IS NOT NULL THEN
+  IF to_regprocedure('public.is_riverways_admin(uuid)') IS NOT NULL THEN
     EXECUTE 'DROP POLICY IF EXISTS leads_platform_admin_select ON public.leads';
     EXECUTE 'CREATE POLICY leads_platform_admin_select
                ON public.leads FOR SELECT TO authenticated
-               USING (business_id IS NULL AND public.is_platform_admin())';
+               USING (business_id IS NULL AND public.is_riverways_admin())';
   END IF;
 END
 $admin_policy$;
