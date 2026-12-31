@@ -345,6 +345,54 @@ begin
   raise notice 'PASS: service role can read the platform inbox';
 end $$;
 
+-- ------------------- 9c. public failure telemetry is bounded and actionable
+delete from public.platform_error_events
+ where source_detail in ('onboarding.signup', 'onboarding.lead_capture');
+delete from public.platform_incidents
+ where trigger_key = 'onboarding.failure_count_15m'
+   and status in ('open', 'investigating');
+
+select set_config('request.headers', '{"x-forwarded-for":"198.51.100.98"}', false);
+set role anon;
+select (public.log_public_platform_failure('signup', gen_random_uuid())->>'ok') as signup_logged \gset
+select (public.log_public_platform_failure('not_allowed', gen_random_uuid())->>'error') as invalid_failure_event \gset
+reset role;
+select pg_temp.assert(:'signup_logged' = 'true', 'public signup failure is logged');
+select pg_temp.assert(:'invalid_failure_event' = 'INVALID_EVENT', 'public failure logger rejects arbitrary event names');
+
+select count(*) as signup_events
+  from public.platform_error_events
+ where source_detail = 'onboarding.signup'
+   and message = 'A signup request failed at the authentication boundary' \gset
+select count(*) as signup_incidents
+  from public.platform_incidents
+ where trigger_key = 'onboarding.failure_count_15m'
+   and status in ('open', 'investigating') \gset
+select pg_temp.assert(:'signup_events' = '1', 'signup failure event contains no caller-supplied PII');
+select pg_temp.assert(:'signup_incidents' = '1', 'signup failure opens an Ops incident immediately');
+
+-- Ten public failure reports from one IP are accepted; the next is blocked.
+select set_config('request.headers', '{"x-forwarded-for":"198.51.100.99"}', false);
+set role anon;
+do $failure_rate$
+DECLARE
+  i integer;
+  result jsonb;
+BEGIN
+  FOR i IN 1..10 LOOP
+    result := public.log_public_platform_failure('lead_capture', gen_random_uuid());
+    IF result->>'ok' <> 'true' THEN
+      RAISE EXCEPTION 'FAIL: public failure report % was unexpectedly blocked', i;
+    END IF;
+  END LOOP;
+  result := public.log_public_platform_failure('lead_capture', gen_random_uuid());
+  IF result->>'error' <> 'RATE_LIMITED' THEN
+    RAISE EXCEPTION 'FAIL: public failure telemetry did not fail closed at its limit';
+  END IF;
+END
+$failure_rate$;
+reset role;
+
 -- ------------------- 10. source breakdown stays a service-role metric
 do $$
 begin
