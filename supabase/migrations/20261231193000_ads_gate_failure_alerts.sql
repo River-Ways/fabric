@@ -377,4 +377,329 @@ $;
 REVOKE ALL ON FUNCTION public.riverways_error_center() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.riverways_error_center() TO authenticated;
 
+
+-- Use a private, stable Vault key for IP pseudonyms. Never fall back to an
+-- unkeyed digest: it is enumerable and does not protect client IP addresses.
+DO $public_ip_hash_secret$
+BEGIN
+  IF to_regclass('vault.decrypted_secrets') IS NULL
+     OR to_regprocedure('vault.create_secret(text,text,text,uuid)') IS NULL THEN
+    RAISE EXCEPTION 'Supabase Vault is required for public IP pseudonymisation';
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM vault.decrypted_secrets
+    WHERE name = 'avenize_public_ip_hash_key'
+  ) THEN
+    PERFORM vault.create_secret(
+      encode(extensions.gen_random_bytes(32), 'hex'),
+      'avenize_public_ip_hash_key',
+      'HMAC key for public lead and platform failure IP pseudonyms',
+      NULL
+    );
+  END IF;
+
+  IF NOT EXISTS (
+    SELECT 1 FROM vault.decrypted_secrets
+    WHERE name = 'avenize_public_ip_hash_key'
+      AND length(decrypted_secret) >= 64
+  ) THEN
+    RAISE EXCEPTION 'Supabase Vault public IP hash key is missing or invalid';
+  END IF;
+END
+$public_ip_hash_secret$;
+
+CREATE OR REPLACE FUNCTION public.public_ip_hmac(p_ip TEXT)
+RETURNS TEXT
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions, vault, pg_temp
+AS $$
+DECLARE
+  v_ip_key TEXT;
+BEGIN
+  IF p_ip IS NULL OR btrim(p_ip) = '' THEN
+    RAISE EXCEPTION 'IP address unavailable for pseudonymisation';
+  END IF;
+
+  SELECT decrypted_secret
+    INTO v_ip_key
+    FROM vault.decrypted_secrets
+   WHERE name = 'avenize_public_ip_hash_key'
+   LIMIT 1;
+
+  IF v_ip_key IS NULL OR length(v_ip_key) < 64 THEN
+    RAISE EXCEPTION 'Public IP pseudonymisation key unavailable';
+  END IF;
+
+  RETURN encode(hmac(p_ip, v_ip_key, 'sha256'), 'hex');
+END
+$$;
+
+REVOKE ALL ON FUNCTION public.public_ip_hmac(TEXT) FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.log_public_platform_failure(
+  p_event TEXT,
+  p_client_event_id UUID DEFAULT gen_random_uuid()
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions, pg_temp
+AS $fn$
+DECLARE
+  v_headers JSONB;
+  v_ip TEXT;
+  v_ip_hash TEXT;
+  v_source_detail TEXT;
+  v_message TEXT;
+  v_rl RECORD;
+BEGIN
+  IF p_event IS NULL OR p_event NOT IN ('signup', 'lead_capture') THEN
+    RETURN jsonb_build_object('ok', FALSE, 'error', 'INVALID_EVENT');
+  END IF;
+
+  BEGIN
+    v_headers := NULLIF(current_setting('request.headers', TRUE), '')::JSONB;
+  EXCEPTION WHEN OTHERS THEN
+    v_headers := NULL;
+  END;
+
+  v_ip := COALESCE(
+    NULLIF(TRIM(SPLIT_PART(COALESCE(v_headers->>'x-forwarded-for', ''), ',', 1)), ''),
+    NULLIF(TRIM(COALESCE(v_headers->>'x-real-ip', '')), ''),
+    'unknown'
+  );
+  v_ip_hash := public.public_ip_hmac(v_ip);
+
+  DELETE FROM public.auth_rate_limits
+   WHERE action = 'public_platform_failure'
+     AND last_attempted_at < now() - INTERVAL '1 day'
+     AND (locked_until IS NULL OR locked_until < now());
+
+  SELECT * INTO v_rl
+    FROM public.consume_public_form_rate_limit(
+      'public_failure:' || v_ip_hash,
+      'public_platform_failure',
+      10,
+      3600,
+      3600
+    );
+
+  IF NOT v_rl.allowed THEN
+    RETURN jsonb_build_object('ok', FALSE, 'error', 'RATE_LIMITED', 'retry_after', v_rl.retry_after);
+  END IF;
+
+  v_source_detail := CASE p_event
+    WHEN 'signup' THEN 'onboarding.signup'
+    ELSE 'onboarding.lead_capture'
+  END;
+  v_message := CASE p_event
+    WHEN 'signup' THEN 'A signup request failed at the authentication boundary'
+    ELSE 'A public lead submission failed at the intake boundary'
+  END;
+
+  INSERT INTO public.platform_error_events
+    (source, source_detail, severity, message, client_event_id)
+  VALUES
+    ('frontend', v_source_detail, 'error', v_message, COALESCE(p_client_event_id, gen_random_uuid()))
+  ON CONFLICT (client_event_id) WHERE client_event_id IS NOT NULL
+  DO NOTHING;
+
+  -- Open an incident immediately; the scheduled evaluator remains the
+  -- reconciliation/auto-resolution path.
+  BEGIN
+    PERFORM public.evaluate_platform_alerts();
+  EXCEPTION WHEN OTHERS THEN
+    NULL;
+  END;
+
+  RETURN jsonb_build_object('ok', TRUE);
+EXCEPTION WHEN OTHERS THEN
+  RETURN jsonb_build_object('ok', FALSE, 'error', 'UNAVAILABLE');
+END
+$fn$;
+
+REVOKE ALL ON FUNCTION public.log_public_platform_failure(TEXT, UUID) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.log_public_platform_failure(TEXT, UUID) TO anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.submit_public_lead(p_payload JSONB)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, extensions, pg_temp
+AS $fn$
+DECLARE
+  v_dest UUID;
+  v_accepts BOOLEAN;
+  v_consent_version TEXT;
+  v_honeypot TEXT;
+  v_name TEXT;
+  v_company TEXT;
+  v_email TEXT;
+  v_phone TEXT;
+  v_message TEXT;
+  v_interest TEXT;
+  v_source TEXT;
+  v_referrer TEXT;
+  v_landing TEXT;
+  v_utm_source TEXT;
+  v_utm_medium TEXT;
+  v_utm_campaign TEXT;
+  v_utm_term TEXT;
+  v_utm_content TEXT;
+  v_opt_in BOOLEAN;
+  v_user_agent TEXT;
+  v_ip TEXT;
+  v_ip_hash TEXT;
+  v_lead_id UUID;
+  v_rl RECORD;
+  v_headers JSONB;
+BEGIN
+  SELECT destination_business_id, accepts_leads, consent_text_version
+    INTO v_dest, v_accepts, v_consent_version
+    FROM public.platform_lead_routing
+   WHERE id = 'marketing';
+
+  IF NOT FOUND OR v_accepts IS DISTINCT FROM TRUE THEN
+    RAISE EXCEPTION 'LEAD_INTAKE_CLOSED'
+      USING ERRCODE = 'P0001',
+            HINT = 'Public enquiry intake is not accepting submissions.';
+  END IF;
+
+  -- Honeypot: a bot fills a field a human never sees. Accept silently and
+  -- store nothing, so the bot cannot tell it was filtered.
+  v_honeypot := LEFT(TRIM(COALESCE(p_payload->>'company_website', '')), 200);
+  IF v_honeypot <> '' THEN
+    RETURN jsonb_build_object('ok', TRUE, 'accepted', FALSE);
+  END IF;
+
+  v_name := LEFT(TRIM(COALESCE(p_payload->>'full_name', '')), 120);
+  v_email := LOWER(LEFT(TRIM(COALESCE(p_payload->>'email', '')), 254));
+  v_company := LEFT(TRIM(COALESCE(p_payload->>'company_name', '')), 160);
+  v_phone := LEFT(TRIM(COALESCE(p_payload->>'phone', '')), 40);
+  v_message := LEFT(TRIM(COALESCE(p_payload->>'message', '')), 4000);
+  v_interest := LOWER(LEFT(TRIM(COALESCE(p_payload->>'interested_in', 'other')), 40));
+  v_source := LEFT(TRIM(COALESCE(p_payload->>'source', 'website')), 64);
+  v_referrer := LEFT(TRIM(COALESCE(p_payload->>'referrer', '')), 500);
+  v_landing := LEFT(TRIM(COALESCE(p_payload->>'landing_path', '')), 500);
+  v_utm_source := LEFT(TRIM(COALESCE(p_payload->>'utm_source', '')), 200);
+  v_utm_medium := LEFT(TRIM(COALESCE(p_payload->>'utm_medium', '')), 200);
+  v_utm_campaign := LEFT(TRIM(COALESCE(p_payload->>'utm_campaign', '')), 200);
+  v_utm_term := LEFT(TRIM(COALESCE(p_payload->>'utm_term', '')), 200);
+  v_utm_content := LEFT(TRIM(COALESCE(p_payload->>'utm_content', '')), 200);
+  v_user_agent := LEFT(TRIM(COALESCE(p_payload->>'user_agent', '')), 500);
+  v_opt_in := CASE LOWER(COALESCE(p_payload->>'marketing_opt_in', 'false'))
+                WHEN 'true' THEN TRUE
+                WHEN 't' THEN TRUE
+                WHEN '1' THEN TRUE
+                WHEN 'yes' THEN TRUE
+                ELSE FALSE
+              END;
+
+  IF v_name = '' OR v_email = '' THEN
+    RAISE EXCEPTION 'LEAD_INVALID' USING ERRCODE = 'P0001',
+      HINT = 'A name and an email address are required.';
+  END IF;
+
+  IF v_email !~ '^[^@[:space:]]+@[^@[:space:]]+\.[a-z]{2,}$' THEN
+    RAISE EXCEPTION 'LEAD_INVALID_EMAIL' USING ERRCODE = 'P0001',
+      HINT = 'The email address is not valid.';
+  END IF;
+
+  IF v_interest NOT IN ('crm', 'finance', 'projects', 'hr', 'full', 'other') THEN
+    v_interest := 'other';
+  END IF;
+
+  IF v_source = '' THEN
+    v_source := 'website';
+  END IF;
+
+  -- Per-address limit protects a real person from being flooded and blocks
+  -- single-address spam. The per-IP limit needs request headers, which exist
+  -- behind Supabase PostgREST and are absent in a bare database.
+  -- Retention: a counter row is only useful while its window is live. Without
+  -- this, every address that ever submitted leaves a permanent row (including
+  -- the IP pseudonym), which turns a rate limiter into a long-term visitor log.
+  -- It runs here, not in the limiter, so retention does not depend on whether
+  -- the request happened to carry an address header.
+  DELETE FROM public.auth_rate_limits
+   WHERE action IN ('public_lead_email', 'public_lead_ip', 'public_platform_failure')
+     AND last_attempted_at < now() - INTERVAL '1 day'
+     AND (locked_until IS NULL OR locked_until < now());
+
+  SELECT * INTO v_rl FROM public.consume_public_form_rate_limit('email:' || v_email, 'public_lead_email', 3, 3600, 3600);
+  IF NOT v_rl.allowed THEN
+    RETURN jsonb_build_object('ok', FALSE, 'error', 'LEAD_RATE_LIMITED', 'retry_after', v_rl.retry_after);
+  END IF;
+
+  BEGIN
+    v_headers := NULLIF(current_setting('request.headers', TRUE), '')::JSONB;
+  EXCEPTION WHEN OTHERS THEN
+    v_headers := NULL;
+  END;
+
+  IF v_headers IS NOT NULL THEN
+    v_ip := NULLIF(TRIM(SPLIT_PART(COALESCE(v_headers->>'x-forwarded-for', ''), ',', 1)), '');
+    IF v_ip IS NOT NULL AND v_ip <> '' THEN
+      -- Keyed when a key is configured. An unkeyed digest of an IPv4 address is
+      -- pseudonymous, not anonymous: the address space is small enough to
+      -- enumerate, so the digest is reversible by anyone holding it.
+      v_ip_hash := public.public_ip_hmac(v_ip);
+      SELECT * INTO v_rl FROM public.consume_public_form_rate_limit('ip:' || v_ip_hash, 'public_lead_ip', 10, 3600, 3600);
+      IF NOT v_rl.allowed THEN
+        RETURN jsonb_build_object('ok', FALSE, 'error', 'LEAD_RATE_LIMITED', 'retry_after', v_rl.retry_after);
+      END IF;
+    END IF;
+  END IF;
+
+  INSERT INTO public.leads (
+    business_id, full_name, company_name, email, phone, message,
+    interested_in, source, referrer,
+    utm_source, utm_medium, utm_campaign, utm_term, utm_content,
+    landing_path, marketing_opt_in, metadata
+  ) VALUES (
+    v_dest, v_name, NULLIF(v_company, ''), v_email, NULLIF(v_phone, ''), NULLIF(v_message, ''),
+    v_interest, v_source, NULLIF(v_referrer, ''),
+    NULLIF(v_utm_source, ''), NULLIF(v_utm_medium, ''), NULLIF(v_utm_campaign, ''),
+    NULLIF(v_utm_term, ''), NULLIF(v_utm_content, ''),
+    NULLIF(v_landing, ''), v_opt_in,
+    jsonb_strip_nulls(jsonb_build_object(
+      'intake', 'public_form',
+      'consent_text_version', v_consent_version,
+      'user_agent', NULLIF(v_user_agent, '')
+    ))
+  )
+  RETURNING id INTO v_lead_id;
+
+  IF v_opt_in THEN
+    INSERT INTO public.marketing_consent_events (
+      email, business_id, lead_id, purpose, status, consent_text_version, source
+    ) VALUES (
+      v_email, v_dest, v_lead_id, 'marketing_email', 'granted', v_consent_version, v_source
+    );
+  END IF;
+
+  RETURN jsonb_build_object(
+    'ok', TRUE,
+    'accepted', TRUE,
+    'lead_id', v_lead_id,
+    'routed', v_dest IS NOT NULL
+  );
+EXCEPTION
+  WHEN SQLSTATE 'P0001' THEN
+    RAISE;
+  WHEN OTHERS THEN
+    BEGIN
+      PERFORM public.log_public_platform_failure('lead_capture', gen_random_uuid());
+    EXCEPTION WHEN OTHERS THEN
+      NULL;
+    END;
+    RETURN jsonb_build_object('ok', FALSE, 'error', 'LEAD_INTAKE_UNAVAILABLE');
+END
+$fn$;
+
+REVOKE ALL ON FUNCTION public.submit_public_lead(JSONB) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.submit_public_lead(JSONB) TO anon, authenticated;
+
 NOTIFY pgrst, 'reload schema';
