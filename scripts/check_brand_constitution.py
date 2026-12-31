@@ -26,6 +26,8 @@ def main() -> int:
         design_refinement_css = read("src/styles/avenize-design-refinement.css")
         css_entry = read("src/styles/avenize.css")
         design_foundation = read("src/styles/avenize-design-constitution.css")
+        if r".md\\:hidden" in design_foundation:
+            failures.append("Responsive Tailwind selectors must not contain a double-escaped class separator.")
         shared_button = read("src/components/ui/button.tsx")
         shared_input = read("src/components/ui/input.tsx")
         shared_select = read("src/components/ui/select.tsx")
