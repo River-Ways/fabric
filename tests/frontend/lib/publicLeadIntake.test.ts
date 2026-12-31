@@ -18,9 +18,19 @@ const migration = read('supabase/migrations/20261218120000_public_lead_intake.sq
 const adminConsole = read('src/pages/RiverwaysAdmin.tsx')
 const leadsPanel = read('src/components/riverways/MarketingLeadsPanel.tsx')
 const signup = read('src/pages/Signup.tsx')
+const authSecurity = read('src/lib/authSecurity.ts')
 const failureAlerts = read('supabase/migrations/20261231193000_ads_gate_failure_alerts.sql')
 const errorPanelSource = read('src/components/riverways/ActivityPanels.tsx')
 const riverwaysActivity = read('src/lib/riverwaysActivity.ts')
+
+describe('Ads Gate rate-limit failure mode', () => {
+  it('denies attempts when the auth rate-limit check is unavailable or malformed', () => {
+    expect(authSecurity).toMatch(/const FAIL_CLOSED: RateLimitVerdict = \{ allowed: false/)
+    expect(authSecurity).not.toMatch(/FAIL_OPEN/)
+    expect(authSecurity).toMatch(/normalizeRateLimitRows\(data\) \?\? FAIL_CLOSED/)
+    expect(authSecurity).toMatch(/return FAIL_CLOSED/)
+  })
+})
 
 describe('Ads Gate failure visibility', () => {
   it('reports unexpected signup failures without sending personal data', () => {
