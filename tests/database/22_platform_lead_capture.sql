@@ -1,7 +1,8 @@
 DO $$
 DECLARE
   limiter REGPROCEDURE := to_regprocedure('public.consume_platform_lead_rate_limit(text)');
-  v_key TEXT := md5('ci-platform-lead-' || gen_random_uuid()::TEXT) || md5('platform-lead:' || gen_random_uuid()::TEXT);
+  v_seed TEXT := 'ci-platform-lead-' || gen_random_uuid()::TEXT;
+  v_key TEXT := md5(v_seed) || md5('platform-lead:' || v_seed);
   r RECORD;
   i INTEGER;
 BEGIN
@@ -55,9 +56,30 @@ BEGIN
 END;
 $$;
 
--- A synthetic platform lead is created and rolled back in this transaction.
--- A non-admin authenticated identity must not be able to read it.
+-- Create a synthetic platform lead and prove an ordinary authenticated user
+-- cannot read it. The entire transaction is rolled back.
 BEGIN;
-INSERT INTO public.leads (business_id, full_name, company_name, email, source, status)
-VALUES (NULL, 'Ads Gate RLS Probe', 'Ads Gate Test', 'ads-gate-rls-probe@example.invalid', 'other', 'new')
-RETURNING id;
+INSERT INTO public.leads (business_id, full_name, company_name, email, interested_in, source, status)
+VALUES (NULL, 'Ads Gate RLS Probe', 'Ads Gate Test', 'ads-gate-rls-probe@example.invalid', 'crm', 'other', 'new');
+
+SELECT set_config(
+  'ads_gate.platform_lead_id',
+  (SELECT id::TEXT FROM public.leads WHERE email = 'ads-gate-rls-probe@example.invalid' ORDER BY created_at DESC LIMIT 1),
+  true
+);
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-000000000000', true);
+
+DO $$
+DECLARE
+  v_id UUID := current_setting('ads_gate.platform_lead_id')::UUID;
+  v_count INTEGER;
+BEGIN
+  SELECT COUNT(*) INTO v_count FROM public.leads WHERE id = v_id;
+  IF v_count <> 0 THEN
+    RAISE EXCEPTION 'FAIL: non-admin authenticated user can read a platform lead';
+  END IF;
+  RAISE NOTICE 'PASS: non-admin authenticated user cannot read platform leads';
+END;
+$$;
+ROLLBACK;
