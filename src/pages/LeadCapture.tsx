@@ -1,5 +1,5 @@
 import { AvenizeMark } from '../components/AvenizeMark'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { CheckCircle, Building2, User, Mail, Phone, MessageSquare } from 'lucide-react'
 import { supabase } from '../lib/supabase'
@@ -25,6 +25,7 @@ export default function LeadCapture({ source: sourceProp, onSuccess }: LeadCaptu
   const [honeypot, setHoneypot] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const [loading, setLoading] = useState(false)
+  const submittingRef = useRef(false)
   const [error, setError] = useState<string | null>(null)
 
   const interests = [
@@ -37,7 +38,8 @@ export default function LeadCapture({ source: sourceProp, onSuccess }: LeadCaptu
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (loading) return
+    if (submittingRef.current) return
+    submittingRef.current = true
     setLoading(true)
     setError(null)
 
@@ -104,6 +106,7 @@ export default function LeadCapture({ source: sourceProp, onSuccess }: LeadCaptu
       console.error('Lead capture error:', err)
       setError('We could not send your details just now. Please check your connection and try again.')
     } finally {
+      submittingRef.current = false
       setLoading(false)
     }
   }
