@@ -16,8 +16,8 @@
 // specific tenant's data to investigate an incident is a separate, explicit,
 // AUDIT-LOGGED action (investigate_business_incident).
 //
-// Realtime plus a 15-second secure-RPC polling fallback. The raw error and
-// incident tables remain private; polling uses the aggregate platform_ops RPC.
+// Realtime: subscribes to inserts on platform_error_events + platform_incidents
+// — no polling. Per-mount channel name (avoids the cached-channel subscribe crash).
 
 import { formatDate, formatDateTime } from '../lib/format'
 import { useState, useEffect, useRef, useCallback } from 'react'
@@ -92,11 +92,8 @@ export default function PlatformOpsDashboardPage() {
   const [newContact, setNewContact] = useState({ name: '', email: '', phone: '', channel: 'email' })
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null)
   const mountedRef = useRef(true)
-  const refreshingRef = useRef(false)
 
   const load = useCallback(async () => {
-    if (refreshingRef.current) return
-    refreshingRef.current = true
     try {
       const result = await fetchPlatformOps()
       if (!mountedRef.current) return
@@ -107,7 +104,6 @@ export default function PlatformOpsDashboardPage() {
       const msg = e instanceof Error ? e.message : String(e)
       setError(msg)
     } finally {
-      refreshingRef.current = false
       if (mountedRef.current) setLoading(false)
     }
   }, [])
@@ -147,21 +143,8 @@ export default function PlatformOpsDashboardPage() {
       .subscribe()
     channelRef.current = channel
 
-    // Postgres Changes cannot expose the RLS-private raw error tables to the
-    // browser. Poll the already-authorized aggregate RPC so new incidents are
-    // visible even when no Realtime row payload is delivered.
-    const pollTimer = window.setInterval(() => {
-      if (document.hidden || !mountedRef.current) return
-      setLivePulse(true)
-      void load()
-      window.setTimeout(() => {
-        if (mountedRef.current) setLivePulse(false)
-      }, 800)
-    }, 15000)
-
     return () => {
       mountedRef.current = false
-      window.clearInterval(pollTimer)
       if (channelRef.current) supabase.removeChannel(channelRef.current)
       channelRef.current = null
     }
