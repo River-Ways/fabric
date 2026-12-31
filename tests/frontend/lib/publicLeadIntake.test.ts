@@ -81,12 +81,14 @@ describe('public lead capture', () => {
     expect(page).toMatch(/submittingRef\.current = false/)
   })
 
-  it('routes the public Contact page to the working form with source attribution', () => {
-    expect(contact).toMatch(/<LeadCapture source="contact" \/>/)
-    expect(page).toMatch(/'Send Enquiry'/)
-    expect(page).toMatch(/to="\/privacy"/)
-    expect(page).toMatch(/to="\/terms"/)
-    expect(page).not.toMatch(/Get My Free Demo|schedule a quick call and demo/)
+  it('keeps the real form and submit handler in Contact.tsx for the canonical contact route', () => {
+    expect(contact).toMatch(/<form onSubmit={handleSubmit}/)
+    expect(contact).toMatch(/const source = sourceProp \|\| 'contact'/)
+    expect(contact).toMatch(/'Send Enquiry'/)
+    expect(contact).toMatch(/to="\/privacy"/)
+    expect(contact).toMatch(/to="\/terms"/)
+    expect(contact).not.toMatch(/window\.close|schedule a quick call|personalized demo/)
+    expect(page).toMatch(/<Contact source={source \|\| routeSource \|\| 'website'} onSuccess={onSuccess} \/>/)
   })
 
   it('uses the public route source when one is supplied', () => {
