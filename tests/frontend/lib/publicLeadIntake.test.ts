@@ -71,9 +71,10 @@ describe('public lead intake migration', () => {
     expect(migration).toMatch(/GRANT EXECUTE ON FUNCTION public\.submit_public_lead\(JSONB\) TO anon/)
   })
 
-  it('removes the anonymous direct-write path', () => {
+  it('removes anonymous direct writes and keeps authenticated inserts tenant-scoped', () => {
     expect(migration).toMatch(/DROP POLICY IF EXISTS "leads_public_insert"/)
     expect(migration).toMatch(/REVOKE INSERT, UPDATE, DELETE ON TABLE public\.leads FROM anon/)
+    expect(migration).toMatch(/business_id IN \(SELECT business_id FROM public\.get_current_staff\(\)\)/)
   })
 
   it('resolves the destination server-side', () => {
