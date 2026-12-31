@@ -159,7 +159,7 @@ REVOKE ALL ON FUNCTION public.evaluate_platform_alerts() FROM PUBLIC, anon, auth
 -- pg_cron in schema "cron", not "extensions.cron".
 DO $cron$
 BEGIN
-  IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'pg_cron') THEN
+  IF to_regclass('cron.job') IS NOT NULL THEN
     PERFORM cron.unschedule('avenize-platform-alerts');
     PERFORM cron.schedule(
       'avenize-platform-alerts',
