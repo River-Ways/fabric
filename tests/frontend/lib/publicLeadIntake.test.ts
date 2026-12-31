@@ -24,6 +24,17 @@ describe('public lead capture', () => {
     expect(page).not.toMatch(/from\('leads'\)\s*\.insert/)
   })
 
+  it('blocks duplicate submissions before React can rerender', () => {
+    expect(page).toMatch(/submittingRef\.current\) return/)
+    expect(page).toMatch(/submittingRef\.current = true/)
+    expect(page).toMatch(/submittingRef\.current = false/)
+  })
+
+  it('uses the public route source when one is supplied', () => {
+    expect(page).toMatch(/useParams/)
+    expect(page).toMatch(/sourceProp \|\| routeSource \|\| 'website'/)
+  })
+
   it('never lets the browser choose the destination tenant', () => {
     const payload = page.slice(page.indexOf("rpc('submit_public_lead'"))
     expect(payload.slice(0, payload.indexOf('})'))).not.toMatch(/business_id/)
@@ -76,6 +87,10 @@ describe('public lead intake migration', () => {
     expect(migration).toMatch(/consume_public_form_rate_limit/)
     expect(migration).toMatch(/public_lead_email/)
     expect(migration).toMatch(/public_lead_ip/)
+  })
+
+  it('uses the installed pgcrypto schema for keyed IP pseudonyms', () => {
+    expect(migration).toMatch(/extensions\.hmac\(v_ip, v_ip_key, 'sha256'\)/)
   })
 
   it('records marketing consent with its text version', () => {
