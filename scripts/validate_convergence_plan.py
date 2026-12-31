@@ -122,6 +122,7 @@ def _live_converged() -> tuple[bool, str]:
     if not probe_script.is_file():
         return False, "probe_convergence_state.py is missing beside the validator"
     try:
+        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args -- fixed interpreter and fixed script path; no shell and no user-controlled argv.
         proc = subprocess.run(
             [sys.executable, str(probe_script)],
             capture_output=True,
