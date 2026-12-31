@@ -1,0 +1,331 @@
+#!/usr/bin/env node
+import { readFile, readdir, stat, writeFile } from 'node:fs/promises'
+import path from 'node:path'
+import { spawnSync } from 'node:child_process'
+import { createClient } from '@supabase/supabase-js'
+
+const checks = []
+const release = process.env.GATE_RELEASE ?? ''
+const evidencePath = path.resolve(process.cwd(), 'ads-gate-evidence.json')
+const evidenceRoot = path.resolve(process.cwd(), 'evidence') + path.sep
+const DAY_MS = 24 * 60 * 60 * 1000
+
+function add(criterion, id, label, status, detail = '') {
+  checks.push({ criterion, id, label, status, ...(detail ? { detail } : {}) })
+}
+function pass(c, id, label, detail) { add(c, id, label, 'PASS', detail) }
+function fail(c, id, label, detail) { add(c, id, label, 'FAIL', detail) }
+function notTested(c, id, label, detail) { add(c, id, label, 'NOT TESTED', detail) }
+
+async function readText(file) {
+  try { return await readFile(file, 'utf8') } catch { return null }
+}
+
+let evidence = {}
+try {
+  evidence = JSON.parse(await readFile(evidencePath, 'utf8'))
+  if (!evidence || typeof evidence !== 'object' || Array.isArray(evidence)) evidence = {}
+} catch {
+  evidence = {}
+}
+
+async function manual(criterion, id, label) {
+  const item = evidence[id]
+  if (!item || typeof item !== 'object') {
+    notTested(criterion, id, label, 'No evidence entry in ads-gate-evidence.json')
+    return
+  }
+
+  const result = String(item.result ?? '').toLowerCase()
+  const by = typeof item.by === 'string' ? item.by.trim() : ''
+  const timestamp = typeof item.date === 'string' ? Date.parse(item.date) : NaN
+  const age = Date.now() - timestamp
+  const file = typeof item.file === 'string' ? item.file.trim() : ''
+  const filePath = file ? path.resolve(process.cwd(), file) : ''
+  const relative = filePath ? path.relative(path.resolve(process.cwd(), 'evidence'), filePath) : ''
+  const fileIsSafe = Boolean(filePath && relative && !relative.startsWith('..') && !path.isAbsolute(relative))
+  let fileIsPresent = false
+
+  if (fileIsSafe) {
+    try {
+      const info = await stat(filePath)
+      fileIsPresent = info.isFile() && info.size > 0 && filePath.startsWith(evidenceRoot)
+    } catch { fileIsPresent = false }
+  }
+
+  if (!['pass', 'fail'].includes(result) || !by || !Number.isFinite(timestamp) ||
+      age < 0 || age >= DAY_MS || !release || item.release !== release || !fileIsPresent) {
+    notTested(criterion, id, label, 'Evidence is missing, invalid, older than 24 hours, for another release, or has no non-empty evidence file')
+    return
+  }
+
+  if (result === 'fail') fail(criterion, id, label, 'Fresh manual evidence records a failure')
+  else pass(criterion, id, label, 'Fresh manual evidence matches the current release')
+}
+
+function runCheck(criterion, id, label, command, args) {
+  const result = spawnSync(command, args, { encoding: 'utf8', stdio: 'pipe', shell: false })
+  if (result.error) {
+    notTested(criterion, id, label, `Could not execute check: ${result.error.code || result.error.name || 'execution error'}`)
+  } else if (result.status === 0) {
+    pass(criterion, id, label)
+  } else if (result.status === null) {
+    notTested(criterion, id, label, 'Check did not return an exit status')
+  } else {
+    const output = `${result.stderr || ''}\n${result.stdout || ''}`.trim().split('\n').filter(Boolean).at(-1)
+    fail(criterion, id, label, `Exit ${result.status}${output ? `: ${output.slice(0, 240)}` : ''}`)
+  }
+}
+
+function safeErrorCode(error) {
+  return String(error?.code || error?.status || error?.name || 'ERROR').slice(0, 80)
+}
+
+function isPublishableKey(key) {
+  if (key.startsWith('sb_publishable_')) return true
+  const parts = key.split('.')
+  if (parts.length !== 3) return false
+  try {
+    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'))
+    return payload.role === 'anon'
+  } catch { return false }
+}
+
+async function productionSecurityChecks() {
+  const urlText = process.env.GATE_SUPABASE_URL ?? ''
+  const anonKey = process.env.GATE_SUPABASE_ANON_KEY ?? ''
+  const emailA = process.env.GATE_A_EMAIL ?? ''
+  const passwordA = process.env.GATE_A_PASSWORD ?? ''
+  const emailB = process.env.GATE_B_EMAIL ?? ''
+  const passwordB = process.env.GATE_B_PASSWORD ?? ''
+  const testAccounts = process.env.GATE_TEST_ACCOUNTS === 'yes'
+
+  let url
+  try { url = new URL(urlText) } catch { url = null }
+  const productionUrl = Boolean(url && url.protocol === 'https:' && url.hostname === 'kgsgqvatyleetyquffya.supabase.co')
+  if (urlText && !productionUrl) fail(2, 'production-url', 'Supabase URL is the production project', 'URL does not match the configured production project')
+  else if (productionUrl) pass(2, 'production-url', 'Supabase URL is the production project')
+  else notTested(2, 'production-url', 'Supabase URL is the production project', 'GATE_SUPABASE_URL is missing or invalid')
+
+  const keyOk = Boolean(anonKey && isPublishableKey(anonKey))
+  if (anonKey && !keyOk) fail(2, 'publishable-key-only', 'Gate uses a publishable/anon key only', 'Key is not recognisable as a Supabase publishable or anon key')
+  else if (keyOk) pass(2, 'publishable-key-only', 'Gate uses a publishable/anon key only')
+  else notTested(2, 'publishable-key-only', 'Gate uses a publishable/anon key only', 'GATE_SUPABASE_ANON_KEY is missing')
+
+  const accountInputs = Boolean(emailA && passwordA && emailB && passwordB && emailA.toLowerCase() !== emailB.toLowerCase())
+  if (!testAccounts) notTested(2, 'dedicated-test-accounts', 'Only dedicated test accounts are used', 'GATE_TEST_ACCOUNTS must equal yes')
+  else if (!accountInputs) notTested(2, 'dedicated-test-accounts', 'Only dedicated test accounts are used', 'Both distinct A/B test-account credentials are required')
+  else pass(2, 'dedicated-test-accounts', 'Only dedicated test accounts are used')
+
+  if (!release || !/^[0-9a-f]{40}$/i.test(release)) {
+    notTested(2, 'release-identity', 'GATE_RELEASE is a full commit SHA', 'GATE_RELEASE must be the 40-character production release SHA')
+  } else {
+    pass(2, 'release-identity', 'GATE_RELEASE is a full commit SHA')
+  }
+
+  if (!productionUrl || !keyOk || !testAccounts || !accountInputs) {
+    for (const id of ['auth-A', 'auth-B', 'staff-A', 'staff-B', 'business-separation', 'B-seed-contacts', 'B-seed-deals', 'B-seed-invoices', 'isolation-contacts-auto', 'isolation-deals-auto', 'isolation-invoices-auto', 'isolation-products-auto', 'isolation-transactions-auto', 'isolation-staff-auto', 'rate-limit-rpc']) {
+      notTested(2, id, id.replaceAll('-', ' '), 'Production test-account preconditions are incomplete')
+    }
+    return
+  }
+
+  const options = { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } }
+  const a = createClient(urlText, anonKey, options)
+  const b = createClient(urlText, anonKey, options)
+  let staffA = null
+  let staffB = null
+
+  try {
+    const loginA = await a.auth.signInWithPassword({ email: emailA, password: passwordA })
+    if (loginA.error) fail(2, 'auth-A', 'Dedicated business A account can authenticate', safeErrorCode(loginA.error))
+    else pass(2, 'auth-A', 'Dedicated business A account can authenticate')
+
+    const loginB = await b.auth.signInWithPassword({ email: emailB, password: passwordB })
+    if (loginB.error) fail(2, 'auth-B', 'Dedicated business B account can authenticate', safeErrorCode(loginB.error))
+    else pass(2, 'auth-B', 'Dedicated business B account can authenticate')
+
+    if (!loginA.error) {
+      const currentA = await a.rpc('get_current_staff')
+      const rows = Array.isArray(currentA.data) ? currentA.data : []
+      if (currentA.error) fail(2, 'staff-A', 'Business A resolves its own staff membership', safeErrorCode(currentA.error))
+      else if (rows.length !== 1 || !rows[0]?.business_id || !rows[0]?.id) fail(2, 'staff-A', 'Business A resolves its own staff membership', `Expected exactly one active staff row; received ${rows.length}`)
+      else { staffA = rows[0]; pass(2, 'staff-A', 'Business A resolves its own staff membership') }
+    } else notTested(2, 'staff-A', 'Business A resolves its own staff membership', 'Business A authentication failed')
+
+    if (!loginB.error) {
+      const currentB = await b.rpc('get_current_staff')
+      const rows = Array.isArray(currentB.data) ? currentB.data : []
+      if (currentB.error) fail(2, 'staff-B', 'Business B resolves its own staff membership', safeErrorCode(currentB.error))
+      else if (rows.length !== 1 || !rows[0]?.business_id || !rows[0]?.id) fail(2, 'staff-B', 'Business B resolves its own staff membership', `Expected exactly one active staff row; received ${rows.length}`)
+      else { staffB = rows[0]; pass(2, 'staff-B', 'Business B resolves its own staff membership') }
+    } else notTested(2, 'staff-B', 'Business B resolves its own staff membership', 'Business B authentication failed')
+
+    if (staffA && staffB) {
+      if (staffA.business_id === staffB.business_id) fail(2, 'business-separation', 'A and B are different businesses', 'The dedicated accounts resolve to the same business')
+      else pass(2, 'business-separation', 'A and B are different businesses')
+
+      for (const table of ['contacts', 'deals', 'invoices']) {
+        const seeded = await b.from(table).select('id', { count: 'exact', head: true }).eq('business_id', staffB.business_id)
+        if (seeded.error) fail(2, `B-seed-${table}`, `Business B has a test ${table} record`, safeErrorCode(seeded.error))
+        else if ((seeded.count ?? 0) < 1) fail(2, `B-seed-${table}`, `Business B has a test ${table} record`, 'Business B must have at least one contact, deal, and invoice')
+        else pass(2, `B-seed-${table}`, `Business B has a test ${table} record`, `Count ${seeded.count}`)
+      }
+
+      for (const table of ['contacts', 'deals', 'invoices', 'products', 'transactions', 'staff']) {
+        const probe = await a.from(table).select('id').eq('business_id', staffB.business_id).limit(10)
+        if (probe.error) fail(2, `isolation-${table}-auto`, `Business A cannot read business B ${table}`, safeErrorCode(probe.error))
+        else if ((probe.data ?? []).length > 0) fail(2, `isolation-${table}-auto`, `Business A cannot read business B ${table}`, `Leaked ${probe.data.length} row(s)`)
+        else pass(2, `isolation-${table}-auto`, `Business A cannot read business B ${table}`)
+      }
+    } else {
+      notTested(2, 'business-separation', 'A and B are different businesses', 'Both staff memberships must resolve')
+      for (const table of ['contacts', 'deals', 'invoices']) notTested(2, `B-seed-${table}`, `Business B has a test ${table} record`, 'Business B staff membership is unavailable')
+      for (const table of ['contacts', 'deals', 'invoices', 'products', 'transactions', 'staff']) notTested(2, `isolation-${table}-auto`, `Business A cannot read business B ${table}`, 'Both staff memberships must resolve')
+    }
+
+    if (!loginA.error) {
+      const rate = await a.rpc('check_auth_rate_limit', {
+        p_identifier: `ads-gate:${emailA.toLowerCase()}`,
+        p_action: 'login',
+        p_max_attempts: 5,
+        p_window_seconds: 300,
+        p_lockout_seconds: 900,
+      })
+      if (rate.error?.code === '42501') pass(2, 'rate-limit-rpc', 'Client cannot bypass the private auth rate-limit check; failure is denied')
+      else if (Array.isArray(rate.data) && rate.data[0]?.allowed === false) pass(2, 'rate-limit-rpc', 'Auth rate-limit check denies a blocked identity')
+      else if (Array.isArray(rate.data) && rate.data[0]?.allowed === true) fail(2, 'rate-limit-rpc', 'Auth rate-limit check fails closed', 'The client-visible check returned allowed=true')
+      else notTested(2, 'rate-limit-rpc', 'Auth rate-limit check fails closed', safeErrorCode(rate.error))
+    } else notTested(2, 'rate-limit-rpc', 'Auth rate-limit check fails closed', 'Business A authentication failed')
+  } catch (error) {
+    notTested(2, 'production-security-execution', 'Production security checks complete', safeErrorCode(error))
+  } finally {
+    await Promise.allSettled([a.auth.signOut(), b.auth.signOut()])
+  }
+}
+
+async function edgeFunctionChecks() {
+  let entries = []
+  try { entries = await readdir('supabase/functions', { withFileTypes: true }) } catch {
+    fail(3, 'edge-function-source', 'Edge function source inventory exists', 'supabase/functions could not be read')
+    return
+  }
+  const functions = []
+  for (const entry of entries) {
+    if (!entry.isDirectory() || entry.name.startsWith('_')) continue
+    try {
+      const files = await readdir(path.join('supabase/functions', entry.name))
+      if (files.some(file => /^index\.(ts|js)$/.test(file))) functions.push(entry.name)
+    } catch { /* a directory without an entry point is not a deployed function */ }
+  }
+  if (functions.length === 0) {
+    fail(3, 'edge-function-source', 'Edge function source inventory exists', 'No function entry points were discovered')
+    return
+  }
+
+  const urlText = process.env.GATE_SUPABASE_URL ?? ''
+  const anonKey = process.env.GATE_SUPABASE_ANON_KEY ?? ''
+  let base
+  try { base = new URL(urlText) } catch { base = null }
+  if (!base || !anonKey || base.hostname !== 'kgsgqvatyleetyquffya.supabase.co') {
+    for (const name of functions) notTested(3, `fn-${name}`, `${name} OPTIONS endpoint`, 'Production Supabase URL/key are unavailable')
+    return
+  }
+
+  for (const name of functions) {
+    try {
+      const response = await fetch(`${urlText.replace(/\/$/, '')}/functions/v1/${name}`, {
+        method: 'OPTIONS',
+        headers: {
+          apikey: anonKey,
+          authorization: `Bearer ${anonKey}`,
+          origin: 'https://app.avenize.com',
+          'access-control-request-method': 'POST',
+          'access-control-request-headers': 'authorization,content-type,apikey',
+        },
+        signal: AbortSignal.timeout(15000),
+      })
+      if (response.status === 404 || response.status >= 500) {
+        fail(3, `fn-${name}`, `${name} OPTIONS endpoint`, `OPTIONS HTTP ${response.status}`)
+      } else {
+        pass(3, `fn-${name}`, `${name} OPTIONS endpoint`, `OPTIONS HTTP ${response.status} (deployment only, not behaviour)`)
+      }
+    } catch (error) {
+      notTested(3, `fn-${name}`, `${name} OPTIONS endpoint`, safeErrorCode(error))
+    }
+  }
+}
+
+// Criterion 1 — lead capture.
+const contactSource = await readText('src/pages/Contact.tsx')
+if (contactSource && /<form\s+onSubmit=\{handleSubmit\}/.test(contactSource)) {
+  pass(1, 'contact-form-source', 'Contact page contains a real form and submit handler')
+} else {
+  fail(1, 'contact-form-source', 'Contact page contains a real form and submit handler')
+}
+await manual(1, 'lead-phone', 'A lead sent from a phone appears in Ops with its source')
+await manual(1, 'lead-failure', 'A failed lead submission shows an error and is not lost')
+
+// Criterion 2 — security, tenant isolation, and fail-closed rate limiting.
+const authSecurity = await readText('src/lib/authSecurity.ts')
+if (authSecurity && !/return\s+FAIL_OPEN|\?\?\s*FAIL_OPEN/.test(authSecurity)) {
+  pass(2, 'rate-limit-source', 'Auth rate-limit helper fails closed when its check fails')
+} else {
+  fail(2, 'rate-limit-source', 'Auth rate-limit helper fails closed when its check fails', 'Found a fail-open fallback or source file is missing')
+}
+await productionSecurityChecks()
+await manual(2, 'live-security', 'Production security and tenant-boundary review')
+await manual(2, 'own-staff-A', 'Business A staff sees only its own staff context')
+await manual(2, 'own-staff-B', 'Business B staff sees only its own staff context')
+for (const table of ['contacts', 'deals', 'invoices', 'products', 'transactions', 'staff']) {
+  await manual(2, `isolation-${table}`, `Business A cannot see business B ${table}`)
+}
+await manual(2, 'rate-limit-live', 'Repeated failed production authentication attempts are blocked')
+
+// Criterion 3 — nothing dead.
+await edgeFunctionChecks()
+runCheck(3, 'dead-ui-scan', 'No exposed dead UI controls', 'python3', ['scripts/check_dead_ui.py'])
+await manual(3, 'buttons', 'Every visible button works or is hidden')
+
+// Criterion 4 — two fresh customer journeys.
+await manual(4, 'journey-run-1', 'Fresh-account signup, invite, contact, deal, and invoice journey run one')
+await manual(4, 'journey-run-2', 'Fresh-account signup, invite, contact, deal, and invoice journey run two')
+
+// Criterion 5 — no silent errors, duplicate submits, or broken loading states.
+runCheck(5, 'silent-catch-scan', 'No open silent catches', 'node', ['scripts/check_silent_catch.mjs'])
+runCheck(5, 'unchecked-mutations-scan', 'No unchecked mutations', 'node', ['scripts/check_unchecked_mutations.mjs'])
+await manual(5, 'journey-ux', 'No silent errors, double submits, or broken loading states across the two journeys')
+
+// Criterion 6 — an Ops alert arrives for each critical failure class.
+for (const kind of ['signup', 'lead', 'payment']) {
+  await manual(6, `alert-${kind}`, `Forced ${kind} failure and the corresponding Ops alert is received`)
+}
+
+const criteria = Array.from({ length: 6 }, (_, index) => {
+  const criterion = index + 1
+  const items = checks.filter(check => check.criterion === criterion)
+  const status = items.some(item => item.status === 'FAIL')
+    ? 'FAIL'
+    : items.length > 0 && items.every(item => item.status === 'PASS')
+      ? 'PASS'
+      : 'NOT TESTED'
+  return { criterion, status, passed: items.filter(item => item.status === 'PASS').length, failed: items.filter(item => item.status === 'FAIL').length, notTested: items.filter(item => item.status === 'NOT TESTED').length }
+})
+
+const open = criteria.every(item => item.status === 'PASS')
+const report = {
+  gate: 'AVENIZE_ADS_GATE',
+  decision: open ? 'OPEN' : 'CLOSED',
+  release: release || null,
+  criteria,
+  checks,
+  summary: {
+    passed: checks.filter(item => item.status === 'PASS').length,
+    failed: checks.filter(item => item.status === 'FAIL').length,
+    notTested: checks.filter(item => item.status === 'NOT TESTED').length,
+  },
+}
+const output = JSON.stringify(report, null, 2)
+console.log(output)
+try { await writeFile('ads-gate-report.json', output + '\n', 'utf8') } catch { /* stdout remains the authoritative report */ }
+process.exitCode = open ? 0 : 1
