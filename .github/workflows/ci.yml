@@ -284,6 +284,11 @@ jobs:
           PGPASSWORD: postgres
         run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/22_platform_lead_capture.sql
 
+      - name: Signup, lead, and payment failure alert pipeline
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -d test_avenize -v ON_ERROR_STOP=1 -f tests/database/23_ads_gate_failure_alerts.sql
+
       # Platform error ingest is browser-callable, so it must stay scoped to the
       # caller, rate-limited, and unable to write rows directly. The table keeps
       # its documented deny-all contract; only the SECURITY DEFINER RPC writes.
