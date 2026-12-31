@@ -91,20 +91,20 @@ Deno.serve(async (req) => {
     if (authError || !user) return respond({ ok: false, error: "unauthorized" }, 401);
 
     const requestedBusinessId = typeof body.business_id === "string" ? body.business_id : "";
-    if (!requestedBusinessId) return respond({ ok: false, error: "business_context_required" }, 400);
+    if (requestedBusinessId) {
+      const { data: membership, error: membershipError } = await admin
+        .from("staff")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("business_id", requestedBusinessId)
+        .eq("active", true)
+        .maybeSingle();
 
-    const { data: membership, error: membershipError } = await admin
-      .from("staff")
-      .select("id")
-      .eq("user_id", user.id)
-      .eq("business_id", requestedBusinessId)
-      .eq("active", true)
-      .maybeSingle();
-
-    if (membershipError || !membership) {
-      return respond({ ok: false, error: "business_access_denied" }, 403);
+      if (membershipError || !membership) {
+        return respond({ ok: false, error: "business_access_denied" }, 403);
+      }
+      businessId = requestedBusinessId;
     }
-    businessId = requestedBusinessId;
   } else if (body.business_id != null) {
     // Anonymous callers cannot select a tenant to receive the lead.
     return respond({ ok: false, error: "business_access_denied" }, 403);
