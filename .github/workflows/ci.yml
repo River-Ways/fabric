@@ -24,10 +24,6 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  SUPABASE_TEST_URL: ${{ secrets.SUPABASE_TEST_URL }}
-  SUPABASE_TEST_KEY: ${{ secrets.SUPABASE_TEST_KEY }}
-
 jobs:
   agent-harness:
     name: Agent Harness
@@ -51,7 +47,7 @@ jobs:
         run: node scripts/check-ci-burn-budget.mjs
       - name: Upload harness evidence
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02a5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: avenize-agent-harness-evidence-${{ github.run_id }}
           path: .artifacts/agent-harness-evidence.json
@@ -344,6 +340,20 @@ jobs:
       - uses: denoland/setup-deno@e95548e56dfa95d4e1a28d6f422fafe75c4c26fb
         with:
           deno-version: v2.x
+      # Temporary lock refresh: esm.sh changed the immutable tslib response
+      # while the pinned Deno lock still held the previous integrity digest.
+      # The refreshed lock is uploaded for review and committed, then this step
+      # is removed so ordinary CI remains strictly lock-verified.
+      - name: Refresh stale tslib integrity entry (one-time)
+        run: deno cache --reload --lock=deno.lock --node-modules-dir=none https://esm.sh/tslib@2.8.1/denonext/tslib.mjs
+      - name: Upload refreshed Deno lock for review
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: refreshed-deno-lock-${{ github.run_id }}
+          path: deno.lock
+          if-no-files-found: error
+          retention-days: 1
       - run: bash scripts/check_edge_functions.sh
         name: deno check every edge function
 
