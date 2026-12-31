@@ -263,4 +263,51 @@ $$;
 
 
 
+-- The existing Riverways Admin Errors tab is the alert destination.
+-- Return only structural incident/error metadata; never expose error messages,
+-- stack traces, business IDs, or affected-business ID arrays through this RPC.
+CREATE OR REPLACE FUNCTION public.riverways_error_center()
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $
+DECLARE
+  v_incidents JSONB := '[]'::JSONB;
+  v_recent JSONB := '[]'::JSONB;
+BEGIN
+  IF NOT public.is_riverways_admin() THEN
+    RETURN jsonb_build_object('authorized', FALSE, 'incidents', '[]'::jsonb, 'recent_errors', '[]'::jsonb);
+  END IF;
+
+  SELECT COALESCE(jsonb_agg(t), '[]'::jsonb)
+    INTO v_incidents
+    FROM (
+      SELECT id, title, status, severity,
+             opened_at AS created_at, closed_at AS resolved_at
+        FROM public.platform_incidents
+       ORDER BY opened_at DESC
+       LIMIT 50
+    ) t;
+
+  SELECT COALESCE(jsonb_agg(t), '[]'::jsonb)
+    INTO v_recent
+    FROM (
+      SELECT id, source, source_detail, severity, captured_at, resolved_at
+        FROM public.platform_error_events
+       ORDER BY captured_at DESC
+       LIMIT 50
+    ) t;
+
+  RETURN jsonb_build_object(
+    'authorized', TRUE,
+    'incidents', v_incidents,
+    'recent_errors', v_recent
+  );
+END
+$;
+
+REVOKE ALL ON FUNCTION public.riverways_error_center() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.riverways_error_center() TO authenticated;
+
 NOTIFY pgrst, 'reload schema';
