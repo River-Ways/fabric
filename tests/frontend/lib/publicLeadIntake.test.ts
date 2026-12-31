@@ -13,8 +13,9 @@ import { join } from 'node:path'
 const ROOT = join(__dirname, '..', '..', '..')
 const read = (rel: string) => readFileSync(join(ROOT, rel), 'utf8')
 
-const page = read('src/pages/LeadCapture.tsx')
-const contact = read('src/pages/Contact.tsx')
+const page = read('src/pages/Contact.tsx')
+const contact = page
+const leadRoute = read('src/pages/LeadCapture.tsx')
 const migration = read('supabase/migrations/20261218120000_public_lead_intake.sql')
 const adminConsole = read('src/pages/RiverwaysAdmin.tsx')
 const leadsPanel = read('src/components/riverways/MarketingLeadsPanel.tsx')
@@ -101,7 +102,7 @@ describe('public lead capture', () => {
   })
 
   it('keeps the real form and submit handler in Contact.tsx for the canonical contact route', () => {
-    expect(contact).toMatch(/<form onSubmit={handleSubmit}/)
+    expect(contact).toMatch(/<form onSubmit=\\{handleSubmit\\}/)
     expect(contact).toMatch(/const source = sourceProp \|\| 'contact'/)
     expect(contact).toMatch(/'Send Enquiry'/)
     expect(contact).toMatch(/to="\/privacy"/)
