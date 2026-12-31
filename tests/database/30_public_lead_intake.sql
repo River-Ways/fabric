@@ -51,11 +51,11 @@ insert into public.staff (business_id, user_id, name, email, role) values
 -- The full chain grants this via 998; the minimal fixture chain does not.
 grant select, insert on public.leads to authenticated;
 
--- Alice is the platform operator for the inbox case. Use the same
--- platform.riverways_admins allowlist that gates /riverways-admin.
-insert into platform.riverways_admins (user_id, active, mfa_required)
-values (:'alice', true, false)
-on conflict (user_id) do update set active = true;
+-- Alice is the platform operator for the inbox case. The repository's
+-- full-chain console allowlist is public.riverways_admins (email-based).
+delete from public.riverways_admins where lower(email) = 'lead-intake-alice@example.com';
+insert into public.riverways_admins (email, added_by)
+values ('lead-intake-alice@example.com', 'ads-gate-test');
 
 update public.platform_lead_routing
    set destination_business_id = null, accepts_leads = true, consent_text_version = 'test-1'
@@ -331,6 +331,6 @@ begin
 end $$;
 
 -- Leave the environment as it was found.
-delete from platform.riverways_admins where user_id = :'alice';
+delete from public.riverways_admins where lower(email) = 'lead-intake-alice@example.com';
 
 select 'ALL PUBLIC LEAD INTAKE CHECKS PASSED' as result;
