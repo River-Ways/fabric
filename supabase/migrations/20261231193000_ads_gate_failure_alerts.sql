@@ -270,22 +270,42 @@ RETURNS JSONB
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path = public, extensions, auth, storage, pg_temp
-AS $
+AS $$
+DECLARE
+  v_total INTEGER := 0;
+  v_healthy INTEGER := 0;
+  v_degraded INTEGER := 0;
+  v_failed INTEGER := 0;
 BEGIN
   IF NOT public.is_riverways_admin() THEN
     RETURN jsonb_build_object('authorized', FALSE);
   END IF;
 
+  SELECT
+    count(*)::INTEGER,
+    count(*) FILTER (WHERE status = 'ok')::INTEGER,
+    count(*) FILTER (WHERE status NOT IN ('ok', 'failed'))::INTEGER,
+    count(*) FILTER (WHERE status = 'failed')::INTEGER
+  INTO v_total, v_healthy, v_degraded, v_failed
+  FROM public.platform_integration_status;
+
   RETURN jsonb_build_object(
     'authorized', TRUE,
+    'generated_at', now(),
     'businesses', (SELECT count(*) FROM public.businesses),
     'staff', (SELECT count(*) FROM public.staff WHERE active),
-    'integrations_ok', (SELECT count(*) FROM public.platform_integration_status WHERE last_check_status = 'ok'),
-    'integrations_total', (SELECT count(*) FROM public.platform_integration_status),
-    'open_incidents', (SELECT count(*) FROM public.platform_incidents WHERE closed_at IS NULL)
+    'integrations_ok', v_healthy,
+    'integrations_total', v_total,
+    'open_incidents', (SELECT count(*) FROM public.platform_incidents WHERE closed_at IS NULL),
+    'dependencies', jsonb_build_object(
+      'total', v_total,
+      'healthy', v_healthy,
+      'degraded', v_degraded,
+      'failed', v_failed
+    )
   );
 END
-$;
+$$;
 
 REVOKE ALL ON FUNCTION public.riverways_admin_overview() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.riverways_admin_overview() TO authenticated;
