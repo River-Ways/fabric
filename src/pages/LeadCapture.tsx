@@ -1,15 +1,23 @@
 import { AvenizeMark } from '../components/AvenizeMark'
 import { useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { useAuth } from '../lib/AuthContext'
 import { CheckCircle, Building2, User, Mail, Phone, MessageSquare } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { resolveLeadCaptureSource } from '../lib/crm'
 
 interface LeadCaptureProps {
   source?: string
-  businessId?: string
   onSuccess?: () => void
 }
 
-export default function LeadCapture({ source = 'website', businessId, onSuccess }: LeadCaptureProps) {
+export default function LeadCapture({ source: sourceOverride, onSuccess }: LeadCaptureProps) {
+  const { source: routeSource } = useParams<{ source?: string }>()
+  const { staff } = useAuth()
+  const source = resolveLeadCaptureSource(sourceOverride || routeSource)
+  // Business scope comes only from the authenticated membership, never a URL
+  // or form field. Anonymous marketing submissions remain platform-level.
+  const businessId = staff?.business_id ?? null
   const [form, setForm] = useState({
     full_name: '',
     company_name: '',
@@ -36,30 +44,26 @@ export default function LeadCapture({ source = 'website', businessId, onSuccess 
     setError(null)
     
     try {
-      // Save lead to Supabase
-      const { error: dbError } = await supabase
-        .from('leads')
-        .insert({
-          business_id: businessId || null,
+      // The server validates tenant membership, rate-limits by source IP, and
+      // writes both platform-level and tenant-level leads through a protected
+      // service-role path. Success is shown only after the durable insert.
+      const { data: result, error: submitError } = await supabase.functions.invoke('platform-lead-capture', {
+        body: {
+          business_id: businessId,
           full_name: form.full_name,
           company_name: form.company_name,
           email: form.email,
           phone: form.phone || null,
           message: form.message || null,
           interested_in: form.interested_in,
-          source: source,
+          source,
           referrer: document.referrer || null,
-          metadata: {
-            user_agent: navigator.userAgent,
-          },
-        })
+        },
+      })
 
-      if (dbError) {
-        // Do NOT show the success screen. It promises a callback within 24
-        // hours, and the lead was never recorded — the customer would wait for
-        // a call that no one knows to make.
-        console.error('Failed to save lead:', dbError)
-        setError('We could not save your details just now. Please try again later. The official support contact channel is not currently available.')
+      if (submitError || result?.ok !== true) {
+        console.error('Failed to save lead:', submitError || result?.error)
+        setError('We could not save your details just now. Please try again later.')
         return
       }
 
@@ -95,7 +99,7 @@ export default function LeadCapture({ source = 'website', businessId, onSuccess 
             </ul>
           </div>
           <button
-            onClick={() => window.close()}
+            onClick={() => window.location.assign('/')}
             className="mt-6 text-[var(--av-text)] hover:text-[var(--av-text)] text-sm"
           >
             Close this page

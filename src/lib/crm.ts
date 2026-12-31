@@ -238,7 +238,15 @@ export const LEAD_SOURCES = {
   phone: { label: 'Phone Call', icon: '📞' },
   event: { label: 'Event', icon: '🎪' },
   other: { label: 'Other', icon: '📋' },
+  contact: { label: 'Contact Form', icon: '✉️' },
 } as const
+
+/** Accept only known lead-source labels; never persist arbitrary route text. */
+export function resolveLeadCaptureSource(candidate?: string | null): keyof typeof LEAD_SOURCES {
+  return candidate && Object.prototype.hasOwnProperty.call(LEAD_SOURCES, candidate)
+    ? candidate as keyof typeof LEAD_SOURCES
+    : 'website'
+}
 
 // Product interest labels
 export const PRODUCT_INTERESTS = {

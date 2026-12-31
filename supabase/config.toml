@@ -1,0 +1,5 @@
+[functions.platform-lead-capture]
+verify_jwt = false
+
+[functions.platform-auth-failure]
+verify_jwt = false

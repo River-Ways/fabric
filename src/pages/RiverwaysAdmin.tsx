@@ -13,13 +13,15 @@ import {
 } from '../components/riverways/ActivityPanels'
 import RiverwaysAdminAccounts from './RiverwaysAdminAccounts'
 import PaymentInvestigationPanel from '../components/riverways/PaymentInvestigationPanel'
+import PlatformLeadsPanel from '../components/riverways/PlatformLeadsPanel'
 import SystemGovernanceSection from '../components/riverways/SystemGovernanceSection'
 
-type TabKey = 'activity' | 'accounts' | 'users' | 'orgs' | 'ai' | 'billing' | 'payments' | 'security' | 'errors' | 'healing' | 'analytics' | 'governance'
+type TabKey = 'activity' | 'leads' | 'accounts' | 'users' | 'orgs' | 'ai' | 'billing' | 'payments' | 'security' | 'errors' | 'healing' | 'analytics' | 'governance'
 type Section = 'operations' | 'governance'
 
 const TABS: Array<{ key: TabKey; label: string; icon: typeof Activity }> = [
   { key: 'activity', label: 'Live Activity', icon: Radio },
+  { key: 'leads', label: 'Platform Leads', icon: Users },
   { key: 'accounts', label: 'Accounts', icon: ShieldCheck },
   { key: 'users', label: 'Users', icon: Users },
   { key: 'orgs', label: 'Organizations', icon: Building2 },
@@ -163,6 +165,7 @@ export default function RiverwaysAdmin() {
         {section === 'operations' && (
           <div>
             {tab === 'activity' && <ActivityPanel />}
+            {tab === 'leads' && <PlatformLeadsPanel />}
             {tab === 'accounts' && <RiverwaysAdminAccounts />}
             {tab === 'users' && <UsersPanel />}
             {tab === 'orgs' && <OrgsPanel />}

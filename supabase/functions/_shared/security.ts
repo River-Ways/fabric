@@ -52,19 +52,7 @@ export function sanitizeUUID(id: string): string | null {
   return uuidRegex.test(id) ? id : null
 }
 
-const rateLimitStore = new Map<string, { count: number; resetTime: number }>()
-export function checkRateLimit(identifier: string, maxRequests: number = 100, windowMs: number = 60000): { allowed: boolean; remaining: number; resetIn: number } {
-  const now = Date.now()
-  const record = rateLimitStore.get(identifier)
-  if (!record || now > record.resetTime) {
-    rateLimitStore.set(identifier, { count: 1, resetTime: now + windowMs })
-    return { allowed: true, remaining: maxRequests - 1, resetIn: windowMs }
-  }
-  if (record.count >= maxRequests) return { allowed: false, remaining: 0, resetIn: record.resetTime - now }
-  record.count++
-  return { allowed: true, remaining: maxRequests - record.count, resetIn: record.resetTime - now }
-}
-
+// Rate limiting must use a durable service-role RPC, never per-isolate memory.
 const ALLOWED_ORIGINS = new Set([
   'https://avenize.com',
   'https://www.avenize.com',

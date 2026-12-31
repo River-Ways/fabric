@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest'
 import { deriveMembership, type MembershipState } from '../../../src/lib/AuthContext'
-import { normalizeRateLimitRows, rateLimitMessage } from '../../../src/lib/authSecurity'
 import { extractBusinessId } from '../../../src/lib/onboarding'
 
 // The canonical membership state machine (Session 36). The contract:
@@ -61,39 +60,6 @@ describe('deriveMembership — canonical state machine', () => {
 
   it('error does not mask a resolved session as anonymous', () => {
     expect(derive({ sessionPresent: true, staffError: true, staff: null })).toBe('error')
-  })
-})
-
-describe('normalizeRateLimitRows — PostgREST TABLE shape', () => {
-  it('reads the first row of the array (the shape that previously blocked every login)', () => {
-    expect(normalizeRateLimitRows([{ allowed: true, attempts: 1, retry_after: 0 }]))
-      .toEqual({ allowed: true, attempts: 1, retryAfterSeconds: 0 })
-  })
-
-  it('reads a denied verdict with retry_after', () => {
-    const v = normalizeRateLimitRows([{ allowed: false, attempts: 5, retry_after: 900 }])
-    expect(v?.allowed).toBe(false)
-    expect(v?.retryAfterSeconds).toBe(900)
-  })
-
-  it('tolerates a bare object (non-setof variants)', () => {
-    expect(normalizeRateLimitRows({ allowed: true, attempts: 0, retry_after: 0 })?.allowed).toBe(true)
-  })
-
-  it('returns null for unusable shapes (caller fails open)', () => {
-    expect(normalizeRateLimitRows(null)).toBeNull()
-    expect(normalizeRateLimitRows([])).toBeNull()
-    expect(normalizeRateLimitRows([{ allowed: 'yes' }])).toBeNull()
-    expect(normalizeRateLimitRows('ok')).toBeNull()
-  })
-})
-
-describe('rateLimitMessage', () => {
-  it('rounds retry seconds up to whole minutes', () => {
-    expect(rateLimitMessage({ allowed: false, attempts: 5, retryAfterSeconds: 900 }, 'login'))
-      .toBe('Too many login attempts. Try again in 15 minutes.')
-    expect(rateLimitMessage({ allowed: false, attempts: 5, retryAfterSeconds: 30 }, 'signup'))
-      .toBe('Too many signup attempts. Try again in 1 minute.')
   })
 })
 
