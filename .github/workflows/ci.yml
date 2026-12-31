@@ -70,6 +70,8 @@ jobs:
           cache: 'npm'
       - run: npm install --package-lock-only --ignore-scripts
       - run: npm ci
+      - name: Validate six-criterion Ads Gate script syntax
+        run: node --check scripts/ads-gate.mjs
       - run: npm run typecheck
         name: TypeScript type check
 
