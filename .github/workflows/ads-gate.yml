@@ -15,6 +15,7 @@ jobs:
   ads-gate:
     name: Production Ads Gate (read-only)
     runs-on: ubuntu-24.04
+    environment: Production
     timeout-minutes: 15
     steps:
       - name: Check out release candidate
