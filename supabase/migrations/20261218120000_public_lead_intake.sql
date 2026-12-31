@@ -204,7 +204,7 @@ DECLARE
   v_message TEXT;
   v_rl RECORD;
 BEGIN
-  IF p_event NOT IN ('signup', 'lead_capture') THEN
+  IF p_event IS NULL OR p_event NOT IN ('signup', 'lead_capture') THEN
     RETURN jsonb_build_object('ok', FALSE, 'error', 'INVALID_EVENT');
   END IF;
 
