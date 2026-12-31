@@ -1,5 +1,7 @@
 import { AvenizeMark } from '../components/AvenizeMark'
 import { useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { useAuth } from '../lib/AuthContext'
 import { CheckCircle, Building2, User, Mail, Phone, MessageSquare } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 
@@ -9,7 +11,14 @@ interface LeadCaptureProps {
   onSuccess?: () => void
 }
 
-export default function LeadCapture({ source = 'website', businessId, onSuccess }: LeadCaptureProps) {
+export default function LeadCapture({ source: sourceOverride, businessId: businessIdOverride, onSuccess }: LeadCaptureProps) {
+  const { source: routeSource } = useParams<{ source?: string }>()
+  const { staff } = useAuth()
+  const source = sourceOverride || routeSource || 'website'
+  // Logged-in business users create tenant-owned leads. Anonymous marketing
+  // submissions remain platform-level (business_id NULL) and never inherit a
+  // business identifier from untrusted browser input.
+  const businessId = businessIdOverride ?? staff?.business_id ?? null
   const [form, setForm] = useState({
     full_name: '',
     company_name: '',
