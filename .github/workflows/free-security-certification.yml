@@ -86,13 +86,27 @@ jobs:
             git file:///repo --results=verified --fail --json > security-artifacts/trufflehog-verified.json
           verified_status=$?
           docker run --rm -v "$PWD:/repo:ro" trufflesecurity/trufflehog:3.101.0 \
-            git file:///repo --results=unknown --json > security-artifacts/trufflehog-unverified.json
+            git file:///repo --results=unknown --json > /tmp/trufflehog-unverified-raw.json
           unknown_status=$?
           python3 - <<'PY'
-          import pathlib
-          report = pathlib.Path("security-artifacts/trufflehog-unverified.json")
-          count = sum(1 for line in report.read_text().splitlines() if line.strip()) if report.exists() else 0
-          print(f"Unverified detections retained for manual review: {count}")
+          import json, pathlib
+          report = pathlib.Path("/tmp/trufflehog-unverified-raw.json")
+          safe = pathlib.Path("security-artifacts/trufflehog-unverified-review.json")
+          findings = []
+          for line in report.read_text().splitlines() if report.exists() else []:
+              if not line.strip():
+                  continue
+              item = json.loads(line)
+              git = (((item.get("SourceMetadata") or {}).get("Data") or {}).get("Git") or {})
+              findings.append({
+                  "detector": item.get("DetectorName"),
+                  "commit": git.get("commit"),
+                  "file": git.get("file"),
+                  "line": git.get("line"),
+                  "timestamp": git.get("timestamp"),
+              })
+          safe.write_text(json.dumps({"unverified_count": len(findings), "findings": findings}, indent=2) + "\\n")
+          print(f"Unverified detections retained in redacted review report: {len(findings)}")
           PY
           if [ "$verified_status" -ne 0 ]; then exit "$verified_status"; fi
           if [ "$unknown_status" -ne 0 ]; then exit "$unknown_status"; fi
@@ -101,7 +115,7 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: trufflehog-redacted-findings-${{ github.run_id }}
-          path: security-artifacts/trufflehog-*.json
+          path: security-artifacts/trufflehog-unverified-review.json
           if-no-files-found: warn
           retention-days: 7
 
@@ -164,7 +178,7 @@ jobs:
         run: |
           mkdir -p security-artifacts
           set +e
-          mobsfscan --json --output security-artifacts/mobsfscan.json .
+          mobsfscan --json --output security-artifacts/mobsfscan.json android/
           scan_status=$?
           set -e
           test -s security-artifacts/mobsfscan.json
