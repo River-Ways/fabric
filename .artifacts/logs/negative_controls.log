@@ -1,0 +1,12 @@
+ok    positive control (untouched fixture, before) exit 0
+ok    N1 reorder reviewed_apply_set              exit 5
+ok    N2 drop one reviewed entry                 exit 5
+ok    N3 append unapproved entry                 exit 5
+ok    N4 mutate an on-disk migration body        exit 8
+ok    N5 delete a named migration file           exit 7
+ok    N6 mutate an approved sha256               exit 8
+ok    N7 unparseable plan                        exit 2
+ok    N8 plan object with no reviewed set        exit 3
+ok    positive control (restored fixture, after) exit 0
+controls passed: 10 | failed: 0
+EXIT=0

@@ -1,0 +1,2 @@
+# transcribed 2026-12-31 after the replay pass: commercial_prices|email_templates|public_tables
+14|6|550
