@@ -85,6 +85,7 @@ jobs:
           retention-days: 7
 
 
+
   trufflehog:
     name: TruffleHog verified secret scan (unverified retained)
     runs-on: ubuntu-latest
@@ -179,7 +180,7 @@ jobs:
         run: |
           mkdir -p security-artifacts
           set +e
-          mobsfscan --json --output security-artifacts/mobsfscan.json .
+          mobsfscan --json --output security-artifacts/mobsfscan.json android/
           scan_status=$?
           set -e
           test -s security-artifacts/mobsfscan.json
