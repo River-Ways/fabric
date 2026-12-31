@@ -301,15 +301,58 @@ export function SecurityPanel() {
 
 /** Area 8 — error center: incidents + error events as ops cards. */
 export function ErrorsPanel() {
-  const [d, setD] = useState<{ incidents: Array<Record<string, unknown>>; recent_errors: Array<Record<string, unknown>> } | null>(null)
-  useEffect(() => { fetchErrorCenter().then(r => setD(r)) }, [])
-  if (!d) return <Empty text="Loading error center…" />
+  const [d, setD] = useState<{ authorized: boolean; incidents: Array<Record<string, unknown>>; recent_errors: Array<Record<string, unknown>> } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let active = true
+    let inFlight = false
+    const load = async () => {
+      if (inFlight) return
+      inFlight = true
+      try {
+        const result = await fetchErrorCenter()
+        if (active) { setD(result); setError(null) }
+      } catch (loadError) {
+        if (active) setError(loadError instanceof Error ? loadError.message : 'Unable to load platform alerts')
+      } finally {
+        inFlight = false
+        if (active) setLoading(false)
+      }
+    }
+
+    void load()
+    const timer = window.setInterval(() => {
+      if (!document.hidden) void load()
+    }, 15000)
+    return () => { active = false; window.clearInterval(timer) }
+  }, [])
+
+  if (loading && !d) return <Empty text="Loading platform alerts…" />
+  if (error && !d) return <Empty text={`Couldn't load platform alerts: ${error}`} />
+  if (!d?.authorized) return <Empty text="Platform alerts are restricted to Riverways administrators." />
+
+  const failureLabel = (event: Record<string, unknown>) => {
+    switch (String(event.source_detail ?? '')) {
+      case 'onboarding.signup': return 'Signup failed'
+      case 'onboarding.lead_capture': return 'Lead capture failed'
+      case 'payments.transaction_failed': return 'Payment failed'
+      default: return String(event.source_detail || event.source || 'Platform error')
+    }
+  }
+
   return (
     <section className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm font-medium text-slate-300">Platform alerts and recent failures</h3>
+        <span className="text-[11px] text-slate-500">Auto-refreshes every 15 seconds</span>
+      </div>
+      {error && <p role="status" className="text-xs text-amber-300">Refresh delayed: {error}</p>}
       {d.incidents.length > 0 && (
         <div className="space-y-3">
           {d.incidents.map((inc, i) => (
-            <div key={i} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+            <div key={String(inc.id ?? i)} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
               <div className="flex items-center justify-between">
                 <span className="font-medium">{String(inc.title)}</span>
                 <span className={`rounded-full px-2.5 py-1 text-xs ${inc.status === 'resolved' ? 'bg-emerald-400/10 text-emerald-300' : 'bg-amber-400/10 text-amber-300'}`}>{String(inc.status)}</span>
@@ -324,19 +367,19 @@ export function ErrorsPanel() {
       )}
       {d.recent_errors.length > 0
         ? <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-2">
-            {d.recent_errors.map((e, i) => (
-              <div key={i} className="border-b border-white/5 px-3 py-2.5 last:border-0">
+            {d.recent_errors.map((event, i) => (
+              <div key={String(event.id ?? i)} className="border-b border-white/5 px-3 py-2.5 last:border-0">
                 <div className="flex items-center gap-3 text-sm">
-                  <span className="w-16 shrink-0 text-xs text-slate-500">{e.captured_at ? timeAgo(String(e.captured_at)) : '—'}</span>
-                  <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] ${e.severity === 'critical' ? 'bg-red-400/15 text-red-300' : 'bg-white/10 text-slate-300'}`}>{String(e.severity)}</span>
-                  <span className="truncate text-slate-300">{String(e.message)}</span>
-                  {e.resolved_at ? <span className="ml-auto shrink-0 text-[11px] text-emerald-300">resolved</span> : null}
+                  <span className="w-16 shrink-0 text-xs text-slate-500">{event.captured_at ? timeAgo(String(event.captured_at)) : '—'}</span>
+                  <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] ${event.severity === 'critical' ? 'bg-red-400/15 text-red-300' : 'bg-white/10 text-slate-300'}`}>{String(event.severity)}</span>
+                  <span className="truncate text-slate-300">{failureLabel(event)}</span>
+                  {event.resolved_at ? <span className="ml-auto shrink-0 text-[11px] text-emerald-300">resolved</span> : null}
                 </div>
-                <div className="mt-1 text-[11px] text-slate-500">{String(e.source)}{e.source_detail ? ` · ${String(e.source_detail)}` : ''}</div>
+                <div className="mt-1 text-[11px] text-slate-500">{String(event.source || 'platform')}</div>
               </div>
             ))}
           </div>
-        : <Empty text="No recent errors. The platform is quiet." />}
+        : <Empty text="No recent failures. The platform is quiet." />}
     </section>
   )
 }
