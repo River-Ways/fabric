@@ -49,7 +49,7 @@ describe('deployment contract', () => {
     const vercel = JSON.parse(read('vercel.json'))
 
     it('git deployments stay disabled and the ignore hook skips', () => {
-      expect(vercel.git.deploymentEnabled).toBe(false)
+      expect(vercel.git.deploymentEnabled).toEqual({ main: false })
       expect(vercel.ignoreCommand).toContain('vercel-ignore-command.mjs')
     })
 
