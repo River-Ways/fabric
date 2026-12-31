@@ -642,9 +642,8 @@ BEGIN
   IF v_headers IS NOT NULL THEN
     v_ip := NULLIF(TRIM(SPLIT_PART(COALESCE(v_headers->>'x-forwarded-for', ''), ',', 1)), '');
     IF v_ip IS NOT NULL AND v_ip <> '' THEN
-      -- Keyed when a key is configured. An unkeyed digest of an IPv4 address is
-      -- pseudonymous, not anonymous: the address space is small enough to
-      -- enumerate, so the digest is reversible by anyone holding it.
+      -- Always use Vault-backed HMAC. The helper raises if the key is missing;
+      -- never fall back to an enumerable, unkeyed IP digest.
       v_ip_hash := public.public_ip_hmac(v_ip);
       SELECT * INTO v_rl FROM public.consume_public_form_rate_limit('ip:' || v_ip_hash, 'public_lead_ip', 10, 3600, 3600);
       IF NOT v_rl.allowed THEN
