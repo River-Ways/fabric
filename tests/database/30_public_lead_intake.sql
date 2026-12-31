@@ -393,6 +393,39 @@ END
 $failure_rate$;
 reset role;
 
+-- ------------------- 9d. payment failure opens a platform incident
+insert into public.payment_transactions (
+  business_id, user_id, provider_reference, status, amount_cents, currency,
+  plan_code, billing_cycle
+)
+values (
+  :'biz_b', :'bob', 'ads-gate-failure-' || gen_random_uuid()::text,
+  'pending', 1000, 'NGN', 'starter', 'monthly'
+)
+returning id as failed_payment_id \gset;
+
+update public.payment_transactions
+   set status = 'failed'
+ where id = :'failed_payment_id';
+
+select count(*) as payment_error_events
+  from public.platform_error_events
+ where client_event_id = :'failed_payment_id'
+   and source_detail = 'payments.transaction_failed' \gset
+select pg_temp.assert(:'payment_error_events' = '1', 'failed payment is recorded in the platform error feed');
+
+select count(*) as payment_incidents
+  from public.platform_incidents
+ where trigger_key = 'payments.failure_count_5m'
+   and status in ('open', 'investigating') \gset
+select pg_temp.assert((:'payment_incidents')::int >= 1, 'failed payment opens a platform incident');
+
+-- The evaluator must remain scheduled when pg_cron is installed.
+select CASE WHEN to_regclass('cron.job') IS NULL THEN 1
+            ELSE (select count(*) from cron.job where jobname = 'avenize-platform-alerts')
+       END as alert_cron_count \gset
+select pg_temp.assert((:'alert_cron_count')::int >= 1, 'platform alert evaluator cron is registered when pg_cron is available');
+
 -- ------------------- 10. source breakdown stays a service-role metric
 do $$
 begin
