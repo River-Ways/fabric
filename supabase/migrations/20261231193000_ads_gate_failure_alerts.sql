@@ -293,7 +293,27 @@ BEGIN
   SELECT COALESCE(jsonb_agg(t), '[]'::jsonb)
     INTO v_recent
     FROM (
-      SELECT id, source, source_detail, severity, captured_at, resolved_at
+      SELECT id, source,
+             CASE WHEN source_detail ~ '^[A-Za-z0-9_.:-]{1,80}
+        FROM public.platform_error_events
+       ORDER BY captured_at DESC
+       LIMIT 50
+    ) t;
+
+  RETURN jsonb_build_object(
+    'authorized', TRUE,
+    'incidents', v_incidents,
+    'recent_errors', v_recent
+  );
+END
+$;
+
+REVOKE ALL ON FUNCTION public.riverways_error_center() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.riverways_error_center() TO authenticated;
+
+NOTIFY pgrst, 'reload schema';
+ THEN source_detail ELSE 'other' END AS source_detail,
+             severity, captured_at, resolved_at
         FROM public.platform_error_events
        ORDER BY captured_at DESC
        LIMIT 50
