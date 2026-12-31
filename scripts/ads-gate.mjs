@@ -298,7 +298,7 @@ await manual(5, 'journey-ux', 'No silent errors, double submits, or broken loadi
 
 // Criterion 6 — an Ops alert arrives for each critical failure class.
 for (const kind of ['signup', 'lead', 'payment']) {
-  await manual(6, `alert-${kind}`, `Forced ${kind} failure and the corresponding Ops alert is received`)
+  await manual(6, `alert-${kind}`, `Forced ${kind} failure creates a visible alert in the Riverways Admin console`)
 }
 
 const criteria = Array.from({ length: 6 }, (_, index) => {
