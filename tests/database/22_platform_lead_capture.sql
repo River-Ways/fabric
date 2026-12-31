@@ -2,7 +2,8 @@ DO $$
 DECLARE
   limiter REGPROCEDURE := to_regprocedure('public.consume_platform_lead_rate_limit(text)');
   reader REGPROCEDURE := to_regprocedure('public.list_platform_leads(integer)');
-  v_key TEXT := encode(digest('ci-platform-lead-' || gen_random_uuid()::TEXT, 'sha256'), 'hex');
+  v_seed TEXT := 'ci-platform-lead-' || gen_random_uuid()::TEXT;
+  v_key TEXT := md5(v_seed) || md5('platform-lead:' || v_seed);
   r RECORD;
   i INTEGER;
 BEGIN
