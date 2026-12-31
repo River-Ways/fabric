@@ -417,10 +417,34 @@ runCheck(5, 'silent-catch-scan', 'No open silent catches', 'node', ['scripts/che
 runCheck(5, 'unchecked-mutations-scan', 'No unchecked mutations', 'node', ['scripts/check_unchecked_mutations.mjs'])
 await manual(5, 'journey-ux', 'No silent errors, double submits, or broken loading states across the two journeys')
 
-// Criterion 6 — an Ops alert arrives for each critical failure class.
-await manual(6, 'alert-signup', 'A failed signup creates a visible alert in Riverways Admin')
-await manual(6, 'alert-lead', 'A failed lead capture creates a visible alert in Riverways Admin')
-await manual(6, 'alert-payment', 'A failed payment creates a visible alert in Riverways Admin')
+// Criterion 6 — failures create visible, realtime Ops Console incidents.
+const signupSource = await readText('src/pages/Signup.tsx')
+const authFailureSource = await readText('supabase/functions/platform-auth-failure/index.ts')
+const leadFailureSource = await readText('supabase/functions/platform-lead-capture/index.ts')
+const alertMigration = await readText('supabase/migrations/20261231180000_ads_gate_failure_alerts.sql')
+const opsDashboardSource = await readText('src/pages/PlatformOpsDashboard.tsx')
+const alertPipelineReady = Boolean(
+  signupSource && /platform-auth-failure/.test(signupSource) &&
+  authFailureSource && /p_source_detail: "signup_failed"/.test(authFailureSource) &&
+  leadFailureSource && /p_source_detail: "lead_capture_failed"/.test(leadFailureSource) &&
+  alertMigration && /payment_failed/.test(alertMigration) &&
+  /signup\.failure_count_5m/.test(alertMigration) &&
+  /lead\.failure_count_15m/.test(alertMigration) &&
+  /payment\.failure_count_15m/.test(alertMigration) &&
+  /GRANT EXECUTE ON FUNCTION public\.platform_ops\(\) TO authenticated/.test(alertMigration) &&
+  /GRANT EXECUTE ON FUNCTION public\.evaluate_platform_alerts\(\) TO service_role/.test(alertMigration) &&
+  /ALTER PUBLICATION supabase_realtime ADD TABLE public\.platform_incidents/.test(alertMigration) &&
+  /cron\.schedule/.test(alertMigration) &&
+  opsDashboardSource && /postgres_changes/.test(opsDashboardSource) && /platform_incidents/.test(opsDashboardSource)
+)
+if (alertPipelineReady) {
+  pass(6, 'alert-pipeline-source', 'Signup, lead, and payment failures feed the realtime Ops Console')
+} else {
+  fail(6, 'alert-pipeline-source', 'Signup, lead, and payment failures feed the realtime Ops Console', 'A failure reporter, threshold, evaluator permission, cron, publication, or realtime Ops subscriber is missing')
+}
+await manual(6, 'alert-signup', 'A failed signup creates a visible alert in the Ops Console')
+await manual(6, 'alert-lead', 'A failed lead capture creates a visible alert in the Ops Console')
+await manual(6, 'alert-payment', 'A failed payment creates a visible alert in the Ops Console')
 
 const criteria = Array.from({ length: 6 }, (_, index) => {
   const criterion = index + 1
