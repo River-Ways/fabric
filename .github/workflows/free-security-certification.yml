@@ -144,6 +144,54 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  dependency-remediation:
+    name: Semver-safe dependency remediation
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.head_ref }}
+          persist-credentials: true
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-fund
+      - name: Apply semver-safe npm security fixes
+        shell: bash
+        run: |
+          set +e
+          npm audit fix --package-lock-only --ignore-scripts --no-fund
+          fix_status=$?
+          echo "npm audit fix exit: $fix_status"
+          set -e
+      - name: Verify clean install and production dependency gate
+        run: |
+          npm ci --ignore-scripts --no-fund
+          npm audit --omit=dev --audit-level=high
+      - name: Verify application contracts
+        run: |
+          npm run typecheck
+          npm run test:unit
+          npm run lint
+      - name: Commit verified lockfile-only changes to this PR branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- package-lock.json; then
+            echo "No semver-safe lockfile changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "fix(deps): apply semver-safe security updates"
+          git push origin "HEAD:${GITHUB_HEAD_REF}"
+
   package-audit:
     name: npm high/critical dependency audit
     runs-on: ubuntu-latest
