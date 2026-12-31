@@ -1,0 +1,54 @@
+name: Operationalization Candidate Artifact
+
+on:
+  push:
+    branches:
+      - fix/contract-generator-forward-only-20261231
+
+permissions:
+  contents: read
+
+jobs:
+  candidate:
+    name: Generate review-only operationalization diff
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Restore generated assets before source-only hardening
+        run: |
+          git fetch origin main --depth=1
+          git checkout origin/main -- public/tesseract || true
+      - name: Apply operational hardening codemods in disposable workspace
+        run: node scripts/operational-hardening-codemod.mjs
+      - name: Regenerate contract and governance artifacts
+        run: |
+          python3 scripts/generate_contract_manifest.py
+          python3 scripts/governance/emit_enforcement_registry.py
+          python3 scripts/generate_supabase_manifests.py
+      - name: Apply safe source lint fixes in disposable workspace
+        run: npx oxlint --fix src supabase mobile scripts tests
+      - name: Capture exact generated diff without writing to Git
+        if: always()
+        run: |
+          mkdir -p artifacts/operationalization
+          git status --short > artifacts/operationalization/status.txt
+          git diff --stat > artifacts/operationalization/summary.txt
+          git diff --binary > artifacts/operationalization/operationalization.patch
+          git diff --name-only > artifacts/operationalization/changed-files.txt
+      - name: Upload review-only candidate
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: operationalization-candidate-${{ github.sha }}
+          path: artifacts/operationalization/
+          if-no-files-found: warn
+          retention-days: 7
