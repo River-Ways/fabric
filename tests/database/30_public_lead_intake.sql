@@ -402,7 +402,7 @@ values (
   :'biz_b', :'bob', 'ads-gate-failure-' || gen_random_uuid()::text,
   'pending', 1000, 'NGN', 'starter', 'monthly'
 )
-returning id as failed_payment_id \gset;
+returning id as failed_payment_id \gset
 
 update public.payment_transactions
    set status = 'failed'
