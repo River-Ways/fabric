@@ -27,7 +27,7 @@ describe('MobSFscan risk gate', () => {
       js_client_side_auth_gate: { metadata: { severity: 'WARNING', cvss: 0 } },
     })
     expect(result.status).toBe(0)
-    expect(result.stdout).toContain('warnings retained: 1')
+    expect(result.stdout).toContain('warnings/mitigations retained: 1')
   })
 
   it('blocks ERROR findings even when CVSS is absent', () => {
