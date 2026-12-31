@@ -40,7 +40,7 @@ describe('MobSFscan risk gate', () => {
     const result = runReport({ android_task_hijacking1: { metadata: { severity: 'ERROR' } } })
     expect(result.status).toBe(0)
     expect(result.stdout).toContain('Android target SDK: 36')
-    expect(result.stdout).toContain('MITIGATED')
+    expect(result.stderr).toContain('MITIGATED')
   })
 
   it('blocks high CVSS findings regardless of warning label', () => {
