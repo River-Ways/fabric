@@ -102,7 +102,7 @@ describe('public lead capture', () => {
   })
 
   it('keeps the real form and submit handler in Contact.tsx for the canonical contact route', () => {
-    expect(contact).toMatch(/<form onSubmit=\\{handleSubmit\\}/)
+    expect(contact).toMatch(/<form onSubmit=\{handleSubmit\}/)
     expect(contact).toMatch(/const source = sourceProp \|\| 'contact'/)
     expect(contact).toMatch(/'Send Enquiry'/)
     expect(contact).toMatch(/to="\/privacy"/)
