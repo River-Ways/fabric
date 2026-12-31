@@ -1,6 +1,6 @@
 DO $$
 DECLARE
-  limiter REGPROCEDURE := to_regprocedure('public.consume_platform_lead_rate_limit(text)');
+  limiter REGPROCEDURE := to_regprocedure('public.consume_platform_event_rate_limit(text)');
   v_seed TEXT := 'ci-platform-lead-' || gen_random_uuid()::TEXT;
   v_key TEXT := md5(v_seed) || md5('platform-lead:' || v_seed);
   r RECORD;
@@ -29,29 +29,29 @@ BEGIN
     RAISE EXCEPTION 'FAIL: platform lead read policy is not restricted to Riverways administrators';
   END IF;
 
-  SELECT * INTO r FROM public.consume_platform_lead_rate_limit(v_key);
+  SELECT * INTO r FROM public.consume_platform_event_rate_limit(v_key);
   IF r.allowed IS DISTINCT FROM TRUE OR r.attempts <> 1 THEN
     RAISE EXCEPTION 'FAIL: first platform lead request should pass';
   END IF;
 
   FOR i IN 2..5 LOOP
-    SELECT * INTO r FROM public.consume_platform_lead_rate_limit(v_key);
+    SELECT * INTO r FROM public.consume_platform_event_rate_limit(v_key);
     IF r.allowed IS DISTINCT FROM TRUE OR r.attempts <> i THEN
       RAISE EXCEPTION 'FAIL: request % should pass below threshold', i;
     END IF;
   END LOOP;
 
-  SELECT * INTO r FROM public.consume_platform_lead_rate_limit(v_key);
+  SELECT * INTO r FROM public.consume_platform_event_rate_limit(v_key);
   IF r.allowed IS DISTINCT FROM FALSE OR r.attempts <> 6 OR r.retry_after <= 0 THEN
     RAISE EXCEPTION 'FAIL: sixth platform lead request did not lock out';
   END IF;
 
-  SELECT * INTO r FROM public.consume_platform_lead_rate_limit(v_key);
+  SELECT * INTO r FROM public.consume_platform_event_rate_limit(v_key);
   IF r.allowed IS DISTINCT FROM FALSE OR r.attempts <> 6 THEN
     RAISE EXCEPTION 'FAIL: active platform lead lockout was not preserved';
   END IF;
 
-  DELETE FROM public.platform_lead_rate_limits WHERE key_hash = v_key;
+  DELETE FROM public.platform_event_rate_limits WHERE key_hash = v_key;
   RAISE NOTICE 'PASS: platform lead limiter fails closed at threshold; browser access is denied';
 END;
 $$;
