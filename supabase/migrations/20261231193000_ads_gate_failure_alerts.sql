@@ -11,7 +11,7 @@ ON CONFLICT (key) DO NOTHING;
 
 CREATE OR REPLACE FUNCTION public.evaluate_platform_alerts()
 RETURNS void
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, pg_temp
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, extensions, auth, storage, pg_temp
 AS $$
 DECLARE
   v_threshold record;
