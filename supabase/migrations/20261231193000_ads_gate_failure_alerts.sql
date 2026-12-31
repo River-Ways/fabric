@@ -381,6 +381,8 @@ GRANT EXECUTE ON FUNCTION public.riverways_error_center() TO authenticated;
 -- Use a private, stable Vault key for IP pseudonyms. Never fall back to an
 -- unkeyed digest: it is enumerable and does not protect client IP addresses.
 DO $public_ip_hash_secret$
+DECLARE
+  v_random_key BYTEA;
 BEGIN
   IF to_regclass('vault.decrypted_secrets') IS NULL
      OR to_regprocedure('vault.create_secret(text,text,text,uuid)') IS NULL THEN
@@ -391,8 +393,16 @@ BEGIN
     SELECT 1 FROM vault.decrypted_secrets
     WHERE name = 'avenize_public_ip_hash_key'
   ) THEN
+    IF to_regprocedure('extensions.gen_random_bytes(integer)') IS NOT NULL THEN
+      EXECUTE 'SELECT extensions.gen_random_bytes(32)' INTO v_random_key;
+    ELSIF to_regprocedure('public.gen_random_bytes(integer)') IS NOT NULL THEN
+      EXECUTE 'SELECT public.gen_random_bytes(32)' INTO v_random_key;
+    ELSE
+      RAISE EXCEPTION 'pgcrypto gen_random_bytes is required for the public IP HMAC key';
+    END IF;
+
     PERFORM vault.create_secret(
-      encode(extensions.gen_random_bytes(32), 'hex'),
+      encode(v_random_key, 'hex'),
       'avenize_public_ip_hash_key',
       'HMAC key for public lead and platform failure IP pseudonyms',
       NULL
