@@ -136,6 +136,29 @@ export default function AuthCallback() {
       return
     }
 
+    // New invitees confirm email through this one-time URL token. Accept the
+    // invite only after Supabase has established their authenticated session;
+    // never duplicate the invite token in persistent browser storage.
+    const inviteToken = searchParams.get('token')
+    if (inviteToken && activeSession && membership !== 'member') {
+      const staffName = String(
+        activeSession.user.user_metadata?.full_name ??
+        activeSession.user.user_metadata?.name ??
+        '',
+      )
+      const { error: inviteError } = await supabase.rpc('accept_invite', {
+        p_token: inviteToken,
+        p_staff_name: staffName,
+      })
+      if (inviteError) {
+        setError(inviteError.message || 'Your email was confirmed, but we could not complete the invitation. Please contact the business owner.')
+        return
+      }
+      await refreshStaff()
+      navigate('/app', { replace: true })
+      return
+    }
+
     if (membership === 'anonymous') {
       if (hadCode) setError('This confirmation link has expired or was already used. Please request a new confirmation email.')
       else navigate('/login', { replace: true })
