@@ -372,7 +372,7 @@ if (
   contactSource && /LeadCapture/.test(contactSource) &&
   leadCaptureSource && /<form\s+onSubmit=\{handleSubmit\}/.test(leadCaptureSource) &&
   /functions\.invoke\(['"]platform-lead-capture['"]/.test(leadCaptureSource) &&
-  leadEdgeSource && /consume_platform_lead_rate_limit/.test(leadEdgeSource) &&
+  leadEdgeSource && /consume_platform_event_rate_limit/.test(leadEdgeSource) &&
   leadFailureVisible && leadInsertFailureVisible && anonCredentialHandled && tenantMembershipVerified) {
   pass(1, 'contact-form-source', 'Contact form persists through the protected lead-capture endpoint and reports failures')
 } else {
@@ -392,8 +392,8 @@ const leadCheckFailsClosed = Boolean(
 )
 const limiterIsServerOnly = Boolean(
   leadRateLimitMigration &&
-  /REVOKE ALL ON FUNCTION public\.consume_platform_lead_rate_limit\(TEXT\) FROM PUBLIC, anon, authenticated/.test(leadRateLimitMigration) &&
-  /GRANT EXECUTE ON FUNCTION public\.consume_platform_lead_rate_limit\(TEXT\) TO service_role/.test(leadRateLimitMigration)
+  /REVOKE ALL ON FUNCTION public\.consume_platform_event_rate_limit\(TEXT\) FROM PUBLIC, anon, authenticated/.test(leadRateLimitMigration) &&
+  /GRANT EXECUTE ON FUNCTION public\.consume_platform_event_rate_limit\(TEXT\) TO service_role/.test(leadRateLimitMigration)
 )
 if (clientLimiterRemoved && leadCheckFailsClosed && limiterIsServerOnly) {
   pass(2, 'rate-limit-source-code', 'Rate-limit errors deny lead requests; the limiter is private and fail-closed')
