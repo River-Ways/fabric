@@ -10,6 +10,17 @@ interface LeadCaptureProps {
   onSuccess?: () => void
 }
 
+function reportPublicLeadFailure(): void {
+  try {
+    void supabase.rpc('log_public_platform_failure', {
+      p_event: 'lead_capture',
+      p_client_event_id: crypto.randomUUID(),
+    }).then(() => undefined, () => undefined)
+  } catch {
+    // Best effort only: telemetry must never block the enquiry form.
+  }
+}
+
 export default function LeadCapture({ source: sourceProp, onSuccess }: LeadCaptureProps) {
   const { source: routeSource } = useParams<{ source?: string }>()
   const source = sourceProp || routeSource || 'website'
@@ -87,6 +98,7 @@ export default function LeadCapture({ source: sourceProp, onSuccess }: LeadCaptu
         } else if (message.includes('LEAD_INVALID')) {
           setError('Please include your name and a valid email address.')
         } else {
+          reportPublicLeadFailure()
           setError('We could not send your details just now. Please check your connection and try again.')
         }
         return
@@ -104,6 +116,7 @@ export default function LeadCapture({ source: sourceProp, onSuccess }: LeadCaptu
       onSuccess?.()
     } catch (err) {
       console.error('Lead capture error:', err)
+      reportPublicLeadFailure()
       setError('We could not send your details just now. Please check your connection and try again.')
     } finally {
       submittingRef.current = false
