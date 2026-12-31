@@ -150,7 +150,7 @@ export async function fetchSecurityCenter(): Promise<SecurityCenter> {
 
 export async function fetchErrorCenter() {
   const { data, error } = await supabase.rpc('riverways_error_center')
-  if (error) return { authorized: false, incidents: [], recent_errors: [] }
+  if (error) throw error
   return unwrap<{ authorized: boolean; incidents: Array<Record<string, unknown>>; recent_errors: Array<Record<string, unknown>> }>(data, { authorized: false, incidents: [], recent_errors: [] })
 }
 
